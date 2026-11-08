@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Builds the npm package @naiad/web into bindings/wasm/pkg.
+#
+# The package holds two wasm-pack builds of the same crate: `web` (ES module, for browsers,
+# bundlers and Deno; call `await init()` first) and `nodejs` (loaded synchronously). The
+# `exports` map in npm/package.json picks one; npm/node.mjs gives Node the same API as the
+# web build, with `init` and `initSync` as no-ops.
+#
+#   ./build.sh                 # release build, optimized with wasm-opt
+#   ./build.sh --release --no-opt   # release build without wasm-opt (no binaryen download)
+#   ./build.sh --dev           # debug build, faster
+set -euo pipefail
+cd "$(dirname "$0")"
+
+args=("$@")
+if [[ ${#args[@]} -eq 0 ]]; then args=(--release); fi
+
+rm -rf pkg
+wasm-pack build "${args[@]}" --target web --out-dir pkg/web --out-name naiad --no-pack
+wasm-pack build "${args[@]}" --target nodejs --out-dir pkg/node --out-name naiad --no-pack
+rm -f pkg/*/.gitignore
+# The nodejs build is CommonJS inside a "type": "module" package.
+echo '{ "type": "commonjs" }' > pkg/node/package.json
+
+version=$(cargo metadata --format-version 1 --no-deps \
+  | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).packages.find(p=>p.name==="naiad-wasm");console.log(p.version)})')
+
+cp npm/node.mjs npm/node.d.mts README.md pkg/
+cp ../../LICENSE ../../THIRD_PARTY_NOTICES pkg/
+node -e '
+  const fs = require("fs");
+  const pkg = JSON.parse(fs.readFileSync("npm/package.json", "utf8"));
+  pkg.version = process.argv[1];
+  fs.writeFileSync("pkg/package.json", JSON.stringify(pkg, null, 2) + "\n");
+' "$version"
+echo "built @naiad/web $version in $(pwd)/pkg"

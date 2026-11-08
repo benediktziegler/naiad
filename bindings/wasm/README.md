@@ -1,0 +1,60 @@
+# @naiad/web
+
+Render [Mermaid](https://mermaid.js.org) diagrams to SVG with WebAssembly, in the browser, in
+Node, Deno or Bun, without a DOM or the Mermaid runtime. `@naiad/web` is the WebAssembly build
+of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v13** that aims
+for byte-identical SVG output.
+
+> [!WARNING]
+> Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
+
+```sh
+npm install @naiad/web
+```
+
+```js
+import init, { render, detect } from "@naiad/web";
+
+await init(); // loads the .wasm; a no-op in Node
+
+const svg = render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85');
+const bottom = render(source, { id: "pets", pie: { legendPosition: "bottom" } });
+detect(source); // "pie", "flowchart", … or undefined
+```
+
+Rendering is synchronous. `options` takes the same keys as naiad's JSON options, which follow
+Mermaid's config in camelCase; `id` is the render id, the prefix of element ids inside the
+SVG. In bundlers that do not handle `new URL("…wasm", import.meta.url)`, pass the wasm
+yourself: `await init({ module_or_path: wasmUrl })`, with `wasmUrl` from
+`@naiad/web/naiad_bg.wasm`. `initSync({ module: bytes })` initializes from bytes you already
+have.
+
+`render` throws an `Error` named `NaiadError`:
+
+```js
+try {
+  render('pie\n"a" : -1');
+} catch (e) {
+  if (e.name !== "NaiadError") throw e;
+  e.kind;        // "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options"
+  e.diagnostics; // for "parse": [{ code, message, severity, range: { start, end } }]
+  e.diagram;     // for "unsupported_diagram": the detected type
+}
+```
+
+Ranges are UTF-8 byte offsets into the source.
+
+## Development
+
+Needs [wasm-pack](https://rustwasm.github.io/wasm-pack/) and Node 18 or later.
+
+```sh
+cd bindings/wasm
+./build.sh            # builds the package into pkg/
+node --test           # runs the tests against pkg/, including the conformance corpus
+```
+
+## License
+
+MIT. naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, used under the
+MIT License; `THIRD_PARTY_NOTICES` in the package has the full notices.

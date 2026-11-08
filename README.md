@@ -41,6 +41,22 @@ svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}})
 Errors raise `naiad.ParseError` (with `diagnostics`), `naiad.UnsupportedDiagramError` or
 `naiad.UnknownDiagramError`. See [bindings/python](bindings/python/README.md).
 
+### JavaScript (WebAssembly)
+
+```sh
+npm install @naiad/web
+```
+
+```js
+import init, { render } from "@naiad/web";
+
+await init(); // loads the .wasm; a no-op in Node
+const svg = render(source, { pie: { legendPosition: "bottom" } });
+```
+
+Works in browsers, bundlers, Node, Deno and Bun; errors are thrown as `NaiadError`. See
+[bindings/wasm](bindings/wasm/README.md).
+
 ### Command line
 
 ```sh
@@ -75,6 +91,7 @@ crates/
 bindings/
   cli/          the `naiad` command-line tool
   python/       Python bindings (PyO3 + maturin), published to PyPI as `pynaiad`
+  wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad/web`
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

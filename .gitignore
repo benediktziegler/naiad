@@ -36,3 +36,6 @@ __pycache__/
 bindings/python/dist/
 bindings/python/python/naiad/*.so
 bindings/python/python/naiad/*.pyd
+
+# WebAssembly bindings
+bindings/wasm/pkg/

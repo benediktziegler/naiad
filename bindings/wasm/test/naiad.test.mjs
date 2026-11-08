@@ -1,0 +1,105 @@
+// Tests for @naiad/web, run against the built package in pkg/ with `node --test test/`.
+// Every test runs twice: through the Node entry and through the web build, initialized
+// from bytes, so both builds the package ships are covered.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pkg = join(here, "..", "pkg");
+const conformance = join(here, "..", "..", "..", "conformance");
+
+const node = await import(join(pkg, "node.mjs"));
+await node.default();
+const web = await import(join(pkg, "web", "naiad.js"));
+web.initSync({ module: readFileSync(join(pkg, "web", "naiad_bg.wasm")) });
+
+const PETS = 'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85\n  "Rats" : 15';
+// The render id shows up in the ids of the accessibility elements.
+const ACCESSIBLE = 'pie\n  accTitle: Pets\n  "Dogs" : 386\n  "Cats" : 85';
+
+function thrown(fn) {
+  try {
+    fn();
+  } catch (e) {
+    return e;
+  }
+  assert.fail("expected an error");
+}
+
+for (const [entry, naiad] of [["node", node], ["web", web]]) {
+  describe(`@naiad/web (${entry})`, () => {
+    it("renders SVG", () => {
+      assert.ok(naiad.render(PETS).startsWith("<svg"));
+      assert.equal(naiad.render(PETS, null), naiad.render(PETS));
+      assert.match(naiad.render(ACCESSIBLE), /id="naiad-title"/);
+    });
+
+    it("applies options", () => {
+      assert.match(naiad.render(ACCESSIBLE, { id: "chart" }), /id="chart-title"/);
+      assert.notEqual(naiad.render(PETS, { pie: { legendPosition: "bottom" } }), naiad.render(PETS));
+    });
+
+    it("rejects invalid options", () => {
+      const e = thrown(() => naiad.render(PETS, { pie: { legendPosition: "nowhere" } }));
+      assert.equal(e.name, "NaiadError");
+      assert.equal(e.kind, "invalid_options");
+      assert.match(e.message, /invalid naiad options/);
+    });
+
+    it("throws parse errors with diagnostics", () => {
+      const e = thrown(() => naiad.render('pie\n"a" : -1'));
+      assert.ok(e instanceof Error);
+      assert.equal(e.name, "NaiadError");
+      assert.equal(e.kind, "parse");
+      assert.equal(e.diagnostics[0].code, "PIE_NEGATIVE_VALUE");
+      assert.equal(e.diagnostics[0].severity, "error");
+      assert.deepEqual(Object.keys(e.diagnostics[0].range).sort(), ["end", "start"]);
+      assert.equal(e.message, e.diagnostics[0].message);
+    });
+
+    it("throws for unsupported and unknown diagrams", () => {
+      const unsupported = thrown(() => naiad.render("sequenceDiagram\n  A->>B: hi"));
+      assert.equal(unsupported.kind, "unsupported_diagram");
+      assert.equal(unsupported.diagram, "sequence");
+      assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
+    });
+
+    it("detects diagram types", () => {
+      assert.equal(naiad.detect(PETS), "pie");
+      assert.equal(naiad.detect("graph TD\n A-->B"), "flowchart");
+      assert.equal(naiad.detect("nope"), undefined);
+    });
+
+    it("reports versions", () => {
+      const pinned = readFileSync(join(conformance, "UPSTREAM_VERSION"), "utf8").trim();
+      assert.equal(naiad.upstreamMermaidVersion(), pinned);
+      const { version } = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+      assert.equal(naiad.version(), version);
+    });
+
+    describe("conformance corpus", () => {
+      for (const diagram of readdirSync(join(conformance, "corpus")).sort()) {
+        const cases = readdirSync(join(conformance, "corpus", diagram))
+          .filter((f) => f.endsWith(".mmd"))
+          .sort();
+        for (const file of cases) {
+          const name = file.slice(0, -".mmd".length);
+          it(`${diagram}/${name}`, () => {
+            const source = readFileSync(join(conformance, "corpus", diagram, file), "utf8");
+            const golden = join(conformance, "golden", diagram, `${name}.svg`);
+            if (existsSync(golden)) {
+              const expected = readFileSync(golden, "utf8").replace(/\n+$/, "");
+              assert.equal(naiad.render(source), expected);
+            } else {
+              assert.ok(existsSync(join(conformance, "golden", diagram, `${name}.error.json`)));
+              assert.equal(thrown(() => naiad.render(source)).name, "NaiadError");
+            }
+          });
+        }
+      }
+    });
+  });
+}

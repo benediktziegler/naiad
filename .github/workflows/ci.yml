@@ -46,6 +46,27 @@ jobs:
       # The language bindings that build native extensions do not target wasm32.
       - run: cargo build --workspace --exclude naiad-python --target wasm32-unknown-unknown
 
+  npm:
+    name: npm package (wasm)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings/wasm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g wasm-pack@0.15
+      - run: ./build.sh
+      - run: node --test
+      - run: npm pack --dry-run
+        working-directory: bindings/wasm/pkg
+
   python:
     name: python (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
