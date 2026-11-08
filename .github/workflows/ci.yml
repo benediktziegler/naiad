@@ -163,6 +163,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs
+      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs
         working-directory: conformance/tools
-      - run: git diff --exit-code conformance/golden conformance/engine
+      - run: git diff --exit-code conformance/golden conformance/engine conformance/parse

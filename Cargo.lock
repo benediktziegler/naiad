@@ -212,6 +212,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-flowchart"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "naiad-pie"
 version = "0.0.0"
 dependencies = [

@@ -101,11 +101,11 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 | Diagram    | Status                                                 |
 | ---------- | ------------------------------------------------------ |
 | pie        | Renders; matches upstream byte for byte on the corpus  |
-| flowchart, sequence, class, state, er, journey, timeline, quadrant | Not started |
+| flowchart  | Parses; matches upstream's model and diagnostics on 576 generated cases. Rendering in progress |
+| sequence, class, state, er, journey, timeline, quadrant | Not started |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives, themes other
-than the default `redux-color`, markdown labels and label wrapping, the layered layout and the
-ASCII renderer. Each ported file's header lists what it leaves out.
+than the default `redux-color`, markdown labels and label wrapping, and the ASCII renderer. Each ported file's header lists what it leaves out.
 
 ## Workspace
 
@@ -113,6 +113,7 @@ ASCII renderer. Each ported file's header lists what it leaves out.
 crates/
   naiad-core/   preprocess, text measurement, SVG writer, theme (@mermaid-js/core)
   naiad-pie/    pie charts (@mermaid-js/diagram-pie)
+  naiad-flowchart/  flowcharts (@mermaid-js/diagram-flowchart); the parser so far
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool
@@ -124,7 +125,9 @@ conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram
   golden/            upstream's output for each input (.svg, or .error.json)
-  tools/             Node script that regenerates the goldens from the pinned release
+  engine/            upstream's layout engine output on generated graphs
+  parse/             upstream's parse models and diagnostics on generated sources
+  tools/             Node scripts that regenerate all of the above from the pinned release
 ```
 
 Text is measured with advance-width tables embedded in the crate, as upstream does in Node and

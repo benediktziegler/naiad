@@ -11,10 +11,12 @@
 pub mod error;
 pub mod jsnum;
 pub mod layout;
+pub mod parser_kit;
 pub mod preprocess;
 pub mod svg;
 pub mod text;
 pub mod theme;
+pub mod yaml;
 
 pub use error::{Diagnostic, Error, Range, Severity};
 

@@ -16,14 +16,18 @@ naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the np
 `mermaid`, `@mermaid-js/core` and `@mermaid-js/diagram-*` at the version pinned in
 conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
 
-  @mermaid-js/core           src/preprocess, src/text, src/svg (writer, escape, path, style),
-                             src/layout (types, units, the layered engine, compound layout),
-                             theme values of the default `redux-color` theme
+  @mermaid-js/core           src/preprocess (including the YAML reader), src/parser-kit,
+                             src/text, src/svg (writer, escape, path, style), src/layout
+                             (types, units, the layered engine, compound layout), theme
+                             values of the default `redux-color` theme
   @mermaid-js/diagram-pie    the lexer, parser, layout, arc geometry and renderer
+  @mermaid-js/diagram-flowchart
+                             the lexer, parser, model and shape names
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
-output of the pinned Mermaid release. Mermaid is used under the MIT License:
+output of the pinned Mermaid release, and so are the parse fixtures in conformance/parse.
+Mermaid is used under the MIT License:
 
 The MIT License (MIT)
 
@@ -62,6 +66,14 @@ those files carry Pele's notice too. Ported so far:
                                              src/layout/layered.ts at 3a2f075)
   crates/naiad-core/src/layout/compound.rs  (upstream src/layout/layered/compound.ts, Pele's
                                              src/layout/compound.ts at 3a2f075)
+  crates/naiad-core/src/yaml.rs             (upstream src/preprocess/yaml*.ts, Pele's
+                                             src/util/yaml.ts at 3a2f075)
+  crates/naiad-core/src/parser_kit/mod.rs   (upstream src/parser-kit, whose character
+                                             classes come from Pele's src/util/chars.ts
+                                             and src/util/unicode.ts at 3a2f075)
+  crates/naiad-flowchart/src/lexer.rs       (Pele's src/diagrams/flowchart/lexer.ts)
+  crates/naiad-flowchart/src/parser.rs      (Pele's src/diagrams/flowchart/parser.ts)
+  crates/naiad-flowchart/src/model.rs       (Pele's src/diagrams/flowchart/db.ts)
 
 The engine fixtures in conformance/engine are output of the pinned Mermaid release. Pele is
 used under the MIT License:

@@ -1,0 +1,6239 @@
+[
+ {
+  "src": "a: 1\nb: two\nc: \"three\"\nd: 'four'",
+  "value": "{\"a\":1,\"b\":\"two\",\"c\":\"three\",\"d\":\"four\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: rect\nlabel: \"a\\tb\\u00e9\\x41\"",
+  "value": "{\"shape\":\"rect\",\"label\":\"a\\tbéA\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "{ shape: circle, label: \"x y\", n: 1.5e3 }",
+  "value": "{\"shape\":\"circle\",\"label\":\"x y\",\"n\":1500}",
+  "diagnostics": []
+ },
+ {
+  "src": "[1, 2, three, {a: b}]",
+  "value": "[1,2,\"three\",{\"a\":\"b\"}]",
+  "diagnostics": []
+ },
+ {
+  "src": "list:\n  - 1\n  - two\n  - k: v\n    k2: v2\n  - - nested",
+  "value": "{\"list\":[1,\"two\",{\"k\":\"v\",\"k2\":\"v2\"},[\"nested\"]]}",
+  "diagnostics": []
+ },
+ {
+  "src": "text: |\n  line one\n  line two\nfolded: >\n  a\n  b\n\n  c\nkeep: |+\n  x\n\nstrip: |-\n  y",
+  "value": "{\"text\":\"line one\\nline two\\n\",\"folded\":\"a b\\nc\\n\",\"keep\":\"x\\n\\n\",\"strip\":\"y\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "n: [0x1F, 0o17, 0b101, -12, +3, .5, 1., .inf, -.Inf, .nan, ~, null, true, False]",
+  "value": "{\"n\":[31,15,5,-12,3,0.5,1,\"Infinity\",\"-Infinity\",\"NaN\",null,null,true,false]}",
+  "diagnostics": []
+ },
+ {
+  "src": "config:\n  flowchart:\n    curve: linear\n    nodeSpacing: 30\n  theme: dark",
+  "value": "{\"config\":{\"flowchart\":{\"curve\":\"linear\",\"nodeSpacing\":30},\"theme\":\"dark\"}}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: 1\na: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "{a: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "[1, 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a: \"unclosed",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: 'unclosed",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a:\n\t- tab",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "__proto__: 1\nok: 2",
+  "value": "{\"ok\":2}",
+  "diagnostics": [
+   {
+    "code": "YAML_UNSAFE_KEY",
+    "severity": "warning",
+    "start": 0,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "a: !tag x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: &anchor x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: *alias",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: @reserved",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: `tick`",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: b: c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: x # comment\nb: y",
+  "value": "{\"a\":\"x\",\"b\":\"y\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: plain\n  continued\n  more",
+  "value": "{\"a\":\"plain continued more\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: plain\n  # comment\n  more",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "key with spaces: value",
+  "value": "{\"key with spaces\":\"value\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"quoted key\": 1\n'single': 2",
+  "value": "{\"quoted key\":1,\"single\":2}",
+  "diagnostics": []
+ },
+ {
+  "src": "- a\n- b\nc: d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "a:\n  b:\n    c:\n      d: deep",
+  "value": "{\"a\":{\"b\":{\"c\":{\"d\":\"deep\"}}}}",
+  "diagnostics": []
+ },
+ {
+  "src": "{a: [1, {b: [2, 3]}], c: {}}",
+  "value": "{\"a\":[1,{\"b\":[2,3]}],\"c\":{}}",
+  "diagnostics": []
+ },
+ {
+  "src": "{a: 1,, b: 2}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "{a: 1 b: 2}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "[a, - b]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: |\n",
+  "value": "{\"a\":\"\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: >2\n   indented\n  less",
+  "value": "{\"a\":\" indented\\nless\\n\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"a\\nb\": \"c\\\\d\"",
+  "value": "{\"a\\nb\":\"c\\\\d\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: \"line\n  folded\n\n  para\"",
+  "value": "{\"a\":\"line folded\\npara\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: 'it''s'",
+  "value": "{\"a\":\"it's\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "x: 1\n...\n",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "x: 1\n---\n",
+  "value": "{\"x\":1}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: \u0001",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "empty:",
+  "value": "{\"empty\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: [1, 2]  # c\nb: {x: y} trailing",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 25,
+    "end": 33
+   }
+  ]
+ },
+ {
+  "src": "label: \"Hello #quot;world#quot;\"",
+  "value": "{\"label\":\"Hello #quot;world#quot;\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "- x\n  - y",
+  "value": "[\"x - y\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "a:\n- 1\n- 2",
+  "value": "{\"a\":[1,2]}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: -\nb: ?",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: - b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "? explicit",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a: %bad",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": " a: 1\nb: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "a: 1\n  b: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "a: \"\\q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: \"\\u12\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "12: twelve\n1.5: x",
+  "value": "{\"12\":\"twelve\",\"1.5\":\"x\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: [b, c]: d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "    label: {x\n    b: -\n    label: # c\nb: \"q\"\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "    - item |\nb: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "  a: null",
+  "value": "{\"a\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  a: 's'",
+  "value": "{\"a\":\"s\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b: \"q\"\n: # c\nshape: {a: b}\n    label: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "  - item -\n\"k\": -\n  : .5\nshape: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "label: [1, 2]\n    shape: true\n: |\na: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "\"k\": 's'",
+  "value": "{\"k\":\"s\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b: a: b\n    : 1e5\nlabel: 0x10\n\"k\": a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "- item -\nlabel: \"q\"\n    b: 1\n    - item \"un\n    k k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "w: 's'",
+  "value": "{\"w\":\"s\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "k k: 1e5",
+  "value": "{\"k k\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: \"q\"",
+  "value": "{\"shape\":\"q\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: {x\na: \"un\nlabel: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "w: .5\nlabel: {a: b}\n    : 's'\n  \"k\": ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "    - item true\n\"k\": null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "a: |\nlabel: .5",
+  "value": "{\"a\":\"\",\"label\":0.5}",
+  "diagnostics": []
+ },
+ {
+  "src": "    : [1, 2]\n  w: {a: b}\nw: [1, 2]\nshape: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "  label: # c\nb: |\n- item \nw: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "a: 's'\nb: null\nshape: true\nshape: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": "k k: \"un\nshape: \n  k k: x\n\"k\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 34
+   }
+  ]
+ },
+ {
+  "src": "w: \"q\"\n- item a: b\n  b: x\nshape: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "    - item \"un",
+  "value": "[\"item \\\"un\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "k k: -\nshape: 0x10\n    k k: 1e5\n  - item x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "    - item \n: \"un\nw: \n  - item null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "a: {x\n\"k\": null\nw: null\n    b: a: b\n  label: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "  shape: 1e5\n    w: {x\n  label: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "    w: |\n- item 1e5\nk k: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "  \"k\": [1, 2]\nk k: {x\n    w: a: b\n  : 's'\nlabel: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "- item x\n    a: v # c\n    - item # c\n    w: \nshape: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "\"k\": a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "  shape: true\na: |\n    label: \"q\"\n  - item \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "a: \"un\n\"k\": a: b\n    shape: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "label: x",
+  "value": "{\"label\":\"x\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "    a: 1e5",
+  "value": "{\"a\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": ": # c\nw: 1\n    k k: 's'\nk k: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  w: \"un\nb: \n    \"k\": x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "    - item .5\na: .5\nshape: a: b\nlabel: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "w: 1e5\nk k: true\n    k k: a: b\n  label: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "    w: 1e5\nb: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "  k k: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "  \"k\": 1e5",
+  "value": "{\"k\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k\": |\nlabel: 0x10",
+  "value": "{\"k\":\"\",\"label\":16}",
+  "diagnostics": []
+ },
+ {
+  "src": ": v # c\n  label: {x\n    k k: 1e5\na: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    - item true\n  b: 1e5\na: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "  shape: \n  shape: \n- item -\n\"k\": 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "\"k\": v # c\nb: \"un\n  w: {x\n    shape: \"q\"\n    k k: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 38,
+    "end": 40
+   }
+  ]
+ },
+ {
+  "src": "  - item .5\nb: a: b\n    b: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "    b: \na: true\nshape: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "shape: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "shape: 1\nk k: 1\n    w: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "    \"k\": true\na: .5\n    label: 's'\na: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "b: null\n: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "    shape: \"un\n- item 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "    - item 0x10\nshape: 's'\n    label: 1\nk k: # c\nshape: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "  \"k\": .5\nk k: x\nk k: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "    - item 1\n    b: \nlabel: 1e5\n  shape: 1\n  - item 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": ": [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  label: \"q\"",
+  "value": "{\"label\":\"q\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "label: 's'\nshape: {a: b}\n    a: 1e5\nw: true\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 29,
+    "end": 35
+   }
+  ]
+ },
+ {
+  "src": "b: true\nk k: true\n    b: \"un\n  b: .5\n  k k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "    k k: .5\n  \"k\": \"q\"\n- item .5\nshape: # c\n    - item -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "\"k\": 1\nw: a: b\nshape: 0x10\n  label: 1e5\n  k k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "w: {x\n  a: .5\n  shape: 's'\n    shape: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "b: {x\nlabel: |\nb: true\nshape: 1e5\n: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": ": -\n\"k\": a: b\n    a: 1e5\n    k k: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a: {a: b}\n  a: a: b\nlabel: \"un\n  : {x\nlabel: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "- item 's'\nlabel: \"un\nb: a: b\n    a: [1, 2]\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "\"k\": x\n  shape: .5\n  \"k\": v # c\n- item |\n\"k\": v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "b: v # c",
+  "value": "{\"b\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b: {x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "b: |\n    b: null\nk k: \"q\"",
+  "value": "{\"b\":\"b: null\\n\",\"k k\":\"q\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: true\nk k: true\n: \n- item .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "  a: {a: b}\n  - item \"un\nb: x\nw: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "label: 0x10\nk k: # c\n  : |\n    : -\nlabel: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "    b: v # c\n    b: x\nb: \"q\"\nshape: x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "  k k: 1\n: .5\n  w: {a: b}\n    - item .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "    : 1e5\nb: {a: b}\nlabel: 0x10\n    w: \n\"k\": |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "shape: \"q\"\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "\"k\": {x\nk k: |\n    : # c\nlabel: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "k k: \"q\"\na: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "shape: \n  : [1, 2]\n    shape: a: b\n: 1e5\nw: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "w: [1, 2]\nshape: null\nk k: v # c",
+  "value": "{\"w\":[1,2],\"shape\":null,\"k k\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "  k k: # c\n  b: .5\n  \"k\": a: b\n  shape: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "- item 1\nb: v # c\n    \"k\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "    k k: 's'\n    k k: 1e5\na: 's'\n: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "    - item \"q\"\nk k: a: b\nw: .5\nb: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "b: \"q\"\nw: {a: b}\na: 1",
+  "value": "{\"b\":\"q\",\"w\":{\"a\":\"b\"},\"a\":1}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: v # c",
+  "value": "{\"shape\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "    label: {a: b}\n    a: \"un\nk k: 1\nk k: 0x10\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 25,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "    : 0x10\n\"k\": a: b\nk k: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "    - item 0x10",
+  "value": "[\"item 0x10\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "label: null\n- item .5\nw: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "label: 1\nw: v # c\nshape: true\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 33,
+    "end": 34
+   }
+  ]
+ },
+ {
+  "src": "    shape: v # c",
+  "value": "{\"shape\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": ": -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  b: 's'\nshape: |\nk k: \"q\"\nw: # c\n    : 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "  k k: -\n  - item \"q\"\nw: a: b\n    \"k\": x\n  k k: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "k k: .5\n    a: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "w: null",
+  "value": "{\"w\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": ": [1, 2]\n    a: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    w: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": ": true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": ": a: b\nlabel: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "w: v # c\nk k: 1\n  b: 0x10\nk k: # c\n  \"k\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "- item {a: b}\n  shape: # c\n    \"k\": {a: b}\n    k k: |\na: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 54,
+    "end": 62
+   }
+  ]
+ },
+ {
+  "src": "  w: 's'",
+  "value": "{\"w\":\"s\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "k k: {x\nlabel: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "w: 's'\na: {a: b}\n    shape: |\n- item 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "  shape: v # c\nw: -\nshape: \nb: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "  a: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "a: \"un\n\"k\": \"un\nshape: {a: b}\n    k k: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "  k k: .5\n  k k: x\nshape: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "w: null\n    - item true\n  b: \"un\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 26,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": "    k k: v # c",
+  "value": "{\"k k\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "    label: ",
+  "value": "{\"label\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": ": \"un\n    a: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "w: \"un\n  \"k\": a: b\nk k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "- item {a: b}\n  \"k\": [1, 2]\n  shape: [1, 2]\n    b: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 48,
+    "end": 57
+   }
+  ]
+ },
+ {
+  "src": "  b: 's'\n    \"k\": {a: b}\nk k: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "    a: {a: b}\n    \"k\": 1e5\n: 1\nw: v # c\n  - item 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 30
+   }
+  ]
+ },
+ {
+  "src": "b: .5\n: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "    \"k\": \nb: {x\n    \"k\": -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "- item x\nshape: x\nlabel: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "b: 's'\nk k: null",
+  "value": "{\"b\":\"s\",\"k k\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  k k: 's'\n  - item {a: b}\n  k k: 0x10\n  w: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "\"k\": true\n\"k\": v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "    - item \"un\nw: .5\n    b: \"q\"\n- item null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "shape: x\nw: \"q\"\n    label: \"q\"\n    b: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 30
+   }
+  ]
+ },
+ {
+  "src": "    a: ",
+  "value": "{\"a\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "    b: v # c\nb: \"q\"\n  shape: -\n    \"k\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "label: x\na: {a: b}\nb: 1e5\n  : \n: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 28,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "a: 1\nb: |\nlabel: ",
+  "value": "{\"a\":1,\"b\":\"\",\"label\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "- item \"q\"\na: \"un\nw: 1\nshape: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "  a: 's'\n  a: 1e5\nlabel: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "  : 's'\n: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "label: \"q\"\na: null\nw: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "b: v # c",
+  "value": "{\"b\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: # c\n: null\n    \"k\": [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "b: 1\n    b: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "- item [1, 2]\n- item -\n    w: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "shape: -\na: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "  : -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "  a: -\n    a: null\n- item {a: b}\n    \"k\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "k k: .5\n: .5\n  b: v # c\nb: v # c\n  a: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "  b: \n- item {x\n    b: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "  shape: [1, 2]\n\"k\": \"un\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "    k k: .5\na: [1, 2]\n\"k\": \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "    shape: [1, 2]",
+  "value": "{\"shape\":[1,2]}",
+  "diagnostics": []
+ },
+ {
+  "src": ": 1e5\n\"k\": [1, 2]\n: # c\nw: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "shape: true\nk k: true\n: \n-~ item 5.5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "a: [1, 2　]  # c\n- b: {x: y} trailing",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 36
+   }
+  ]
+ },
+ {
+  "src": "    k k: .5\na: [1, 2]\n\"k\": 😀\"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "..00e9.w: ",
+  "value": "{\"..00e9.w\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  a: -\n    a: null\n- item {a: b}\n    \"k\":  's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "a:ti  ck`",
+  "value": "\"a:ti  ck`\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a: 's'__proto__\nb: null\nshape: te\nsha\\xpe: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "- item x__proto__\nshape: x\nla-bel: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "\"k\": !'s'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "    a: {a: b}\n    \"k\"&: 1e5\n: 1\nw: v # c\n  - item 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": "    - item true\n\"k\": niull",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "a:a 's'\nb: null\nshaprue\nape: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "`    sha    shpe: [1[, 2]?",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "shape: rect\nlabel: \"a\\tb\\u00e9\\x4[1\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 19,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "- \u0001x\n  - y",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "       a__pr'oto__:  ",
+  "value": "{\"a__pr'oto__\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k\": v # c\nb: \"un\n  w: {x  shape: \"q\"\n    k k: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 35,
+    "end": 37
+   }
+  ]
+ },
+ {
+  "src": "  shape: \\n1e5\n    w: {x\n  label: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 19,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "\\u0{0e9~[1, 2",
+  "value": "\"\\\\u0{0e9~[1, 2\"",
+  "diagnostics": []
+ },
+ {
+  "src": "  : -: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "b: a: b\n    : \nlabel: 0x10\n: a: b\"lk\": a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "1e\"5",
+  "value": "\"1e\\\"5\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a: \"\\%- %u12\"__proto__",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "k k:\"q\"\na: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": " 1e5\nk k: true  k k: a : b\ne5\nk  label: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "b: {x,",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "w: \\x\"un\n  \"k\": a: b\nk k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "a: !ta__pnroto__g x.nan: !t",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "0xtrue",
+  "value": "\"0xtrue\"",
+  "diagnostics": []
+ },
+ {
+  "src": "    -  iem \"iem \"q\"\nk k: a: b\nw: .5\nb: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "a: lias",
+  "value": "{\"a\":\"lias\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b: .5\r\n\n: ].5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "k  k: 1e5",
+  "value": "{\"k  k\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": "    - item  \"un\nw: \n  -tem null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "  b:   b \n- item {x\n   b: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": " 1e3\u0001 a: \"un ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "{a: [1, {b: [2 3]}], c:[ {}}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "  a: {a: b: b}\n}\n   itm \"un\nb: x: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "  - list:\n  - 1\n  - two\n  - k: v\n    k2: v2\n  - - nested",
+  "value": "[{\"list\":null},1,\"two\",{\"k\":\"v\",\"k2\":\"v2\"},[\"nested\"]]",
+  "diagnostics": []
+ },
+ {
+  "src": "    - item 1\n    b5\n abe: \nl1e5\n abel: be:1e5\n  shape: 1\n  - item 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "  shape: v # c",
+  "value": "{\"shape\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "- x\n  - y ",
+  "value": "[\"x - y\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "\"quoted key\":quote 1\n'singotele': 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "a: plai  conti>+nued\n  morenued\n ",
+  "value": "{\"a\":\"plai  conti>+nued morenued\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "\\    e5a: 1e5",
+  "value": "{\"\\\\    e5a\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": " a:a: b b",
+  "value": "{\"a:a\":\"b b\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "k k: : .5\n  b: v #c\nb: v # c \n  a: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "k k: -\nsha~pe: 0x10\n    : -\nk k: 1 e5\n  - item {x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "a: !tag : !tax",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "\nb: null\n1!e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "shape:\\x 1\nk k:  -1\n    w: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "  n x\n---w: \"un\n---b: \n    \"k\"x: x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "v@ # ",
+  "value": "\"v@\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a: -  *\nb*\nb: ?",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "b",
+  "value": "\"b\"",
+  "diagnostics": []
+ },
+ {
+  "src": ": 0x1F[1],,  2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "@:a",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "k k: [-\nshape:  0x10\n0x10\n   k k: 1e5\n  - item x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "    - item 0x10\nshape:'s'\n    label: 1\nk k: # c\n>shape1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "sha.napen: pe: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": ":\n: .5b:\n: .5:\n: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "w: null\nem true\n    - item true\nb: \"un\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": " [1, 2]hape: null\nk k: v # #c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": ": [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a: >2\n   indented\n\n  less",
+  "value": "{\"a\":\" indented\\nless\\n\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "  k k: 1\n: .5\n  wé: {a:w: {a: b}\n - item .",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "b: 's'\n    \"k\": {a: b }\nk k: # c'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "{a  1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    label: {a: b}\n    a: \n\"un\nk k: 1\nk k0&x10\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 26,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "config:\n  flowchart:\n    curve: lnear\n    nodeSpacing: 30\n  theme: dark",
+  "value": "{\"config\":{\"flowchart\":{\"curve\":\"lnear\",\"nodeSpacing\":30},\"theme\":\"dark\"}}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k\": true\n\"\": v # c",
+  "value": "{\"k\":true,\"\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "x: 1\n---\n",
+  "value": "{\"x\":1}",
+  "diagnostics": []
+ },
+ {
+  "src": "  b: 's'\nshape: |\nk k: \"q\"\nw: # c\n    1hae5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "enanty:pty:",
+  "value": "{\"enanty:pty\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  a: -\n    a:\n null\n- item {__proto__a: }\n    \"\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "wnul: nlnul>l",
+  "value": "{\"wnul\":\"nlnul>l\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: b: c>: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "\"k: |\nl---e 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "shape&: 1\nk k: 1__proto__\n   w: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 29,
+    "end": 30
+   }
+  ]
+ },
+ {
+  "src": "- item {m {a: a: b}\n  \"k\": [1, 2]\n  shape: [1, 2\\n]\n    b:, [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "  .: 1\nnan  label: {a: b}   a: \"un\nk k: 1\nk k #: 0x10\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 34
+   }
+  ]
+ },
+ {
+  "src": "\"k\": |\nlabel: 0x",
+  "value": "{\"k\":\"\",\"label\":\"0x\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "  a\nw:: {a:  b}\n  - item \"un\nb: x\nw: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: 1\nb: to\n#c: \"three\"\ne\"\n: d: 'four'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "  - ]item .5\nb: a: b\n    b:\r\n 1:",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "    : 0x10 :\n\"k\": a: b\nk  0 k:1 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "ke5 k: 1e5",
+  "value": "{\"ke5 k\":100000}",
+  "diagnostics": []
+ },
+ {
+  "src": ".nan\\ud83d\\ude00  : 's'\n: \"un!",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 30
+   }
+  ]
+ },
+ {
+  "src": "a: plin\nntinued\n  more",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": ": |-",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "label: 1\nw: v # c\nshape: true\nw: \r\"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 30,
+    "end": 31
+   }
+  ]
+ },
+ {
+  "src": "[    shap#e: # v ## v #  c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "k k: \"un\nshape  k k: x\n\"k\": e  k k# ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 35
+   }
+  ]
+ },
+ {
+  "src": "a: .5plain\n  contineind\nmore",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "    b: v # c\nb: \"q\"\n  pe: -\n    \"k\": v : # c>",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "a:\n- 1\n- #2",
+  "value": "{\"a\":[1,null]}",
+  "diagnostics": []
+ },
+ {
+  "src": "un  shap true\na: |\n    label: \"q\"😀\n  - item \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": " 1\nb 2",
+  "value": "\"1 b 2\"",
+  "diagnostics": []
+ },
+ {
+  "src": " \r \"k\": .5\nk  x  #k: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "    \"k\": true\na: .5\n    label: 's'\na: true.5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "[1, 2.5,, t the, {a: b}]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "  -te .5 a: b\n    b: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "    　- item \"q\"\nk k: a: b\nw: .5\nb: {a: b\n: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "- item [1, 😀2- ]\n- item -\n    : w: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 31,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": "a2 1\n\\\\  b: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "  shape: true\na: |\n    >+label: *\"q\"\n  - item0x1F \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "sha: \n  : [1, 2]\n    shape: a: b\n: 1e5\nw: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "a: [1,2] y}  # c: y\nb: {x: y} tra\r\niling",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": ": # c\nw: 1\n    k k: 'sc: '\nk k: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": ": #] c\nw: 1\n k k: 's'\nk k: .5...",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a:? \"un\n\"k\": a: b\n    shape: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "label: [1, 2.5]\n    hape: true\n: |\na 2.: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 30
+   }
+  ]
+ },
+ {
+  "src": "label: 0x\nk k:c\n  : |\n    : -\nlabel: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "    b: v # c\nshb: \"q\"\n  shape: -\n    \"k\": # \nb:& \"k c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "w:nu",
+  "value": "\"w:nu\"",
+  "diagnostics": []
+ },
+ {
+  "src": "label: [1,-.inf 2]\n 1e3  \n shape: true\n: |\na: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "a.nn: 'u'nclosed",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "  k k: --",
+  "value": "{\"k k\":\"--\"}",
+  "diagnostics": []
+ },
+ {
+  "src": " a: -\n    a: null\n- item {a: b}\n    \"k\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: |]\nlabel: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "label: 's'\nshape: {a: b}\n    a: 1\nw true\nw: \"u5\nwn",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 29,
+    "end": 33
+   }
+  ]
+ },
+ {
+  "src": "k k: \"un\nshape: \n  x\n\"k\" k k: x\n\"k\":& # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 31
+   }
+  ]
+ },
+ {
+  "src": "    >+-' item true\"k\": null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "    - iétem .5\na: .5\nshape: a: .5\ns: b\nlabeél: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "    k k[: .5\na: [1, 2]\n\"k\": \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "-em [1, 2]\n- item -\n   w: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "  w: \"un\nb: \n      \"k\": x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "a: {x\n\"k\": nu\nw: null   b: a: b\n  label: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "  - item .5\nb: a: b\n     b: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "  b: 's'\nshape: |\nk5 k: \"q\": \nw: # c\n    : 1e",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "a: \t%~b: \t%~ad",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: labe1\nb: |\nlabel: ",
+  "value": "{\"a\":\"labe1\",\"b\":\"\",\"label\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: c",
+  "value": "{\"a\":\"c\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a::b:: c c",
+  "value": "{\"a::b:\":\"c c\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "    label: {x\n    \\x-\n    label: # c\nb: \"q\"\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 38,
+    "end": 39
+   }
+  ]
+ },
+ {
+  "src": "w:null\n    - item true\n  b: \"un\n \u0001 k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 25,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "  1e3  shape: [1, 2]",
+  "value": "{\"1e3  shape\":[1,2]}",
+  "diagnostics": []
+ },
+ {
+  "src": " 1 : 2}",
+  "value": "{\"1\":\"2}\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: {x\n\"k\": null\nw: nl\n 0x1F   b: a    b: b\n  label: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "  - ittem -\n\"k\": -\n  : .5\nshape: \n   ll",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "{a: 1,,  ,  2}2}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "\"k\": 1\nw: a: b\nsha\npe: 0x10\n  label:\npe: 0 1e5\n  k k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "w: v # c\nk k: 1\n  b: 0x10\nk k: # c\n  \"k\": ''",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "labeabel: 0x1 # c0\nk k: # c\n  : |\n    : -null\nlabel: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 30,
+    "end": 31
+   }
+  ]
+ },
+ {
+  "src": ": \"n\nb:  \n    \"k\": x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "key with s puea.nances: value",
+  "value": "{\"key with s puea.nances\":\"value\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "- a\n- a\n- b\nc: d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "? : explicit",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    w: 1- [e5\nb:  ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "b:: v c v : c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "w: ~nwnw: nuull",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": ": a#: b\nlabel: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": " -.nf a \"n",
+  "value": "\"-.nf a \\\"n\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a: @reseserved",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "k k: k:?>+ 1e5",
+  "value": "{\"k k\":\"k:?>+ 1e5\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "p_:ro 1\no\nokto__: 1\nok: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": ":: [1, 2]\n    a:1e3 |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 1,
+    "end": 2
+   }
+  ]
+ },
+ {
+  "src": "labe: x\na: {a: b}\nb: 1e5\n  : \n: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 27,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "  shape: true\na: |\n    label:@ \"q\"\n  - éitem \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "    b: v # c\nb: \"q\"\n  shape: -\"\n  \n    \"k\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "b: -.inftrue\nk : true\n    b: \"un\n  b: .5\n  k k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 26,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": "k k: -\nshape: 0x10\n    knull k: 1e5\n  tem-  x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "  shape: [1, \n\"k\"2]\n\"k\": \"un\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "    k k: 's': \n nu.nanll   k k: 1e5\na: \n: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "{\u0001  - it\n\"em -\n\"k\": -\n  : .5\nshape: null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 1,
+    "end": 2
+   }
+  ]
+ },
+ {
+  "src": "a: a.nang",
+  "value": "{\"a\":\"a.nang\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"a\\nb\":  \"c\\\\\"c\\\\d\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "a:\\x 1\nb: to\nc: \u0001\"three\"-.inf\nd: 'four'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "  a: 's'\n  a: 1e5\nlabel: \"unun",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "    a:  ",
+  "value": "{\"a\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  b: 's'ape: q|\nk k:`\"q\"\nw: # c\n    : 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "a:\n-:\n-  1\n:\n- - 2@",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: >2\n   indted\n  less",
+  "value": "{\"a\":\" indted\\nless\\n\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a:\n  b:\n    c:\n    d:\\ deep",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 19,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": "a {x\n\"k\": null\nw: null\n    b: a: b\n  lal: : a:# c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "  kk:  k: .5\n  k k: x\nshape\\n: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": " # c\nw: 1\n    k k: 's'\nk k: .5\t",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "    shape: \"un\n- item 0x?10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "a: `}tic`tick`\\ud83d\\ude00k`",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a:\n- --  2:12\n-:\n-  2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "label: 00\nk k: # c\n  : |\n\n0x10\nk   : -\nlabel: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "    k k: .5\n  \"k\": \"q\"\n-.5 item .5\nshape: # c\n   item -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "a: {a: b}\n  a: a: b\nlabel: \"un\nx\nlbel: true>+",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "a: # c\n: null\n  k [1, a: 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": " #\"- k\": '%s' ",
+  "value": "null",
+  "diagnostics": []
+ },
+ {
+  "src": "- item}\n  \"k {a: b}\n  \"k\": [1, 2]\n  shape: [1, 2]\n    b: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "k k5k k: .\n    &a: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "    - item true\n\"k\": null.5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": " shahape:!hape: v # c",
+  "value": "{\"shahape:!hape\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "config:  f>+lowchart:\n    curve: linear\n    nodeSpacing: 30  the\n  theme: dark",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "  \": 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "b:.5 {{x",
+  "value": "\"b:.5 {{x\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a:p \"\tun\n\"k\": a: b\n  shaape: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "    -te itm \n: \"un\nw: \n  - litem null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "    label: {a: b}\n    [a: \"un\nk k: 1\nk k: 0x10\n # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "b: .5...\n: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "labe: 1\nw: v # c\nshape: true\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 32,
+    "end": 33
+   }
+  ]
+ },
+ {
+  "src": "label:  \na: null\nw: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "    labebl: ",
+  "value": "{\"labebl\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "    -__proto__ i...tem x10",
+  "value": "\"-__proto__ i...tem x10\"",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k 1\nw: ab:\nshape: 0x10\n  label: 1e5\n  k k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  ---abel: ",
+  "value": "{\"---abel\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "  b: item {x\n    # b: ",
+  "value": "{\"b\":\"item {x\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: ---12\"1",
+  "value": "{\"a\":\"---12\\\"1\"}",
+  "diagnostics": []
+ },
+ {
+  "src": ": '\"u",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "- item     -x\n    a: v # c\n    - item # c\n    w: \nshape: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "\"k\": tru\"k\": v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "k k: \"u?n\": # c\nsh>ape  k k: x\n\"k\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "- item -\nlabel: \"q\"\n  \u0001  b: 1\n    - item \"un\n   \"a:  k-\nlab k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "uoted \"quod kted key\":1\n'single': 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "    :~ 00\n\"k\": \na: b\nk k: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "a: :>>+2\n   indente\nd  less",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": "    label---: {x\n    @b: -\n    label: l:# bec\nb: \"q\"\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 25,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "se: tkrue\nk k: true\n: # \n- item .5u",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": ": 1e5\n\"\": [1, 2]\n: # c\nw: '- s'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "null\n: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "- a\n- b\nc:|- d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "shapee: ]\"q: ]\"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "    - item \"q\"\nk k: a: b\n}w: .5\nb: {a: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": ":     [1, 2]\n    a: ---|",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "w: \"q\"\n- item  v #a: b\n  b: x\ncspe: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "    b: v # c\nb>: \"q\"\n  shape: -\n    \"k\":# c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "list:\n  - 1\n  - two\n  - k: two\nv\n    k2: v2\n  - -ested",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 31,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": "  \"k\": [1, 2]\nk k:\\x {x\n    w: a: b\n  : 's'\nlabel: 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "keith spaaces: val\\u00e9ue",
+  "value": "{\"keith spaaces\":\"val\\\\u00e9ue\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b\\: v # ",
+  "value": "{\"b\\\\\":\"v\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "b: v😀 # c: v 😀#",
+  "value": "{\"b\":\"v😀\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: 's'\nb: n\\ud83d\\ude00u ll\nshape: true\nshape: 11e3",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 40,
+    "end": 45
+   }
+  ]
+ },
+ {
+  "src": "a: '\\xulosed",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: # c\n: null\n    \"k\": [1, \r\n2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "\"\\nb\"]\": \"c\\\\d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "a: {a: b}\n  a: a: b\nlabel: \"un\n\\u00e : {x\nlabel: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "shap&: -\na: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "lnullist:\n  - 1\n  - tw|o\n  - k: v\n    k2: v 1\n  -2\n  - - nested",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 48,
+    "end": 50
+   }
+  ]
+ },
+ {
+  "src": "\\u00e9k %k: {x\nlabel: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "    - item \"q\"\nk k: a:> b\nw: .5\nb:null {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "    - item true\n  b: 1e5\na`: 0: 1x1:0",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": ".5w: l",
+  "value": "{\".5w\":\"l\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "    - item 01?0",
+  "value": "[\"item 01?0\"]",
+  "diagnostics": []
+ },
+ {
+  "src": ": -\n\"k\": a  b\n    a: 1e5\n   k: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "bx{{",
+  "value": "\"bx{{\"",
+  "diagnostics": []
+ },
+ {
+  "src": "a:\n- \n\n- 2\n",
+  "value": "{\"a\":[null,2]}",
+  "diagnostics": []
+ },
+ {
+  "src": ": \"-un\n  \"\"un\n  a: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    a:>",
+  "value": "\"a:>\"",
+  "diagnostics": []
+ },
+ {
+  "src": "w: null\n    - item true\n  b: \"u0x1Fn\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 26,
+    "end": 27
+   }
+  ]
+ },
+ {
+  "src": ": {a: \t1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "- item {a}\n  '0x1Fshape: # c\n    \"k\": {a: b}\n    k k: |\na: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "{ shape: cle, label: \"x, n1.5e3 }",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "     - it - item \n:\"un\nw: \n  - item null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "y:",
+  "value": "{\"y\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "n: [0x1F, 0o17\r\n, 0b101, -12, +3, .5, 1.|-, .in, -.Inf, .nan, ~, null, true, False]",
+  "value": "{\"n\":[31,15,5,-12,3,0.5,\"1.|-\",\".in\",\"-Infinity\",\"NaN\",null,null,true,false]}",
+  "diagnostics": []
+ },
+ {
+  "src": "w: nll\n~    - item true\n  b: \"un\n  k k\n  k : |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "- item x\n    a: v # c\n    - item # c\n\\n    w: #\nshape: \"%un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "a: >2\n   ind ented\n ed#\n  les,s",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "1\na: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "w:# c\nk k: 1\n?  b: 0x10\nk　 k: # c\n  \" 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "sa: t&ruhape: -\na: e",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "\"k\": `x\n  shape: pe.# 5\n  \"k\": v # c\n- i-tem |\n\"k\": v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": ": t\\ue",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a:ig  2]  # c {x: y} trailig",
+  "value": "\"a:ig  2]\"",
+  "diagnostics": []
+ },
+ {
+  "src": "b: '.nans'\nk k.nns'~: null",
+  "value": "{\"b\":\".nans\",\"k k.nns'~\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k\": |\nlabl: 0x10",
+  "value": "{\"k\":\"\",\"labl\":16}",
+  "diagnostics": []
+ },
+ {
+  "src": "k: \"q\"\na-",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "a: \"line\n  ine\nfolded\n\n  para\"",
+  "value": "{\"a\":\"line ine folded\\npara\"}",
+  "diagnostics": []
+ },
+ {
+  "src": ": \"un\n    `a: .5 \">+",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "{a: [1, {b: [2, 3]}]a, c: {}a:}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "config:\n  flowchart:\n    curve: linea flowcr\n    nodeSpacing: 30\n  theme: dark",
+  "value": "{\"config\":{\"flowchart\":{\"curve\":\"linea flowcr\",\"nodeSpacing\":30},\"theme\":\"dark\"}}",
+  "diagnostics": []
+ },
+ {
+  "src": "\"k\": {x\nk k: |\n    : # c\nlabel: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "\"k\": 1\nw: a: b\nsk: 1hape: 0x10-.inf k: 1\n  label: 1e5\n  k k: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": " k\" \"k\": 1e1e55",
+  "value": "{\"k\\\" \\\"k\\\"\":\"1e1e55\"}",
+  "diagnostics": []
+ },
+ {
+  "src": " - item \"un- item",
+  "value": "[\"item \\\"un- item\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "b:ull\n: 1e 5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "  shape: shape: \n- item -\n\"k\": 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "    k k: .5\n  \"- itk\": \"qk\": \"q\"\n- ite5\nshape: #0x1F c\n    - item -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": "w    : null\n    -\"un\n  item true\n  b: \"un\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 35,
+    "end": 36
+   }
+  ]
+ },
+ {
+  "src": "a 2: 1a: 2\na: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "n: [0x1#F, 0o17, 0b101, -12, +3, .5, 1., .inf, -.Inf, ., ~, null, true, FalInf,se]",
+  "value": "{\"n\":[\"0x1#F\",15,5,-12,3,0.5,\"1.\",\"Infinity\",\"-Infinity\",\".\",null,null,true,\"FalInf\",\"se\"]}",
+  "diagnostics": []
+ },
+ {
+  "src": "ag%: !tag ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 6
+   }
+  ]
+ },
+ {
+  "src": "[1, 2, b]th}]threb}]e, {a: b}]b}]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 33
+   }
+  ]
+ },
+ {
+  "src": "  b: \n- item {x\nx\n      b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": ": # c\nw: 1\n    k kk: : 's''\nk k k: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a: \"uncld: \"",
+  "value": "{\"a\":\"uncld: \"}",
+  "diagnostics": []
+ },
+ {
+  "src": "   :  shape*: \"un\n- itemx1 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "b:@ {x\nlabel: |\nb: true\nshape: 1e5:\n: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "s \"\rhape: \"\r\nq\" ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "shape: {x\na: null\"ulabel: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 25
+   }
+  ]
+ },
+ {
+  "src": "    w: |\n- tem 1etem 5\nk : k: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "\\n   abe label: ",
+  "value": "{\"\\\\n   abe label\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: \": \"q\"\\q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "   ... w: \\n1e5\nb: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "  - itetem m a: b\n. \nb: a: b\n    b: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "- ite\\ud83d\\ude00m \"q\"\na: \"un\nw:>+ 1\nshape|",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 23,
+    "end": 29
+   }
+  ]
+ },
+ {
+  "src": "a:\n 2- 1\n- 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "lab- el: x",
+  "value": "{\"lab- el\":\"x\"}",
+  "diagnostics": []
+ },
+ {
+  "src": " ' ': 's'",
+  "value": "{\" \":\"s\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: -\na: truee",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "\"k\": 1\nw: a: b\nshapeape: 0x10\n  label: 1e---5\n  shapeak k?: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "b v  #|- c",
+  "value": "\"b v  #|- c\"",
+  "diagnostics": []
+ },
+ {
+  "src": "b: \"q\"\nw: {a: a:b}\na: 1",
+  "value": "{\"b\":\"q\",\"w\":{\"a\":\"a:b\"},\"a\":1}",
+  "diagnostics": []
+ },
+ {
+  "src": "shape: rect\nlabel: \"a\\tb\\u00e9\\x41\"[",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 35,
+    "end": 36
+   }
+  ]
+ },
+ {
+  "src": "b: 1\n .5   b: \"b: 1\n u",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 6,
+    "end": 7
+   }
+  ]
+ },
+ {
+  "src": "b\nk k: : 's'\nk k: nul",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "  b: 's'\nhape: |\nk k: \"q\"\nw: # c\n : 1e5#",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "  a: {b}\n  a: b}a:\n  - it\"un\nb: x\nw: \r\n{a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "? expi😀tli.5cit",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "a:\t `tck`t",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "  ",
+  "value": "null",
+  "diagnostics": []
+ },
+ {
+  "src": "shq\"ape: x\nw: \"q\"\n    label: \"q\"\n    b: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": ": [1, 2]\n      a: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "shpehapev # c",
+  "value": "\"shpehapev\"",
+  "diagnostics": []
+ },
+ {
+  "src": "b: v |# ]c",
+  "value": "{\"b\":\"v |# ]c\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "k k: .5\n   | a: v # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "    b: \na: trueshapeue: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "- item x\n |-   a: v # c\n    - item # c    w: \"\nshape: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "\"qu~oted key\": 1\n']ngle': 2 2",
+  "value": "{\"qu~oted key\":1,\"]ngle\":\"2 2\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "label: n---ull\n- item .5\nw: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "  k k: e: 1.5\n  k k: x\nspe: 1",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "lab 0x|-10el: 0x10\nk # c\n  : |\n    : -\nlabel: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 19,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "{a: [1, {b:2, 3]}], c: {}}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "a:~\" c",
+  "value": "\"a:~\\\" c\"",
+  "diagnostics": []
+ },
+ {
+  "src": "label: 1\nw # c\nshape: true\"\nw: - \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 14
+   }
+  ]
+ },
+ {
+  "src": "?s shape: [1, 2]\n\"k\": \"un\nb: # c\\ud83d\\ude00",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "    k  .5\n  \"k\": \"q\"\n- item .5\nshape: # c\n    - item -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 13
+   }
+  ]
+ },
+ {
+  "src": "empt...y:",
+  "value": "{\"empt...y\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "w: 1e5kk: true\n    k k: a: b\n   k k label: # a: b\nc",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "null  n: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": "  labe: # c\nb: |\n- item \nw: {a: b}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 12,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "- item -\nlabel:\"\n    b: 1\n    -  - iitem \"u    k k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "    - item \n: \"un\nw!: \n  - item null",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "a:-.inf |\nlabel: .5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "\"true\n\"k\"# c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "    k k: 's'\n&\\n    k k: 1e5\na: 's'[1, 2]]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 28
+   }
+  ]
+ },
+ {
+  "src": "a: !tag x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: lias",
+  "value": "{\"a\":\"lias\"}",
+  "diagnostics": []
+ },
+ {
+  "src": "shapre: -\na: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "a: \"un\n\"\"un\nk\": \"u|n\nsha-pe: {a: b}\n\r    k k: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "    - item 0x10\nshape: 's'\n ape: '   label: 1\nk k: c\nshape: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "   a\\u00e9b: el: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "label: 1\nw: v # 1\nwc\nshape: true\nw: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": ": %bad",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  b: 's'\nshape: |\nk k: \"q\"\nw: # c\n \\   : 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "[1, 2, thrb}]ee, {a: b}]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "  b:  item |{x\n    b: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 19,
+    "end": 20
+   }
+  ]
+ },
+ {
+  "src": "a:... 1\na: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 9
+   }
+  ]
+ },
+ {
+  "src": "\"k\": x\n  shpe: .|\n\"k\"5\n  \"k\": v # c\n- it~em |\n\"k\": v\": # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 9,
+    "end": 10
+   }
+  ]
+ },
+ {
+  "src": " a: ",
+  "value": "{\"a\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": "    w: 1eb: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "a:- ",
+  "value": "\"a:-\"",
+  "diagnostics": []
+ },
+ {
+  "src": "- item 's'a: b\n\nlabe \"un\nb: a: b\n    a: [1, 2]\n  k k: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 24
+   }
+  ]
+ },
+ {
+  "src": "[1,12,",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "config:\n  flowcrt:\n    curve: linear\n    nodeSpacing: 30\n  theme: dark",
+  "value": "{\"config\":{\"flowcrt\":{\"curve\":\"linear\",\"nodeSpacing\":30},\"theme\":\"dark\"}}",
+  "diagnostics": []
+ },
+ {
+  "src": "&a:\n  b:\n    c:\n      d:  deep",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 2,
+    "end": 3
+   }
+  ]
+ },
+ {
+  "src": "a: [1, ]  # c\nb {x: y} trail__proto__\ning",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 38,
+    "end": 41
+   }
+  ]
+ },
+ {
+  "src": "k : 1ek: 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "    b: \na e\nshape: tre: truue",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "a:! `tick`",
+  "value": "\"a:! `tick`\"",
+  "diagnostics": []
+ },
+ {
+  "src": "    w: 1eb%: |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "    k k: 's'\n    k k kk: 1@e5\na:\r\n 's'\n: [1, 2]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 30,
+    "end": 32
+   }
+  ]
+ },
+ {
+  "src": "o__: __proto__: 1\nok: 2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 14,
+    "end": 15
+   }
+  ]
+ },
+ {
+  "src": "b: true\nk: true\n    b: \"un\n  b: .5\n  kk: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 20,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "!taa: !tag x",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "{a: 1b__proto__, b: 2: 2}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 21,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "   : 1e5\nb: {a: b}\nlabel: 0x10\n    w: \n\"k\": |",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "a: \"\\q \"!",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": ": erutruerue",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "w: v # c\nk k: 1null\n  b: 0x10\nk k: # c\n  \"k\": 's'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 22,
+    "end": 23
+   }
+  ]
+ },
+ {
+  "src": "a: [a:1, 2]  #  trailc\nb: {x:null y} trail\u0001ing",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 37,
+    "end": 46
+   }
+  ]
+ },
+ {
+  "src": "- x\n   y",
+  "value": "[\"x y\"]",
+  "diagnostics": []
+ },
+ {
+  "src": "- - item -\nlabel: \"q\"\n    b: 1\nb: 1\n     - item \"un\n    1\nb: k k: a: b",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 21
+   }
+  ]
+ },
+ {
+  "src": "config:\n  flowchartng:\n    curve: li.5near\n    nodeSpacing: 30  　theme: dark",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 70,
+    "end": 71
+   }
+  ]
+ },
+ {
+  "src": ",---- [a,--- ---- b]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "  w: 'sw:  #'😀'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 13,
+    "end": 17
+   }
+  ]
+ },
+ {
+  "src": "{a: # [1, {{b2, 3]}], c: {}}",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": ">:😀 a😀: b\nlabel b: -",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": ": [1...,]",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": "    k k: vk: v # # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 11,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "n: [0x1F, 0o17, 0b101, -12, +3, .5, 1., .inf, -Inf,Fal .na-.infn, ~, null, true, False]",
+  "value": "{\"n\":[31,15,5,-12,3,0.5,1,\"Infinity\",\"-Inf\",\"Fal .na-.infn\",null,null,true,false]}",
+  "diagnostics": []
+ },
+ {
+  "src": "a: >  indented\n  less",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "b: \"|\n    b: null\nk k: \"q\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 24,
+    "end": 26
+   }
+  ]
+ },
+ {
+  "src": "  \"k\"k\": 1e5",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 5,
+    "end": 12
+   }
+  ]
+ },
+ {
+  "src": "anull: -\nb-: ?",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 7,
+    "end": 8
+   }
+  ]
+ },
+ {
+  "src": "  shape: [1, 2]\n\"k\":un\nb: \"un\nb: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 16,
+    "end": 22
+   }
+  ]
+ },
+ {
+  "src": "  a:: null",
+  "value": "{\"a:\":null}",
+  "diagnostics": []
+ },
+ {
+  "src": " hape:    shape: v h c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 15,
+    "end": 16
+   }
+  ]
+ },
+ {
+  "src": "😀aanchor x",
+  "value": "\"😀aanchor x\"",
+  "diagnostics": []
+ },
+ {
+  "src": "w: v # c\nk k: 1\n  b: 0x11\n  b0\nk k: #   \"k\": ': 0x10s'",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 18,
+    "end": 19
+   }
+  ]
+ },
+ {
+  "src": "\r   nua: null nua: ",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "  :nu:null\r\n 's'\n1e3: \"un",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "a: [b,\r]: d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 8,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "a:\n1\n-- 1\n- \n2",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": "\"k,\": {x\nc\nlk k: |\n    : # c\nlabel: true",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 17,
+    "end": 18
+   }
+  ]
+ },
+ {
+  "src": "   abel ",
+  "value": "\"abel\"",
+  "diagnostics": []
+ },
+ {
+  "src": "    : \t010\n\"k\": a:  b\nk k: 0x10",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 4,
+    "end": 5
+   }
+  ]
+ },
+ {
+  "src": "a: \"\\&u1:2\"",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 3,
+    "end": 4
+   }
+  ]
+ },
+ {
+  "src": ">key with spac\tes: value",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 0,
+    "end": 1
+   }
+  ]
+ },
+ {
+  "src": " : 's'\n    \"'\n k`\": {a: b}\nk k: # c",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 1,
+    "end": 2
+   }
+  ]
+ }
+]

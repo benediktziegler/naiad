@@ -158,6 +158,99 @@ pub fn sort_by<T: Copy>(v: &mut [T], mut compare: impl FnMut(&T, &T) -> Ordering
     }
 }
 
+/// JavaScript `Number(string)`: white space around is ignored, the empty string is 0,
+/// `0x`/`0o`/`0b` prefixes read integers, and anything else not a decimal literal is NaN.
+pub fn parse_number(s: &str) -> f64 {
+    let t = s.trim_matches(crate::preprocess::is_space);
+    if t.is_empty() {
+        return 0.0;
+    }
+    let radix = |prefix: [&str; 2], radix: u32| -> Option<f64> {
+        let rest = t
+            .strip_prefix(prefix[0])
+            .or_else(|| t.strip_prefix(prefix[1]))?;
+        if rest.is_empty() || !rest.chars().all(|c| c.is_digit(radix)) {
+            return Some(f64::NAN);
+        }
+        Some(rest.chars().fold(0.0, |acc, c| {
+            acc * f64::from(radix) + f64::from(c.to_digit(radix).unwrap_or(0))
+        }))
+    };
+    if let Some(v) = radix(["0x", "0X"], 16)
+        .or_else(|| radix(["0o", "0O"], 8))
+        .or_else(|| radix(["0b", "0B"], 2))
+    {
+        return v;
+    }
+    let body = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if body == "Infinity" {
+        return if t.starts_with('-') {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    // Rust accepts `inf`, `nan` and `infinity`, which JavaScript does not.
+    if !body.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+        || !body
+            .bytes()
+            .all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'e' | b'E' | b'+' | b'-'))
+    {
+        return f64::NAN;
+    }
+    t.parse::<f64>().unwrap_or(f64::NAN)
+}
+
+/// JavaScript `parseFloat`: the longest decimal prefix after leading white space, else NaN.
+pub fn parse_float(s: &str) -> f64 {
+    let t = s.trim_start_matches(crate::preprocess::is_space);
+    let b = t.as_bytes();
+    let mut i = 0;
+    if matches!(b.first(), Some(b'+' | b'-')) {
+        i = 1;
+    }
+    if t[i..].starts_with("Infinity") {
+        return if b[0] == b'-' {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    let digits_start = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    let mut any = i > digits_start;
+    if i < b.len() && b[i] == b'.' {
+        let f = i + 1;
+        let mut j = f;
+        while j < b.len() && b[j].is_ascii_digit() {
+            j += 1;
+        }
+        if j > f || any {
+            any = any || j > f;
+            i = j;
+        }
+    }
+    if !any {
+        return f64::NAN;
+    }
+    if i < b.len() && (b[i] == b'e' || b[i] == b'E') {
+        let mut j = i + 1;
+        if j < b.len() && (b[j] == b'+' || b[j] == b'-') {
+            j += 1;
+        }
+        let e = j;
+        while j < b.len() && b[j].is_ascii_digit() {
+            j += 1;
+        }
+        if j > e {
+            i = j;
+        }
+    }
+    t[..i].parse::<f64>().unwrap_or(f64::NAN)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,6 +274,20 @@ mod tests {
         for (v, s) in cases {
             assert_eq!(to_string(v), s, "{v:?}");
         }
+    }
+
+    #[test]
+    fn parses_like_javascript() {
+        assert_eq!(parse_number(" 12 "), 12.0);
+        assert_eq!(parse_number(""), 0.0);
+        assert_eq!(parse_number("0x1f"), 31.0);
+        assert!(parse_number("12px").is_nan());
+        assert!(parse_number("inf").is_nan());
+        assert_eq!(parse_number("-Infinity"), f64::NEG_INFINITY);
+        assert_eq!(parse_float("12.5px"), 12.5);
+        assert_eq!(parse_float(".5"), 0.5);
+        assert!(parse_float("px").is_nan());
+        assert_eq!(parse_float("1e3x"), 1000.0);
     }
 
     #[test]
