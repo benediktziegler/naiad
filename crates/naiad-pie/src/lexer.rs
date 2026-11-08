@@ -145,18 +145,18 @@ impl<'a> Lexer<'a> {
         if c == b':' {
             return tok(Kind::Colon, p + 1);
         }
-        if c == b'-' || c.is_ascii_digit() {
-            if let Some(e) = self.number(p) {
-                return tok(Kind::Number, e);
-            }
+        if (c == b'-' || c.is_ascii_digit())
+            && let Some(e) = self.number(p)
+        {
+            return tok(Kind::Number, e);
         }
         if let Some(r) = self.accessibility(p) {
             return Some((Some(r.0), r.1));
         }
-        if c == b'"' || c == b'\'' {
-            if let Some(e) = self.string(p, c) {
-                return tok(Kind::String, e);
-            }
+        if (c == b'"' || c == b'\'')
+            && let Some(e) = self.string(p, c)
+        {
+            return tok(Kind::String, e);
         }
         if is_break(c) {
             return tok(Kind::Newline, p + newline_at(&self.text, p));
@@ -164,10 +164,10 @@ impl<'a> Lexer<'a> {
         if is_blank(c) {
             return Some((None, self.blanks(p)));
         }
-        if c == b'-' {
-            if let Some(e) = self.yaml(p) {
-                return tok(Kind::Yaml, e);
-            }
+        if c == b'-'
+            && let Some(e) = self.yaml(p)
+        {
+            return tok(Kind::Yaml, e);
         }
         if c == b'%' && self.b(p + 1) == b'%' {
             if let Some(e) = self.directive(p) {
@@ -231,10 +231,10 @@ impl<'a> Lexer<'a> {
     fn accessibility(&self, p: usize) -> Option<(Kind, usize)> {
         let q = self.blanks(p);
         let rest = &self.text[q..];
-        if rest.starts_with("accDescr") {
-            if let Some(e) = self.acc_descr(q + 8) {
-                return Some((Kind::AccDescr, e));
-            }
+        if rest.starts_with("accDescr")
+            && let Some(e) = self.acc_descr(q + 8)
+        {
+            return Some((Kind::AccDescr, e));
         }
         if rest.starts_with("accTitle") {
             let r = self.blanks(q + 8);

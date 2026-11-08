@@ -10,6 +10,7 @@
 
 pub mod error;
 pub mod jsnum;
+pub mod layout;
 pub mod preprocess;
 pub mod svg;
 pub mod text;

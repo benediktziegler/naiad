@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.85
+      - uses: dtolnay/rust-toolchain@1.88
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-features
 
@@ -163,6 +163,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm run generate
+      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs
         working-directory: conformance/tools
-      - run: git diff --exit-code conformance/golden
+      - run: git diff --exit-code conformance/golden conformance/engine

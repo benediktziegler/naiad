@@ -17,6 +17,7 @@ naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the np
 conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
 
   @mermaid-js/core           src/preprocess, src/text, src/svg (writer, escape, path, style),
+                             src/layout (types, units, the layered engine, compound layout),
                              theme values of the default `redux-color` theme
   @mermaid-js/diagram-pie    the lexer, parser, layout, arc geometry and renderer
 
@@ -57,10 +58,13 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-core/src/text/label.rs       (upstream src/text/label.ts)
   crates/naiad-core/src/text/measurer.rs    (upstream src/text/table.ts, Pele's metricsMeasurer)
   crates/naiad-core/src/svg/escape.rs       (upstream src/svg/escape.ts)
+  crates/naiad-core/src/layout/layered.rs   (upstream src/layout/layered/layered.ts, Pele's
+                                             src/layout/layered.ts at 3a2f075)
+  crates/naiad-core/src/layout/compound.rs  (upstream src/layout/layered/compound.ts, Pele's
+                                             src/layout/compound.ts at 3a2f075)
 
-Upstream's layered layout (src/layout/layered), which flowchart, class, state and ER diagrams
-use, is also a Pele port and will carry this notice when it is ported. Pele is used under the
-MIT License:
+The engine fixtures in conformance/engine are output of the pinned Mermaid release. Pele is
+used under the MIT License:
 
 MIT License
 

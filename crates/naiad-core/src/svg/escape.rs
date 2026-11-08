@@ -69,11 +69,7 @@ pub fn num(value: f64) -> String {
     crate::jsnum::to_string(n / 100.0)
 }
 
-/// JavaScript's `Math.round`.
-pub(crate) fn js_round(x: f64) -> f64 {
-    let f = x.floor();
-    if x - f >= 0.5 { f + 1.0 } else { f }
-}
+use crate::jsnum::round as js_round;
 
 #[cfg(test)]
 mod tests {

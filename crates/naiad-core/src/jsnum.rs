@@ -1,6 +1,8 @@
 //! Number formatting that matches JavaScript, for text upstream builds with `String(n)` or
 //! template literals (a pie legend's `[42.96]`, for example).
 
+use std::cmp::Ordering;
+
 /// `Number.prototype.toString()` for a finite or non-finite `f64`, as ECMAScript specifies it
 /// (`Number::toString`, radix 10): shortest round-trip digits, exponent form only below 1e-6
 /// or from 1e21.
@@ -50,6 +52,110 @@ pub fn to_fixed0(v: f64) -> String {
     debug_assert!(v.is_finite() && v.abs() < 1e21);
     // `f64::round` is exact and takes ties away from zero: the larger one for v >= 0.
     to_string(v.round())
+}
+
+/// JavaScript's `Math.round`: the nearest integer, ties towards +∞, and -0 for inputs in
+/// [-0.5, 0).
+pub fn round(x: f64) -> f64 {
+    let f = x.floor();
+    let r = if x - f >= 0.5 { f + 1.0 } else { f };
+    if r == 0.0 && x.is_sign_negative() {
+        -0.0
+    } else {
+        r
+    }
+}
+
+/// V8's `Math.hypot` for two arguments: scaled by the larger magnitude, then summed with
+/// Kahan compensation, so results agree to the last bit.
+pub fn hypot(a: f64, b: f64) -> f64 {
+    let (a, b) = (a.abs(), b.abs());
+    if a.is_infinite() || b.is_infinite() {
+        return f64::INFINITY;
+    }
+    if a.is_nan() || b.is_nan() {
+        return f64::NAN;
+    }
+    let max = a.max(b);
+    if max == 0.0 {
+        return 0.0;
+    }
+    let mut sum = 0.0;
+    let mut compensation = 0.0;
+    for v in [a, b] {
+        let n = v / max;
+        let summand = n * n - compensation;
+        let preliminary = sum + summand;
+        compensation = (preliminary - sum) - summand;
+        sum = preliminary;
+    }
+    sum.sqrt() * max
+}
+
+/// What a JavaScript sort comparator's numeric result means: below zero puts `a` first, above
+/// zero puts `b` first, and zero or NaN keeps them as they are (so `x - y || z` reads as
+/// `cmp(x - y).then(...)`).
+pub fn cmp(d: f64) -> Ordering {
+    if d < 0.0 {
+        Ordering::Less
+    } else if d > 0.0 {
+        Ordering::Greater
+    } else {
+        Ordering::Equal
+    }
+}
+
+/// A stable sort, as `Array.prototype.sort` is, that never panics on a comparator that is not
+/// a total order. For comparators that are one, the result is the same as upstream's.
+pub fn sort_by<T: Copy>(v: &mut [T], mut compare: impl FnMut(&T, &T) -> Ordering) {
+    let n = v.len();
+    if n < 2 {
+        return;
+    }
+    if n <= 16 {
+        for i in 1..n {
+            let item = v[i];
+            let mut j = i;
+            while j > 0 && compare(&item, &v[j - 1]) == Ordering::Less {
+                v[j] = v[j - 1];
+                j -= 1;
+            }
+            v[j] = item;
+        }
+        return;
+    }
+    let mut buf = v.to_vec();
+    let mut width = 1;
+    let (mut from, mut to): (&mut [T], &mut [T]) = (v, &mut buf);
+    let mut flipped = false;
+    while width < n {
+        let mut s = 0;
+        while s < n {
+            let mid = (s + width).min(n);
+            let end = (s + 2 * width).min(n);
+            let (mut i, mut j, mut k) = (s, mid, s);
+            while i < mid && j < end {
+                if compare(&from[j], &from[i]) == Ordering::Less {
+                    to[k] = from[j];
+                    j += 1;
+                } else {
+                    to[k] = from[i];
+                    i += 1;
+                }
+                k += 1;
+            }
+            to[k..k + mid - i].copy_from_slice(&from[i..mid]);
+            k += mid - i;
+            to[k..k + end - j].copy_from_slice(&from[j..end]);
+            s += 2 * width;
+        }
+        std::mem::swap(&mut from, &mut to);
+        flipped = !flipped;
+        width *= 2;
+    }
+    if flipped {
+        to.copy_from_slice(from);
+    }
 }
 
 #[cfg(test)]

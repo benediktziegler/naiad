@@ -303,35 +303,34 @@ fn inline(source: &str, base: Style, tags: &mut Tags) -> Vec<Piece> {
     let mut i = 0;
     while i < source.len() {
         let ch = source[i..].chars().next().expect("in bounds");
-        if ch == '<' {
-            if let Some((closing, name, len)) = tag_at(source, i) {
-                if HTML_TAGS.split(' ').any(|t| t == name) {
-                    let step = |n: u32| if closing { n.saturating_sub(1) } else { n + 1 };
-                    if BOLD_TAGS.contains(&name.as_str()) {
-                        tags.bold = step(tags.bold);
-                    } else if ITALIC_TAGS.contains(&name.as_str()) {
-                        tags.italic = step(tags.italic);
-                    }
-                    let next = current(tags);
-                    if next != style {
-                        if !text.is_empty() {
-                            out.push(Piece {
-                                text: std::mem::take(&mut text),
-                                style,
-                            });
-                        }
-                        style = next;
-                    }
-                    i += len;
-                    continue;
+        if ch == '<'
+            && let Some((closing, name, len)) = tag_at(source, i)
+            && HTML_TAGS.split(' ').any(|t| t == name)
+        {
+            let step = |n: u32| if closing { n.saturating_sub(1) } else { n + 1 };
+            if BOLD_TAGS.contains(&name.as_str()) {
+                tags.bold = step(tags.bold);
+            } else if ITALIC_TAGS.contains(&name.as_str()) {
+                tags.italic = step(tags.italic);
+            }
+            let next = current(tags);
+            if next != style {
+                if !text.is_empty() {
+                    out.push(Piece {
+                        text: std::mem::take(&mut text),
+                        style,
+                    });
                 }
+                style = next;
             }
-        } else if ch == '&' {
-            if let Some((decoded, len)) = entity_at(source, i) {
-                text.push_str(&decoded);
-                i += len;
-                continue;
-            }
+            i += len;
+            continue;
+        } else if ch == '&'
+            && let Some((decoded, len)) = entity_at(source, i)
+        {
+            text.push_str(&decoded);
+            i += len;
+            continue;
         }
         text.push(ch);
         i += ch.len_utf8();
@@ -372,10 +371,10 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
             style: piece.style,
         });
     }
-    if let Some(last) = out.last_mut() {
-        if last.text.ends_with(' ') {
-            last.text.pop();
-        }
+    if let Some(last) = out.last_mut()
+        && last.text.ends_with(' ')
+    {
+        last.text.pop();
     }
     out.retain(|p| !p.text.is_empty());
     out

@@ -5,7 +5,7 @@ members = ["crates/*", "bindings/cli", "bindings/python", "bindings/wasm", "bind
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "MIT"
 authors = ["Benedikt Ziegler"]
 repository = "https://github.com/benediktziegler/naiad"
@@ -19,7 +19,7 @@ naiad-pie = { path = "crates/naiad-pie", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 
 [workspace.lints.rust]
