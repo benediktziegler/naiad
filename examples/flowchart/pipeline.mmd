@@ -1,0 +1,9 @@
+flowchart TB
+  subgraph build [Build]
+    src[(Source)] --> compile[Compile] --> test[Test]
+  end
+  subgraph deploy [Deploy]
+    stage[Staging] --> prod[Production]
+  end
+  test ==> stage
+  prod -.->|rollback| stage

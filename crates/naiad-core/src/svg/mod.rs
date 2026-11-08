@@ -6,8 +6,15 @@
 
 mod escape;
 mod path;
+mod style;
+mod url;
 mod writer;
 
 pub use escape::{esc, esc_attr, num};
 pub use path::{PathBuilder, scale, transforms, translate};
-pub use writer::{Attr, SvgWriter, Value, px, style_text};
+pub use style::{
+    CheckedStyle, check_color, check_length, check_style, is_unsafe_style, split_top_level,
+    style_scope,
+};
+pub use url::{SecurityLevel, check_image_url, check_link_target, check_url};
+pub use writer::{Attr, Attrs, SvgWriter, Value, px, style_text};

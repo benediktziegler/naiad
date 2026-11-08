@@ -19,6 +19,8 @@ pub enum Value {
     Str(String),
     /// A number list such as a `viewBox`, space separated.
     Nums(Vec<f64>),
+    /// A `points` list: pairs joined with commas, pairs separated by spaces.
+    Points(Vec<f64>),
 }
 
 impl From<f64> for Value {
@@ -48,6 +50,76 @@ impl From<&String> for Value {
 /// One attribute; `None` values are skipped, as upstream skips `undefined`.
 pub type Attr = (&'static str, Option<Value>);
 
+/// Attributes in order, with JavaScript object semantics: setting a name already present
+/// replaces its value in place, so `{...a, ...b}` is `a.extend(&b)`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Attrs(pub Vec<Attr>);
+
+impl Attrs {
+    /// No attributes.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets `name` (in place when present).
+    pub fn set(&mut self, name: &'static str, value: impl Into<Option<Value>>) -> &mut Self {
+        let value = value.into();
+        match self.0.iter_mut().find(|(n, _)| *n == name) {
+            Some(slot) => slot.1 = value,
+            None => self.0.push((name, value)),
+        }
+        self
+    }
+
+    /// `set`, builder style.
+    pub fn with(mut self, name: &'static str, value: impl Into<Option<Value>>) -> Self {
+        self.set(name, value);
+        self
+    }
+
+    /// Spreads `other` over these attributes.
+    pub fn extend(&mut self, other: &Attrs) -> &mut Self {
+        for (n, v) in &other.0 {
+            self.set(n, v.clone());
+        }
+        self
+    }
+
+    /// `extend`, builder style.
+    pub fn spread(mut self, other: &Attrs) -> Self {
+        self.extend(other);
+        self
+    }
+
+    /// The value of `name`, if set and defined.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.0
+            .iter()
+            .find(|(n, _)| *n == name)
+            .and_then(|(_, v)| v.as_ref())
+    }
+
+    /// The text of `name`, if set to text.
+    pub fn str(&self, name: &str) -> Option<&str> {
+        match self.get(name) {
+            Some(Value::Str(s)) => Some(s),
+            _ => None,
+        }
+    }
+
+    /// Whether no attribute is set.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::ops::Deref for Attrs {
+    type Target = [Attr];
+    fn deref(&self) -> &[Attr] {
+        &self.0
+    }
+}
+
 /// Writes SVG markup into a string.
 #[derive(Debug, Default)]
 pub struct SvgWriter {
@@ -62,10 +134,20 @@ impl SvgWriter {
         Self::default()
     }
 
-    fn attrs(attrs: &[Attr]) -> String {
+    fn attrs(tag: &str, attrs: &[Attr]) -> String {
         let mut s = String::new();
+        let blank = tag == "a"
+            && attrs
+                .iter()
+                .any(|(n, v)| *n == "target" && *v == Some(Value::Str("_blank".into())));
+        let mut rel = false;
         for (name, value) in attrs {
             let Some(value) = value else { continue };
+            if *name == "rel" && blank {
+                s.push_str(" rel=\"noopener noreferrer\"");
+                rel = true;
+                continue;
+            }
             s.push(' ');
             s.push_str(name);
             s.push_str("=\"");
@@ -74,9 +156,18 @@ impl SvgWriter {
                 Value::Nums(ns) => {
                     s.push_str(&ns.iter().map(|n| num(*n)).collect::<Vec<_>>().join(" "))
                 }
+                Value::Points(ns) => {
+                    let pairs: Vec<String> = (0..ns.len() / 2)
+                        .map(|i| format!("{},{}", num(ns[2 * i]), num(ns[2 * i + 1])))
+                        .collect();
+                    s.push_str(&pairs.join(" "));
+                }
                 Value::Str(v) => s.push_str(&esc_attr(v)),
             }
             s.push('"');
+        }
+        if blank && !rel {
+            s.push_str(" rel=\"noopener noreferrer\"");
         }
         s
     }
@@ -90,7 +181,7 @@ impl SvgWriter {
 
     /// Opens `<tag …>`; written as `<tag …/>` if closed with nothing inside.
     pub fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = Self::attrs(attrs);
+        let a = Self::attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
@@ -118,12 +209,20 @@ impl SvgWriter {
 
     /// Writes an empty element `<tag …/>`.
     pub fn leaf(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = Self::attrs(attrs);
+        let a = Self::attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
         self.out.push_str(&a);
         self.out.push_str("/>");
+    }
+
+    /// Writes an outline: a shape a host's outline drawer may replace (`role` names it), else
+    /// the plain element. naiad has no outline drawers yet, so this is always the plain
+    /// element; the call keeps upstream's call sites and their roles.
+    pub fn outline(&mut self, role: &'static str, tag: &'static str, attrs: &[Attr]) {
+        let _ = role;
+        self.leaf(tag, attrs);
     }
 
     /// Writes escaped text into the open element.

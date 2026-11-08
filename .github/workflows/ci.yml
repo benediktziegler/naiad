@@ -163,6 +163,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs
+      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs && node text.mjs && node theme.mjs
         working-directory: conformance/tools
-      - run: git diff --exit-code conformance/golden conformance/engine conformance/parse
+      - name: Regenerated fixtures match the committed ones
+        run: |
+          paths="conformance/golden conformance/engine conformance/parse conformance/text crates/naiad-core/src/theme/redux_color.rs"
+          git diff --exit-code $paths
+          untracked=$(git ls-files --others --exclude-standard $paths)
+          if [ -n "$untracked" ]; then echo "uncommitted fixtures:"; echo "$untracked"; exit 1; fi

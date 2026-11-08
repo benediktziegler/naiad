@@ -3,13 +3,13 @@
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.
 
-//! Label layout: explicit line breaks, the HTML subset and character references.
+//! Label layout: explicit line breaks, the HTML subset, character references, markdown
+//! strings (emphasis, inline code, bullets) and greedy wrapping.
 //!
-//! Not ported yet: greedy wrapping at a finite `max_width`, markdown strings (emphasis,
-//! inline code, bullets) and inline boxes (icons, KaTeX). Labels are laid out as if
-//! `max_width` were infinite and markdown were off.
+//! Not ported yet: inline boxes (icons, KaTeX).
 
 use super::measurer::{Font, Measurer, Style};
+use crate::preprocess::{is_space, js_trim};
 
 /// One run of text in one style, measured.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,13 +43,35 @@ pub struct LabelBox {
     pub left: bool,
 }
 
-/// Lays out `raw` in `font`: splits it at explicit breaks (`<br>`, newlines, a literal `\n`),
-/// applies the HTML subset (`<b>`, `<i>`, …) and character references, and collapses white
-/// space. `max_width` is accepted for API parity; wrapping is not ported yet.
+/// How [`layout_label_with`] reads the text.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LabelOptions {
+    /// A markdown string: emphasis, inline code, escapes and bullets.
+    pub markdown: bool,
+    /// Style flags every run starts with.
+    pub style: Style,
+}
+
+/// [`layout_label_with`] with default options.
 pub fn layout_label(raw: &str, font: &Font, max_width: f64, measurer: &dyn Measurer) -> LabelBox {
-    let _ = max_width;
+    layout_label_with(raw, font, max_width, measurer, LabelOptions::default())
+}
+
+/// Lays out `raw` in `font`: splits it at explicit breaks (`<br>`, newlines, a literal `\n`),
+/// applies the HTML subset (`<b>`, `<i>`, …), character references and, in markdown strings,
+/// emphasis, inline code and bullets, and wraps greedily at `max_width` (infinite: only at
+/// explicit breaks).
+pub fn layout_label_with(
+    raw: &str,
+    font: &Font,
+    max_width: f64,
+    measurer: &dyn Measurer,
+    options: LabelOptions,
+) -> LabelBox {
+    let base = options.style;
     let m = measurer.metrics(font);
-    let boxed = |lines: Vec<Vec<Run>>, indents: Vec<f64>, widths: Vec<f64>| {
+    let mut left = false;
+    let boxed = |lines: Vec<Vec<Run>>, indents: Vec<f64>, widths: Vec<f64>, left: bool| {
         let width = widths.iter().copied().fold(0.0, f64::max);
         LabelBox {
             height: lines.len() as f64 * m.line_height,
@@ -59,39 +81,79 @@ pub fn layout_label(raw: &str, font: &Font, max_width: f64, measurer: &dyn Measu
             width,
             line_height: m.line_height,
             baseline: m.ascent,
-            left: false,
+            left,
         }
     };
     let text = js_trim(raw);
     if text.is_empty() {
-        return boxed(vec![], vec![], vec![]);
+        return boxed(vec![], vec![], vec![], false);
     }
-    if !is_slow(text) {
-        let width = measurer.width(text, font, Style::NONE);
-        let run = Run {
-            text: text.to_owned(),
-            style: Style::NONE,
-            width,
-        };
-        return boxed(vec![vec![run]], vec![0.0], vec![width]);
+    let markdown = options.markdown;
+    if !is_slow(text) && !(markdown && bullet_at(text).is_some()) {
+        let width = measurer.width(text, font, base);
+        if width <= max_width {
+            let run = Run {
+                text: text.to_owned(),
+                style: base,
+                width,
+            };
+            return boxed(vec![vec![run]], vec![0.0], vec![width], false);
+        }
     }
     let mut lines = Vec::new();
     let mut indents = Vec::new();
     let mut widths = Vec::new();
     let mut tags = Tags::default();
-    for source in plain_lines(text) {
-        let pieces = tidy(inline(source, Style::NONE, &mut tags));
-        let runs = finish(pieces, font, measurer);
-        widths.push(runs.iter().map(|r| r.width).sum());
-        indents.push(0.0);
-        lines.push(runs);
+    let sources: Vec<(String, Option<usize>)> = if markdown {
+        markdown_lines(raw)
+    } else {
+        plain_lines(text)
+            .into_iter()
+            .map(|l| (l.to_owned(), None))
+            .collect()
+    };
+    for (source, bullet) in sources {
+        let pieces = tidy(inline(&source, base, &mut tags, markdown));
+        let mut indent = 0.0;
+        let mut hang = 0.0;
+        if let Some(b) = bullet {
+            left = true;
+            // Nested bullets start where the text of a top-level item starts.
+            indent = if b == 0 {
+                0.0
+            } else {
+                measurer.width(BULLETS[0], font, base)
+            };
+            hang = measurer.width(BULLETS[b], font, base);
+        }
+        let mut wrapped = wrap(pieces, font, measurer, max_width - indent - hang);
+        let n = wrapped.len();
+        for (i, mut line) in wrapped.drain(..).enumerate() {
+            if let (Some(b), 0) = (bullet, i) {
+                line.insert(
+                    0,
+                    Piece {
+                        text: BULLETS[b].to_owned(),
+                        style: base,
+                    },
+                );
+            }
+            let runs = finish(line, i + 1 < n, font, measurer);
+            let x = if i == 0 { indent } else { indent + hang };
+            widths.push(x + runs.iter().map(|r| r.width).sum::<f64>());
+            indents.push(x);
+            lines.push(runs);
+        }
     }
-    boxed(lines, indents, widths)
+    boxed(lines, indents, widths, left)
 }
 
-/// JavaScript's `String.prototype.trim`: Unicode white space and U+FEFF.
-fn js_trim(s: &str) -> &str {
-    s.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
+const BULLETS: [&str; 2] = ["\u{2022} ", "\u{25e6} "];
+const SHY: char = '\u{ad}';
+const ZWJ: char = '\u{200d}';
+
+fn is_hint(c: char) -> bool {
+    c == '\u{ad}' || c == '\u{200b}'
 }
 
 /// Anything that needs more than measuring once (upstream `RE_SLOW`).
@@ -100,6 +162,96 @@ fn is_slow(text: &str) -> bool {
         || text.contains([
             '<', '&', '*', '_', '`', '\\', '\n', '\r', '\t', '\u{ad}', '\u{200b}',
         ])
+}
+
+/// `^([ \t]*)[-*] +(?=\S)`: the indent's length and the marker's whole length.
+fn bullet_at(line: &str) -> Option<(usize, usize)> {
+    let b = line.as_bytes();
+    let mut i = 0;
+    while i < b.len() && (b[i] == b' ' || b[i] == b'\t') {
+        i += 1;
+    }
+    let indent = i;
+    if !matches!(b.get(i), Some(b'-' | b'*')) {
+        return None;
+    }
+    i += 1;
+    let spaces = i;
+    while i < b.len() && b[i] == b' ' {
+        i += 1;
+    }
+    if i == spaces {
+        return None;
+    }
+    let next = line[i..].chars().next()?;
+    (!is_space(next)).then_some((indent, i))
+}
+
+/// Markdown lines: `<br>` and newlines break, blank lines are dropped, and a line starting with
+/// `- ` or `* ` is a bullet item, nested one level when indented more than the item before.
+fn markdown_lines(text: &str) -> Vec<(String, Option<usize>)> {
+    // `/<br\s*\/?>|\r\n?/gi` becomes `\n`.
+    let b = text.as_bytes();
+    let mut joined = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut from = 0;
+    while i < b.len() {
+        let len = match b[i] {
+            b'<' => br_at(b, i),
+            b'\r' if b.get(i + 1) == Some(&b'\n') => 2,
+            b'\r' => 1,
+            _ => 0,
+        };
+        if len > 0 {
+            joined.push_str(&text[from..i]);
+            joined.push('\n');
+            i += len;
+            from = i;
+        } else {
+            i += 1;
+        }
+    }
+    joined.push_str(&text[from..]);
+    let source: Vec<&str> = joined.split('\n').collect();
+    let lead =
+        |l: &str| l.encode_utf16().count() - l.trim_start_matches(is_space).encode_utf16().count();
+    let common = source
+        .iter()
+        .filter(|l| !js_trim(l).is_empty())
+        .map(|l| lead(l))
+        .min()
+        .unwrap_or(0);
+    let mut out = Vec::new();
+    let mut top: Option<usize> = None;
+    for raw in source {
+        if js_trim(raw).is_empty() {
+            continue;
+        }
+        // `raw.slice(common)`: only white space is cut, all of it in the BMP.
+        let line = &raw[skip_units(raw, common)..];
+        let Some((indent, len)) = bullet_at(line) else {
+            out.push((line.to_owned(), None));
+            continue;
+        };
+        let nested = top.is_some_and(|t| indent > t);
+        if !nested {
+            top = Some(indent);
+        }
+        out.push((line[len..].to_owned(), Some(usize::from(nested))));
+    }
+    out
+}
+
+/// The byte offset after the first `units` UTF-16 code units of `s`.
+fn skip_units(s: &str, units: usize) -> usize {
+    let mut n = 0;
+    for (b, c) in s.char_indices() {
+        if n >= units {
+            return b;
+        }
+        n += c.len_utf16();
+    }
+    s.len()
 }
 
 /// Splits at `\n` (two characters), CRLF, CR, LF and `<br>`, `<br/>`, `<br />` (any case).
@@ -285,12 +437,14 @@ fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
     Some((ch.to_string(), len))
 }
 
-/// Splits one line into styled pieces: HTML subset tags and character references.
-fn inline(source: &str, base: Style, tags: &mut Tags) -> Vec<Piece> {
+/// Splits one line into styled pieces: HTML subset tags and character references, and in
+/// markdown strings emphasis, inline code and backslash escapes. Emphasis stays in its line.
+fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Piece> {
     let mut out = Vec::new();
     let mut text = String::new();
-    let current = |tags: &Tags| {
-        let mut s = base;
+    let mut marked = Style::NONE;
+    let current = |tags: &Tags, marked: Style| {
+        let mut s = base | marked;
         if tags.bold > 0 {
             s = s | Style::BOLD;
         }
@@ -299,10 +453,24 @@ fn inline(source: &str, base: Style, tags: &mut Tags) -> Vec<Piece> {
         }
         s
     };
-    let mut style = current(tags);
-    let mut i = 0;
-    while i < source.len() {
-        let ch = source[i..].chars().next().expect("in bounds");
+    let mut style = current(tags, marked);
+    let restyle = |out: &mut Vec<Piece>, text: &mut String, style: &mut Style, next: Style| {
+        if next == *style {
+            return;
+        }
+        if !text.is_empty() {
+            out.push(Piece {
+                text: std::mem::take(text),
+                style: *style,
+            });
+        }
+        *style = next;
+    };
+    let chars: Vec<(usize, char)> = source.char_indices().collect();
+    let char_at = |k: usize| chars.get(k).map(|&(_, c)| c);
+    let mut k = 0;
+    while k < chars.len() {
+        let (i, ch) = chars[k];
         if ch == '<'
             && let Some((closing, name, len)) = tag_at(source, i)
             && HTML_TAGS.split(' ').any(|t| t == name)
@@ -313,27 +481,72 @@ fn inline(source: &str, base: Style, tags: &mut Tags) -> Vec<Piece> {
             } else if ITALIC_TAGS.contains(&name.as_str()) {
                 tags.italic = step(tags.italic);
             }
-            let next = current(tags);
-            if next != style {
+            let next = current(tags, marked);
+            restyle(&mut out, &mut text, &mut style, next);
+            k = chars.partition_point(|&(b, _)| b < i + len);
+            continue;
+        } else if ch == '&'
+            && let Some((decoded, len)) = entity_at(source, i)
+        {
+            text.push_str(&decoded);
+            k = chars.partition_point(|&(b, _)| b < i + len);
+            continue;
+        } else if markdown && ch == '\\' && char_at(k + 1).is_some_and(|c| c.is_ascii_punctuation())
+        {
+            text.push(char_at(k + 1).expect("checked"));
+            k += 2;
+            continue;
+        } else if markdown && ch == '`' {
+            if let Some(end) = source[i + 1..].find('`').map(|e| e + i + 1)
+                && end > i + 1
+            {
                 if !text.is_empty() {
                     out.push(Piece {
                         text: std::mem::take(&mut text),
                         style,
                     });
                 }
-                style = next;
+                out.push(Piece {
+                    text: source[i + 1..end].to_owned(),
+                    style: style | Style::MONO,
+                });
+                k = chars.partition_point(|&(b, _)| b < end + 1);
+                continue;
             }
-            i += len;
-            continue;
-        } else if ch == '&'
-            && let Some((decoded, len)) = entity_at(source, i)
-        {
-            text.push_str(&decoded);
-            i += len;
-            continue;
+        } else if markdown && (ch == '*' || ch == '_') {
+            let double = char_at(k + 1) == Some(ch);
+            let bit = if double { Style::BOLD } else { Style::ITALIC };
+            let len = if double { 2 } else { 1 };
+            let prev = if k == 0 { ' ' } else { chars[k - 1].1 };
+            let next = char_at(k + len).unwrap_or(' ');
+            let opening = !marked.has(bit);
+            let can = if opening {
+                let after = chars.get(k + len + 1).map_or(source.len(), |&(b, _)| b);
+                let mark = if double {
+                    format!("{ch}{ch}")
+                } else {
+                    ch.to_string()
+                };
+                !is_space(next) && after <= source.len() && source[after..].contains(&mark)
+            } else {
+                !is_space(prev)
+            };
+            let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            let intra_word = ch == '_' && word(prev) && word(next);
+            if can && !intra_word {
+                marked = if opening {
+                    marked | bit
+                } else {
+                    Style(marked.0 & !bit.0)
+                };
+                let next_style = current(tags, marked);
+                restyle(&mut out, &mut text, &mut style, next_style);
+                k += len;
+                continue;
+            }
         }
         text.push(ch);
-        i += ch.len_utf8();
+        k += 1;
     }
     if !text.is_empty() {
         out.push(Piece { text, style });
@@ -380,8 +593,191 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
     out
 }
 
-/// Merges same-style pieces, trims the line ends, drops break hints and measures the runs.
-fn finish(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer) -> Vec<Run> {
+const CLOSE: &str = "、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)]}";
+const OPEN: &str = "（［｛「『【〔〈《〘〖([{";
+
+fn is_cjk(c: char) -> bool {
+    matches!(c, '\u{2e80}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ff60}')
+}
+
+/// The pieces upstream's `RE_PIECE` matches: a CJK character with its kinsoku punctuation, a
+/// word with its break hints and closing punctuation, a run of hints, or white space, each
+/// with the white space around it.
+fn word_pieces(text: &str) -> Vec<&str> {
+    let c: Vec<(usize, char)> = text.char_indices().collect();
+    let at = |k: usize| c.get(k).map(|&(_, ch)| ch);
+    let spaces = |mut k: usize| {
+        while at(k).is_some_and(is_space) {
+            k += 1;
+        }
+        k
+    };
+    let mut out = Vec::new();
+    let mut k = 0;
+    while k < c.len() {
+        let from = k;
+        let j = spaces(k);
+        // `[OPEN]*[CJK][CLOSE]*`, backtracking over the opening punctuation.
+        let mut opens = j;
+        while at(opens).is_some_and(|ch| OPEN.contains(ch)) {
+            opens += 1;
+        }
+        let mut core_end = None;
+        for o in (j..=opens).rev() {
+            if at(o).is_some_and(is_cjk) {
+                let mut e = o + 1;
+                while at(e).is_some_and(|ch| CLOSE.contains(ch)) {
+                    e += 1;
+                }
+                core_end = Some(e);
+                break;
+            }
+        }
+        if core_end.is_none() {
+            let mut e = j;
+            while at(e).is_some_and(|ch| !is_space(ch) && !is_cjk(ch) && !is_hint(ch)) {
+                e += 1;
+            }
+            if e > j {
+                while at(e).is_some_and(is_hint) {
+                    e += 1;
+                }
+                while at(e).is_some_and(|ch| CLOSE.contains(ch)) {
+                    e += 1;
+                }
+                core_end = Some(e);
+            } else if at(j).is_some_and(is_hint) {
+                while at(e).is_some_and(is_hint) {
+                    e += 1;
+                }
+                core_end = Some(e);
+            }
+        }
+        let end = match core_end {
+            Some(e) => spaces(e),
+            // `\s+`
+            None => j,
+        };
+        if end == from {
+            // Unreachable: every character is white space, CJK, a hint or a word character.
+            k += 1;
+            continue;
+        }
+        let a = c[from].0;
+        let b = c.get(end).map_or(text.len(), |&(i, _)| i);
+        out.push(&text[a..b]);
+        k = end;
+    }
+    out
+}
+
+/// Greedy word wrap: lines of pieces whose trimmed width fits `max` where possible.
+fn wrap(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer, max: f64) -> Vec<Vec<Piece>> {
+    let mut out: Vec<Vec<Piece>> = Vec::new();
+    let mut current: Vec<Piece> = Vec::new();
+    let mut width = 0.0;
+    let measure = |text: &str, style: Style| {
+        if text.is_empty() {
+            0.0
+        } else {
+            measurer.width(text, font, style)
+        }
+    };
+    for piece in pieces {
+        let style = piece.style;
+        let parts = word_pieces(&piece.text);
+        for p in 0..parts.len() {
+            let mut part: &str = parts[p];
+            let core = js_trim(part);
+            let lead_len = if core.is_empty() {
+                part.len()
+            } else {
+                part.len() - part.trim_start_matches(is_space).len()
+            };
+            let mut lead = measure(&part[..lead_len], style);
+            let core_width = if core.is_empty() {
+                0.0
+            } else {
+                measure(core, style)
+            };
+            let trail = if core.is_empty() {
+                0.0
+            } else {
+                measure(&part[lead_len + core.len()..], style)
+            };
+            let fits = if part.ends_with(SHY) {
+                // A soft hyphen fits if its '-' does, or if the rest of the word does.
+                let mut k = p;
+                while k + 1 < parts.len() && parts[k].ends_with(SHY) {
+                    k += 1;
+                }
+                let joined = parts[p..=k].concat();
+                let rest: String = joined
+                    .trim_end_matches(is_space)
+                    .chars()
+                    .filter(|&c| !is_hint(c))
+                    .collect();
+                let hyphened = format!("{}-", &part[..part.len() - SHY.len_utf8()]);
+                width + measure(&hyphened, style) <= max || width + measure(&rest, style) <= max
+            } else {
+                width + lead + core_width <= max
+            };
+            if !fits && width > 0.0 {
+                out.push(std::mem::take(&mut current));
+                width = 0.0;
+                part = &part[lead_len..];
+                lead = 0.0;
+            }
+            if width == 0.0 && lead + core_width > max {
+                let rest = split(part, style, &measure, max, &mut out);
+                width += measure(&rest, style);
+                current.push(Piece { text: rest, style });
+                continue;
+            }
+            current.push(Piece {
+                text: part.to_owned(),
+                style,
+            });
+            width += lead + core_width + trail;
+        }
+    }
+    if !current.is_empty() || out.is_empty() {
+        out.push(current);
+    }
+    out
+}
+
+/// Splits a piece wider than the whole line at characters, pushing every full line to `out`
+/// and returning the rest. Zero-width characters and the character after a ZWJ stay attached.
+fn split(
+    part: &str,
+    style: Style,
+    measure: &dyn Fn(&str, Style) -> f64,
+    max: f64,
+    out: &mut Vec<Vec<Piece>>,
+) -> String {
+    let mut chunk = String::new();
+    let mut chunk_width = 0.0;
+    let mut prev = None;
+    for ch in part.chars() {
+        let w = measure(ch.encode_utf8(&mut [0; 4]), style);
+        let joined = chunk.is_empty() || prev == Some(ZWJ) || w == 0.0 || is_space(ch);
+        if !joined && chunk_width + w > max {
+            out.push(vec![Piece {
+                text: std::mem::take(&mut chunk),
+                style,
+            }]);
+            chunk_width = 0.0;
+        }
+        chunk.push(ch);
+        chunk_width += w;
+        prev = Some(ch);
+    }
+    chunk
+}
+
+/// Merges same-style pieces, trims the line ends, resolves break hints and measures the runs.
+fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer) -> Vec<Run> {
     let mut merged: Vec<Piece> = Vec::new();
     for piece in pieces {
         match merged.last_mut() {
@@ -390,19 +786,20 @@ fn finish(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer) -> Vec<Run> 
         }
     }
     if let Some(first) = merged.first_mut() {
-        first.text = js_trim_start(&first.text).to_owned();
+        first.text = first.text.trim_start_matches(is_space).to_owned();
     }
     if let Some(last) = merged.last_mut() {
-        last.text = js_trim_end(&last.text).to_owned();
+        last.text = last.text.trim_end_matches(is_space).to_owned();
+        // A soft hyphen at a line break shows as '-'.
+        if broken && last.text.ends_with(SHY) {
+            last.text.pop();
+            last.text.push('-');
+        }
     }
     merged
         .into_iter()
         .filter_map(|p| {
-            let text: String = p
-                .text
-                .chars()
-                .filter(|c| !matches!(c, '\u{ad}' | '\u{200b}'))
-                .collect();
+            let text: String = p.text.chars().filter(|&c| !is_hint(c)).collect();
             (!text.is_empty()).then(|| Run {
                 width: measurer.width(&text, font, p.style),
                 text,
@@ -410,14 +807,6 @@ fn finish(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer) -> Vec<Run> 
             })
         })
         .collect()
-}
-
-fn js_trim_start(s: &str) -> &str {
-    s.trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
-}
-
-fn js_trim_end(s: &str) -> &str {
-    s.trim_end_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
 }
 
 #[cfg(test)]

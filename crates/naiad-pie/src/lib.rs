@@ -32,7 +32,7 @@ pub use render::render;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::Theme;
-use naiad_core::{Error, Severity};
+use naiad_core::{Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "pie";
@@ -55,9 +55,10 @@ pub fn render_svg(
         measurer,
         id,
     )
+    .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
@@ -68,7 +69,7 @@ pub fn render_preprocessed(
     config: &PieConfig,
     measurer: &dyn Measurer,
     id: &str,
-) -> Result<String, Error> {
+) -> Result<Rendered, Error> {
     let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
@@ -76,5 +77,8 @@ pub fn render_preprocessed(
     }
     let theme = Theme::redux_color();
     let l = layout(&model, config, &theme, measurer);
-    Ok(render(&model, &l, config, &theme, id))
+    Ok(Rendered {
+        svg: render(&model, &l, config, &theme, id),
+        warnings: diagnostics,
+    })
 }

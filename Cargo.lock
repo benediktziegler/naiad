@@ -180,6 +180,7 @@ name = "naiad"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
+ "naiad-flowchart",
  "naiad-pie",
  "serde",
  "serde_json",

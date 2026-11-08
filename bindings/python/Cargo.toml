@@ -21,9 +21,11 @@ test = false
 doctest = false
 
 [features]
-default = ["pie"]
+default = ["pie", "flowchart"]
 ## Pie charts.
 pie = ["naiad/pie"]
+## Flowcharts.
+flowchart = ["naiad/flowchart"]
 
 [dependencies]
 naiad.workspace = true

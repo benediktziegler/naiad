@@ -1,0 +1,7 @@
+flowchart TD
+  start([Start]) --> check{Is it working?}
+  check -->|Yes| ship[Ship it]
+  check -->|No| debug[Debug]
+  debug --> fix[[Fix the bug]]
+  fix --> check
+  ship --> done((Done))

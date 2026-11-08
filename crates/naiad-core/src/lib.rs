@@ -18,7 +18,7 @@ pub mod text;
 pub mod theme;
 pub mod yaml;
 
-pub use error::{Diagnostic, Error, Range, Severity};
+pub use error::{Diagnostic, Error, Range, Rendered, Severity};
 
 /// The upstream Mermaid release this version of naiad reproduces, byte for byte where it can.
 ///

@@ -251,6 +251,34 @@ pub fn parse_float(s: &str) -> f64 {
     t[..i].parse::<f64>().unwrap_or(f64::NAN)
 }
 
+/// `JSON.stringify(s.slice(0, units))`: the first `units` UTF-16 code units of `s`, quoted, as
+/// upstream shows a dropped value in a warning.
+pub fn json_string_prefix(s: &str, units: usize) -> String {
+    let head: Vec<u16> = s.encode_utf16().take(units).collect();
+    json_string(&String::from_utf16_lossy(&head))
+}
+
+/// JavaScript `JSON.stringify` of a string.
+pub fn json_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

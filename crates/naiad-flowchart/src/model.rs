@@ -8,6 +8,7 @@
 //! `FlowDB` did with each parsed statement. Text is kept as written: sanitising happens when the
 //! SVG is written.
 
+use naiad_core::jsnum::json_string;
 use naiad_core::preprocess::js_trim;
 use std::collections::HashMap;
 
@@ -379,26 +380,6 @@ pub(crate) fn json(v: &YamlValue) -> String {
                 .join(",")
         ),
     }
-}
-
-pub(crate) fn json_string(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
 }
 
 const INTERNAL_METADATA_KEYS: [&str; 3] = ["laneRole", "laneIndex", "drawnExtent"];

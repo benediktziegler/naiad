@@ -83,3 +83,13 @@ pub enum Error {
         diagnostics: Vec<Diagnostic>,
     },
 }
+
+/// A rendered diagram: the SVG document and the warnings found on the way (dropped styles,
+/// refused links, and the like), in the order they were found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rendered {
+    /// The `<svg>` document.
+    pub svg: String,
+    /// Warnings only; errors fail the render instead.
+    pub warnings: Vec<Diagnostic>,
+}

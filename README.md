@@ -6,7 +6,7 @@ byte-identical SVG output, for use from Rust backends, the browser (WebAssembly)
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
+> Early days. Pie charts and flowcharts render so far, and Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -24,7 +24,9 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | --- | --- |
 | ![Pets pie chart](examples/pie/pets.png) | ![Pie chart with showData](examples/pie/product.png) |
 | ![Pie chart with eight slices](examples/pie/languages.png) | ![Donut chart with the legend below](examples/pie/donut.png) |
-| ![Pie chart with a highlighted slice and the legend on the left](examples/pie/highlight.png) | |
+| ![Pie chart with a highlighted slice and the legend on the left](examples/pie/highlight.png) | ![Flowchart with a decision and a loop](examples/flowchart/decision.png) |
+| ![Flowchart with two subgraphs](examples/flowchart/pipeline.png) | ![Flowchart with classic and new node shapes](examples/flowchart/shapes.png) |
+| ![Flowchart with classDef styles and a styled link](examples/flowchart/styled.png) | |
 
 ### Python
 
@@ -101,11 +103,12 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 | Diagram    | Status                                                 |
 | ---------- | ------------------------------------------------------ |
 | pie        | Renders; matches upstream byte for byte on the corpus  |
-| flowchart  | Parses; matches upstream's model and diagnostics on 576 generated cases. Rendering in progress |
+| flowchart  | Renders; matches upstream byte for byte on the corpus and on thousands of generated graphs |
 | sequence, class, state, er, journey, timeline, quadrant | Not started |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives, themes other
-than the default `redux-color`, markdown labels and label wrapping, and the ASCII renderer. Each ported file's header lists what it leaves out.
+than the default `redux-color`, icon packs (icon nodes draw their frame and a warning), and the
+ASCII renderer. Each ported file's header lists what it leaves out.
 
 ## Workspace
 
@@ -113,7 +116,7 @@ than the default `redux-color`, markdown labels and label wrapping, and the ASCI
 crates/
   naiad-core/   preprocess, text measurement, SVG writer, theme (@mermaid-js/core)
   naiad-pie/    pie charts (@mermaid-js/diagram-pie)
-  naiad-flowchart/  flowcharts (@mermaid-js/diagram-flowchart); the parser so far
+  naiad-flowchart/  flowcharts (@mermaid-js/diagram-flowchart)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool
@@ -124,9 +127,11 @@ bindings/
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram
+  configured/        .mmd inputs with render options in a .json next to each
   golden/            upstream's output for each input (.svg, or .error.json)
   engine/            upstream's layout engine output on generated graphs
   parse/             upstream's parse models and diagnostics on generated sources
+  text/              upstream's label layout on hand-written labels
   tools/             Node scripts that regenerate all of the above from the pinned release
 ```
 

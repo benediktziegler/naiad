@@ -1,0 +1,608 @@
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/prepare.ts`, which upstream bases on
+// Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+// Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
+
+//! Measures the model and builds the graph the layout engine gets.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use naiad_core::Diagnostic;
+use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
+use naiad_core::layout::{
+    Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
+    Size as LSize,
+};
+use naiad_core::svg::{CheckedStyle, check_style};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+};
+use naiad_core::theme::Theme;
+
+use super::assets::asset_size;
+use super::edges::{Curve, curve_kind};
+use super::nesting::{Nesting, dir_of, nesting};
+use super::shapes::{Pads, Xy, canonical_shape, shape_has_label, shape_size, shape_span};
+use super::{FlowchartConfig, View};
+use crate::model::{Edge, FlowModel, LabelType, Vertex};
+
+/// The smallest hexagon slant drawn.
+const MIN_SLANT: f64 = 1.0;
+
+/// One drawn edge.
+#[allow(missing_docs)]
+pub struct EdgeView<'a> {
+    pub edge: &'a Edge,
+    pub id: String,
+    pub source: String,
+    pub target: String,
+    pub label: LabelBox,
+    pub style: Rc<CheckedStyle>,
+    pub start: &'static str,
+    pub end: &'static str,
+    pub curve: Curve,
+}
+
+/// The measured model and the graph for the layout engine.
+pub struct Prepared<'a> {
+    /// The graph handed to the layout engine.
+    pub graph: LayoutGraph,
+    /// Group views, outermost first.
+    pub groups: Vec<View<'a>>,
+    /// Node views (vertices and collapsed subgraphs).
+    pub nodes: Vec<View<'a>>,
+    /// Edge views, in model order.
+    pub edges: Vec<EdgeView<'a>>,
+    /// The theme paddings, in px.
+    pub pads: Pads,
+}
+
+impl Prepared<'_> {
+    /// The view drawn for `id`, a node or a group.
+    pub fn view(&self, id: &str) -> Option<&View<'_>> {
+        self.nodes
+            .iter()
+            .find(|v| v.id == id)
+            .or_else(|| self.groups.iter().find(|v| v.id == id))
+    }
+}
+
+fn vertex_shape(v: &Vertex) -> String {
+    if v.img.is_some() {
+        return "img".into();
+    }
+    if v.icon.is_some() {
+        return "icon".into();
+    }
+    canonical_shape(v.shape.as_deref())
+}
+
+fn sideways(d: Dir) -> bool {
+    matches!(d, Dir::LR | Dir::RL)
+}
+
+/// A config number, capped; `fallback` when not one.
+fn size(value: Option<f64>, fallback: f64) -> f64 {
+    match value {
+        Some(n) if (0.0..1e4).contains(&n) => n,
+        _ => fallback,
+    }
+}
+
+fn arrows(kind: &str, stroke: &str) -> (&'static str, &'static str) {
+    if stroke == "invisible" || kind == "arrow_open" {
+        return ("none", "none");
+    }
+    if let Some(single) = kind.strip_prefix("double_") {
+        let s = known_head(single);
+        return (s, s);
+    }
+    (
+        "none",
+        match kind {
+            "arrow_circle" => "arrow_circle",
+            "arrow_cross" => "arrow_cross",
+            _ => "arrow_point",
+        },
+    )
+}
+
+fn known_head(s: &str) -> &'static str {
+    match s {
+        "arrow_point" => "arrow_point",
+        "arrow_circle" => "arrow_circle",
+        "arrow_cross" => "arrow_cross",
+        "arrow_open" => "arrow_open",
+        _ => "none",
+    }
+}
+
+fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
+    let t = &style.text;
+    let weight = t.str("font-weight");
+    let bold = matches!(weight, Some("bold" | "bolder"))
+        || weight.is_some_and(|w| naiad_core::jsnum::parse_number(w) >= 600.0);
+    let mut bits = 0u8;
+    if bold {
+        bits |= Style::BOLD.0;
+    }
+    if t.str("font-style") == Some("italic") {
+        bits |= Style::ITALIC.0;
+    }
+    let size = t.str("font-size").and_then(|s| font_size_px(s, font.size));
+    let f = match size {
+        Some(s) if s > 0.0 && s < 1000.0 => Font {
+            size: s,
+            ..font.clone()
+        },
+        _ => font.clone(),
+    };
+    (f, Style(bits))
+}
+
+struct Measure<'m> {
+    font: Font,
+    pads: Pads,
+    wrap: f64,
+    min_width: f64,
+    measurer: &'m dyn Measurer,
+    styles: HashMap<String, Rc<CheckedStyle>>,
+    class_defs: HashMap<String, Vec<String>>,
+}
+
+impl Measure<'_> {
+    fn label(&self, text: &str, markdown: bool, f: &Font, max: f64, bits: Style) -> LabelBox {
+        layout_label_with(
+            text,
+            f,
+            max,
+            self.measurer,
+            LabelOptions {
+                markdown,
+                style: bits,
+            },
+        )
+    }
+
+    /// The checked style of class names plus own declarations, one per distinct list.
+    fn style_of(
+        &mut self,
+        classes: &[String],
+        own: &[String],
+        warnings: &mut Vec<Diagnostic>,
+    ) -> Rc<CheckedStyle> {
+        let mut decls: Vec<String> = Vec::new();
+        for name in classes {
+            if let Some(list) = self.class_defs.get(name) {
+                for s in list {
+                    decls.push(naiad_core::preprocess::js_trim(s).to_owned());
+                }
+            }
+        }
+        for s in own {
+            decls.push(naiad_core::preprocess::js_trim(s).to_owned());
+        }
+        let key = decls.join(";");
+        if let Some(s) = self.styles.get(&key) {
+            return s.clone();
+        }
+        let mut found = Vec::new();
+        let style = Rc::new(check_style(&decls, &mut found));
+        for d in found {
+            if !warnings
+                .iter()
+                .any(|w| w.code == d.code && w.message == d.message)
+            {
+                warnings.push(d);
+            }
+        }
+        self.styles.insert(key, style.clone());
+        style
+    }
+}
+
+fn pads_of(theme: &Theme, pad: f64) -> Pads {
+    let pad_of = |name: &str| theme.padding(name, pad);
+    let xy = |shape: &str| Xy {
+        x: pad_of(&format!("{shape}PaddingX")),
+        y: pad_of(&format!("{shape}PaddingY")),
+    };
+    Pads {
+        node: xy("node"),
+        r: theme.number("radius"),
+        pad,
+        stadium: xy("stadium"),
+        hexagon: xy("hexagon"),
+        hexagon_slant: theme.number("hexagonSlant").max(MIN_SLANT),
+        subroutine: xy("subroutine"),
+        cylinder: xy("cylinder"),
+        lean: xy("lean"),
+        odd: xy("odd"),
+        ring_gap: theme.number("doubleCircleGap"),
+        ring_pad: pad_of("doubleCirclePadding"),
+        circle_pad: pad_of("circlePadding"),
+        circle_min: theme.number("circleMinDiameter"),
+    }
+}
+
+/// Measures the model and builds the layout graph.
+pub fn prepare<'a>(
+    model: &'a FlowModel,
+    config: &FlowchartConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
+) -> Prepared<'a> {
+    let units = PX_PROFILE;
+    let font = Font {
+        family: theme.value("fontFamily"),
+        size: theme.number("fontSize"),
+        weight: 400,
+    };
+    let pad = size(config.padding, 15.0);
+    let wrap = match from_px(&units, size(config.wrapping_width, 0.0), true, 0.0) {
+        w if w == 0.0 || w.is_nan() => units.builder.wrap_width,
+        w => w,
+    };
+    let mut class_defs = HashMap::new();
+    for c in &model.classes {
+        let mut list = c.styles.clone();
+        list.extend(c.text_styles.iter().cloned());
+        class_defs.insert(c.id.clone(), list);
+    }
+    let mut m = Measure {
+        font,
+        pads: pads_of(theme, pad),
+        wrap,
+        min_width: size(config.min_node_width, 0.0),
+        measurer,
+        styles: HashMap::new(),
+        class_defs,
+    };
+    let root_dir = dir_of(Some(&model.direction)).unwrap_or(Dir::TB);
+    let nest = nesting(model, root_dir);
+    let (groups, nodes) = node_views(model, &nest, &mut m, warnings);
+    let edges = edge_views(model, &nest, &groups, &nodes, &mut m, config, warnings);
+    let graph = layout_graph(
+        model, root_dir, &nest, &groups, &nodes, &edges, &units, config,
+    );
+    Prepared {
+        graph,
+        groups,
+        nodes,
+        edges,
+        pads: m.pads,
+    }
+}
+
+fn node_views<'a>(
+    model: &'a FlowModel,
+    nest: &Nesting<'a>,
+    m: &mut Measure<'_>,
+    warnings: &mut Vec<Diagnostic>,
+) -> (Vec<View<'a>>, Vec<View<'a>>) {
+    let empty = m.label("", false, &m.font.clone(), 0.0, Style::NONE);
+    let blank_style = m.style_of(&[], &[], warnings);
+    let blank = |id: &str, ast: &str, group: bool, shape: String| View {
+        id: id.to_owned(),
+        ast: ast.to_owned(),
+        group,
+        shape,
+        label: empty.clone(),
+        w: 0.0,
+        h: 0.0,
+        dy: 0.0,
+        style: blank_style.clone(),
+        classes: Vec::new(),
+        parent: nest.parent_of.get(id).cloned(),
+        depth: nest.depth_of(id),
+        order: None,
+        vertex: None,
+    };
+    let mut groups: Vec<View<'a>> = Vec::new();
+    let mut nodes: Vec<View<'a>> = Vec::new();
+    // Where each view is: (is a node, index).
+    let mut at: HashMap<String, (bool, usize)> = HashMap::new();
+    for sg in &model.subgraphs {
+        if nest.collapsed_into.contains_key(&sg.id) {
+            continue;
+        }
+        let collapsed = nest.is_collapsed(&sg.id);
+        let shape = if collapsed { "collapsedGroup" } else { "rect" };
+        let mut view = blank(&sg.id, &sg.ast, !collapsed, shape.to_owned());
+        view.classes = sg.classes.clone();
+        view.style = m.style_of(&sg.classes, &[], warnings);
+        view.order = nest.order.get(&sg.id).copied();
+        if collapsed {
+            at.insert(sg.id.clone(), (true, nodes.len()));
+            nodes.push(view);
+        } else {
+            at.insert(sg.id.clone(), (false, groups.len()));
+            groups.push(view);
+        }
+    }
+    for v in &model.vertices {
+        if nest.collapsed_into.contains_key(&v.id) {
+            continue;
+        }
+        if let Some(&(node, i)) = at.get(&v.id) {
+            // A vertex named like a subgraph styles the subgraph (v12).
+            let style = m.style_of(&v.classes, &v.styles, warnings);
+            let existing = if node { &mut nodes[i] } else { &mut groups[i] };
+            existing.classes = v.classes.clone();
+            existing.style = style;
+            continue;
+        }
+        let mut view = blank(&v.id, &v.ast, false, vertex_shape(v));
+        view.vertex = Some(v);
+        view.classes = v.classes.clone();
+        let mut classes = vec!["default".to_owned(), "node".to_owned()];
+        classes.extend(v.classes.iter().cloned());
+        view.style = m.style_of(&classes, &v.styles, warnings);
+        at.insert(v.id.clone(), (true, nodes.len()));
+        nodes.push(view);
+    }
+    for view in &mut nodes {
+        if let Some(sg) = nest.subgraphs.get(view.id.as_str()) {
+            measure_node(
+                view,
+                &sg.title,
+                sg.label_type == LabelType::Markdown,
+                m,
+                None,
+            );
+        } else if let Some(v) = view.vertex {
+            measure_node(
+                view,
+                &v.text,
+                v.label_type() == LabelType::Markdown,
+                m,
+                Some(v),
+            );
+        }
+    }
+    for view in &mut groups {
+        let (f, bits) = text_style(&view.style, &m.font);
+        let sg = nest.subgraphs[view.id.as_str()];
+        view.label = m.label(
+            &sg.title,
+            sg.label_type == LabelType::Markdown,
+            &f,
+            f64::INFINITY,
+            bits,
+        );
+    }
+    // Stable, as JavaScript's sort.
+    groups.sort_by_key(|g| g.depth);
+    (groups, nodes)
+}
+
+fn measure_node(
+    view: &mut View<'_>,
+    text: &str,
+    markdown: bool,
+    m: &Measure<'_>,
+    v: Option<&Vertex>,
+) {
+    let (f, bits) = text_style(&view.style, &m.font);
+    let has = shape_has_label(&view.shape);
+    let asset = v.is_some_and(|v| v.img.is_some() || v.icon.is_some());
+    let shown = if has || asset { text } else { "" };
+    view.label = m.label(shown, markdown, &f, m.wrap, bits);
+    let lw = view.label.width;
+    let lh = view.label.height;
+    let keep_width = matches!(
+        view.shape.as_str(),
+        "circle" | "dbl-circ" | "collapsedGroup"
+    );
+    let s = match v {
+        Some(v) if asset => asset_size(v, lw, lh),
+        _ => shape_size(
+            &view.shape,
+            if lw > 0.0 && has && !keep_width {
+                lw.max(m.min_width)
+            } else {
+                lw
+            },
+            lh,
+            &m.pads,
+        ),
+    };
+    view.w = s.w;
+    view.h = s.h;
+    view.dy = s.dy;
+}
+
+fn edge_views<'a>(
+    model: &'a FlowModel,
+    nest: &Nesting<'a>,
+    groups: &[View<'a>],
+    nodes: &[View<'a>],
+    m: &mut Measure<'_>,
+    config: &FlowchartConfig,
+    warnings: &mut Vec<Diagnostic>,
+) -> Vec<EdgeView<'a>> {
+    let units = PX_PROFILE;
+    let has_view = |id: &str| nodes.iter().any(|v| v.id == id) || groups.iter().any(|v| v.id == id);
+    let mut out = Vec::new();
+    let mut ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for e in &model.edges {
+        let source = nest
+            .collapsed_into
+            .get(&e.start)
+            .cloned()
+            .unwrap_or_else(|| e.start.clone());
+        let target = nest
+            .collapsed_into
+            .get(&e.end)
+            .cloned()
+            .unwrap_or_else(|| e.end.clone());
+        if !has_view(&source) || !has_view(&target) {
+            continue;
+        }
+        if source == target
+            && (nest.collapsed_into.contains_key(&e.start)
+                || nest.collapsed_into.contains_key(&e.end))
+        {
+            continue;
+        }
+        let mut id = e.id.clone();
+        let mut n = 2;
+        while ids.contains(&id) {
+            id = format!("{}#{n}", e.id);
+            n += 1;
+        }
+        ids.insert(id.clone());
+        let (start, end) = arrows(&e.arrow, &e.stroke);
+        let mut own = model.default_style.clone().unwrap_or_default();
+        own.extend(e.style.clone().unwrap_or_default());
+        let style = m.style_of(&e.classes, &own, warnings);
+        let (f, bits) = text_style(&style, &m.font);
+        let label = m.label(
+            &e.text,
+            e.label_type == LabelType::Markdown,
+            &f,
+            units.builder.edge_wrap,
+            bits,
+        );
+        let curve = curve_kind(
+            e.interpolate
+                .as_deref()
+                .or(model.default_interpolate.as_deref())
+                .or(config.curve.as_deref()),
+        );
+        out.push(EdgeView {
+            edge: e,
+            id,
+            source,
+            target,
+            label,
+            style,
+            start,
+            end,
+            curve,
+        });
+    }
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
+fn layout_graph(
+    model: &FlowModel,
+    root_dir: Dir,
+    nest: &Nesting<'_>,
+    groups: &[View<'_>],
+    nodes: &[View<'_>],
+    edges: &[EdgeView<'_>],
+    units: &UnitProfile,
+    config: &FlowchartConfig,
+) -> LayoutGraph {
+    let b = &units.builder;
+    let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| {
+        let px = size(value, f64::NAN);
+        if px.is_nan() {
+            fallback
+        } else {
+            from_px(units, px, horizontal, min)
+        }
+    };
+    let along_x = sideways(root_dir);
+    let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
+        node: from_config(
+            config.node_spacing,
+            b.spacing.node,
+            node_x,
+            b.min_spacing.node,
+        ),
+        rank: from_config(
+            config.rank_spacing,
+            b.spacing.rank,
+            rank_x,
+            b.min_spacing.rank,
+        ),
+        edge: b.spacing.edge,
+    };
+    let spacing = spacing_on(along_x, !along_x);
+    let down = spacing_on(false, true);
+    let turned = down.node != spacing.node || down.rank != spacing.rank;
+    let curve = curve_kind(
+        model
+            .default_interpolate
+            .as_deref()
+            .or(config.curve.as_deref()),
+    );
+    LayoutGraph {
+        direction: root_dir,
+        nodes: nodes
+            .iter()
+            .map(|n| LayoutNode {
+                id: n.id.clone(),
+                width: n.w,
+                height: n.h,
+                parent: n.parent.clone(),
+                span: (n.shape != "img" && n.shape != "icon")
+                    .then(|| shape_span(&n.shape, n.w, n.h, sideways(nest.flow_dir(&n.id)))),
+            })
+            .collect(),
+        groups: groups
+            .iter()
+            .map(|g| {
+                let titled = g.label.height > 0.0;
+                LayoutGroup {
+                    id: g.id.clone(),
+                    parent: g.parent.clone(),
+                    direction: dir_of(
+                        nest.subgraphs
+                            .get(g.id.as_str())
+                            .and_then(|s| s.dir.as_deref()),
+                    ),
+                    padding: Padding {
+                        top: if titled { b.title_pad } else { b.group_pad },
+                        right: b.group_pad,
+                        bottom: b.group_pad,
+                        left: b.group_pad,
+                    },
+                    title: titled.then_some(LSize {
+                        width: g.label.width,
+                        height: g.label.height,
+                    }),
+                }
+            })
+            .collect(),
+        edges: edges
+            .iter()
+            .map(|e| LayoutEdge {
+                id: e.id.clone(),
+                source: e.source.clone(),
+                target: e.target.clone(),
+                min_len: e.edge.length.unwrap_or(1.0),
+                label: (e.label.width > 0.0).then_some(LSize {
+                    width: e.label.width + b.label_patch.0,
+                    height: e.label.height + b.label_patch.1,
+                }),
+                ..LayoutEdge::default()
+            })
+            .collect(),
+        spacing,
+        turned_spacing: turned.then_some(down),
+        diagram_padding: Some(if units.grid.is_none() {
+            from_config(config.diagram_padding, b.diagram_padding, true, 0.0)
+        } else {
+            b.diagram_padding
+        }),
+        routing: Some(if units.grid.is_none() {
+            match curve {
+                Curve::Linear => EdgeRouting::Straight,
+                Curve::Curved => EdgeRouting::Curved,
+                _ => EdgeRouting::Stepped,
+            }
+        } else {
+            EdgeRouting::Stepped
+        }),
+        head_room: Some(b.head_room),
+        available_width: None,
+        metrics: Some(units.engine),
+        grid: units.grid,
+    }
+}

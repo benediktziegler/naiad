@@ -1,0 +1,7 @@
+flowchart LR
+  A[Start] --> B{Is it?}
+  B -->|Yes| C[OK]
+  B -->|No| D[Retry]
+  subgraph S
+    C --> E
+  end

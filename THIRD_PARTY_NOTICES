@@ -17,16 +17,21 @@ naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the np
 conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
 
   @mermaid-js/core           src/preprocess (including the YAML reader), src/parser-kit,
-                             src/text, src/svg (writer, escape, path, style), src/layout
-                             (types, units, the layered engine, compound layout), theme
-                             values of the default `redux-color` theme
+                             src/text (measuring, label wrapping and markdown labels),
+                             src/svg (writer, escape, path, style checks, URL checks),
+                             src/layout (types, units, the layered engine, compound
+                             layout), src/theme (the theme, colour maths, and the values of
+                             the default `redux-color` theme)
   @mermaid-js/diagram-pie    the lexer, parser, layout, arc geometry and renderer
   @mermaid-js/diagram-flowchart
-                             the lexer, parser, model and shape names
+                             the lexer, parser, model, shape names and the renderer
+                             (nesting, shapes, edges, assets, prepare, render)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
-output of the pinned Mermaid release, and so are the parse fixtures in conformance/parse.
+output of the pinned Mermaid release, and so are the parse fixtures in conformance/parse,
+the label fixtures in conformance/text and the generated theme table
+(crates/naiad-core/src/theme/redux_color.rs).
 Mermaid is used under the MIT License:
 
 The MIT License (MIT)
@@ -62,6 +67,8 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-core/src/text/label.rs       (upstream src/text/label.ts)
   crates/naiad-core/src/text/measurer.rs    (upstream src/text/table.ts, Pele's metricsMeasurer)
   crates/naiad-core/src/svg/escape.rs       (upstream src/svg/escape.ts)
+  crates/naiad-core/src/svg/url.rs          (upstream src/svg/url.ts, Pele's src/util/url.ts
+                                             at 3a2f075)
   crates/naiad-core/src/layout/layered.rs   (upstream src/layout/layered/layered.ts, Pele's
                                              src/layout/layered.ts at 3a2f075)
   crates/naiad-core/src/layout/compound.rs  (upstream src/layout/layered/compound.ts, Pele's
@@ -74,6 +81,10 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-flowchart/src/lexer.rs       (Pele's src/diagrams/flowchart/lexer.ts)
   crates/naiad-flowchart/src/parser.rs      (Pele's src/diagrams/flowchart/parser.ts)
   crates/naiad-flowchart/src/model.rs       (Pele's src/diagrams/flowchart/db.ts)
+  crates/naiad-flowchart/src/render/shapes.rs   (upstream src/render/shapes.ts, Pele's
+                                                 src/svg/shapes.ts at 3a2f075)
+  crates/naiad-flowchart/src/render/edges.rs    (upstream src/render/edges.ts)
+  crates/naiad-flowchart/src/render/prepare.rs  (upstream src/render/prepare.ts)
 
 The engine fixtures in conformance/engine are output of the pinned Mermaid release. Pele is
 used under the MIT License:
@@ -101,9 +112,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+@braintree/sanitize-url
+-----------------------
+
+The control-character, entity and escape stripping in crates/naiad-core/src/svg/url.rs
+(upstream src/svg/url.ts) is a port of @braintree/sanitize-url
+(https://github.com/braintree/sanitize-url), by way of Pele's reimplementation.
+@braintree/sanitize-url is used under the MIT License:
+
+MIT License
+
+Copyright (c) 2017 Braintree
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 Not ported yet
 --------------
 
-@mermaid-js/core also contains code from @braintree/sanitize-url (MIT, Copyright (c) 2017
-Braintree; src/svg/url.ts) and mermaid-ascii (MIT, Copyright (c) 2023 Alexander Grooff;
-src/ascii). naiad does not contain either yet. Add their notices here when it does.
+@mermaid-js/core also contains code from mermaid-ascii (MIT, Copyright (c) 2023 Alexander
+Grooff; src/ascii). naiad does not contain it yet. Add its notice here when it does.

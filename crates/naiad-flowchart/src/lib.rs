@@ -9,11 +9,95 @@ mod lexer;
 mod model;
 mod names;
 mod parser;
+pub mod render;
 mod tokens;
 
 pub use model::{Callback, ClassDef, Edge, FlowModel, LabelType, Link, Subgraph, Vertex};
 pub use names::{SHAPE_GROUPS, is_valid_shape, shape_names};
 pub use parser::{ParseOptions, detect, parse};
+pub use render::{
+    FlowLayout, FlowchartConfig, RenderContext, View, layout_flowchart, render_flowchart,
+};
+
+use naiad_core::preprocess::Preprocessed;
+use naiad_core::svg::SecurityLevel;
+use naiad_core::text::Measurer;
+use naiad_core::theme::Theme;
+use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "flowchart";
+
+/// Parses, lays out and renders a flowchart with the default theme.
+///
+/// ```
+/// use naiad_core::text::TableMeasurer;
+///
+/// let svg = naiad_flowchart::render_svg(
+///     "flowchart TD\n  A[Start] --> B{Choice}",
+///     &naiad_flowchart::FlowchartConfig::default(),
+///     &TableMeasurer,
+///     "flow",
+/// )
+/// .unwrap();
+/// assert!(svg.starts_with("<svg"));
+/// ```
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source has errors; warnings alone do not fail.
+pub fn render_svg(
+    src: &str,
+    config: &FlowchartConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+) -> Result<String, Error> {
+    render_preprocessed(
+        src,
+        &naiad_core::preprocess::preprocess(src),
+        config,
+        measurer,
+        id,
+    )
+    .map(|r| r.svg)
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors.
+pub fn render_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &FlowchartConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+) -> Result<Rendered, Error> {
+    let options = ParseOptions {
+        inherit_dir: config.inherit_dir,
+        ..ParseOptions::default()
+    };
+    let (model, mut diagnostics) = parse(src, Some(pre), &options);
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::redux_color();
+    let mut warnings = diagnostics.clone();
+    let laid = layout_flowchart(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
+        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        Error::Parse {
+            diagnostics: diagnostics.clone(),
+        }
+    })?;
+    let ctx = RenderContext {
+        theme: &theme,
+        config,
+        id,
+        security_level: SecurityLevel::Default,
+        link_schemes: None,
+    };
+    let svg = render_flowchart(&model, &laid, &ctx, &mut warnings);
+    Ok(Rendered { svg, warnings })
+}

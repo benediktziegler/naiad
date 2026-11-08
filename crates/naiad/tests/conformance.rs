@@ -1,11 +1,13 @@
 //! Golden-file conformance: every `conformance/corpus/<diagram>/<case>.mmd` must render to
 //! exactly `conformance/golden/<diagram>/<case>.svg`, or fail with the diagnostic codes in
-//! `<case>.error.json`, as the pinned upstream Mermaid does.
+//! `<case>.error.json`, as the pinned upstream Mermaid does. Cases under
+//! `conformance/configured/<diagram>/` carry a `<case>.json` with the render options (upstream's
+//! config, such as `{"flowchart": {…}}`) and share the goldens folder.
 //!
 //! Regenerate goldens with `conformance/tools` (see its `generate.mjs`). Set `NAIAD_BLESS=1`
 //! to write naiad's output next to each failing golden as `<case>.actual.svg` for diffing.
 
-#![cfg(feature = "pie")]
+#![cfg(any(feature = "pie", feature = "flowchart"))]
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,13 +31,17 @@ fn corpus_matches_goldens() {
     let bless = std::env::var_os("NAIAD_BLESS").is_some();
     let mut checked = 0;
     let mut failures = Vec::new();
-    let mut diagrams: Vec<_> = fs::read_dir(root().join("corpus"))
-        .unwrap()
+    let mut diagrams: Vec<_> = ["corpus", "configured"]
+        .iter()
+        .flat_map(|d| fs::read_dir(root().join(d)).unwrap())
         .map(|e| e.unwrap().path())
         .collect();
     diagrams.sort();
     for dir in diagrams {
         let diagram = dir.file_name().unwrap().to_str().unwrap().to_owned();
+        if !enabled(&diagram) {
+            continue;
+        }
         let mut cases: Vec<_> = fs::read_dir(&dir)
             .unwrap()
             .map(|e| e.unwrap().path())
@@ -46,6 +52,15 @@ fn corpus_matches_goldens() {
             let name = case.file_stem().unwrap().to_str().unwrap().to_owned();
             let golden = root().join("golden").join(&diagram);
             let src = fs::read_to_string(&case).unwrap();
+            let options_path = case.with_extension("json");
+            let options: naiad::Options = if options_path.exists() {
+                let mut o: naiad::Options =
+                    serde_json::from_str(&fs::read_to_string(&options_path).unwrap()).unwrap();
+                o.id = options.id.clone();
+                o
+            } else {
+                options.clone()
+            };
             let result = naiad::render(&src, &options);
             let svg_path = golden.join(format!("{name}.svg"));
             let err_path = golden.join(format!("{name}.error.json"));
@@ -102,6 +117,15 @@ fn corpus_matches_goldens() {
         failures.len(),
         failures.join("\n\n")
     );
+}
+
+/// Whether this build renders `diagram`; a build without a diagram's feature skips its cases.
+fn enabled(diagram: &str) -> bool {
+    match diagram {
+        "pie" => cfg!(feature = "pie"),
+        "flowchart" => cfg!(feature = "flowchart"),
+        _ => true,
+    }
 }
 
 /// The first differing position, with some context from both sides.

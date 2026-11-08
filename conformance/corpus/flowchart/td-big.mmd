@@ -1,0 +1,7 @@
+flowchart TD
+  Start --> Stop
+  Start --> Check{Is it?}
+  Check -->|Yes| OK[OK]
+  Check -->|No| Retry[Retry]
+  Retry --> Start
+  OK --> Done((Done))

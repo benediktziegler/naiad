@@ -17,9 +17,11 @@ name = "naiad"
 path = "src/main.rs"
 
 [features]
-default = ["pie"]
+default = ["pie", "flowchart"]
 ## Pie charts.
 pie = ["naiad/pie"]
+## Flowcharts.
+flowchart = ["naiad/flowchart"]
 
 [dependencies]
 naiad.workspace = true

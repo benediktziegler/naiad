@@ -1,0 +1,748 @@
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/generated/config-defaults.ts`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! Lays out a flowchart and writes its `<svg>` document.
+
+mod assets;
+mod edges;
+mod nesting;
+mod prepare;
+mod shapes;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint, layout};
+use naiad_core::svg::{
+    Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, px,
+    style_text, translate,
+};
+use naiad_core::text::{LabelBox, Measurer};
+use naiad_core::theme::Theme;
+use naiad_core::{Diagnostic, UPSTREAM_MERMAID_VERSION};
+use serde::{Deserialize, Serialize};
+
+use crate::model::{FlowModel, Vertex};
+use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
+pub use prepare::Prepared;
+use prepare::{EdgeView, prepare};
+use shapes::{Pads, draw_shape, shape_filled, shape_inset, uses_plain};
+
+/// The `flowchart` config section. Numbers outside 0–10000 fall back to the defaults.
+///
+/// A JSON `null` reads as a missing key, so the default applies, as in upstream's config merge.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", from = "RawConfig")]
+pub struct FlowchartConfig {
+    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
+    pub use_max_width: bool,
+    /// The margin around the drawing, in px.
+    pub diagram_padding: Option<f64>,
+    /// Space between nodes across the flow, in px.
+    pub node_spacing: Option<f64>,
+    /// Space between ranks along the flow, in px.
+    pub rank_spacing: Option<f64>,
+    /// The default edge curve (`rounded`, `linear`, `basis`, `step`, …).
+    pub curve: Option<String>,
+    /// Node padding the theme's paddings are multiples of, in px.
+    pub padding: Option<f64>,
+    /// Where node labels wrap, in px.
+    pub wrapping_width: Option<f64>,
+    /// The least width of a node label box, in px.
+    pub min_node_width: Option<f64>,
+    /// Subgraphs inherit their parent's direction.
+    pub inherit_dir: bool,
+}
+
+/// [`FlowchartConfig`] as written: every key optional, `null` the same as missing.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct RawConfig {
+    use_max_width: Option<bool>,
+    diagram_padding: Option<f64>,
+    node_spacing: Option<f64>,
+    rank_spacing: Option<f64>,
+    curve: Option<String>,
+    padding: Option<f64>,
+    wrapping_width: Option<f64>,
+    min_node_width: Option<f64>,
+    inherit_dir: Option<bool>,
+}
+
+impl From<RawConfig> for FlowchartConfig {
+    fn from(raw: RawConfig) -> Self {
+        let d = Self::default();
+        Self {
+            use_max_width: raw.use_max_width.unwrap_or(d.use_max_width),
+            diagram_padding: raw.diagram_padding.or(d.diagram_padding),
+            node_spacing: raw.node_spacing.or(d.node_spacing),
+            rank_spacing: raw.rank_spacing.or(d.rank_spacing),
+            curve: raw.curve.or(d.curve),
+            padding: raw.padding.or(d.padding),
+            wrapping_width: raw.wrapping_width.or(d.wrapping_width),
+            min_node_width: raw.min_node_width.or(d.min_node_width),
+            inherit_dir: raw.inherit_dir.unwrap_or(d.inherit_dir),
+        }
+    }
+}
+
+impl Default for FlowchartConfig {
+    fn default() -> Self {
+        Self {
+            use_max_width: true,
+            diagram_padding: Some(8.0),
+            node_spacing: Some(50.0),
+            rank_spacing: Some(50.0),
+            curve: Some("rounded".into()),
+            padding: Some(15.0),
+            wrapping_width: Some(120.0),
+            min_node_width: Some(120.0),
+            inherit_dir: false,
+        }
+    }
+}
+
+/// One drawn node or subgraph, measured.
+#[allow(missing_docs)]
+pub struct View<'a> {
+    pub id: String,
+    pub ast: String,
+    pub group: bool,
+    pub shape: String,
+    pub label: LabelBox,
+    pub w: f64,
+    pub h: f64,
+    pub dy: f64,
+    pub style: Rc<CheckedStyle>,
+    pub classes: Vec<String>,
+    pub parent: Option<String>,
+    pub depth: usize,
+    pub order: Option<usize>,
+    pub vertex: Option<&'a Vertex>,
+}
+
+/// A laid-out flowchart.
+pub struct FlowLayout<'a> {
+    /// The engine's output.
+    pub model: LayoutModel,
+    /// The measured views the engine laid out.
+    pub flow: Prepared<'a>,
+}
+
+/// Measures the model and lays it out with the layered engine.
+///
+/// # Errors
+///
+/// When the layout engine refuses the graph.
+pub fn layout_flowchart<'a>(
+    model: &'a FlowModel,
+    config: &FlowchartConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
+) -> Result<FlowLayout<'a>, LayoutError> {
+    let flow = prepare(model, config, theme, measurer, warnings);
+    let laid = layout(&flow.graph)?;
+    Ok(FlowLayout { model: laid, flow })
+}
+
+const THICK: f64 = 3.5;
+const DOTTED: &str = "2";
+const LABEL_PAD: f64 = 4.0;
+
+fn cls(names: &[String]) -> String {
+    let mut out = String::new();
+    for n in names {
+        let c: String = n
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+            .collect();
+        if !c.is_empty() {
+            out.push(' ');
+            out.push_str(&c);
+        }
+    }
+    out
+}
+
+fn s(v: impl Into<String>) -> Value {
+    Value::Str(v.into())
+}
+
+fn n(v: f64) -> Value {
+    Value::Num(v)
+}
+
+fn node_box<'m>(l: &'m LayoutModel, id: &str) -> Option<&'m LayoutModelNode> {
+    l.nodes.iter().find(|b| b.id == id)
+}
+
+/// Moves a route end from the node's box onto the outline of the shape drawn in it.
+fn inset(
+    p: RoutePoint,
+    view: Option<&View<'_>>,
+    b: Option<&LayoutModelNode>,
+    pads: &Pads,
+) -> RoutePoint {
+    let (Some(view), Some(b)) = (view, b) else {
+        return p;
+    };
+    if view.group {
+        return p;
+    }
+    let dx = p.x - b.x;
+    let dy = p.y - b.y;
+    if (dy.abs() - b.height / 2.0).abs() < 0.5 {
+        let side = if dy < 0.0 { 0 } else { 2 };
+        let a =
+            shape_inset(&view.shape, view.w, view.h, side, dx, pads) + (b.height - view.h) / 2.0;
+        return RoutePoint {
+            y: p.y + if side == 0 { a } else { -a },
+            ..p
+        };
+    }
+    if (dx.abs() - b.width / 2.0).abs() < 0.5 {
+        let side = if dx < 0.0 { 3 } else { 1 };
+        let a = shape_inset(&view.shape, view.w, view.h, side, dy, pads) + (b.width - view.w) / 2.0;
+        return RoutePoint {
+            x: p.x + if side == 3 { a } else { -a },
+            ..p
+        };
+    }
+    p
+}
+
+struct Slot {
+    id: String,
+    stroke: String,
+    fill: Option<String>,
+}
+
+struct NodePaint {
+    font: String,
+    font_size: String,
+    fill: String,
+    stroke: String,
+    plain_stroke: Option<String>,
+    text: String,
+    stroke_width: String,
+    line: String,
+    arrow: String,
+    shadow: Option<String>,
+}
+
+struct ClusterPaint {
+    fill: String,
+    stroke: String,
+    stroke_width: String,
+    text: String,
+}
+
+struct Paint {
+    heads: Heads,
+    node: NodePaint,
+    cluster: Option<ClusterPaint>,
+    collapsed_line: Option<String>,
+    border: &'static [&'static str],
+    bkg: &'static [&'static str],
+    edge_label: Option<(String, String)>,
+}
+
+impl Paint {
+    fn slot_of(&self, view: &View<'_>) -> Option<Slot> {
+        let order = view.order?;
+        if self.border.is_empty() {
+            return None;
+        }
+        let slot = order % self.border.len();
+        Some(Slot {
+            id: format!("color-{slot}"),
+            stroke: self.border[slot].to_owned(),
+            fill: (!self.bkg.is_empty()).then(|| self.bkg[order % self.bkg.len()].to_owned()),
+        })
+    }
+}
+
+/// Every theme variable the body uses, looked up before the root is written.
+fn paints(theme: &Theme, flow: &Prepared<'_>) -> Paint {
+    let heads = arrowheads(theme);
+    let node = NodePaint {
+        font: theme.font(),
+        font_size: theme.length("fontSize"),
+        fill: theme.color("mainBkg"),
+        stroke: theme.outline("nodeBorder"),
+        plain_stroke: (theme.gradient() && flow.nodes.iter().any(|v| uses_plain(&v.shape)))
+            .then(|| theme.color("nodeBorder")),
+        text: theme.color("nodeTextColor"),
+        stroke_width: theme.length("strokeWidth"),
+        line: theme.color("lineColor"),
+        arrow: theme.color("arrowheadColor"),
+        shadow: (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow")),
+    };
+    let cluster = (!flow.groups.is_empty()).then(|| ClusterPaint {
+        fill: theme.color("clusterBkg"),
+        stroke: theme.outline("clusterBorder"),
+        stroke_width: theme.length("clusterStrokeWidth"),
+        text: theme.color("titleColor"),
+    });
+    let collapsed_line = flow
+        .nodes
+        .iter()
+        .any(|v| v.shape == "collapsedGroup")
+        .then(|| theme.color("clusterBorder"));
+    let border = theme.palette("borderColorArray");
+    let bkg = theme.palette("bkgColorArray");
+    let edge_label = flow
+        .edges
+        .iter()
+        .any(|e| e.label.width > 0.0)
+        .then(|| (theme.color("edgeLabelBackground"), theme.color("textColor")));
+    Paint {
+        heads,
+        node,
+        cluster,
+        collapsed_line,
+        border,
+        bkg,
+        edge_label,
+    }
+}
+
+/// How a render runs.
+pub struct RenderContext<'a> {
+    /// The theme the styles come from.
+    pub theme: &'a Theme,
+    /// The `flowchart` config section.
+    pub config: &'a FlowchartConfig,
+    /// The SVG element's id, which scopes the styles.
+    pub id: &'a str,
+    /// How links and images are checked.
+    pub security_level: SecurityLevel,
+    /// Extra URL schemes allowed in links.
+    pub link_schemes: Option<&'a [String]>,
+}
+
+struct Scene<'a, 'b> {
+    w: SvgWriter,
+    layout: &'b LayoutModel,
+    flow: &'b Prepared<'a>,
+    ctx: &'b RenderContext<'b>,
+    paint: Paint,
+    warnings: &'b mut Vec<Diagnostic>,
+}
+
+/// Writes the whole `<svg>` document for a laid-out flowchart.
+pub fn render_flowchart(
+    model: &FlowModel,
+    laid: &FlowLayout<'_>,
+    ctx: &RenderContext<'_>,
+    warnings: &mut Vec<Diagnostic>,
+) -> String {
+    let flow = &laid.flow;
+    let paint = paints(ctx.theme, flow);
+    let mut scene = Scene {
+        w: SvgWriter::new(),
+        layout: &laid.model,
+        flow,
+        ctx,
+        paint,
+        warnings,
+    };
+    open_root(&mut scene, model);
+    if scene.paint.cluster.is_some() {
+        draw_clusters(&mut scene);
+    }
+    let edge_paths = Attrs::new()
+        .with("class", s("edgePaths"))
+        .with("fill", s("none"))
+        .with("stroke", s(scene.paint.node.line.clone()))
+        .with("stroke-width", s(scene.paint.node.stroke_width.clone()))
+        .with("stroke-linecap", s("round"));
+    scene.w.open("g", &edge_paths);
+    for e in &flow.edges {
+        draw_edge(&mut scene, e);
+    }
+    scene.w.close();
+    scene.w.open("g", &[("class", Some(s("edgeLabels")))]);
+    if scene.paint.edge_label.is_some() {
+        for e in &flow.edges {
+            draw_edge_label(&mut scene, e);
+        }
+    }
+    scene.w.close();
+    let mut tips: HashMap<&str, &str> = HashMap::new();
+    for (id, tip) in &model.tooltips {
+        tips.insert(id, tip);
+    }
+    scene.w.open(
+        "g",
+        &[
+            ("class", Some(s("nodes"))),
+            ("fill", Some(s(scene.paint.node.text.clone()))),
+        ],
+    );
+    for view in &flow.nodes {
+        draw_node(&mut scene, view, tips.get(view.id.as_str()).copied());
+    }
+    scene.w.close();
+    scene.w.close();
+    scene.w.finish()
+}
+
+fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
+    let theme = sc.ctx.theme;
+    let prefix = sc.ctx.id;
+    let width = sc.layout.width.ceil().max(1.0);
+    let height = sc.layout.height.ceil().max(1.0);
+    let max_width = sc.ctx.config.use_max_width;
+    let title = naiad_core::preprocess::js_trim(&model.acc_title).to_owned();
+    let desc = naiad_core::preprocess::js_trim(&model.acc_descr).to_owned();
+    let size: Vec<(&str, String)> = if max_width {
+        vec![("max-width", px(width))]
+    } else {
+        vec![]
+    };
+    let attrs = Attrs::new()
+        .with("xmlns", s("http://www.w3.org/2000/svg"))
+        .with("class", s("mermaid mermaid-flowchart"))
+        .with("viewBox", Value::Nums(vec![0.0, 0.0, width, height]))
+        .with("width", if max_width { s("100%") } else { n(width) })
+        .with("height", (!max_width).then_some(n(height)))
+        .with("role", s("img"))
+        .with("aria-roledescription", s("flowchart"))
+        .with(
+            "aria-labelledby",
+            (!title.is_empty()).then(|| s(format!("{prefix}-title"))),
+        )
+        .with(
+            "aria-describedby",
+            (!desc.is_empty()).then(|| s(format!("{prefix}-desc"))),
+        )
+        .with("data-mermaid-version", s(UPSTREAM_MERMAID_VERSION))
+        .with("style", s(style_text(&size, &theme.root_style_text())))
+        .with("font-family", s(sc.paint.node.font.clone()))
+        .with("font-size", s(sc.paint.node.font_size.clone()));
+    sc.w.open("svg", &attrs);
+    if !title.is_empty() {
+        text_element(&mut sc.w, "title", &title, Some(format!("{prefix}-title")));
+    }
+    if !desc.is_empty() {
+        text_element(&mut sc.w, "desc", &desc, Some(format!("{prefix}-desc")));
+    }
+}
+
+fn text_element(w: &mut SvgWriter, tag: &'static str, text: &str, id: Option<String>) {
+    w.open(tag, &[("id", id.map(Value::Str))]);
+    w.text(text);
+    w.close();
+}
+
+fn draw_clusters(sc: &mut Scene<'_, '_>) {
+    let cluster = sc.paint.cluster.as_ref().expect("checked");
+    sc.w.open("g", &[("class", Some(s("clusters")))]);
+    for g in &sc.flow.groups {
+        let Some(b) = sc.layout.groups.iter().find(|b| b.id == g.id) else {
+            continue;
+        };
+        let fill = g.style.shape.str("fill");
+        let slot = sc.paint.slot_of(g);
+        let head = Attrs::new()
+            .with("class", s(format!("cluster{}", cls(&g.classes))))
+            .with("data-id", s(g.id.clone()))
+            .with("data-ast", s(g.ast.clone()))
+            .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())));
+        sc.w.open("g", &head);
+        let rect = Attrs::new()
+            .with("x", n(b.x - b.width / 2.0))
+            .with("y", n(b.y - b.height / 2.0))
+            .with("width", n(b.width))
+            .with("height", n(b.height))
+            .with(
+                "fill",
+                s(slot
+                    .as_ref()
+                    .and_then(|x| x.fill.clone())
+                    .unwrap_or_else(|| cluster.fill.clone())),
+            )
+            .with(
+                "stroke",
+                s(slot
+                    .as_ref()
+                    .map_or_else(|| cluster.stroke.clone(), |x| x.stroke.clone())),
+            )
+            .with("stroke-width", s(cluster.stroke_width.clone()))
+            .with("filter", sc.paint.node.shadow.clone().map(Value::Str))
+            .spread(&g.style.shape);
+        sc.w.outline("group", "rect", &rect);
+        let ink = fill.and_then(|f| sc.ctx.theme.ink(f));
+        let label = Attrs::new()
+            .with("class", s("cluster-label"))
+            .with(
+                "fill",
+                s(ink.map_or_else(|| cluster.text.clone(), str::to_owned)),
+            )
+            .spread(&g.style.text);
+        sc.w.label(&g.label, b.title.x, b.title.y, &label);
+        sc.w.close();
+    }
+    sc.w.close();
+}
+
+fn edge_class(e: &crate::model::Edge) -> String {
+    let look = if e.stroke == "invisible" {
+        " edge-thickness-invisible".to_owned()
+    } else {
+        format!(
+            " edge-thickness-{} edge-pattern-{}",
+            if e.stroke == "thick" {
+                "thick"
+            } else {
+                "normal"
+            },
+            if e.stroke == "dotted" {
+                "dotted"
+            } else {
+                "solid"
+            }
+        )
+    };
+    let animated = e.animate == Some(true) || e.animation.as_deref().is_some_and(|a| !a.is_empty());
+    let animation = if animated {
+        format!(
+            " edge-animation-{}",
+            e.animation.as_deref().unwrap_or("fast")
+        )
+    } else {
+        String::new()
+    };
+    format!("edge flowchart-link{look}{animation}{}", cls(&e.classes))
+}
+
+fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
+    let edge = e.edge;
+    let route = sc.layout.edges.iter().find(|r| r.id == e.id);
+    let head = Attrs::new()
+        .with("class", s(edge_class(edge)))
+        .with("data-id", s(edge.id.clone()))
+        .with("data-ast", s(edge.ast.clone()));
+    sc.w.open("g", &head);
+    if let Some(route) = route
+        && route.points.len() > 1
+        && edge.stroke != "invisible"
+    {
+        let mut points = route.points.clone();
+        let last = points.len() - 1;
+        let pads = &sc.flow.pads;
+        points[0] = inset(
+            points[0],
+            sc.flow.view(&e.source),
+            node_box(sc.layout, &e.source),
+            pads,
+        );
+        points[last] = inset(
+            points[last],
+            sc.flow.view(&e.target),
+            node_box(sc.layout, &e.target),
+            pads,
+        );
+        let curve = if e.source == e.target {
+            edges::Curve::Rounded
+        } else {
+            e.curve
+        };
+        let path = route_path(
+            &points,
+            curve,
+            marker_trim(e.start, &sc.paint.heads),
+            marker_trim(e.end, &sc.paint.heads),
+        );
+        let animated =
+            edge.animate == Some(true) || edge.animation.as_deref().is_some_and(|a| !a.is_empty());
+        let attrs = Attrs::new()
+            .with("d", s(path.d.clone()))
+            .with("stroke-width", (edge.stroke == "thick").then_some(n(THICK)))
+            .with(
+                "stroke-dasharray",
+                (edge.stroke == "dotted").then(|| s(DOTTED)),
+            )
+            .with(
+                "stroke-linecap",
+                (edge.stroke == "dotted" && !animated).then(|| s("butt")),
+            )
+            .spread(&e.style.shape)
+            .with("fill", s("none"));
+        sc.w.outline("edge", "path", &attrs);
+        let head_paint = Attrs::new()
+            .with(
+                "fill",
+                s(e.style
+                    .shape
+                    .str("stroke")
+                    .map_or_else(|| sc.paint.node.arrow.clone(), str::to_owned)),
+            )
+            .with("opacity", e.style.shape.get("opacity").cloned())
+            .with("fill-opacity", e.style.shape.get("stroke-opacity").cloned());
+        let heads = sc.paint.heads;
+        marker(
+            &mut sc.w,
+            e.start,
+            &End {
+                x: path.sx,
+                y: path.sy,
+                dx: path.sdx,
+                dy: path.sdy,
+            },
+            &head_paint,
+            &heads,
+        );
+        marker(
+            &mut sc.w,
+            e.end,
+            &End {
+                x: path.ex,
+                y: path.ey,
+                dx: path.edx,
+                dy: path.edy,
+            },
+            &head_paint,
+            &heads,
+        );
+    }
+    sc.w.close();
+}
+
+fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
+    let Some(at) = sc
+        .layout
+        .edges
+        .iter()
+        .find(|r| r.id == e.id)
+        .and_then(|r| r.label)
+    else {
+        return;
+    };
+    if e.label.width == 0.0 {
+        return;
+    }
+    let (fill, text) = sc.paint.edge_label.clone().expect("checked");
+    let lw = e.label.width + 2.0 * LABEL_PAD;
+    sc.w.open(
+        "g",
+        &[
+            ("class", Some(s("edgeLabel"))),
+            ("data-id", Some(s(e.edge.id.clone()))),
+        ],
+    );
+    let rect = Attrs::new()
+        .with("x", n(at.x - lw / 2.0))
+        .with("y", n(at.y - e.label.height / 2.0))
+        .with("width", n(lw))
+        .with("height", n(e.label.height))
+        .with("rx", n(3.0))
+        .with("fill", s(fill));
+    sc.w.leaf("rect", &rect);
+    let label = Attrs::new().with("fill", s(text)).spread(&e.style.text);
+    sc.w.label(&e.label, at.x, at.y, &label);
+    sc.w.close();
+}
+
+fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
+    let Some(b) = node_box(sc.layout, &view.id) else {
+        return;
+    };
+    let v = view.vertex;
+    let slot = sc.paint.slot_of(view);
+    let class = if view.shape == "collapsedGroup" {
+        "node cluster collapsed"
+    } else {
+        "node default"
+    };
+    let head = Attrs::new()
+        .with("class", s(format!("{class}{}", cls(&view.classes))))
+        .with("data-id", s(view.id.clone()))
+        .with("data-ast", s(view.ast.clone()))
+        .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())))
+        .with("transform", s(translate(b.x, b.y)));
+    sc.w.open("g", &head);
+    if let Some(tip) = tip {
+        text_element(&mut sc.w, "title", tip, None);
+    }
+    let href = v
+        .and_then(|v| v.link.as_deref())
+        .and_then(|l| check_url(l, sc.ctx.security_level, sc.ctx.link_schemes, sc.warnings));
+    if let Some(href) = &href {
+        let target = check_link_target(v.and_then(|v| v.link_target.as_deref()), sc.warnings);
+        sc.w.open(
+            "a",
+            &[
+                ("href", Some(s(href.clone()))),
+                ("target", target.map(Value::Str)),
+            ],
+        );
+    }
+    let shape_attrs = Attrs::new()
+        .with(
+            "fill",
+            s(slot
+                .as_ref()
+                .and_then(|x| x.fill.clone())
+                .unwrap_or_else(|| sc.paint.node.fill.clone())),
+        )
+        .with(
+            "stroke",
+            s(slot
+                .as_ref()
+                .map_or_else(|| sc.paint.node.stroke.clone(), |x| x.stroke.clone())),
+        )
+        .with("stroke-width", s(sc.paint.node.stroke_width.clone()))
+        .with("filter", sc.paint.node.shadow.clone().map(Value::Str))
+        .spread(&view.style.shape);
+    let mut line_attrs = Attrs::new()
+        .with("stroke", shape_attrs.get("stroke").cloned())
+        .with("stroke-width", shape_attrs.get("stroke-width").cloned());
+    if let Some(cl) = &sc.paint.collapsed_line
+        && view.shape == "collapsedGroup"
+    {
+        line_attrs = match &slot {
+            Some(x) => Attrs::new().with("stroke", s(x.stroke.clone())),
+            None => Attrs::new().with("stroke", s(cl.clone())),
+        };
+    }
+    if let Some(plain) = &sc.paint.node.plain_stroke
+        && line_attrs.str("stroke") == Some(sc.paint.node.stroke.as_str())
+        && uses_plain(&view.shape)
+    {
+        line_attrs.set("stroke", s(plain.clone()));
+    }
+    let img = v.and_then(|v| v.img.as_deref());
+    let icon = v.and_then(|v| v.icon.as_deref());
+    if let Some(url) = img {
+        assets::draw_image(&mut sc.w, view, url, sc.ctx.security_level, sc.warnings);
+    } else if icon.is_some() {
+        assets::draw_icon(&mut sc.w, view, &shape_attrs, sc.warnings);
+    } else {
+        draw_shape(
+            &view.shape,
+            &mut sc.w,
+            view.w,
+            view.h,
+            &shape_attrs,
+            &line_attrs,
+            &sc.flow.pads,
+        );
+    }
+    let fill = view.style.shape.str("fill");
+    let ink = match fill {
+        Some(f) if shape_filled(&view.shape) && img.is_none() && icon.is_none() => {
+            sc.ctx.theme.ink(f).map(s)
+        }
+        _ => None,
+    };
+    let label = Attrs::new().with("fill", ink).spread(&view.style.text);
+    sc.w.label(&view.label, 0.0, view.dy, &label);
+    if href.is_some() {
+        sc.w.close();
+    }
+    sc.w.close();
+}

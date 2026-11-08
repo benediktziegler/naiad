@@ -7,7 +7,7 @@
 
 /// Characters XML 1.0 does not allow: C0 controls but tab, LF and CR; DEL; U+FFFE and U+FFFF.
 /// (Rust strings cannot hold lone surrogates, the other case upstream drops.)
-fn is_invalid_xml(c: char) -> bool {
+pub(crate) fn is_invalid_xml(c: char) -> bool {
     matches!(c, '\u{0}'..='\u{8}' | '\u{b}' | '\u{c}' | '\u{e}'..='\u{1f}' | '\u{7f}' | '\u{fffe}' | '\u{ffff}')
 }
 

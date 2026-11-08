@@ -4,6 +4,10 @@
 //
 // Every `corpus/<diagram>/<case>.mmd` gets `golden/<diagram>/<case>.svg`, or
 // `golden/<diagram>/<case>.error.json` (the diagnostic codes) when upstream rejects it.
+// `configured/<diagram>/<case>.mmd` comes with `<case>.json`, config merged into the render's
+// config such as `{"flowchart": {"curve": "linear"}}`, which the Rust harness reads as
+// `naiad::Options`; its goldens go to the same `golden/<diagram>/`. The bindings' tests run
+// `corpus/` alone, without options.
 // Renders run with `deterministic: true`, so text is measured from the font tables, and with
 // the render id `naiad`, which the Rust harness uses too.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
@@ -21,21 +25,29 @@ if (installed !== pinned) {
 }
 
 let count = 0;
-for (const diagram of readdirSync(join(root, 'corpus'))) {
+const diagrams = new Set(
+  ['corpus', 'configured'].flatMap((dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [])),
+);
+for (const diagram of [...diagrams].sort()) {
   const out = join(root, 'golden', diagram);
   if (existsSync(out)) rmSync(out, { recursive: true });
   mkdirSync(out, { recursive: true });
-  for (const file of readdirSync(join(root, 'corpus', diagram)).filter((f) => f.endsWith('.mmd')).sort()) {
-    const name = basename(file, '.mmd');
-    const src = readFileSync(join(root, 'corpus', diagram, file), 'utf8');
-    try {
-      const { svg } = await mermaid.render('naiad', src, { deterministic: true });
-      writeFileSync(join(out, `${name}.svg`), svg + '\n');
-    } catch (e) {
-      const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
-      writeFileSync(join(out, `${name}.error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');
+  for (const dir of ['corpus', 'configured']) {
+    const inputs = join(root, dir, diagram);
+    if (!existsSync(inputs)) continue;
+    for (const file of readdirSync(inputs).filter((f) => f.endsWith('.mmd')).sort()) {
+      const name = basename(file, '.mmd');
+      const src = readFileSync(join(inputs, file), 'utf8');
+      const config = dir === 'configured' ? JSON.parse(readFileSync(join(inputs, `${name}.json`), 'utf8')) : {};
+      try {
+        const { svg } = await mermaid.render('naiad', src, { config: { ...config, deterministic: true } });
+        writeFileSync(join(out, `${name}.svg`), svg + '\n');
+      } catch (e) {
+        const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
+        writeFileSync(join(out, `${name}.error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');
+      }
+      count++;
     }
-    count++;
   }
 }
 console.log(`wrote ${count} goldens from mermaid@${pinned}`);

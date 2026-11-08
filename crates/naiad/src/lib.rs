@@ -17,7 +17,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub use naiad_core::{Diagnostic, Error, Range, Severity, UPSTREAM_MERMAID_VERSION};
+pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 
 /// Render options. Serializable, so bindings can pass them as JSON.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -28,6 +28,9 @@ pub struct Options {
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     pub pie: naiad_pie::PieConfig,
+    /// The `flowchart` config section.
+    #[cfg(feature = "flowchart")]
+    pub flowchart: naiad_flowchart::FlowchartConfig,
 }
 
 impl Default for Options {
@@ -36,6 +39,8 @@ impl Default for Options {
             id: "naiad".into(),
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
+            #[cfg(feature = "flowchart")]
+            flowchart: naiad_flowchart::FlowchartConfig::default(),
         }
     }
 }
@@ -73,6 +78,16 @@ pub fn detect(src: &str) -> Option<&'static str> {
 /// the type is not in this build, and [`Error::Parse`] with diagnostics when the source has
 /// errors.
 pub fn render(src: &str, options: &Options) -> Result<String, Error> {
+    render_with_warnings(src, options).map(|r| r.svg)
+}
+
+/// [`render`], with the warnings found on the way: dropped styles, refused links, icons that
+/// were not drawn, and the like.
+///
+/// # Errors
+///
+/// As [`render`].
+pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
     let pre = naiad_core::preprocess::preprocess(src);
     #[cfg(feature = "pie")]
     if naiad_pie::detect(src, &pre) {
@@ -80,6 +95,16 @@ pub fn render(src: &str, options: &Options) -> Result<String, Error> {
             src,
             &pre,
             &options.pie,
+            &naiad_core::text::TableMeasurer,
+            &options.id,
+        );
+    }
+    #[cfg(feature = "flowchart")]
+    if naiad_flowchart::detect(src, &pre).is_some() {
+        return naiad_flowchart::render_preprocessed(
+            src,
+            &pre,
+            &options.flowchart,
             &naiad_core::text::TableMeasurer,
             &options.id,
         );
@@ -111,12 +136,39 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("flowchart LR\n A --> B", &o),
+            render("sequenceDiagram\n A->>B: hi", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "flowchart".into()
+                diagram: "sequence".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn flowchart_warnings_are_returned() {
+        let r = render_with_warnings(
+            "flowchart TD\n  A --> B\n  click A \"javascript:alert(1)\"\n  style B behavior:url",
+            &Options::default(),
+        )
+        .unwrap();
+        let codes: Vec<&str> = r.warnings.iter().map(|w| w.code.as_str()).collect();
+        assert_eq!(codes, ["STYLE_PROPERTY_DROPPED", "URL_REFUSED"]);
+        assert!(r.warnings.iter().all(|w| w.severity == Severity::Warning));
+        assert!(!r.svg.contains("javascript"));
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn null_flowchart_options_mean_the_defaults() {
+        let o: Options = serde_json::from_str(
+            r#"{"flowchart":{"curve":null,"minNodeWidth":null,"useMaxWidth":null}}"#,
+        )
+        .unwrap();
+        assert_eq!(o.flowchart, naiad_flowchart::FlowchartConfig::default());
+        let o: Options = serde_json::from_str(r#"{"flowchart":{"curve":"linear"}}"#).unwrap();
+        assert_eq!(o.flowchart.curve.as_deref(), Some("linear"));
+        assert_eq!(o.flowchart.node_spacing, Some(50.0));
     }
 
     #[cfg(feature = "pie")]

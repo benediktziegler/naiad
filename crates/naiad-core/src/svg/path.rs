@@ -68,6 +68,13 @@ impl PathBuilder {
         self
     }
 
+    /// `Q x1,y1 x,y`.
+    pub fn quad_to(mut self, x1: f64, y1: f64, x: f64, y: f64) -> Self {
+        self.d
+            .push_str(&format!("Q{},{} {},{}", num(x1), num(y1), num(x), num(y)));
+        self
+    }
+
     /// `Z`.
     pub fn close(mut self) -> Self {
         self.d.push('Z');
