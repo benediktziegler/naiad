@@ -1,0 +1,29 @@
+[package]
+name = "naiad"
+description = "Render Mermaid v13 diagrams to SVG in pure Rust, without a browser."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[features]
+default = ["pie"]
+## Pie charts.
+pie = ["dep:naiad-pie"]
+
+[dependencies]
+naiad-core.workspace = true
+naiad-pie = { workspace = true, optional = true }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

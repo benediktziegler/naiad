@@ -1,0 +1,93 @@
+Third-party notices for naiad
+=============================
+
+naiad is a Rust port of Mermaid v13. Its own code is under the MIT License in LICENSE. The
+projects below are the sources it ports. Each ported file starts with a header that names
+the upstream file it came from and whose copyright applies.
+
+When you port another upstream file, give it such a header, and if it comes from a project
+not listed here, add that project and its license below.
+
+
+Mermaid
+-------
+
+naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the npm packages
+`mermaid`, `@mermaid-js/core` and `@mermaid-js/diagram-*` at the version pinned in
+conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
+
+  @mermaid-js/core           src/preprocess, src/text, src/svg (writer, escape, path, style),
+                             theme values of the default `redux-color` theme
+  @mermaid-js/diagram-pie    the lexer, parser, layout, arc geometry and renderer
+
+The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
+@mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
+output of the pinned Mermaid release. Mermaid is used under the MIT License:
+
+The MIT License (MIT)
+
+Copyright (c) 2014 - 2022 Knut Sveidqvist
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Pele
+----
+
+Parts of @mermaid-js/core are themselves ported from, or based on, Pele
+(https://github.com/obsidianmd/pele) at commit 3a2f075 (release 1.13.0). naiad's ports of
+those files carry Pele's notice too. Ported so far:
+
+  crates/naiad-core/src/text/label.rs       (upstream src/text/label.ts)
+  crates/naiad-core/src/text/measurer.rs    (upstream src/text/table.ts, Pele's metricsMeasurer)
+  crates/naiad-core/src/svg/escape.rs       (upstream src/svg/escape.ts)
+
+Upstream's layered layout (src/layout/layered), which flowchart, class, state and ER diagrams
+use, is also a Pele port and will carry this notice when it is ported. Pele is used under the
+MIT License:
+
+MIT License
+
+Copyright (c) 2026 kepano
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Not ported yet
+--------------
+
+@mermaid-js/core also contains code from @braintree/sanitize-url (MIT, Copyright (c) 2017
+Braintree; src/svg/url.ts) and mermaid-ascii (MIT, Copyright (c) 2023 Alexander Grooff;
+src/ascii). naiad does not contain either yet. Add their notices here when it does.

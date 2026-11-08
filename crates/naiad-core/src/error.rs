@@ -1,0 +1,85 @@
+//! Diagnostics and the error type every render returns.
+
+use serde::{Deserialize, Serialize};
+
+/// A half-open byte range `[start, end)` into the original diagram source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Range {
+    /// First byte.
+    pub start: usize,
+    /// One past the last byte.
+    pub end: usize,
+}
+
+impl Range {
+    /// A range from `start` to `end`.
+    pub const fn new(start: usize, end: usize) -> Self {
+        Self { start, end }
+    }
+}
+
+/// How serious a diagnostic is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    /// The diagram cannot be drawn as written.
+    Error,
+    /// The diagram is drawn, but something was ignored or changed.
+    Warning,
+}
+
+/// One problem found in a diagram source, with a stable machine-readable `code`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Diagnostic {
+    /// Upstream's diagnostic code, such as `UNEXPECTED` or `PIE_NEGATIVE_VALUE`.
+    pub code: String,
+    /// A message for people.
+    pub message: String,
+    /// Error or warning.
+    pub severity: Severity,
+    /// Where in the source.
+    pub range: Range,
+}
+
+impl Diagnostic {
+    /// An error diagnostic.
+    pub fn error(code: &str, message: impl Into<String>, range: Range) -> Self {
+        Self {
+            code: code.to_owned(),
+            message: message.into(),
+            severity: Severity::Error,
+            range,
+        }
+    }
+
+    /// A warning diagnostic.
+    pub fn warning(code: &str, message: impl Into<String>, range: Range) -> Self {
+        Self {
+            code: code.to_owned(),
+            message: message.into(),
+            severity: Severity::Warning,
+            range,
+        }
+    }
+}
+
+/// Why a render failed. Serializable so bindings can pass it on as JSON.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Error {
+    /// No diagram type matched the source.
+    #[error("no diagram type detected")]
+    UnknownDiagram,
+    /// A diagram type was detected that this build does not include.
+    #[error("the {diagram} diagram type is not supported by this build")]
+    UnsupportedDiagram {
+        /// The detected diagram id, such as `flowchart`.
+        diagram: String,
+    },
+    /// The source has syntax or semantic errors.
+    #[error("{}", .diagnostics.first().map_or("parse error", |d| d.message.as_str()))]
+    Parse {
+        /// Every error and warning found, in source order.
+        diagnostics: Vec<Diagnostic>,
+    },
+}

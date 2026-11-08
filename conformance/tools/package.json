@@ -1,0 +1,12 @@
+{
+  "name": "naiad-conformance-tools",
+  "private": true,
+  "type": "module",
+  "description": "Regenerates conformance/golden from the pinned upstream Mermaid release.",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "mermaid": "13.0.0-alpha.1"
+  }
+}

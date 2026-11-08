@@ -1,0 +1,80 @@
+//! Pie charts for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-pie`).
+//!
+//! ```
+//! use naiad_core::{text::TableMeasurer, theme::Theme};
+//!
+//! let svg = naiad_pie::render_svg(
+//!     "pie title Pets\n  \"Dogs\" : 386\n  \"Cats\" : 85",
+//!     &naiad_pie::PieConfig::default(),
+//!     &TableMeasurer,
+//!     "pets",
+//! )
+//! .unwrap();
+//! assert!(svg.starts_with("<svg"));
+//! ```
+//!
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
+//! at the repository root.
+
+mod arc;
+mod layout;
+mod lexer;
+mod model;
+mod parser;
+mod render;
+
+pub use layout::{PieLayout, layout};
+pub use model::{LegendPosition, PieConfig, PieModel, Section};
+pub use parser::{detect, parse};
+pub use render::render;
+
+use naiad_core::preprocess::Preprocessed;
+use naiad_core::text::Measurer;
+use naiad_core::theme::Theme;
+use naiad_core::{Error, Severity};
+
+/// The diagram id, as upstream's plugin names it.
+pub const ID: &str = "pie";
+
+/// Parses, lays out and renders a pie chart with the default theme.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source has errors; warnings alone do not fail.
+pub fn render_svg(
+    src: &str,
+    config: &PieConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+) -> Result<String, Error> {
+    render_preprocessed(
+        src,
+        &naiad_core::preprocess::preprocess(src),
+        config,
+        measurer,
+        id,
+    )
+}
+
+/// [`render_svg`] for a source that is already preprocessed.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors.
+pub fn render_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &PieConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+) -> Result<String, Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre));
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::redux_color();
+    let l = layout(&model, config, &theme, measurer);
+    Ok(render(&model, &l, config, &theme, id))
+}

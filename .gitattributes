@@ -1,0 +1,5 @@
+# Keep LF everywhere. The conformance goldens are compared byte for byte, so a CRLF checkout
+# (Git for Windows' default autocrlf) would break them.
+* text=auto eol=lf
+*.svg text eol=lf
+*.mmd text eol=lf

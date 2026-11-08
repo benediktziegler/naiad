@@ -1,0 +1,15 @@
+//! Text measurement and label layout (`@mermaid-js/core/text`).
+//!
+//! Core never touches a font rasterizer or the DOM: diagram code measures through a
+//! [`Measurer`]. The default [`TableMeasurer`] sums advance widths from tables embedded in the
+//! crate, which is what upstream uses in Node and with `deterministic: true`, so output is the
+//! same on every platform.
+
+mod fonts;
+mod label;
+mod measurer;
+mod metrics;
+
+pub use fonts::{DEFAULT_FONT_FAMILY, family_names};
+pub use label::{LabelBox, Run, layout_label};
+pub use measurer::{Font, Measurer, SMALLER, Style, TableMeasurer, VerticalMetrics};
