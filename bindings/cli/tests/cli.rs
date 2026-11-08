@@ -1,0 +1,110 @@
+//! End-to-end tests of the `naiad` binary.
+
+use std::io::Write;
+use std::process::{Command, Output, Stdio};
+
+fn naiad(args: &[&str], stdin: &str) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_naiad"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(stdin.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+const PIE: &str = "pie\n  \"Dogs\" : 386\n  \"Cats\" : 85\n";
+
+#[test]
+fn renders_stdin_to_stdout_like_the_library() {
+    let out = naiad(&["render"], PIE);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let expected = naiad::render(PIE, &naiad::Options::default()).unwrap();
+    assert_eq!(text(&out.stdout), expected + "\n");
+}
+
+#[test]
+fn renders_a_conformance_case_to_its_golden() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance");
+    let dir = std::env::temp_dir().join(format!("naiad-cli-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let svg = dir.join("title.svg");
+    let out = naiad(
+        &[
+            "render",
+            &format!("{root}/corpus/pie/title.mmd"),
+            "-o",
+            svg.to_str().unwrap(),
+            "--id",
+            "naiad",
+        ],
+        "",
+    );
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let golden = std::fs::read_to_string(format!("{root}/golden/pie/title.svg")).unwrap();
+    assert_eq!(std::fs::read_to_string(&svg).unwrap(), golden);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn options_apply() {
+    let out = naiad(
+        &[
+            "render",
+            "--options",
+            r#"{"id":"x","pie":{"useMaxWidth":false}}"#,
+        ],
+        "pie\n  accTitle: T\n  \"A\" : 1\n",
+    );
+    let svg = text(&out.stdout);
+    assert!(svg.contains(r#"aria-labelledby="x-title""#), "{svg}");
+    assert!(!svg.contains("max-width"), "{svg}");
+}
+
+#[test]
+fn reports_diagnostics_with_positions() {
+    let out = naiad(&["render", "-"], "pie\n  \"A\" : -1\n");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(text(&out.stdout), "");
+    let err = text(&out.stderr);
+    assert!(
+        err.starts_with("<stdin>:2:9: error[PIE_NEGATIVE_VALUE]: "),
+        "{err}"
+    );
+}
+
+#[test]
+fn reports_json_errors() {
+    let out = naiad(
+        &["render", "--error-format", "json"],
+        "flowchart LR\n A --> B",
+    );
+    assert_eq!(out.status.code(), Some(1));
+    let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
+    assert_eq!(e["kind"], "unsupported_diagram");
+    assert_eq!(e["diagram"], "flowchart");
+}
+
+#[test]
+fn bad_options_are_a_usage_error() {
+    let out = naiad(&["render", "--options", "{"], PIE);
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn detects() {
+    let out = naiad(&["detect"], "%% hi\nsequenceDiagram\n");
+    assert_eq!(text(&out.stdout), "sequence\n");
+    assert_eq!(naiad(&["detect"], "nope").status.code(), Some(1));
+}

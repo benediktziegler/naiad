@@ -25,3 +25,6 @@ rustc-ice-*.txt
 
 # Node (conformance golden generator)
 node_modules/
+
+# Python wheels
+*.whl

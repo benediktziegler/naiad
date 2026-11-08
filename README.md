@@ -15,6 +15,30 @@ let svg = naiad::render(
 )?;
 ```
 
+## Examples
+
+Rendered by naiad from [`examples/`](examples) with `examples/generate.sh`. The SVGs are
+identical to what `mermaid@13.0.0-alpha.1` renders for the same input and options.
+
+| | |
+| --- | --- |
+| ![Pets pie chart](examples/pie/pets.png) | ![Pie chart with showData](examples/pie/product.png) |
+| ![Pie chart with eight slices](examples/pie/languages.png) | ![Donut chart with the legend below](examples/pie/donut.png) |
+| ![Pie chart with a highlighted slice and the legend on the left](examples/pie/highlight.png) | |
+
+### Command line
+
+```sh
+cargo install --path bindings/cli          # installs the `naiad` binary
+naiad render diagram.mmd -o diagram.svg
+cat diagram.mmd | naiad render > diagram.svg
+naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
+naiad detect diagram.mmd                   # prints the diagram type
+```
+
+Errors print as `file:line:column: error[CODE]: message` (or JSON with
+`--error-format json`) and exit with 1; usage errors exit with 2.
+
 ## Status
 
 | Diagram    | Status                                                 |
@@ -33,6 +57,8 @@ crates/
   naiad-core/   preprocess, text measurement, SVG writer, theme (@mermaid-js/core)
   naiad-pie/    pie charts (@mermaid-js/diagram-pie)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
+bindings/
+  cli/          the `naiad` command-line tool
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

@@ -1,0 +1,191 @@
+//! `naiad`: render Mermaid diagrams to SVG from the command line.
+//!
+//! ```text
+//! naiad render diagram.mmd -o diagram.svg
+//! cat diagram.mmd | naiad render > diagram.svg
+//! naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
+//! naiad detect diagram.mmd
+//! ```
+
+use std::fs;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand, ValueEnum};
+use naiad::{Diagnostic, Error, Options, Severity};
+
+/// Render Mermaid diagrams to SVG, without a browser.
+#[derive(Parser)]
+#[command(name = "naiad", version, about, long_about = None)]
+#[command(after_help = format!("Reproduces mermaid@{}.", naiad::UPSTREAM_MERMAID_VERSION))]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Render a diagram to SVG.
+    Render {
+        /// The diagram source; `-` or nothing reads standard input.
+        input: Option<PathBuf>,
+        /// Where to write the SVG; `-` or nothing writes standard output.
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Render options as JSON, or `@path` to read them from a file.
+        #[arg(long, value_name = "JSON")]
+        options: Option<String>,
+        /// The render id: the prefix of element ids inside the SVG. Overrides `options`.
+        #[arg(long)]
+        id: Option<String>,
+        /// How to print errors.
+        #[arg(long, value_enum, default_value_t = ErrorFormat::Human)]
+        error_format: ErrorFormat,
+    },
+    /// Print the diagram type of a source (`pie`, `flowchart`, …).
+    Detect {
+        /// The diagram source; `-` or nothing reads standard input.
+        input: Option<PathBuf>,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ErrorFormat {
+    /// `file:line:column: error[CODE]: message`.
+    Human,
+    /// The error as JSON, on one line.
+    Json,
+}
+
+/// Exit codes.
+const EXIT_INVALID_DIAGRAM: u8 = 1;
+const EXIT_USAGE: u8 = 2;
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(code) => ExitCode::from(code),
+    }
+}
+
+fn run(cli: Cli) -> Result<(), u8> {
+    match cli.command {
+        Command::Render {
+            input,
+            output,
+            options,
+            id,
+            error_format,
+        } => {
+            let (name, src) = read_input(input.as_deref())?;
+            let mut opts = parse_options(options.as_deref())?;
+            if let Some(id) = id {
+                opts.id = id;
+            }
+            match naiad::render(&src, &opts) {
+                Ok(svg) => write_output(output.as_deref(), &svg),
+                Err(e) => {
+                    report(&name, &src, &e, error_format);
+                    Err(EXIT_INVALID_DIAGRAM)
+                }
+            }
+        }
+        Command::Detect { input } => {
+            let (_, src) = read_input(input.as_deref())?;
+            match naiad::detect(&src) {
+                Some(id) => {
+                    println!("{id}");
+                    Ok(())
+                }
+                None => {
+                    eprintln!("error: no diagram type detected");
+                    Err(EXIT_INVALID_DIAGRAM)
+                }
+            }
+        }
+    }
+}
+
+fn is_std(path: Option<&Path>) -> bool {
+    path.is_none_or(|p| p.as_os_str() == "-")
+}
+
+fn read_input(path: Option<&Path>) -> Result<(String, String), u8> {
+    if is_std(path) {
+        let mut src = String::new();
+        io::stdin().read_to_string(&mut src).map_err(|e| {
+            eprintln!("error: cannot read standard input: {e}");
+            EXIT_USAGE
+        })?;
+        return Ok(("<stdin>".into(), src));
+    }
+    let path = path.expect("not standard input");
+    let src = fs::read_to_string(path).map_err(|e| {
+        eprintln!("error: cannot read {}: {e}", path.display());
+        EXIT_USAGE
+    })?;
+    Ok((path.display().to_string(), src))
+}
+
+fn parse_options(arg: Option<&str>) -> Result<Options, u8> {
+    let Some(arg) = arg else {
+        return Ok(Options::default());
+    };
+    let json = match arg.strip_prefix('@') {
+        Some(path) => fs::read_to_string(path).map_err(|e| {
+            eprintln!("error: cannot read options file {path}: {e}");
+            EXIT_USAGE
+        })?,
+        None => arg.to_owned(),
+    };
+    serde_json::from_str(&json).map_err(|e| {
+        eprintln!("error: invalid options: {e}");
+        EXIT_USAGE
+    })
+}
+
+fn write_output(path: Option<&Path>, svg: &str) -> Result<(), u8> {
+    let result = if is_std(path) {
+        let mut out = io::stdout().lock();
+        out.write_all(svg.as_bytes())
+            .and_then(|()| out.write_all(b"\n"))
+    } else {
+        fs::write(path.expect("not standard output"), format!("{svg}\n"))
+    };
+    result.map_err(|e| {
+        eprintln!("error: cannot write the SVG: {e}");
+        EXIT_USAGE
+    })
+}
+
+fn report(name: &str, src: &str, e: &Error, format: ErrorFormat) {
+    match format {
+        ErrorFormat::Json => eprintln!("{}", serde_json::to_string(e).expect("errors serialize")),
+        ErrorFormat::Human => match e {
+            Error::Parse { diagnostics } => {
+                for d in diagnostics {
+                    eprintln!("{}", human(name, src, d));
+                }
+            }
+            other => eprintln!("{name}: error: {other}"),
+        },
+    }
+}
+
+/// `name:line:column: error[CODE]: message`, with a 1-based line and column in characters.
+fn human(name: &str, src: &str, d: &Diagnostic) -> String {
+    let at = d.range.start.min(src.len());
+    let before = src.get(..at).unwrap_or(src);
+    let line = before.matches('\n').count() + 1;
+    let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    let severity = match d.severity {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+    };
+    format!(
+        "{name}:{line}:{column}: {severity}[{}]: {}",
+        d.code, d.message
+    )
+}
