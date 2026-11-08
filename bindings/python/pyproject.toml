@@ -1,0 +1,42 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pynaiad"
+description = "Render Mermaid v13 diagrams to SVG without a browser: Python bindings for naiad, a Rust port of Mermaid."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
+authors = [{ name = "Benedikt Ziegler" }]
+requires-python = ">=3.10"
+keywords = ["mermaid", "diagram", "svg", "chart"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Multimedia :: Graphics",
+    "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/benediktziegler/naiad"
+Repository = "https://github.com/benediktziegler/naiad"
+Issues = "https://github.com/benediktziegler/naiad/issues"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.maturin]
+# The import name is `naiad`; the PyPI name `naiad` is taken, so the distribution is `pynaiad`.
+module-name = "naiad._naiad"
+python-source = "python"
+features = ["pyo3/extension-module"]
+include = [
+    { path = "LICENSE", format = "sdist" },
+    { path = "THIRD_PARTY_NOTICES", format = "sdist" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

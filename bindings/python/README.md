@@ -1,0 +1,58 @@
+# pynaiad
+
+Render [Mermaid](https://mermaid.js.org) diagrams to SVG from Python, without a browser,
+Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/benediktziegler/naiad),
+a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
+
+> [!WARNING]
+> Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
+
+```sh
+pip install pynaiad
+```
+
+The distribution is called `pynaiad` because `naiad` is taken on PyPI; the import name is
+`naiad`.
+
+```python
+import naiad
+
+svg = naiad.render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85')
+svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}}, id="pets")
+
+naiad.detect(source)             # "pie", "flowchart", … or None
+naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.1"
+```
+
+`options` takes the same keys as naiad's JSON options, which follow Mermaid's config in
+camelCase. `id` is the render id, the prefix of element ids inside the SVG.
+
+Errors are raised as subclasses of `naiad.NaiadError`:
+
+```python
+try:
+    naiad.render('pie\n"a" : -1')
+except naiad.ParseError as e:
+    for d in e.diagnostics:      # {"code", "message", "severity", "range": {"start", "end"}}
+        print(d["code"], d["message"])
+except naiad.UnsupportedDiagramError as e:
+    print(e.diagram, "is not supported yet")
+```
+
+Ranges are UTF-8 byte offsets into the source. Rendering releases the GIL, so threads can
+render in parallel. Wheels use the stable ABI (`abi3`) and work on CPython 3.10 and later.
+
+## Development
+
+```sh
+cd bindings/python
+python -m venv .venv && . .venv/bin/activate
+pip install maturin pytest
+maturin develop
+pytest
+```
+
+## License
+
+MIT. naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, used under the
+MIT License; `THIRD_PARTY_NOTICES` in the distribution has the full notices.

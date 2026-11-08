@@ -3,7 +3,7 @@
 Render [Mermaid](https://mermaid.js.org) diagrams in pure Rust: no browser, no DOM, no
 JavaScript. naiad is a port of **Mermaid v13** (currently `13.0.0-alpha.1`), aiming for
 byte-identical SVG output, for use from Rust backends, the browser (WebAssembly), the terminal
-and native code, with Python and Elixir bindings planned.
+and native code, with Python bindings and Elixir bindings planned.
 
 > [!WARNING]
 > Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
@@ -25,6 +25,21 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![Pets pie chart](examples/pie/pets.png) | ![Pie chart with showData](examples/pie/product.png) |
 | ![Pie chart with eight slices](examples/pie/languages.png) | ![Donut chart with the legend below](examples/pie/donut.png) |
 | ![Pie chart with a highlighted slice and the legend on the left](examples/pie/highlight.png) | |
+
+### Python
+
+```sh
+pip install pynaiad          # the import name is `naiad`; `naiad` is taken on PyPI
+```
+
+```python
+import naiad
+
+svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}})
+```
+
+Errors raise `naiad.ParseError` (with `diagnostics`), `naiad.UnsupportedDiagramError` or
+`naiad.UnknownDiagramError`. See [bindings/python](bindings/python/README.md).
 
 ### Command line
 
@@ -59,6 +74,7 @@ crates/
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool
+  python/       Python bindings (PyO3 + maturin), published to PyPI as `pynaiad`
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

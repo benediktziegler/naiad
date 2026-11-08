@@ -1,0 +1,147 @@
+"""Render Mermaid v13 diagrams to SVG, without a browser.
+
+naiad is a Rust port of Mermaid (https://mermaid.js.org); this package is its Python binding.
+
+>>> import naiad
+>>> svg = naiad.render('pie title Pets\\n  "Dogs" : 386\\n  "Cats" : 85')
+>>> svg.startswith("<svg")
+True
+
+naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
+THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds on.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, Literal, Mapping, Optional, TypedDict
+
+from . import _naiad
+
+__all__ = [
+    "UPSTREAM_MERMAID_VERSION",
+    "Diagnostic",
+    "NaiadError",
+    "ParseError",
+    "Range",
+    "UnknownDiagramError",
+    "UnsupportedDiagramError",
+    "__version__",
+    "detect",
+    "render",
+]
+
+__version__: str = _naiad.VERSION
+"""The version of naiad."""
+
+UPSTREAM_MERMAID_VERSION: str = _naiad.UPSTREAM_MERMAID_VERSION
+"""The Mermaid release whose output naiad reproduces, such as ``"13.0.0-alpha.1"``."""
+
+
+class Range(TypedDict):
+    """A half-open range ``[start, end)`` of UTF-8 byte offsets into the source."""
+
+    start: int
+    end: int
+
+
+class Diagnostic(TypedDict):
+    """One problem found in a diagram source."""
+
+    code: str
+    """Upstream's stable code, such as ``"UNEXPECTED"`` or ``"PIE_NEGATIVE_VALUE"``."""
+    message: str
+    severity: Literal["error", "warning"]
+    range: Range
+
+
+class NaiadError(Exception):
+    """A render failed. The base class of every error :func:`render` raises.
+
+    ``kind`` is ``"parse"``, ``"unknown_diagram"`` or ``"unsupported_diagram"``, and ``data``
+    is the whole error as naiad serializes it.
+    """
+
+    kind: str
+    data: dict[str, Any]
+
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.kind = data.get("kind", "")
+        self.data = data
+
+
+class ParseError(NaiadError):
+    """The source has errors. ``diagnostics`` lists every error and warning, in order."""
+
+    diagnostics: list[Diagnostic]
+
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message, data)
+        self.diagnostics = data.get("diagnostics", [])
+
+
+class UnknownDiagramError(NaiadError):
+    """No diagram type matched the source."""
+
+
+class UnsupportedDiagramError(NaiadError):
+    """The diagram type was recognized but is not supported by this build. See ``diagram``."""
+
+    diagram: str
+
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message, data)
+        self.diagram = data.get("diagram", "")
+
+
+def _error(data: dict[str, Any]) -> NaiadError:
+    kind = data.get("kind")
+    if kind == "parse":
+        diagnostics = data.get("diagnostics") or []
+        message = diagnostics[0]["message"] if diagnostics else "parse error"
+        return ParseError(message, data)
+    if kind == "unsupported_diagram":
+        diagram = data.get("diagram", "")
+        return UnsupportedDiagramError(
+            f"the {diagram} diagram type is not supported by this build", data
+        )
+    if kind == "unknown_diagram":
+        return UnknownDiagramError("no diagram type detected", data)
+    return NaiadError(f"render failed: {data!r}", data)
+
+
+def render(
+    source: str,
+    options: Optional[Mapping[str, Any]] = None,
+    *,
+    id: Optional[str] = None,  # noqa: A002 - matches the option's name
+) -> str:
+    """Render a Mermaid diagram to an SVG document.
+
+    ``options`` takes the same keys as naiad's JSON options and Mermaid's config, in
+    camelCase, for example ``{"pie": {"legendPosition": "bottom"}}``. ``id`` is the render
+    id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
+    ``options["id"]``.
+
+    The render releases the GIL, so threads can render in parallel.
+
+    Raises :class:`ParseError` when the source has errors, :class:`UnknownDiagramError` or
+    :class:`UnsupportedDiagramError` when it cannot be rendered by this build, and
+    :class:`ValueError` when ``options`` is invalid.
+    """
+    opts = dict(options) if options is not None else {}
+    if id is not None:
+        opts["id"] = id
+    try:
+        return _naiad.render(source, json.dumps(opts) if opts else None)
+    except _naiad.RenderError as e:
+        raise _error(json.loads(e.args[0])) from None
+
+
+def detect(source: str) -> Optional[str]:
+    """The diagram type ``source`` is written in (``"pie"``, ``"flowchart"``, …), or ``None``.
+
+    A type can be detected even when this build cannot render it yet.
+    """
+    return _naiad.detect(source)

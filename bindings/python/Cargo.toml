@@ -1,0 +1,37 @@
+[package]
+name = "naiad-python"
+description = "Python bindings for naiad, a Rust port of Mermaid v13 (PyPI: pynaiad)."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+publish = false
+
+[lib]
+name = "_naiad"
+crate-type = ["cdylib"]
+# The extension module is tested from Python (tests/), not with cargo test.
+test = false
+doctest = false
+
+[features]
+default = ["pie"]
+## Pie charts.
+pie = ["naiad/pie"]
+
+[dependencies]
+naiad.workspace = true
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+serde_json.workspace = true
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

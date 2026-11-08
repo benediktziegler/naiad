@@ -1,0 +1,104 @@
+"""Tests for the naiad Python bindings. Run with `pytest` after `maturin develop`."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import threading
+
+import pytest
+
+import naiad
+
+ROOT = pathlib.Path(__file__).resolve().parents[3] / "conformance"
+PETS = 'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85\n  "Rats" : 15'
+# The render id shows up in the ids of the accessibility elements.
+ACCESSIBLE = 'pie\n  accTitle: Pets\n  "Dogs" : 386\n  "Cats" : 85'
+
+
+def test_render_returns_svg() -> None:
+    svg = naiad.render(PETS)
+    assert svg.startswith("<svg")
+    assert 'id="naiad-title"' in naiad.render(ACCESSIBLE)
+
+
+def test_id_keyword_overrides_options() -> None:
+    assert 'id="a-title"' in naiad.render(ACCESSIBLE, {"id": "a"})
+    svg = naiad.render(ACCESSIBLE, {"id": "a"}, id="chart")
+    assert 'id="chart-title"' in svg
+    assert 'id="a-title"' not in svg
+
+
+def test_options_are_applied() -> None:
+    default = naiad.render(PETS)
+    bottom = naiad.render(PETS, {"pie": {"legendPosition": "bottom"}})
+    assert default != bottom
+
+
+def test_invalid_options_raise_value_error() -> None:
+    with pytest.raises(ValueError, match="invalid naiad options"):
+        naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
+
+
+def test_parse_error_carries_diagnostics() -> None:
+    with pytest.raises(naiad.ParseError) as info:
+        naiad.render('pie\n"a" : -1')
+    err = info.value
+    assert isinstance(err, naiad.NaiadError)
+    assert err.kind == "parse"
+    assert err.diagnostics[0]["code"] == "PIE_NEGATIVE_VALUE"
+    assert err.diagnostics[0]["severity"] == "error"
+    assert set(err.diagnostics[0]["range"]) == {"start", "end"}
+    assert str(err) == err.diagnostics[0]["message"]
+
+
+def test_unsupported_and_unknown() -> None:
+    with pytest.raises(naiad.UnsupportedDiagramError) as info:
+        naiad.render("sequenceDiagram\n  A->>B: hi")
+    assert info.value.diagram == "sequence"
+    with pytest.raises(naiad.UnknownDiagramError):
+        naiad.render("nope")
+
+
+def test_detect() -> None:
+    assert naiad.detect(PETS) == "pie"
+    assert naiad.detect("graph TD\n A-->B") == "flowchart"
+    assert naiad.detect("nope") is None
+
+
+def test_versions() -> None:
+    pinned = (ROOT / "UPSTREAM_VERSION").read_text().strip()
+    assert naiad.UPSTREAM_MERMAID_VERSION == pinned
+    assert naiad.__version__
+
+
+def test_renders_from_threads() -> None:
+    results: list[str] = []
+    threads = [threading.Thread(target=lambda: results.append(naiad.render(PETS))) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(set(results)) == 1
+
+
+CASES = sorted((ROOT / "corpus").glob("*/*.mmd"))
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_conformance_corpus(case: pathlib.Path) -> None:
+    golden = ROOT / "golden" / case.parent.name
+    svg = golden / f"{case.stem}.svg"
+    if not svg.exists():
+        assert (golden / f"{case.stem}.error.json").exists()
+        with pytest.raises(naiad.NaiadError):
+            naiad.render(case.read_text(encoding="utf-8"))
+        return
+    expected = svg.read_text(encoding="utf-8").rstrip("\n")
+    assert naiad.render(case.read_text(encoding="utf-8")) == expected
+
+
+def test_error_data_is_json() -> None:
+    with pytest.raises(naiad.NaiadError) as info:
+        naiad.render("nope")
+    assert json.loads(json.dumps(info.value.data)) == {"kind": "unknown_diagram"}
