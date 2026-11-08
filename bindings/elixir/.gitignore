@@ -1,0 +1,8 @@
+/_build/
+/deps/
+/doc/
+/priv/native/
+/native/naiad_nif/target/
+erl_crash.dump
+*.ez
+naiad-*.tar

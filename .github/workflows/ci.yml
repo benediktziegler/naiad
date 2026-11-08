@@ -67,6 +67,30 @@ jobs:
       - run: npm pack --dry-run
         working-directory: bindings/wasm/pkg
 
+  elixir:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bindings/elixir
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings/elixir/native/naiad_nif
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+      # The NIF crate is not in the cargo workspace, so the prek hooks do not cover it.
+      - run: cargo fmt --check && cargo clippy --all-targets -- -D warnings
+        working-directory: bindings/elixir/native/naiad_nif
+      - run: mix deps.get
+      - run: mix format --check-formatted
+      - run: mix test
+
   python:
     name: python (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

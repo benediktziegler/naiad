@@ -1,0 +1,87 @@
+defmodule Naiad do
+  @moduledoc """
+  Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG, without a browser.
+
+  naiad is a Rust port of Mermaid; this package runs it as a NIF on a dirty CPU scheduler.
+
+      iex> {:ok, svg} = Naiad.render(~s(pie title Pets\\n  "Dogs" : 386\\n  "Cats" : 85))
+      iex> String.starts_with?(svg, "<svg")
+      true
+
+  ## Options
+
+  Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list
+  or a map; keys may be atoms or strings, in snake_case or camelCase:
+
+      Naiad.render(source, id: "pets", pie: [legend_position: :bottom])
+      Naiad.render(source, %{"pie" => %{"legendPosition" => "bottom"}})
+
+  `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
+
+  naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
+  THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.
+  """
+
+  @diagrams ~w(flowchart sequence class state er journey timeline quadrant pie)a
+
+  @typedoc "A diagram type."
+  @type diagram ::
+          :flowchart
+          | :sequence
+          | :class
+          | :state
+          | :er
+          | :journey
+          | :timeline
+          | :quadrant
+          | :pie
+
+  @doc """
+  Renders a diagram to an SVG document.
+
+  Returns `{:error, %Naiad.Error{}}` when the source has errors, its diagram type cannot be
+  rendered by this build, or the options are invalid.
+  """
+  @spec render(String.t(), keyword() | map()) :: {:ok, String.t()} | {:error, Naiad.Error.t()}
+  def render(source, options \\ []) when is_binary(source) do
+    case Naiad.Native.render(source, normalize(options)) do
+      {:ok, svg} -> {:ok, svg}
+      {:error, error} -> {:error, Naiad.Error.from_native(error)}
+    end
+  end
+
+  @doc """
+  Like `render/2`, but returns the SVG and raises `Naiad.Error` on failure.
+  """
+  @spec render!(String.t(), keyword() | map()) :: String.t()
+  def render!(source, options \\ []) do
+    case render(source, options) do
+      {:ok, svg} -> svg
+      {:error, error} -> raise error
+    end
+  end
+
+  @doc """
+  The diagram type `source` is written in, or `nil`.
+
+  A type can be detected even when this build cannot render it yet.
+
+      iex> Naiad.detect("graph TD\\n  A --> B")
+      :flowchart
+  """
+  @spec detect(String.t()) :: diagram() | nil
+  def detect(source) when is_binary(source) do
+    case Naiad.Native.detect(source) do
+      nil -> nil
+      type -> Enum.find(@diagrams, &(Atom.to_string(&1) == type))
+    end
+  end
+
+  @doc """
+  The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.1"`.
+  """
+  @spec upstream_mermaid_version() :: String.t()
+  def upstream_mermaid_version, do: Naiad.Native.upstream_mermaid_version()
+
+  defp normalize(options) when is_list(options) or is_map(options), do: options
+end

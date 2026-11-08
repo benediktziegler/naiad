@@ -3,7 +3,7 @@
 Render [Mermaid](https://mermaid.js.org) diagrams in pure Rust: no browser, no DOM, no
 JavaScript. naiad is a port of **Mermaid v13** (currently `13.0.0-alpha.1`), aiming for
 byte-identical SVG output, for use from Rust backends, the browser (WebAssembly), the terminal
-and native code, with Python bindings and Elixir bindings planned.
+and native code, with Python and Elixir bindings.
 
 > [!WARNING]
 > Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
@@ -57,6 +57,19 @@ const svg = render(source, { pie: { legendPosition: "bottom" } });
 Works in browsers, bundlers, Node, Deno and Bun; errors are thrown as `NaiadError`. See
 [bindings/wasm](bindings/wasm/README.md).
 
+### Elixir
+
+```elixir
+{:naiad, "~> 0.1"}           # precompiled NIFs, no Rust needed
+```
+
+```elixir
+{:ok, svg} = Naiad.render(source, pie: [legend_position: :bottom])
+```
+
+Errors come back as `{:error, %Naiad.Error{}}`; rendering runs on a dirty CPU scheduler. See
+[bindings/elixir](bindings/elixir/README.md).
+
 ### Command line
 
 ```sh
@@ -92,6 +105,7 @@ bindings/
   cli/          the `naiad` command-line tool
   python/       Python bindings (PyO3 + maturin), published to PyPI as `pynaiad`
   wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad/web`
+  elixir/       Elixir bindings (Rustler NIF + rustler_precompiled), published to Hex as `naiad`
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

@@ -1,0 +1,68 @@
+# naiad for Elixir
+
+Render [Mermaid](https://mermaid.js.org) diagrams to SVG from Elixir, without a browser,
+Node or a DOM. This package wraps [naiad](https://github.com/benediktziegler/naiad), a Rust
+port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
+
+> [!WARNING]
+> Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
+
+```elixir
+def deps do
+  [{:naiad, "~> 0.1"}]
+end
+```
+
+```elixir
+{:ok, svg} = Naiad.render(~s(pie title Pets\n  "Dogs" : 386\n  "Cats" : 85))
+svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
+
+Naiad.detect(source)               # :pie, :flowchart, … or nil
+Naiad.upstream_mermaid_version()   # "13.0.0-alpha.1"
+```
+
+Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list or a
+map; keys may be atoms or strings, in snake_case or camelCase. `:id` is the render id, the
+prefix of element ids inside the SVG.
+
+Failures come back as `{:error, %Naiad.Error{}}` (or are raised by `render!/2`):
+
+```elixir
+case Naiad.render(~s(pie\n"a" : -1)) do
+  {:ok, svg} -> svg
+  {:error, %Naiad.Error{kind: :parse, diagnostics: diagnostics}} ->
+    for %{code: code, message: message, range: {start, stop}} <- diagnostics do
+      IO.puts("#{code} at bytes #{start}..#{stop}: #{message}")
+    end
+end
+```
+
+`kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` (see `diagram`) or
+`:invalid_options`. Ranges are UTF-8 byte offsets.
+
+Rendering runs on a dirty CPU scheduler, so it does not block the normal schedulers.
+
+## Precompiled NIFs
+
+The package downloads a precompiled NIF for your platform from the matching GitHub release,
+using [rustler_precompiled](https://hex.pm/packages/rustler_precompiled), for Linux (glibc
+and musl; x86_64, aarch64, armv7, riscv64), macOS (x86_64, aarch64) and Windows (MSVC and
+GNU, x86_64). These match the targets [Burrito](https://github.com/burrito-elixir/burrito)
+builds for.
+
+To build the NIF from source instead, depend on a checkout of the naiad repository, since the
+NIF uses the naiad crates by path: `{:naiad, path: "../naiad/bindings/elixir"}` plus
+`{:rustler, ">= 0.37.0"}`, and set `NAIAD_BUILD=1`. It needs Rust 1.91 or later.
+
+## Development
+
+```sh
+cd bindings/elixir
+mix deps.get
+mix test          # builds the NIF from source and runs the tests, including the conformance corpus
+```
+
+## License
+
+MIT. naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, used under the
+MIT License; `THIRD_PARTY_NOTICES` has the full notices.

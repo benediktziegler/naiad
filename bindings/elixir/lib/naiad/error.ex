@@ -1,0 +1,31 @@
+defmodule Naiad.Error do
+  @moduledoc """
+  Why a render failed.
+
+    * `:kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` or `:invalid_options`.
+    * `:diagnostics` lists every error and warning for `:parse`, each a map with `:code`
+      (upstream's stable code, such as `"PIE_NEGATIVE_VALUE"`), `:message`, `:severity`
+      (`:error` or `:warning`) and `:range`, a `{start, end}` tuple of UTF-8 byte offsets
+      into the source, end exclusive.
+    * `:diagram` is the detected diagram type for `:unsupported_diagram`.
+  """
+
+  @type diagnostic :: %{
+          code: String.t(),
+          message: String.t(),
+          severity: :error | :warning,
+          range: {non_neg_integer(), non_neg_integer()}
+        }
+
+  @type t :: %__MODULE__{
+          kind: :parse | :unknown_diagram | :unsupported_diagram | :invalid_options,
+          message: String.t(),
+          diagnostics: [diagnostic()],
+          diagram: String.t() | nil
+        }
+
+  defexception [:kind, :message, diagnostics: [], diagram: nil]
+
+  @doc false
+  def from_native(%{} = map), do: struct!(__MODULE__, map)
+end
