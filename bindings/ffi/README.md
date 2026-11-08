@@ -1,0 +1,64 @@
+# naiad C ABI
+
+Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG from C (C99 or later), C++ or any language with
+a C FFI. This is the C interface of [naiad](https://github.com/benediktziegler/naiad), a Rust
+port of Mermaid that aims for byte-identical SVG output.
+
+> [!WARNING]
+> Early days. Only pie charts render so far, and Mermaid v13 itself is an alpha.
+
+The header is [`include/naiad.h`](include/naiad.h). Prebuilt libraries for Linux, macOS and
+Windows are attached to each GitHub release, or build them yourself:
+
+```sh
+cargo build --release -p naiad-ffi
+# target/release/libnaiad_ffi.{so,dylib,a}, or naiad_ffi.{dll,lib} on Windows
+```
+
+```c
+#include "naiad.h"
+
+char *out = NULL;
+int code = naiad_render(source, "{\"pie\":{\"legendPosition\":\"bottom\"}}", &out);
+if (code == NAIAD_OK) {
+    fputs(out, stdout);              /* the SVG */
+} else {
+    fprintf(stderr, "%s\n", out);    /* the error as JSON */
+}
+naiad_string_free(out);
+```
+
+| Function | |
+| --- | --- |
+| `int naiad_render(const char *source, const char *options_json, char **out)` | Renders `source`; `options_json` may be `NULL`. `*out` is the SVG or the error as JSON; free it with `naiad_string_free`. |
+| `const char *naiad_detect(const char *source)` | The diagram type (`"pie"`, …) or `NULL`. Static. |
+| `const char *naiad_upstream_mermaid_version(void)` | The Mermaid release naiad reproduces. Static. |
+| `const char *naiad_version(void)` | The naiad version. Static. |
+| `void naiad_string_free(char *s)` | Frees a string from `naiad_render`. |
+
+Return codes: `NAIAD_OK`, `NAIAD_RENDER_ERROR` (`{"kind":"parse","diagnostics":[…]}`,
+`{"kind":"unknown_diagram"}` or `{"kind":"unsupported_diagram","diagram":"…"}`),
+`NAIAD_INVALID_ARGUMENT` (a null source, invalid UTF-8 or invalid options) and
+`NAIAD_INTERNAL_ERROR` (a bug). Strings are NUL-terminated UTF-8; diagnostic ranges are byte
+offsets. All functions are thread-safe.
+
+Linking the static library also needs the system libraries Rust's standard library uses:
+`-lpthread -ldl -lm` on Linux; on Windows, the list that
+`cargo rustc --release -p naiad-ffi --crate-type staticlib -- --print native-static-libs`
+prints (such as `kernel32.lib ntdll.lib userenv.lib ws2_32.lib`). The shared library needs
+nothing extra. A complete program is in [`examples/render.c`](examples/render.c).
+
+## Development
+
+```sh
+cargo test -p naiad-ffi            # Rust tests of the ABI, including the conformance corpus
+cd bindings/ffi && cbindgen --config cbindgen.toml --output include/naiad.h   # regenerates the header
+```
+
+CI checks that the committed header matches the source and compiles `tests/smoke.c` against
+the library.
+
+## License
+
+MIT. naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, used under the
+MIT License; see `THIRD_PARTY_NOTICES` at the repository root.

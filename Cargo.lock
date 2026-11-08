@@ -203,6 +203,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-ffi"
+version = "0.0.0"
+dependencies = [
+ "naiad",
+ "serde_json",
+]
+
+[[package]]
 name = "naiad-pie"
 version = "0.0.0"
 dependencies = [

@@ -70,6 +70,19 @@ Works in browsers, bundlers, Node, Deno and Bun; errors are thrown as `NaiadErro
 Errors come back as `{:error, %Naiad.Error{}}`; rendering runs on a dirty CPU scheduler. See
 [bindings/elixir](bindings/elixir/README.md).
 
+### C
+
+```c
+#include "naiad.h"
+
+char *out = NULL;
+if (naiad_render(source, NULL, &out) == NAIAD_OK) fputs(out, stdout);
+naiad_string_free(out);
+```
+
+Prebuilt libraries and the header are attached to each GitHub release. See
+[bindings/ffi](bindings/ffi/README.md).
+
 ### Command line
 
 ```sh
@@ -106,6 +119,7 @@ bindings/
   python/       Python bindings (PyO3 + maturin), published to PyPI as `pynaiad`
   wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad/web`
   elixir/       Elixir bindings (Rustler NIF + rustler_precompiled), published to Hex as `naiad`
+  ffi/          C ABI (cdylib + staticlib) with a cbindgen header
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

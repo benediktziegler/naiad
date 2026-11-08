@@ -1,0 +1,71 @@
+# Builds the naiad C ABI (bindings/ffi) for each platform and attaches it to the GitHub
+# release of a `v*` tag, as naiad-ffi-<version>-<target>.tar.gz (.zip on Windows) holding the
+# shared and static libraries, include/naiad.h, LICENSE and THIRD_PARTY_NOTICES.
+# Run it by hand (workflow_dispatch) to build the archives as workflow artifacts only.
+name: Release C ABI
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ffi (${{ matrix.job.target }})
+    runs-on: ${{ matrix.job.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.job.target }}
+      - run: cargo build --release -p naiad-ffi --target ${{ matrix.job.target }}
+      - name: Package
+        id: package
+        run: |
+          id=$(cargo pkgid -p naiad-ffi)   # path+file:///…/bindings/ffi#naiad-ffi@X.Y.Z
+          version=${id##*@}
+          name="naiad-ffi-$version-${{ matrix.job.target }}"
+          out="target/${{ matrix.job.target }}/release"
+          mkdir -p "$name/lib" "$name/include"
+          cp bindings/ffi/include/naiad.h "$name/include/"
+          cp LICENSE THIRD_PARTY_NOTICES bindings/ffi/README.md "$name/"
+          for f in libnaiad_ffi.so libnaiad_ffi.dylib libnaiad_ffi.a naiad_ffi.dll naiad_ffi.dll.lib naiad_ffi.lib; do
+            if [ -f "$out/$f" ]; then cp "$out/$f" "$name/lib/"; fi
+          done
+          if [[ "${{ matrix.job.os }}" == windows* ]]; then
+            7z a "$name.zip" "$name" > /dev/null
+            echo "file=$name.zip" >> "$GITHUB_OUTPUT"
+          else
+            tar czf "$name.tar.gz" "$name"
+            echo "file=$name.tar.gz" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.file }}
+          path: ${{ steps.package.outputs.file }}
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.file }}

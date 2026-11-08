@@ -1,0 +1,38 @@
+[package]
+name = "naiad-ffi"
+description = "C ABI for naiad, a Rust port of Mermaid v13."
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+publish = false
+
+[lib]
+name = "naiad_ffi"
+# cdylib: libnaiad_ffi.so / .dylib / naiad_ffi.dll; staticlib: libnaiad_ffi.a / naiad_ffi.lib;
+# rlib: for the Rust tests in tests/.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["pie"]
+## Pie charts.
+pie = ["naiad/pie"]
+
+[dependencies]
+naiad.workspace = true
+serde_json.workspace = true
+
+# A C ABI needs `unsafe`, so this crate does not take the workspace's `forbid(unsafe_code)`.
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"

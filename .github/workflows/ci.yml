@@ -91,6 +91,35 @@ jobs:
       - run: mix format --check-formatted
       - run: mix test
 
+  ffi:
+    name: c abi (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cbindgen@0.29.4
+      - name: The header matches the source
+        working-directory: bindings/ffi
+        run: |
+          cbindgen --config cbindgen.toml --output include/naiad.h
+          git diff --exit-code include/naiad.h
+      - run: cargo build --release -p naiad-ffi
+      - name: Compile and run the C smoke test
+        run: |
+          libs=""
+          if [ "$(uname)" = Linux ]; then libs="-lpthread -ldl -lm"; fi
+          cc -std=c99 -Wall -Wextra -Werror bindings/ffi/tests/smoke.c -Ibindings/ffi/include \
+            target/release/libnaiad_ffi.a $libs -o smoke
+          ./smoke
+          c++ -x c++ -fsyntax-only -Ibindings/ffi/include bindings/ffi/tests/smoke.c
+
   python:
     name: python (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
