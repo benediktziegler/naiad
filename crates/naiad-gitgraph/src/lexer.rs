@@ -10,6 +10,11 @@
 //! longest first, then `ACC_DESCR`, `ACC_TITLE`, `TITLE`, `INT`, `STRING`, `NEWLINE`, the
 //! hidden white space, YAML, directives and comments, and `REFERENCE` last.
 
+use naiad_core::preprocess::is_space;
+use naiad_core::v12::langium::{
+    acc_descr, acc_title, comment, directive, directive_ends, hspace, int, string, title, yaml,
+};
+
 /// A token's type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -78,35 +83,6 @@ fn word(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
-fn hspace(s: &[u8], mut i: usize) -> usize {
-    while i < s.len() && (s[i] == b' ' || s[i] == b'\t') {
-        i += 1;
-    }
-    i
-}
-
-/// JavaScript's `\s`.
-fn is_space(c: char) -> bool {
-    naiad_core::preprocess::is_space(c)
-}
-
-/// The end of the line at `i` (`[^\n\r]*`).
-fn line_end(s: &[u8], mut i: usize) -> usize {
-    while i < s.len() && s[i] != b'\n' && s[i] != b'\r' {
-        i += 1;
-    }
-    i
-}
-
-/// `[^\n\r]*?(?=%%)|[^\n\r]*` from `i`: up to the first `%%` on the line, or the line's end.
-fn until_comment(s: &[u8], i: usize) -> usize {
-    let end = line_end(s, i);
-    s[i..end]
-        .windows(2)
-        .position(|w| w == b"%%")
-        .map_or(end, |p| i + p)
-}
-
 /// `/gitGraph(?:(?=%%)|(?!\S))/` after the keyword at `end`.
 fn ends_keyword(text: &str, end: usize) -> bool {
     let rest = &text[end..];
@@ -127,171 +103,6 @@ fn reference(s: &[u8], i: usize) -> Option<usize> {
         }
     }
     Some(last)
-}
-
-/// `/[\t ]*accDescr(?:[\t ]*:(…)|\s*{([^}]*)})/`.
-fn acc_descr(text: &str, i: usize) -> Option<usize> {
-    let s = text.as_bytes();
-    let j = hspace(s, i);
-    if !s[j..].starts_with(b"accDescr") {
-        return None;
-    }
-    let k = j + 8;
-    let colon = hspace(s, k);
-    if s.get(colon) == Some(&b':') {
-        return Some(until_comment(s, colon + 1));
-    }
-    let mut b = k;
-    for c in text[k..].chars() {
-        if !is_space(c) {
-            break;
-        }
-        b += c.len_utf8();
-    }
-    if s.get(b) != Some(&b'{') {
-        return None;
-    }
-    let close = s[b + 1..].iter().position(|&c| c == b'}')?;
-    Some(b + 1 + close + 1)
-}
-
-/// `/[\t ]*accTitle[\t ]*:(…)/`.
-fn acc_title(s: &[u8], i: usize) -> Option<usize> {
-    let j = hspace(s, i);
-    if !s[j..].starts_with(b"accTitle") {
-        return None;
-    }
-    let k = hspace(s, j + 8);
-    (s.get(k) == Some(&b':')).then(|| until_comment(s, k + 1))
-}
-
-/// `/[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/`.
-fn title(s: &[u8], i: usize) -> Option<usize> {
-    let j = hspace(s, i);
-    if !s[j..].starts_with(b"title") {
-        return None;
-    }
-    let k = j + 5;
-    if matches!(s.get(k), Some(b' ' | b'\t')) {
-        Some(until_comment(s, k + 1))
-    } else {
-        Some(k)
-    }
-}
-
-/// `/0|[1-9][0-9]*(?!\.)/`.
-fn int(s: &[u8], i: usize) -> Option<usize> {
-    match s.get(i)? {
-        b'0' => Some(i + 1),
-        b'1'..=b'9' => {
-            let mut j = i + 1;
-            while j < s.len() && s[j].is_ascii_digit() {
-                j += 1;
-            }
-            // Before a `.`, `[0-9]*` backtracks one digit: that shorter match is followed by
-            // a digit, so `12.5` lexes `1`.
-            if s.get(j) != Some(&b'.') {
-                Some(j)
-            } else {
-                (j > i + 1).then_some(j - 1)
-            }
-        }
-        _ => None,
-    }
-}
-
-/// `/"([^"\\]|\\.)*"|'([^'\\]|\\.)*'/`.
-fn string(text: &str, i: usize) -> Option<usize> {
-    let quote = *text.as_bytes().get(i)?;
-    if quote != b'"' && quote != b'\'' {
-        return None;
-    }
-    let mut chars = text[i + 1..].char_indices();
-    while let Some((k, c)) = chars.next() {
-        if c == quote as char {
-            return Some(i + 1 + k + 1);
-        }
-        if c == '\\' {
-            // `.` does not match a line terminator.
-            match chars.next() {
-                Some((_, '\n' | '\r' | '\u{2028}' | '\u{2029}')) | None => return None,
-                Some(_) => {}
-            }
-        }
-    }
-    None
-}
-
-/// `/---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/`.
-fn yaml(text: &str, i: usize) -> Option<usize> {
-    let s = text.as_bytes();
-    if !s[i..].starts_with(b"---") {
-        return None;
-    }
-    let mut j = hspace(s, i + 3);
-    if s.get(j) == Some(&b'\r') {
-        j += 1;
-    }
-    if s.get(j) != Some(&b'\n') {
-        return None;
-    }
-    // The closing `---` starts right after the opening line or after a later line break.
-    let mut at = j + 1;
-    loop {
-        if s[at..].starts_with(b"---") {
-            let e = at + 3;
-            if s.get(e) == Some(&b'\n') {
-                return Some(e + 1);
-            }
-            if s.get(e) == Some(&b'\r') && s.get(e + 1) == Some(&b'\n') {
-                return Some(e + 2);
-            }
-            if text[e..].chars().next().is_none_or(is_space) {
-                return Some(e);
-            }
-        }
-        let nl = s[at..].iter().position(|&c| c == b'\n')?;
-        at += nl + 1;
-    }
-}
-
-/// `/[\t ]*%%{[\S\s]*?}%%(?:\r?\n|(?!\S))/`, given [`directive_ends`].
-fn directive(text: &str, i: usize, ends: &[(usize, usize)]) -> Option<usize> {
-    let s = text.as_bytes();
-    let j = hspace(s, i);
-    if !s[j..].starts_with(b"%%{") {
-        return None;
-    }
-    let k = ends.partition_point(|&(close, _)| close < j + 3);
-    ends.get(k).map(|&(_, end)| end)
-}
-
-/// Every `}%%` that can end a directive (followed by a line break, white space or the end),
-/// with the directive's end, so each directive is found without scanning the text again.
-fn directive_ends(text: &str) -> Vec<(usize, usize)> {
-    let s = text.as_bytes();
-    text.match_indices("}%%")
-        .filter_map(|(close, _)| {
-            let e = close + 3;
-            if s.get(e) == Some(&b'\n') {
-                Some((close, e + 1))
-            } else if s.get(e) == Some(&b'\r') && s.get(e + 1) == Some(&b'\n') {
-                Some((close, e + 2))
-            } else {
-                text[e..]
-                    .chars()
-                    .next()
-                    .is_none_or(is_space)
-                    .then_some((close, e))
-            }
-        })
-        .collect()
-}
-
-/// `/[\t ]*%%[^\n\r]*/`.
-fn comment(s: &[u8], i: usize) -> Option<usize> {
-    let j = hspace(s, i);
-    s[j..].starts_with(b"%%").then(|| line_end(s, j))
 }
 
 /// What matches at `i`: the token (`None` for hidden text) and its end.

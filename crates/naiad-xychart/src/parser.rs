@@ -10,7 +10,7 @@
 use naiad_core::jsnum::{parse_number, to_string as js};
 use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, js_trim, preprocess};
 use naiad_core::v12::jison::{Stop, Tables, parse as run};
-use naiad_core::v12::{Cleaned, clean};
+use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::{Orientation, XyChartConfig};
@@ -79,21 +79,6 @@ fn js_max(a: f64, b: f64) -> f64 {
     } else {
         a.max(b)
     }
-}
-
-/// commonDb's `setAccDescription`: `\n` followed by white space becomes `\n`.
-fn drop_continuation_indents(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\n' && chars.peek().is_some_and(|&n| is_space(n)) {
-            while chars.peek().is_some_and(|&n| is_space(n)) {
-                chars.next();
-            }
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// `textSanitizer`: trimmed, then `sanitizeText` (which leaves text without `<` as it is).

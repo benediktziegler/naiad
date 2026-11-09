@@ -8,8 +8,9 @@
 //! the DB; any lexer or parser error, or an error the DB throws, fails the diagram. naiad stops
 //! at the first one.
 
-use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, js_trim, preprocess};
-use naiad_core::v12::{Cleaned, clean};
+use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, preprocess};
+use naiad_core::v12::langium::{Common, common_value, convert_string};
+use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::GitGraphConfig;
@@ -20,175 +21,6 @@ use crate::model::{CommitType, Direction, GitGraphModel};
 /// Whether `src` is a git graph, as v12's detector sees it (`/^\s*gitGraph/`).
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     src[diagram_start(src, pre)..].starts_with("gitGraph")
-}
-
-/// Langium's `convertString`: the quotes dropped and backslash escapes read.
-fn convert_string(image: &str) -> String {
-    let inner = &image[1..image.len() - 1];
-    let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('b') => out.push('\u{8}'),
-            Some('f') => out.push('\u{c}'),
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some('v') => out.push('\u{b}'),
-            Some('0') => out.push('\0'),
-            Some(c) => out.push(c),
-            None => {}
-        }
-    }
-    out
-}
-
-/// `[\t ]{2,}` replaced by one space.
-fn collapse_blanks(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut run = 0;
-    let mut first = ' ';
-    for c in s.chars() {
-        if c == ' ' || c == '\t' {
-            if run == 0 {
-                first = c;
-            }
-            run += 1;
-            continue;
-        }
-        flush_blanks(&mut out, run, first);
-        run = 0;
-        out.push(c);
-    }
-    flush_blanks(&mut out, run, first);
-    out
-}
-
-fn flush_blanks(out: &mut String, run: usize, first: char) {
-    match run {
-        0 => {}
-        1 => out.push(first),
-        _ => out.push(' '),
-    }
-}
-
-fn is_line_terminator(c: char) -> bool {
-    matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
-}
-
-/// `s.replace(/^\s*/gm, '')`.
-fn drop_line_indents(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let line_start = i == 0 || is_line_terminator(chars[i - 1]);
-        if line_start {
-            let mut j = i;
-            while j < chars.len() && is_space(chars[j]) {
-                j += 1;
-            }
-            if j > i {
-                i = j;
-                continue;
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
-
-/// `s.replace(/\s+$/gm, '')`.
-fn drop_line_ends(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0;
-    while i < n {
-        if is_space(chars[i]) {
-            let mut r = i;
-            while r < n && is_space(chars[r]) {
-                r += 1;
-            }
-            // The longest `\s+` from `i` that ends at the end or before a line terminator.
-            let end = if r == n {
-                Some(n)
-            } else {
-                (i + 1..r).rev().find(|&q| is_line_terminator(chars[q]))
-            };
-            if let Some(q) = end {
-                i = q;
-                continue;
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
-
-/// `[\n\r]{2,}` replaced by `\n`.
-fn collapse_breaks(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut run = 0;
-    let mut first = '\n';
-    for c in s.chars() {
-        if c == '\n' || c == '\r' {
-            if run == 0 {
-                first = c;
-            }
-            run += 1;
-            continue;
-        }
-        match run {
-            0 => {}
-            1 => out.push(first),
-            _ => out.push('\n'),
-        }
-        run = 0;
-        out.push(c);
-    }
-    match run {
-        0 => {}
-        1 => out.push(first),
-        _ => out.push('\n'),
-    }
-    out
-}
-
-/// `AbstractMermaidValueConverter`'s single-line value: trimmed, blanks collapsed.
-fn single_line(v: &str) -> String {
-    collapse_blanks(js_trim(v))
-}
-
-/// The value of an `ACC_DESCR`, `ACC_TITLE` or `TITLE` token.
-fn common_value(kind: Kind, image: &str) -> String {
-    match kind {
-        Kind::Title => {
-            let at = image.find("title").expect("a title") + 5;
-            single_line(&image[at..])
-        }
-        Kind::AccTitle => {
-            let at = image.find(':').expect("a colon") + 1;
-            single_line(&image[at..])
-        }
-        _ => {
-            let at = image.find("accDescr").expect("accDescr") + 8;
-            let rest = &image[at..];
-            let t = rest.trim_start_matches([' ', '\t']);
-            if let Some(v) = t.strip_prefix(':') {
-                return single_line(v);
-            }
-            let open = rest.find('{').expect("a brace");
-            let body = &rest[open + 1..rest.len() - 1];
-            collapse_breaks(&collapse_blanks(&drop_line_ends(&drop_line_indents(body))))
-        }
-    }
 }
 
 /// `commitType[type]` for `type:`'s keyword.
@@ -530,7 +362,12 @@ impl Parser<'_> {
                 }
                 Kind::Title | Kind::AccTitle | Kind::AccDescr => {
                     self.bump();
-                    let v = common_value(t.kind, self.image(&t));
+                    let common = match t.kind {
+                        Kind::Title => Common::Title,
+                        Kind::AccTitle => Common::AccTitle,
+                        _ => Common::AccDescr,
+                    };
+                    let v = common_value(common, self.image(&t));
                     match t.kind {
                         Kind::Title => title = Some(v),
                         Kind::AccTitle => acc_title = Some(v),
@@ -590,21 +427,6 @@ impl Parser<'_> {
         }
         Ok(())
     }
-}
-
-/// commonDb's `setAccDescription`: `\n` followed by white space becomes `\n`.
-fn drop_continuation_indents(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\n' && chars.peek().is_some_and(|&n| is_space(n)) {
-            while chars.peek().is_some_and(|&n| is_space(n)) {
-                chars.next();
-            }
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// Parses a git graph and runs its commands. Problems are error diagnostics; the model is
@@ -667,18 +489,6 @@ pub fn parse(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn values_read_as_langium_does() {
-        assert_eq!(convert_string(r#""a\"b\tc\\""#), "a\"b\tc\\");
-        assert_eq!(common_value(Kind::Title, "  title   a  b "), "a b");
-        assert_eq!(common_value(Kind::Title, "title"), "");
-        assert_eq!(common_value(Kind::AccTitle, "accTitle :  x"), "x");
-        assert_eq!(
-            common_value(Kind::AccDescr, "accDescr {\n  a  b \n\n\n  c\n}"),
-            "a b\nc"
-        );
-    }
 
     #[test]
     fn parses_a_graph() {

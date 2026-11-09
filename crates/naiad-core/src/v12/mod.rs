@@ -13,6 +13,7 @@ use crate::preprocess::{Preprocessed, is_space};
 
 pub mod d3;
 pub mod jison;
+pub mod langium;
 
 /// The cleaned text and, for each of its bytes, the offset of that byte in the source.
 #[derive(Debug, Clone, Default)]
@@ -336,6 +337,21 @@ fn windows_1252(code: u32) -> Option<char> {
     (0x80..0xa0)
         .contains(&code)
         .then(|| TABLE[(code - 0x80) as usize])
+}
+
+/// commonDb's `setAccDescription`: `\n` followed by white space becomes `\n`.
+pub fn drop_continuation_indents(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\n' && chars.peek().is_some_and(|&n| is_space(n)) {
+            while chars.peek().is_some_and(|&n| is_space(n)) {
+                chars.next();
+            }
+        }
+        out.push(c);
+    }
+    out
 }
 
 #[cfg(test)]
