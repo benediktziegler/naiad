@@ -1,0 +1,24 @@
+{
+ "parse": {
+  "nodes": []
+ },
+ "layout": {
+  "viewBox": "-10 -10 20 20",
+  "maxWidth": "20",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "sections"
+   },
+   {
+    "tag": "g",
+    "class": "items"
+   }
+  ]
+ }
+}

@@ -151,6 +151,10 @@ pub struct Options {
     #[cfg(feature = "block")]
     #[serde(deserialize_with = "null_is_default")]
     pub block: naiad_block::BlockConfig,
+    /// The `kanban` config section (experimental).
+    #[cfg(feature = "kanban")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub kanban: naiad_kanban::KanbanConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -311,6 +315,8 @@ impl Default for Options {
             architecture: naiad_architecture::ArchitectureConfig::default(),
             #[cfg(feature = "block")]
             block: naiad_block::BlockConfig::default(),
+            #[cfg(feature = "kanban")]
+            kanban: naiad_kanban::KanbanConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -657,6 +663,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &requirement_config(o),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "kanban")]
+        naiad_kanban::ID => Some(|src, pre, o, theme| {
+            naiad_kanban::render_preprocessed(
+                src,
+                pre,
+                &o.kanban,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1579,6 +1596,48 @@ mod tests {
         let plain = render(src, &Options::default()).unwrap();
         let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
         assert_ne!(plain, bigger);
+    }
+
+    #[cfg(feature = "kanban")]
+    #[test]
+    fn kanbans_are_experimental() {
+        let src = "kanban\n  todo[To do]\n    a[Write docs]@{ ticket: 7 }\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "kanban" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"kanban":{"sectionWidth":300,"nope":1}}"#).unwrap();
+        assert_eq!(o.kanban.section_width, 300.0);
+        assert_eq!(o.unknown_keys(), ["kanban.nope"]);
+        let o = Options::from_json(r#"{"kanban":{"sectionWidth":"wide"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "KANBAN_CONFIG_IGNORED"));
+        let src = format!(
+            "---\nconfig:\n  kanban:\n    ticketBaseUrl: \"https://t.example/#TICKET#\"\n---\n{src}"
+        );
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert!(r.svg.contains("href=\"https://t.example/7\""), "{}", r.svg);
+        // Every config key is in the key tree.
+        let keys = serde_json::to_value(naiad_kanban::KanbanConfig::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\nconfig:\n  kanban:\n{yaml}---\nkanban\n  a[A]\n");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert_eq!(keys.len(), 4);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
     }
 
     #[test]

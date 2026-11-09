@@ -1,0 +1,1403 @@
+{
+ "parse": {
+  "nodes": [
+   {
+    "id": "s",
+    "label": "First",
+    "section": true,
+    "parent": null,
+    "level": 2,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "i",
+    "label": "A **title**\non two lines",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": "x",
+    "icon": null
+   },
+   {
+    "id": "j",
+    "label": "Short",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "s",
+    "label": "Second",
+    "section": true,
+    "parent": null,
+    "level": 2,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "i",
+    "label": "A **title**\non two lines",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": "x",
+    "icon": null
+   },
+   {
+    "id": "j",
+    "label": "Short",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "s",
+    "label": "Third",
+    "section": true,
+    "parent": null,
+    "level": 2,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "i",
+    "label": "A **title**\non two lines",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": "x",
+    "icon": null
+   },
+   {
+    "id": "j",
+    "label": "Short",
+    "section": false,
+    "parent": "s",
+    "level": 4,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "90 -310 630 417.35",
+  "maxWidth": "630",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "sections",
+    "children": [
+     {
+      "tag": "g",
+      "class": "cluster undefined section-1",
+      "id": "naiad-s",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "100",
+        "y": "-300",
+        "width": "200",
+        "height": "349.05",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "cluster-label",
+        "transform": "translate(186.392, -300)",
+        "children": [
+         {
+          "tag": "foreignObject",
+          "width": "27.216",
+          "height": "16.1",
+          "label": "First"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cluster undefined section-2",
+      "id": "naiad-s",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "305",
+        "y": "-300",
+        "width": "200",
+        "height": "373.20000000000005",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "cluster-label",
+        "transform": "translate(381.263, -300)",
+        "children": [
+         {
+          "tag": "foreignObject",
+          "width": "47.474",
+          "height": "16.1",
+          "label": "Second"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cluster undefined section-3",
+      "id": "naiad-s",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "510",
+        "y": "-300",
+        "width": "200",
+        "height": "397.35",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "cluster-label",
+        "transform": "translate(594.054, -300)",
+        "children": [
+         {
+          "tag": "foreignObject",
+          "width": "31.892",
+          "height": "16.1",
+          "label": "Third"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "items",
+    "children": [
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(200, -244.875)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-30.125",
+        "width": "185",
+        "height": "60.25",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(200, -191.7)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(200, -138.52499999999998)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-30.125",
+        "width": "185",
+        "height": "60.25",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(200, -85.34999999999998)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(200, -32.17499999999998)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-30.125",
+        "width": "185",
+        "height": "60.25",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(200, 21.000000000000018)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(405, -240.85)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-34.15",
+        "width": "185",
+        "height": "68.3",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(405, -183.64999999999998)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(405, -126.44999999999996)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-34.15",
+        "width": "185",
+        "height": "68.3",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(405, -69.24999999999996)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(405, -12.049999999999962)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-34.15",
+        "width": "185",
+        "height": "68.3",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(405, 45.150000000000034)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(610, -236.825)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-38.175",
+        "width": "185",
+        "height": "76.35",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(610, -175.59999999999997)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(610, -114.37499999999996)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-38.175",
+        "width": "185",
+        "height": "76.35",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(610, -53.14999999999996)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-i",
+      "transform": "translate(610, 8.075000000000031)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-38.175",
+        "width": "185",
+        "height": "76.35",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -24.150000000000002)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "73.92",
+          "height": "32.2",
+          "label": "A <b>title</b><br>on two lines"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(75.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "7",
+          "height": "16.1",
+          "label": "x"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-j",
+      "transform": "translate(610, 69.30000000000003)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-18.05",
+        "width": "185",
+        "height": "36.1",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Short"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 8.05)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -32,6 +32,7 @@ naiad-radar = { path = "../crates/naiad-radar" }
 naiad-treemap = { path = "../crates/naiad-treemap" }
 naiad-sankey = { path = "../crates/naiad-sankey" }
 naiad-c4 = { path = "../crates/naiad-c4" }
+naiad-kanban = { path = "../crates/naiad-kanban" }
 naiad-marked = { path = "../crates/naiad-marked" }
 naiad-architecture = { path = "../crates/naiad-architecture" }
 naiad-block = { path = "../crates/naiad-block" }
@@ -209,6 +210,13 @@ bench = false
 [[bin]]
 name = "requirement"
 path = "fuzz_targets/requirement.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kanban"
+path = "fuzz_targets/kanban.rs"
 test = false
 doc = false
 bench = false

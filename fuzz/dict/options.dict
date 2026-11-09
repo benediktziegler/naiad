@@ -271,3 +271,7 @@
 "\"numIter\""
 "\"seed\""
 "\"block\""
+"\"kanban\""
+"\"sectionWidth\""
+"\"ticketBaseUrl\""
+"\"https://t.example/#TICKET#\""

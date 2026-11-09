@@ -56,8 +56,10 @@ block = ["dep:naiad-block"]
 ## Requirement diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`. They
 ## read their settings from the `state` section, as Mermaid 12 does, so they bring `state`.
 requirement = ["dep:naiad-requirement", "state"]
+## Kanban boards (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+kanban = ["dep:naiad-kanban"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -81,6 +83,7 @@ naiad-c4 = { workspace = true, optional = true }
 naiad-architecture = { workspace = true, optional = true }
 naiad-block = { workspace = true, optional = true }
 naiad-requirement = { workspace = true, optional = true }
+naiad-kanban = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

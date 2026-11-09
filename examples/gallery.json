@@ -146,6 +146,13 @@
     ]
   },
   {
+    "heading": "Kanban boards (experimental)",
+    "examples": [
+      { "file": "kanban/release", "title": "Sections, tickets, assignees and priorities", "alt": "Kanban board of a release with to do, in progress and done columns; cards show tickets, assignees and coloured priority bars" },
+      { "file": "kanban/links", "title": "Markdown labels, ticket links and wider sections", "alt": "Kanban board of a bug triage with bold and italic card titles and ticket numbers linked to an issue tracker" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

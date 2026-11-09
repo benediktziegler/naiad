@@ -1,0 +1,6 @@
+{
+  "kanban": {
+    "sectionWidth": 240,
+    "ticketBaseUrl": "https://issues.example.com/naiad/#TICKET#"
+  }
+}

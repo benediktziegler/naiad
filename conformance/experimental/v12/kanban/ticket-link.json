@@ -1,0 +1,275 @@
+{
+ "parse": {
+  "nodes": [
+   {
+    "id": "todo",
+    "label": "Todo",
+    "section": true,
+    "parent": null,
+    "level": 2,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "id1",
+    "label": "Create documentation",
+    "section": false,
+    "parent": "todo",
+    "level": 4,
+    "ticket": "MC-2037",
+    "priority": null,
+    "assigned": "knsv",
+    "icon": null
+   },
+   {
+    "id": "done",
+    "label": "Done",
+    "section": true,
+    "parent": null,
+    "level": 2,
+    "ticket": null,
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   },
+   {
+    "id": "id2",
+    "label": "Ship",
+    "section": false,
+    "parent": "done",
+    "level": 4,
+    "ticket": "7",
+    "priority": null,
+    "assigned": null,
+    "icon": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "90 -310 425 99.14999999999998",
+  "maxWidth": "425",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "sections",
+    "children": [
+     {
+      "tag": "g",
+      "class": "cluster undefined section-1",
+      "id": "naiad-todo",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "100",
+        "y": "-300",
+        "width": "200",
+        "height": "79.14999999999998",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "cluster-label",
+        "transform": "translate(184.047, -300)",
+        "children": [
+         {
+          "tag": "foreignObject",
+          "width": "31.906",
+          "height": "16.1",
+          "label": "Todo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cluster undefined section-2",
+      "id": "naiad-done",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "305",
+        "y": "-300",
+        "width": "200",
+        "height": "79.14999999999998",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "g",
+        "class": "cluster-label",
+        "transform": "translate(388.27, -300)",
+        "children": [
+         {
+          "tag": "foreignObject",
+          "width": "33.46",
+          "height": "16.1",
+          "label": "Done"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "items",
+    "children": [
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-id1",
+      "transform": "translate(200, -252.925)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-22.075000000000003",
+        "width": "185",
+        "height": "44.150000000000006",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "a",
+        "class": "kanban-ticket-link",
+        "children": [
+         {
+          "tag": "g",
+          "class": "label",
+          "transform": "translate(-82.5, 0)",
+          "children": [
+           {
+            "tag": "rect"
+           },
+           {
+            "tag": "foreignObject",
+            "width": "57.568",
+            "height": "16.1",
+            "label": "MC-2037"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -16.1)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "137.732",
+          "height": "16.1",
+          "label": "Create documentation"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(53.71600000000001, 0)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "28.784",
+          "height": "16.1",
+          "label": "knsv"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node undefined",
+      "id": "naiad-id2",
+      "transform": "translate(405, -252.925)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "basic label-container __APA__",
+        "x": "-92.5",
+        "y": "-22.075000000000003",
+        "width": "185",
+        "height": "44.150000000000006",
+        "rx": "5",
+        "ry": "5"
+       },
+       {
+        "tag": "a",
+        "class": "kanban-ticket-link",
+        "children": [
+         {
+          "tag": "g",
+          "class": "label",
+          "transform": "translate(-82.5, 0)",
+          "children": [
+           {
+            "tag": "rect"
+           },
+           {
+            "tag": "foreignObject",
+            "width": "7.784",
+            "height": "16.1",
+            "label": "7"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(-82.5, -16.1)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "28.014",
+          "height": "16.1",
+          "label": "Ship"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "transform": "translate(82.5, 0)",
+        "children": [
+         {
+          "tag": "rect"
+         },
+         {
+          "tag": "foreignObject",
+          "width": "0",
+          "height": "0",
+          "label": ""
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

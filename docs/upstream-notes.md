@@ -671,6 +671,39 @@ rectangle, cylinder, horizontal cylinder, framed rectangle).
   (`EDGE_LIMIT`), texts of 2,000 bytes (`TEXT_LIMIT`), sizes in the config at most 10,000 and
   font sizes at most 1,000.
 
+## Kanban boards (experimental, from Mermaid 12)
+
+Mermaid v13 has no kanban diagram, so `crates/naiad-kanban` ports `mermaid@12.3.0`
+(`src/diagrams/kanban/`: the jison grammar, run from its own tables, `kanbanDb.ts`,
+`kanbanRenderer.ts`, `styles.ts`, and `shapes/kanbanItem.ts`).
+
+- The detector is `/^\s*kanban/`. The lexer reads `kanban` anywhere as the keyword, so a
+  node id `kanban` is a syntax error. Nodes are indented: the least indented ones are
+  sections, the others items of the section above. The node shapes (`(…)`, `((…))`, …) are
+  read and ignored: every node is drawn as a section or a card. A `shape` in shape data that
+  is not lowercase, or has `_`, makes v12 throw (`KANBAN_SHAPE` in naiad). `::icon(…)` and
+  `:::class` decorations are read but not drawn, as in v12.
+- `@{ … }` shape data is YAML: `ticket`, `assigned`, `priority`, `label` and `icon` are
+  read; the priority bar is red, orange, blue or light blue for `Very High`, `High`, `Low`
+  and `Very Low`, and absent otherwise.
+- `getData` lists each section followed by every item whose parent has the section's id, so
+  sections that share an id each list the items of all of them, and the renderer does it
+  again; naiad stops at 5,000 nodes or items, or 4 MB of item text listed or drawn in all
+  (`NODE_LIMIT`), and sanitizes and measures each distinct label once.
+- Labels are markdown, through `markdownToHTML` (see below) and the label sanitizing around
+  it; an empty label is a 0×0 box. Item titles are at most `sectionWidth - 1.5 * padding -
+  10` wide and wrap; the ticket sits under the title at the left, the assignee at the right.
+- `ticketBaseUrl` with `#TICKET#` replaced (once, by JavaScript's `replace`, so `$&` and the
+  like in a ticket expand) links a non-empty ticket. v12's DOMPurify strips the
+  link's `xlink:href` and `target`, so its links do nothing; naiad draws a working link,
+  checked like other links (`URL_REFUSED`). `sectionWidth` 0 means 200, and `padding` is
+  read but unused (v12 pads with `mindmap.padding`).
+- Drawn in v13's style: section fills from the theme's `cScale` (`cScale{k+1}`, 10 points
+  lighter, darker in dark themes) with `cScaleLabel` titles, cards in `background` with the
+  `nodeBorder` stroke, labels as SVG text rather than v12's HTML. v12's styles have
+  `.section-N` rules up to the theme's colour limit only, so it draws later sections
+  without a section fill; naiad starts the palette over.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

@@ -32,6 +32,7 @@ naiad-treemap = { path = "crates/naiad-treemap", version = "0.0.0" }
 naiad-block = { path = "crates/naiad-block", version = "0.0.0" }
 naiad-sankey = { path = "crates/naiad-sankey", version = "0.0.0" }
 naiad-c4 = { path = "crates/naiad-c4", version = "0.0.0" }
+naiad-kanban = { path = "crates/naiad-kanban", version = "0.0.0" }
 naiad-marked = { path = "crates/naiad-marked", version = "0.0.0" }
 fancy-regex = { version = "0.20", default-features = false, features = ["std", "unicode", "perf"] }
 naiad-architecture = { path = "crates/naiad-architecture", version = "0.0.0" }

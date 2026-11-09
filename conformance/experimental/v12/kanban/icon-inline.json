@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 4:\n...}    y[Card]::icon(fa fa-book)    z[Cl\n----------------------^\nExpecting 'SPACELINE', 'NL', 'EOF', 'SHAPE_DATA', got 'ICON'"
+ }
+}

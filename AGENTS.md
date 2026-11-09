@@ -84,7 +84,8 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    `{ id, detector, parse, layout, render, configDefaults }` and add findings to
    `docs/upstream-notes.md`.
 2. **Crate** `crates/naiad-<name>/` with the workspace `[package]` fields, `[lints] workspace =
-   true`, and a dependency on `naiad-core` only (plus `serde`, and `serde_json` for reading config leniently). Add it to
+   true`, and a dependency on `naiad-core` only (plus `serde`, `serde_json` for reading config leniently,
+   and, for experimental diagrams with Mermaid 12's markdown labels, `naiad-marked`). Add it to
    `[workspace.dependencies]` in the root `Cargo.toml`. Keep upstream's module split
    (lexer, tokens, parser, model, layout, render, config). Its `lib.rs` exports, like the
    other diagram crates:

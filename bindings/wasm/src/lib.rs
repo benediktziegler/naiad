@@ -418,6 +418,19 @@ export interface Options {
     useMaxWidth?: boolean | null;
     padding?: number | null;
   } | null;
+  /**
+   * The `kanban` config section, read only by builds with the experimental `kanban` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults: `sectionWidth`
+   * (200) and `ticketBaseUrl` (`#TICKET#` is replaced by the item's ticket); `useMaxWidth` and
+   * `padding` are accepted and unused, as in Mermaid 12. A value of the wrong type falls back to the default
+   * with a `KANBAN_CONFIG_IGNORED` warning.
+   */
+  kanban?: {
+    useMaxWidth?: boolean | null;
+    padding?: number | null;
+    sectionWidth?: number | null;
+    ticketBaseUrl?: string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }
