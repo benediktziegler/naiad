@@ -1,0 +1,43 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E"
+  ],
+  "links": [
+   {
+    "source": "A",
+    "target": "B",
+    "value": 10
+   },
+   {
+    "source": "A",
+    "target": "C",
+    "value": 5
+   },
+   {
+    "source": "B",
+    "target": "D",
+    "value": 4
+   },
+   {
+    "source": "C",
+    "target": "D",
+    "value": 5
+   },
+   {
+    "source": "B",
+    "target": "E",
+    "value": 6
+   }
+  ]
+ },
+ "layout": {
+  "error": "Cannot read properties of undefined (reading 'length')"
+ }
+}

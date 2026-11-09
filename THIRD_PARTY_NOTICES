@@ -212,6 +212,8 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-treemap   src/diagrams/treemap (parser.ts, utils.ts, db.ts, renderer.ts
                          geometry and label fitting, styles.ts) and the treemap grammar and
                          value converter of @mermaid-js/parser 2.0.1
+  crates/naiad-sankey    src/diagrams/sankey (the jison grammar's tables, sankeyDB.ts,
+                         sankeyUtils.ts, sankeyRenderer.ts geometry, styles.js)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of
@@ -261,7 +263,8 @@ and d3-shape 3.2 (line) that Mermaid 12's XY charts use, and crates/naiad-core/s
 the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/layout.rs ports the
 hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1 and the ordinal scale of
 d3-scale 4.0, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
-default locale. The d3 modules are used under
+default locale. crates/naiad-sankey/src/layout.rs uses the ordinal scale of d3-scale 4.0 and
+the Tableau10 scheme of d3-scale-chromatic 3.1. The d3 modules are used under
 the ISC License:
 
 Copyright 2010-2026 Mike Bostock
@@ -277,6 +280,45 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
+
+
+d3-sankey
+---------
+
+crates/naiad-sankey/src/layout.rs ports d3-sankey 0.12.3 (https://github.com/d3/d3-sankey),
+which Mermaid 12's sankey diagram lays out with, and the parts of the versions of d3-array
+(2.12: min, max, sum) and d3-shape (1.3: linkHorizontal) that it uses. They are used under
+the BSD 3-Clause License:
+
+Copyright 2015, Mike Bostock (d3-sankey)
+Copyright 2010-2020 Mike Bostock (d3-array 2)
+Copyright 2010-2015 Mike Bostock (d3-shape 1)
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the author nor the names of contributors may be used to
+  endorse or promote products derived from this software without specific prior
+  written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 jison

@@ -111,6 +111,13 @@
     ]
   },
   {
+    "heading": "Sankey diagrams (experimental)",
+    "examples": [
+      { "file": "sankey/energy", "title": "Flows between three columns", "alt": "Sankey diagram of energy flowing from solar, wind, hydro and gas through electricity and heating to homes, industry and losses" },
+      { "file": "sankey/budget", "title": "Outlined labels, source-coloured links and a prefix", "alt": "Sankey diagram of a monthly budget in dollars, from salary and freelance income to spending categories and savings" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

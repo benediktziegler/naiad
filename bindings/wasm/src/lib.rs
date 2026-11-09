@@ -331,6 +331,27 @@ export interface Options {
     labelFontSize?: number | null;
     valueFormat?: string | null;
   } | null;
+  /**
+   * The `sankey` config section, read only by builds with the experimental `sankey` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults: `linkColor` is
+   * `"gradient"`, `"source"`, `"target"` or a colour, `nodeColors` maps node names to colours.
+   * A value of the wrong type falls back to the default with a `SANKEY_CONFIG_IGNORED`
+   * warning.
+   */
+  sankey?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    linkColor?: string | null;
+    nodeAlignment?: "left" | "right" | "center" | "justify" | null;
+    showValues?: boolean | null;
+    prefix?: string | null;
+    suffix?: string | null;
+    nodeWidth?: number | null;
+    nodePadding?: number | null;
+    labelStyle?: "legacy" | "outlined" | null;
+    nodeColors?: Record<string, string> | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

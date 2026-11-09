@@ -222,7 +222,10 @@ def render(
     12's keys ``useMaxWidth``, ``padding``, ``diagramPadding``, ``showValues``,
     ``nodeWidth``, ``nodeHeight`` and ``valueFormat`` (a d3-format specifier); like
     Mermaid 12 it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
-    not use them).
+    not use them; ``sankey``, read only by builds with the experimental ``sankey`` feature,
+    takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
+    ``nodeAlignment``, ``showValues``, ``prefix``, ``suffix``, ``nodeWidth``,
+    ``nodePadding``, ``labelStyle`` and ``nodeColors``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

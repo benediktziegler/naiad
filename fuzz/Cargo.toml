@@ -30,6 +30,7 @@ naiad-xychart = { path = "../crates/naiad-xychart" }
 naiad-packet = { path = "../crates/naiad-packet" }
 naiad-radar = { path = "../crates/naiad-radar" }
 naiad-treemap = { path = "../crates/naiad-treemap" }
+naiad-sankey = { path = "../crates/naiad-sankey" }
 
 # Its own workspace, so that `cargo test --workspace` and the wasm32 build leave it out.
 [workspace]
@@ -161,6 +162,13 @@ bench = false
 [[bin]]
 name = "treemap"
 path = "fuzz_targets/treemap.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sankey"
+path = "fuzz_targets/sankey.rs"
 test = false
 doc = false
 bench = false

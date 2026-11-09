@@ -1,0 +1,342 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E"
+  ],
+  "links": [
+   {
+    "source": "A",
+    "target": "B",
+    "value": 10
+   },
+   {
+    "source": "A",
+    "target": "C",
+    "value": 5
+   },
+   {
+    "source": "B",
+    "target": "D",
+    "value": 4
+   },
+   {
+    "source": "C",
+    "target": "D",
+    "value": 5
+   },
+   {
+    "source": "B",
+    "target": "E",
+    "value": 6
+   }
+  ],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 0 600 400.00000000000006",
+  "maxWidth": "600",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "nodes",
+    "children": [
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(0,8.299733071993279)",
+      "x": "0",
+      "y": "8.299733071993279",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "373",
+        "fill": "#4e79a7"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(295,0)",
+      "x": "295",
+      "y": "0",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "248.6666666666667",
+        "fill": "#f28e2c"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(295,275.66666666666674)",
+      "x": "295",
+      "y": "275.66666666666674",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "124.33333333333326",
+        "fill": "#e15759"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(590,0)",
+      "x": "590",
+      "y": "0",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "223.8",
+        "fill": "#76b7b2"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(590,250.8)",
+      "x": "590",
+      "y": "250.8",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "149.20000000000005",
+        "fill": "#59a14f"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "node-labels",
+    "font-size": "14",
+    "children": [
+     {
+      "tag": "text",
+      "x": "16",
+      "y": "194.79973307199327",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "A\n$15 kWh"
+     },
+     {
+      "tag": "text",
+      "x": "311",
+      "y": "124.33333333333336",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "B\n$10 kWh"
+     },
+     {
+      "tag": "text",
+      "x": "311",
+      "y": "337.83333333333337",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "C\n$5 kWh"
+     },
+     {
+      "tag": "text",
+      "x": "584",
+      "y": "111.9",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "D\n$9 kWh"
+     },
+     {
+      "tag": "text",
+      "x": "584",
+      "y": "325.40000000000003",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "E\n$6 kWh"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "links",
+    "fill": "none",
+    "children": [
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "295",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#f28e2c"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,132.63306640532662C152.5,132.63306640532662,152.5,124.33333333333334,295,124.33333333333334",
+        "stroke": "url(#gradient)",
+        "stroke-width": "248.66666666666669"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "295",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#e15759"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,319.13306640532664C152.5,319.13306640532664,152.5,337.8333333333334,295,337.8333333333334",
+        "stroke": "url(#gradient)",
+        "stroke-width": "124.33333333333334"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "305",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#f28e2c"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#76b7b2"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M305,49.733333333333334C447.5,49.733333333333334,447.5,49.733333333333334,590,49.733333333333334",
+        "stroke": "url(#gradient)",
+        "stroke-width": "99.46666666666667"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "305",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#e15759"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#76b7b2"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M305,337.8333333333334C447.5,337.8333333333334,447.5,161.63333333333333,590,161.63333333333333",
+        "stroke": "url(#gradient)",
+        "stroke-width": "124.33333333333334"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "305",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#f28e2c"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#59a14f"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M305,174.06666666666666C447.5,174.06666666666666,447.5,325.4,590,325.4",
+        "stroke": "url(#gradient)",
+        "stroke-width": "149.2"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -268,6 +268,7 @@ fn enabled(diagram: &str) -> bool {
         "packet" => cfg!(feature = "packet"),
         "radar" => cfg!(feature = "radar"),
         "treemap" => cfg!(feature = "treemap"),
+        "sankey" => cfg!(feature = "sankey"),
         _ => true,
     }
 }

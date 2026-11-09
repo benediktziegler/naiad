@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 3:\n...a   A  ,  B  ,  10\tB,C,5\n---------------------^\nExpecting 'NEWLINE', 'EOF', 'COMMA', got 'NON_ESCAPED_TEXT'"
+ }
+}

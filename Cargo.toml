@@ -29,6 +29,7 @@ naiad-xychart = { path = "crates/naiad-xychart", version = "0.0.0" }
 naiad-packet = { path = "crates/naiad-packet", version = "0.0.0" }
 naiad-radar = { path = "crates/naiad-radar", version = "0.0.0" }
 naiad-treemap = { path = "crates/naiad-treemap", version = "0.0.0" }
+naiad-sankey = { path = "crates/naiad-sankey", version = "0.0.0" }
 naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }

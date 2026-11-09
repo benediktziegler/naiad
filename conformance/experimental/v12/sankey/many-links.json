@@ -1,0 +1,510 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F"
+  ],
+  "links": [
+   {
+    "source": "A",
+    "target": "B",
+    "value": 3
+   },
+   {
+    "source": "A",
+    "target": "C",
+    "value": 4
+   },
+   {
+    "source": "B",
+    "target": "D",
+    "value": 1
+   },
+   {
+    "source": "B",
+    "target": "E",
+    "value": 2
+   },
+   {
+    "source": "C",
+    "target": "D",
+    "value": 2
+   },
+   {
+    "source": "C",
+    "target": "E",
+    "value": 2
+   },
+   {
+    "source": "D",
+    "target": "F",
+    "value": 3
+   },
+   {
+    "source": "E",
+    "target": "F",
+    "value": 4
+   },
+   {
+    "source": "A",
+    "target": "F",
+    "value": 1
+   }
+  ],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 0 600 400.00000000000006",
+  "maxWidth": "600",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "nodes",
+    "children": [
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(0,0)",
+      "x": "0",
+      "y": "0",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "400",
+        "fill": "#4e79a7"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(196.66666666666666,23.00000000000007)",
+      "x": "196.66666666666666",
+      "y": "23.00000000000007",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "149.99999999999994",
+        "fill": "#f28e2c"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(196.66666666666666,200.00000000000003)",
+      "x": "196.66666666666666",
+      "y": "200.00000000000003",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "199.99999999999997",
+        "fill": "#e15759"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(393.3333333333333,0)",
+      "x": "393.3333333333333",
+      "y": "0",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "150",
+        "fill": "#76b7b2"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(393.3333333333333,177)",
+      "x": "393.3333333333333",
+      "y": "177",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "199.9999999999999",
+        "fill": "#59a14f"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(590,0)",
+      "x": "590",
+      "y": "0",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "400.00000000000006",
+        "fill": "#edc949"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "node-labels",
+    "font-size": "14",
+    "children": [
+     {
+      "tag": "text",
+      "x": "16",
+      "y": "200",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "A\n8"
+     },
+     {
+      "tag": "text",
+      "x": "212.66666666666666",
+      "y": "98.00000000000006",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "B\n3"
+     },
+     {
+      "tag": "text",
+      "x": "212.66666666666666",
+      "y": "300",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "C\n4"
+     },
+     {
+      "tag": "text",
+      "x": "387.3333333333333",
+      "y": "75",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "D\n3"
+     },
+     {
+      "tag": "text",
+      "x": "387.3333333333333",
+      "y": "276.99999999999994",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "E\n4"
+     },
+     {
+      "tag": "text",
+      "x": "584",
+      "y": "200.00000000000003",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "F\n8"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "links",
+    "fill": "none",
+    "children": [
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "196.66666666666666",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#f28e2c"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,125C103.33333333333333,125,103.33333333333333,98.00000000000007,196.66666666666666,98.00000000000007",
+        "stroke": "url(#gradient)",
+        "stroke-width": "150"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "196.66666666666666",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#e15759"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,300C103.33333333333333,300,103.33333333333333,300,196.66666666666666,300",
+        "stroke": "url(#gradient)",
+        "stroke-width": "200"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "206.66666666666666",
+        "x2": "393.3333333333333",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#f28e2c"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#76b7b2"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M206.66666666666666,48.00000000000007C300,48.00000000000007,300,25,393.3333333333333,25",
+        "stroke": "url(#gradient)",
+        "stroke-width": "50"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "206.66666666666666",
+        "x2": "393.3333333333333",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#f28e2c"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#59a14f"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M206.66666666666666,123.00000000000007C300,123.00000000000007,300,227,393.3333333333333,227",
+        "stroke": "url(#gradient)",
+        "stroke-width": "100"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "206.66666666666666",
+        "x2": "393.3333333333333",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#e15759"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#76b7b2"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M206.66666666666666,250.00000000000003C300,250.00000000000003,300,100,393.3333333333333,100",
+        "stroke": "url(#gradient)",
+        "stroke-width": "100"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "206.66666666666666",
+        "x2": "393.3333333333333",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#e15759"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#59a14f"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M206.66666666666666,350C300,350,300,327,393.3333333333333,327",
+        "stroke": "url(#gradient)",
+        "stroke-width": "100"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "403.3333333333333",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#76b7b2"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#edc949"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M403.3333333333333,75C496.66666666666663,75,496.66666666666663,125,590,125",
+        "stroke": "url(#gradient)",
+        "stroke-width": "150"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "403.3333333333333",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#59a14f"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#edc949"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M403.3333333333333,277C496.66666666666663,277,496.66666666666663,300,590,300",
+        "stroke": "url(#gradient)",
+        "stroke-width": "200"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#edc949"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,25C300,25,300,25,590,25",
+        "stroke": "url(#gradient)",
+        "stroke-width": "50"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

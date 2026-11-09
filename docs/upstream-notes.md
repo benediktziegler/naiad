@@ -567,3 +567,50 @@ the 3.1.0 that mermaid bundles, not the newer one npm installs next to it; it is
   naiad bisects to the same size). The config key tree (`conformance/tools/config.mjs`)
   gains a `treemap` section so front matter can configure it, in every build (v13 would warn
   `CONFIG_UNKNOWN_KEY` for it).
+
+## Sankey diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no sankey diagram, so `crates/naiad-sankey` ports `mermaid@12.3.0`
+(`src/diagrams/sankey/`: the jison grammar, run from its own tables, `sankeyDB.ts`,
+`sankeyUtils.ts`, `sankeyRenderer.ts`, `styles.js`) and d3-sankey 0.12.3, with the d3-array 2
+and d3-shape 1 it bundles (BSD 3-Clause, not ISC like the rest of d3).
+
+- The detector is `/^\s*sankey(-beta)?/`, case-sensitive, so `sankeys` is detected and then
+  fails to parse. The lexer is case-insensitive and tries its rules in order: `sankey-beta\b`
+  before `sankey\b` (so `sankey-betas` lexes `sankey`, then the field `-betas`).
+- The text parsed is `prepareTextForParsing(encodeEntities(cleaned) + "\n")`: white space but
+  line breaks is cut from the start and end of the whole text (the regex has no `m` flag, so
+  not per line), runs of `\r` and `\n` become one `\n`, then the text is trimmed. So blank
+  lines are fine, but indentation is part of the first field and a space before a quoted
+  field is an error.
+- The body is RFC 4180 CSV: three fields per record. An unquoted field is printable ASCII but
+  `"` and `,` (its rule matches the empty text, so any other character, non-ASCII included,
+  is an error); a quoted field also takes `,`, line breaks and `""`. Fields are trimmed, `""`
+  becomes `"`, and the value is `parseFloat` of the trimmed third field (`abc` is `NaN`).
+- Node ids go through `sanitizeText` (DOMPurify). Text without `<` comes back as it is; naiad
+  keeps every id as written and draws it as text, so ids with HTML tags differ (a known gap).
+- d3-sankey: node values are the larger of the sums of incoming and outgoing link values
+  (d3's `sum` skips `NaN`); depths and heights are breadth-first over insertion-ordered sets,
+  and a cycle is an error (`circular link`, `SANKEY_CYCLE` in naiad). Columns follow
+  `nodeAlignment` (`justify` by default; `left`, `right`, `center`; any other name makes v12
+  fail, naiad refuses it with `SANKEY_CONFIG_IGNORED` and uses `justify`). `ky` comes from the
+  fullest column, then six rounds of relaxation and collision resolution with stable sorts.
+  An empty column (a gap in the depths with `center`, say) or values that give positions that
+  are not finite are errors in naiad (`SANKEY_LAYOUT`, `SANKEY_VALUE`) where v12 draws `NaN`.
+- The renderer: `nodePadding` gains 15 when `showValues` is on. Nodes are coloured from
+  Tableau10 in order, skipping nodes `nodeColors` colours (v12 looks the name up on a plain
+  object, so `constructor` and other `Object.prototype` names are found there; naiad does not).
+  Labels are `id\n` plus `prefix`, the value rounded to two decimals and `suffix` (one line in
+  SVG), at `dy` `0em`, or `0.35em` without values. `legacy` labels go right of nodes left of
+  the middle and left of the others; `outlined` (any other name draws as `legacy`) put
+  labels left of columns before the central one (the column of the node with the largest
+  value, the first of equals) and right of the others, and add a halo copy. Links are cubic paths
+  `M x0,y0 C m,y0 m,y1 x1,y1` with stroke width `max(1, width)`, coloured by `linkColor`
+  (`gradient`, `source`, `target` or a colour). The viewBox is the drawing's bounding box with
+  no padding.
+- Drawn in v13's style: labels in the theme's `textColor` with the halo in `mainBkg`, and
+  gradient ids scoped by the render id. v12 has no title or accessibility statements in its
+  grammar; front matter's `title` is read but not drawn, as in v12.
+- naiad's own limits: 20,000 links (`EDGE_LIMIT`), and a budget of 10,000,000 steps of
+  column, relaxation and sorting work, past which the layout stops with `NODE_LIMIT`. Sizes in the config
+  are at most 100,000.

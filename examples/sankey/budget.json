@@ -1,0 +1,14 @@
+{
+  "sankey": {
+    "width": 700,
+    "height": 420,
+    "linkColor": "source",
+    "nodeAlignment": "left",
+    "labelStyle": "outlined",
+    "prefix": "$",
+    "nodeColors": {
+      "Budget": "#2a9d8f",
+      "Savings, long term": "#e9c46a"
+    }
+  }
+}

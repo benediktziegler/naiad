@@ -47,6 +47,7 @@ xychart = ["naiad/xychart"]
 packet = ["naiad/packet"]
 radar = ["naiad/radar"]
 treemap = ["naiad/treemap"]
+sankey = ["naiad/sankey"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\nsankey-beta,B,5A,,3\n-----------^\nExpecting 'DQUOTE', 'NON_ESCAPED_TEXT', got 'COMMA'"
+ }
+}

@@ -134,6 +134,10 @@ pub struct Options {
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
+    /// The `sankey` config section (experimental).
+    #[cfg(feature = "sankey")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub sankey: naiad_sankey::SankeyConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -286,6 +290,8 @@ impl Default for Options {
             radar: naiad_radar::RadarConfig::default(),
             #[cfg(feature = "treemap")]
             treemap: naiad_treemap::TreemapConfig::default(),
+            #[cfg(feature = "sankey")]
+            sankey: naiad_sankey::SankeyConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -561,6 +567,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.treemap,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "sankey")]
+        naiad_sankey::ID => Some(|src, pre, o, theme| {
+            naiad_sankey::render_preprocessed(
+                src,
+                pre,
+                &o.sankey,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1238,6 +1255,46 @@ mod tests {
         let keys = keys.as_object().unwrap();
         let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
         let src = format!("---\nconfig:\n  treemap:\n{yaml}---\ntreemap\n\"A\": 1");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(keys.len() >= 10);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+    }
+
+    #[cfg(feature = "sankey")]
+    #[test]
+    fn sankeys_are_experimental() {
+        let src = "sankey-beta\nA,B,10\nB,C,4\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "sankey" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"sankey":{"width":800,"nope":1}}"#).unwrap();
+        assert_eq!(o.sankey.width, 800.0);
+        assert_eq!(o.unknown_keys(), ["sankey.nope"]);
+        let o = Options::from_json(r#"{"sankey":{"showValues":"no"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "SANKEY_CONFIG_IGNORED"));
+        let src = format!("---\nconfig:\n  sankey:\n    linkColor: \"#123456\"\n---\n{src}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert!(r.svg.contains("stroke=\"#123456\""), "{}", r.svg);
+        // Every config key is in the key tree.
+        let keys = serde_json::to_value(naiad_sankey::SankeyConfig::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\nconfig:\n  sankey:\n{yaml}---\nsankey-beta\nA,B,1\n");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(keys.len() >= 10);
         assert!(

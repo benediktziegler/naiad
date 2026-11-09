@@ -1,0 +1,186 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   "A very long source node name that goes on and on",
+   "Another very long target node name",
+   "Short"
+  ],
+  "links": [
+   {
+    "source": "A very long source node name that goes on and on",
+    "target": "Another very long target node name",
+    "value": 10
+   },
+   {
+    "source": "Another very long target node name",
+    "target": "Short",
+    "value": 4
+   }
+  ],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 -4.4748926786297716e-14 600 400.00000000000006",
+  "maxWidth": "600",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "nodes",
+    "children": [
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(0,-4.4748926786297716e-14)",
+      "x": "0",
+      "y": "-4.4748926786297716e-14",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "400.00000000000006",
+        "fill": "#4e79a7"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(295,-4.419052389248307e-14)",
+      "x": "295",
+      "y": "-4.419052389248307e-14",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "400.00000000000006",
+        "fill": "#f28e2c"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "node",
+      "transform": "translate(590,0.0005197345957806774)",
+      "x": "590",
+      "y": "0.0005197345957806774",
+      "children": [
+       {
+        "tag": "rect",
+        "width": "10",
+        "height": "160.00000000000003",
+        "fill": "#e15759"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "node-labels",
+    "font-size": "14",
+    "children": [
+     {
+      "tag": "text",
+      "x": "16",
+      "y": "199.99999999999997",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "A very long source node name that goes on and on\n10"
+     },
+     {
+      "tag": "text",
+      "x": "311",
+      "y": "199.99999999999997",
+      "text-anchor": "start",
+      "dy": "0em",
+      "text": "Another very long target node name\n10"
+     },
+     {
+      "tag": "text",
+      "x": "584",
+      "y": "80.00051973459578",
+      "text-anchor": "end",
+      "dy": "0em",
+      "text": "Short\n4"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "links",
+    "fill": "none",
+    "children": [
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "10",
+        "x2": "295",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#4e79a7"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#f28e2c"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M10,199.99999999999994C152.5,199.99999999999994,152.5,199.99999999999994,295,199.99999999999994",
+        "stroke": "url(#gradient)",
+        "stroke-width": "400"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "link",
+      "children": [
+       {
+        "tag": "linearGradient",
+        "x1": "305",
+        "x2": "590",
+        "gradientUnits": "userSpaceOnUse",
+        "id": "gradient",
+        "children": [
+         {
+          "tag": "stop",
+          "offset": "0%",
+          "stop-color": "#f28e2c"
+         },
+         {
+          "tag": "stop",
+          "offset": "100%",
+          "stop-color": "#e15759"
+         }
+        ]
+       },
+       {
+        "tag": "path",
+        "d": "M305,79.99999999999996C447.5,79.99999999999996,447.5,80.00051973459578,590,80.00051973459578",
+        "stroke": "url(#gradient)",
+        "stroke-width": "160"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

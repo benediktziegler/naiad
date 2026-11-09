@@ -1,0 +1,19 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   "A"
+  ],
+  "links": [
+   {
+    "source": "A",
+    "target": "A",
+    "value": 5
+   }
+  ]
+ },
+ "layout": {
+  "error": "circular link"
+ }
+}
