@@ -21,6 +21,18 @@ export interface Options {
     legendPosition?: "left" | "right" | "top" | "bottom";
     [key: string]: unknown;
   };
+  /** The `class` config section. Class edges are drawn with `flowchart.curve` (in builds with flowcharts). */
+  class?: {
+    useMaxWidth?: boolean;
+    /** Room around class box parts, notes and namespaces, px. */
+    padding?: number | string;
+    nodeSpacing?: number | string;
+    rankSpacing?: number | string;
+    diagramPadding?: number | string;
+    hideEmptyMembersBox?: boolean;
+    hierarchicalNamespaces?: boolean;
+    [key: string]: unknown;
+  };
   [section: string]: unknown;
 }
 

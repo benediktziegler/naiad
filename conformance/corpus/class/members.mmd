@@ -1,0 +1,11 @@
+classDiagram
+  class BankAccount {
+    +String owner
+    +BigDecimal balance$
+    -List~Transaction~ history
+    #int id
+    ~package()
+    +deposit(amount) bool
+    +withdraw(amount)* bool
+    +static()$
+  }

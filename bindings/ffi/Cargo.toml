@@ -20,13 +20,15 @@ name = "naiad_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["pie", "flowchart", "sequence"]
+default = ["pie", "flowchart", "sequence", "class"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
 flowchart = ["naiad/flowchart"]
 ## Sequence diagrams.
 sequence = ["naiad/sequence"]
+## Class diagrams.
+class = ["naiad/class"]
 
 [dependencies]
 naiad.workspace = true
@@ -34,7 +36,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 # The tests render the whole conformance corpus, so they need every diagram.
-naiad = { workspace = true, features = ["pie", "flowchart", "sequence"] }
+naiad = { workspace = true, features = ["pie", "flowchart", "sequence", "class"] }
 
 # A C ABI needs `unsafe`, so this crate does not take the workspace's `forbid(unsafe_code)`.
 [lints.rust]

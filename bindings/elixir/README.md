@@ -5,7 +5,7 @@ Node or a DOM. This package wraps [naiad](https://github.com/benediktziegler/nai
 port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts and sequence diagrams render so far, and Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence diagrams and class diagrams render so far, and Mermaid v13 itself is an alpha.
 
 ```elixir
 def deps do

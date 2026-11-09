@@ -61,8 +61,8 @@ def test_unrenderable_options_raise_internal_error() -> None:
 
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
-        naiad.render("classDiagram\n  A <|-- B")
-    assert info.value.diagram == "class"
+        naiad.render("stateDiagram-v2\n  [*] --> A")
+    assert info.value.diagram == "state"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

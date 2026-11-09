@@ -127,6 +127,7 @@ fn enabled(diagram: &str) -> bool {
         "pie" => cfg!(feature = "pie"),
         "flowchart" => cfg!(feature = "flowchart"),
         "sequence" => cfg!(feature = "sequence"),
+        "class" => cfg!(feature = "class"),
         _ => true,
     }
 }

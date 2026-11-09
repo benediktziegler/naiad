@@ -60,3 +60,22 @@ neo-dark, redux(-color) and redux-dark(-color).
   participant gets a tint (`data-color-id="color-N"`) and actors use the "neo" band layout.
 - The render step reads the fonts and metrics from the config again rather than from the
   layout, and re-checks custom font families; naiad does the same.
+
+## Class diagrams
+
+- The lexer keeps v12's grammar (`classDiagram.jison`) as a hand-written lexer with the same
+  start conditions; the parser is recursive descent over its tokens, and `ClassDB`'s
+  behaviour (member parsing, generics with `~`, `cssClass`, namespaces) is reproduced in the
+  model builder. Member lines are split as v12's backtracking regex split them, with a linear
+  scan.
+- Layout is core's layered engine. Class boxes are measured as v12's `classBox`: a header
+  (annotation and name), then attribute and method compartments with fixed paddings. The
+  `padding` key is left out of the config defaults on purpose: unset, class boxes pad 12,
+  notes 6 and namespaces 16, as in v12; set, it pads all three.
+- Edges are drawn with `flowchart.curve` (default `rounded`), as v12 drew them, so the facade
+  copies the flowchart section's curve into the class config. The route code is the
+  flowchart's.
+- Multiplicities are end labels placed by the engine; markers reserve a fixed room per type
+  (`MARKER_ROOM`) so theme marker variables never move the layout.
+- `click … call` and `callback` are parsed and reported as `CALLBACK_IGNORED` warnings, since
+  callbacks need the interactions plugin.

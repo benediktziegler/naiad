@@ -1,5 +1,6 @@
-// Regenerates conformance/parse/{flowchart,yaml,sequence}.json: hand-written and random
-// flowchart and sequence sources parsed by upstream's `parseFlowchart` and `parseSequence`, and
+// Regenerates conformance/parse/{flowchart,yaml,sequence,class}.json: hand-written and random
+// flowchart, sequence and class sources parsed by upstream's `parseFlowchart`, `parseSequence`
+// and `parseClass`, and
 // YAML documents read by `parseYaml`, so the Rust parsers can be checked against them (models,
 // values and diagnostics).
 //
@@ -13,6 +14,7 @@ const mod = (p) => import(pathToFileURL(join(here, 'node_modules/@mermaid-js', p
 const { parseFlowchart } = await mod('diagram-flowchart/dist/parser/index.js');
 const { parseYaml } = await mod('core/dist/preprocess/index.js');
 const { parseSequence } = await mod('diagram-sequence/dist/parser/index.js');
+const { parseClass } = await mod('diagram-class/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -430,11 +432,150 @@ for (const src of seqSources) {
   });
 }
 
+// ---- class -------------------------------------------------------------------------------
+
+const CLASS_CURATED = [
+  'classDiagram\n  class Animal\n  Animal <|-- Duck\n  Animal <|-- Fish',
+  'classDiagram\n  class A {\n    +String name\n    -int age$\n    #List~int~ ids\n    ~pkg()\n    +getName(int id) String*\n    +setName(String n)$\n  }',
+  'classDiagram\n  class A~T~\n  class B~List~int~~ {\n    +T value\n  }\n  A~T~ <|-- B',
+  'classDiagram\n  A <|-- B\n  C *-- D\n  E o-- F\n  G --> H\n  I -- J\n  K ..> L\n  M ..|> N\n  O .. P\n  Q <|.. R\n  S --* T\n  U --o V',
+  'classDiagram\n  A "1" --> "*" B : has\n  C "0..1" o-- "many" D\n  E <|--|> F\n  G *--* H : both\n  I <..> J',
+  'classDiagram\n  A ()-- B\n  C --() D\n  E ()-- F : lolly',
+  'classDiagram\n  A : +int x\n  A : +foo() bool\n  A : <<interface>>\n  A : -bar(a, b)$',
+  'classDiagram\n  class A\n  <<interface>> A\n  <<abstract>> B\n  class C {\n    <<service>>\n    +run()\n  }',
+  'classDiagram\n  class A["Label with spaces"]\n  class `B b`\n  class C["x"] {\n    +y\n  }',
+  'classDiagram\n  note "global"\n  note for A "about A"\n  class A\n  note for B "line1\\nline2"',
+  'classDiagram\n  class A\n  click A href "https://x.y" "tip"\n  click A call cb()\n  link B "https://b" _blank\n  callback C "fn" "tip2"\n  click D callback "f"',
+  'classDiagram\n  class A\n  style A fill:#f9f,stroke:#333\n  classDef hot fill:red,color:white\n  classDef a,b stroke:blue\n  cssClass "A,B" hot\n  class C:::hot\n  class D:::hot {\n    +x\n  }',
+  'classDiagram\n  direction LR\n  A --> B',
+  'classDiagram\n  direction RL\n  direction BT\n  direction TB\n  A --> B',
+  'classDiagram\n  accTitle: Title here\n  accDescr: A description\n  A --> B',
+  'classDiagram\n  accDescr {\n    multi\n    line\n  }\n  A --> B',
+  'classDiagram\n  namespace Shapes {\n    class Square\n    class Circle\n  }\n  Square --> Circle',
+  'classDiagram\n  namespace Outer {\n    namespace Inner {\n      class X\n    }\n    class Y\n  }\n  namespace Outer.Other {\n    class Z\n  }',
+  'classDiagram\n  namespace A.B.C {\n    class D\n  }',
+  'classDiagram\n  namespace N {\n    class A {\n      +x\n    }\n    A --> B\n  }',
+  'classDiagram\n  namespace N {\n    class A\n',
+  'classDiagram\n  class A {\n    +x\n',
+  'classDiagram\n  class A {\n    )bad\n  }',
+  'classDiagram\n  A : )bad',
+  'classDiagram\n  <<interface>> Missing',
+  'classDiagram\n  A --> B : label with : colon\n  B --> A:x',
+  'classDiagram\n  A-->B\n  A --|> B',
+  'classDiagram\n  class A::B\n  A --> B',
+  'classDiagram\n  class 1A\n  cssClass "1A" foo',
+  'classDiagram\n  class A\n  class A\n  class A["Again"]',
+  'classDiagram\n%% comment\n  A --> B %% trailing\n%%{init: {"theme": "dark"}}%%\n  B --> C',
+  '---\ntitle: FM\n---\nclassDiagram\n  A --> B',
+  'classDiagram\r\n  A --> B\r\n',
+  'classDiagram-v2\n  A --> B',
+  'classDiagram\n  A --> B;\n  C --> D;',
+  'classDiagram\n  class A {\n    +x &lt; 3\n    +#quot;q#quot;\n  }',
+  'classDiagram\n  class é\n  é --> ü : ñ',
+  'classDiagram\n  A -->',
+  'classDiagram\n  --> B',
+  'classDiagram\n  class',
+  'classDiagram\n  class A {',
+  'classDiagram\n  note for',
+  'classDiagram\n  click',
+  'classDiagram\n  style',
+  'classDiagram\n  ~~~',
+  'classDiagram\n  A ->> B',
+  'classDiagram\n  }',
+  'classDiagram\n  class `unclosed',
+  'flowchart TD\n  A-->B',
+  'classDiagram',
+  '',
+  'classDiagram\n  class A {\n  }\n  class B{}\n  class C {\n\n  }',
+  'classDiagram\n  class A {\n    +method(List~int~ a, Map~K, V~ b) Map~K, V~\n    +a(b) c d\n    x)y\n  }',
+  'classDiagram\n  A <|-- B : "quoted"\n  A "x" -- "y" B',
+  'classDiagram\n  Class01 <|-- AveryLongClass : Cool\n  Class03 *-- Class04\n  Class05 o-- Class06\n  Class07 .. Class08\n  Class09 --> C2 : Where am i?\n  Class09 --* C3\n  Class09 --|> Class07\n  Class07 : equals()\n  Class07 : Object[] elementData\n  Class01 : size()\n  Class01 : int chimp\n  Class01 : int gorilla\n  Class08 <--> C2: Cool label',
+  'classDiagram\n  CLASS A\n  Class B',
+  'classDiagram\n  class A:::x:::y',
+  'classDiagram\n  A~T~ --> B~U~',
+  'classDiagram\n  class A {\n    +x\n  }\n  A : +y\n  class A {\n    +z\n  }',
+  'classDiagram\n  namespace N {\n    note for A "n"\n    class A\n  }',
+  'classDiagram\n  namespace N {\n  }\n  namespace N {\n    class X\n  }',
+  'classDiagram\n  namespace {\n    class X\n  }',
+  'classDiagram\n  A <|-- B\n  B <|-- C\n  C <|-- A',
+];
+const CLASS_IDS = ['A', 'B', 'C', 'Animal', 'x_y', 'é', 'A~T~', '`a b`', '1', 'class', 'note'];
+const CLASS_RELS = ['<|--', '*--', 'o--', '-->', '--', '..>', '..|>', '..', '<|..', '--*', '--o', '<-->', '()--', '--()', '<|--|>', '->>', '==>'];
+const CLASS_MEMBERS = ['+int x', '-String name$', '#foo()', '+bar(a, b) int', '~baz()$', 'List~int~ l', '<<interface>>', ')x', 'a(b', '+m() T*', ''];
+const CLASS_SAFE_IDS = CLASS_IDS.slice(0, 9);
+const CLASS_SAFE_MEMBERS = CLASS_MEMBERS.filter((m) => ![')x', 'a(b'].includes(m));
+const classStatements = (ids, members) => [
+  () => `class ${any(ids)}${pick(0.3) ? '["L"]' : ''}${pick(0.2) ? ':::hot' : ''}`,
+  () => `class ${any(ids)} {\n${Array.from({ length: int(0, 3) }, () => '    ' + any(members)).join('\n')}\n  }`,
+  () => `${any(ids)} : ${any(members)}`,
+  () => `<<${any(['interface', 'abstract', 'x y'])}>> ${any(ids)}`,
+  () => `note${pick(0.6) ? ' for ' + any(ids) : ''} "n${int(0, 9)}"`,
+  () => `click ${any(ids)} ${any(ids === CLASS_IDS ? ['href "https://x"', 'call f()', '"https://y" "t"'] : ['href "https://x"', 'call f()'])}`,
+  () => `click ${any(ids)} callback "g"`,
+  () => `link ${any(ids)} "https://z"${pick(0.3) ? ' _blank' : ''}`,
+  () => `style ${any(ids.slice(0, 5))} fill:#${int(100, 999)}`,
+  () => `classDef ${any(['hot', 'a,b'])} fill:red`,
+  () => `cssClass "${any(ids)}" hot`,
+  () => `direction ${any(['TB', 'LR', 'RL', 'BT'])}`,
+  () => `accTitle: t${int(0, 9)}`,
+  () => '%% comment',
+  () => `namespace ${any(['N', 'M.K', 'é'])} {`,
+  () => '}',
+];
+const CLASS_STATEMENTS = classStatements(CLASS_IDS, CLASS_MEMBERS);
+const CLASS_GOOD = classStatements(CLASS_SAFE_IDS, CLASS_SAFE_MEMBERS).filter((_, i) => ![3, 6, 14, 15].includes(i));
+
+function randomClass(valid) {
+  const lines = ['classDiagram'];
+  const n = int(1, 12);
+  const rels = valid ? CLASS_RELS.slice(0, 15) : CLASS_RELS;
+  const ids = valid ? CLASS_SAFE_IDS : CLASS_IDS;
+  for (let i = 0; i < n; i++) {
+    if (pick(0.4)) {
+      if (valid && pick(0.1)) {
+        lines.push(`  namespace ${any(['N', 'M.K'])} {`, '    class ' + any(['A', 'B', 'Z']), '  }');
+        continue;
+      }
+      lines.push((pick(0.7) ? '  ' : '') + any(valid ? CLASS_GOOD : CLASS_STATEMENTS)());
+      continue;
+    }
+    let line = any(ids);
+    if (pick(0.2)) line += ` "${any(['1', '*', '0..n'])}"`;
+    line += ` ${any(rels)} `;
+    if (pick(0.2)) line += `"${any(['1', 'many'])}" `;
+    line += any(ids);
+    if (!valid && pick(0.1)) line += ' oops';
+    else if (pick(0.5)) line += ` : ${any(valid ? ['uses', 'a b', ''] : ['uses', 'a b', '', 'x : y'])}`;
+    if (!valid && pick(0.1)) line += ';';
+    lines.push((pick(0.7) ? '  ' : '') + line);
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const classCases = [];
+const classSources = [...CLASS_CURATED];
+for (let c = 0; c < 400; c++) classSources.push(randomClass(c % 2 === 0));
+for (const src of classSources) {
+  const r = parseClass(src);
+  const { warnings, ...model } = r.model;
+  model.callbacks = model.callbacks.map(({ range, ...cb }) => cb);
+  classCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
 writeFileSync(join(out, 'yaml.json'), JSON.stringify(yamlCases, null, 1) + '\n');
 writeFileSync(join(out, 'sequence.json'), JSON.stringify(seqCases, null, 1) + '\n');
+writeFileSync(join(out, 'class.json'), JSON.stringify(classCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class and ${yamlCases.length} YAML cases`,
 );

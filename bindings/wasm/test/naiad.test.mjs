@@ -68,9 +68,9 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
     });
 
     it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("classDiagram\n  A <|-- B"));
+      const unsupported = thrown(() => naiad.render("stateDiagram-v2\n  [*] --> A"));
       assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "class");
+      assert.equal(unsupported.diagram, "state");
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

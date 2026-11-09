@@ -1,0 +1,13 @@
+classDiagram
+  namespace Outer.Inner {
+    class A {
+      +int x
+      +run()
+    }
+    class Empty
+  }
+  note for A "a note"
+  A "1" --> "*" B : uses
+  B ..|> Empty
+  B --> C
+  C --> A

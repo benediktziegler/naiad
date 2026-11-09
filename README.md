@@ -6,7 +6,7 @@ byte-identical SVG output, for use from Rust backends, the browser (WebAssembly)
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts and sequence diagrams render so far, and Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence diagrams and class diagrams render so far, and Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -28,6 +28,7 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![Flowchart with two subgraphs](examples/flowchart/pipeline.png) | ![Flowchart with classic and new node shapes](examples/flowchart/shapes.png) |
 | ![Flowchart with classDef styles and a styled link](examples/flowchart/styled.png) | ![Sequence diagram of a login with activations, a loop and notes](examples/sequence/login.png) |
 | ![Sequence diagram of an order with boxes, participant types and an alt block](examples/sequence/order.png) | ![Sequence diagram with autonumber, create and destroy](examples/sequence/lifecycle.png) |
+| ![Class diagram of animals with members, notes and inheritance](examples/class/animals.png) | ![Class diagram of a shop with a namespace, multiplicities and an interface](examples/class/shop.png) |
 
 ### Python
 
@@ -106,7 +107,8 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 | pie        | Renders; matches upstream byte for byte on the corpus  |
 | flowchart  | Renders; matches upstream byte for byte on the corpus and on thousands of generated graphs |
 | sequence   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
-| class, state, er, journey, timeline, quadrant | Not started |
+| class      | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
+| state, er, journey, timeline, quadrant | Not started |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives, themes other
 than the default `redux-color`, icon packs (icon nodes draw their frame and a warning), and the
@@ -120,6 +122,7 @@ crates/
   naiad-pie/    pie charts (@mermaid-js/diagram-pie)
   naiad-flowchart/  flowcharts (@mermaid-js/diagram-flowchart)
   naiad-sequence/   sequence diagrams (@mermaid-js/diagram-sequence)
+  naiad-class/      class diagrams (@mermaid-js/diagram-class)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool

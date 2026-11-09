@@ -30,6 +30,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
                              the lexer, parser, model, layout (env, metrics, columns,
                              geometry, rows, bounds) and renderer (paint, arrows,
                              symbols, render)
+  @mermaid-js/diagram-class  the lexer, parser, model, members, layout (box, prepare)
+                             and renderer (markers, route, render)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -89,6 +91,8 @@ those files carry Pele's notice too. Ported so far:
                                                  src/svg/shapes.ts at 3a2f075)
   crates/naiad-flowchart/src/render/edges.rs    (upstream src/render/edges.ts)
   crates/naiad-flowchart/src/render/prepare.rs  (upstream src/render/prepare.ts)
+  crates/naiad-class/src/render/route.rs        (upstream diagram-class src/render/route.ts,
+                                                 the flowchart's edge routes)
 
 The engine fixtures in conformance/engine are output of the pinned Mermaid release. Pele is
 used under the MIT License:

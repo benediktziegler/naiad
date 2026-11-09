@@ -1,0 +1,25 @@
+classDiagram
+  direction LR
+  namespace Sales {
+    class Order {
+      +List~LineItem~ items
+      +total() Money
+    }
+    class LineItem {
+      +int quantity
+    }
+  }
+  class Customer {
+    <<entity>>
+    +String name
+    +orders() List~Order~
+  }
+  class PaymentMethod {
+    <<interface>>
+    +pay(Money amount)* bool
+  }
+  Customer "1" --> "*" Order : places
+  Order *-- "1..*" LineItem
+  LineItem --> Product
+  Order ..> PaymentMethod : uses
+  Card ..|> PaymentMethod

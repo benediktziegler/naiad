@@ -37,6 +37,11 @@ pub struct Options {
     #[cfg(feature = "sequence")]
     #[serde(deserialize_with = "null_is_default")]
     pub sequence: naiad_sequence::SequenceConfig,
+    /// The `class` config section. Class edges are drawn with `flowchart.curve`, as upstream
+    /// draws them.
+    #[cfg(feature = "class")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub class: naiad_class::ClassConfig,
 }
 
 /// A `null` config section is the defaults, as upstream's config merge reads it.
@@ -59,6 +64,8 @@ impl Default for Options {
             flowchart: naiad_flowchart::FlowchartConfig::default(),
             #[cfg(feature = "sequence")]
             sequence: naiad_sequence::SequenceConfig::default(),
+            #[cfg(feature = "class")]
+            class: naiad_class::ClassConfig::default(),
         }
     }
 }
@@ -137,6 +144,21 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
             &options.id,
         );
     }
+    #[cfg(feature = "class")]
+    if naiad_class::detect(src, &pre) {
+        let mut config = options.class.clone();
+        #[cfg(feature = "flowchart")]
+        {
+            config.curve.clone_from(&options.flowchart.curve);
+        }
+        return naiad_class::render_preprocessed(
+            src,
+            &pre,
+            &config,
+            &naiad_core::text::TableMeasurer,
+            &options.id,
+        );
+    }
     let _ = (&pre, options);
     match detect(src) {
         Some(diagram) => Err(Error::UnsupportedDiagram {
@@ -160,11 +182,17 @@ mod tests {
         assert!(o.pie.use_max_width);
     }
 
-    #[cfg(all(feature = "pie", feature = "flowchart", feature = "sequence"))]
+    #[cfg(all(
+        feature = "pie",
+        feature = "flowchart",
+        feature = "sequence",
+        feature = "class"
+    ))]
     #[test]
     fn null_sections_mean_the_defaults() {
         let o: Options =
-            serde_json::from_str(r#"{"pie":null,"flowchart":null,"sequence":null}"#).unwrap();
+            serde_json::from_str(r#"{"pie":null,"flowchart":null,"sequence":null,"class":null}"#)
+                .unwrap();
         assert_eq!(o, Options::default());
     }
 
@@ -172,9 +200,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("classDiagram\n A <|-- B", &o),
+            render("stateDiagram-v2\n [*] --> A", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "class".into()
+                diagram: "state".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -192,6 +220,21 @@ mod tests {
         assert_eq!(codes, ["STYLE_PROPERTY_DROPPED", "URL_REFUSED"]);
         assert!(r.warnings.iter().all(|w| w.severity == Severity::Warning));
         assert!(!r.svg.contains("javascript"));
+    }
+
+    #[cfg(feature = "class")]
+    #[test]
+    fn class_options_read_leniently() {
+        let o: Options = serde_json::from_str(r#"{"class":null}"#).unwrap();
+        assert_eq!(o.class, naiad_class::ClassConfig::default());
+        let o: Options = serde_json::from_str(
+            r#"{"class":{"padding":"8px","nodeSpacing":-1,"rankSpacing":1e300,"useMaxWidth":null}}"#,
+        )
+        .unwrap();
+        assert_eq!(o.class.padding, Some(8.0));
+        assert_eq!(o.class.node_spacing, None);
+        assert_eq!(o.class.rank_spacing, None);
+        assert!(o.class.use_max_width);
     }
 
     #[cfg(feature = "flowchart")]

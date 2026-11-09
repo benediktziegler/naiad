@@ -46,8 +46,8 @@ defmodule NaiadTest do
   end
 
   test "returns errors for unsupported and unknown diagrams" do
-    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "class"}} =
-             Naiad.render("classDiagram\n  A <|-- B")
+    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "state"}} =
+             Naiad.render("stateDiagram-v2\n  [*] --> A")
 
     assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render("nope")
   end
