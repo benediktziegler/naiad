@@ -41,8 +41,10 @@ gitgraph = ["dep:naiad-gitgraph"]
 xychart = ["dep:naiad-xychart"]
 ## Packet diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 packet = ["dep:naiad-packet"]
+## Radar charts (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+radar = ["dep:naiad-radar"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -59,6 +61,7 @@ naiad-gantt = { workspace = true, optional = true }
 naiad-gitgraph = { workspace = true, optional = true }
 naiad-xychart = { workspace = true, optional = true }
 naiad-packet = { workspace = true, optional = true }
+naiad-radar = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

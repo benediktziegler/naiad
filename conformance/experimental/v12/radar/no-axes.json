@@ -1,0 +1,91 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "axes": [],
+  "curves": [
+   {
+    "name": "x",
+    "label": "x",
+    "entries": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "options": {
+   "showLegend": true,
+   "ticks": 5,
+   "max": null,
+   "min": 0,
+   "graticule": "circle"
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 700 700",
+  "maxWidth": "700",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(350, 350)",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "60"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "120"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "180"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "240"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "300"
+     },
+     {
+      "tag": "g",
+      "transform": "translate(262.5, -262.5)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "radarLegendBox-0",
+        "width": "12",
+        "height": "12"
+       },
+       {
+        "tag": "text",
+        "class": "radarLegendText",
+        "x": "16",
+        "y": "0",
+        "text": "x"
+       }
+      ]
+     },
+     {
+      "tag": "text",
+      "class": "radarTitle",
+      "x": "0",
+      "y": "-350",
+      "text": ""
+     }
+    ]
+   }
+  ]
+ }
+}

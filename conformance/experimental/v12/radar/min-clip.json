@@ -1,0 +1,182 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "axes": [
+   {
+    "name": "A",
+    "label": "A"
+   },
+   {
+    "name": "B",
+    "label": "B"
+   },
+   {
+    "name": "C",
+    "label": "C"
+   },
+   {
+    "name": "D",
+    "label": "D"
+   }
+  ],
+  "curves": [
+   {
+    "name": "x",
+    "label": "x",
+    "entries": [
+     1,
+     2,
+     3,
+     9
+    ]
+   }
+  ],
+  "options": {
+   "showLegend": true,
+   "ticks": 5,
+   "max": 4,
+   "min": 2,
+   "graticule": "circle"
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 700 700",
+  "maxWidth": "700",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(350, 350)",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "60"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "120"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "180"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "240"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "300"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "1.8369701987210297e-14",
+      "y2": "-300"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "1.9533116446400285e-14",
+      "y": "-319",
+      "text-anchor": "middle",
+      "dominant-baseline": "auto",
+      "text": "A"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "300",
+      "y2": "0"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "319",
+      "y": "0",
+      "text-anchor": "start",
+      "dominant-baseline": "central",
+      "text": "B"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "1.8369701987210297e-14",
+      "y2": "300"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "1.9533116446400285e-14",
+      "y": "319",
+      "text-anchor": "middle",
+      "dominant-baseline": "hanging",
+      "text": "C"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "-300",
+      "y2": "3.6739403974420595e-14"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "-319",
+      "y": "3.906623289280057e-14",
+      "text-anchor": "end",
+      "dominant-baseline": "central",
+      "text": "D"
+     },
+     {
+      "tag": "path",
+      "class": "radarCurve-0",
+      "d": "M0,0 C51.00000000000001,-6.245698675651501e-15 -1.5614246689128753e-15,-25.500000000000004 0,0 C1.5614246689128753e-15,25.500000000000004 51.000000000000014,150 9.184850993605149e-15,150 C-51,150 -300,25.50000000000004 -300,3.6739403974420595e-14 C-300,-25.499999999999968 -51.00000000000001,6.245698675651501e-15 0,0 Z"
+     },
+     {
+      "tag": "g",
+      "transform": "translate(262.5, -262.5)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "radarLegendBox-0",
+        "width": "12",
+        "height": "12"
+       },
+       {
+        "tag": "text",
+        "class": "radarLegendText",
+        "x": "16",
+        "y": "0",
+        "text": "x"
+       }
+      ]
+     },
+     {
+      "tag": "text",
+      "class": "radarTitle",
+      "x": "0",
+      "y": "-350",
+      "text": ""
+     }
+    ]
+   }
+  ]
+ }
+}

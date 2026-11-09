@@ -126,6 +126,10 @@ pub struct Options {
     #[cfg(feature = "packet")]
     #[serde(deserialize_with = "null_is_default")]
     pub packet: naiad_packet::PacketConfig,
+    /// The `radar` config section (experimental).
+    #[cfg(feature = "radar")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub radar: naiad_radar::RadarConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -274,6 +278,8 @@ impl Default for Options {
             xy_chart: naiad_xychart::XyChartConfig::default(),
             #[cfg(feature = "packet")]
             packet: naiad_packet::PacketConfig::default(),
+            #[cfg(feature = "radar")]
+            radar: naiad_radar::RadarConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -527,6 +533,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.packet,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "radar")]
+        naiad_radar::ID => Some(|src, pre, o, theme| {
+            naiad_radar::render_preprocessed(
+                src,
+                pre,
+                &o.radar,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1140,6 +1157,29 @@ mod tests {
         let src = format!("---\nconfig:\n  packet:\n    bitsPerRow: 8\n---\n{src}");
         let narrow = render(&src, &Options::default()).unwrap();
         assert!(narrow.contains("viewBox=\"0 0 258 "), "{narrow}");
+    }
+
+    #[cfg(feature = "radar")]
+    #[test]
+    fn radar_charts_are_experimental() {
+        let src = "radar-beta\n  axis a, b, c\n  curve x{1, 2, 3}";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "radar" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"radar":{"width":300,"nope":1}}"#).unwrap();
+        assert_eq!(o.radar.width, 300.0);
+        assert_eq!(o.unknown_keys(), ["radar.nope"]);
+        let o = Options::from_json(r#"{"radar":{"height":"tall"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "RADAR_CONFIG_IGNORED"));
+        let src = format!("---\nconfig:\n  radar:\n    width: 200\n    height: 200\n---\n{src}");
+        let small = render(&src, &Options::default()).unwrap();
+        assert!(small.contains("viewBox=\"0 0 300 300\""), "{small}");
     }
 
     #[cfg(feature = "timeline")]

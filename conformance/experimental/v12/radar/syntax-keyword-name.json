@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed:  Parse error on line 2, column 8: Expecting token of type 'ID' but found `max`.\nParse error on line 2, column 11: Expecting token of type 'NUMBER' but found `,`.\nParse error on line 2, column 13: Expecting: one of these possible Token sequences:\n  1. [showLegend]\n  2. [ticks]\n  3. [max]\n  4. [min]\n  5. [graticule]\nbut found: 'B'"
+ }
+}

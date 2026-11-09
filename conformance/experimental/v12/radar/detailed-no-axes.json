@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Axes must be populated before curves for reference entries"
+ }
+}

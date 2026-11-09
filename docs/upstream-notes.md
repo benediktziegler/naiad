@@ -473,3 +473,41 @@ grammar of `@mermaid-js/parser` 2.0.1, and draws it in v13's style.
 - naiad's own limits (v12 has none): 50,000 blocks and 4,000,000 bytes of labels after
   splitting (a split block repeats its label on every row; `NODE_LIMIT`), at most 4,096 bits
   per row and lengths of at most 10,000 in the config.
+
+## Radar charts (experimental, from Mermaid 12)
+
+Mermaid v13 has no radar chart, so `crates/naiad-radar` ports `mermaid@12.3.0`
+(`src/diagrams/radar/`: `parser.ts`, `db.ts`, `renderer.ts`, `styles.ts`) and the radar
+grammar of `@mermaid-js/parser` 2.0.1, and draws it in v13's style.
+
+- The grammar is Langium: the header `radar-beta`, `radar-beta:` or `radar-beta :`, then any
+  mix of titles, accessibility statements, `axis` lists, `curve` lists and option lists
+  (`showLegend`, `ticks`, `max`, `min`, `graticule`), comma-separated. Statements need no line
+  break between them (`axis a, b curve x{1, 2}` is one line). Keywords are matched before the
+  terminals, and a keyword that starts a longer `ID` gives way to it (`maxi` is a name, `max`
+  is not). `GRATICULE` (`circle|polygon`) and `BOOLEAN` (`true|false`) are terminals without
+  that rule, so `circle1` lexes as `circle` then `1`, and `circle` or `true` cannot name an
+  axis. `NUMBER` is a float or an integer, neither followed by a dot (the regex backtracks:
+  `12.5.` reads `1` first), with no sign and no exponent; `ID` is ASCII `[\w]([-\w]*\w)?`, so
+  `9x` is a number then a name. Only reachable terminals become tokens, so `FLOAT` and `INT`
+  are not tokens of their own.
+- A curve's values are all numbers or all `axis: value` pairs (the colon is optional), told
+  apart by the first token after the brace (Langium's LL(*) lookahead). Named values follow
+  the axes' order; the first value for each axis counts, and an axis without one throws
+  ("Missing entry for axis …"), as does a curve of named values in a chart without axes.
+- Options: the last of each name wins; `ticks` over 32 is cut to 32 (v12 logs a warning,
+  naiad warns `RADAR_TICKS`). `max` defaults to the largest value of all curves.
+- The renderer draws, inside a group centred in the margins: the graticule (`ticks` circles
+  or polygons, for every integer `i < ticks`, radius `r * (i + 1) / ticks`), the axis lines
+  and labels (anchor and baseline from the angle's cosine and sine, ±0.01), each curve whose
+  value count equals the axis count (others are skipped) as a closed cubic path
+  (`curveTension`) or a polygon, the legend, and the title at the top edge. Angles are
+  computed in v12's order of operations (`2 * i * PI / n` for axes, `2 * PI * i / n` for
+  curves), so the numbers match. A curve whose `min` equals its `max` gives `NaN` points in
+  v12, which draw nothing; naiad leaves such a curve out.
+- Colours: the themes' `radar` variables (axis `lineColor`, graticule `#DEDEDE` at 0.3
+  opacity, curves `cScale0`–`cScale11` at 0.5). v12 styles only the first twelve curves;
+  naiad cycles through the palette. v12 sets the labels' `color`, not their `fill`, so they
+  draw black; naiad uses the theme's text colour.
+- naiad's own limit (v12 has none): 50,000 axes, curve values (a curve of named values
+  counts one per axis) and polygon graticule corners together (`NODE_LIMIT`).

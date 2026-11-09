@@ -97,6 +97,13 @@
     ]
   },
   {
+    "heading": "Radar charts (experimental)",
+    "examples": [
+      { "file": "radar/skills", "title": "Round curves, with labels and a legend", "alt": "Radar chart of two people's skills over six axes, drawn as round curves on circles" },
+      { "file": "radar/polygon", "title": "Polygon graticule, values by axis name", "alt": "Radar chart comparing two laptops over five axes, drawn as polygons" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

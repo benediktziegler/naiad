@@ -296,6 +296,23 @@ export interface Options {
     paddingX?: number | null;
     paddingY?: number | null;
   } | null;
+  /**
+   * The `radar` config section, read only by builds with the experimental `radar` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
+   * wrong type falls back to the default with a `RADAR_CONFIG_IGNORED` warning.
+   */
+  radar?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    marginTop?: number | null;
+    marginRight?: number | null;
+    marginBottom?: number | null;
+    marginLeft?: number | null;
+    axisScaleFactor?: number | null;
+    axisLabelFactor?: number | null;
+    curveTension?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

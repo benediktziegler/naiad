@@ -1,0 +1,150 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "axes": [
+   {
+    "name": "A",
+    "label": "A"
+   },
+   {
+    "name": "B",
+    "label": "B"
+   },
+   {
+    "name": "C",
+    "label": "C"
+   }
+  ],
+  "curves": [
+   {
+    "name": "x",
+    "label": "x",
+    "entries": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "options": {
+   "showLegend": true,
+   "ticks": 3,
+   "max": 10,
+   "min": 2,
+   "graticule": "polygon"
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 700 700",
+  "maxWidth": "700",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(350, 350)",
+    "children": [
+     {
+      "tag": "polygon",
+      "class": "radarGraticule",
+      "points": "6.123233995736766e-15,-100 86.60254037844388,49.999999999999986 -86.60254037844385,50.000000000000036"
+     },
+     {
+      "tag": "polygon",
+      "class": "radarGraticule",
+      "points": "1.2246467991473532e-14,-200 173.20508075688775,99.99999999999997 -173.2050807568877,100.00000000000007"
+     },
+     {
+      "tag": "polygon",
+      "class": "radarGraticule",
+      "points": "1.8369701987210297e-14,-300 259.8076211353316,149.99999999999994 -259.80762113533154,150.0000000000001"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "1.8369701987210297e-14",
+      "y2": "-300"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "1.9533116446400285e-14",
+      "y": "-319",
+      "text-anchor": "middle",
+      "dominant-baseline": "auto",
+      "text": "A"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "259.8076211353316",
+      "y2": "149.99999999999994"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "276.2621038072359",
+      "y": "159.49999999999994",
+      "text-anchor": "start",
+      "dominant-baseline": "hanging",
+      "text": "B"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "-259.80762113533154",
+      "y2": "150.0000000000001"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "-276.26210380723586",
+      "y": "159.5000000000001",
+      "text-anchor": "end",
+      "dominant-baseline": "hanging",
+      "text": "C"
+     },
+     {
+      "tag": "polygon",
+      "class": "radarCurve-0",
+      "points": "0,0 0,0 -32.47595264191644,18.750000000000014"
+     },
+     {
+      "tag": "g",
+      "transform": "translate(262.5, -262.5)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "radarLegendBox-0",
+        "width": "12",
+        "height": "12"
+       },
+       {
+        "tag": "text",
+        "class": "radarLegendText",
+        "x": "16",
+        "y": "0",
+        "text": "x"
+       }
+      ]
+     },
+     {
+      "tag": "text",
+      "class": "radarTitle",
+      "x": "0",
+      "y": "-350",
+      "text": ""
+     }
+    ]
+   }
+  ]
+ }
+}

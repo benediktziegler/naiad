@@ -266,6 +266,7 @@ fn enabled(diagram: &str) -> bool {
         "gitGraph" => cfg!(feature = "gitgraph"),
         "xychart" => cfg!(feature = "xychart"),
         "packet" => cfg!(feature = "packet"),
+        "radar" => cfg!(feature = "radar"),
         _ => true,
     }
 }

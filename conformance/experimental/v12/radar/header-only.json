@@ -1,0 +1,62 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "axes": [],
+  "curves": [],
+  "options": {
+   "showLegend": true,
+   "ticks": 5,
+   "max": null,
+   "min": 0,
+   "graticule": "circle"
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 700 700",
+  "maxWidth": "700",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(350, 350)",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "60"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "120"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "180"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "240"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "300"
+     },
+     {
+      "tag": "text",
+      "class": "radarTitle",
+      "x": "0",
+      "y": "-350",
+      "text": ""
+     }
+    ]
+   }
+  ]
+ }
+}

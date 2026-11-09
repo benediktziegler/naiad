@@ -1,0 +1,262 @@
+{
+ "parse": {
+  "title": "Skills",
+  "accTitle": "",
+  "accDescr": "",
+  "axes": [
+   {
+    "name": "m",
+    "label": "Math"
+   },
+   {
+    "name": "s",
+    "label": "Science"
+   },
+   {
+    "name": "e",
+    "label": "English"
+   },
+   {
+    "name": "h",
+    "label": "History"
+   },
+   {
+    "name": "g",
+    "label": "Geography"
+   },
+   {
+    "name": "a",
+    "label": "Art"
+   }
+  ],
+  "curves": [
+   {
+    "name": "a",
+    "label": "Alice",
+    "entries": [
+     85,
+     90,
+     80,
+     70,
+     75,
+     90
+    ]
+   },
+   {
+    "name": "b",
+    "label": "Bob",
+    "entries": [
+     70,
+     75,
+     85,
+     80,
+     90,
+     85
+    ]
+   }
+  ],
+  "options": {
+   "showLegend": true,
+   "ticks": 5,
+   "max": 100,
+   "min": 0,
+   "graticule": "circle"
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 700 700",
+  "maxWidth": "700",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(350, 350)",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "60"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "120"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "180"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "240"
+     },
+     {
+      "tag": "circle",
+      "class": "radarGraticule",
+      "r": "300"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "1.8369701987210297e-14",
+      "y2": "-300"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "1.9533116446400285e-14",
+      "y": "-319",
+      "text-anchor": "middle",
+      "dominant-baseline": "auto",
+      "text": "Math"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "259.8076211353316",
+      "y2": "-150"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "276.2621038072359",
+      "y": "-159.5",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "Science"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "259.8076211353316",
+      "y2": "149.99999999999994"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "276.2621038072359",
+      "y": "159.49999999999994",
+      "text-anchor": "start",
+      "dominant-baseline": "hanging",
+      "text": "English"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "1.8369701987210297e-14",
+      "y2": "300"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "1.9533116446400285e-14",
+      "y": "319",
+      "text-anchor": "middle",
+      "dominant-baseline": "hanging",
+      "text": "History"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "-259.80762113533154",
+      "y2": "150.0000000000001"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "-276.26210380723586",
+      "y": "159.5000000000001",
+      "text-anchor": "end",
+      "dominant-baseline": "hanging",
+      "text": "Geography"
+     },
+     {
+      "tag": "line",
+      "class": "radarAxisLine",
+      "x1": "0",
+      "y1": "0",
+      "x2": "-259.8076211353316",
+      "y2": "-150.00000000000003"
+     },
+     {
+      "tag": "text",
+      "class": "radarAxisLabel",
+      "x": "-276.2621038072359",
+      "y": "-159.50000000000003",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "Art"
+     },
+     {
+      "tag": "path",
+      "class": "radarCurve-0",
+      "d": "M1.5614246689128753e-14,-255 C79.50113206741148,-255 198.4930225473933,-198.75 233.8268590217984,-135 C269.1606954962035,-71.25 247.596662941971,61.34999999999995 207.84609690826528,119.99999999999996 C168.09553087455956,178.64999999999998 68.45930816915988,211.27499999999998 1.2858791391047208e-14,210 C-68.45930816915985,208.72500000000002 -155.10514981779295,171.1500000000001 -194.85571585149867,112.50000000000007 C-234.6062818852044,53.850000000000065 -266.9523307165532,-72.525 -233.8268590217984,-135.00000000000003 C-200.70138732704362,-197.47500000000005 -79.50113206741145,-255 1.5614246689128753e-14,-255 Z"
+     },
+     {
+      "tag": "path",
+      "class": "radarCurve-1",
+      "d": "M1.2858791391047208e-14,-210 C70.6676729488102,-207.45 157.31351459744326,-169.875 194.85571585149867,-112.5 C232.3979171055541,-55.12500000000001 253.96194965978663,67.57499999999996 220.83647796503186,127.49999999999996 C187.7110062702771,187.42499999999995 77.29276728776117,238.72499999999997 1.469576158976824e-14,240 C-77.29276728776114,241.27500000000003 -196.28465776774297,197.47500000000008 -233.82685902179838,135.00000000000009 C-271.3690602758538,72.52500000000009 -260.58704399873756,-68.85 -220.83647796503183,-127.50000000000003 C-181.0859119313261,-186.15000000000006 -70.66767294881018,-212.55 1.2858791391047208e-14,-210 Z"
+     },
+     {
+      "tag": "g",
+      "transform": "translate(262.5, -262.5)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "radarLegendBox-0",
+        "width": "12",
+        "height": "12"
+       },
+       {
+        "tag": "text",
+        "class": "radarLegendText",
+        "x": "16",
+        "y": "0",
+        "text": "Alice"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "transform": "translate(262.5, -242.5)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "radarLegendBox-1",
+        "width": "12",
+        "height": "12"
+       },
+       {
+        "tag": "text",
+        "class": "radarLegendText",
+        "x": "16",
+        "y": "0",
+        "text": "Bob"
+       }
+      ]
+     },
+     {
+      "tag": "text",
+      "class": "radarTitle",
+      "x": "0",
+      "y": "-350",
+      "text": "Skills"
+     }
+    ]
+   }
+  ]
+ }
+}
