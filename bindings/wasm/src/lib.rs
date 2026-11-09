@@ -280,6 +280,22 @@ export interface Options {
     xAxis?: XyChartAxis | null;
     yAxis?: XyChartAxis | null;
   } | null;
+  /**
+   * The `packet` config section, read only by builds with the experimental `packet` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
+   * wrong type falls back to the default with a `PACKET_CONFIG_IGNORED` warning.
+   */
+  packet?: {
+    useMaxWidth?: boolean | null;
+    rowHeight?: number | null;
+    bitWidth?: number | null;
+    bitsPerRow?: number | null;
+    showBits?: boolean | null;
+    /** `"ascending"` (the default) or `"descending"`. */
+    bitOrder?: "ascending" | "descending" | null;
+    paddingX?: number | null;
+    paddingY?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

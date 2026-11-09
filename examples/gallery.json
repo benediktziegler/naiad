@@ -90,6 +90,13 @@
     ]
   },
   {
+    "heading": "Packet diagrams (experimental)",
+    "examples": [
+      { "file": "packet/tcp", "title": "A TCP header, with a title from front matter", "alt": "Packet diagram of a TCP header, 32 bits per row, with ports, sequence numbers, flags and data" },
+      { "file": "packet/udp", "title": "Relative sizes, 16 bits per row", "alt": "Packet diagram of a UDP header with 16 bits per row, the data block split over two rows" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

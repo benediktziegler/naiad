@@ -439,3 +439,37 @@ Mermaid v13 has no XY chart, so `crates/naiad-xychart` ports `mermaid@12.3.0`
   `XYCHART_LAYOUT`.
 - naiad's own limit (v12 has none): 10,000 data points and categories together
   (`NODE_LIMIT`); a linear axis draws at most 1,000 ticks.
+
+## Packet diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no packet diagram, so `crates/naiad-packet` ports `mermaid@12.3.0`
+(`src/diagrams/packet/`: `parser.ts`, `db.ts`, `renderer.ts`, `styles.ts`) and the packet
+grammar of `@mermaid-js/parser` 2.0.1, and draws it in v13's style.
+
+- The grammar is Langium (`packet.langium` plus the common terminals, which
+  `naiad_core::v12::langium` now shares with the git graph): the header `packet` or
+  `packet-beta`, then titles, accessibility statements and blocks
+  (`start[-end]: "label"` or `+bits: "label"`), each ending a line or the text. Chevrotain
+  tries the keywords first (longest first; `packet` only when followed by whitespace, `%%` or
+  the end) and then the terminals in order; any lexer or parser error fails the parse. An
+  `INT` is `0|[1-9][0-9]*`, so `00` is a syntax error. Labels are single- or double-quoted;
+  the value converter drops the quotes and reads backslash escapes (`\t` is a tab, `\\` a
+  backslash, `\"` a quote).
+- `populate` checks each block in order: it must start where the last ended (`0` first),
+  have `end >= start` and not be `+0`; the messages say which block. It then cuts the blocks
+  into rows of `bitsPerRow`. A block that crosses a row's end is split, and the split part's
+  `bits` is `rowEnd - start` (one less than the bits it covers, a v12 quirk naiad keeps; only
+  the model shows it). v12 stops at 10,000 rows (`maxPacketSize`) and drops the rest silently.
+- The renderer draws a group per row: the rectangle `bitWidth * bits - paddingX` wide, the
+  label centred, and with `showBits` the first and last bit numbers 2px above it (one number,
+  centred, over a one-bit block; `bitOrder: descending` mirrors them). `showBits` adds 10 to
+  `paddingY`. The height leaves room for one more row, which holds the title when there is
+  one; v12 always writes the title's text element, empty or not.
+- Colours: `styles.ts` defaults to black with a `#efefef` fill; v12's dark and forest themes
+  set every packet colour to `primaryTextColor` and the fill to `background` (dark) or
+  `mainBkg` (forest); redux-color sets none. naiad uses `primaryTextColor` and `mainBkg` of
+  the theme, overridable with `--mermaid-packet<Name>Color`. Font sizes: 10 (bits),
+  12 (labels), 14 (title).
+- naiad's own limits (v12 has none): 50,000 blocks and 4,000,000 bytes of labels after
+  splitting (a split block repeats its label on every row; `NODE_LIMIT`), at most 4,096 bits
+  per row and lengths of at most 10,000 in the config.

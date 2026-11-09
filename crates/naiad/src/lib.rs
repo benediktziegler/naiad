@@ -122,6 +122,10 @@ pub struct Options {
     #[cfg(feature = "xychart")]
     #[serde(rename = "xyChart", deserialize_with = "null_is_default")]
     pub xy_chart: naiad_xychart::XyChartConfig,
+    /// The `packet` config section (experimental).
+    #[cfg(feature = "packet")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub packet: naiad_packet::PacketConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -268,6 +272,8 @@ impl Default for Options {
             git_graph: naiad_gitgraph::GitGraphConfig::default(),
             #[cfg(feature = "xychart")]
             xy_chart: naiad_xychart::XyChartConfig::default(),
+            #[cfg(feature = "packet")]
+            packet: naiad_packet::PacketConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -510,6 +516,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.xy_chart,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "packet")]
+        naiad_packet::ID => Some(|src, pre, o, theme| {
+            naiad_packet::render_preprocessed(
+                src,
+                pre,
+                &o.packet,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1100,6 +1117,29 @@ mod tests {
         );
         let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
         assert_ne!(dark, render(src, &Options::default()).unwrap());
+    }
+
+    #[cfg(feature = "packet")]
+    #[test]
+    fn packets_are_experimental() {
+        let src = "packet\n  0-15: \"Source Port\"\n  16-31: \"Destination Port\"";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "packet" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"packet":{"bitsPerRow":16,"nope":1}}"#).unwrap();
+        assert_eq!(o.packet.bits_per_row, 16.0);
+        assert_eq!(o.unknown_keys(), ["packet.nope"]);
+        let o = Options::from_json(r#"{"packet":{"rowHeight":"tall"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "PACKET_CONFIG_IGNORED"));
+        let src = format!("---\nconfig:\n  packet:\n    bitsPerRow: 8\n---\n{src}");
+        let narrow = render(&src, &Options::default()).unwrap();
+        assert!(narrow.contains("viewBox=\"0 0 258 "), "{narrow}");
     }
 
     #[cfg(feature = "timeline")]

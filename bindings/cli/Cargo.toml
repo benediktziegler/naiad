@@ -40,6 +40,7 @@ quadrant = ["naiad/quadrant"]
 gantt = ["naiad/gantt"]
 gitgraph = ["naiad/gitgraph"]
 xychart = ["naiad/xychart"]
+packet = ["naiad/packet"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

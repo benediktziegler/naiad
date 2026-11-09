@@ -212,7 +212,9 @@ def render(
     ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``;
     ``xyChart``, read only by builds with the experimental ``xychart`` feature, takes Mermaid
     12's keys such as ``width``, ``height``, ``showDataLabel``, ``chartOrientation``,
-    ``xAxis`` and ``yAxis``).
+    ``xAxis`` and ``yAxis``; ``packet``, read only by builds with the experimental ``packet``
+    feature, takes Mermaid 12's keys ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
+    ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

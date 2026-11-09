@@ -205,8 +205,12 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          Mermaid, same license)
   crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
                          chartBuilder and xychartRenderer.ts geometry)
+  crates/naiad-packet    src/diagrams/packet (parser.ts, db.ts, renderer.ts geometry,
+                         styles.ts) and the packet grammar of @mermaid-js/parser 2.0.1
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
+                         and the common Langium terminals and value converters of
+                         @mermaid-js/parser 2.0.1 (v12/langium.rs)
 
 The fixtures in conformance/experimental/v12 are output of that release.
 

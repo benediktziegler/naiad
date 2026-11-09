@@ -1,0 +1,115 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "words": [
+   [
+    {
+     "start": 0,
+     "end": 15,
+     "bits": 16,
+     "label": "A"
+    },
+    {
+     "start": 16,
+     "end": 31,
+     "bits": 16,
+     "label": "B"
+    }
+   ]
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 642 76",
+  "maxWidth": "642",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "1",
+      "y": "18",
+      "width": "318",
+      "height": "40"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "160",
+      "y": "38",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "A"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "1",
+      "y": "16",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "0"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte end",
+      "x": "319",
+      "y": "16",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "15"
+     },
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "321",
+      "y": "18",
+      "width": "318",
+      "height": "40"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "480",
+      "y": "38",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "B"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "321",
+      "y": "16",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "16"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte end",
+      "x": "639",
+      "y": "16",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "31"
+     }
+    ]
+   },
+   {
+    "tag": "text",
+    "class": "packetTitle",
+    "x": "321",
+    "y": "47",
+    "text-anchor": "middle",
+    "dominant-baseline": "middle",
+    "text": ""
+   }
+  ]
+ }
+}

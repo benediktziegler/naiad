@@ -1,0 +1,188 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "words": [
+   [
+    {
+     "start": 0,
+     "end": 3,
+     "bits": 4,
+     "label": "a"
+    },
+    {
+     "start": 4,
+     "end": 7,
+     "bits": 4,
+     "label": "b"
+    },
+    {
+     "start": 8,
+     "end": 8,
+     "bits": 1,
+     "label": "c"
+    },
+    {
+     "start": 9,
+     "end": 31,
+     "bits": 23,
+     "label": "d"
+    }
+   ]
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 1026 62",
+  "maxWidth": "1026",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "1",
+      "y": "15",
+      "width": "123",
+      "height": "32"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "62.5",
+      "y": "31",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "a"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "1",
+      "y": "13",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "0"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte end",
+      "x": "124",
+      "y": "13",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "3"
+     },
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "129",
+      "y": "15",
+      "width": "123",
+      "height": "32"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "190.5",
+      "y": "31",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "b"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "129",
+      "y": "13",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "4"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte end",
+      "x": "252",
+      "y": "13",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "7"
+     },
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "257",
+      "y": "15",
+      "width": "27",
+      "height": "32"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "270.5",
+      "y": "31",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "c"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "270.5",
+      "y": "13",
+      "text-anchor": "middle",
+      "dominant-baseline": "auto",
+      "text": "8"
+     },
+     {
+      "tag": "rect",
+      "class": "packetBlock",
+      "x": "289",
+      "y": "15",
+      "width": "731",
+      "height": "32"
+     },
+     {
+      "tag": "text",
+      "class": "packetLabel",
+      "x": "654.5",
+      "y": "31",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "text": "d"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte start",
+      "x": "289",
+      "y": "13",
+      "text-anchor": "start",
+      "dominant-baseline": "auto",
+      "text": "9"
+     },
+     {
+      "tag": "text",
+      "class": "packetByte end",
+      "x": "1020",
+      "y": "13",
+      "text-anchor": "end",
+      "dominant-baseline": "auto",
+      "text": "31"
+     }
+    ]
+   },
+   {
+    "tag": "text",
+    "class": "packetTitle",
+    "x": "513",
+    "y": "38.5",
+    "text-anchor": "middle",
+    "dominant-baseline": "middle",
+    "text": ""
+   }
+  ]
+ }
+}

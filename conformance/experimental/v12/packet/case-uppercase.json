@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "No diagram type detected matching given configuration for text: PACKET\n  0-31: \"A\"\n"
+ }
+}

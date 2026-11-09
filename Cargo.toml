@@ -26,6 +26,7 @@ naiad-timeline = { path = "crates/naiad-timeline", version = "0.0.0" }
 naiad-gantt = { path = "crates/naiad-gantt", version = "0.0.0" }
 naiad-gitgraph = { path = "crates/naiad-gitgraph", version = "0.0.0" }
 naiad-xychart = { path = "crates/naiad-xychart", version = "0.0.0" }
+naiad-packet = { path = "crates/naiad-packet", version = "0.0.0" }
 naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }

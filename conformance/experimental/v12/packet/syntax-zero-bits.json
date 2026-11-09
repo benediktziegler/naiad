@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Packet block 0 is invalid. Cannot have a zero bit field."
+ }
+}

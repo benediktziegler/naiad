@@ -39,8 +39,10 @@ gantt = ["dep:naiad-gantt"]
 gitgraph = ["dep:naiad-gitgraph"]
 ## XY charts (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 xychart = ["dep:naiad-xychart"]
+## Packet diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+packet = ["dep:naiad-packet"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart"]
+experimental = ["gantt", "gitgraph", "xychart", "packet"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -56,6 +58,7 @@ naiad-quadrant = { workspace = true, optional = true }
 naiad-gantt = { workspace = true, optional = true }
 naiad-gitgraph = { workspace = true, optional = true }
 naiad-xychart = { workspace = true, optional = true }
+naiad-packet = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true
