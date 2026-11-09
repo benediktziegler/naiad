@@ -31,6 +31,7 @@ naiad_string_free(out);
 | Function | |
 | --- | --- |
 | `int naiad_render(const char *source, const char *options_json, char **out)` | Renders `source`; `options_json` may be `NULL`. `*out` is the SVG or the error as JSON; free it with `naiad_string_free`. |
+| `int naiad_render_with_warnings(const char *source, const char *options_json, char **out, char **warnings_out)` | `naiad_render`, plus the warnings (refused links, ignored config, unknown option keys, …) as a JSON array in `*warnings_out` on `NAIAD_OK`; free it with `naiad_string_free`. |
 | `const char *naiad_detect(const char *source)` | The diagram type (`"pie"`, …) or `NULL`. Static. |
 | `const char *naiad_upstream_mermaid_version(void)` | The Mermaid release naiad reproduces. Static. |
 | `const char *naiad_version(void)` | The naiad version. Static. |
@@ -39,7 +40,7 @@ naiad_string_free(out);
 Return codes: `NAIAD_OK`, `NAIAD_RENDER_ERROR` (`{"kind":"parse","diagnostics":[…]}`,
 `{"kind":"unknown_diagram"}`, `{"kind":"unsupported_diagram","diagram":"…"}` or
 `{"kind":"internal","message":"…"}`),
-`NAIAD_INVALID_ARGUMENT` (a null source, invalid UTF-8 or invalid options) and
+`NAIAD_INVALID_ARGUMENT` (a null source or invalid UTF-8, kind `invalid_argument`, or invalid options, kind `invalid_options`) and
 `NAIAD_INTERNAL_ERROR` (a bug). Strings are NUL-terminated UTF-8; diagnostic ranges are byte
 offsets. All functions are thread-safe.
 

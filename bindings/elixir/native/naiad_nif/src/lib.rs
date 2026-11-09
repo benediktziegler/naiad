@@ -31,11 +31,15 @@ mod atoms {
     }
 }
 
-/// `{:ok, svg}` or `{:error, %{kind: …, message: …, …}}`.
+/// The deepest nesting of maps and lists `to_json` reads, so a hostile options term cannot
+/// overflow the dirty scheduler's stack. Real options nest two or three levels deep.
+const MAX_OPTIONS_DEPTH: usize = 32;
+
+/// `{:ok, svg, warnings}` or `{:error, %{kind: …, message: …, …}}`.
 #[rustler::nif(schedule = "DirtyCpu")]
 fn render<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<Term<'a>> {
-    let options = match to_json(options)
-        .and_then(|json| serde_json::from_value::<naiad::Options>(json).map_err(|e| e.to_string()))
+    let options = match to_json(options, 0)
+        .and_then(|json| naiad::Options::from_json_value(json).map_err(|e| e.to_string()))
     {
         Ok(options) => options,
         Err(reason) => {
@@ -55,14 +59,22 @@ fn render<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<Term<'
             return Ok((atoms::error(), error).encode(env));
         }
     };
-    Ok(match naiad::render(source, &options) {
-        Ok(svg) => (atoms::ok(), svg).encode(env),
+    Ok(match naiad::render_with_warnings(source, &options) {
+        Ok(rendered) => {
+            let warnings = rendered
+                .warnings
+                .iter()
+                .map(|d| encode_diagnostic(env, d))
+                .collect::<NifResult<Vec<_>>>()?;
+            (atoms::ok(), rendered.svg, warnings).encode(env)
+        }
         Err(e) => (atoms::error(), encode_error(env, &e)?).encode(env),
     })
 }
 
-/// The diagram type as a string (`"pie"`, …), or `nil`.
-#[rustler::nif]
+/// The diagram type as a string (`"pie"`, …), or `nil`. On a dirty scheduler: it reads the
+/// whole source, which may be large.
+#[rustler::nif(schedule = "DirtyCpu")]
 fn detect(source: &str) -> Option<&'static str> {
     naiad::detect(source)
 }
@@ -136,7 +148,12 @@ fn encode_diagnostic<'a>(env: Env<'a>, d: &naiad::Diagnostic) -> NifResult<Term<
 
 /// Converts an Elixir term to JSON. Maps and keyword lists become objects with camelCase
 /// keys; atoms other than `true`, `false` and `nil` become strings.
-fn to_json(term: Term<'_>) -> Result<Value, String> {
+fn to_json(term: Term<'_>, depth: usize) -> Result<Value, String> {
+    if depth > MAX_OPTIONS_DEPTH {
+        return Err(format!(
+            "options nest deeper than {MAX_OPTIONS_DEPTH} levels"
+        ));
+    }
     match term.get_type() {
         TermType::Atom => {
             if term == atom::nil().to_term(term.get_env()) {
@@ -169,7 +186,7 @@ fn to_json(term: Term<'_>) -> Result<Value, String> {
                 .decode::<rustler::MapIterator>()
                 .map_err(|_| "bad map")?
             {
-                object.insert(key_string(key)?, to_json(value)?);
+                object.insert(key_string(key)?, to_json(value, depth + 1)?);
             }
             Ok(Value::Object(object))
         }
@@ -183,13 +200,13 @@ fn to_json(term: Term<'_>) -> Result<Value, String> {
                 let mut object = Map::new();
                 for item in items {
                     let pair = get_tuple(item).map_err(|_| "bad keyword list")?;
-                    object.insert(key_string(pair[0])?, to_json(pair[1])?);
+                    object.insert(key_string(pair[0])?, to_json(pair[1], depth + 1)?);
                 }
                 Ok(Value::Object(object))
             } else {
                 items
                     .into_iter()
-                    .map(to_json)
+                    .map(|item| to_json(item, depth + 1))
                     .collect::<Result<_, _>>()
                     .map(Value::Array)
             }

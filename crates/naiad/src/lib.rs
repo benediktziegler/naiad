@@ -97,6 +97,13 @@ impl Options {
     pub fn unknown_keys(&self) -> &[String] {
         &self.unknown_keys
     }
+
+    /// Sets the keys to report as `OPTION_UNKNOWN`, for a binding whose deserializer only
+    /// visits known keys (serde-wasm-bindgen reads a struct's fields by name) and that finds
+    /// the unknown ones another way.
+    pub fn set_unknown_keys(&mut self, keys: Vec<String>) {
+        self.unknown_keys = keys;
+    }
 }
 
 /// A `null` config section is the defaults, as upstream's config merge reads it.
@@ -140,6 +147,66 @@ impl Default for Options {
             class: naiad_class::ClassConfig::default(),
             unknown_keys: Vec::new(),
         }
+    }
+}
+
+/// The unit of a [`Range`] offset, for bindings whose strings do not index by UTF-8 byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OffsetUnit {
+    /// UTF-8 bytes, as naiad reports them (Rust, C, Elixir binaries).
+    Utf8,
+    /// UTF-16 code units (JavaScript strings).
+    Utf16,
+    /// Unicode scalar values (Python strings).
+    Char,
+}
+
+/// Rewrites the ranges of `diagnostics`, UTF-8 byte offsets into `src`, as offsets in `unit`,
+/// so that slicing the source string in a binding's language gives the right text. Offsets
+/// inside a character or past the end are rounded down to a character boundary.
+pub fn convert_ranges(src: &str, diagnostics: &mut [Diagnostic], unit: OffsetUnit) {
+    if unit == OffsetUnit::Utf8 || src.is_ascii() {
+        return;
+    }
+    // One forward pass over the source for all offsets, in order.
+    let mut offsets: Vec<usize> = diagnostics
+        .iter()
+        .flat_map(|d| [d.range.start, d.range.end])
+        .collect();
+    offsets.sort_unstable();
+    offsets.dedup();
+    let mut converted = Vec::with_capacity(offsets.len());
+    let (mut byte, mut count) = (0, 0);
+    let mut chars = src.chars();
+    for &target in &offsets {
+        let target = target.min(src.len());
+        while let Some(c) = chars.clone().next() {
+            if byte + c.len_utf8() > target {
+                break;
+            }
+            chars.next();
+            byte += c.len_utf8();
+            count += match unit {
+                OffsetUnit::Utf16 => c.len_utf16(),
+                _ => 1,
+            };
+        }
+        converted.push(count);
+    }
+    let lookup = |at: usize| converted[offsets.binary_search(&at).expect("collected above")];
+    for d in diagnostics {
+        d.range = Range::new(lookup(d.range.start), lookup(d.range.end));
+    }
+}
+
+/// [`convert_ranges`] for every diagnostic a render result carries: the warnings, or the
+/// diagnostics of a parse error.
+pub fn convert_result_ranges(src: &str, result: &mut Result<Rendered, Error>, unit: OffsetUnit) {
+    match result {
+        Ok(rendered) => convert_ranges(src, &mut rendered.warnings, unit),
+        Err(Error::Parse { diagnostics }) => convert_ranges(src, diagnostics, unit),
+        Err(_) => {}
     }
 }
 
@@ -249,7 +316,8 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     Ok(rendered)
 }
 
-/// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know.
+/// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know. The problem is in the
+/// options, not the source, so the range is empty, at 0.
 fn option_warnings(options: &Options) -> Vec<Diagnostic> {
     options
         .unknown_keys
@@ -343,6 +411,20 @@ mod tests {
             DIAGRAMS.iter().find(|d| d.id == "pie").unwrap().supported(),
             cfg!(feature = "pie")
         );
+    }
+
+    #[test]
+    fn ranges_convert_to_other_units() {
+        let src = "é😀x";
+        let at = |start, end| Diagnostic::warning("X", "", Range::new(start, end));
+        let mut d = [at(0, 2), at(2, 6), at(6, 7), at(3, 99)];
+        convert_ranges(src, &mut d, OffsetUnit::Utf16);
+        let r: Vec<_> = d.iter().map(|d| (d.range.start, d.range.end)).collect();
+        assert_eq!(r, [(0, 1), (1, 3), (3, 4), (1, 4)]);
+        let mut d = [at(2, 6), at(6, 7)];
+        convert_ranges(src, &mut d, OffsetUnit::Char);
+        let r: Vec<_> = d.iter().map(|d| (d.range.start, d.range.end)).collect();
+        assert_eq!(r, [(1, 2), (2, 3)]);
     }
 
     #[test]

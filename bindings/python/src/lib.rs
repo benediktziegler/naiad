@@ -5,8 +5,9 @@
 //! JSON, using the serde forms of [`naiad::Options`] and [`naiad::Error`], so this file stays
 //! thin and the Python API follows the Rust one without hand-written conversions.
 
+use naiad::OffsetUnit;
 use pyo3::create_exception;
-use pyo3::exceptions::{PyException, PyValueError};
+use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 
 create_exception!(
@@ -18,18 +19,33 @@ create_exception!(
 
 /// Renders `source` to SVG. `options` is a JSON object in the form of `naiad::Options`.
 ///
-/// Raises `RenderError(json)` when the render fails and `ValueError` when `options` is not
-/// valid. The GIL is released while rendering.
+/// Returns the SVG and the warnings as a JSON array. Raises `RenderError(json)` when the
+/// render fails or `options` is not valid (kind `invalid_options`). Diagnostic ranges are
+/// code point offsets, as Python indexes strings. The GIL is released while rendering.
 #[pyfunction]
 #[pyo3(signature = (source, options=None))]
-fn render(py: Python<'_>, source: &str, options: Option<&str>) -> PyResult<String> {
-    let options: naiad::Options = match options {
-        Some(json) => serde_json::from_str(json)
-            .map_err(|e| PyValueError::new_err(format!("invalid naiad options: {e}")))?,
+fn render(py: Python<'_>, source: &str, options: Option<&str>) -> PyResult<(String, String)> {
+    let options = match options {
+        Some(json) => naiad::Options::from_json(json).map_err(|e| {
+            let data = serde_json::json!({
+                "kind": "invalid_options",
+                "message": format!("invalid naiad options: {e}"),
+            });
+            RenderError::new_err(data.to_string())
+        })?,
         None => naiad::Options::default(),
     };
-    py.detach(|| naiad::render(source, &options))
-        .map_err(|e| RenderError::new_err(serde_json::to_string(&e).unwrap_or_default()))
+    let mut result = py.detach(|| naiad::render_with_warnings(source, &options));
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Char);
+    match result {
+        Ok(rendered) => {
+            let warnings = serde_json::to_string(&rendered.warnings).unwrap_or_default();
+            Ok((rendered.svg, warnings))
+        }
+        Err(e) => Err(RenderError::new_err(
+            serde_json::to_string(&e).unwrap_or_default(),
+        )),
+    }
 }
 
 /// The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or `None`.

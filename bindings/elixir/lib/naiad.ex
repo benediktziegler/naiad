@@ -46,8 +46,22 @@ defmodule Naiad do
   """
   @spec render(String.t(), keyword() | map()) :: {:ok, String.t()} | {:error, Naiad.Error.t()}
   def render(source, options \\ []) when is_binary(source) do
+    case render_with_warnings(source, options) do
+      {:ok, svg, _warnings} -> {:ok, svg}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc """
+  Like `render/2`, but also returns the warnings: refused links, dropped styles, config in
+  the source naiad does not apply yet (`"CONFIG_IGNORED"`), unknown option keys
+  (`"OPTION_UNKNOWN"`), and the like. Each is a `t:Naiad.Error.diagnostic/0`.
+  """
+  @spec render_with_warnings(String.t(), keyword() | map()) ::
+          {:ok, String.t(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}
+  def render_with_warnings(source, options \\ []) when is_binary(source) do
     case Naiad.Native.render(source, normalize(options)) do
-      {:ok, svg} -> {:ok, svg}
+      {:ok, svg, warnings} -> {:ok, svg, warnings}
       {:error, error} -> {:error, Naiad.Error.from_native(error)}
     end
   end

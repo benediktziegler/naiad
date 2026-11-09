@@ -7,7 +7,7 @@ use std::ptr;
 
 use naiad_ffi::{
     NAIAD_INVALID_ARGUMENT, NAIAD_OK, NAIAD_RENDER_ERROR, naiad_detect, naiad_render,
-    naiad_string_free, naiad_upstream_mermaid_version, naiad_version,
+    naiad_render_with_warnings, naiad_string_free, naiad_upstream_mermaid_version, naiad_version,
 };
 
 const PETS: &str = "pie title Pets\n  \"Dogs\" : 386\n  \"Cats\" : 85\n  \"Rats\" : 15";
@@ -85,10 +85,53 @@ fn unrenderable_options_are_render_errors() {
 }
 
 #[test]
+fn render_with_warnings() {
+    let source =
+        CString::new("flowchart TD\n  A --> B\n  click A \"javascript:alert(1)\"").unwrap();
+    let options = CString::new(r#"{"flowchrt":{}}"#).unwrap();
+    let mut out: *mut c_char = ptr::null_mut();
+    let mut warnings: *mut c_char = ptr::null_mut();
+    // SAFETY: valid C strings and out pointers.
+    let code = unsafe {
+        naiad_render_with_warnings(source.as_ptr(), options.as_ptr(), &mut out, &mut warnings)
+    };
+    assert_eq!(code, NAIAD_OK);
+    // SAFETY: strings from naiad_render_with_warnings, freed right after.
+    let json = unsafe { CStr::from_ptr(warnings) }
+        .to_str()
+        .unwrap()
+        .to_owned();
+    // SAFETY: as above.
+    unsafe {
+        naiad_string_free(out);
+        naiad_string_free(warnings);
+    }
+    let warnings: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let codes: Vec<&str> = warnings
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["code"].as_str().unwrap())
+        .collect();
+    assert_eq!(codes, ["OPTION_UNKNOWN", "URL_REFUSED"]);
+
+    // No warnings on errors.
+    let bad = CString::new("nope").unwrap();
+    let mut warnings: *mut c_char = ptr::NonNull::dangling().as_ptr();
+    // SAFETY: as above.
+    let code =
+        unsafe { naiad_render_with_warnings(bad.as_ptr(), ptr::null(), &mut out, &mut warnings) };
+    assert_eq!(code, NAIAD_RENDER_ERROR);
+    assert!(warnings.is_null());
+    // SAFETY: as above.
+    unsafe { naiad_string_free(out) };
+}
+
+#[test]
 fn invalid_arguments() {
     let (code, json) = render(PETS, Some(r#"{"pie":{"legendPosition":"nowhere"}}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);
-    assert!(json.contains(r#""kind":"invalid_argument""#));
+    assert!(json.contains(r#""kind":"invalid_options""#));
     assert_eq!(render(PETS, Some("not json")).0, NAIAD_INVALID_ARGUMENT);
 
     let mut out: *mut c_char = ptr::null_mut();

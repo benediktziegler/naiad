@@ -108,3 +108,36 @@ fn detects() {
     assert_eq!(text(&out.stdout), "sequence\n");
     assert_eq!(naiad(&["detect"], "nope").status.code(), Some(1));
 }
+
+#[test]
+fn prints_warnings_unless_quiet() {
+    let src = "%%{init: {}}%%\npie\n\"a\" : 1\n";
+    let args = ["render", "--options", r#"{"pie":{"legendPositon":"top"}}"#];
+    let out = naiad(&args, src);
+    assert_eq!(out.status.code(), Some(0));
+    let stderr = text(&out.stderr);
+    assert!(
+        stderr.contains(
+            "<options>: warning[OPTION_UNKNOWN]: naiad does not know the option `pie.legendPositon`"
+        ),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("<stdin>:1:1: warning[CONFIG_IGNORED]"),
+        "{stderr}"
+    );
+    assert!(text(&out.stdout).starts_with("<svg"));
+
+    let quiet = naiad(&[&args[..], &["--quiet"]].concat(), src);
+    assert_eq!(text(&quiet.stderr), "");
+    assert_eq!(quiet.stdout, out.stdout);
+
+    let json = naiad(&[&args[..], &["--error-format", "json"]].concat(), src);
+    let lines: Vec<serde_json::Value> = text(&json.stderr)
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines[1]["kind"], "warning");
+    assert_eq!(lines[1]["code"], "CONFIG_IGNORED");
+    assert_eq!(lines[1]["range"]["end"], 14);
+}

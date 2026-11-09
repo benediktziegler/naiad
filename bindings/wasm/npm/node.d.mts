@@ -1,6 +1,7 @@
 // Types of the Node entry: the same API as the web build.
 export {
   render,
+  renderWithWarnings,
   detect,
   upstreamMermaidVersion,
   version,
@@ -8,6 +9,7 @@ export {
   type Range,
   type Diagnostic,
   type NaiadError,
+  type Rendered,
 } from "./node/naiad.js";
 
 /** A no-op in Node, where the module is ready on import. */

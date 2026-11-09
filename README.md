@@ -98,7 +98,9 @@ naiad detect diagram.mmd                   # prints the diagram type
 ```
 
 Errors print as `file:line:column: error[CODE]: message` (or JSON with
-`--error-format json`) and exit with 1; usage errors exit with 2.
+`--error-format json`) and exit with 1; usage errors exit with 2. Warnings (refused links,
+config naiad does not apply yet, unknown option keys) print the same way on standard error;
+`--quiet` hides them.
 
 ## Status
 

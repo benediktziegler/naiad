@@ -18,7 +18,8 @@ pub const NAIAD_OK: c_int = 0;
 /// The diagram cannot be rendered; `*out` is the error as JSON (`{"kind":"parse",...}`).
 pub const NAIAD_RENDER_ERROR: c_int = 1;
 /// An argument is invalid (a null pointer, invalid UTF-8 or invalid options); `*out`, if
-/// `out` is not null, is the error as JSON with `kind` `"invalid_argument"` and a `message`.
+/// `out` is not null, is the error as JSON with a `message` and `kind` `"invalid_options"`
+/// for options that do not read, `"invalid_argument"` otherwise.
 pub const NAIAD_INVALID_ARGUMENT: c_int = 2;
 /// naiad panicked, which is a bug; `*out` is an error JSON with `kind` `"internal"`. The
 /// panic message is also printed to standard error by Rust's default panic hook.
@@ -44,34 +45,74 @@ pub unsafe extern "C" fn naiad_render(
     options_json: *const c_char,
     out: *mut *mut c_char,
 ) -> c_int {
+    // SAFETY: the caller's guarantees are this function's.
+    unsafe { naiad_render_with_warnings(source, options_json, out, ptr::null_mut()) }
+}
+
+/// [`naiad_render`], which also writes the warnings to `*warnings_out` when it is not null:
+/// a JSON array of diagnostics (`[{"code":"URL_REFUSED","message":…,"severity":"warning",
+/// "range":{"start":…,"end":…}}]`, ranges in UTF-8 bytes) on `NAIAD_OK`, and null otherwise.
+/// Free it with `naiad_string_free`.
+///
+/// Warnings are what was dropped or ignored on the way: refused links, dropped styles,
+/// config in the source naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
+/// (`OPTION_UNKNOWN`), and the like.
+///
+/// # Safety
+///
+/// As [`naiad_render`]; `warnings_out`, when not null, must point to writable memory for one
+/// pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn naiad_render_with_warnings(
+    source: *const c_char,
+    options_json: *const c_char,
+    out: *mut *mut c_char,
+    warnings_out: *mut *mut c_char,
+) -> c_int {
+    if !warnings_out.is_null() {
+        // SAFETY: the caller guarantees a non-null `warnings_out` is writable.
+        unsafe { warnings_out.write(ptr::null_mut()) };
+    }
     let result = catch_unwind(AssertUnwindSafe(|| {
         // SAFETY: the caller guarantees `source` and `options_json` are null or NUL-terminated.
         let (source, options) = unsafe { (read_str(source), read_str(options_json)) };
         let source = match source {
             Some(Ok(s)) => s,
-            Some(Err(_)) => return invalid("source is not valid UTF-8"),
-            None => return invalid("source is null"),
+            Some(Err(_)) => return (invalid("source is not valid UTF-8"), None),
+            None => return (invalid("source is null"), None),
         };
         let options = match options {
             None => naiad::Options::default(),
-            Some(Err(_)) => return invalid("options_json is not valid UTF-8"),
-            Some(Ok(json)) => match serde_json::from_str(json) {
+            Some(Err(_)) => return (invalid("options_json is not valid UTF-8"), None),
+            Some(Ok(json)) => match naiad::Options::from_json(json) {
                 Ok(options) => options,
-                Err(e) => return invalid(&format!("invalid naiad options: {e}")),
+                Err(e) => {
+                    return (
+                        invalid_options(&format!("invalid naiad options: {e}")),
+                        None,
+                    );
+                }
             },
         };
-        match naiad::render(source, &options) {
-            Ok(svg) => (NAIAD_OK, svg),
+        match naiad::render_with_warnings(source, &options) {
+            Ok(rendered) => match serde_json::to_string(&rendered.warnings) {
+                Ok(warnings) => ((NAIAD_OK, rendered.svg), Some(warnings)),
+                Err(_) => (internal_error(), None),
+            },
             Err(e) => match serde_json::to_string(&e) {
-                Ok(json) => (NAIAD_RENDER_ERROR, json),
-                Err(_) => internal_error(),
+                Ok(json) => ((NAIAD_RENDER_ERROR, json), None),
+                Err(_) => (internal_error(), None),
             },
         }
     }));
-    let (code, text) = result.unwrap_or_else(|_| internal_error());
+    let ((code, text), warnings) = result.unwrap_or_else(|_| (internal_error(), None));
     if !out.is_null() {
         // SAFETY: the caller guarantees a non-null `out` is writable.
         unsafe { out.write(into_c_string(text)) };
+    }
+    if let Some(warnings) = warnings.filter(|_| !warnings_out.is_null()) {
+        // SAFETY: as above.
+        unsafe { warnings_out.write(into_c_string(warnings)) };
     }
     code
 }
@@ -166,6 +207,12 @@ unsafe fn read_str<'a>(p: *const c_char) -> Option<Result<&'a str, std::str::Utf
 
 fn invalid(message: &str) -> (c_int, String) {
     let json = serde_json::json!({ "kind": "invalid_argument", "message": message });
+    (NAIAD_INVALID_ARGUMENT, json.to_string())
+}
+
+/// Options that do not read: `kind` `"invalid_options"`, as in the other bindings.
+fn invalid_options(message: &str) -> (c_int, String) {
+    let json = serde_json::json!({ "kind": "invalid_options", "message": message });
     (NAIAD_INVALID_ARGUMENT, json.to_string())
 }
 

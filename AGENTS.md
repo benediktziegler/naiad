@@ -61,9 +61,15 @@ Pipeline, as upstream: `preprocess` (front matter, directives) → the diagram's
 recursive-descent parser (built on `parser_kit`) → model → layout (core's layered layout for
 graphs, custom for pie and sequence) → SVG via the typed writer in `naiad_core::svg`.
 
-All positions are **UTF-8 byte offsets** into the original source (`naiad_core::Range`).
-Upstream works in UTF-16 units; `naiad_core::parser_kit::Utf16` converts when comparing with
-upstream fixtures.
+All positions in Rust are **UTF-8 byte offsets** into the original source
+(`naiad_core::Range`). Upstream works in UTF-16 units; `naiad_core::parser_kit::Utf16`
+converts when comparing with upstream fixtures. Bindings hand out offsets that index their
+language's strings: code points in Python, UTF-16 units in JavaScript (both through
+`naiad::convert_result_ranges`), bytes in C and Elixir.
+
+Detection is the facade's job: `crates/naiad/src/detect.rs` ports upstream's detector table
+(`naiad::DIAGRAMS`, v12 order, quirks included) and decides the type for `detect` and
+`render`. Types without a renderer in this build fail with `UnsupportedDiagram`.
 
 ## Adding a diagram type
 
@@ -89,11 +95,11 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
      diagnostic is an error, and otherwise returns the warnings with the SVG.
 3. **Facade** (`crates/naiad`): a cargo feature `<name> = ["dep:naiad-<name>"]`, added to
    `default`; a `#[cfg(feature = "<name>")]` field on `Options` (with
-   `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; the dispatch in
-   `render_with_warnings`; the keyword in the detect table; and the feature in
-   `enabled()` in `crates/naiad/tests/conformance.rs`. (A registry that collapses the
-   dispatch and the detect table into one entry per diagram is planned; follow whatever
-   `crates/naiad/src/lib.rs` has when you get there.)
+   `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; one
+   `#[cfg(feature = "<name>")]` arm in `renderer()` keyed by the crate's `ID`, which must
+   equal the diagram's id in `DIAGRAMS` (upstream's plugin id: `class`, `quadrantChart`, …);
+   and the feature in `enabled()` in `crates/naiad/tests/conformance.rs`. Do not add
+   keywords anywhere: `DIAGRAMS` already has every upstream type.
 4. **Bindings**: add the `<name>` feature to `bindings/{cli,python,wasm,ffi}/Cargo.toml` and
    `bindings/elixir/native/naiad_nif/Cargo.toml` (forwarding to `naiad/<name>`), and to their
    default feature lists. Document the config section in the WASM TypeScript types
@@ -116,8 +122,14 @@ never written by hand.
 - `conformance/corpus/<diagram>/<case>.mmd`: inputs rendered with default options.
 - `conformance/configured/<diagram>/<case>.mmd` + `<case>.json`: inputs with render options in
   upstream's config shape (`{"flowchart": {"curve": "linear"}}`), read as `naiad::Options`.
-- `conformance/golden/<diagram>/<case>.svg`, or `<case>.error.json` (the error codes) when
-  upstream rejects the input. Both corpus and configured cases write here.
+- `conformance/corpus/detect/`: cases about detection and front matter rather than one
+  diagram (unsupported types, unclosed front matter, YAML errors).
+- `conformance/golden/<diagram>/<case>.svg`, or `<case>.error.json` when upstream rejects
+  the input: upstream's error `code` (`SYNTAX`, `INTERNAL`, `UNSUPPORTED_DIAGRAM`) and its
+  error diagnostic codes. The harness maps `SYNTAX` to `Error::Parse` with the same codes,
+  `INTERNAL` to `Error::Internal`, and `UNSUPPORTED_DIAGRAM` to `UnsupportedDiagram` or
+  `UnknownDiagram`. Both corpus and configured cases write here. Configured cases must use
+  only option keys naiad knows (the harness checks `Options::unknown_keys`).
 - `conformance/parse/*.json`, `engine/*.json`, `text/*.json`: upstream's parse models and
   diagnostics, layout engine output and label layout on generated inputs, checked by the
   crates' own tests (`crates/*/tests/`).
@@ -139,9 +151,16 @@ never written by hand.
 ## Bindings
 
 All bindings are thin: options go in as the facade's serde JSON form of `naiad::Options`
-(camelCase keys, Mermaid's config shape), and errors and diagnostics come out as the serde form
-of `naiad::Error` (`{"kind": "parse", "diagnostics": [...]}`). Do not hand-convert fields in a
-binding; change the Rust type and let serde carry it.
+(camelCase keys, Mermaid's config shape), read with `Options::from_json` /
+`from_json_value` so unknown keys become `OPTION_UNKNOWN` warnings, and errors and
+diagnostics come out as the serde form of `naiad::Error` (`{"kind": "parse", "diagnostics":
+[...]}`). Do not hand-convert fields in a binding; change the Rust type and let serde carry
+it. The only per-binding step is the range unit (above).
+
+Each binding has a plain render and a warnings variant (`render_with_warnings`,
+`renderWithWarnings`, `naiad_render_with_warnings`; the CLI prints warnings on stderr).
+Error kinds are the same everywhere: `parse`, `unknown_diagram`, `unsupported_diagram`,
+`internal`, and `invalid_options` for options that do not read.
 
 - Changing the facade's public API (`Options`, `Error`, `Diagnostic`, `detect`, render
   functions) means updating all five bindings, their docs (READMEs, Python docstrings and

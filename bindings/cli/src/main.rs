@@ -39,9 +39,12 @@ enum Command {
         /// The render id: the prefix of element ids inside the SVG. Overrides `options`.
         #[arg(long)]
         id: Option<String>,
-        /// How to print errors.
+        /// How to print errors and warnings.
         #[arg(long, value_enum, default_value_t = ErrorFormat::Human)]
         error_format: ErrorFormat,
+        /// Do not print warnings (refused links, ignored config, unknown option keys, …).
+        #[arg(short, long)]
+        quiet: bool,
     },
     /// Print the diagram type of a source (`pie`, `flowchart`, …).
     Detect {
@@ -54,7 +57,7 @@ enum Command {
 enum ErrorFormat {
     /// `file:line:column: error[CODE]: message`.
     Human,
-    /// The error as JSON, on one line.
+    /// The error, or each warning, as JSON on one line.
     Json,
 }
 
@@ -78,14 +81,22 @@ fn run(cli: Cli) -> Result<(), u8> {
             options,
             id,
             error_format,
+            quiet,
         } => {
             let (name, src) = read_input(input.as_deref())?;
             let mut opts = parse_options(options.as_deref())?;
             if let Some(id) = id {
                 opts.id = id;
             }
-            match naiad::render(&src, &opts) {
-                Ok(svg) => write_output(output.as_deref(), &svg),
+            match naiad::render_with_warnings(&src, &opts) {
+                Ok(rendered) => {
+                    if !quiet {
+                        for w in &rendered.warnings {
+                            report_warning(&name, &src, w, error_format);
+                        }
+                    }
+                    write_output(output.as_deref(), &rendered.svg)
+                }
                 Err(e) => {
                     report(&name, &src, &e, error_format);
                     Err(EXIT_INVALID_DIAGRAM)
@@ -140,7 +151,7 @@ fn parse_options(arg: Option<&str>) -> Result<Options, u8> {
         })?,
         None => arg.to_owned(),
     };
-    serde_json::from_str(&json).map_err(|e| {
+    Options::from_json(&json).map_err(|e| {
         eprintln!("error: invalid options: {e}");
         EXIT_USAGE
     })
@@ -171,6 +182,23 @@ fn report(name: &str, src: &str, e: &Error, format: ErrorFormat) {
             }
             other => eprintln!("{name}: error: {other}"),
         },
+    }
+}
+
+/// A warning on standard error. Warnings about the options have no place in the source, so
+/// they name `<options>` instead of a line and column. As JSON, a warning carries
+/// `"kind":"warning"`, which tells it apart from an error object.
+fn report_warning(name: &str, src: &str, d: &Diagnostic, format: ErrorFormat) {
+    match format {
+        ErrorFormat::Json => {
+            let mut json = serde_json::to_value(d).expect("diagnostics serialize");
+            json["kind"] = "warning".into();
+            eprintln!("{json}");
+        }
+        ErrorFormat::Human if d.code.starts_with("OPTION_") => {
+            eprintln!("<options>: warning[{}]: {}", d.code, d.message);
+        }
+        ErrorFormat::Human => eprintln!("{}", human(name, src, d)),
     }
 }
 

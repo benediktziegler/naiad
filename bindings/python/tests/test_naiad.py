@@ -38,6 +38,27 @@ def test_options_are_applied() -> None:
 def test_invalid_options_raise_value_error() -> None:
     with pytest.raises(ValueError, match="invalid naiad options"):
         naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
+    with pytest.raises(naiad.InvalidOptionsError) as info:
+        naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
+    assert info.value.kind == "invalid_options"
+
+
+def test_render_with_warnings() -> None:
+    svg, warnings = naiad.render_with_warnings(
+        'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"', {"flowchrt": {}}
+    )
+    assert svg.startswith("<svg")
+    assert [w["code"] for w in warnings] == ["OPTION_UNKNOWN", "URL_REFUSED"]
+    assert all(w["severity"] == "warning" for w in warnings)
+    assert naiad.render_with_warnings(PETS).warnings == []
+
+
+def test_ranges_index_python_strings() -> None:
+    source = 'pie\n"Dögs 😀" : -1'
+    with pytest.raises(naiad.ParseError) as info:
+        naiad.render(source)
+    r = info.value.diagnostics[0]["range"]
+    assert source[r["start"] : r["end"]] == "-1"
 
 
 def test_parse_error_carries_diagnostics() -> None:

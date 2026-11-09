@@ -17,7 +17,9 @@ end
 {:ok, svg} = Naiad.render(~s(pie title Pets\n  "Dogs" : 386\n  "Cats" : 85))
 svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
 
-Naiad.detect(source)               # :pie, :flowchart, … or nil
+{:ok, svg, warnings} = Naiad.render_with_warnings(source)   # refused links, ignored config, …
+
+Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
 Naiad.upstream_mermaid_version()   # "13.0.0-alpha.1"
 ```
 

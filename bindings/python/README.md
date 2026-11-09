@@ -20,7 +20,9 @@ import naiad
 svg = naiad.render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85')
 svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}}, id="pets")
 
-naiad.detect(source)             # "pie", "flowchart", … or None
+svg, warnings = naiad.render_with_warnings(source)   # warnings: refused links, ignored config, …
+
+naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
 naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.1"
 ```
 
@@ -39,7 +41,10 @@ except naiad.UnsupportedDiagramError as e:
     print(e.diagram, "is not supported yet")
 ```
 
-Ranges are UTF-8 byte offsets into the source. Rendering releases the GIL, so threads can
+Other errors are `naiad.UnknownDiagramError`, `naiad.InternalError` (upstream's `INTERNAL`,
+such as options that push a coordinate to infinity) and `naiad.InvalidOptionsError`, which is
+also a `ValueError`. Ranges are code point offsets, so `source[start:end]` is the text a
+diagnostic points at. Rendering releases the GIL, so threads can
 render in parallel. Wheels use the stable ABI (`abi3`) and work on CPython 3.10 and later.
 
 ## Development

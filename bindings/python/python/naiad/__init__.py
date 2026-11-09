@@ -14,7 +14,7 @@ THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds o
 from __future__ import annotations
 
 import json
-from typing import Any, Literal, Mapping, Optional, TypedDict
+from typing import Any, Literal, Mapping, NamedTuple, Optional, TypedDict
 
 from . import _naiad
 
@@ -22,14 +22,17 @@ __all__ = [
     "UPSTREAM_MERMAID_VERSION",
     "Diagnostic",
     "InternalError",
+    "InvalidOptionsError",
     "NaiadError",
     "ParseError",
     "Range",
+    "Rendered",
     "UnknownDiagramError",
     "UnsupportedDiagramError",
     "__version__",
     "detect",
     "render",
+    "render_with_warnings",
 ]
 
 __version__: str = _naiad.VERSION
@@ -40,7 +43,8 @@ UPSTREAM_MERMAID_VERSION: str = _naiad.UPSTREAM_MERMAID_VERSION
 
 
 class Range(TypedDict):
-    """A half-open range ``[start, end)`` of UTF-8 byte offsets into the source."""
+    """A half-open range ``[start, end)`` of code point offsets into the source, so
+    ``source[start:end]`` is the text it points at."""
 
     start: int
     end: int
@@ -59,8 +63,9 @@ class Diagnostic(TypedDict):
 class NaiadError(Exception):
     """A render failed. The base class of every error :func:`render` raises.
 
-    ``kind`` is ``"parse"``, ``"unknown_diagram"``, ``"unsupported_diagram"`` or
-    ``"internal"``, and ``data`` is the whole error as naiad serializes it.
+    ``kind`` is ``"parse"``, ``"unknown_diagram"``, ``"unsupported_diagram"``,
+    ``"invalid_options"`` or ``"internal"``, and ``data`` is the whole error as naiad
+    serializes it.
     """
 
     kind: str
@@ -101,6 +106,21 @@ class InternalError(NaiadError):
     move a coordinate to infinity (upstream's ``INTERNAL``)."""
 
 
+class InvalidOptionsError(NaiadError, ValueError):
+    """The options are not valid: a known key has a value of the wrong type. Also a
+    :class:`ValueError`."""
+
+
+class Rendered(NamedTuple):
+    """What :func:`render_with_warnings` returns."""
+
+    svg: str
+    """The SVG document."""
+    warnings: list[Diagnostic]
+    """What was dropped or ignored on the way (refused links, dropped styles, config naiad
+    does not apply yet, unknown option keys, …), in the order found."""
+
+
 def _error(data: dict[str, Any]) -> NaiadError:
     kind = data.get("kind")
     if kind == "parse":
@@ -116,6 +136,8 @@ def _error(data: dict[str, Any]) -> NaiadError:
         return UnknownDiagramError("no diagram type detected", data)
     if kind == "internal":
         return InternalError(data.get("message", "internal error"), data)
+    if kind == "invalid_options":
+        return InvalidOptionsError(data.get("message", "invalid naiad options"), data)
     return NaiadError(f"render failed: {data!r}", data)
 
 
@@ -130,21 +152,35 @@ def render(
     ``options`` takes the same keys as naiad's JSON options and Mermaid's config, in
     camelCase, for example ``{"pie": {"legendPosition": "bottom"}}``. ``id`` is the render
     id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
-    ``options["id"]``.
+    ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
     The render releases the GIL, so threads can render in parallel.
 
     Raises :class:`ParseError` when the source has errors, :class:`UnknownDiagramError` or
-    :class:`UnsupportedDiagramError` when it cannot be rendered by this build, and
-    :class:`ValueError` when ``options`` is invalid.
+    :class:`UnsupportedDiagramError` when it cannot be rendered by this build,
+    :class:`InternalError` when it cannot be drawn for another reason, and
+    :class:`InvalidOptionsError` (a :class:`ValueError`) when ``options`` is invalid.
     """
+    return render_with_warnings(source, options, id=id).svg
+
+
+def render_with_warnings(
+    source: str,
+    options: Optional[Mapping[str, Any]] = None,
+    *,
+    id: Optional[str] = None,  # noqa: A002 - matches the option's name
+) -> Rendered:
+    """Like :func:`render`, but returns the SVG together with the warnings: refused links,
+    dropped styles, config in the source naiad does not apply yet (``CONFIG_IGNORED``),
+    unknown option keys (``OPTION_UNKNOWN``), and the like."""
     opts = dict(options) if options is not None else {}
     if id is not None:
         opts["id"] = id
     try:
-        return _naiad.render(source, json.dumps(opts) if opts else None)
+        svg, warnings = _naiad.render(source, json.dumps(opts) if opts else None)
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
+    return Rendered(svg, json.loads(warnings))
 
 
 def detect(source: str) -> Optional[str]:

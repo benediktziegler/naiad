@@ -49,6 +49,28 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.match(e.message, /invalid naiad options/);
     });
 
+    it("returns warnings", () => {
+      const { svg, warnings } = naiad.renderWithWarnings(
+        'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',
+        { flowchrt: {} },
+      );
+      assert.match(svg, /^<svg/);
+      assert.deepEqual(warnings.map((w) => w.code), ["OPTION_UNKNOWN", "URL_REFUSED"]);
+      assert.deepEqual(naiad.renderWithWarnings(PETS).warnings, []);
+    });
+
+    it("reads non-finite numbers as upstream does", () => {
+      // A non-finite textPosition falls back to the default, as upstream's optionsOf does.
+      assert.equal(naiad.render(PETS, { pie: { textPosition: NaN } }), naiad.render(PETS));
+      assert.equal(thrown(() => naiad.render(PETS, { pie: { textPosition: 1e308 } })).kind, "internal");
+    });
+
+    it("gives ranges that index JavaScript strings", () => {
+      const source = 'pie\n"Dögs 😀" : -1';
+      const r = thrown(() => naiad.render(source)).diagnostics[0].range;
+      assert.equal(source.slice(r.start, r.end), "-1");
+    });
+
     it("throws parse errors with diagnostics", () => {
       const e = thrown(() => naiad.render('pie\n"a" : -1'));
       assert.ok(e instanceof Error);

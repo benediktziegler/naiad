@@ -13,13 +13,14 @@ npm install @naiad/web
 ```
 
 ```js
-import init, { render, detect } from "@naiad/web";
+import init, { render, renderWithWarnings, detect } from "@naiad/web";
 
 await init(); // loads the .wasm; a no-op in Node
 
 const svg = render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85');
 const bottom = render(source, { id: "pets", pie: { legendPosition: "bottom" } });
-detect(source); // "pie", "flowchart", … or undefined
+const { svg: out, warnings } = renderWithWarnings(source); // refused links, ignored config, …
+detect(source); // "pie", "flowchart", "gantt", … or undefined
 ```
 
 Rendering is synchronous. `options` takes the same keys as naiad's JSON options, which follow
@@ -42,7 +43,8 @@ try {
 }
 ```
 
-Ranges are UTF-8 byte offsets into the source.
+Ranges are UTF-16 code unit offsets, so `source.slice(start, end)` is the text a diagnostic
+points at.
 
 ## Development
 

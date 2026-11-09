@@ -28,7 +28,8 @@
 
 /*
  An argument is invalid (a null pointer, invalid UTF-8 or invalid options); `*out`, if
- `out` is not null, is the error as JSON with `kind` `"invalid_argument"` and a `message`.
+ `out` is not null, is the error as JSON with a `message` and `kind` `"invalid_options"`
+ for options that do not read, `"invalid_argument"` otherwise.
  */
 #define NAIAD_INVALID_ARGUMENT 2
 
@@ -59,6 +60,26 @@ extern "C" {
  `out`, when not null, to writable memory for one pointer.
  */
 int naiad_render(const char *source, const char *options_json, char **out);
+
+/*
+ [`naiad_render`], which also writes the warnings to `*warnings_out` when it is not null:
+ a JSON array of diagnostics (`[{"code":"URL_REFUSED","message":…,"severity":"warning",
+ "range":{"start":…,"end":…}}]`, ranges in UTF-8 bytes) on `NAIAD_OK`, and null otherwise.
+ Free it with `naiad_string_free`.
+
+ Warnings are what was dropped or ignored on the way: refused links, dropped styles,
+ config in the source naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
+ (`OPTION_UNKNOWN`), and the like.
+
+ # Safety
+
+ As [`naiad_render`]; `warnings_out`, when not null, must point to writable memory for one
+ pointer.
+ */
+int naiad_render_with_warnings(const char *source,
+                               const char *options_json,
+                               char **out,
+                               char **warnings_out);
 
 /*
  The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or null when there

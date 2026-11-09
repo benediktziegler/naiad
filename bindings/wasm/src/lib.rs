@@ -5,6 +5,7 @@
 //! take the serde form of [`naiad::Options`] (camelCase keys, as in Mermaid's config) and
 //! errors carry the serde form of [`naiad::Error`], so nothing is converted by hand.
 
+use naiad::OffsetUnit;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -18,25 +19,75 @@ export interface Options {
   pie?: {
     textPosition?: number;
     useMaxWidth?: boolean;
-    legendPosition?: "left" | "right" | "top" | "bottom";
-    [key: string]: unknown;
-  };
+    donutHole?: number;
+    legendPosition?: "left" | "right" | "top" | "bottom" | "center";
+    highlightSlice?: string;
+  } | null;
+  /** The `flowchart` config section. Numbers outside 0–10000 fall back to the defaults. */
+  flowchart?: {
+    useMaxWidth?: boolean | null;
+    diagramPadding?: number | null;
+    nodeSpacing?: number | null;
+    rankSpacing?: number | null;
+    /** `rounded`, `linear`, `basis`, `step`, … */
+    curve?: string | null;
+    padding?: number | null;
+    wrappingWidth?: number | null;
+    minNodeWidth?: number | null;
+    inheritDir?: boolean | null;
+  } | null;
+  /** The `sequence` config section. Numbers may be strings, as in Mermaid's config. */
+  sequence?: {
+    useMaxWidth?: boolean | null;
+    mirrorActors?: boolean | null;
+    rightAngles?: boolean | null;
+    showSequenceNumbers?: boolean | null;
+    hideUnusedParticipants?: boolean | null;
+    wrap?: boolean | null;
+    messageAlign?: "left" | "center" | "right" | null;
+    noteAlign?: "left" | "center" | "right" | null;
+    actorMargin?: number | string | null;
+    width?: number | string | null;
+    height?: number | string | null;
+    activationWidth?: number | string | null;
+    wrapPadding?: number | string | null;
+    labelBoxWidth?: number | string | null;
+    labelBoxHeight?: number | string | null;
+    diagramMarginX?: number | string | null;
+    diagramMarginY?: number | string | null;
+    bottomMarginAdj?: number | string | null;
+    boxMargin?: number | string | null;
+    boxTextMargin?: number | string | null;
+    noteMargin?: number | string | null;
+    actorFontFamily?: string | null;
+    actorFontSize?: number | string | null;
+    actorFontWeight?: number | string | null;
+    messageFontFamily?: string | null;
+    messageFontSize?: number | string | null;
+    messageFontWeight?: number | string | null;
+    noteFontFamily?: string | null;
+    noteFontSize?: number | string | null;
+    noteFontWeight?: number | string | null;
+  } | null;
   /** The `class` config section. Class edges are drawn with `flowchart.curve` (in builds with flowcharts). */
   class?: {
-    useMaxWidth?: boolean;
+    useMaxWidth?: boolean | null;
     /** Room around class box parts, notes and namespaces, px. */
-    padding?: number | string;
-    nodeSpacing?: number | string;
-    rankSpacing?: number | string;
-    diagramPadding?: number | string;
-    hideEmptyMembersBox?: boolean;
-    hierarchicalNamespaces?: boolean;
-    [key: string]: unknown;
-  };
+    padding?: number | string | null;
+    nodeSpacing?: number | string | null;
+    rankSpacing?: number | string | null;
+    diagramPadding?: number | string | null;
+    hideEmptyMembersBox?: boolean | null;
+    hierarchicalNamespaces?: boolean | null;
+  } | null;
+  /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }
 
-/** A half-open range `[start, end)` of UTF-8 byte offsets into the source. */
+/**
+ * A half-open range `[start, end)` of UTF-16 code unit offsets into the source, so
+ * `source.slice(start, end)` is the text it points at.
+ */
 export interface Range {
   start: number;
   end: number;
@@ -65,11 +116,26 @@ export interface NaiadError extends Error {
 }
 
 /**
- * Renders a Mermaid diagram to an SVG document.
+ * Renders a Mermaid diagram to an SVG document. Warnings are dropped; `renderWithWarnings`
+ * returns them.
  *
  * Throws a `NaiadError` when the source cannot be rendered or `options` is invalid.
  */
 export function render(source: string, options?: Options | null): string;
+
+/** What `renderWithWarnings` returns. */
+export interface Rendered {
+  svg: string;
+  /**
+   * What was dropped or ignored on the way: refused links, dropped styles, config in the
+   * source naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
+   * (`OPTION_UNKNOWN`), …
+   */
+  warnings: Diagnostic[];
+}
+
+/** `render`, returning the warnings with the SVG. Throws as `render` does. */
+export function renderWithWarnings(source: string, options?: Options | null): Rendered;
 "#;
 
 /// Renders a Mermaid diagram to an SVG document.
@@ -79,18 +145,51 @@ export function render(source: string, options?: Options | null): string;
 /// parameter with a custom type).
 #[wasm_bindgen(skip_typescript)]
 pub fn render(source: &str, options: Option<JsValue>) -> Result<String, JsValue> {
-    let options: naiad::Options = match options.filter(|o| !o.is_null()) {
+    render_inner(source, options).map(|r| r.svg)
+}
+
+/// [`render`], returning `{ svg, warnings }`.
+#[wasm_bindgen(js_name = renderWithWarnings, skip_typescript)]
+pub fn render_with_warnings(source: &str, options: Option<JsValue>) -> Result<JsValue, JsValue> {
+    let rendered = render_inner(source, options)?;
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    rendered
+        .serialize(&serializer)
+        .map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))
+}
+
+fn render_inner(source: &str, options: Option<JsValue>) -> Result<naiad::Rendered, JsValue> {
+    let options = match options.filter(|o| !o.is_null() && !o.is_undefined()) {
         None => naiad::Options::default(),
-        Some(options) => serde_wasm_bindgen::from_value(options).map_err(|e| {
-            naiad_error(
-                &format!("invalid naiad options: {e}"),
-                &InvalidOptions {
-                    kind: "invalid_options",
-                },
-            )
-        })?,
+        // Straight from the JS value, so `Infinity` and `NaN` reach the config as numbers
+        // (JSON has neither). That reads only known keys, so the unknown ones come from a
+        // JSON copy.
+        Some(options) => {
+            let unknown = serde_wasm_bindgen::from_value::<serde_json::Value>(options.clone())
+                .ok()
+                .and_then(|json| naiad::Options::from_json_value(json).ok())
+                .map(|o| o.unknown_keys().to_vec())
+                .unwrap_or_default();
+            naiad::Options::from_deserializer(serde_wasm_bindgen::Deserializer::from(options))
+                .map(|mut o| {
+                    o.set_unknown_keys(unknown);
+                    o
+                })
+                .map_err(|e| {
+                    let message = format!("invalid naiad options: {e}");
+                    naiad_error(
+                        &message,
+                        &InvalidOptions {
+                            kind: "invalid_options",
+                            message: &message,
+                        },
+                    )
+                })?
+        }
     };
-    naiad::render(source, &options).map_err(|e| naiad_error(&e.to_string(), &e))
+    let mut result = naiad::render_with_warnings(source, &options);
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Utf16);
+    result.map_err(|e| naiad_error(&e.to_string(), &e))
 }
 
 /// The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or `undefined`.
@@ -127,6 +226,7 @@ fn naiad_error(message: &str, data: &impl Serialize) -> JsValue {
 
 /// The error data for options that do not deserialize.
 #[derive(Serialize)]
-struct InvalidOptions {
+struct InvalidOptions<'a> {
     kind: &'static str,
+    message: &'a str,
 }

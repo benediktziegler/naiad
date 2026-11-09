@@ -28,6 +28,25 @@ defmodule NaiadTest do
     assert message =~ "invalid naiad options"
   end
 
+  test "returns warnings" do
+    source = ~s|flowchart TD\n  A --> B\n  click A "javascript:alert(1)"|
+
+    assert {:ok, "<svg" <> _, warnings} = Naiad.render_with_warnings(source, flowchrt: [])
+
+    assert Enum.map(warnings, & &1.code) == ["OPTION_UNKNOWN", "URL_REFUSED"]
+    assert Enum.all?(warnings, &(&1.severity == :warning))
+    assert {:ok, _, []} = Naiad.render_with_warnings(@pets)
+  end
+
+  test "rejects options nested too deep" do
+    deep = Enum.reduce(1..100, %{}, fn _, acc -> %{a: acc} end)
+
+    assert {:error, %Naiad.Error{kind: :invalid_options, message: message}} =
+             Naiad.render(@pets, pie: deep)
+
+    assert message =~ "deeper"
+  end
+
   test "returns parse errors with diagnostics" do
     assert {:error, %Naiad.Error{kind: :parse, diagnostics: [diagnostic | _]} = error} =
              Naiad.render(~s(pie\n"a" : -1))

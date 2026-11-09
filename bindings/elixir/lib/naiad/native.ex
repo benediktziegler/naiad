@@ -3,8 +3,9 @@ defmodule Naiad.Native do
   # The NIF (native/naiad_nif). Releases download a precompiled build for the platform from
   # the GitHub release of the same version, checked against checksum-Elixir.Naiad.Native.exs.
   #
-  # It is built from source instead with `NAIAD_BUILD=1`, and always when this project is
-  # itself the one being compiled in dev or test (a checkout of the repository). Building from
+  # It is built from source instead with `NAIAD_BUILD=1` from a checkout of the repository
+  # (the NIF uses the naiad crates by path, so the Hex package cannot build it), and always
+  # when this project is itself the one being compiled in dev or test. Building from
   # source needs Rust 1.91 or later and the `rustler` dependency.
 
   version = Mix.Project.config()[:version]
