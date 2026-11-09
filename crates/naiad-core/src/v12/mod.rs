@@ -11,6 +11,9 @@
 
 use crate::preprocess::{Preprocessed, is_space};
 
+pub mod d3;
+pub mod jison;
+
 /// The cleaned text and, for each of its bytes, the offset of that byte in the source.
 #[derive(Debug, Clone, Default)]
 pub struct Cleaned {

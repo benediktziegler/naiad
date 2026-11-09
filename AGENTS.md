@@ -133,6 +133,12 @@ byte-identical rule does not apply; instead:
   naiad uses fixed values (`REFERENCE_NOW` = 2000-01-01T00:00:00Z, UTC, a width of 1200) and the
   generator freezes v12 to the same.
 - **Shared v12 helpers** (cleaning, `sanitizeText`) live in `naiad_core::v12`; reuse them.
+- **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with
+  `node conformance/experimental/tools/jison-tables.mjs <chunk name> <crate>/src/tables.rs`
+  (for example `xychartDiagram`; add the command to the `tables` script in
+  `conformance/experimental/tools/package.json` and the file to the fixture paths CI checks),
+  drive them with `naiad_core::v12::jison::parse`, and port only the lexer rules and the
+  productions' actions (`naiad-xychart` is the template).
 - **Draw in the v13 style**: `naiad_core::svg::open_root`, the theme's aliases, `var(--_ff)`,
   and diagram colours as `--_alias:var(--mermaid-<v12 variable>,<v12 redux-color value>)`.
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the

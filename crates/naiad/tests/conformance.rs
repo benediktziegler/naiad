@@ -264,6 +264,7 @@ fn enabled(diagram: &str) -> bool {
         "quadrant" => cfg!(feature = "quadrant"),
         "gantt" => cfg!(feature = "gantt"),
         "gitGraph" => cfg!(feature = "gitgraph"),
+        "xychart" => cfg!(feature = "xychart"),
         _ => true,
     }
 }

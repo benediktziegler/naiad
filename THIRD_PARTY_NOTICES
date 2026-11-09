@@ -203,7 +203,9 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          gitGraphRenderer.ts geometry, styles.js colours) and the git graph
                          grammar and value converters of @mermaid-js/parser 2.0.1 (part of
                          Mermaid, same license)
-  crates/naiad-core/src/v12.rs
+  crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
+                         chartBuilder and xychartRenderer.ts geometry)
+  crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
 
 The fixtures in conformance/experimental/v12 are output of that release.
@@ -244,7 +246,10 @@ D3
 
 crates/naiad-gantt/src/d3time.rs ports the parts of d3-time 3.1, d3-time-format 4.1,
 d3-scale 4.0 and d3-array 3.2 (https://github.com/d3) that Mermaid 12's gantt axis uses: time
-intervals, tick selection, the time scale and time formatting. The d3 modules are used under
+intervals, tick selection, the time scale and time formatting.
+crates/naiad-xychart/src/layout.rs ports the parts of d3-scale 4.0 (band and linear scales)
+and d3-shape 3.2 (line) that Mermaid 12's XY charts use, and crates/naiad-core/src/v12/d3.rs
+the ticks of d3-array 3.2 that both use. The d3 modules are used under
 the ISC License:
 
 Copyright 2010-2026 Mike Bostock
@@ -260,3 +265,32 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
+
+
+jison
+-----
+
+crates/naiad-core/src/v12/jison.rs ports the LALR parse loop of the parsers jison 0.4
+(https://github.com/zaach/jison) generates, and the experimental crates' generated
+`tables.rs` files hold the parse tables jison wrote into Mermaid 12's grammars. jison is used
+under the MIT License:
+
+Copyright (c) 2009-2014 Zachary Carter
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

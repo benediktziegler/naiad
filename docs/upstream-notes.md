@@ -397,3 +397,45 @@ terminals), and draws it in v13's style.
   drawn twice; arrows use the first pass's positions and `findLane` keeps its state across
   arrows. Colours cycle with redux-color's limits (8 commit colours, 12 branch colours).
 - naiad's own limit (v12 has none): 5,000 commits and branches together (`NODE_LIMIT`).
+
+## XY charts (experimental, from Mermaid 12)
+
+Mermaid v13 has no XY chart, so `crates/naiad-xychart` ports `mermaid@12.3.0`
+(`src/diagrams/xychart/`: the jison grammar, `xychartDb.ts`, `chartBuilder/` and
+`xychartRenderer.ts`) and draws it in v13's style.
+
+- The grammar is jison. Rather than rewrite it, naiad runs jison's own LALR tables:
+  `conformance/experimental/tools/jison-tables.mjs <chunk> <out.rs>` dumps a v12 parser's
+  symbols, productions, table and default actions into a `tables.rs`, and
+  `naiad_core::v12::jison` is jison's parse loop over them. Only the lexer and the
+  productions' actions are written by hand. The lexer tries its rules in order, first match
+  wins, all case-insensitive; `COLON` is not a grammar symbol, so a `:` outside the
+  accessibility statements is a parse error. Rule 26 (meant for markdown strings) is broken
+  in v12: its regex is a long literal that never occurs. The `xychart` detector is
+  case-sensitive (`/^\s*xychart(-beta)?/`), the keywords are not.
+- Unquoted text is the concatenation of its tokens without the spaces between them
+  (`x-axis my axis` titles the axis `myaxis`). Whitespace before a line break swallows the
+  break (the `\s+` rule matches both), which joins some statements. Numbers have no
+  exponent. Text goes through `sanitizeText` after a trim; it is left as written unless it
+  has a `<` (the same gap as the git graph: naiad does not run DOMPurify). naiad also skips
+  v12's `encodeEntities`, which turns `#name;` into placeholder characters before the parse
+  (so v12 rejects `title a#k;` with a lexical error, and naiad reads it).
+- Data without an x axis spreads over `1..n` (a linear axis of `min(prev, 1)..max(prev, n)`,
+  which then counts as set); data longer than the band axis's categories is cut, and the y
+  range comes from the data unless the chart gives one. On a linear x axis the points' x
+  values are `min + i * step`, written as JavaScript writes numbers. Plot colours are
+  `i == 0 ? 0 : i % 10` of the 10-colour palette.
+- Layout: the plot first gets `plotReservedSpacePercent` of each side, then the title, the
+  axes and the legend take what they need (the legend only if it fits), and the plot grows
+  into what is left. Band axes are d3 `scaleBand` with inner padding 1 and the unique
+  categories (an unknown value maps to the range start); linear axes are `scaleLinear`
+  (the left axis's domain reversed) with `ticks(10)`; lines are d3 `line()` rounded to 3
+  digits. Text is measured with `getBoundingClientRect` of a tspan; the generator installs a
+  polyfill (table measurer at the element's font size, height = ascent + descent) that naiad
+  mirrors. v12 always sets `max-width` (it ignores `useMaxWidth`); naiad honours it.
+- Data labels (`showDataLabel`) write the *first* plot's values on every bar plot, with one
+  font size per plot found by shrinking 1px at a time (naiad: closed form). v12 throws when a
+  bar plot has more points than the first plot, and on a chart without plots; naiad reports
+  `XYCHART_LAYOUT`.
+- naiad's own limit (v12 has none): 10,000 data points and categories together
+  (`NODE_LIMIT`); a linear axis draws at most 1,000 ticks.

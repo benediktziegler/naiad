@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\nxychart  title: \"x\"  bar [1]\n--------------^\nExpecting 'STR', 'MD_STR', 'AMP', 'NUM', 'ALPHA', 'PLUS', 'EQUALS', 'MULT', 'DOT', 'BRKT', 'MINUS', 'UNDERSCORE', got 'COLON'"
+ }
+}

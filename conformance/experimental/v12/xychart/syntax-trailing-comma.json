@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\nxychart  bar [1, 2,]\n-------------------^\nExpecting 'NUMBER_WITH_DECIMAL', got 'SQUARE_BRACES_END'"
+ }
+}

@@ -257,8 +257,48 @@ export interface Options {
     rotateCommitLabel?: boolean | null;
     parallelCommits?: boolean | null;
   } | null;
+  /**
+   * The `xyChart` config section, read only by builds with the experimental `xychart`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults; a value
+   * of the wrong type falls back to the default with an `XYCHART_CONFIG_IGNORED` warning.
+   */
+  xyChart?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    titleFontSize?: number | null;
+    titlePadding?: number | null;
+    showDataLabel?: boolean | null;
+    showDataLabelOutsideBar?: boolean | null;
+    showTitle?: boolean | null;
+    showLegend?: boolean | null;
+    legendFontSize?: number | null;
+    legendPadding?: number | null;
+    /** `"vertical"` (the default) or `"horizontal"`; the chart's own header wins. */
+    chartOrientation?: "vertical" | "horizontal" | null;
+    plotReservedSpacePercent?: number | null;
+    xAxis?: XyChartAxis | null;
+    yAxis?: XyChartAxis | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
+}
+
+/** An axis of the `xyChart` config section. */
+export interface XyChartAxis {
+  showLabel?: boolean | null;
+  labelFontSize?: number | null;
+  labelPadding?: number | null;
+  showTitle?: boolean | null;
+  titleFontSize?: number | null;
+  titlePadding?: number | null;
+  showTick?: boolean | null;
+  tickLength?: number | null;
+  tickWidth?: number | null;
+  showAxisLine?: boolean | null;
+  axisLineWidth?: number | null;
+  /** The bottom axis labels' rotation in degrees. */
+  labelRotation?: number | null;
 }
 
 /**

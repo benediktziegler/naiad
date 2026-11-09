@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Lexical error on line 2. Unrecognized text.\nxychart  x-axis [`a`]  bar [1]\n-----------------^"
+ }
+}

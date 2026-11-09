@@ -219,6 +219,7 @@ dependencies = [
  "naiad-sequence",
  "naiad-state",
  "naiad-timeline",
+ "naiad-xychart",
  "serde",
  "serde_ignored",
  "serde_json",
@@ -369,6 +370,15 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "naiad-xychart"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

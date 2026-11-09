@@ -1,0 +1,338 @@
+{
+ "parse": {
+  "title": "A rather long chart title that is wider than usual",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "vertical",
+  "xAxis": {
+   "type": "band",
+   "title": "",
+   "categories": [
+    "category-with-long-name",
+    "another_long_category",
+    "x"
+   ]
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "",
+   "min": 1000000,
+   "max": 2500000
+  },
+  "plots": [
+   {
+    "type": "bar",
+    "title": "",
+    "color": "#FFF4DD",
+    "data": [
+     [
+      "category-with-long-name",
+      1000000
+     ],
+     [
+      "another_long_category",
+      2500000
+     ],
+     [
+      "x",
+      1750000
+     ]
+    ],
+    "pointLabels": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 700 500",
+  "maxWidth": "700",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "main",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "background",
+      "width": "700",
+      "height": "500"
+     },
+     {
+      "tag": "g",
+      "class": "chart-title",
+      "children": [
+       {
+        "tag": "text",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(385.744, 21.17) rotate(0)",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "font-size": "20",
+        "text": "A rather long chart title that is wider than usual"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "plot",
+      "children": [
+       {
+        "tag": "g",
+        "class": "bar-plot-0",
+        "children": [
+         {
+          "tag": "rect",
+          "x": "74.988",
+          "y": "459.54299999999995",
+          "width": "133",
+          "height": "7.819000000000017",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "319.244",
+          "y": "50.159000000000006",
+          "width": "133",
+          "height": "417.203",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "563.5",
+          "y": "254.85099999999997",
+          "width": "133",
+          "height": "212.511",
+          "stroke-width": "0"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "bottom-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axis-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 71.488,468.36199999999997 L 700,468.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(141.488, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "category-with-long-name"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(385.744, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "another_long_category"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(630, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "x"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 141.488,469.36199999999997 L 141.488,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 385.744,469.36199999999997 L 385.744,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 630,469.36199999999997 L 630,474.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "left-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axisl-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 70.488,42.34 L 70.488,467.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 77.45126666666667) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2400000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 132.03579999999997) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2200000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 186.62033333333335) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2000000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 241.20486666666665) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1800000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 295.78939999999994) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1600000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 350.37393333333335) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1400000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 404.9584666666666) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1200000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(59.488, 459.54299999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1000000"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 69.488,77.45126666666667 L 64.488,77.45126666666667",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,132.03579999999997 L 64.488,132.03579999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,186.62033333333335 L 64.488,186.62033333333335",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,241.20486666666665 L 64.488,241.20486666666665",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,295.78939999999994 L 64.488,295.78939999999994",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,350.37393333333335 L 64.488,350.37393333333335",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,404.9584666666666 L 64.488,404.9584666666666",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 69.488,459.54299999999995 L 64.488,459.54299999999995",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

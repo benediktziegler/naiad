@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\n... title My line chart  bar [1]\n-----------------------^\nExpecting 'SQUARE_BRACES_START', got 'NEWLINE'"
+ }
+}

@@ -1,0 +1,778 @@
+{
+ "parse": {
+  "title": "Sales Revenue",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "vertical",
+  "xAxis": {
+   "type": "band",
+   "title": "",
+   "categories": [
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec"
+   ]
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "Revenue (in $)",
+   "min": 4000,
+   "max": 11000
+  },
+  "plots": [
+   {
+    "type": "bar",
+    "title": "",
+    "color": "#FFF4DD",
+    "data": [
+     [
+      "jan",
+      5000
+     ],
+     [
+      "feb",
+      6000
+     ],
+     [
+      "mar",
+      7500
+     ],
+     [
+      "apr",
+      8200
+     ],
+     [
+      "may",
+      9500
+     ],
+     [
+      "jun",
+      10500
+     ],
+     [
+      "jul",
+      11000
+     ],
+     [
+      "aug",
+      10200
+     ],
+     [
+      "sep",
+      9200
+     ],
+     [
+      "oct",
+      8500
+     ],
+     [
+      "nov",
+      7000
+     ],
+     [
+      "dec",
+      6000
+     ]
+    ],
+    "pointLabels": null
+   },
+   {
+    "type": "line",
+    "title": "",
+    "color": "#FFD8B1",
+    "data": [
+     [
+      "jan",
+      5000
+     ],
+     [
+      "feb",
+      6000
+     ],
+     [
+      "mar",
+      7500
+     ],
+     [
+      "apr",
+      8200
+     ],
+     [
+      "may",
+      9500
+     ],
+     [
+      "jun",
+      10500
+     ],
+     [
+      "jul",
+      11000
+     ],
+     [
+      "aug",
+      10200
+     ],
+     [
+      "sep",
+      9200
+     ],
+     [
+      "oct",
+      8500
+     ],
+     [
+      "nov",
+      7000
+     ],
+     [
+      "dec",
+      6000
+     ]
+    ],
+    "pointLabels": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 700 500",
+  "maxWidth": "700",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "main",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "background",
+      "width": "700",
+      "height": "500"
+     },
+     {
+      "tag": "g",
+      "class": "chart-title",
+      "children": [
+       {
+        "tag": "text",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(391.896, 21.17) rotate(0)",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "font-size": "20",
+        "text": "Sales Revenue"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "plot",
+      "children": [
+       {
+        "tag": "g",
+        "class": "bar-plot-0",
+        "children": [
+         {
+          "tag": "rect",
+          "x": "84.64200000000002",
+          "y": "401.0595714285714",
+          "width": "32.3",
+          "height": "66.30242857142855",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "137.57000000000002",
+          "y": "342.5761428571428",
+          "width": "32.3",
+          "height": "124.78585714285714",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "190.49800000000002",
+          "y": "254.85099999999997",
+          "width": "32.3",
+          "height": "212.511",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "243.42600000000002",
+          "y": "213.9126",
+          "width": "32.3",
+          "height": "253.44939999999997",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "296.35400000000004",
+          "y": "137.88414285714288",
+          "width": "32.3",
+          "height": "329.4778571428571",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "349.28200000000004",
+          "y": "79.40071428571427",
+          "width": "32.3",
+          "height": "387.9612857142857",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "402.21000000000004",
+          "y": "50.159000000000006",
+          "width": "32.3",
+          "height": "417.203",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "455.13800000000003",
+          "y": "96.94574285714287",
+          "width": "32.3",
+          "height": "370.4162571428571",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "508.06600000000003",
+          "y": "155.4291714285714",
+          "width": "32.3",
+          "height": "311.93282857142856",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "560.994",
+          "y": "196.3675714285714",
+          "width": "32.3",
+          "height": "270.99442857142856",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "613.922",
+          "y": "284.09271428571424",
+          "width": "32.3",
+          "height": "183.26928571428573",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "666.85",
+          "y": "342.5761428571428",
+          "width": "32.3",
+          "height": "124.78585714285714",
+          "stroke-width": "0"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "line-plot-1",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M100.792,401.06L153.72,342.576L206.648,254.851L259.576,213.913L312.504,137.884L365.432,79.401L418.36,50.159L471.288,96.946L524.216,155.429L577.144,196.368L630.072,284.093L683,342.576",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "bottom-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axis-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 83.79200000000003,468.36199999999997 L 700,468.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(100.79200000000003, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "jan"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(153.72000000000003, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "feb"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(206.64800000000002, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "mar"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(259.576, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "apr"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(312.504, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "may"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(365.432, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "jun"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(418.36, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "jul"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(471.288, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "aug"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(524.216, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "sep"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(577.144, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "oct"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(630.072, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "nov"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(683, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "dec"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 100.79200000000003,469.36199999999997 L 100.79200000000003,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 153.72000000000003,469.36199999999997 L 153.72000000000003,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 206.64800000000002,469.36199999999997 L 206.64800000000002,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 259.576,469.36199999999997 L 259.576,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 312.504,469.36199999999997 L 312.504,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 365.432,469.36199999999997 L 365.432,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 418.36,469.36199999999997 L 418.36,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 471.288,469.36199999999997 L 471.288,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 524.216,469.36199999999997 L 524.216,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 577.144,469.36199999999997 L 577.144,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 630.072,469.36199999999997 L 630.072,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 683,469.36199999999997 L 683,474.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "left-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axisl-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 82.79200000000003,42.34 L 82.79200000000003,467.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 50.159000000000006) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "11000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 79.40071428571427) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "10500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 108.64242857142858) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "10000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 137.88414285714288) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "9500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 167.12585714285711) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "9000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 196.3675714285714) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "8500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 225.6092857142857) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "8000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 254.85099999999997) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "7500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 284.09271428571424) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "7000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 313.33442857142853) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "6500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 342.5761428571428) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "6000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 371.81785714285706) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "5500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 401.0595714285714) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "5000"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 430.30128571428565) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "4500"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(71.79200000000003, 459.54299999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "4000"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,50.159000000000006 L 76.79200000000003,50.159000000000006",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,79.40071428571427 L 76.79200000000003,79.40071428571427",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,108.64242857142858 L 76.79200000000003,108.64242857142858",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,137.88414285714288 L 76.79200000000003,137.88414285714288",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,167.12585714285711 L 76.79200000000003,167.12585714285711",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,196.3675714285714 L 76.79200000000003,196.3675714285714",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,225.6092857142857 L 76.79200000000003,225.6092857142857",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,254.85099999999997 L 76.79200000000003,254.85099999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,284.09271428571424 L 76.79200000000003,284.09271428571424",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,313.33442857142853 L 76.79200000000003,313.33442857142853",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,342.5761428571428 L 76.79200000000003,342.5761428571428",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,371.81785714285706 L 76.79200000000003,371.81785714285706",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,401.0595714285714 L 76.79200000000003,401.0595714285714",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,430.30128571428565 L 76.79200000000003,430.30128571428565",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 81.79200000000003,459.54299999999995 L 76.79200000000003,459.54299999999995",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "title",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(5, 254.85099999999997) rotate(270)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "16",
+          "text": "Revenue (in $)"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

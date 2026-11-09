@@ -1,0 +1,26 @@
+{
+ "parse": {
+  "title": "Nothing to draw",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "vertical",
+  "xAxis": {
+   "type": "band",
+   "title": "",
+   "categories": [
+    "a",
+    "b"
+   ]
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "",
+   "min": "Infinity",
+   "max": "-Infinity"
+  },
+  "plots": []
+ },
+ "layout": {
+  "error": "Cannot read properties of undefined (reading 'data')"
+ }
+}

@@ -1,0 +1,383 @@
+{
+ "parse": {
+  "title": "Umsätze für ÄÖÜ",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "vertical",
+  "xAxis": {
+   "type": "band",
+   "title": "",
+   "categories": [
+    "Café",
+    "naïve",
+    "日本"
+   ]
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "",
+   "min": 1,
+   "max": 3
+  },
+  "plots": [
+   {
+    "type": "bar",
+    "title": "",
+    "color": "#FFF4DD",
+    "data": [
+     [
+      "Café",
+      1
+     ],
+     [
+      "naïve",
+      2
+     ],
+     [
+      "日本",
+      3
+     ]
+    ],
+    "pointLabels": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 700 500",
+  "maxWidth": "700",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "main",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "background",
+      "width": "700",
+      "height": "500"
+     },
+     {
+      "tag": "g",
+      "class": "chart-title",
+      "children": [
+       {
+        "tag": "text",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(368.23, 21.17) rotate(0)",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "font-size": "20",
+        "text": "Umsätze für ÄÖÜ"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "plot",
+      "children": [
+       {
+        "tag": "g",
+        "class": "bar-plot-0",
+        "children": [
+         {
+          "tag": "rect",
+          "x": "40.109999999999985",
+          "y": "459.54299999999995",
+          "width": "138.7",
+          "height": "7.819000000000017",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "298.88",
+          "y": "254.85099999999997",
+          "width": "138.7",
+          "height": "212.511",
+          "stroke-width": "0"
+         },
+         {
+          "tag": "rect",
+          "x": "557.65",
+          "y": "50.159000000000006",
+          "width": "138.7",
+          "height": "417.203",
+          "stroke-width": "0"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "bottom-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axis-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 36.45999999999998,468.36199999999997 L 700,468.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(109.45999999999998, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "Café"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(368.22999999999996, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "naïve"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(627, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "日本"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 109.45999999999998,469.36199999999997 L 109.45999999999998,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 368.22999999999996,469.36199999999997 L 368.22999999999996,474.36199999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 627,469.36199999999997 L 627,474.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "left-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axisl-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 35.45999999999998,42.34 L 35.45999999999998,467.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 50.159000000000006) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "3"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 91.09740000000005) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2.8"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 132.03579999999997) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2.6"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 172.9742) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2.4"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 213.91259999999994) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2.2"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 254.85099999999997) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "2"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 295.78939999999994) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1.8"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 336.72779999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1.6"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 377.66619999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1.4"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 418.60459999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1.2"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(24.45999999999998, 459.54299999999995) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,50.159000000000006 L 29.45999999999998,50.159000000000006",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,91.09740000000005 L 29.45999999999998,91.09740000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,132.03579999999997 L 29.45999999999998,132.03579999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,172.9742 L 29.45999999999998,172.9742",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,213.91259999999994 L 29.45999999999998,213.91259999999994",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,254.85099999999997 L 29.45999999999998,254.85099999999997",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,295.78939999999994 L 29.45999999999998,295.78939999999994",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,336.72779999999995 L 29.45999999999998,336.72779999999995",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,377.66619999999995 L 29.45999999999998,377.66619999999995",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,418.60459999999995 L 29.45999999999998,418.60459999999995",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 34.45999999999998,459.54299999999995 L 29.45999999999998,459.54299999999995",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,176 @@
+{
+ "parse": {
+  "title": "`md`",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "vertical",
+  "xAxis": {
+   "type": "linear",
+   "title": "",
+   "min": 1,
+   "max": 1
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "",
+   "min": 1,
+   "max": 1
+  },
+  "plots": [
+   {
+    "type": "bar",
+    "title": "",
+    "color": "#FFF4DD",
+    "data": [
+     [
+      "1",
+      1
+     ]
+    ],
+    "pointLabels": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 700 500",
+  "maxWidth": "700",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "main",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "background",
+      "width": "700",
+      "height": "500"
+     },
+     {
+      "tag": "g",
+      "class": "chart-title",
+      "children": [
+       {
+        "tag": "text",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(362.392, 21.17) rotate(0)",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "font-size": "20",
+        "text": "`md`"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "plot",
+      "children": [
+       {
+        "tag": "g",
+        "class": "bar-plot-0",
+        "children": [
+         {
+          "tag": "rect",
+          "x": "263.0144",
+          "y": "254.85099999999997",
+          "width": "198.7552",
+          "height": "212.511",
+          "stroke-width": "0"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "bottom-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axis-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 24.783999999999992,468.36199999999997 L 700,468.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(362.392, 479.36199999999997) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "1"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 362.392,469.36199999999997 L 362.392,474.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "left-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axisl-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 23.783999999999992,42.34 L 23.783999999999992,467.36199999999997",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(12.783999999999992, 254.85099999999997) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "1"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 22.783999999999992,254.85099999999997 L 17.783999999999992,254.85099999999997",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

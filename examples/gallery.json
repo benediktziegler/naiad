@@ -83,6 +83,13 @@
     ]
   },
   {
+    "heading": "XY charts (experimental)",
+    "examples": [
+      { "file": "xychart/revenue", "title": "Bars and a line, with a legend", "alt": "XY chart of monthly sales revenue as bars with a target line and a legend" },
+      { "file": "xychart/horizontal", "title": "Horizontal bars", "alt": "Horizontal bar chart of stars per programming language" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

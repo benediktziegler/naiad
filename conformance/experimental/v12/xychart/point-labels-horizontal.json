@@ -1,0 +1,388 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "orientation": "horizontal",
+  "xAxis": {
+   "type": "band",
+   "title": "",
+   "categories": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  "yAxis": {
+   "type": "linear",
+   "title": "",
+   "min": 10,
+   "max": 30
+  },
+  "plots": [
+   {
+    "type": "line",
+    "title": "",
+    "color": "#FFF4DD",
+    "data": [
+     [
+      "a",
+      10
+     ],
+     [
+      "b",
+      30
+     ],
+     [
+      "c",
+      20
+     ]
+    ],
+    "pointLabels": [
+     "x",
+     "y",
+     "z"
+    ]
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 700 500",
+  "maxWidth": "700",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "main",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "background",
+      "width": "700",
+      "height": "500"
+     },
+     {
+      "tag": "g",
+      "class": "plot",
+      "children": [
+       {
+        "tag": "g",
+        "class": "line-plot-0",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M32.568,40.457L692.216,266.319L362.392,492.181",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "g",
+          "class": "labels",
+          "children": [
+           {
+            "tag": "text",
+            "x": "0",
+            "y": "0",
+            "transform": "translate(42.56799999999999, 40.45700000000001) rotate(0)",
+            "text-anchor": "start",
+            "dominant-baseline": "middle",
+            "font-size": "12",
+            "text": "x"
+           },
+           {
+            "tag": "text",
+            "x": "0",
+            "y": "0",
+            "transform": "translate(702.216, 266.319) rotate(0)",
+            "text-anchor": "start",
+            "dominant-baseline": "middle",
+            "font-size": "12",
+            "text": "y"
+           },
+           {
+            "tag": "text",
+            "x": "0",
+            "y": "0",
+            "transform": "translate(372.392, 492.181) rotate(0)",
+            "text-anchor": "start",
+            "dominant-baseline": "middle",
+            "font-size": "12",
+            "text": "z"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "left-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axisl-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 23.783999999999992,32.638000000000005 L 23.783999999999992,500",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(12.783999999999992, 40.45700000000001) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "a"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(12.783999999999992, 266.319) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "b"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(12.783999999999992, 492.181) rotate(0)",
+          "text-anchor": "end",
+          "dominant-baseline": "middle",
+          "font-size": "14",
+          "text": "c"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 22.783999999999992,40.45700000000001 L 17.783999999999992,40.45700000000001",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 22.783999999999992,266.319 L 17.783999999999992,266.319",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 22.783999999999992,492.181 L 17.783999999999992,492.181",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "top-axis",
+      "children": [
+       {
+        "tag": "g",
+        "class": "axis-line",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 24.783999999999992,31.638000000000005 L 700,31.638000000000005",
+          "stroke-width": "2"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "label",
+        "children": [
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(32.56799999999999, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "10"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(98.53280000000001, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "12"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(164.4976, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "14"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(230.46239999999997, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "16"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(296.4272, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "18"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(362.392, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "20"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(428.35679999999996, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "22"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(494.3216, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "24"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(560.2864000000001, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "26"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(626.2512, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "28"
+         },
+         {
+          "tag": "text",
+          "x": "0",
+          "y": "0",
+          "transform": "translate(692.216, 5) rotate(0)",
+          "text-anchor": "middle",
+          "dominant-baseline": "text-before-edge",
+          "font-size": "14",
+          "text": "30"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ticks",
+        "children": [
+         {
+          "tag": "path",
+          "d": "M 32.56799999999999,30.638000000000005 L 32.56799999999999,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 98.53280000000001,30.638000000000005 L 98.53280000000001,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 164.4976,30.638000000000005 L 164.4976,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 230.46239999999997,30.638000000000005 L 230.46239999999997,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 296.4272,30.638000000000005 L 296.4272,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 362.392,30.638000000000005 L 362.392,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 428.35679999999996,30.638000000000005 L 428.35679999999996,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 494.3216,30.638000000000005 L 494.3216,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 560.2864000000001,30.638000000000005 L 560.2864000000001,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 626.2512,30.638000000000005 L 626.2512,25.638000000000005",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "path",
+          "d": "M 692.216,30.638000000000005 L 692.216,25.638000000000005",
+          "stroke-width": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

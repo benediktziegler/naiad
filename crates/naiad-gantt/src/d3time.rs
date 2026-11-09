@@ -7,6 +7,8 @@
 //! The parts of d3 the gantt axis uses: time intervals and their ticks, the time scale and
 //! `timeFormat`.
 
+use naiad_core::v12::d3::tick_spec;
+
 use crate::time::{self, MS_DAY, MS_HOUR, MS_MINUTE, MS_SECOND, MS_WEEK, Time, fields, js_round};
 
 /// How long one interval step may search for a date its filter accepts before giving up.
@@ -205,51 +207,6 @@ impl Interval {
             }
         }
     }
-}
-
-/// d3-array's `tickSpec`.
-fn tick_spec(start: f64, stop: f64, count: f64) -> (f64, f64, f64) {
-    let (e10, e5, e2) = (50f64.sqrt(), 10f64.sqrt(), 2f64.sqrt());
-    let step = (stop - start) / count.max(0.0);
-    let power = step.log10().floor();
-    let error = step / 10f64.powf(power);
-    let factor = if error >= e10 {
-        10.0
-    } else if error >= e5 {
-        5.0
-    } else if error >= e2 {
-        2.0
-    } else {
-        1.0
-    };
-    let (mut i1, mut i2, inc);
-    if power < 0.0 {
-        let p = 10f64.powf(-power) / factor;
-        i1 = js_round(start * p);
-        i2 = js_round(stop * p);
-        if i1 / p < start {
-            i1 += 1.0;
-        }
-        if i2 / p > stop {
-            i2 -= 1.0;
-        }
-        inc = -p;
-    } else {
-        let p = 10f64.powf(power) * factor;
-        i1 = js_round(start / p);
-        i2 = js_round(stop / p);
-        if i1 * p < start {
-            i1 += 1.0;
-        }
-        if i2 * p > stop {
-            i2 -= 1.0;
-        }
-        inc = p;
-    }
-    if i2 < i1 && (0.5..2.0).contains(&count) {
-        return tick_spec(start, stop, count * 2.0);
-    }
-    (i1, i2, inc)
 }
 
 /// d3-array's `tickStep`.
