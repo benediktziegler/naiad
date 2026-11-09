@@ -4,9 +4,10 @@
 #   bench/run.sh                  # everything
 #   bench/run.sh naiad mermaid13  # only some engines (then the report uses the JSON on disk)
 #
-# Engines: naiad mmdr merman naiad-wasm mermaid13 mermaid12 cli. Needs Rust, Node 22 and
-# Playwright's Chromium (`cd bench && npx playwright install chromium`); naiad-wasm needs
-# wasm-pack. BENCH_TIME_MS (default 300) is the time spent on each input per engine.
+# Engines: naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid12 cli. Needs
+# Rust, Node 22 and Playwright's Chromium (`cd bench && npx playwright install chromium`);
+# naiad-wasm needs wasm-pack, naiad-python uv, naiad-elixir Elixir 1.18. BENCH_TIME_MS (default
+# 300) is the time spent on each input per engine.
 set -euo pipefail
 cd "$(dirname "$0")"
 bench=$PWD
@@ -14,7 +15,7 @@ root=$(cd .. && pwd)
 
 engines=("$@")
 if [[ ${#engines[@]} -eq 0 ]]; then
-  engines=(naiad mmdr merman naiad-wasm mermaid13 mermaid12 cli)
+  engines=(naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid12 cli)
 fi
 has() { [[ " ${engines[*]} " == *" $1 "* ]]; }
 
@@ -31,6 +32,20 @@ done
 if has naiad-wasm; then
   (cd "$root/bindings/wasm" && ./build.sh --release --no-opt >/dev/null) # --no-opt: no binaryen download
   node node.mjs naiad-wasm out/cases.json out/naiad-wasm.json
+fi
+if has naiad-python; then
+  venv="$root/target/bench-venv"
+  if [[ ! -x "$venv/bin/python" ]]; then
+    uv venv -q "$venv"
+    VIRTUAL_ENV="$venv" uv pip install -q maturin
+  fi
+  (cd "$root/bindings/python" && VIRTUAL_ENV="$venv" PATH="$venv/bin:$PATH" maturin develop --release -q)
+  "$venv/bin/python" python.py out/cases.json out/naiad-python.json
+fi
+if has naiad-elixir; then
+  # MIX_ENV=prod builds the NIF in release mode; NAIAD_BUILD=1 builds it from this checkout.
+  (cd "$root/bindings/elixir" && export MIX_ENV=prod NAIAD_BUILD=1 && mix deps.get >/dev/null \
+    && mix run "$bench/elixir.exs" "$bench/out/cases.json" "$bench/out/naiad-elixir.json")
 fi
 if has mermaid13; then node node.mjs mermaid13 out/cases.json out/mermaid13.json; fi
 if has mermaid12; then node browser.mjs out/cases.json out/mermaid12.json; fi

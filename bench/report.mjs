@@ -19,7 +19,16 @@ const ENGINES = [
   ['mmdr', 'mermaid-rs-renderer'],
   ['merman', 'merman'],
 ];
-const runs = Object.fromEntries(ENGINES.map(([k]) => [k, read(`${k}.json`)]).filter(([, v]) => v));
+// naiad's own bindings, in a table of their own.
+const BINDINGS = [
+  ['naiad', 'Rust'],
+  ['naiad-python', 'Python'],
+  ['naiad-elixir', 'Elixir'],
+  ['naiad-wasm', 'WASM (Node)'],
+];
+const runs = Object.fromEntries(
+  [...ENGINES, ...BINDINGS].map(([k]) => [k, read(`${k}.json`)]).filter(([, v]) => v),
+);
 const engines = ENGINES.filter(([k]) => runs[k]);
 if (!cases || !runs.naiad) {
   console.error('report.mjs needs out/cases.json and out/naiad.json: run `bench/run.sh naiad` first');
@@ -92,6 +101,32 @@ lines.push(
   '– means the renderer rejected the input: merman stops at its default layout work budget',
   '(`max_layout_work_units`) and edge limit.',
 );
+
+const bindings = BINDINGS.filter(([k]) => runs[k]);
+if (bindings.length > 2) {
+  lines.push(
+    '',
+    '### naiad from each language',
+    '',
+    'The same renders through each binding, in-process (the CLI, which starts a process per',
+    'diagram, is in the last table). Each binding passes the source to the same Rust code and',
+    'copies the SVG back, so the difference to Rust is the cost of the call and the copies.',
+    '',
+  );
+  const head = (first) => {
+    row([first, ...bindings.map(([, label]) => label)]);
+    row(['---', ...bindings.map(() => '---:')]);
+  };
+  head('inputs');
+  for (const d of diagrams) {
+    const ids = corpus.filter((c) => c.diagram === d).map((c) => c.id);
+    row([`corpus: ${d} (${ids.length})`, ...bindings.map(([k]) => cell(k, ids))]);
+  }
+  row([`**corpus: all (${allIds.length})**`, ...bindings.map(([k]) => `**${cell(k, allIds)}**`)]);
+  for (const c of cases.filter((c) => c.set === 'scaled' && (c.size === 10 || c.size === 500))) {
+    row([`${c.diagram} ${c.size}`, ...bindings.map(([k]) => cell(k, [c.id]))]);
+  }
+}
 
 lines.push('', '### Inputs rendered', '', 'Corpus inputs each renderer renders without an error (upstream mermaid 13 renders all).', '');
 row(engines.map(([, label]) => label));
