@@ -11,6 +11,7 @@
 pub mod ascii;
 pub mod config;
 pub mod error;
+pub mod jsmath;
 pub mod jsnum;
 pub mod layout;
 pub mod parser_kit;
