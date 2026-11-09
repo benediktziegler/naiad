@@ -1,0 +1,11 @@
+gitGraph TB:
+  commit id: "1.0" tag: "v1.0"
+  branch hotfix
+  commit id: "patch"
+  checkout main
+  branch feature
+  commit id: "feature-a"
+  commit id: "feature-b"
+  checkout main
+  merge hotfix id: "1.0.1" tag: "v1.0.1"
+  merge feature id: "1.1" tag: "v1.1"

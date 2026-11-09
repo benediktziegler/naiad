@@ -38,6 +38,7 @@ timeline = ["naiad/timeline"]
 quadrant = ["naiad/quadrant"]
 ## Gantt charts (experimental, not in `default`).
 gantt = ["naiad/gantt"]
+gitgraph = ["naiad/gitgraph"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

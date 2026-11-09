@@ -18,6 +18,7 @@ pub mod preprocess;
 pub mod svg;
 pub mod text;
 pub mod theme;
+pub mod v12;
 pub mod yaml;
 
 pub use error::{Diagnostic, Error, Range, Rendered, Severity};

@@ -263,6 +263,7 @@ fn enabled(diagram: &str) -> bool {
         "timeline" => cfg!(feature = "timeline"),
         "quadrant" => cfg!(feature = "quadrant"),
         "gantt" => cfg!(feature = "gantt"),
+        "gitGraph" => cfg!(feature = "gitgraph"),
         _ => true,
     }
 }

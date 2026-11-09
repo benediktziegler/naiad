@@ -1,0 +1,398 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "LR",
+  "currentBranch": "main",
+  "branches": [
+   "main",
+   "develop"
+  ],
+  "heads": [
+   [
+    "main",
+    "5-a3d71b5"
+   ],
+   [
+    "develop",
+    "3-f93d71a"
+   ]
+  ],
+  "commits": [
+   {
+    "id": "0-093d71b",
+    "message": "",
+    "seq": 0,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [],
+    "branch": "main"
+   },
+   {
+    "id": "1-5f82c60",
+    "message": "",
+    "seq": 1,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "0-093d71b"
+    ],
+    "branch": "main"
+   },
+   {
+    "id": "2-a4e81b5",
+    "message": "",
+    "seq": 2,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "1-5f82c60"
+    ],
+    "branch": "develop"
+   },
+   {
+    "id": "3-f93d71a",
+    "message": "",
+    "seq": 3,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "2-a4e81b5"
+    ],
+    "branch": "develop"
+   },
+   {
+    "id": "4-4e82c60",
+    "message": "merged branch develop into main",
+    "seq": 4,
+    "type": 3,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "1-5f82c60",
+     "3-f93d71a"
+    ],
+    "branch": "main"
+   },
+   {
+    "id": "5-a3d71b5",
+    "message": "",
+    "seq": 5,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "4-4e82c60"
+    ],
+    "branch": "main"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "-80.02799999999999 -16.819 388.028 110.489",
+  "maxWidth": "388.028",
+  "elements": [
+   {
+    "tag": "g",
+    "children": [
+     {
+      "tag": "line",
+      "class": "branch branch0",
+      "x1": "0",
+      "y1": "7",
+      "x2": "300",
+      "y2": "7"
+     },
+     {
+      "tag": "rect",
+      "class": "branchLabelBkg label0",
+      "x": "-34.338",
+      "y": "2.181",
+      "width": "64.338",
+      "height": "31.637999999999998",
+      "rx": "0",
+      "ry": "0",
+      "transform": "translate(-19, -11)"
+     },
+     {
+      "tag": "g",
+      "class": "branchLabel",
+      "children": [
+       {
+        "tag": "g",
+        "class": "label branch-label0",
+        "transform": "translate(-36.338, -2.819)",
+        "children": [
+         {
+          "tag": "text",
+          "children": [
+           {
+            "tag": "tspan",
+            "class": "row",
+            "x": "0",
+            "dy": "1em",
+            "text": "main"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "line",
+      "class": "branch branch1",
+      "x1": "0",
+      "y1": "57",
+      "x2": "300",
+      "y2": "57"
+     },
+     {
+      "tag": "rect",
+      "class": "branchLabelBkg label1",
+      "x": "-53.028",
+      "y": "2.181",
+      "width": "83.02799999999999",
+      "height": "31.637999999999998",
+      "rx": "0",
+      "ry": "0",
+      "transform": "translate(-19, 39)"
+     },
+     {
+      "tag": "g",
+      "class": "branchLabel",
+      "children": [
+       {
+        "tag": "g",
+        "class": "label branch-label1",
+        "transform": "translate(-55.028, 47.181)",
+        "children": [
+         {
+          "tag": "text",
+          "children": [
+           {
+            "tag": "tspan",
+            "class": "row",
+            "x": "0",
+            "dy": "1em",
+            "text": "develop"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-arrows",
+    "children": [
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 10 7 L 60 7"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow1",
+      "d": "M 60 7 L 60 37 A 20 20, 0, 0, 0, 80 57 L 110 57"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow1",
+      "d": "M 110 57 L 160 57"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 60 7 L 210 7"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow1",
+      "d": "M 160 57 L 190 57 A 20 20, 0, 0, 0, 210 37 L 210 7"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 210 7 L 260 7"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-bullets",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "commit 0-093d71b commit0",
+      "cx": "10",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit 1-5f82c60 commit0",
+      "cx": "60",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit 2-a4e81b5 commit1",
+      "cx": "110",
+      "cy": "57",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit 3-f93d71a commit1",
+      "cx": "160",
+      "cy": "57",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit 4-4e82c60 commit0",
+      "cx": "210",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit commit-merge 4-4e82c60 commit0",
+      "cx": "210",
+      "cy": "7",
+      "r": "5"
+     },
+     {
+      "tag": "circle",
+      "class": "commit 5-a3d71b5 commit0",
+      "cx": "260",
+      "cy": "7",
+      "r": "7"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-labels",
+    "children": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "-15.905000000000001",
+        "y": "20.5",
+        "width": "51.81",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "-13.905000000000001",
+        "y": "32",
+        "text": "0-093d71b"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "35.765",
+        "y": "20.5",
+        "width": "48.47",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "37.765",
+        "y": "32",
+        "text": "1-5f82c60"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "84.095",
+        "y": "70.5",
+        "width": "51.81",
+        "height": "15.170000000000002"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "86.095",
+        "y": "82",
+        "text": "2-a4e81b5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "135.485",
+        "y": "70.5",
+        "width": "49.03",
+        "height": "15.170000000000002"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "137.485",
+        "y": "82",
+        "text": "3-f93d71a"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "234.095",
+        "y": "20.5",
+        "width": "51.81",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "236.095",
+        "y": "32",
+        "text": "5-a3d71b5"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -10,7 +10,6 @@
 //! 2018-present iamkun, MIT License. D3: Copyright 2010-2026 Mike Bostock, ISC License.
 //! See `THIRD_PARTY_NOTICES` at the repository root.
 
-mod clean;
 mod config;
 mod d3time;
 mod dayjs;

@@ -1,0 +1,11 @@
+gitGraph
+  commit id: "ZERO"
+  branch feature
+  commit id: "A"
+  checkout main
+  commit id: "B"
+  merge feature id: "M"
+  branch release
+  checkout release
+  commit id: "C"
+  cherry-pick id: "M" parent: "A"

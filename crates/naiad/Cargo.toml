@@ -35,8 +35,10 @@ quadrant = ["dep:naiad-quadrant"]
 ## Gantt charts (experimental: Mermaid 13 has none yet; ported from Mermaid 12, drawn in
 ## naiad's own Mermaid 13 style). Not in `default`.
 gantt = ["dep:naiad-gantt"]
+## Git graphs (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+gitgraph = ["dep:naiad-gitgraph"]
 ## Every experimental diagram type.
-experimental = ["gantt"]
+experimental = ["gantt", "gitgraph"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -50,6 +52,7 @@ naiad-journey = { workspace = true, optional = true }
 naiad-timeline = { workspace = true, optional = true }
 naiad-quadrant = { workspace = true, optional = true }
 naiad-gantt = { workspace = true, optional = true }
+naiad-gitgraph = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

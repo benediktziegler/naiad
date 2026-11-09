@@ -2,7 +2,7 @@
 # Renders every examples/<diagram>/<name>.mmd to <name>.svg with the naiad CLI, using
 # <name>.json as render options when it exists, screenshots each SVG to <name>.png, and writes
 # the gallery in README.md (examples/gallery.json lists the examples and their headings). The CLI
-# is built with the experimental diagram types (examples/gantt).
+# is built with the experimental diagram types (examples/gantt, examples/gitgraph).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail

@@ -1,0 +1,291 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "LR",
+  "currentBranch": "main",
+  "branches": [
+   "main"
+  ],
+  "heads": [
+   [
+    "main",
+    "back\\slash"
+   ]
+  ],
+  "commits": [
+   {
+    "id": "a\"b",
+    "message": "",
+    "seq": 0,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [],
+    "branch": "main"
+   },
+   {
+    "id": "single",
+    "message": "",
+    "seq": 1,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "a\"b"
+    ],
+    "branch": "main"
+   },
+   {
+    "id": "tab\there",
+    "message": "",
+    "seq": 2,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [],
+    "parents": [
+     "single"
+    ],
+    "branch": "main"
+   },
+   {
+    "id": "back\\slash",
+    "message": "",
+    "seq": 3,
+    "type": 0,
+    "customType": null,
+    "customId": false,
+    "tags": [
+     "new\nline"
+    ],
+    "parents": [
+     "tab\there"
+    ],
+    "branch": "main"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "-91.338 -27.785 299.33799999999997 100.16435933875219",
+  "maxWidth": "299.33799999999997",
+  "elements": [
+   {
+    "tag": "g",
+    "children": [
+     {
+      "tag": "line",
+      "class": "branch branch0",
+      "x1": "0",
+      "y1": "7",
+      "x2": "200",
+      "y2": "7"
+     },
+     {
+      "tag": "rect",
+      "class": "branchLabelBkg label0",
+      "x": "-64.338",
+      "y": "2.181",
+      "width": "64.338",
+      "height": "31.637999999999998",
+      "rx": "0",
+      "ry": "0",
+      "transform": "translate(-19, -11)"
+     },
+     {
+      "tag": "g",
+      "class": "branchLabel",
+      "children": [
+       {
+        "tag": "g",
+        "class": "label branch-label0",
+        "transform": "translate(-66.338, -2.819)",
+        "children": [
+         {
+          "tag": "text",
+          "children": [
+           {
+            "tag": "tspan",
+            "class": "row",
+            "x": "0",
+            "dy": "1em",
+            "text": "main"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-arrows",
+    "children": [
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 10 7 L 60 7"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 60 7 L 110 7"
+     },
+     {
+      "tag": "path",
+      "class": "arrow arrow0",
+      "d": "M 110 7 L 160 7"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-bullets",
+    "children": [
+     {
+      "tag": "circle",
+      "class": "commit a\"b commit0",
+      "cx": "10",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit single commit0",
+      "cx": "60",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit tab\there commit0",
+      "cx": "110",
+      "cy": "7",
+      "r": "7"
+     },
+     {
+      "tag": "circle",
+      "class": "commit back\\slash commit0",
+      "cx": "160",
+      "cy": "7",
+      "r": "7"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "commit-labels",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(-16.8746, 14.9878) rotate(-45, 0, 7)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "0.665",
+        "y": "20.5",
+        "width": "18.67",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "2.665",
+        "y": "32",
+        "text": "a\"b"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "transform": "translate(-21.2256, 18.8808) rotate(-45, 50, 7)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "44.94",
+        "y": "20.5",
+        "width": "30.120000000000005",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "46.94",
+        "y": "32",
+        "text": "single"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "transform": "translate(-24.1858, 21.5294) rotate(-45, 100, 7)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "91.045",
+        "y": "20.5",
+        "width": "37.91",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "93.045",
+        "y": "32",
+        "text": "tab\there"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "transform": "translate(-29.251200000000004, 26.061600000000002) rotate(-45, 150, 7)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "commit-label-bkg",
+        "x": "134.38",
+        "y": "20.5",
+        "width": "51.24000000000001",
+        "height": "15.169999999999998"
+       },
+       {
+        "tag": "text",
+        "class": "commit-label",
+        "x": "136.38",
+        "y": "32",
+        "text": "back\\slash"
+       }
+      ]
+     },
+     {
+      "tag": "polygon",
+      "class": "tag-label-bkg",
+      "points": "131.05,-10.2  \n      131.05,-14.2\n      139.05,-19.785\n      180.95,-19.785\n      180.95,-4.614999999999998\n      139.05,-4.614999999999998"
+     },
+     {
+      "tag": "circle",
+      "class": "tag-hole",
+      "cx": "135.05",
+      "cy": "-12.2",
+      "r": "1.5"
+     },
+     {
+      "tag": "text",
+      "class": "tag-label",
+      "x": "143.05",
+      "y": "-9",
+      "text": "new\nline"
+     }
+    ]
+   }
+  ]
+ }
+}

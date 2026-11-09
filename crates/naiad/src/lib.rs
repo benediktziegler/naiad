@@ -114,6 +114,10 @@ pub struct Options {
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
     pub gantt: naiad_gantt::GanttConfig,
+    /// The `gitGraph` config section (experimental).
+    #[cfg(feature = "gitgraph")]
+    #[serde(rename = "gitGraph", deserialize_with = "null_is_default")]
+    pub git_graph: naiad_gitgraph::GitGraphConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -256,6 +260,8 @@ impl Default for Options {
             quadrant_chart: naiad_quadrant::QuadrantChartConfig::default(),
             #[cfg(feature = "gantt")]
             gantt: naiad_gantt::GanttConfig::default(),
+            #[cfg(feature = "gitgraph")]
+            git_graph: naiad_gitgraph::GitGraphConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -476,6 +482,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.gantt,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "gitgraph")]
+        naiad_gitgraph::ID => Some(|src, pre, o, theme| {
+            naiad_gitgraph::render_preprocessed(
+                src,
+                pre,
+                &o.git_graph,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -740,9 +757,9 @@ mod tests {
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
         assert_eq!(
-            render("gitGraph\n commit", &Options::default()),
+            render("info", &Options::default()),
             Err(Error::UnsupportedDiagram {
-                diagram: "gitGraph".into()
+                diagram: "info".into()
             })
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
@@ -1002,6 +1019,26 @@ mod tests {
         assert_eq!(o.gantt.bar_height, 30.0);
         assert_eq!(o.unknown_keys(), ["gantt.nope"]);
         // The chart follows the theme.
+        let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
+        assert_ne!(dark, r.svg);
+    }
+
+    #[cfg(feature = "gitgraph")]
+    #[test]
+    fn git_graphs_are_experimental() {
+        let src =
+            "gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "gitGraph" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"gitGraph":{"rotateCommitLabel":false,"nope":1}}"#).unwrap();
+        assert!(!o.git_graph.rotate_commit_label);
+        assert_eq!(o.unknown_keys(), ["gitGraph.nope"]);
         let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
         assert_ne!(dark, r.svg);
     }

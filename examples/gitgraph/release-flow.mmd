@@ -1,0 +1,17 @@
+gitGraph
+  commit id: "init"
+  branch develop
+  checkout develop
+  commit id: "api"
+  branch feature/login
+  checkout feature/login
+  commit id: "form"
+  commit id: "tests"
+  checkout develop
+  merge feature/login id: "login" tag: "reviewed"
+  checkout main
+  merge develop id: "v1.0" tag: "v1.0" type: HIGHLIGHT
+  checkout develop
+  commit id: "fix" type: REVERSE
+  checkout main
+  cherry-pick id: "fix"

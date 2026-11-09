@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed:  Parse error on line 1, column 1: Expecting: one of these possible Token sequences:\n  1. [gitGraph]\n  2. [gitGraph, :]\n  3. [gitGraph:]\n  4. [gitGraph, LR]\n  5. [gitGraph, TB]\n  6. [gitGraph, BT]\nbut found: 'gitGraphX'"
+ }
+}

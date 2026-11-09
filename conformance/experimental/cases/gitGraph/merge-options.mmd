@@ -1,0 +1,12 @@
+gitGraph
+  commit id: "1"
+  branch feature
+  commit id: "2"
+  checkout main
+  commit id: "3"
+  merge feature id: "M1" tag: "release" type: REVERSE
+  branch hotfix
+  commit id: "4"
+  checkout main
+  merge hotfix type: HIGHLIGHT
+  merge feature

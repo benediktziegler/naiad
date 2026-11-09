@@ -76,6 +76,13 @@
     ]
   },
   {
+    "heading": "Git graphs (experimental)",
+    "examples": [
+      { "file": "gitgraph/release-flow", "title": "Branches, merges, tags, commit types and a cherry-pick", "alt": "Git graph of a release flow with a feature branch, merges, tags, a highlighted and a reverted commit and a cherry-pick" },
+      { "file": "gitgraph/hotfix-vertical", "title": "Top to bottom", "alt": "Vertical git graph with a hotfix and a feature branch merged into main" }
+    ]
+  },
+  {
     "heading": "Themed diagrams",
     "examples": [
       { "file": "themes/forest", "title": "forest", "alt": "Flowchart of a build pipeline in the forest theme" },

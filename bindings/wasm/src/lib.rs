@@ -240,6 +240,23 @@ export interface Options {
     displayMode?: "compact" | "" | null;
     weekday?: string | null;
   } | null;
+  /**
+   * The `gitGraph` config section, read only by builds with the experimental `gitgraph`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults; a value
+   * of the wrong type falls back to the default with a `GITGRAPH_CONFIG_IGNORED` warning.
+   */
+  gitGraph?: {
+    useMaxWidth?: boolean | null;
+    titleTopMargin?: number | null;
+    diagramPadding?: number | null;
+    /** The first branch's name (default `main`). */
+    mainBranchName?: string | null;
+    mainBranchOrder?: number | null;
+    showCommitLabel?: boolean | null;
+    showBranches?: boolean | null;
+    rotateCommitLabel?: boolean | null;
+    parallelCommits?: boolean | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

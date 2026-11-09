@@ -1,0 +1,13 @@
+gitGraph BT:
+  commit
+  branch develop
+  commit tag: "t1"
+  checkout main
+  commit
+  merge develop
+  branch feature
+  commit id: "long-feature-commit"
+  checkout develop
+  commit
+  checkout main
+  merge feature

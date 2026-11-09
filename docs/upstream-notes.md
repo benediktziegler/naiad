@@ -344,3 +344,48 @@ AGENTS.md, "Experimental diagrams").
   a bold `*FontWeight`), actor menus (`links`, `properties`), and accessibility. The last
   one fires for any `accTitle`/`accDescr` statement, even an empty one; flowcharts only
   warn when the text is non-empty.
+
+## Git graphs (experimental, from Mermaid 12)
+
+Mermaid v13 has no git graph, so `crates/naiad-gitgraph` ports `mermaid@12.3.0`
+(`src/diagrams/git/`: `gitGraphParser.ts`, `gitGraphAst.ts`, `gitGraphRenderer.ts`) and the
+Langium grammar it uses (`@mermaid-js/parser` 2.0.1, `gitGraph.langium` and the common
+terminals), and draws it in v13's style.
+
+- v12 parses `encodeEntities(cleaned) + "\n"` with Langium (the cases avoid `#word;`, see
+  the gaps below). The lexer is Chevrotain's: the first token
+  that matches wins, in this order: the keywords longest first (`cherry-pick`, `HIGHLIGHT`,
+  `gitGraph`, `checkout`, `REVERSE`, `commit`, `NORMAL`, `branch`, `switch`, `merge`, `LR`,
+  `TB`, `BT`, each giving way to a longer `REFERENCE`), then `gitGraph:`, `parent:`, `order:`,
+  `type:`, `msg:`, `tag:`, `id:`, `:`, then the accessibility and title terminals, `INT`,
+  `STRING`, newlines, whitespace, comments, and last `REFERENCE` (`\w([-./\w]*[-\w])?`). The
+  `gitGraph` keyword needs whitespace, `%%` or the end after it. Any lexer, parser or DB error
+  fails the parse.
+- Strings go through Langium's `convertString` (backslash escapes). Title and accessibility
+  values use the common value converter; `populateCommonDb` sets only truthy values, so an
+  empty title keeps the front-matter title.
+- The DB: `branch` without `order` gets order 0 (ties keep insertion order, `NaN` sorts as
+  equal); a commit with an existing id replaces the earlier one in place; merge tags are not
+  sanitized; a cherry-pick without a tag is tagged `cherry-pick:<id>` (plus `|parent:<p>` for
+  merge commits). The error checks run in v12's order and become `GITGRAPH_*` diagnostics.
+- v12 names commits `<seq>-<7 random hex digits>`. naiad uses fixed digits
+  (`Math.imul(n, 0x9e3779b1) >>> 28` for the n-th draw in a parse) and the generator replaces
+  `Math.random` with the same sequence, so the ids match.
+- Commit ids, messages, tags and branch names go through `sanitizeText` with the diagram's
+  config section, which has no security level: `<br>` becomes `#br#`, other `<`, `>` and `=`
+  become entities, `#br#` becomes `<br/>` (so `#br<br>` gives `<br>br#`), and when the result
+  holds a `<` DOMPurify reserializes it as HTML (decodes character references, escapes `&`,
+  `<`, `>` and no-break spaces). `naiad_core::v12::sanitize_text` models this; of the named
+  references it decodes only `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp` and `equals` (numeric
+  ones all, C1 controls as Windows-1252).
+- Known gaps: v12 sanitizes the title and accessibility text with the full config
+  (`securityLevel: strict`, so DOMPurify cleans any HTML in them); naiad keeps them as written
+  and escapes them when drawing. The two agree unless the text has a `<`. naiad also skips
+  `encodeEntities`, which turns `#name;` into placeholders before the parse.
+- Geometry: v12 lays out with `getBBox()` of drawn labels, which jsdom lacks. The generator
+  installs a polyfill (table-measured text, rows 1em apart, `text-anchor`, group transforms,
+  path, polygon, line, circle and rect bounds) that naiad mirrors to size the viewBox. Branch
+  labels use the theme font size, commit and tag labels 10px, the title 18px. Commits are
+  drawn twice; arrows use the first pass's positions and `findLane` keeps its state across
+  arrows. Colours cycle with redux-color's limits (8 commit colours, 12 branch colours).
+- naiad's own limit (v12 has none): 5,000 commits and branches together (`NODE_LIMIT`).

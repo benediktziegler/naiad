@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Incorrect usage of \"merge\". Both branches have same head"
+ }
+}

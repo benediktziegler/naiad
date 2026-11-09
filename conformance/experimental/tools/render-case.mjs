@@ -36,6 +36,9 @@ for (const k of Object.getOwnPropertyNames(dom.window)) {
 }
 const FONT = '"Recursive Variable", arial, sans-serif';
 const { tableMeasurer } = await import('@mermaid-js/core/text');
+const [diagram, file, configFile] = process.argv.slice(2);
+const geometryModule = await import(`./geometry/${diagram}.mjs`);
+const modelModule = await import(`./models/${diagram}.mjs`);
 dom.window.SVGElement.prototype.getBBox = function () {
   const size = Number.parseFloat(this.getAttribute('font-size') ?? '16') || 16;
   const width = tableMeasurer.width(this.textContent ?? '', { family: FONT, size, weight: 400 }, 0);
@@ -44,11 +47,13 @@ dom.window.SVGElement.prototype.getBBox = function () {
 dom.window.SVGElement.prototype.getComputedTextLength = function () {
   return this.getBBox().width;
 };
+// A diagram can replace the measurer above (with one that also places the text and bounds
+// groups) or make v12 deterministic in other ways.
+geometryModule.setup?.({ window: dom.window, tableMeasurer, FONT });
 // Silence v12's logger.
 console.debug = console.info = console.warn = () => {};
 
 const { default: mermaid } = await import('mermaid');
-const [diagram, file, configFile] = process.argv.slice(2);
 const src = readFileSync(file, 'utf8');
 const config = configFile ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
 mermaid.initialize({
@@ -60,10 +65,14 @@ mermaid.initialize({
   gantt: { useWidth: 1200, ...(config.gantt ?? {}) },
 });
 
-const { model } = await import(`./models/${diagram}.mjs`);
+const { model } = modelModule;
 const out = {};
 let d;
 try {
+  // `parse` applies the front matter's and directives' config, as the render does, and keeps
+  // it for the parse that hands out the DB.
+  await mermaid.mermaidAPI.parse(src);
+  geometryModule.beforeRender?.();
   d = await mermaid.mermaidAPI.getDiagramFromText(src);
   out.parse = model(d.db, {});
 } catch (e) {
@@ -71,17 +80,15 @@ try {
 }
 if (!out.parse.error) {
   try {
+    // The render parses the source again, into a cleared DB.
+    geometryModule.beforeRender?.();
     const { svg } = await mermaid.render('naiad', src);
-    const { geometry } = await import(`./geometry/${diagram}.mjs`);
     const host = document.createElement('div');
     host.innerHTML = svg;
-    out.layout = geometry(host.querySelector('svg'));
-    // The render parsed the source after v12's preprocessing: the front matter's title is in
-    // the DB and its displayMode in the config. (The tasks are not read again: the renderer
-    // sorts them and, in compact mode, changes their order.)
-    const rendered = model(d.db, mermaid.mermaidAPI.getConfig());
-    out.parse.title = rendered.title;
-    out.parse.displayMode = rendered.displayMode;
+    out.layout = geometryModule.geometry(host.querySelector('svg'));
+    // The render parsed the source after v12's preprocessing, with the front matter applied:
+    // the diagram's model reads what that changes.
+    Object.assign(out.parse, modelModule.rendered?.(d.db, mermaid.mermaidAPI.getConfig()) ?? {});
   } catch (e) {
     out.layout = { error: String(e?.message ?? e) };
   }

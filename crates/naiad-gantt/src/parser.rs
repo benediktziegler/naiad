@@ -8,10 +8,10 @@
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Range};
 
-use crate::clean::{Cleaned, clean};
 use crate::db::{Db, DbError};
 use crate::lexer::{Kind, Token, lex};
 use crate::model::{GanttModel, Weekday};
+use naiad_core::v12::{Cleaned, clean};
 
 /// Whether `src` is a gantt chart, as v12's detector sees it (`/^\s*gantt/`).
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {

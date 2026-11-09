@@ -207,7 +207,9 @@ def render(
     ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
     ``quadrantExternalBorderStrokeWidth``; ``gantt``, read only by builds with the experimental
     ``gantt`` feature, takes Mermaid 12's keys such as ``barHeight``, ``axisFormat``,
-    ``tickInterval``, ``topAxis`` and ``displayMode``).
+    ``tickInterval``, ``topAxis`` and ``displayMode``; ``gitGraph``, read only by builds with the
+    experimental ``gitgraph`` feature, takes Mermaid 12's keys such as ``mainBranchName``,
+    ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

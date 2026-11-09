@@ -132,6 +132,7 @@ byte-identical rule does not apply; instead:
   `THIRD_PARTY_NOTICES`. Headers name the v12 file. Where v12 reads the clock or the browser,
   naiad uses fixed values (`REFERENCE_NOW` = 2000-01-01T00:00:00Z, UTC, a width of 1200) and the
   generator freezes v12 to the same.
+- **Shared v12 helpers** (cleaning, `sanitizeText`) live in `naiad_core::v12`; reuse them.
 - **Draw in the v13 style**: `naiad_core::svg::open_root`, the theme's aliases, `var(--_ff)`,
   and diagram colours as `--_alias:var(--mermaid-<v12 variable>,<v12 redux-color value>)`.
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the
@@ -143,7 +144,10 @@ byte-identical rule does not apply; instead:
     `conformance/experimental/v12/<name>/<case>.json` is v12's parse model (read from its DB)
     and the geometry of its SVG (in jsdom, measured with v13's table measurer). Regenerate
     with `cd conformance/experimental/tools && npm ci && npm run generate`; the per-diagram
-    readers are `tools/models/<name>.mjs` and `tools/geometry/<name>.mjs`.
+    readers are `tools/models/<name>.mjs` (`model(db)`, and optionally `rendered(db, config)`
+    for DB state the renderer sets) and `tools/geometry/<name>.mjs` (`geometry(svg)`, and
+    optionally `setup({window, tableMeasurer, FONT})` for polyfills such as `getBBox` and
+    `beforeRender()` to reset per-render state).
   - `tests/v12.rs` compares naiad's model and layout with them (numbers with a small
     tolerance; a v12 error must be a naiad error). `NAIAD_EXPERIMENTAL_ROOT=<dir>` points the
     generator and the test at another folder, for fuzzing with generated cases.

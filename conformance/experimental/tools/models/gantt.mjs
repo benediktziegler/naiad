@@ -40,3 +40,11 @@ export function model(db, config) {
     tasks,
   };
 }
+
+// What the render changes: it parses the source after v12's preprocessing, so the front
+// matter's title is in the DB and its displayMode in the config. (The tasks are not read
+// again: the renderer sorts them and, in compact mode, changes their order.)
+export function rendered(db, config) {
+  const m = model(db, config);
+  return { title: m.title, displayMode: m.displayMode };
+}
