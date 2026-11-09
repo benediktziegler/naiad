@@ -145,6 +145,10 @@ pub struct Options {
     #[cfg(feature = "sankey")]
     #[serde(deserialize_with = "null_is_default")]
     pub sankey: naiad_sankey::SankeyConfig,
+    /// The `mindmap` config section (experimental).
+    #[cfg(feature = "mindmap")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub mindmap: naiad_mindmap::MindmapConfig,
     /// The `c4` config section (experimental).
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
@@ -319,6 +323,8 @@ impl Default for Options {
             treemap: naiad_treemap::TreemapConfig::default(),
             #[cfg(feature = "sankey")]
             sankey: naiad_sankey::SankeyConfig::default(),
+            #[cfg(feature = "mindmap")]
+            mindmap: naiad_mindmap::MindmapConfig::default(),
             #[cfg(feature = "c4")]
             c4: naiad_c4::C4Config::default(),
             #[cfg(feature = "architecture")]
@@ -702,6 +708,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &naiad_info::InfoConfig::default(),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "mindmap")]
+        naiad_mindmap::ID => Some(|src, pre, o, theme| {
+            naiad_mindmap::render_preprocessed(
+                src,
+                pre,
+                &o.mindmap,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1542,6 +1559,45 @@ mod tests {
             "{:?}",
             r.warnings
         );
+    }
+
+    #[cfg(feature = "mindmap")]
+    #[test]
+    fn mindmaps_are_experimental() {
+        let src = "mindmap\n  root((Root))\n    A[One]\n    B(Two)\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "mindmap" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"mindmap":{"padding":20,"nope":1}}"#).unwrap();
+        assert_eq!(o.mindmap.padding, 20.0);
+        assert_eq!(o.unknown_keys(), ["mindmap.nope"]);
+        let o = Options::from_json(r#"{"mindmap":{"padding":"no"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(
+            r.warnings
+                .iter()
+                .any(|w| w.code == "MINDMAP_CONFIG_IGNORED")
+        );
+        // Front matter sets the section, and every key of it is in the key tree.
+        let keys = serde_json::to_value(naiad_mindmap::MindmapConfig::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let with = format!("---\nconfig:\n  mindmap:\n{yaml}---\n{src}");
+        let r = render_with_warnings(&with, &Options::default()).unwrap();
+        assert!(keys.len() >= 4);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        let wide = format!("---\nconfig:\n  mindmap:\n    useMaxWidth: false\n---\n{src}");
+        let r = render_with_warnings(&wide, &Options::default()).unwrap();
+        assert!(!r.svg.contains("max-width"), "{}", r.svg);
     }
 
     #[cfg(feature = "sankey")]

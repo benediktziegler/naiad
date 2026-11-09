@@ -160,6 +160,13 @@
     ]
   },
   {
+    "heading": "Mindmaps (experimental)",
+    "examples": [
+      { "file": "mindmap/trip", "title": "Node shapes around a circle", "alt": "Mindmap of a trip to Lisbon with square, rounded, bang, hexagon and cloud nodes in one colour per branch" },
+      { "file": "mindmap/project", "title": "Colours by depth and markdown labels", "alt": "Mindmap of a software release, coloured by depth, with bold and italic labels" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

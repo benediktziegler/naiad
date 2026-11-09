@@ -1,0 +1,101 @@
+{
+ "parse": {
+  "nodes": [
+   {
+    "id": 0,
+    "nodeId": "root",
+    "level": 0,
+    "descr": "root",
+    "type": 0,
+    "children": [
+     1
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 1,
+    "nodeId": "a",
+    "level": 2,
+    "descr": "a",
+    "type": 0,
+    "children": [],
+    "icon": "fa fa-star",
+    "class": "big"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "4.9999999999999964 5 169.40047644360828 69.638",
+  "maxWidth": "169.40047644360828",
+  "nodes": [
+   {
+    "id": "naiad-node_0",
+    "class": "node mindmap-node section-root section--1",
+    "transform": "translate(137.33947644360828, 39.819)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-27.061",
+      "y": "-22.819000000000003",
+      "width": "54.122",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-12.061, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "root",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_1",
+    "class": "node mindmap-node section-0 big",
+    "transform": "translate(35.891999999999996, 39.819)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-20.892",
+      "y": "-24.819000000000003",
+      "width": "41.784",
+      "height": "49.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-5.8919999999999995, -9.819)",
+    "background": {
+     "tag": "rect",
+     "x": "-2",
+     "y": "-0.6699999999999982",
+     "width": "11.783999999999999",
+     "height": "19.638"
+    },
+    "rows": [
+     [
+      [
+       "a",
+       false,
+       false
+      ]
+     ]
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "naiad-edge_0_1",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-1",
+    "d": "M122.339,39.819L116.386,39.819C110.432,39.819,98.524,39.819,86.616,39.819C74.708,39.819,62.8,39.819,56.846,39.819L50.892,39.819"
+   }
+  ]
+ }
+}

@@ -1,0 +1,744 @@
+{
+ "parse": {
+  "nodes": [
+   {
+    "id": 0,
+    "nodeId": "root",
+    "level": 0,
+    "descr": "root",
+    "type": 0,
+    "children": [
+     1,
+     4,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 1,
+    "nodeId": "a",
+    "level": 2,
+    "descr": "a",
+    "type": 0,
+    "children": [
+     2
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 2,
+    "nodeId": "a1",
+    "level": 4,
+    "descr": "a1",
+    "type": 0,
+    "children": [
+     3
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 3,
+    "nodeId": "a11",
+    "level": 6,
+    "descr": "a11",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 4,
+    "nodeId": "b",
+    "level": 2,
+    "descr": "b",
+    "type": 0,
+    "children": [
+     5
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 5,
+    "nodeId": "b1",
+    "level": 4,
+    "descr": "b1",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 6,
+    "nodeId": "c",
+    "level": 2,
+    "descr": "c",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 7,
+    "nodeId": "d",
+    "level": 2,
+    "descr": "d",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 8,
+    "nodeId": "e",
+    "level": 2,
+    "descr": "e",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 9,
+    "nodeId": "f",
+    "level": 2,
+    "descr": "f",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 10,
+    "nodeId": "g",
+    "level": 2,
+    "descr": "g",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 11,
+    "nodeId": "h",
+    "level": 2,
+    "descr": "h",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 12,
+    "nodeId": "i",
+    "level": 2,
+    "descr": "i",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 13,
+    "nodeId": "j",
+    "level": 2,
+    "descr": "j",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 14,
+    "nodeId": "k",
+    "level": 2,
+    "descr": "k",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 15,
+    "nodeId": "l",
+    "level": 2,
+    "descr": "l",
+    "type": 0,
+    "children": [
+     16
+    ],
+    "icon": null,
+    "class": null
+   },
+   {
+    "id": 16,
+    "nodeId": "l1",
+    "level": 4,
+    "descr": "l1",
+    "type": 0,
+    "children": [],
+    "icon": null,
+    "class": null
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "5 5 402.3481201985203 566.3095433221523",
+  "maxWidth": "402.3481201985203",
+  "nodes": [
+   {
+    "id": "naiad-node_0",
+    "class": "node mindmap-node section-root section--1",
+    "transform": "translate(263.7333111894191, 238.9772579507059)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-27.061",
+      "y": "-22.819000000000003",
+      "width": "54.122",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-12.061, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "root",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_1",
+    "class": "node mindmap-node section-0",
+    "transform": "translate(278.96530267127554, 335.06695356217)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "a",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_2",
+    "class": "node mindmap-node section-0",
+    "transform": "translate(297.6020472413758, 439.63107996014486)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-22.784",
+      "y": "-22.819000000000003",
+      "width": "45.568",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-7.784, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "a1",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_3",
+    "class": "node mindmap-node section-0",
+    "transform": "translate(288.138084459343, 538.4905433221523)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-26.676000000000002",
+      "y": "-22.819000000000003",
+      "width": "53.352000000000004",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-11.676, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "a11",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_4",
+    "class": "node mindmap-node section-1",
+    "transform": "translate(128.7460004674794, 246.69156085548224)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "b",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_5",
+    "class": "node mindmap-node section-1",
+    "transform": "translate(37.784, 204.6488549997011)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-22.784",
+      "y": "-22.819000000000003",
+      "width": "45.568",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-7.784, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "b1",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_6",
+    "class": "node mindmap-node section-2",
+    "transform": "translate(378.8481201985203, 218.90757457301487)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.5",
+      "y": "-22.819000000000003",
+      "width": "37",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.5, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "c",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_7",
+    "class": "node mindmap-node section-3",
+    "transform": "translate(177.4639936168184, 189.81223572896585)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "d",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_8",
+    "class": "node mindmap-node section-4",
+    "transform": "translate(337.83513819710964, 349.43299644784935)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "e",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_9",
+    "class": "node mindmap-node section-5",
+    "transform": "translate(173.43889150827076, 309.63266773252684)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-16.946",
+      "y": "-22.819000000000003",
+      "width": "33.892",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-1.946, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "f",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_10",
+    "class": "node mindmap-node section-6",
+    "transform": "translate(187.18542786213396, 124.33050040817311)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "g",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_11",
+    "class": "node mindmap-node section-7",
+    "transform": "translate(360.9283522618961, 284.2872732351288)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.892",
+      "y": "-22.819000000000003",
+      "width": "37.784",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.892, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "h",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_12",
+    "class": "node mindmap-node section-8",
+    "transform": "translate(223.01887928403622, 351.4104457963453)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-16.554",
+      "y": "-22.819000000000003",
+      "width": "33.108",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-1.554, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "i",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_13",
+    "class": "node mindmap-node section-9",
+    "transform": "translate(354.30844984924477, 152.8775266029623)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-16.554",
+      "y": "-22.819000000000003",
+      "width": "33.108",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-1.554, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "j",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_14",
+    "class": "node mindmap-node section-10",
+    "transform": "translate(299.66223254916235, 124.4800154961511)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-18.5",
+      "y": "-22.819000000000003",
+      "width": "37",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-3.5, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "k",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_15",
+    "class": "node mindmap-node section-0",
+    "transform": "translate(243.93500851399236, 138.29127193276105)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-16.554",
+      "y": "-22.819000000000003",
+      "width": "33.108",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-1.554, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "l",
+       false,
+       false
+      ]
+     ]
+    ]
+   },
+   {
+    "id": "naiad-node_16",
+    "class": "node mindmap-node section-0",
+    "transform": "translate(204.81520452417985, 37.819)",
+    "shapes": [
+     {
+      "tag": "rect",
+      "x": "-20.445999999999998",
+      "y": "-22.819000000000003",
+      "width": "40.891999999999996",
+      "height": "45.638000000000005",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-5.446, -7.819000000000001)",
+    "background": null,
+    "rows": [
+     [
+      [
+       "l1",
+       false,
+       false
+      ]
+     ]
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "naiad-edge_0_1",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-1",
+    "d": "M266.082,253.792L266.96,259.331C267.838,264.869,269.593,275.945,271.349,287.022C273.105,298.099,274.861,309.175,275.739,314.714L276.617,320.252"
+   },
+   {
+    "id": "naiad-edge_1_2",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-3",
+    "d": "M281.597,349.834L282.712,356.087C283.826,362.339,286.055,374.844,288.284,387.349C290.512,399.854,292.741,412.359,293.856,418.611L294.97,424.864"
+   },
+   {
+    "id": "naiad-edge_2_3",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-5",
+    "d": "M296.173,454.563L295.622,460.312C295.072,466.062,293.971,477.561,292.87,489.061C291.769,500.56,290.668,512.059,290.118,517.809L289.568,523.559"
+   },
+   {
+    "id": "naiad-edge_0_4",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-1 edge-depth-1",
+    "d": "M248.758,239.833L240.005,240.333C231.252,240.834,213.746,241.834,196.24,242.834C178.734,243.835,161.228,244.835,152.475,245.336L143.722,245.836"
+   },
+   {
+    "id": "naiad-edge_4_5",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-1 edge-depth-3",
+    "d": "M115.13,240.398L109.819,237.944C104.508,235.489,93.887,230.58,83.265,225.67C72.643,220.761,62.022,215.852,56.711,213.397L51.4,210.942"
+   },
+   {
+    "id": "naiad-edge_0_6",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-2 edge-depth-1",
+    "d": "M278.51,236.401L285.64,235.158C292.771,233.915,307.031,231.429,321.291,228.942C335.551,226.456,349.811,223.97,356.941,222.727L364.071,221.484"
+   },
+   {
+    "id": "naiad-edge_0_7",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-3 edge-depth-1",
+    "d": "M250.701,231.55L245.684,228.691C240.667,225.832,230.633,220.113,220.599,214.395C210.565,208.676,200.53,202.958,195.513,200.099L190.496,197.239"
+   },
+   {
+    "id": "naiad-edge_0_8",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-4 edge-depth-1",
+    "d": "M272.09,251.434L276.872,258.562C281.655,265.691,291.22,279.948,300.784,294.205C310.349,308.462,319.914,322.719,324.696,329.848L329.478,336.976"
+   },
+   {
+    "id": "naiad-edge_0_9",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-5 edge-depth-1",
+    "d": "M251.92,248.221L246.364,252.568C240.809,256.916,229.697,265.61,218.586,274.305C207.475,283,196.363,291.694,190.808,296.042L185.252,300.389"
+   },
+   {
+    "id": "naiad-edge_0_10",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-6 edge-depth-1",
+    "d": "M255.404,226.502L250.413,219.028C245.422,211.553,235.441,196.603,225.459,181.654C215.478,166.704,205.496,151.755,200.505,144.28L195.515,136.805"
+   },
+   {
+    "id": "naiad-edge_0_11",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-7 edge-depth-1",
+    "d": "M277.329,245.315L283.162,248.035C288.996,250.754,300.663,256.193,312.331,261.632C323.998,267.071,335.666,272.51,341.499,275.23L347.333,277.949"
+   },
+   {
+    "id": "naiad-edge_0_12",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-8 edge-depth-1",
+    "d": "M258.626,253.081L256.084,260.1C253.543,267.119,248.459,281.156,243.376,295.194C238.293,309.231,233.209,323.269,230.668,330.288L228.126,337.307"
+   },
+   {
+    "id": "naiad-edge_0_13",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-9 edge-depth-1",
+    "d": "M274.605,228.643L280.341,223.19C286.077,217.738,297.549,206.832,309.021,195.927C320.493,185.022,331.965,174.117,337.701,168.665L343.437,163.212"
+   },
+   {
+    "id": "naiad-edge_0_14",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-10 edge-depth-1",
+    "d": "M268.224,224.665L270.47,217.509C272.715,210.353,277.207,196.041,281.698,181.729C286.189,167.416,290.68,153.104,292.926,145.948L295.171,138.792"
+   },
+   {
+    "id": "naiad-edge_0_15",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-1",
+    "d": "M260.839,224.259L259.672,218.322C258.504,212.384,256.169,200.509,253.834,188.634C251.499,176.759,249.164,164.884,247.997,158.947L246.829,153.009"
+   },
+   {
+    "id": "naiad-edge_15_16",
+    "class": "edge-thickness-normal edge-pattern-solid edge section-edge-0 edge-depth-3",
+    "d": "M238.493,124.313L236.14,118.27C233.787,112.227,229.081,100.141,224.375,88.055C219.669,75.969,214.963,63.883,212.611,57.84L210.258,51.797"
+   }
+  ]
+ }
+}

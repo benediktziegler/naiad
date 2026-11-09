@@ -257,7 +257,9 @@ def render(
     read only by builds with the experimental ``block`` feature, takes Mermaid 12's keys
     ``useMaxWidth`` and ``padding``; ``kanban``, read only by builds with the experimental
     ``kanban`` feature, takes Mermaid 12's keys ``sectionWidth`` and ``ticketBaseUrl``, and
-    accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does).
+    accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``, read only by builds
+    with the experimental ``mindmap`` feature, takes Mermaid 12's keys ``useMaxWidth``,
+    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``)).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

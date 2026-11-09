@@ -149,6 +149,8 @@ byte-identical rule does not apply; instead:
   `naiad_core::v12`; reuse them.
   A layout library that is large and stands on its own (fcose) gets its own crate
   (`crates/naiad-fcose`), which the diagram crate may depend on besides `naiad-core`.
+  Diagrams with markdown labels (`marked` and DOMPurify in v12) depend on `naiad-marked`
+  rather than porting them again.
 - **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with
   `node conformance/experimental/tools/jison-tables.mjs <chunk name> <crate>/src/tables.rs`
   (for example `xychartDiagram`; add the command to the `tables` script in

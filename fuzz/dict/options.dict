@@ -280,3 +280,8 @@
 "\"sectionWidth\""
 "\"ticketBaseUrl\""
 "\"https://t.example/#TICKET#\""
+"\"mindmap\""
+"\"maxNodeWidth\""
+"\"colorBy\""
+"\"branch\""
+"\"depth\""

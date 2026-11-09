@@ -348,6 +348,7 @@ dependencies = [
  "naiad-info",
  "naiad-journey",
  "naiad-kanban",
+ "naiad-mindmap",
  "naiad-packet",
  "naiad-pie",
  "naiad-quadrant",
@@ -456,6 +457,7 @@ dependencies = [
  "naiad-journey",
  "naiad-kanban",
  "naiad-marked",
+ "naiad-mindmap",
  "naiad-packet",
  "naiad-pie",
  "naiad-quadrant",
@@ -518,6 +520,16 @@ name = "naiad-marked"
 version = "0.0.0"
 dependencies = [
  "fancy-regex",
+]
+
+[[package]]
+name = "naiad-mindmap"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

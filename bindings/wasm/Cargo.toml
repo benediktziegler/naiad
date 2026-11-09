@@ -54,6 +54,7 @@ block = ["naiad/block"]
 requirement = ["naiad/requirement"]
 kanban = ["naiad/kanban"]
 info = ["naiad/info"]
+mindmap = ["naiad/mindmap"]
 ## PNG and JPEG output (`renderImage`). Not in `default`: it adds resvg and the Liberation
 ## Sans fonts (about 2.5 MB); browsers can draw the SVG to a canvas instead.
 raster = ["naiad/raster"]

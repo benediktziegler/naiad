@@ -289,6 +289,7 @@ fn enabled(diagram: &str) -> bool {
         "requirement" => cfg!(feature = "requirement"),
         "kanban" => cfg!(feature = "kanban"),
         "info" => cfg!(feature = "info"),
+        "mindmap" => cfg!(feature = "mindmap"),
         _ => true,
     }
 }

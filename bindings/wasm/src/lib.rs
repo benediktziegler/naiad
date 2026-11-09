@@ -431,6 +431,19 @@ export interface Options {
     sectionWidth?: number | null;
     ticketBaseUrl?: string | null;
   } | null;
+  /**
+   * The `mindmap` config section, read only by builds with the experimental `mindmap`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
+   * `padding` 10, `maxNodeWidth` 200 (where circles, clouds and bangs wrap their labels),
+   * `colorBy` `"branch"` or `"depth"`. A value of the wrong type falls back to the default
+   * with a `MINDMAP_CONFIG_IGNORED` warning.
+   */
+  mindmap?: {
+    useMaxWidth?: boolean | null;
+    padding?: number | null;
+    maxNodeWidth?: number | null;
+    colorBy?: "branch" | "depth" | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

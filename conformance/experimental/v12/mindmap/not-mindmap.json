@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 1:\nmindmapx  root\n^\nExpecting 'SPACELINE', 'MINDMAP', got 'NODE_ID'"
+ }
+}
