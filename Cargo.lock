@@ -312,6 +312,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-fcose"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+]
+
+[[package]]
 name = "naiad-ffi"
 version = "0.0.0"
 dependencies = [

@@ -1,0 +1,19 @@
+[package]
+name = "naiad-fcose"
+description = "The fcose force-directed layout (cytoscape-fcose, cose-base and layout-base), ported for naiad's experimental architecture diagrams."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[dependencies]
+naiad-core.workspace = true
+
+[lints]
+workspace = true
