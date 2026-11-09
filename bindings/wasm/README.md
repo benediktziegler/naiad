@@ -36,7 +36,7 @@ try {
   render('pie\n"a" : -1');
 } catch (e) {
   if (e.name !== "NaiadError") throw e;
-  e.kind;        // "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options"
+  e.kind;        // "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options" | "internal"
   e.diagnostics; // for "parse": [{ code, message, severity, range: { start, end } }]
   e.diagram;     // for "unsupported_diagram": the detected type
 }

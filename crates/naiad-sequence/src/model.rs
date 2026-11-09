@@ -245,6 +245,12 @@ pub struct Builder {
     /// The open blocks, outermost first: the index of the block in its parent list and where
     /// its statements go.
     open: Vec<(usize, Slot)>,
+    /// The most blocks [`open`](Self::open) holds; deeper blocks are counted in `overflow`
+    /// and their statements go to the innermost open block. The parser has reported
+    /// `DEPTH_LIMIT` by then, so the model is not drawn; the cap keeps finding the current
+    /// list ([`list`](Self::list)) bounded, so deep nesting fails in linear time.
+    max_open: usize,
+    overflow: usize,
     current_box: Option<usize>,
     last_created: Option<(String, (usize, usize))>,
     last_destroyed: Option<(String, (usize, usize))>,
@@ -257,6 +263,14 @@ pub struct Builder {
 }
 
 impl Builder {
+    /// A builder that holds at most `max_open` open blocks.
+    pub fn with_max_open(max_open: usize) -> Self {
+        Self {
+            max_open,
+            ..Self::default()
+        }
+    }
+
     pub fn error(&mut self, code: &str, message: String, at: (usize, usize)) {
         self.diag(code, message, Severity::Error, at);
     }
@@ -549,6 +563,10 @@ impl Builder {
     /// Opens a fragment; its first section is filled until [`Self::section`] or
     /// [`Self::close`].
     pub fn open_fragment(&mut self, ast: String, fragment: &'static str, label: Message) {
+        if self.open.len() >= self.max_open {
+            self.overflow += 1;
+            return;
+        }
         let first = Section {
             ast: None,
             label: label.text,
@@ -567,6 +585,9 @@ impl Builder {
 
     /// An `else`/`and`/`option` line of the innermost open fragment.
     pub fn section(&mut self, ast: String, label: Message) {
+        if self.overflow > 0 {
+            return;
+        }
         let Some((i, _)) = self.open.pop() else {
             return;
         };
@@ -585,6 +606,10 @@ impl Builder {
     }
 
     pub fn open_rect(&mut self, ast: String, color: String) {
+        if self.open.len() >= self.max_open {
+            self.overflow += 1;
+            return;
+        }
         let list = self.list();
         list.push(Statement::Rect {
             ast,
@@ -597,6 +622,10 @@ impl Builder {
 
     /// Closes the innermost fragment or rect.
     pub fn close(&mut self) {
+        if self.overflow > 0 {
+            self.overflow -= 1;
+            return;
+        }
         self.open.pop();
     }
 

@@ -42,14 +42,13 @@ pub fn esc_attr(value: &str) -> String {
 /// Formats a finite number with at most two decimals and no trailing zeros, rounding half
 /// towards positive infinity as JavaScript's `Math.round` does.
 ///
-/// # Panics
-///
-/// On NaN or an infinity, which have no place in SVG.
+/// NaN and the infinities have no place in SVG; upstream throws on them, and naiad writes
+/// `0` rather than panic. Diagrams check their layout for them first (see
+/// [`non_finite_error`]), so they fail as upstream does.
 pub fn num(value: f64) -> String {
-    assert!(
-        value.is_finite(),
-        "Cannot write the number {value} into SVG"
-    );
+    if !value.is_finite() {
+        return "0".into();
+    }
     // `Math.round`: the nearest integer, ties towards +∞.
     let n = js_round(value * 100.0);
     if n == 0.0 {
@@ -71,6 +70,17 @@ pub fn num(value: f64) -> String {
 
 use crate::jsnum::round as js_round;
 
+/// The error upstream throws when it is asked to write `value`, a NaN or an infinity, into
+/// SVG: `Cannot write the number Infinity into SVG`, reported as `INTERNAL`.
+pub fn non_finite_error(value: f64) -> crate::Error {
+    crate::Error::Internal {
+        message: format!(
+            "Cannot write the number {} into SVG",
+            crate::jsnum::to_string(value)
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,6 +96,16 @@ mod tests {
         assert_eq!(num(225.0), "225");
         assert_eq!(num(-50.76), "-50.76");
         assert_eq!(num(1.05), "1.05");
+    }
+
+    #[test]
+    fn non_finite_numbers_do_not_panic() {
+        assert_eq!(num(f64::INFINITY), "0");
+        assert_eq!(num(f64::NAN), "0");
+        assert_eq!(
+            non_finite_error(f64::NEG_INFINITY).to_string(),
+            "Cannot write the number -Infinity into SVG"
+        );
     }
 
     #[test]

@@ -77,6 +77,14 @@ fn render_errors_are_json() {
 }
 
 #[test]
+fn unrenderable_options_are_render_errors() {
+    let (code, json) = render(PETS, Some(r#"{"pie":{"textPosition":1e308}}"#));
+    assert_eq!(code, NAIAD_RENDER_ERROR);
+    let error: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(error["kind"], "internal");
+}
+
+#[test]
 fn invalid_arguments() {
     let (code, json) = render(PETS, Some(r#"{"pie":{"legendPosition":"nowhere"}}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);

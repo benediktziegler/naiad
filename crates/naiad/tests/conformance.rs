@@ -1,6 +1,7 @@
 //! Golden-file conformance: every `conformance/corpus/<diagram>/<case>.mmd` must render to
 //! exactly `conformance/golden/<diagram>/<case>.svg`, or fail with the diagnostic codes in
-//! `<case>.error.json`, as the pinned upstream Mermaid does. Cases under
+//! `<case>.error.json`, as the pinned upstream Mermaid does. An error whose `code` is
+//! `INTERNAL` (not a problem in the source) must be [`naiad::Error::Internal`]. Cases under
 //! `conformance/configured/<diagram>/` carry a `<case>.json` with the render options (upstream's
 //! config, such as `{"flowchart": {…}}`) and share the goldens folder.
 //!
@@ -90,7 +91,8 @@ fn corpus_matches_goldens() {
                     .map(|c| c.as_str().unwrap())
                     .collect();
                 match result {
-                    Err(naiad::Error::Parse { diagnostics }) => {
+                    Err(naiad::Error::Internal { .. }) if expected["code"] == "INTERNAL" => {}
+                    Err(naiad::Error::Parse { diagnostics }) if expected["code"] != "INTERNAL" => {
                         let got: Vec<&str> = diagnostics
                             .iter()
                             .filter(|d| d.severity == naiad::Severity::Error)

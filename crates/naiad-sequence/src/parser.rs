@@ -419,7 +419,7 @@ impl<'a> SequenceParser<'a> {
         Self {
             src,
             view,
-            db: Builder::default(),
+            db: Builder::with_max_open(options.max_depth.saturating_add(1)),
             ids: AstIds::default(),
             tokens,
             i: 0,

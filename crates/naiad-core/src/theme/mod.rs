@@ -48,6 +48,14 @@ pub(crate) struct Var {
     rgba: Option<Rgba>,
 }
 
+/// The variable `name`. Names come from diagram code, never from a diagram source or options,
+/// so an unknown one is a bug in naiad.
+///
+/// # Panics
+///
+/// On a name the theme does not define. When config `themeVariables` are ported, values are
+/// looked up by these same names and an unknown key must be dropped with a warning before it
+/// gets here.
 fn lookup(name: &str) -> &'static Var {
     redux_color::VARS
         .iter()

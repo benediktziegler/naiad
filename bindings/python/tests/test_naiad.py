@@ -52,6 +52,13 @@ def test_parse_error_carries_diagnostics() -> None:
     assert str(err) == err.diagnostics[0]["message"]
 
 
+def test_unrenderable_options_raise_internal_error() -> None:
+    with pytest.raises(naiad.InternalError) as info:
+        naiad.render(PETS, {"pie": {"textPosition": 1e308}})
+    assert info.value.kind == "internal"
+    assert "Infinity" in str(info.value)
+
+
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
         naiad.render("classDiagram\n  A <|-- B")

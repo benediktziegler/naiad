@@ -358,6 +358,9 @@ fn remove_important(s: &str) -> String {
 
 /// A style-sheet scope for a render id: the id itself when it already is one, else a hash
 /// of it (`p-<base36>`).
+///
+/// Upstream's renderers use it for the `data-p` attribute and the scoped light/dark style
+/// sheet of the `auto` themes, which naiad has not ported yet; it is kept for them.
 pub fn style_scope(id: &str) -> String {
     let b = id.as_bytes();
     let ok = (1..=64).contains(&b.len())

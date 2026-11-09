@@ -21,6 +21,7 @@ from . import _naiad
 __all__ = [
     "UPSTREAM_MERMAID_VERSION",
     "Diagnostic",
+    "InternalError",
     "NaiadError",
     "ParseError",
     "Range",
@@ -58,8 +59,8 @@ class Diagnostic(TypedDict):
 class NaiadError(Exception):
     """A render failed. The base class of every error :func:`render` raises.
 
-    ``kind`` is ``"parse"``, ``"unknown_diagram"`` or ``"unsupported_diagram"``, and ``data``
-    is the whole error as naiad serializes it.
+    ``kind`` is ``"parse"``, ``"unknown_diagram"``, ``"unsupported_diagram"`` or
+    ``"internal"``, and ``data`` is the whole error as naiad serializes it.
     """
 
     kind: str
@@ -95,6 +96,11 @@ class UnsupportedDiagramError(NaiadError):
         self.diagram = data.get("diagram", "")
 
 
+class InternalError(NaiadError):
+    """The diagram cannot be drawn for a reason outside the source, such as options that
+    move a coordinate to infinity (upstream's ``INTERNAL``)."""
+
+
 def _error(data: dict[str, Any]) -> NaiadError:
     kind = data.get("kind")
     if kind == "parse":
@@ -108,6 +114,8 @@ def _error(data: dict[str, Any]) -> NaiadError:
         )
     if kind == "unknown_diagram":
         return UnknownDiagramError("no diagram type detected", data)
+    if kind == "internal":
+        return InternalError(data.get("message", "internal error"), data)
     return NaiadError(f"render failed: {data!r}", data)
 
 

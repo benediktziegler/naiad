@@ -60,6 +60,13 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.equal(e.message, e.diagnostics[0].message);
     });
 
+    it("throws internal errors for options that cannot be drawn", () => {
+      const e = thrown(() => naiad.render(PETS, { pie: { textPosition: 1e308 } }));
+      assert.equal(e.name, "NaiadError");
+      assert.equal(e.kind, "internal");
+      assert.match(e.message, /Infinity/);
+    });
+
     it("throws for unsupported and unknown diagrams", () => {
       const unsupported = thrown(() => naiad.render("classDiagram\n  A <|-- B"));
       assert.equal(unsupported.kind, "unsupported_diagram");

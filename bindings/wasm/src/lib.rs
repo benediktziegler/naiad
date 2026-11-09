@@ -42,11 +42,12 @@ export interface Diagnostic {
 /**
  * The error `render` throws: an `Error` whose `name` is `"NaiadError"`.
  * `kind` is `"parse"` (see `diagnostics`), `"unknown_diagram"`, `"unsupported_diagram"`
- * (see `diagram`) or `"invalid_options"`.
+ * (see `diagram`), `"invalid_options"` or `"internal"` (the diagram cannot be drawn for a
+ * reason outside the source, such as options that move a coordinate to infinity).
  */
 export interface NaiadError extends Error {
   name: "NaiadError";
-  kind: "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options";
+  kind: "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options" | "internal";
   diagnostics?: Diagnostic[];
   diagram?: string;
 }

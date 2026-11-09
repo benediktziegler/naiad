@@ -26,6 +26,7 @@ mod atoms {
         unknown_diagram,
         unsupported_diagram,
         invalid_options,
+        internal,
         warning,
     }
 }
@@ -97,6 +98,9 @@ fn encode_error<'a>(env: Env<'a>, error: &naiad::Error) -> NifResult<Term<'a>> {
                 .map(|d| encode_diagnostic(env, d))
                 .collect::<NifResult<Vec<_>>>()?;
             pairs.push((atoms::diagnostics().encode(env), list.encode(env)));
+        }
+        naiad::Error::Internal { .. } => {
+            pairs.push((atoms::kind().encode(env), atoms::internal().encode(env)));
         }
         // `naiad::Error` may grow variants; report them by their serde tag.
         #[allow(unreachable_patterns)]

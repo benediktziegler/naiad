@@ -77,6 +77,15 @@ pub fn render_preprocessed(
     }
     let theme = Theme::redux_color();
     let l = layout(&model, config, &theme, measurer);
+    // A huge `textPosition` moves the percentages to infinity; upstream throws then.
+    if let Some(bad) = l
+        .slices
+        .iter()
+        .flat_map(|s| [s.percent.rect.x, s.percent.rect.y])
+        .find(|v| !v.is_finite())
+    {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
     Ok(Rendered {
         svg: render(&model, &l, config, &theme, id),
         warnings: diagnostics,

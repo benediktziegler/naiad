@@ -82,6 +82,13 @@ pub enum Error {
         /// Every error and warning found, in source order.
         diagnostics: Vec<Diagnostic>,
     },
+    /// The diagram could not be drawn for a reason that is not a problem in the source, such
+    /// as options that move a coordinate to infinity. Upstream reports these as `INTERNAL`.
+    #[error("{message}")]
+    Internal {
+        /// What went wrong.
+        message: String,
+    },
 }
 
 /// A rendered diagram: the SVG document and the warnings found on the way (dropped styles,

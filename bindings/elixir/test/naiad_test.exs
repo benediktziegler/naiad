@@ -38,6 +38,13 @@ defmodule NaiadTest do
     assert_raise Naiad.Error, fn -> Naiad.render!(~s(pie\n"a" : -1)) end
   end
 
+  test "returns internal errors for options that cannot be drawn" do
+    assert {:error, %Naiad.Error{kind: :internal, message: message}} =
+             Naiad.render(@pets, pie: [text_position: 1.0e308])
+
+    assert message =~ "Infinity"
+  end
+
   test "returns errors for unsupported and unknown diagrams" do
     assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "class"}} =
              Naiad.render("classDiagram\n  A <|-- B")

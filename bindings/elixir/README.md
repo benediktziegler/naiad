@@ -37,8 +37,8 @@ case Naiad.render(~s(pie\n"a" : -1)) do
 end
 ```
 
-`kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` (see `diagram`) or
-`:invalid_options`. Ranges are UTF-8 byte offsets.
+`kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` (see `diagram`),
+`:invalid_options` or `:internal`. Ranges are UTF-8 byte offsets.
 
 Rendering runs on a dirty CPU scheduler, so it does not block the normal schedulers.
 

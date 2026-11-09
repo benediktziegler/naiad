@@ -2,7 +2,9 @@ defmodule Naiad.Error do
   @moduledoc """
   Why a render failed.
 
-    * `:kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` or `:invalid_options`.
+    * `:kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram`, `:invalid_options`
+      or `:internal` (the diagram cannot be drawn for a reason outside the source, such as
+      options that move a coordinate to infinity; upstream's `INTERNAL`).
     * `:diagnostics` lists every error and warning for `:parse`, each a map with `:code`
       (upstream's stable code, such as `"PIE_NEGATIVE_VALUE"`), `:message`, `:severity`
       (`:error` or `:warning`) and `:range`, a `{start, end}` tuple of UTF-8 byte offsets
@@ -18,7 +20,7 @@ defmodule Naiad.Error do
         }
 
   @type t :: %__MODULE__{
-          kind: :parse | :unknown_diagram | :unsupported_diagram | :invalid_options,
+          kind: :parse | :unknown_diagram | :unsupported_diagram | :invalid_options | :internal,
           message: String.t(),
           diagnostics: [diagnostic()],
           diagram: String.t() | nil

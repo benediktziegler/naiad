@@ -37,7 +37,8 @@ naiad_string_free(out);
 | `void naiad_string_free(char *s)` | Frees a string from `naiad_render`. |
 
 Return codes: `NAIAD_OK`, `NAIAD_RENDER_ERROR` (`{"kind":"parse","diagnostics":[…]}`,
-`{"kind":"unknown_diagram"}` or `{"kind":"unsupported_diagram","diagram":"…"}`),
+`{"kind":"unknown_diagram"}`, `{"kind":"unsupported_diagram","diagram":"…"}` or
+`{"kind":"internal","message":"…"}`),
 `NAIAD_INVALID_ARGUMENT` (a null source, invalid UTF-8 or invalid options) and
 `NAIAD_INTERNAL_ERROR` (a bug). Strings are NUL-terminated UTF-8; diagnostic ranges are byte
 offsets. All functions are thread-safe.
