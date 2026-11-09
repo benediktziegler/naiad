@@ -154,7 +154,11 @@ binding; change the Rust type and let serde carry it.
 - Binding crates are workspace members; the CI wasm job excludes the ones that cannot target
   wasm32.
 
-Local test commands:
+**Test locally before merging.** GitHub Actions minutes are limited, so do not wait on CI:
+run `scripts/ci-local.sh`, which runs every job of `.github/workflows/ci.yml` on this machine,
+and merge when it passes. A job whose toolchain you cannot install (say Elixir) may be
+skipped with `NAIAD_SKIP="elixir"`; name the skipped jobs in the PR. Single jobs:
+`scripts/ci-local.sh rust lint`. The pieces, by hand:
 
 ```sh
 cargo test --workspace --all-features && cargo test --workspace --no-default-features
@@ -173,10 +177,19 @@ cd bindings/elixir && mix deps.get && mix test
 - **Rust**: edition 2024, MSRV 1.88 (let chains are fine), `missing_docs` warns, CI builds with
   `-D warnings`. Every public item has a doc comment. Prefer small modules mirroring upstream's
   files.
-- **PRs**: focused, one diagram or one concern each; stacking is fine. Squash-merge with a
-  conventional title once code review passes and CI is green. Rebase often: several threads
-  work on the facade and bindings at once. Tell the other threads before changing a shared
-  API (`Options`, `Error`, the detect table, the bindings' surface).
+- **PRs**: focused, one diagram or one concern each; stacking is fine. Merge once code review
+  passes and CI is green. Tell the other threads before changing a shared API (`Options`,
+  `Error`, the detect table, the bindings' surface).
+- **History is linear.** Never merge `main` into a branch: rebase the branch onto `main`
+  (`git fetch origin main && git rebase origin/main`, then `git push --force-with-lease`).
+  Merge PRs with "Rebase and merge" (fast-forward), never a merge commit or a squash merge.
+- **Clean up a PR's history before it merges.** A PR with many commits gets its history
+  rewritten into a short series of conventional commits: squash fix-ups, review follow-ups,
+  CI fixes and "address review" commits into the commit they fix (`git rebase -i` with
+  `fixup`, or `git reset --soft` and recommit), keep separate commits only for separate
+  steps, and make each commit build and pass the tests. Force-push with `--force-with-lease`.
+- **Rebase often**: several threads work on the facade and bindings at once. When a PR
+  stacked on another one lands, rebase the next PR onto `main` and retarget it.
 - **Features**: each diagram is a cargo feature so WASM builds stay small; code in the facade
   and bindings that names a diagram is behind `#[cfg(feature = "...")]`, and CI also tests
   `--no-default-features`.
