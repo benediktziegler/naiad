@@ -39,10 +39,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later.
-      - name: Install npm and wasm-pack
-        run: |
-          for i in 1 2 3; do npm install -g npm@latest wasm-pack@0.15 && exit 0; sleep $((i * 15)); done
-          exit 1
+      - run: npm install -g npm@latest wasm-pack@0.15
       - run: ./build.sh
       - run: node --test
       - run: npm pack
