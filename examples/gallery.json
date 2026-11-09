@@ -1,0 +1,80 @@
+[
+  {
+    "heading": "Pie charts",
+    "examples": [
+      { "file": "pie/pets", "title": "Pets", "alt": "Pie chart of pets adopted by volunteers" },
+      { "file": "pie/product", "title": "Values with showData", "alt": "Pie chart with showData" },
+      { "file": "pie/languages", "title": "Eight slices", "alt": "Pie chart with eight slices" },
+      { "file": "pie/donut", "title": "Donut with the legend below", "alt": "Donut chart with the legend below" },
+      { "file": "pie/highlight", "title": "Highlighted slice, legend on the left", "alt": "Pie chart with a highlighted slice and the legend on the left" }
+    ]
+  },
+  {
+    "heading": "Flowcharts",
+    "examples": [
+      { "file": "flowchart/decision", "title": "A decision and a loop", "alt": "Flowchart with a decision and a loop" },
+      { "file": "flowchart/pipeline", "title": "Subgraphs", "alt": "Flowchart with two subgraphs" },
+      { "file": "flowchart/shapes", "title": "Node shapes", "alt": "Flowchart with classic and new node shapes" },
+      { "file": "flowchart/styled", "title": "Styles", "alt": "Flowchart with classDef styles and a styled link" }
+    ]
+  },
+  {
+    "heading": "Sequence diagrams",
+    "examples": [
+      { "file": "sequence/login", "title": "Activations, a loop and a note", "alt": "Sequence diagram of a login with activations, a loop and notes" },
+      { "file": "sequence/order", "title": "Boxes, participant types and an alt block", "alt": "Sequence diagram of an order with boxes, participant types and an alt block" },
+      { "file": "sequence/lifecycle", "title": "Autonumber, create and destroy", "alt": "Sequence diagram with autonumber, create and destroy" }
+    ]
+  },
+  {
+    "heading": "Class diagrams",
+    "examples": [
+      { "file": "class/animals", "title": "Members, notes and inheritance", "alt": "Class diagram of animals with members, notes and inheritance" },
+      { "file": "class/shop", "title": "Namespace, multiplicities and an interface", "alt": "Class diagram of a shop with a namespace, multiplicities and an interface" }
+    ]
+  },
+  {
+    "heading": "State diagrams",
+    "examples": [
+      { "file": "state/keyboard", "title": "Concurrent regions", "alt": "State diagram of keyboard locks in two concurrent regions" },
+      { "file": "state/order", "title": "Choice, composite state and a note", "alt": "State diagram of an order with a choice, a composite state and a note" }
+    ]
+  },
+  {
+    "heading": "Entity relationship diagrams",
+    "examples": [
+      { "file": "er/shop", "title": "Attributes, keys and a comment", "alt": "ER diagram of a shop with attributes, keys and a comment" },
+      { "file": "er/library", "title": "Subgraph, styles and a dashed relationship", "alt": "ER diagram of a library with a subgraph, a styled entity and a dashed relationship" }
+    ]
+  },
+  {
+    "heading": "User journeys",
+    "examples": [
+      { "file": "journey/working-day", "title": "Two sections, two actors", "alt": "User journey of a working day with two sections and two actors" },
+      { "file": "journey/checkout", "title": "Three sections, four actors", "alt": "User journey of an online checkout with three sections and four actors" }
+    ]
+  },
+  {
+    "heading": "Timelines",
+    "examples": [
+      { "file": "timeline/social-media", "title": "Left to right", "alt": "Timeline of social media platforms, left to right" },
+      { "file": "timeline/industry", "title": "Top down with sections", "alt": "Timeline of the industrial revolution, top down with two sections" }
+    ]
+  },
+  {
+    "heading": "Quadrant charts",
+    "examples": [
+      { "file": "quadrant/campaigns", "title": "Points in four quadrants", "alt": "Quadrant chart of campaigns by reach and engagement" },
+      { "file": "quadrant/priorities", "title": "Styled points", "alt": "Quadrant chart of features by effort and value with styled points" }
+    ]
+  },
+  {
+    "heading": "Themed diagrams",
+    "examples": [
+      { "file": "themes/forest", "title": "forest", "alt": "Flowchart of a build pipeline in the forest theme" },
+      { "file": "themes/neo", "title": "neo", "alt": "State diagram of a review in the neo theme, with gradient outlines" },
+      { "file": "themes/default", "title": "default (classic Mermaid)", "alt": "Sequence diagram of a redirect in the classic default theme" },
+      { "file": "themes/custom", "title": "base with custom themeVariables", "alt": "Pie chart in the base theme with custom theme variables" }
+    ]
+  }
+]

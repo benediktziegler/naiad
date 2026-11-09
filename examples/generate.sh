@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Renders every examples/<diagram>/<name>.mmd to <name>.svg with the naiad CLI, using
-# <name>.json as render options when it exists, then screenshots each SVG to <name>.png.
-#   examples/generate.sh            # SVG and PNG (PNG needs Node with Playwright)
+# <name>.json as render options when it exists, screenshots each SVG to <name>.png, and writes
+# the gallery in README.md (examples/gallery.json lists the examples and their headings).
+#   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,3 +16,4 @@ for mmd in examples/*/*.mmd; do
 done
 [[ "${1:-}" == "--svg-only" ]] && exit 0
 node examples/screenshot.mjs examples/*/*.svg
+node examples/readme.mjs
