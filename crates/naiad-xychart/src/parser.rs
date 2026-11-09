@@ -7,7 +7,7 @@
 //! [`naiad_core::v12::jison`], with the grammar's actions calling the DB as v12's do. Like
 //! jison it stops at the first error.
 
-use naiad_core::jsnum::{parse_number, to_string as js};
+use naiad_core::jsnum::{self, parse_number, to_string as js};
 use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, js_trim, preprocess};
 use naiad_core::v12::jison::{Stop, Tables, parse as run};
 use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
@@ -56,28 +56,6 @@ impl V {
             V::Str(s) | V::Text(s) => s,
             _ => String::new(),
         }
-    }
-}
-
-/// JavaScript's `Math.min` of two numbers.
-fn js_min(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else if a == b {
-        if a.is_sign_negative() { a } else { b }
-    } else {
-        a.min(b)
-    }
-}
-
-/// JavaScript's `Math.max` of two numbers.
-fn js_max(a: f64, b: f64) -> f64 {
-    if a.is_nan() || b.is_nan() {
-        f64::NAN
-    } else if a == b {
-        if a.is_sign_positive() { a } else { b }
-    } else {
-        a.max(b)
     }
 }
 
@@ -146,8 +124,10 @@ impl Db {
     }
 
     fn set_y_range_from(&mut self, data: &[f64]) {
-        let lo = data.iter().fold(f64::INFINITY, |a, &b| js_min(a, b));
-        let hi = data.iter().fold(f64::NEG_INFINITY, |a, &b| js_max(a, b));
+        let lo = data.iter().fold(f64::INFINITY, |a, &b| jsnum::min(a, b));
+        let hi = data
+            .iter()
+            .fold(f64::NEG_INFINITY, |a, &b| jsnum::max(a, b));
         let (prev_lo, prev_hi) = match self.model.y_axis {
             Axis::Linear { min, max, .. } => (min, max),
             Axis::Band { .. } => (f64::INFINITY, f64::NEG_INFINITY),
@@ -155,8 +135,8 @@ impl Db {
         let title = self.model.y_axis.title().to_owned();
         self.model.y_axis = Axis::Linear {
             title,
-            min: js_min(prev_lo, lo),
-            max: js_max(prev_hi, hi),
+            min: jsnum::min(prev_lo, lo),
+            max: jsnum::max(prev_hi, hi),
         };
     }
 
@@ -170,7 +150,7 @@ impl Db {
                 Axis::Linear { min, max, .. } => (min, max),
                 Axis::Band { .. } => (f64::INFINITY, f64::NEG_INFINITY),
             };
-            self.set_x_range(js_min(lo, 1.0), js_max(hi, data.len() as f64));
+            self.set_x_range(jsnum::min(lo, 1.0), jsnum::max(hi, data.len() as f64));
         }
         let mut data = data;
         if let Axis::Band { categories, .. } = &self.model.x_axis

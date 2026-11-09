@@ -54,6 +54,28 @@ pub fn to_fixed0(v: f64) -> String {
     to_string(v.round())
 }
 
+/// JavaScript's `Math.min` of two numbers: NaN wins, and `-0` is less than `0`.
+pub fn min(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a == b {
+        if a.is_sign_negative() { a } else { b }
+    } else {
+        a.min(b)
+    }
+}
+
+/// JavaScript's `Math.max` of two numbers: NaN wins, and `0` is greater than `-0`.
+pub fn max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a == b {
+        if a.is_sign_positive() { a } else { b }
+    } else {
+        a.max(b)
+    }
+}
+
 /// JavaScript's `Math.round`: the nearest integer, ties towards +∞, and -0 for inputs in
 /// [-0.5, 0).
 pub fn round(x: f64) -> f64 {
