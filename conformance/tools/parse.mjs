@@ -783,6 +783,10 @@ const ER_CURATED = [
   'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER {\n    string name\n  }\n  CUSTOMER[Client]',
   'erDiagram\n  A:::x {\n    int id\n  }',
   'erDiagram\n  A[Al]:::x {\n    int id\n  }',
+  // Found by fuzzing: the line break appended at the end starts at the source's end and ends
+  // after the last character before a trailing comment, so its range ends before it starts.
+  '%%s',
+  'erDiagram\n  A ||--o{ B\n%% trailing comment',
 ];
 const ER_IDS = ['A', 'B', 'C', 'CUSTOMER', 'ORDER', 'LINE-ITEM', 'é', '"two words"', '1', 'x_y'];
 const ER_BAD_IDS = [...ER_IDS, 'end', 'one', 'to', '{', ''];

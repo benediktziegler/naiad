@@ -186,6 +186,9 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
   leave one side of a box closer than a mark's span are drawn narrower.
 - Each entity takes a palette slot (`borderColorArray`, `bkgColorArray`) by declaration
   order; an author's `style` or `classDef` wins over it. `mdParent` (`u`) draws no mark.
+- The `\n` v12 appends to the text starts at the source's end and ends after the last
+  character the lexer saw, so an error on it after a trailing comment (`%%s`) has a range
+  that ends before it starts (`3..0`). naiad reports the same range (found by fuzzing).
 
 ## User journeys
 

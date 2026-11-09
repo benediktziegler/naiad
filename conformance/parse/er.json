@@ -2650,6 +2650,50 @@
   "diagnostics": []
  },
  {
+  "src": "%%s",
+  "model": {
+   "direction": "TB",
+   "entities": [],
+   "relationships": [],
+   "subgraphs": [],
+   "classes": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "range": [
+     3,
+     0
+    ]
+   }
+  ]
+ },
+ {
+  "src": "erDiagram\n  A ||--o{ B\n%% trailing comment",
+  "model": {
+   "direction": "TB",
+   "entities": [],
+   "relationships": [],
+   "subgraphs": [],
+   "classes": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "range": [
+     22,
+     22
+    ]
+   }
+  ]
+ },
+ {
   "src": "erDiagram\n  \"two words\" 0+ optionally to o{ A : \"a b\"",
   "model": {
    "direction": "TB",

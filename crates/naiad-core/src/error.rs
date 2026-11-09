@@ -3,6 +3,10 @@
 use serde::{Deserialize, Serialize};
 
 /// A half-open byte range `[start, end)` into the original diagram source.
+///
+/// Both ends are within the source and on character boundaries, but a range can end before
+/// it starts where upstream's does: the ER parser's error at the end of a source that ends
+/// in a comment, for one. Slice with `src.get(r.start..r.end)` or `r.start.min(r.end)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Range {
     /// First byte.
