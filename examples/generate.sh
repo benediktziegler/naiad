@@ -5,7 +5,7 @@
 # the gallery in README.md (examples/gallery.json lists the examples and their headings). The CLI
 # is built with the experimental diagram types (examples/gantt, examples/gitgraph,
 # examples/xychart, examples/packet, examples/radar, examples/treemap,
-# examples/sankey, examples/c4).
+# examples/sankey, examples/c4, examples/architecture).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail

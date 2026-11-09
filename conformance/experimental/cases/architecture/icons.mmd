@@ -1,0 +1,20 @@
+architecture-beta
+    service a(database)[Database]
+    service b(server)[Server]
+    service c(disk)[Disk]
+    service d(internet)[Internet]
+    service e(cloud)[Cloud]
+    service f(blank)[Blank]
+    service g(nosuchicon)[Unknown]
+    service h(logos:aws)[Prefixed]
+    service i[No icon]
+    service j "AB"[Icon text]
+    a:R -- L:b
+    b:R -- L:c
+    c:R -- L:d
+    d:B -- T:e
+    e:L -- R:f
+    f:L -- R:g
+    g:L -- R:h
+    h:B -- T:i
+    i:R -- L:j

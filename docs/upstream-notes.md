@@ -708,3 +708,61 @@ ports both.
   lists. Text without `<` is returned as it is, as DOMPurify does. Checked against jsdom and
   DOMPurify on `conformance/experimental/marked/labels.json` (`tools/labels.mjs`: hand-written
   labels and 3,000 generated ones; about 40,000 more generated ones matched too).
+
+## Architecture diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no architecture diagram, so `crates/naiad-architecture` ports `mermaid@12.3.0`
+(`src/diagrams/architecture/`: `architectureDb.ts`, `architectureTypes.ts`,
+`architectureRenderer.ts`, `svgDraw.ts`, `architectureIcons.ts`, `architectureStyles.ts`),
+its Langium grammar from `@mermaid-js/parser` 2.0.1, and the libraries the layout runs on:
+the parts of Cytoscape.js 3.34.4 it reads back (`crates/naiad-architecture/src/cyto.rs`) and
+cytoscape-fcose 2.2.0 with cose-base 2.2.0 and layout-base 2.0.1 (`crates/naiad-fcose`).
+
+- Lexing is Chevrotain's: the first matching token type wins, not the longest, so `Lambda`
+  after a `:` lexes as the direction `L` and `ambda`. The DB throws on duplicate ids, unknown
+  nodes, a node in itself, an edge between a group and one of its members, and `{group}` on a
+  node outside a group (`ARCHITECTURE_DB` in naiad).
+- The layout: services and junctions are cytoscape nodes of the icon size, groups compound
+  nodes with `padding` (as `parseInt` of the formatted CSS value, so `padding: 12.5` pads
+  12). Edges get alignment constraints from the spatial maps (`getAlignments`) and
+  relative placement constraints from a breadth-first walk over the edge directions
+  (`getRelativeConstraints`), then fcose runs twice, each time seeded with `seededRandom`
+  (mulberry32, seed 0 means 1); between the runs, edges whose ends differ in both x and y get
+  segment weights and distances. The relocation centre is the bounding box of all elements
+  before each run. An edge whose id `${lhs}-${rhs}` is taken by another element makes
+  cytoscape throw (`ARCHITECTURE_DUPLICATE_ID`); contradicting constraints make fcose build a
+  grid of invalid size, which throws `RangeError: Invalid array length` (`ARCHITECTURE_LAYOUT`
+  with v12's message).
+- fcose's cooling schedule calls `Math.log` and `Math.pow`, and a last-bit difference grows
+  into a visibly different layout, so `crates/naiad-fcose/src/fdlibm.rs` ports V8's fdlibm
+  versions; `f64::ln` and `powf` are not bit-identical to them.
+- Cytoscape's default stylesheet has a `:loop` rule after the user's `edge` rule, so self
+  loops are always beziers (control-point step 40, loop direction -45 degrees, sweep -90),
+  whatever Mermaid asks; their bounds sample the curve at cytoscape's fixed parameters.
+  Labels take part in cytoscape's bounds: a node's label box below it, an edge's centred on
+  its midpoint, sized with canvas `measureText` (the label's `font-size`, 16 for edges).
+- The drawing: edge label widths are `|sx - ex|` (horizontal), `|sy - ey| / 1.5` (vertical,
+  rotated -90) and `|sx - ex| / 2` (mixed directions, rotated 45 degrees and moved by the
+  rotated box's size from `getBoundingClientRect`). Service titles wrap at 1.5 icon sizes and
+  group titles at the group's width, with `createText` without HTML labels (lines of
+  `<tspan>`s at `1.1em` steps). Icons come from the built-in `mermaid-architecture` pack
+  (`database`, `server`, `disk`, `internet`, `cloud`, `blank`); any other name, prefixed
+  packs included, draws the unknown icon, because naiad registers no icon packs. A service
+  with icon text gets a blank icon and the text in a `foreignObject`, clamped to
+  `floor((iconSize - 2) / 16)` lines. The viewBox is the bounding box of the drawing plus
+  `padding` on every side; front matter's `title` is not drawn, as in v12.
+- Drawn in v13's style: the stylesheet's colours become attributes, `archEdgeColor` and
+  `archEdgeArrowColor` falling back to the theme's `lineColor`, `archGroupBorderColor` to
+  `nodeBorder`, labels in `textColor`; widths `archEdgeWidth` (3) and
+  `archGroupBorderWidth` (2px, dashed 8), as in v12.
+- Known gaps: markdown in titles (`**bold**`, `*italic*`) is drawn as written until naiad
+  ports marked's lexer for the non-HTML path; icon text with HTML other than `<br>` is drawn as
+  text; `randomize: true` (fcose's spectral start) is not ported, so naiad lays out as if it
+  were false and warns `ARCHITECTURE_RANDOMIZE_IGNORED`.
+- naiad's own limits: 5,000 services, junctions and groups (`NODE_LIMIT`), 20,000 edges and
+  aligned members (`EDGE_LIMIT`), caps on the constraint walk and on `getAlignments`' pairs of
+  groups (5,000,000 pairs and copied ids; both `LAYOUT_LIMIT`), 2,000,000 measured characters
+  per label when wrapping (the rest of the label stays on one line), and a work
+  budget in fcose of 50,000,000 units (node and edge visits per iteration, repulsion pairs,
+  grid cells) per run, past which the layout stops with `LAYOUT_LIMIT`; a few hundred nodes
+  fit. Sizes in the config are at most 10,000.

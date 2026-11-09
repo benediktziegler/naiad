@@ -1,0 +1,19 @@
+architecture-beta
+  group g0(cloud)[G0]
+  group g1(cloud)[G1]
+  group g2(cloud)[G2]
+  group g3(cloud)[G3]
+  service n0(server)[S0] in g2
+  service n1(server)[S1] in g3
+  service n2(server)[S2]
+  junction n3
+  service n4(server)[S4] in g2
+  service n5(server)[S5] in g1
+  service n6(server)[S6]
+  junction n7 in g0
+  n0:T -- B:n7
+  n6:B <-- L:n4
+  n1:T -- L:n4
+  n7:R --> B:n4
+  n3:T <-- T:n7
+  align row n4 n2 n0

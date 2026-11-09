@@ -1,0 +1,24 @@
+---
+title: A small platform
+---
+architecture-beta
+    group edge(internet)[Edge]
+    group app(cloud)[Application]
+    group data(database)[Data]
+
+    service cdn(internet)[CDN] in edge
+    service gateway(server)[Gateway] in edge
+    service web(server)[Web] in app
+    service worker(server)[Worker] in app
+    junction fanout in app
+    service primary(database)[Primary] in data
+    service replica(database)[Replica] in data
+    service queue(disk)[Queue]
+
+    cdn:R --> L:gateway
+    gateway{group}:B -[calls]-> T:fanout{group}
+    fanout:L -- R:web
+    fanout:R -- L:worker
+    worker{group}:R -[jobs]-> L:queue
+    web{group}:B --> T:primary{group}
+    primary:R <-[replicates]-> L:replica

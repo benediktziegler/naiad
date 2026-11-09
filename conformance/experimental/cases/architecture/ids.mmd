@@ -1,0 +1,6 @@
+architecture-beta
+    service in_a(disk)[B]
+    service service_x(server)[C]
+    group group-y(cloud)[G]
+    junction a-b-c in group-y
+    in_a:R -- L:service_x

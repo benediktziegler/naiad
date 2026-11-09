@@ -1,0 +1,6 @@
+architecture-beta
+    service a "Short"[A]
+    service b "A much longer icon text that wraps over many lines and gets clamped"[B]
+    service c "Two<br/>lines"[C]
+    a:R -- L:b
+    b:R -- L:c

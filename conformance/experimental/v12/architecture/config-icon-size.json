@@ -1,0 +1,332 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "id": "a",
+    "type": "service",
+    "icon": "server",
+    "iconText": null,
+    "title": "A",
+    "in": null
+   },
+   {
+    "id": "b",
+    "type": "service",
+    "icon": "disk",
+    "iconText": null,
+    "title": "B",
+    "in": null
+   },
+   {
+    "id": "c",
+    "type": "service",
+    "icon": "database",
+    "iconText": null,
+    "title": "C",
+    "in": null
+   }
+  ],
+  "groups": [],
+  "edges": [
+   {
+    "lhsId": "a",
+    "lhsDir": "R",
+    "lhsInto": false,
+    "lhsGroup": false,
+    "rhsId": "b",
+    "rhsDir": "L",
+    "rhsInto": false,
+    "rhsGroup": false,
+    "title": null
+   },
+   {
+    "lhsId": "b",
+    "lhsDir": "B",
+    "lhsInto": false,
+    "lhsGroup": false,
+    "rhsId": "c",
+    "rhsDir": "T",
+    "rhsInto": false,
+    "rhsGroup": false,
+    "title": null
+   }
+  ],
+  "alignments": [],
+  "spatialMaps": [
+   [
+    [
+     "a",
+     [
+      0,
+      0
+     ]
+    ],
+    [
+     "b",
+     [
+      1,
+      0
+     ]
+    ],
+    [
+     "c",
+     [
+      1,
+      -1
+     ]
+    ]
+   ]
+  ],
+  "groupAlignments": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-89.63358818668954 -81.38358818668954 257.2671763733791 282.20317637337905",
+  "maxWidth": "257.2671763733791",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g"
+   },
+   {
+    "tag": "g",
+    "class": "architecture-edges",
+    "children": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "path",
+        "class": "edge",
+        "id": "naiad-L_a_b_0",
+        "d": "M 0.3664118133104637,-16.383588186689536 L 39,-16.383588186689536 L77.63358818668954,-16.383588186689536"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "path",
+        "class": "edge",
+        "id": "naiad-L_b_c_0",
+        "d": "M 102.63358818668954,8.616411813310464 L 102.63358818668954,47.25 L102.63358818668954,85.88358818668954"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "architecture-services",
+    "children": [
+     {
+      "tag": "g",
+      "class": "architecture-service",
+      "id": "naiad-service-a",
+      "transform": "translate(-49.633588186689536,-41.383588186689536)",
+      "children": [
+       {
+        "tag": "g",
+        "transform": "translate(25, 50)",
+        "dy": "1em",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "alignment-baseline": "middle",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "rect",
+            "class": "background"
+           },
+           {
+            "tag": "text",
+            "y": "-10.1",
+            "children": [
+             {
+              "tag": "tspan",
+              "class": "text-outer-tspan row",
+              "x": "0",
+              "y": "-0.1em",
+              "dy": "1.1em",
+              "children": [
+               {
+                "tag": "tspan",
+                "class": "text-inner-tspan",
+                "font-style": "normal",
+                "font-weight": "normal",
+                "text": "A"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "svg",
+            "width": "50",
+            "height": "50",
+            "viewBox": "0 0 80 80",
+            "icon": "server"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "architecture-service",
+      "id": "naiad-service-b",
+      "transform": "translate(77.63358818668954,-41.383588186689536)",
+      "children": [
+       {
+        "tag": "g",
+        "transform": "translate(25, 50)",
+        "dy": "1em",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "alignment-baseline": "middle",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "rect",
+            "class": "background"
+           },
+           {
+            "tag": "text",
+            "y": "-10.1",
+            "children": [
+             {
+              "tag": "tspan",
+              "class": "text-outer-tspan row",
+              "x": "0",
+              "y": "-0.1em",
+              "dy": "1.1em",
+              "children": [
+               {
+                "tag": "tspan",
+                "class": "text-inner-tspan",
+                "font-style": "normal",
+                "font-weight": "normal",
+                "text": "B"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "svg",
+            "width": "50",
+            "height": "50",
+            "viewBox": "0 0 80 80",
+            "icon": "disk"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "architecture-service",
+      "id": "naiad-service-c",
+      "transform": "translate(77.63358818668954,85.88358818668954)",
+      "children": [
+       {
+        "tag": "g",
+        "transform": "translate(25, 50)",
+        "dy": "1em",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "alignment-baseline": "middle",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "rect",
+            "class": "background"
+           },
+           {
+            "tag": "text",
+            "y": "-10.1",
+            "children": [
+             {
+              "tag": "tspan",
+              "class": "text-outer-tspan row",
+              "x": "0",
+              "y": "-0.1em",
+              "dy": "1.1em",
+              "children": [
+               {
+                "tag": "tspan",
+                "class": "text-inner-tspan",
+                "font-style": "normal",
+                "font-weight": "normal",
+                "text": "C"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "children": [
+         {
+          "tag": "g",
+          "children": [
+           {
+            "tag": "svg",
+            "width": "50",
+            "height": "50",
+            "viewBox": "0 0 80 80",
+            "icon": "database"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "architecture-groups"
+   }
+  ]
+ }
+}

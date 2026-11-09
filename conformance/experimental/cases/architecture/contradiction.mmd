@@ -1,0 +1,7 @@
+architecture-beta
+    service a(server)[A]
+    service b(disk)[B]
+    service c(database)[C]
+    a:R -- L:b
+    b:R -- L:c
+    c:R -- L:a

@@ -1,0 +1,6 @@
+architecture-beta
+    service a(server)[A]
+    service b(database)[B]
+    a:R -- L:b
+    a:T -- R:a
+    b:B --> L:b

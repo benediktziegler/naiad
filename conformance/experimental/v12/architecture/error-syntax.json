@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed:  Parse error on line 3, column 7: Expecting token of type 'ARROW_DIRECTION' but found `X`.\nParse error on line 3, column 9: Expecting: one of these possible Token sequences:\n  1. [NEWLINE]\n  2. [EOF]\nbut found: '--'\nParse error on line 3, column 15: Expecting token of type ':' but found `\n`."
+ }
+}

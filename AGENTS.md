@@ -44,6 +44,7 @@ crates/
   naiad-core/        @mermaid-js/core: preprocess, parser_kit, yaml, layout (layered + compound),
                      text (measurer, labels), svg (writer, escape, url, style), theme, jsnum
   naiad-<diagram>/   one crate per upstream diagram plugin (@mermaid-js/diagram-<diagram>)
+  naiad-fcose/       a layout library a diagram depends on (cytoscape-fcose, for architecture)
   naiad/             facade: Options, detect(), render(), render_with_warnings(); one cargo
                      feature per diagram
 bindings/
@@ -140,6 +141,8 @@ byte-identical rule does not apply; instead:
   naiad uses fixed values (`REFERENCE_NOW` = 2000-01-01T00:00:00Z, UTC, a width of 1200) and the
   generator freezes v12 to the same.
 - **Shared v12 helpers** (cleaning, `sanitizeText`) live in `naiad_core::v12`; reuse them.
+  A layout library that is large and stands on its own (fcose) gets its own crate
+  (`crates/naiad-fcose`), which the diagram crate may depend on besides `naiad-core`.
 - **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with
   `node conformance/experimental/tools/jison-tables.mjs <chunk name> <crate>/src/tables.rs`
   (for example `xychartDiagram`; add the command to the `tables` script in

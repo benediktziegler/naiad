@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "The left-hand id [a] is modified to traverse the group boundary, but the edge does not pass through two groups."
+ }
+}

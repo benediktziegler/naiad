@@ -1,0 +1,8 @@
+architecture-beta
+    service a(server)[A]
+    service b(disk)[B]
+    service c(database)[C]
+    service d(internet)[D]
+    a:R -[reads]- L:b
+    a:B -["writes a lot"]-> T:c
+    c:R <-[sync]-> B:d

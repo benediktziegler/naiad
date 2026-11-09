@@ -1,0 +1,9 @@
+architecture-beta
+    group g1(cloud)[One]
+    group g2(cloud)[Two]
+    group g3(cloud)[Three]
+    service a(server)[A] in g1
+    service b(server)[B] in g2
+    service c(server)[C] in g3
+    service d(disk)[D] in g1
+    a:B -- T:d

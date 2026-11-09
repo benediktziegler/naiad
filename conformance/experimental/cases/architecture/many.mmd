@@ -1,0 +1,23 @@
+architecture-beta
+    group edge(internet)[Edge]
+    group app(cloud)[App]
+    group data(database)[Data]
+    service cdn(internet)[CDN] in edge
+    service lb(server)[Load balancer] in edge
+    service web1(server)[Web 1] in app
+    service web2(server)[Web 2] in app
+    service worker(server)[Worker] in app
+    junction j in app
+    service db(database)[Primary] in data
+    service replica(database)[Replica] in data
+    service cache(disk)[Cache] in data
+    service queue(disk)[Queue]
+    cdn:R --> L:lb
+    lb{group}:B --> T:j{group}
+    j:L -- R:web1
+    j:R -- L:web2
+    web1:B -- T:worker
+    worker{group}:R -[jobs]-> L:queue
+    web2{group}:B --> T:db{group}
+    db:R <-[replicates]-> L:replica
+    db:B -- T:cache

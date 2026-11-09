@@ -1,0 +1,10 @@
+architecture-beta
+    group g(cloud)[Grid]
+    service a(server)[A] in g
+    service b(server)[B] in g
+    service c(server)[C] in g
+    service d(server)[D] in g
+    a:R -- L:b
+    a:B -- T:c
+    b:B -- T:d
+    c:R -- L:d

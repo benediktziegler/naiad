@@ -1,0 +1,6 @@
+architecture-beta
+    service a(server)[A &amp; B]
+    service b(disk)[x &lt; y &gt; z]
+    service c "Fish &amp; Chips"[Text icon]
+    a:R -[a &amp; b]- L:b
+    b:B -- T:c

@@ -1,0 +1,9 @@
+architecture-beta
+    title My system
+    accTitle: The title
+    accDescr: The description
+    service a(server)["Quoted [x]"]
+    service b(server)['single "q"']
+    service c(server)[   spaced   ]
+    a:R -- L:b
+    b:R -- L:c

@@ -33,6 +33,7 @@ naiad-sankey = { path = "crates/naiad-sankey", version = "0.0.0" }
 naiad-c4 = { path = "crates/naiad-c4", version = "0.0.0" }
 naiad-marked = { path = "crates/naiad-marked", version = "0.0.0" }
 fancy-regex = { version = "0.20", default-features = false, features = ["std", "unicode", "perf"] }
+naiad-architecture = { path = "crates/naiad-architecture", version = "0.0.0" }
 naiad-fcose = { path = "crates/naiad-fcose", version = "0.0.0" }
 naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }

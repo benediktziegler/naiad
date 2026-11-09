@@ -1,0 +1,12 @@
+architecture-beta
+    group outer(cloud)[Outer]
+    group inner(server)[Inner] in outer
+    group other(logos:aws)[Prefixed icon]
+    group plain
+    service a(server)[A] in inner
+    service b(disk)[B] in outer
+    service c(database)[C] in other
+    service d(internet)[D] in plain
+    a:R -- L:b
+    b{group}:R -[cross]-> L:c{group}
+    c:B -- T:d

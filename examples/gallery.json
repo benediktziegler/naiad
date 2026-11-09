@@ -125,6 +125,13 @@
     ]
   },
   {
+    "heading": "Architecture diagrams (experimental)",
+    "examples": [
+      { "file": "architecture/web-app", "title": "Services in a group", "alt": "Architecture diagram of an API group holding a server, a database and two storage disks connected to them" },
+      { "file": "architecture/platform", "title": "Groups, a junction, arrows and edge labels", "alt": "Architecture diagram of a platform with edge, application and data groups, a CDN and gateway feeding web and worker services through a junction, a queue, and a replicated database" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

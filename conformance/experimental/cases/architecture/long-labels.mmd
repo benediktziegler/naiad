@@ -1,0 +1,7 @@
+architecture-beta
+    group api(cloud)[An API group with a rather long title that keeps going]
+    service gateway(internet)[The public gateway in front of everything] in api
+    service store(database)[Storage<br>with a break] in api
+    service x(disk)[Supercalifragilisticexpialidocious]
+    gateway:R -[a label far too long to fit between the two icons]- L:store
+    store:B -[down here, rotated]-> T:x

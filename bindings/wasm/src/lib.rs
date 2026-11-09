@@ -383,6 +383,25 @@ export interface Options {
     messageFontWeight?: string | number | null;
     [key: string]: unknown;
   } | null;
+  /**
+   * The `architecture` config section, read only by builds with the experimental
+   * `architecture` feature (not in the npm package's default build). Mermaid 12's keys and
+   * defaults; naiad does not port the layout's random start, so `randomize: true` lays out as
+   * `false` with an `ARCHITECTURE_RANDOMIZE_IGNORED` warning. A value of the wrong type falls
+   * back to the default with an `ARCHITECTURE_CONFIG_IGNORED` warning.
+   */
+  architecture?: {
+    useMaxWidth?: boolean | null;
+    padding?: number | null;
+    iconSize?: number | null;
+    fontSize?: number | null;
+    randomize?: boolean | null;
+    nodeSeparation?: number | null;
+    idealEdgeLengthMultiplier?: number | null;
+    edgeElasticity?: number | null;
+    numIter?: number | null;
+    seed?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

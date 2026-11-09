@@ -1,0 +1,9 @@
+architecture-beta
+    service a(server)[A]
+    service b(disk)[B]
+    service c(database)[C]
+    service d(internet)[D]
+    a:R -[right to top]-> T:b
+    b:B -[bottom to left]- L:c
+    c:L -[left to bottom]- B:d
+    d:T -[top to right]- R:a

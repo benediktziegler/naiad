@@ -148,6 +148,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 name = "naiad"
 version = "0.0.0"
 dependencies = [
+ "naiad-architecture",
  "naiad-c4",
  "naiad-class",
  "naiad-core",
@@ -168,6 +169,16 @@ dependencies = [
  "naiad-xychart",
  "serde",
  "serde_ignored",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-architecture"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-fcose",
+ "serde",
  "serde_json",
 ]
 
@@ -209,6 +220,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-fcose"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+]
+
+[[package]]
 name = "naiad-flowchart"
 version = "0.0.0"
 dependencies = [
@@ -223,6 +241,7 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "naiad",
+ "naiad-architecture",
  "naiad-c4",
  "naiad-class",
  "naiad-core",
