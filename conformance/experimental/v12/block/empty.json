@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 1:\nblock-beta\n----------^\nExpecting 'BLOCK_DIAGRAM_KEY', 'SPACE_BLOCK', 'COLUMNS', 'id-block', 'NODE_ID', 'classDef', 'class', 'style', got 'EOF'"
+ }
+}

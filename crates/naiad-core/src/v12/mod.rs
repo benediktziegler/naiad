@@ -14,6 +14,7 @@ use crate::preprocess::{Preprocessed, is_space};
 
 pub mod d3;
 pub mod format;
+pub mod html;
 pub mod jison;
 pub mod langium;
 
@@ -481,9 +482,16 @@ fn reserialize(s: &str) -> String {
     out
 }
 
-/// The character reference at the start of `s` (which starts with `&`): numeric ones with
-/// or without `;`, the named ones in `NAMED` with it, and the legacy ones in `LEGACY` (a
-/// subset of HTML's) without it.
+/// The character reference at the start of `s` (which starts with `&`) as an HTML parser
+/// reads it in text: the characters it stands for and its length in bytes. Numeric ones with
+/// or without `;`, the common named ones (`amp`, `lt`, `gt`, `quot`, `apos`, `nbsp`, `equals`)
+/// with it, and the legacy ones (`amp`, `lt`, `gt`, `quot`, `nbsp`) without it.
+pub fn char_reference(s: &str) -> Option<(String, usize)> {
+    reference(s)
+}
+
+/// [`char_reference`]: numeric ones with or without `;`, the named ones in `NAMED` with it,
+/// and the legacy ones in `LEGACY` (a subset of HTML's) without it.
 fn reference(s: &str) -> Option<(String, usize)> {
     const NAMED: &[(&str, &str)] = &[
         ("amp", "&"),

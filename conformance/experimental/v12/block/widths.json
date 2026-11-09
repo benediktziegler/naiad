@@ -1,0 +1,259 @@
+{
+ "parse": {
+  "columns": 3,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   },
+   {
+    "id": "e",
+    "children": []
+   },
+   {
+    "id": "f",
+    "children": []
+   },
+   {
+    "id": "g",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "na",
+    "label": "a",
+    "widthInColumns": 3,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "na",
+    "label": "b",
+    "widthInColumns": 2,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "na",
+    "label": "c",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "na",
+    "label": "d",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "e",
+    "type": "na",
+    "label": "e",
+    "widthInColumns": 2,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "f",
+    "type": "na",
+    "label": "f",
+    "widthInColumns": 5,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "g",
+    "type": "na",
+    "label": "g",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -121 246.48000000000002 242",
+  "maxWidth": "246.48000000000002",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(69.344, -96)",
+    "shape": "rect",
+    "box": [
+     -69.344,
+     -20,
+     69.344,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(44.896, -48)",
+    "shape": "rect",
+    "box": [
+     -44.896,
+     -20,
+     44.896,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(118.24000000000001, -48)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(20.448, 0)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "e",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(93.792, 0)",
+    "shape": "rect",
+    "box": [
+     -44.896,
+     -20,
+     44.896,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "f",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(118.24000000000001, 48)",
+    "shape": "rect",
+    "box": [
+     -118.24000000000001,
+     -20,
+     118.24000000000001,
+     20
+    ],
+    "label": {
+     "transform": "translate(-2.224, -12)",
+     "width": 4.448,
+     "height": 24
+    }
+   },
+   {
+    "id": "g",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(20.448, 96)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

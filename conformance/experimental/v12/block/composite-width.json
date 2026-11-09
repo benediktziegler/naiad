@@ -1,0 +1,294 @@
+{
+ "parse": {
+  "columns": 4,
+  "tree": [
+   {
+    "id": "wide",
+    "children": [
+     {
+      "id": "a",
+      "children": []
+     },
+     {
+      "id": "b",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "c",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   },
+   {
+    "id": "e",
+    "children": []
+   },
+   {
+    "id": "f",
+    "children": []
+   },
+   {
+    "id": "g",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "wide",
+    "type": "composite",
+    "label": "",
+    "widthInColumns": 3,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": 0
+   },
+   {
+    "id": "a",
+    "type": "na",
+    "label": "a",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "na",
+    "label": "b",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "na",
+    "label": "c",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "na",
+    "label": "d",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "e",
+    "type": "na",
+    "label": "e",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "f",
+    "type": "na",
+    "label": "f",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "g",
+    "type": "na",
+    "label": "g",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -65 197.58400000000003 130",
+  "maxWidth": "197.58400000000003",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "wide",
+    "class": "node default flowchart-label default flowchart-label",
+    "colorId": "color-0",
+    "transform": "translate(69.344, -32)",
+    "shape": "rect",
+    "box": [
+     -69.344,
+     -28,
+     69.344,
+     28
+    ],
+    "label": {
+     "transform": "translate(0, 0)",
+     "width": 0,
+     "height": 0
+    }
+   },
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(36.672, -32)",
+    "shape": "rect",
+    "box": [
+     -28.671999999999997,
+     -20,
+     28.671999999999997,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(102.01599999999999, -32)",
+    "shape": "rect",
+    "box": [
+     -28.671999999999997,
+     -20,
+     28.671999999999997,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(167.136, -32)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -28,
+     20.448,
+     28
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(20.448, 32)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -28,
+     20.448,
+     28
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "e",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(69.344, 32)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -28,
+     20.448,
+     28
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "f",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(118.24000000000001, 32)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -28,
+     20.448,
+     28
+    ],
+    "label": {
+     "transform": "translate(-2.224, -12)",
+     "width": 4.448,
+     "height": 24
+    }
+   },
+   {
+    "id": "g",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(167.13600000000002, 32)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -28,
+     20.448,
+     28
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

@@ -1,0 +1,350 @@
+{
+ "parse": {
+  "columns": 3,
+  "tree": [
+   {
+    "id": "r",
+    "children": []
+   },
+   {
+    "id": "l",
+    "children": []
+   },
+   {
+    "id": "u",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   },
+   {
+    "id": "x",
+    "children": []
+   },
+   {
+    "id": "y",
+    "children": []
+   },
+   {
+    "id": "ru",
+    "children": []
+   },
+   {
+    "id": "ld",
+    "children": []
+   },
+   {
+    "id": "all",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "r",
+    "type": "block_arrow",
+    "label": "right",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "right"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "l",
+    "type": "block_arrow",
+    "label": "left",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "left"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "u",
+    "type": "block_arrow",
+    "label": "up",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "up"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "block_arrow",
+    "label": "down",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "down"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "x",
+    "type": "block_arrow",
+    "label": "both x",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "x"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "y",
+    "type": "block_arrow",
+    "label": "both y",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "y"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "ru",
+    "type": "block_arrow",
+    "label": "ru",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "right",
+     "up"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "ld",
+    "type": "block_arrow",
+    "label": "ld",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "left",
+     "down"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "all",
+    "type": "block_arrow",
+    "label": "all",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": [
+     "right",
+     "left",
+     "up",
+     "down"
+    ],
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-2.328000000000003 -89 298.08000000000004 186",
+  "maxWidth": "298.08000000000004",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "r",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(45.792, -64)",
+    "shape": "polygon",
+    "box": [
+     -19.560000000000002,
+     -20,
+     39.56,
+     20
+    ],
+    "label": {
+     "transform": "translate(-15.56, -12)",
+     "width": 31.12,
+     "height": 24
+    }
+   },
+   {
+    "id": "l",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(145.376, -64)",
+    "shape": "polygon",
+    "box": [
+     -34.672,
+     -20,
+     14.671999999999997,
+     20
+    ],
+    "label": {
+     "transform": "translate(-10.672, -12)",
+     "width": 21.344,
+     "height": 24
+    }
+   },
+   {
+    "id": "u",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(244.96, -64)",
+    "shape": "polygon",
+    "box": [
+     -32.896,
+     -20,
+     32.896,
+     16
+    ],
+    "label": {
+     "transform": "translate(-8.896, -12)",
+     "width": 17.792,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(45.792, 0)",
+    "shape": "polygon",
+    "box": [
+     -43.120000000000005,
+     -16,
+     43.120000000000005,
+     20
+    ],
+    "label": {
+     "transform": "translate(-19.12, -12)",
+     "width": 38.24,
+     "height": 24
+    }
+   },
+   {
+    "id": "x",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(145.376, 0)",
+    "shape": "polygon",
+    "box": [
+     -45.792,
+     -20,
+     45.792,
+     20
+    ],
+    "label": {
+     "transform": "translate(-21.792, -12)",
+     "width": 43.584,
+     "height": 24
+    }
+   },
+   {
+    "id": "y",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(244.96, 0)",
+    "shape": "polygon",
+    "box": [
+     -45.792,
+     -20,
+     45.792,
+     20
+    ],
+    "label": {
+     "transform": "translate(-21.792, -12)",
+     "width": 43.584,
+     "height": 24
+    }
+   },
+   {
+    "id": "ru",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(45.792, 64)",
+    "shape": "polygon",
+    "box": [
+     -31.112000000000002,
+     -20,
+     31.112000000000002,
+     20
+    ],
+    "label": {
+     "transform": "translate(-7.112, -12)",
+     "width": 14.224,
+     "height": 24
+    }
+   },
+   {
+    "id": "ld",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(145.376, 64)",
+    "shape": "polygon",
+    "box": [
+     -30.224,
+     -20,
+     30.224,
+     20
+    ],
+    "label": {
+     "transform": "translate(-6.224, -12)",
+     "width": 12.448,
+     "height": 24
+    }
+   },
+   {
+    "id": "all",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(244.96, 64)",
+    "shape": "polygon",
+    "box": [
+     -40,
+     -28,
+     40,
+     28
+    ],
+    "label": {
+     "transform": "translate(-8, -12)",
+     "width": 16,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "parse": {
+  "columns": 2,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "square",
+    "label": "Renamed",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "circle",
+    "label": "round now",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "start": "a",
+    "end": "b",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -48.23228140192716 213.27228140192716 96.46456280385432",
+  "maxWidth": "213.27228140192716",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(50.68, 0)",
+    "shape": "rect",
+    "box": [
+     -50.68,
+     -43.23228140192716,
+     50.68,
+     43.23228140192716
+    ],
+    "label": {
+     "transform": "translate(-34.68, -12)",
+     "width": 69.36,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(160.04, 0)",
+    "shape": "circle",
+    "box": [
+     -43.23228140192716,
+     -43.23228140192716,
+     43.23228140192716,
+     43.23228140192716
+    ],
+    "label": {
+     "transform": "translate(-37.352, -12)",
+     "width": 74.704,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     101.36,
+     0,
+     102.027,
+     0,
+     102.693,
+     0,
+     104.027,
+     0,
+     105.935,
+     0,
+     107.843,
+     0,
+     110.325,
+     0,
+     111.566,
+     0,
+     112.808,
+     0
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   }
+  ],
+  "edgeLabels": []
+ }
+}

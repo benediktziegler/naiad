@@ -149,6 +149,7 @@ name = "naiad"
 version = "0.0.0"
 dependencies = [
  "naiad-architecture",
+ "naiad-block",
  "naiad-c4",
  "naiad-class",
  "naiad-core",
@@ -178,6 +179,15 @@ version = "0.0.0"
 dependencies = [
  "naiad-core",
  "naiad-fcose",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-block"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
  "serde",
  "serde_json",
 ]
@@ -242,6 +252,7 @@ dependencies = [
  "libfuzzer-sys",
  "naiad",
  "naiad-architecture",
+ "naiad-block",
  "naiad-c4",
  "naiad-class",
  "naiad-core",

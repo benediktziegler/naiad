@@ -1,0 +1,565 @@
+{
+ "parse": {
+  "columns": 4,
+  "tree": [
+   {
+    "id": "sq",
+    "children": []
+   },
+   {
+    "id": "rd",
+    "children": []
+   },
+   {
+    "id": "ci",
+    "children": []
+   },
+   {
+    "id": "di",
+    "children": []
+   },
+   {
+    "id": "hx",
+    "children": []
+   },
+   {
+    "id": "st",
+    "children": []
+   },
+   {
+    "id": "su",
+    "children": []
+   },
+   {
+    "id": "cy",
+    "children": []
+   },
+   {
+    "id": "dc",
+    "children": []
+   },
+   {
+    "id": "lr",
+    "children": []
+   },
+   {
+    "id": "ll",
+    "children": []
+   },
+   {
+    "id": "tr",
+    "children": []
+   },
+   {
+    "id": "it",
+    "children": []
+   },
+   {
+    "id": "od",
+    "children": []
+   },
+   {
+    "id": "plain",
+    "children": []
+   },
+   {
+    "id": "id2",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "sq",
+    "type": "square",
+    "label": "square",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "rd",
+    "type": "round",
+    "label": "round",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "ci",
+    "type": "circle",
+    "label": "circle",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "di",
+    "type": "diamond",
+    "label": "diamond",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "hx",
+    "type": "hexagon",
+    "label": "hexagon",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "st",
+    "type": "stadium",
+    "label": "stadium",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "su",
+    "type": "subroutine",
+    "label": "subroutine",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "cy",
+    "type": "cylinder",
+    "label": "cylinder",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "dc",
+    "type": "doublecircle",
+    "label": "double",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "lr",
+    "type": "lean_right",
+    "label": "lean right",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "ll",
+    "type": "lean_left",
+    "label": "lean left",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "tr",
+    "type": "trapezoid",
+    "label": "trapezoid",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "it",
+    "type": "inv_trapezoid",
+    "label": "inv trapezoid",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "od",
+    "type": "rect_left_inv_arrow",
+    "label": "odd",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "plain",
+    "type": "na",
+    "label": "plain",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "id2",
+    "type": "na",
+    "label": "id2",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-35.67999999999999 -219.72 665.728 439.44",
+  "maxWidth": "665.728",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "sq",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(73.352, -164.04)",
+    "shape": "rect",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-24.456, -12)",
+     "width": 48.912,
+     "height": 24
+    }
+   },
+   {
+    "id": "rd",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(228.056, -164.04)",
+    "shape": "rect",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-20.456, -12)",
+     "width": 40.912,
+     "height": 24
+    }
+   },
+   {
+    "id": "ci",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(382.76, -164.04)",
+    "shape": "circle",
+    "box": [
+     -26.188846207047362,
+     -26.188846207047362,
+     26.188846207047362,
+     26.188846207047362
+    ],
+    "label": {
+     "transform": "translate(-18.664, -12)",
+     "width": 37.328,
+     "height": 24
+    }
+   },
+   {
+    "id": "di",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(537.4639999999999, -164.04)",
+    "shape": "polygon",
+    "box": [
+     -50.18,
+     -50.68,
+     51.18,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-30.68, -12)",
+     "width": 61.36,
+     "height": 24
+    }
+   },
+   {
+    "id": "hx",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(73.352, -54.68)",
+    "shape": "polygon",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-30.688, -12)",
+     "width": 61.376,
+     "height": 24
+    }
+   },
+   {
+    "id": "st",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(228.056, -54.68)",
+    "shape": "g",
+    "box": [
+     -37.429206614183016,
+     -16,
+     37.429206614183016,
+     16
+    ],
+    "label": {
+     "transform": "translate(-28.008, -12)",
+     "width": 56.016,
+     "height": 24
+    }
+   },
+   {
+    "id": "su",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(382.76, -54.68)",
+    "shape": "polygon",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-37.352, -12)",
+     "width": 74.704,
+     "height": 24
+    }
+   },
+   {
+    "id": "cy",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(537.4639999999999, -54.68)",
+    "shape": "path",
+    "box": [
+     -73.352,
+     -50.679999852906626,
+     73.352,
+     50.67999985290661
+    ],
+    "label": {
+     "transform": "translate(-27.56, -6.666666666666667)",
+     "width": 55.12,
+     "height": 24
+    }
+   },
+   {
+    "id": "dc",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(73.352, 54.68)",
+    "shape": "g",
+    "box": [
+     -86.352,
+     -86.352,
+     86.352,
+     86.352
+    ],
+    "label": {
+     "transform": "translate(-24.016, -12)",
+     "width": 48.032,
+     "height": 24
+    }
+   },
+   {
+    "id": "lr",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(228.056, 54.68)",
+    "shape": "polygon",
+    "box": [
+     -87.584,
+     -50.68,
+     87.584,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-32.904, -12)",
+     "width": 65.808,
+     "height": 24
+    }
+   },
+   {
+    "id": "ll",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(382.76, 54.68)",
+    "shape": "polygon",
+    "box": [
+     -82.696,
+     -50.68,
+     82.696,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-28.016, -12)",
+     "width": 56.032,
+     "height": 24
+    }
+   },
+   {
+    "id": "tr",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(537.4639999999999, 54.68)",
+    "shape": "polygon",
+    "box": [
+     -87.584,
+     -50.68,
+     87.584,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-32.904, -12)",
+     "width": 65.808,
+     "height": 24
+    }
+   },
+   {
+    "id": "it",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(73.352, 164.04)",
+    "shape": "polygon",
+    "box": [
+     -104.032,
+     -50.68,
+     104.03199999999998,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-45.352, -12)",
+     "width": 90.704,
+     "height": 24
+    }
+   },
+   {
+    "id": "od",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(228.056, 164.04)",
+    "shape": "g",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-0.6739999999999995, -12)",
+     "width": 26.688,
+     "height": 24
+    }
+   },
+   {
+    "id": "plain",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(382.76, 164.04)",
+    "shape": "rect",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-16.896, -12)",
+     "width": 33.792,
+     "height": 24
+    }
+   },
+   {
+    "id": "id2",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(537.4639999999999, 164.04)",
+    "shape": "rect",
+    "box": [
+     -73.352,
+     -50.68,
+     73.352,
+     50.68
+    ],
+    "label": {
+     "transform": "translate(-10.672, -12)",
+     "width": 21.344,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

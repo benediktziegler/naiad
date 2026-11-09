@@ -1,0 +1,234 @@
+{
+ "parse": {
+  "columns": 3,
+  "tree": [
+   {
+    "id": "x",
+    "children": []
+   },
+   {
+    "id": "g",
+    "children": [
+     {
+      "id": "y",
+      "children": []
+     },
+     {
+      "id": "z",
+      "children": []
+     }
+    ]
+   }
+  ],
+  "blocks": [
+   {
+    "id": "x",
+    "type": "na",
+    "label": "x",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "g",
+    "type": "composite",
+    "label": "",
+    "widthInColumns": 2,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": 0
+   },
+   {
+    "id": "y",
+    "type": "na",
+    "label": "y",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "z",
+    "type": "na",
+    "label": "z",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-x-g",
+    "start": "x",
+    "end": "g",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   },
+   {
+    "id": "1-g-z",
+    "start": "g",
+    "end": "z",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -65 182 66",
+  "maxWidth": "182",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "x",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(26, -32)",
+    "shape": "rect",
+    "box": [
+     -26,
+     -28,
+     26,
+     28
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "g",
+    "class": "node default flowchart-label default flowchart-label",
+    "colorId": "color-0",
+    "transform": "translate(116, -32)",
+    "shape": "rect",
+    "box": [
+     -56,
+     -28,
+     56,
+     28
+    ],
+    "label": {
+     "transform": "translate(0, 0)",
+     "width": 0,
+     "height": 0
+    }
+   },
+   {
+    "id": "y",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(90, -32)",
+    "shape": "rect",
+    "box": [
+     -22,
+     -20,
+     22,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "z",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(142, -32)",
+    "shape": "rect",
+    "box": [
+     -22,
+     -20,
+     22,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-x-g",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     52,
+     -32,
+     55.167,
+     -32,
+     58.333,
+     -32,
+     64.667,
+     -32,
+     66.667,
+     -32,
+     68.667,
+     -32,
+     66.333,
+     -32,
+     65.167,
+     -32,
+     64,
+     -32
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   },
+   {
+    "id": "1-g-z",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     172,
+     -32,
+     164.833,
+     -32,
+     157.667,
+     -32,
+     143.333,
+     -32,
+     135.333,
+     -32,
+     127.333,
+     -32,
+     125.667,
+     -32,
+     124.833,
+     -32,
+     124,
+     -32
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   }
+  ],
+  "edgeLabels": []
+ }
+}

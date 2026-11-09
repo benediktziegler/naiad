@@ -402,6 +402,16 @@ export interface Options {
     numIter?: number | null;
     seed?: number | null;
   } | null;
+  /**
+   * The `block` config section, read only by builds with the experimental `block` feature
+   * (not in the npm package's default build). Mermaid 12's keys: `padding` (default 8) is the
+   * space between blocks. Block edges use `flowchart.curve` (Mermaid 12's d3 curves). An
+   * invalid value falls back to the default with a `BLOCK_CONFIG_IGNORED` warning.
+   */
+  block?: {
+    useMaxWidth?: boolean | null;
+    padding?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

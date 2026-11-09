@@ -223,6 +223,10 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          architectureStyles.ts), src/utils/seededRandom.ts, the createText,
                          splitText and icon helpers of src/rendering-util, and the
                          architecture grammar of @mermaid-js/parser 2.0.1
+  crates/naiad-block     src/diagrams/block (the jison grammar's tables, blockDB.ts,
+                         layout.ts, renderHelpers.ts, blockRenderer.ts geometry) and the
+                         shapes, intersections, edges and labels of src/rendering-util and
+                         src/dagre-wrapper that it draws with
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of
@@ -273,8 +277,10 @@ the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/layout.rs port
 hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1 and the ordinal scale of
 d3-scale 4.0, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
 default locale. crates/naiad-sankey/src/layout.rs uses the ordinal scale of d3-scale 4.0 and
-the Tableau10 scheme of d3-scale-chromatic 3.1. The d3 modules are used under
-the ISC License:
+the Tableau10 scheme of d3-scale-chromatic 3.1. crates/naiad-block/src/curve.rs ports the
+line curves of d3-shape 3.2 (basis, bump, cardinal, catmullRom, linear, monotone, natural,
+step) and crates/naiad-block/src/layout.rs the path rounding of d3-path 3.1. The d3 modules
+are used under the ISC License:
 
 Copyright 2010-2026 Mike Bostock
 

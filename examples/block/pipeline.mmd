@@ -1,0 +1,12 @@
+block-beta
+columns 1
+  ingest["Ingest"]
+  block:stages:1
+    columns 3
+    parse("Parse") check{"Valid?"} store[("Store")]
+  end
+  out>"Report"]
+  ingest --> stages
+  stages --> out
+classDef hot fill:#f4a261,stroke:#333
+class check hot

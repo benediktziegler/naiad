@@ -1,0 +1,9 @@
+block-beta
+columns 3
+frontend["Frontend"] space api(["API gateway"])
+space:3
+db[("Database")] space cache{{"Cache"}}
+frontend --> api
+api -- "reads" --> db
+api -.-> cache
+style api fill:#ffd6a5

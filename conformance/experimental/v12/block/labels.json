@@ -1,0 +1,293 @@
+{
+ "parse": {
+  "columns": 2,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   },
+   {
+    "id": "e",
+    "children": []
+   },
+   {
+    "id": "f",
+    "children": []
+   },
+   {
+    "id": "g",
+    "children": []
+   },
+   {
+    "id": "h",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "square",
+    "label": "Line one<br>Line two",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "square",
+    "label": "<b>Bold</b> and <i>italic</i>",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "square",
+    "label": "Ampersand & co",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "square",
+    "label": "ﬂ°lt¶ß tag ﬂ°gt¶ß ﬂ°°35¶ß",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "e",
+    "type": "square",
+    "label": "Very long label text that keeps going and going",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "f",
+    "type": "square",
+    "label": "x",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "g",
+    "type": "square",
+    "label": "fa:fa-car Car",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "h",
+    "type": "square",
+    "label": "Tab\tand   spaces",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -145 747.28 290",
+  "maxWidth": "747.28",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(182.32, -108)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-30.688, -24)",
+     "width": 61.376,
+     "height": 48
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(554.96, -108)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-51.568, -12)",
+     "width": 103.136,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(182.32, -36)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-59.136, -12)",
+     "width": 118.272,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(554.96, -36)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-31.584, -12)",
+     "width": 63.168,
+     "height": 24
+    }
+   },
+   {
+    "id": "e",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(182.32, 36)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-166.32, -12)",
+     "width": 332.64,
+     "height": 24
+    }
+   },
+   {
+    "id": "f",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(554.96, 36)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "g",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(182.32, 108)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-12.888, -12)",
+     "width": 25.776,
+     "height": 24
+    }
+   },
+   {
+    "id": "h",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(554.96, 108)",
+    "shape": "rect",
+    "box": [
+     -182.32,
+     -32,
+     182.32,
+     32
+    ],
+    "label": {
+     "transform": "translate(-56.92, -12)",
+     "width": 113.84,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

@@ -1,0 +1,225 @@
+{
+ "parse": {
+  "columns": 2,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   },
+   {
+    "id": "e",
+    "children": []
+   },
+   {
+    "id": "f",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "square",
+    "label": "<b>bold</b> text",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "square",
+    "label": "x<br>y<br>z",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "square",
+    "label": "<em>em</em> <strong>strong</strong>",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "square",
+    "label": "ab",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "e",
+    "type": "square",
+    "label": "ﬂ°lt¶ßbﬂ°gt¶ßnot boldﬂ°lt¶ß/bﬂ°gt¶ß",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "f",
+    "type": "square",
+    "label": "line\\nbreak",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -145 315.08799999999997 290",
+  "maxWidth": "315.08799999999997",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(74.27199999999999, -96)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-32.008, -12)",
+     "width": 64.016,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(230.81599999999997, -96)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-4, -36)",
+     "width": 8,
+     "height": 72
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(74.27199999999999, 0)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-38.224000000000004, -12)",
+     "width": 76.44800000000001,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(230.81599999999997, 0)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-8.896, -12)",
+     "width": 17.792,
+     "height": 24
+    }
+   },
+   {
+    "id": "e",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(74.27199999999999, 96)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-58.272, -12)",
+     "width": 116.544,
+     "height": 24
+    }
+   },
+   {
+    "id": "f",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(230.81599999999997, 96)",
+    "shape": "rect",
+    "box": [
+     -74.27199999999999,
+     -44,
+     74.27199999999999,
+     44
+    ],
+    "label": {
+     "transform": "translate(-20.008, -24)",
+     "width": 40.016,
+     "height": 48
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

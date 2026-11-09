@@ -1,0 +1,245 @@
+{
+ "parse": {
+  "columns": 2,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   },
+   {
+    "id": "d",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "na",
+    "label": "a",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": [
+     "hot"
+    ],
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "na",
+    "label": null,
+    "widthInColumns": null,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": [
+     "hot"
+    ],
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "na",
+    "label": "c",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "d",
+    "type": "na",
+    "label": "d",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "start": "a",
+    "end": "b",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   },
+   {
+    "id": "1-b-d",
+    "start": "b",
+    "end": "d",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   }
+  ],
+  "classes": [
+   {
+    "id": "hot",
+    "styles": [
+     "fill:#f00"
+    ],
+    "textStyles": []
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "-5 -49 99.792 98",
+  "maxWidth": "99.792",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node hot flowchart-label",
+    "colorId": null,
+    "transform": "translate(20.448, -24)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(69.344, -24)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(20.448, 24)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   },
+   {
+    "id": "d",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(69.344, 24)",
+    "shape": "rect",
+    "box": [
+     -20.448,
+     -20,
+     20.448,
+     20
+    ],
+    "label": {
+     "transform": "translate(-4.448, -12)",
+     "width": 8.896,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     20.448,
+     -24,
+     18.744,
+     -22,
+     17.04,
+     -20,
+     13.632,
+     -16,
+     10.656,
+     -12.507,
+     7.681,
+     -9.015,
+     5.137,
+     -6.03,
+     3.866,
+     -4.537,
+     2.594,
+     -3.045
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   },
+   {
+    "id": "1-b-d",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     0,
+     0,
+     5.779,
+     2,
+     11.557,
+     4,
+     23.115,
+     8,
+     34.042,
+     11.782,
+     44.969,
+     15.564,
+     55.267,
+     19.128,
+     60.415,
+     20.91,
+     65.564,
+     22.692
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   }
+  ],
+  "edgeLabels": []
+ }
+}

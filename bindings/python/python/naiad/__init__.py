@@ -231,7 +231,8 @@ def render(
     ``architecture``, read only by builds with the experimental ``architecture`` feature,
     takes Mermaid 12's keys ``useMaxWidth``, ``padding``, ``iconSize``, ``fontSize``,
     ``randomize`` (naiad lays out from a fixed start and warns), ``nodeSeparation``,
-    ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``).
+    ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``; ``block``, read only by builds with the experimental
+    ``block`` feature, takes Mermaid 12's keys ``useMaxWidth`` and ``padding``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

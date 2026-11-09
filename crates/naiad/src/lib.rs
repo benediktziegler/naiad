@@ -146,6 +146,11 @@ pub struct Options {
     #[cfg(feature = "architecture")]
     #[serde(deserialize_with = "null_is_default")]
     pub architecture: naiad_architecture::ArchitectureConfig,
+    /// The `block` config section (experimental). Block edges are drawn with
+    /// `flowchart.curve`, as Mermaid 12 draws them (every d3 curve it knows).
+    #[cfg(feature = "block")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub block: naiad_block::BlockConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -304,6 +309,8 @@ impl Default for Options {
             c4: naiad_c4::C4Config::default(),
             #[cfg(feature = "architecture")]
             architecture: naiad_architecture::ArchitectureConfig::default(),
+            #[cfg(feature = "block")]
+            block: naiad_block::BlockConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -619,6 +626,26 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.architecture,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "block")]
+        naiad_block::ID => Some(|src, pre, o, theme| {
+            // Block edges are drawn with `flowchart.curve`, as Mermaid 12 draws them.
+            #[cfg(feature = "flowchart")]
+            let config = {
+                let mut c = o.block.clone();
+                c.curve.clone_from(&o.flowchart.curve);
+                c
+            };
+            #[cfg(not(feature = "flowchart"))]
+            let config = o.block.clone();
+            naiad_block::render_preprocessed(
+                src,
+                pre,
+                &config,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1382,6 +1409,49 @@ mod tests {
         let src = format!("---\nconfig:\n  sankey:\n{yaml}---\nsankey-beta\nA,B,1\n");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(keys.len() >= 10);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+    }
+
+    #[cfg(feature = "block")]
+    #[test]
+    fn blocks_are_experimental() {
+        let src = "block-beta\ncolumns 2\na[\"A\"] b\na --> b\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "block" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let r = render_with_warnings(&src.replace("-beta", ""), &Options::default()).unwrap();
+        assert!(r.svg.contains("mermaid-block"));
+        let o = Options::from_json(r#"{"block":{"padding":20,"nope":1}}"#).unwrap();
+        assert_eq!(o.block.padding, 20.0);
+        assert_eq!(o.unknown_keys(), ["block.nope"]);
+        let o = Options::from_json(r#"{"block":{"padding":"wide"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "BLOCK_CONFIG_IGNORED"));
+        // Front matter sets the section, and a padding changes the layout.
+        let padded = format!("---\nconfig:\n  block:\n    padding: 30\n---\n{src}");
+        let r = render_with_warnings(&padded, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert_ne!(r.svg, render(src, &Options::default()).unwrap());
+        // Every config key is in the key tree.
+        let keys = serde_json::to_value(naiad_block::BlockConfig::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\nconfig:\n  block:\n{yaml}---\n{src}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert_eq!(keys.len(), 2);
         assert!(
             r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
             "{:?}",

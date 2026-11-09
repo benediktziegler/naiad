@@ -132,6 +132,13 @@
     ]
   },
   {
+    "heading": "Block diagrams (experimental)",
+    "examples": [
+      { "file": "block/system", "title": "Columns, spaces, shapes and edges", "alt": "Block diagram of a frontend, an API gateway, a database and a cache laid out in three columns, with arrows from the frontend to the gateway and from the gateway to the database and cache" },
+      { "file": "block/pipeline", "title": "A composite block, a class and padding", "alt": "Block diagram of a pipeline: an ingest block above a group of parse, valid? and store blocks, above a report block" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

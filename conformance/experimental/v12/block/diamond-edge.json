@@ -1,0 +1,57 @@
+{
+ "parse": {
+  "columns": -1,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "diamond",
+    "label": "Decide",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "na",
+    "label": "b",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "start": "a",
+    "end": "b",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "error": "this.calcIntersect is not a function"
+ }
+}

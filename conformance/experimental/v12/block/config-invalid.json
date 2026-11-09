@@ -1,0 +1,199 @@
+{
+ "parse": {
+  "columns": 3,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "square",
+    "label": "Frontend",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "square",
+    "label": "API",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "square",
+    "label": "Database",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "start": "a",
+    "end": "b",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   },
+   {
+    "id": "1-b-c",
+    "start": "b",
+    "end": "c",
+    "label": "",
+    "arrowTypeStart": "arrow_open",
+    "arrowTypeEnd": "arrow_point",
+    "thickness": "normal",
+    "pattern": "solid"
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -17 209.44000000000003 34",
+  "maxWidth": "209.44000000000003",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(34.24, 0)",
+    "shape": "rect",
+    "box": [
+     -34.24,
+     -12,
+     34.24,
+     12
+    ],
+    "label": {
+     "transform": "translate(-32.016, -12)",
+     "width": 64.032,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(99.72, 0)",
+    "shape": "rect",
+    "box": [
+     -34.24,
+     -12,
+     34.24,
+     12
+    ],
+    "label": {
+     "transform": "translate(-12.896, -12)",
+     "width": 25.792,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(165.20000000000002, 0)",
+    "shape": "rect",
+    "box": [
+     -34.24,
+     -12,
+     34.24,
+     12
+    ],
+    "label": {
+     "transform": "translate(-34.24, -12)",
+     "width": 68.48,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "1-a-b",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     70.48,
+     0,
+     70.48,
+     0,
+     70.48,
+     0,
+     70.48,
+     0,
+     70.313,
+     0,
+     70.147,
+     0,
+     69.813,
+     0,
+     69.647,
+     0,
+     69.48,
+     0
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   },
+   {
+    "id": "1-b-c",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link LS-a1 LE-b1",
+    "commands": "MLCCL",
+    "d": [
+     135.96,
+     0,
+     135.96,
+     0,
+     135.96,
+     0,
+     135.96,
+     0,
+     135.793,
+     0,
+     135.627,
+     0,
+     135.293,
+     0,
+     135.127,
+     0,
+     134.96,
+     0
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_block-pointEnd)"
+   }
+  ],
+  "edgeLabels": []
+ }
+}

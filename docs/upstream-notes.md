@@ -766,3 +766,46 @@ cytoscape-fcose 2.2.0 with cose-base 2.2.0 and layout-base 2.0.1 (`crates/naiad-
   budget in fcose of 50,000,000 units (node and edge visits per iteration, repulsion pairs,
   grid cells) per run, past which the layout stops with `LAYOUT_LIMIT`; a few hundred nodes
   fit. Sizes in the config are at most 10,000.
+
+## Block diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no block diagram, so `crates/naiad-block` ports `mermaid@12.3.0`
+(`src/diagrams/block/`: the jison grammar, run from its own tables, `blockDB.ts`, `layout.ts`,
+`renderHelpers.ts`, `blockRenderer.ts`) with the shapes, intersections, edges and labels of
+`src/dagre-wrapper` and `src/rendering-util` it draws with. v13's config schema already has the
+`block` section (`useMaxWidth`, `padding`, default 8).
+
+- The detector is `/^\s*block/` (so `blocks` is detected and fails to parse). In the grammar,
+  `block` without a colon is the diagram keyword's token, which also opens an anonymous
+  composite block; `block:id` opens a named one. The white space rule comes before the link
+  rules, so link text is `--> `, not ` --> `. A chain `a --> b --> c` makes an edge with an
+  `undefined` end, which v12 skips when drawing.
+- The DB keeps a map of blocks and a tree, and they can hold different objects for one id (a
+  `class` on an id first seen in an edge, say); sizes are stored on the objects, so naiad keeps
+  the objects in an arena. A composite's class is written twice (`node X X`).
+- Layout: every block is drawn once to measure it, `setBlockSizes` sizes the tree (each level
+  sizes its children twice, so wide deep trees grow exponentially), `layoutBlocks` places the
+  blocks in their columns and `findBounds` gives the bounds. A `columns` of 0 or not an integer
+  throws `Columns must be an integer !== 0.`, and a block that spans part of a column throws
+  `Position must be a non-negative integer.` (`BLOCK_LAYOUT` in naiad).
+- Edges join the centres of their ends' DB objects through a midpoint; when both ends have an
+  intersect closure, the ends move to the outlines. The diamond's intersect calls
+  `this.calcIntersect`, which is undefined, so an edge between a diamond and another drawn
+  block makes v12 fail (naiad: `BLOCK_LAYOUT`). A polygon intersect that misses returns the
+  node itself, and `btoa(JSON.stringify(points))` then fails on labels beyond Latin-1 (`Invalid
+  character`). Points with a `NaN` y are dropped, `fixCorners` runs, the marker offsets are
+  applied and d3's `line` draws them with `curveBasis` (`curveLinear` when `flowchart.curve` is
+  `linear`, and every other d3 curve `insertEdge` names; `rounded` skips `fixCorners` and draws
+  `generateRoundedPath`). In naiad the curve comes from `flowchart.curve` only in builds with
+  the `flowchart` feature, as for class diagrams. Edge labels are centred on the midpoint, at
+  most 200px wide. A path with `NaN` (padding 0 with touching blocks) is not drawn in naiad.
+- Labels go through `sanitizeText` and `createText` (HTML labels): naiad approximates DOMPurify
+  and the browser's HTML parser (`naiad_core::v12::html`; Blink's nesting limit of 512 elements
+  included); exotic markup can differ. Font Awesome `fa:` names become `<i>` elements. KaTeX is
+  not supported. Node label widths are clamped to at least 0 (`withMinWidth`).
+- The viewBox is the drawing's bounding box plus 5 on each side; the height is `h + max(1,
+  round(0.125 w / h)) + 10`. stadium and the odd shape are drawn by roughjs in v12 and as
+  polygons in naiad.
+- naiad's own limits: 5,000 blocks (`NODE_LIMIT`), 5,000 edges (`EDGE_LIMIT`), 12 levels of
+  nesting (`DEPTH_LIMIT`), 4,000,000 steps of layout work (`BLOCK_LIMIT`) and a padding of at
+  most 1,000.

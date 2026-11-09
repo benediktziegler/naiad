@@ -1,0 +1,123 @@
+{
+ "parse": {
+  "columns": -1,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "square",
+    "label": "A &amp; B",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "square",
+    "label": "ﬂ°quot¶ßquotedﬂ°quot¶ß",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "square",
+    "label": "cafﬂ°°233¶ß",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -25 302.864 50",
+  "maxWidth": "302.864",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(46.144, 0)",
+    "shape": "rect",
+    "box": [
+     -46.144,
+     -20,
+     46.144,
+     20
+    ],
+    "label": {
+     "transform": "translate(-20.456, -12)",
+     "width": 40.912,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(146.432, 0)",
+    "shape": "rect",
+    "box": [
+     -46.144,
+     -20,
+     46.144,
+     20
+    ],
+    "label": {
+     "transform": "translate(-30.144, -12)",
+     "width": 60.288,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(246.72, 0)",
+    "shape": "rect",
+    "box": [
+     -46.144,
+     -20,
+     46.144,
+     20
+    ],
+    "label": {
+     "transform": "translate(-15.12, -12)",
+     "width": 30.24,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

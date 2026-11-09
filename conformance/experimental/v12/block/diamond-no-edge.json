@@ -1,0 +1,123 @@
+{
+ "parse": {
+  "columns": 2,
+  "tree": [
+   {
+    "id": "a",
+    "children": []
+   },
+   {
+    "id": "b",
+    "children": []
+   },
+   {
+    "id": "c",
+    "children": []
+   }
+  ],
+  "blocks": [
+   {
+    "id": "a",
+    "type": "diamond",
+    "label": "Decide",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "b",
+    "type": "diamond",
+    "label": "Also",
+    "widthInColumns": 1,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   },
+   {
+    "id": "c",
+    "type": "na",
+    "label": "c",
+    "widthInColumns": 2,
+    "width": null,
+    "columns": null,
+    "directions": null,
+    "styles": null,
+    "classes": null,
+    "colorIndex": null
+   }
+  ],
+  "edges": [],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "-5 -98.792 197.584 197.584",
+  "maxWidth": "197.584",
+  "width": "100%",
+  "height": null,
+  "nodes": [
+   {
+    "id": "a",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(44.896, -48.896)",
+    "shape": "polygon",
+    "box": [
+     -44.396,
+     -44.896,
+     45.396,
+     44.896
+    ],
+    "label": {
+     "transform": "translate(-24.896, -12)",
+     "width": 49.792,
+     "height": 24
+    }
+   },
+   {
+    "id": "b",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(142.688, -48.896)",
+    "shape": "polygon",
+    "box": [
+     -35.06,
+     -35.56,
+     36.06,
+     35.56
+    ],
+    "label": {
+     "transform": "translate(-15.56, -12)",
+     "width": 31.12,
+     "height": 24
+    }
+   },
+   {
+    "id": "c",
+    "class": "node default flowchart-label",
+    "colorId": null,
+    "transform": "translate(93.792, 48.896)",
+    "shape": "rect",
+    "box": [
+     -93.792,
+     -44.896,
+     93.792,
+     44.896
+    ],
+    "label": {
+     "transform": "translate(-4, -12)",
+     "width": 8,
+     "height": 24
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}
