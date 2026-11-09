@@ -1,0 +1,14 @@
+sequenceDiagram
+    autonumber
+    participant A as Client
+    participant P as Pool
+    A->>P: request a worker
+    create participant W as Worker
+    P->>W: spawn
+    rect rgb(230, 240, 255)
+    A->>W: job
+    W-->>A: result
+    end
+    destroy W
+    P-xW: shut down
+    P-->>A: done

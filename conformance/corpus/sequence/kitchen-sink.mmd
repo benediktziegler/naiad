@@ -1,0 +1,26 @@
+sequenceDiagram
+    title Order flow
+    autonumber
+    actor U as Customer
+    box Shop
+    participant W@{ "type": "boundary", "alias": "Web" }
+    participant S as Service
+    participant D@{ "type": "database" }
+    end
+    U->>+W: place order
+    W->>+S: create(order)
+    rect rgb(240, 240, 255)
+    S->>D: INSERT
+    D-->>S: id
+    end
+    alt in stock
+        S-->>W: ok
+    else backordered
+        S-->>W: later
+        Note over S,D: retry tomorrow
+    end
+    S-->>-W: done
+    W-->>-U: confirmation
+    loop every hour
+        S->>S: reconcile
+    end

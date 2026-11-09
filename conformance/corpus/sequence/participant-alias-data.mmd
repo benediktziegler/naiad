@@ -1,0 +1,5 @@
+sequenceDiagram
+    participant API@{ "type": "boundary", "alias": "Public API" }
+    participant DB@{ "type": "database", "alias": "Orders DB" }
+    API->>DB: SELECT *
+    DB-->>API: rows

@@ -1,7 +1,7 @@
 # Notes on upstream Mermaid v13
 
-Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`
-and `@mermaid-js/diagram-pie` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
+Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
+`@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
 unminified, with comments, so it ports well.
 
 ## Pipeline
@@ -48,3 +48,15 @@ neo-dark, redux(-color) and redux-dark(-color).
 - Third-party code in core: Pele (layout, labels, escaping, YAML), @braintree/sanitize-url
   (URL sanitising) and mermaid-ascii (the ASCII canvas). All MIT.
 - Output numbers are rounded to two decimals (`svg/escape.ts` `num`).
+
+## Sequence diagrams
+
+- The parser keeps v12's grammar (`sequenceDiagram.jison`) as a hand-written lexer with the
+  same start conditions and a recursive-descent parser. Participant types other than `actor`
+  are written as data (`participant Q@{ "type": "queue" }`); `queue Q` is a parse error.
+- The layout has two profiles, px for SVG and cells for ASCII; naiad ports px only. Rows are
+  laid out top to bottom with a bounds stack per open frame (loops, alt, rect, boxes).
+- The default theme carries `actorGlyphBand` and a 12-colour `borderColorArray`, so every
+  participant gets a tint (`data-color-id="color-N"`) and actors use the "neo" band layout.
+- The render step reads the fonts and metrics from the config again rather than from the
+  layout, and re-checks custom font families; naiad does the same.

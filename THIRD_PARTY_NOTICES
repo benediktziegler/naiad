@@ -26,6 +26,10 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.1). Ported so far:
   @mermaid-js/diagram-flowchart
                              the lexer, parser, model, shape names and the renderer
                              (nesting, shapes, edges, assets, prepare, render)
+  @mermaid-js/diagram-sequence
+                             the lexer, parser, model, layout (env, metrics, columns,
+                             geometry, rows, bounds) and renderer (paint, arrows,
+                             symbols, render)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are

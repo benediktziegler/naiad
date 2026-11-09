@@ -20,11 +20,13 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart"]
+default = ["pie", "flowchart", "sequence"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
 flowchart = ["naiad/flowchart"]
+## Sequence diagrams.
+sequence = ["naiad/sequence"]
 
 [dependencies]
 naiad.workspace = true

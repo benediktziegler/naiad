@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant A as Alice
+    actor B as Bob
+    A->>+B: Hello Bob, how are you today?
+    B->>B: think it over
+    Note over A,B: a shared note
+    loop retry
+        B-->>-A: fine thanks
+    end

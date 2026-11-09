@@ -7,7 +7,7 @@
 //! Regenerate goldens with `conformance/tools` (see its `generate.mjs`). Set `NAIAD_BLESS=1`
 //! to write naiad's output next to each failing golden as `<case>.actual.svg` for diffing.
 
-#![cfg(any(feature = "pie", feature = "flowchart"))]
+#![cfg(any(feature = "pie", feature = "flowchart", feature = "sequence"))]
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -124,6 +124,7 @@ fn enabled(diagram: &str) -> bool {
     match diagram {
         "pie" => cfg!(feature = "pie"),
         "flowchart" => cfg!(feature = "flowchart"),
+        "sequence" => cfg!(feature = "sequence"),
         _ => true,
     }
 }

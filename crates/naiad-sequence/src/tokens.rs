@@ -1,0 +1,90 @@
+// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! Sequence token kinds. They mirror the terminals of v12's `sequenceDiagram.jison`.
+
+#![allow(missing_docs)]
+
+use naiad_core::parser_kit::FIRST_DIAGRAM_KIND as F;
+
+pub const SD: u16 = F;
+pub const NUM: u16 = F + 1;
+pub const CONFIG_START: u16 = F + 2;
+pub const CONFIG_CONTENT: u16 = F + 3;
+pub const CONFIG_END: u16 = F + 4;
+pub const ACTOR: u16 = F + 5;
+pub const INVALID: u16 = F + 6;
+pub const BOX: u16 = F + 7;
+pub const PARTICIPANT: u16 = F + 8;
+pub const PARTICIPANT_ACTOR: u16 = F + 9;
+pub const CREATE: u16 = F + 10;
+pub const DESTROY: u16 = F + 11;
+pub const AS: u16 = F + 12;
+pub const LOOP: u16 = F + 13;
+pub const RECT: u16 = F + 14;
+pub const OPT: u16 = F + 15;
+pub const ALT: u16 = F + 16;
+pub const ELSE: u16 = F + 17;
+pub const PAR: u16 = F + 18;
+pub const PAR_OVER: u16 = F + 19;
+pub const AND: u16 = F + 20;
+pub const CRITICAL: u16 = F + 21;
+pub const OPTION: u16 = F + 22;
+pub const BREAK: u16 = F + 23;
+pub const REST_OF_LINE: u16 = F + 24;
+pub const END: u16 = F + 25;
+pub const LEFT_OF: u16 = F + 26;
+pub const RIGHT_OF: u16 = F + 27;
+pub const LINKS: u16 = F + 28;
+pub const LINK: u16 = F + 29;
+pub const PROPERTIES: u16 = F + 30;
+pub const DETAILS: u16 = F + 31;
+pub const OVER: u16 = F + 32;
+pub const NOTE: u16 = F + 33;
+pub const ACTIVATE: u16 = F + 34;
+pub const DEACTIVATE: u16 = F + 35;
+pub const TITLE: u16 = F + 36;
+pub const LEGACY_TITLE: u16 = F + 37;
+pub const ACC_TITLE: u16 = F + 38;
+pub const ACC_TITLE_VALUE: u16 = F + 39;
+pub const ACC_DESCR: u16 = F + 40;
+pub const ACC_DESCR_VALUE: u16 = F + 41;
+pub const ACC_DESCR_MULTILINE: u16 = F + 42;
+pub const ACC_DESCR_MULTILINE_VALUE: u16 = F + 43;
+pub const ACC_DESCR_MULTILINE_END: u16 = F + 44;
+pub const AUTONUMBER: u16 = F + 45;
+pub const OFF: u16 = F + 46;
+pub const COMMA: u16 = F + 47;
+pub const SEMI: u16 = F + 48;
+pub const SOLID_ARROW: u16 = F + 49;
+pub const BIDIRECTIONAL_SOLID_ARROW: u16 = F + 50;
+pub const DOTTED_ARROW: u16 = F + 51;
+pub const BIDIRECTIONAL_DOTTED_ARROW: u16 = F + 52;
+pub const SOLID_OPEN_ARROW: u16 = F + 53;
+pub const DOTTED_OPEN_ARROW: u16 = F + 54;
+pub const SOLID_CROSS: u16 = F + 55;
+pub const DOTTED_CROSS: u16 = F + 56;
+pub const SOLID_POINT: u16 = F + 57;
+pub const DOTTED_POINT: u16 = F + 58;
+pub const SOLID_ARROW_TOP_DOTTED: u16 = F + 59;
+pub const SOLID_ARROW_BOTTOM_DOTTED: u16 = F + 60;
+pub const STICK_ARROW_TOP_DOTTED: u16 = F + 61;
+pub const STICK_ARROW_BOTTOM_DOTTED: u16 = F + 62;
+pub const SOLID_ARROW_TOP_REVERSE_DOTTED: u16 = F + 63;
+pub const SOLID_ARROW_BOTTOM_REVERSE_DOTTED: u16 = F + 64;
+pub const STICK_ARROW_TOP_REVERSE_DOTTED: u16 = F + 65;
+pub const STICK_ARROW_BOTTOM_REVERSE_DOTTED: u16 = F + 66;
+pub const SOLID_ARROW_TOP: u16 = F + 67;
+pub const SOLID_ARROW_BOTTOM: u16 = F + 68;
+pub const STICK_ARROW_TOP: u16 = F + 69;
+pub const STICK_ARROW_BOTTOM: u16 = F + 70;
+pub const SOLID_ARROW_TOP_REVERSE: u16 = F + 71;
+pub const SOLID_ARROW_BOTTOM_REVERSE: u16 = F + 72;
+pub const STICK_ARROW_TOP_REVERSE: u16 = F + 73;
+pub const STICK_ARROW_BOTTOM_REVERSE: u16 = F + 74;
+pub const TXT: u16 = F + 75;
+pub const PLUS: u16 = F + 76;
+pub const MINUS: u16 = F + 77;
+pub const PARENS: u16 = F + 78;
+pub const ALIAS_END: u16 = F + 79;
+pub const EOF: u16 = F + 80;

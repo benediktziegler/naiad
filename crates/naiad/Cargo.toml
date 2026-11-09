@@ -13,16 +13,19 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart"]
+default = ["pie", "flowchart", "sequence"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
 flowchart = ["dep:naiad-flowchart"]
+## Sequence diagrams.
+sequence = ["dep:naiad-sequence"]
 
 [dependencies]
 naiad-core.workspace = true
 naiad-pie = { workspace = true, optional = true }
 naiad-flowchart = { workspace = true, optional = true }
+naiad-sequence = { workspace = true, optional = true }
 serde.workspace = true
 
 [dev-dependencies]

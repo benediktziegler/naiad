@@ -1,0 +1,21 @@
+sequenceDiagram
+    title Placing an order
+    participant C@{ "type": "actor", "alias": "Customer" }
+    box rgb(240, 248, 255) Shop
+    participant W@{ "type": "boundary", "alias": "Web shop" }
+    participant O@{ "type": "control", "alias": "Orders" }
+    end
+    participant D@{ "type": "database", "alias": "Stock DB" }
+    participant Q@{ "type": "queue", "alias": "Shipping" }
+    C->>W: checkout
+    W->>O: place(order)
+    O->>D: reserve items
+    alt in stock
+        D-->>O: reserved
+        O-)Q: ship
+        O-->>W: confirmed
+    else out of stock
+        D-->>O: missing
+        O-->>W: backordered
+    end
+    W-->>C: order status

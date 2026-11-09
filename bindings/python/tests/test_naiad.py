@@ -54,8 +54,8 @@ def test_parse_error_carries_diagnostics() -> None:
 
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
-        naiad.render("sequenceDiagram\n  A->>B: hi")
-    assert info.value.diagram == "sequence"
+        naiad.render("classDiagram\n  A <|-- B")
+    assert info.value.diagram == "class"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

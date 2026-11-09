@@ -27,10 +27,26 @@ pub struct Options {
     pub id: String,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
+    #[serde(deserialize_with = "null_is_default")]
     pub pie: naiad_pie::PieConfig,
     /// The `flowchart` config section.
     #[cfg(feature = "flowchart")]
+    #[serde(deserialize_with = "null_is_default")]
     pub flowchart: naiad_flowchart::FlowchartConfig,
+    /// The `sequence` config section.
+    #[cfg(feature = "sequence")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub sequence: naiad_sequence::SequenceConfig,
+}
+
+/// A `null` config section is the defaults, as upstream's config merge reads it.
+#[allow(dead_code)]
+fn null_is_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 
 impl Default for Options {
@@ -41,6 +57,8 @@ impl Default for Options {
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
             flowchart: naiad_flowchart::FlowchartConfig::default(),
+            #[cfg(feature = "sequence")]
+            sequence: naiad_sequence::SequenceConfig::default(),
         }
     }
 }
@@ -109,6 +127,16 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
             &options.id,
         );
     }
+    #[cfg(feature = "sequence")]
+    if naiad_sequence::detect(src, &pre) {
+        return naiad_sequence::render_preprocessed(
+            src,
+            &pre,
+            &options.sequence,
+            &naiad_core::text::TableMeasurer,
+            &options.id,
+        );
+    }
     let _ = (&pre, options);
     match detect(src) {
         Some(diagram) => Err(Error::UnsupportedDiagram {
@@ -132,13 +160,21 @@ mod tests {
         assert!(o.pie.use_max_width);
     }
 
+    #[cfg(all(feature = "pie", feature = "flowchart", feature = "sequence"))]
+    #[test]
+    fn null_sections_mean_the_defaults() {
+        let o: Options =
+            serde_json::from_str(r#"{"pie":null,"flowchart":null,"sequence":null}"#).unwrap();
+        assert_eq!(o, Options::default());
+    }
+
     #[test]
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("sequenceDiagram\n A->>B: hi", &o),
+            render("classDiagram\n A <|-- B", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "sequence".into()
+                diagram: "class".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));

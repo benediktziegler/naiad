@@ -6,7 +6,7 @@ byte-identical SVG output, for use from Rust backends, the browser (WebAssembly)
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts and flowcharts render so far, and Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts and sequence diagrams render so far, and Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -26,7 +26,8 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![Pie chart with eight slices](examples/pie/languages.png) | ![Donut chart with the legend below](examples/pie/donut.png) |
 | ![Pie chart with a highlighted slice and the legend on the left](examples/pie/highlight.png) | ![Flowchart with a decision and a loop](examples/flowchart/decision.png) |
 | ![Flowchart with two subgraphs](examples/flowchart/pipeline.png) | ![Flowchart with classic and new node shapes](examples/flowchart/shapes.png) |
-| ![Flowchart with classDef styles and a styled link](examples/flowchart/styled.png) | |
+| ![Flowchart with classDef styles and a styled link](examples/flowchart/styled.png) | ![Sequence diagram of a login with activations, a loop and notes](examples/sequence/login.png) |
+| ![Sequence diagram of an order with boxes, participant types and an alt block](examples/sequence/order.png) | ![Sequence diagram with autonumber, create and destroy](examples/sequence/lifecycle.png) |
 
 ### Python
 
@@ -104,7 +105,8 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 | ---------- | ------------------------------------------------------ |
 | pie        | Renders; matches upstream byte for byte on the corpus  |
 | flowchart  | Renders; matches upstream byte for byte on the corpus and on thousands of generated graphs |
-| sequence, class, state, er, journey, timeline, quadrant | Not started |
+| sequence   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
+| class, state, er, journey, timeline, quadrant | Not started |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives, themes other
 than the default `redux-color`, icon packs (icon nodes draw their frame and a warning), and the
@@ -117,6 +119,7 @@ crates/
   naiad-core/   preprocess, text measurement, SVG writer, theme (@mermaid-js/core)
   naiad-pie/    pie charts (@mermaid-js/diagram-pie)
   naiad-flowchart/  flowcharts (@mermaid-js/diagram-flowchart)
+  naiad-sequence/   sequence diagrams (@mermaid-js/diagram-sequence)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool

@@ -362,7 +362,8 @@ impl LineIndex {
 
 // ---- semantic AST ids --------------------------------------------------------------------
 
-fn esc_name(name: &str) -> String {
+/// `name` with `%`, `>`, `@` and `#` percent-encoded, as AST ids write it.
+pub fn esc_name(name: &str) -> String {
     if !name.contains(['%', '>', '@', '#']) {
         return name.to_owned();
     }
@@ -389,6 +390,7 @@ pub fn node_id(name: &str) -> String {
 pub struct AstIds {
     edges: std::collections::HashMap<(String, String), usize>,
     subgraphs: std::collections::HashMap<String, usize>,
+    statements: std::collections::HashMap<String, usize>,
 }
 
 impl AstIds {
@@ -409,6 +411,13 @@ impl AstIds {
         *n += 1;
         let id = format!("s:{}", esc_name(name));
         if *n == 1 { id } else { format!("{id}@{n}") }
+    }
+
+    /// `<kind>:<n>`: the 1-based ordinal among the statements of `kind` with no user name.
+    pub fn statement(&mut self, kind: &str) -> String {
+        let n = self.statements.entry(kind.to_owned()).or_default();
+        *n += 1;
+        format!("{kind}:{n}")
     }
 }
 

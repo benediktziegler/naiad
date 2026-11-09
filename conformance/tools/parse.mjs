@@ -1,6 +1,7 @@
-// Regenerates conformance/parse/{flowchart,yaml}.json: hand-written and random flowchart
-// sources parsed by upstream's `parseFlowchart`, and YAML documents read by `parseYaml`, so the
-// Rust parsers can be checked against them (models, values and diagnostics).
+// Regenerates conformance/parse/{flowchart,yaml,sequence}.json: hand-written and random
+// flowchart and sequence sources parsed by upstream's `parseFlowchart` and `parseSequence`, and
+// YAML documents read by `parseYaml`, so the Rust parsers can be checked against them (models,
+// values and diagnostics).
 //
 //   cd conformance/tools && npm ci && node parse.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const mod = (p) => import(pathToFileURL(join(here, 'node_modules/@mermaid-js', p)).href);
 const { parseFlowchart } = await mod('diagram-flowchart/dist/parser/index.js');
 const { parseYaml } = await mod('core/dist/preprocess/index.js');
+const { parseSequence } = await mod('diagram-sequence/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -303,8 +305,136 @@ const yamlCases = YAML.map((src) => {
   };
 });
 
+
+// ---- sequence ----------------------------------------------------------------------------
+
+seed = 0x5e90;
+const SEQ_CURATED = [
+  'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi',
+  'sequenceDiagram\n  participant A as Alice\n  actor B as Bob\n  A->>B: hi\n  B--xA: no\n  A-)B: async\n  A--)B: async2',
+  'sequenceDiagram\n  A->B: open\n  A-->B: dotted open\n  A<<->>B: both\n  A<<-->>B: both dotted\n  A-x B: cross',
+  'sequenceDiagram\n  A-|\\B: a\n  A-|/B: b\n  A-\\\\B: c\n  A-//B: d\n  A/|-B: e\n  A\\|-B: f\n  A//-B: g\n  A\\\\-B: h',
+  'sequenceDiagram\n  A--|\\B: a\n  A--|/B: b\n  A--\\\\B: c\n  A--//B: d\n  A/|--B: e\n  A\\|--B: f\n  A//--B: g\n  A\\\\--B: h',
+  'sequenceDiagram\n  A->>+B: start\n  B->>-A: done\n  activate A\n  deactivate A\n  deactivate A',
+  'sequenceDiagram\n  A->>()B: central\n  A()->>B: from\n  A()->>()B: both',
+  'sequenceDiagram\n  loop Every minute\n    A->>B: ping\n  end\n  alt ok\n    B->>A: yes\n  else not ok\n    B->>A: no\n  else\n    B->>A: ?\n  end\n  opt maybe\n    A->>B: x\n  end',
+  'sequenceDiagram\n  par one\n    A->>B: 1\n  and two\n    A->>C: 2\n  end\n  par_over x\n    A->>B: 3\n  and y\n    B->>C: 4\n  end\n  critical c\n    A->>B: 5\n  option o\n    A->>B: 6\n  end\n  break b\n    A->>B: 7\n  end',
+  'sequenceDiagram\n  rect rgb(200, 220, 255)\n    A->>B: in rect\n    rect rgba(0,0,0,0.1)\n      B->>A: nested\n    end\n  end',
+  'sequenceDiagram\n  box Purple Group\n    participant A\n    participant B\n  end\n  box rgb(1,2,3) Other\n    actor C\n  end\n  box transparent\n    participant D\n  end\n  A->>D: hi',
+  'sequenceDiagram\n  box Aqua\n    participant A\n  end\n  box Hello world\n    participant B\n  end',
+  'sequenceDiagram\n  note left of A: left\n  note right of B: right\n  note over A: over\n  note over A,B: span\n  Note Over B , A: caps',
+  'sequenceDiagram\n  autonumber\n  A->>B: 1\n  autonumber 10\n  A->>B: 10\n  autonumber 5 2\n  A->>B: 5\n  autonumber off\n  A->>B: none',
+  'sequenceDiagram\n  title My title\n  accTitle: acc\n  accDescr: a description\n  A->>B: x',
+  'sequenceDiagram\n  title: Legacy\n  accDescr {\n    multi\n      line\n  }\n  A->>B: x',
+  'sequenceDiagram\n  create participant C\n  A->>C: make\n  destroy C\n  C->>A: bye',
+  'sequenceDiagram\n  A->>B: x\n  create actor A\n  A->>B: y',
+  'sequenceDiagram\n  create participant C\n  A->>B: wrong',
+  'sequenceDiagram\n  participant C\n  destroy C\n  A->>B: wrong\n  destroy B\n  B->>A: ok\n  A->>B: after',
+  'sequenceDiagram\n  participant A@{ "type": "database" }\n  participant B@{ "type": "queue", "alias": "Q" }\n  participant C@{ type: nope }\n  participant D@{ type: [1] }\n  participant E@{ bad: [ }',
+  'sequenceDiagram\n  participant A@{ "type": "boundary" } as Label\n  participant B@{ alias: "Al" } as B',
+  'sequenceDiagram\n  participant A\n  links A: {"Dash": "https://d.x", "Wiki": "https://w.x"}\n  link A: Repo @ https://r.x\n  properties A: {"k": "v"}\n  details A: el\n  links A: not json',
+  'sequenceDiagram\n  participant A as Alice\n  links A: {"a": "b"}\n  participant A as Again',
+  'sequenceDiagram\n  A->>B: wrap: long text\n  A->>B: nowrap: short\n  note over A: wrap: note\n  participant C as wrap: Cee',
+  'sequenceDiagram\n  A->>B: entity #quot;q#quot; #9829;\n  A->>B: <br/> break',
+  'sequenceDiagram\n%% comment\n  A->>B: x %% not\n%%{init: {"theme": "dark"}}%%\n  B->>A: y',
+  '---\ntitle: FM\n---\nsequenceDiagram\n  A->>B: x',
+  'sequenceDiagram\n  A->>B: x;B->>A: y;',
+  'sequenceDiagram\n  A->>B: x\r\n  B->>A: y\r\n',
+  'sequenceDiagram\n  loop x\n    A->>B: y',
+  'sequenceDiagram\n  A->>B: x\n  end',
+  'sequenceDiagram\n  else x\n  loop y\n    and z\n  end',
+  'sequenceDiagram\n  box B\n    participant A\n    A->>B: x\n  end\n  end',
+  'sequenceDiagram\n  A->>B',
+  'sequenceDiagram\n  A B: x',
+  'sequenceDiagram\n  participant <A>',
+  'sequenceDiagram\n  participant A as',
+  'sequenceDiagram\n  note A: x',
+  'sequenceDiagram\n  autonumber x',
+  'sequenceDiagram\n  create A',
+  'sequenceDiagram\n  A->>B: x\n  ~~~',
+  'flowchart TD\n  A-->B',
+  'sequenceDiagram',
+  '',
+  'sequenceDiagram\n  participant Alice Smith\n  participant B # comment\n  participant C;participant D',
+  'sequenceDiagram\n  participant A-B\n  A-B->>C-D: dash ids\n  link->>A: link as id\n  A->>link: back',
+  'sequenceDiagram\n  participant 1\n  1->>2: numbers\n  autonumber 1.5 .5',
+  'sequenceDiagram\n  actor A as "Quoted"\n  A ->> B : spaced',
+  'sequenceDiagram\n  participant A as Alice\n  participant A\n  A->>A: self',
+  'sequenceDiagram\n  box Group\n    participant A\n  end\n  box Other\n    participant A\n  end',
+  'sequenceDiagram\n  destroy X\n  participant X\n  X->>Y: m',
+  'sequenceDiagram\n  create destroy X\n  A->>X: m',
+  'sequenceDiagram\n  links A: [1, 2]\n  properties A: "ab"\n  link A: noat',
+  'sequenceDiagram\n  participant A @{ "type" : "actor" }\n  participant B@{\n    type: control\n  }',
+  'sequenceDiagram\n  rect\n    A->>B: x\n  end\n  loop\n  end',
+  'SEQUENCEDIAGRAM\n  A->>B: x',
+  'sequenceDiagram\n  LOOP Caps\n    A->>B: x\n  END',
+  'sequenceDiagram\n  A->>B: x\n  title t1\n  title t2',
+  'sequenceDiagram\n  A-->>B: #',
+  'sequenceDiagram\n  par x\n  else y\n  end',
+];
+const SEQ_IDS = ['A', 'B', 'C', 'Alice', 'Bob', 'x-y', 'é', 'link', '1', 'A B'];
+const SEQ_ARROWS = ['->>', '-->>', '->', '-->', '-x', '--x', '-)', '--)', '<<->>', '<<-->>', '-|\\', '--//', '/|-', '\\\\--', '->>+', '->>-', '->>()', '()->>', '>>', '-'];
+const SEQ_STATEMENTS = [
+  () => `participant ${any(SEQ_IDS)}${pick(0.3) ? ' as ' + any(['L', 'wrap: W', 'x y']) : ''}`,
+  () => `actor ${any(SEQ_IDS)}`,
+  () => `create participant ${any(SEQ_IDS)}`,
+  () => `destroy ${any(SEQ_IDS)}`,
+  () => `activate ${any(SEQ_IDS)}`,
+  () => `deactivate ${any(SEQ_IDS)}`,
+  () => `note ${any(['left of', 'right of', 'over'])} ${any(SEQ_IDS)}${pick(0.3) ? ',' + any(SEQ_IDS) : ''}: n${int(0, 9)}`,
+  () => `${any(['loop', 'alt', 'opt', 'par', 'critical', 'break', 'rect', 'box'])} ${any(['', 'label', 'rgb(1,2,3)', 'Aqua x'])}`,
+  () => any(['else', 'and', 'option']) + ' s',
+  () => 'end',
+  () => `autonumber${any(['', ' 2', ' 3 4', ' off'])}`,
+  () => `title t${int(0, 9)}`,
+  () => `accTitle: a${int(0, 9)}`,
+  () => `links ${any(SEQ_IDS)}: {"a": "b"}`,
+  () => '%% comment',
+  () => `participant ${any(SEQ_IDS)}@{ type: ${any(['actor', 'queue', 'x'])} }`,
+];
+const SEQ_GOOD = SEQ_STATEMENTS.filter((_, i) => ![2, 3, 5, 7, 8, 9].includes(i));
+
+function randomSequence(valid) {
+  const lines = ['sequenceDiagram'];
+  const n = int(1, 12);
+  const arrows = valid ? SEQ_ARROWS.slice(0, 16) : SEQ_ARROWS;
+  const statements = valid ? SEQ_GOOD : SEQ_STATEMENTS;
+  for (let i = 0; i < n; i++) {
+    if (pick(0.35)) {
+      lines.push((pick(0.7) ? '  ' : '') + any(statements)());
+      continue;
+    }
+    let line = `${any(SEQ_IDS)}${any(arrows)}${any(SEQ_IDS)}`;
+    if (!valid && pick(0.1)) line += ' oops';
+    else line += `: ${any(['hi', 'wrap: long', '', 'a;b', 'x #quot; y'])}`;
+    if (pick(0.1)) line += ';';
+    lines.push((pick(0.7) ? '  ' : '') + line);
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const seqCases = [];
+const seqSources = [...SEQ_CURATED];
+for (let c = 0; c < 400; c++) seqSources.push(randomSequence(c % 2 === 0));
+for (const src of seqSources) {
+  const r = parseSequence(src);
+  const { warnings, ...model } = r.model;
+  seqCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
 writeFileSync(join(out, 'yaml.json'), JSON.stringify(yamlCases, null, 1) + '\n');
-console.log(`wrote ${flowCases.length} flowchart and ${yamlCases.length} YAML cases`);
+writeFileSync(join(out, 'sequence.json'), JSON.stringify(seqCases, null, 1) + '\n');
+console.log(
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence and ${yamlCases.length} YAML cases`,
+);
