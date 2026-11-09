@@ -1,0 +1,19 @@
+erDiagram
+  direction LR
+  subgraph Catalogue [Catalogue]
+    BOOK }|--|{ AUTHOR : "written by"
+    BOOK }o--|| PUBLISHER : "published by"
+  end
+  MEMBER |o..o{ LOAN : borrows
+  LOAN }o--|| BOOK : "lends a copy of"
+  MEMBER {
+    int card PK
+    string name
+  }
+  BOOK {
+    string isbn PK
+    string title
+    List~string~ tags
+  }
+  classDef hot fill:#fde68a,stroke:#b45309
+  class LOAN hot

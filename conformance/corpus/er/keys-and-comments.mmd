@@ -1,0 +1,13 @@
+erDiagram
+  CAR {
+    string registrationNumber PK, FK "plate"
+    string make
+    string model UK
+    int year "model year"
+  }
+  PERSON {
+    string firstName
+    string lastName
+    int age
+  }
+  PERSON |o--o{ CAR : drives

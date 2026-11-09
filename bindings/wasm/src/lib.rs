@@ -90,6 +90,18 @@ export interface Options {
     nodeSpacing?: number | string | null;
     rankSpacing?: number | string | null;
   } | null;
+  /** The `er` config section. Numbers may be strings, as in Mermaid's config. */
+  er?: {
+    useMaxWidth?: boolean | null;
+    /** The margin around the drawing, px. */
+    diagramPadding?: number | string | null;
+    /** The narrowest an entity without attributes is drawn, px. */
+    minEntityWidth?: number | string | null;
+    /** Room around the text of every table cell, px. */
+    entityPadding?: number | string | null;
+    nodeSpacing?: number | string | null;
+    rankSpacing?: number | string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

@@ -17,7 +17,9 @@ defmodule Naiad do
       Naiad.render(source, %{"pie" => %{"legendPosition" => "bottom"}})
       Naiad.render(source, state: [node_spacing: 80, wrapping_width: 160])
 
-  The `state` section also takes `use_max_width`, `min_node_width` and `rank_spacing`.
+  The `state` section also takes `use_max_width`, `min_node_width` and `rank_spacing`. The
+  `er` section takes `use_max_width`, `diagram_padding`, `min_entity_width`,
+  `entity_padding`, `node_spacing` and `rank_spacing`.
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
 

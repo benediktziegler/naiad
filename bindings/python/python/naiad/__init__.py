@@ -152,7 +152,9 @@ def render(
     ``options`` takes the same keys as naiad's JSON options and Mermaid's config, in
     camelCase, for example ``{"pie": {"legendPosition": "bottom"}}`` or
     ``{"state": {"nodeSpacing": 80, "wrappingWidth": 160}}`` (the ``state`` section also takes
-    ``useMaxWidth``, ``minNodeWidth`` and ``rankSpacing``). ``id`` is the render
+    ``useMaxWidth``, ``minNodeWidth`` and ``rankSpacing``; ``er`` takes ``useMaxWidth``,
+    ``diagramPadding``, ``minEntityWidth``, ``entityPadding``, ``nodeSpacing`` and
+    ``rankSpacing``). ``id`` is the render
     id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 

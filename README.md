@@ -6,7 +6,7 @@ byte-identical SVG output, for use from Rust backends, the browser (WebAssembly)
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class and state diagrams render so far, and Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams render so far, and Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -30,6 +30,7 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![Sequence diagram of an order with boxes, participant types and an alt block](examples/sequence/order.png) | ![Sequence diagram with autonumber, create and destroy](examples/sequence/lifecycle.png) |
 | ![Class diagram of animals with members, notes and inheritance](examples/class/animals.png) | ![Class diagram of a shop with a namespace, multiplicities and an interface](examples/class/shop.png) |
 | ![State diagram of keyboard locks in two concurrent regions](examples/state/keyboard.png) | ![State diagram of an order with a choice, a composite state and a note](examples/state/order.png) |
+| ![ER diagram of a shop with attributes, keys and a comment](examples/er/shop.png) | ![ER diagram of a library with a subgraph, a styled entity and a dashed relationship](examples/er/library.png) |
 
 ### Python
 
@@ -112,7 +113,8 @@ config naiad does not apply yet, unknown option keys) print the same way on stan
 | sequence   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | class      | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | state      | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
-| er, journey, timeline, quadrant | Not started |
+| er         | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
+| journey, timeline, quadrant | Not started |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives (a render
 reports them as `CONFIG_IGNORED` warnings), themes other
@@ -129,6 +131,7 @@ crates/
   naiad-sequence/   sequence diagrams (@mermaid-js/diagram-sequence)
   naiad-class/      class diagrams (@mermaid-js/diagram-class)
   naiad-state/      state diagrams (@mermaid-js/diagram-state)
+  naiad-er/         entity relationship diagrams (@mermaid-js/diagram-er)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool

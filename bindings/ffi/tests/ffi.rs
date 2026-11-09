@@ -71,9 +71,15 @@ fn render_errors_are_json() {
     let error: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(error["kind"], "parse");
     assert_eq!(error["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
-    let (code, json) = render("erDiagram\n  A ||--o{ B : has", None);
+    let (code, json) = render(
+        "journey\n  title Day\n  section Work\n    Code: 5: Me",
+        None,
+    );
     assert_eq!(code, NAIAD_RENDER_ERROR);
-    assert_eq!(json, r#"{"kind":"unsupported_diagram","diagram":"er"}"#);
+    assert_eq!(
+        json,
+        r#"{"kind":"unsupported_diagram","diagram":"journey"}"#
+    );
 }
 
 #[test]

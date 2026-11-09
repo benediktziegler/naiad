@@ -16,6 +16,7 @@ const { parseYaml } = await mod('core/dist/preprocess/index.js');
 const { parseSequence } = await mod('diagram-sequence/dist/parser/index.js');
 const { parseClass } = await mod('diagram-class/dist/parser/index.js');
 const { parseState } = await mod('diagram-state/dist/parser/index.js');
+const { parseEr } = await mod('diagram-er/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -711,6 +712,141 @@ for (const src of stateSources) {
   });
 }
 
+// ---- ER diagrams -------------------------------------------------------------------------
+
+const ER_CURATED = [
+  'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE-ITEM : contains\n  CUSTOMER }|..|{ DELIVERY-ADDRESS : uses',
+  'erDiagram\n  CUSTOMER {\n    string name\n    string custNumber PK\n    string sector\n  }\n  ORDER {\n    int orderNumber PK\n    string deliveryAddress FK "the address"\n  }\n  CUSTOMER ||--o{ ORDER : places',
+  'erDiagram\n  CAR {\n    string registrationNumber PK, FK\n    string make\n    type~T~ generic\n    List~Map~K, V~~ nested\n    int? maybe\n  }',
+  'erDiagram\n  A[Alias] {\n    string x\n  }\n  "B C"["Another alias"] ||--|| A : "two words"',
+  'erDiagram\n  A one or zero to one or more B : x\n  C zero or many optionally to only one D : y\n  E 1+ -- 0+ F : z\n  G many(0) .. many(1) H : w\n  I one -- one J : v',
+  'erDiagram\n  A |o--o| B : a\n  B }o--o{ C : b\n  C ||..|{ D : c\n  D u--|| E : d\n  E 1--1 F : e',
+  'erDiagram\n  1 ||--o{ 2 : nums\n  1.5 ||--|| x : dec',
+  'erDiagram\n  direction LR\n  A ||--o{ B : x',
+  'erDiagram\n  direction RL\n  direction BT\n  A',
+  'erDiagram\n  A:::hot ||--o{ B:::cold,warm : x\n  classDef hot fill:#f96,color:white\n  classDef cold stroke:#00f\n  class A,B cold\n  style B fill:#9f9,stroke:#333',
+  'erDiagram\n  A\n  B\n  A ||--|| B : x\n  A ||--|| B : y',
+  'erDiagram\n  A ||--|| A : self',
+  'erDiagram\n  accTitle: The title\n  accDescr: A description\n  A',
+  'erDiagram\n  accDescr {\n    multi\n      line\n  }\n  A',
+  'erDiagram\n  accDescr {\n    never closed',
+  'erDiagram\n  subgraph S1 [The title]\n    A ||--o{ B : x\n  end\n  C ||--|| S1 : y',
+  'erDiagram\n  subgraph Outer\n    subgraph Inner\n      A\n    end\n    B\n  end',
+  'erDiagram\n  subgraph S\n    direction LR\n    A --> B\n  end',
+  'erDiagram\n  subgraph S\n    A\n  end\n  subgraph S\n    B\n  end',
+  'erDiagram\n  subgraph S\n    A',
+  'erDiagram\n  end',
+  'erDiagram\n  subgraph\n    A\n  end',
+  'erDiagram\n  A {\n    string name\n',
+  'erDiagram\n  A {\n    string\n  }',
+  'erDiagram\n  A {\n    string name PK FK\n  }',
+  'erDiagram\n  A {\n    string name\n    string name\n  }',
+  'erDiagram\n  A {\n    `weird type` name\n  }',
+  'erDiagram\n  A ||--o{ B',
+  'erDiagram\n  A ||-- B : x',
+  'erDiagram\n  A -- B : x',
+  'erDiagram\n  A ||--o{ B : ',
+  'erDiagram\n  A ||--o{ B : one',
+  'erDiagram\n  style A fill:#f9f;\n  A',
+  'erDiagram\n  style A fill:#f9f stroke:#333',
+  'erDiagram\n  style A ?',
+  'erDiagram\n  classDef\n  A',
+  'erDiagram\n  class A',
+  'erDiagram\n  A[]',
+  'erDiagram\n  A[Alias',
+  'erDiagram',
+  'erDiagram\n',
+  '',
+  'erdiagram\n  A',
+  '  erDiagram\n  A',
+  'A\nerDiagram\n  B',
+  'erDiagram\n%% comment\n  A ||--o{ B : x %% trailing\n%%{init: {"theme": "dark"}}%%\n  B',
+  '---\ntitle: FM\n---\nerDiagram\n  A ||--o{ B : x',
+  'erDiagram\r\n  A ||--o{ B : x\r\n  B\r\n',
+  'erDiagram\n  A ||--o{ B : x;\n  B;',
+  'erDiagram\n  A ||--o{ B : "#quot;quoted#quot; and #35;"\n  A : x',
+  'erDiagram\n  é ||--o{ ü : ñ\n  ü ||--|| 😀 : x',
+  'erDiagram\n  A ||--o{ B : x y',
+  'erDiagram\n  A B C',
+  'erDiagram\n  "quoted entity" ||--o{ "other one" : x',
+  'erDiagram\n  "bad%name" ||--o{ B : x',
+  'erDiagram\n  A ||--o{ B : x\n  direction TB',
+  'erDiagram\n  ERDIAGRAM\n  A',
+  'erDiagram\n  A to B : x',
+  'erDiagram\n  A }|--|{ B : "multi\nline"',
+  'erDiagram\n  A {\n    string name "comment with spaces"\n    int id PK "pk"\n  }\n  A ||--|| A : self',
+  'erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER {\n    string name\n  }\n  CUSTOMER[Client]',
+  'erDiagram\n  A:::x {\n    int id\n  }',
+  'erDiagram\n  A[Al]:::x {\n    int id\n  }',
+];
+const ER_IDS = ['A', 'B', 'C', 'CUSTOMER', 'ORDER', 'LINE-ITEM', 'é', '"two words"', '1', 'x_y'];
+const ER_BAD_IDS = [...ER_IDS, 'end', 'one', 'to', '{', ''];
+const ER_CARDS = ['||', '|o', 'o|', '}o', 'o{', '}|', '|{', 'one', 'only one', 'zero or one', 'one or more', 'zero or many', '1+', '0+', 'u', '1'];
+const ER_LINES = ['--', '..', '.-', '-.', 'to', 'optionally to'];
+const erStatements = (ids, valid) => [
+  () => `${any(ids)} {\n    ${any(['string', 'int', 'type~T~'])} ${any(['name', 'id', 'x'])}${pick(0.3) ? ' PK' : ''}${pick(0.2) ? ' "c"' : ''}\n  }`,
+  () => `${any(ids)}[${any(['Alias', '"Two words"'])}]`,
+  () => `classDef ${any(['hot', 'cold'])} fill:#${int(100, 999)}`,
+  () => `class ${any(['A', 'B', 'A,B'])} ${any(['hot', 'cold'])}`,
+  () => `style ${any(['A', 'B', 'A,C'])} fill:#${int(100, 999)}`,
+  () => `direction ${any(['TB', 'LR', 'RL', 'BT'])}`,
+  () => `accTitle: t${int(0, 9)}`,
+  () => '%% comment',
+  () => `${any(ids)}:::hot`,
+  () => `${any(ids)}`,
+  ...(valid ? [] : [() => 'end', () => '}', () => `${any(ids)} {`, () => 'style A', () => ':']),
+];
+
+function randomEr(valid) {
+  const lines = ['erDiagram'];
+  const ids = valid ? ER_IDS : ER_BAD_IDS;
+  const statements = erStatements(ids, valid);
+  const n = int(1, 12);
+  let depth = 0;
+  for (let i = 0; i < n; i++) {
+    const indent = '  '.repeat(depth + 1);
+    const r = rand();
+    if (r < 0.08 && depth < 3) {
+      lines.push(`${indent}subgraph ${any(['S', 'T', 'Group'])}${pick(0.4) ? ' [A title]' : ''}`);
+      depth++;
+      continue;
+    }
+    if (r < 0.13 && depth > 0) {
+      depth--;
+      lines.push(`${'  '.repeat(depth + 1)}end`);
+      continue;
+    }
+    if (r < 0.45) {
+      lines.push(indent + any(statements)());
+      continue;
+    }
+    const rel = [any(ER_CARDS), any(ER_LINES), any(ER_CARDS)];
+    const sep = rel.some((x) => /[a-z]/.test(x)) || pick(0.2) ? ' ' : '';
+    let line = `${any(ids)} ${rel.join(sep)} ${any(ids)}`;
+    if (valid || pick(0.8)) line += ` : ${any(['places', '"a b"', 'x', 'has some'])}`;
+    lines.push(indent + line);
+  }
+  if (valid) while (depth-- > 0) lines.push(`${'  '.repeat(depth + 1)}end`);
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const erCases = [];
+const erSources = [...ER_CURATED];
+for (let c = 0; c < 400; c++) erSources.push(randomEr(c % 2 === 0));
+for (const src of erSources) {
+  const r = parseEr(src);
+  const { warnings, ...model } = r.model;
+  erCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -718,6 +854,7 @@ writeFileSync(join(out, 'yaml.json'), JSON.stringify(yamlCases, null, 1) + '\n')
 writeFileSync(join(out, 'sequence.json'), JSON.stringify(seqCases, null, 1) + '\n');
 writeFileSync(join(out, 'class.json'), JSON.stringify(classCases, null, 1) + '\n');
 writeFileSync(join(out, 'state.json'), JSON.stringify(stateCases, null, 1) + '\n');
+writeFileSync(join(out, 'er.json'), JSON.stringify(erCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER and ${yamlCases.length} YAML cases`,
 );

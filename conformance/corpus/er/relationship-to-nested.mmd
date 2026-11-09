@@ -1,0 +1,8 @@
+erDiagram
+  subgraph Outer [Outer title]
+    subgraph Inner [Inner title]
+      A
+    end
+  end
+  B ||--o{ Inner : x
+  B ||--o{ Outer : y

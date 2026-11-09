@@ -1,0 +1,747 @@
+// Ported from @mermaid-js/diagram-er 13.0.0-alpha.1, `src/layout/prepare.ts`,
+// `src/layout/layout.ts` and `src/layout/ends.ts`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! Measures the model into tables, builds the graph the layout engine gets, and lays it out
+//! with core's layered engine.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use naiad_core::Diagnostic;
+use naiad_core::layout::units::{EngineMetrics, PX_PROFILE, UnitProfile, from_px};
+use naiad_core::layout::{
+    Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
+    LayoutSpacing, Padding, Size, layout,
+};
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{CheckedStyle, check_style};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+};
+use naiad_core::theme::Theme;
+
+use crate::config::ErConfig;
+use crate::model::{Attribute, Entity, ErModel, Relationship, Subgraph};
+
+/// The px geometry of the relationship ends, as drawn (upstream `PX_END`).
+pub mod end {
+    /// Half the span of a bar and of a crow's foot at the outline.
+    pub const HALF: f64 = 9.0;
+    /// The first bar, from the outline.
+    pub const BAR: f64 = 9.0;
+    /// The second bar of `onlyOne`.
+    pub const BAR_2: f64 = 15.0;
+    /// The bar behind a crow's foot.
+    pub const BAR_MANY: f64 = 24.0;
+    /// Where the crow's foot meets the line.
+    pub const TOE: f64 = 18.0;
+    /// The zero circle's radius.
+    pub const CIRCLE_R: f64 = 6.0;
+    /// The zero circle's centre behind a bar.
+    pub const CIRCLE_ONE: f64 = 21.0;
+    /// The furthest built-in `erZeroOrMoreCircleOffset`, which sizes the layout room.
+    pub const CIRCLE_MANY_MAX: f64 = 30.0;
+}
+
+fn sideways(d: Dir) -> bool {
+    matches!(d, Dir::LR | Dir::RL)
+}
+
+fn dir_of(s: &str) -> Dir {
+    match s {
+        "BT" => Dir::BT,
+        "LR" => Dir::LR,
+        "RL" => Dir::RL,
+        _ => Dir::TB,
+    }
+}
+
+/// The engine metrics for an ER graph: self-loops and port pitch sized for the marks.
+fn er_metrics(units: &UnitProfile) -> EngineMetrics {
+    let m = units.engine;
+    let reach = end::BAR_MANY
+        .max(end::CIRCLE_ONE + end::CIRCLE_R)
+        .max(end::CIRCLE_MANY_MAX + end::CIRCLE_R);
+    let span = 2.0 * end::HALF;
+    EngineMetrics {
+        loop_: m.loop_.max(reach + m.loop_gap),
+        port_pitch: m.port_pitch.max(span + m.min_pitch),
+        ..m
+    }
+}
+
+/// A run of a table along one axis: where it starts and how long it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Band {
+    /// Start, from the table's top or left edge.
+    pub at: f64,
+    /// Length.
+    pub size: f64,
+}
+
+/// One attribute row of a table.
+#[derive(Debug, Clone)]
+pub struct Row<'a> {
+    /// The attribute.
+    pub attribute: &'a Attribute,
+    /// Its band down the table.
+    pub band: Band,
+    /// Type, name, keys and comment.
+    pub cells: [LabelBox; 4],
+}
+
+/// A measured entity.
+#[derive(Debug, Clone)]
+pub struct EntityView<'a> {
+    /// The entity's AST id, also its layout id.
+    pub id: String,
+    /// The entity.
+    pub entity: &'a Entity,
+    /// Its name (or alias).
+    pub label: LabelBox,
+    /// Its checked style.
+    pub style: Rc<CheckedStyle>,
+    /// `default` and its own classes.
+    pub classes: Vec<String>,
+    /// The subgraph it sits in.
+    pub parent: Option<String>,
+    /// Its declaration order.
+    pub order: usize,
+    /// Width.
+    pub width: f64,
+    /// Height.
+    pub height: f64,
+    /// The name band.
+    pub header: Band,
+    /// The four columns (an unused one has size 0); empty without attributes.
+    pub columns: Vec<Band>,
+    /// The attribute rows.
+    pub rows: Vec<Row<'a>>,
+}
+
+/// A measured subgraph.
+#[derive(Debug, Clone)]
+pub struct GroupView<'a> {
+    /// Its AST id, also its layout id.
+    pub id: String,
+    /// The subgraph.
+    pub subgraph: &'a Subgraph,
+    /// Its title.
+    pub label: LabelBox,
+    /// Its checked style.
+    pub style: Rc<CheckedStyle>,
+    /// The subgraph it sits in.
+    pub parent: Option<String>,
+    /// How deep it is nested.
+    pub depth: usize,
+}
+
+/// A drawn relationship.
+#[derive(Debug, Clone)]
+pub struct EdgeView<'a> {
+    /// Its AST id, also its layout id.
+    pub id: String,
+    /// The relationship.
+    pub relationship: &'a Relationship,
+    /// Its index among all relationships.
+    pub index: usize,
+    /// Source layout id.
+    pub source: String,
+    /// Target layout id.
+    pub target: String,
+    /// Its label.
+    pub label: LabelBox,
+}
+
+/// The measured model and the graph the layout engine gets.
+pub struct Prepared<'a> {
+    /// The graph handed to the engine.
+    pub graph: LayoutGraph,
+    /// Entities in model order.
+    pub entities: Vec<EntityView<'a>>,
+    /// Subgraphs, outermost first.
+    pub groups: Vec<GroupView<'a>>,
+    /// Relationships whose ends exist.
+    pub edges: Vec<EdgeView<'a>>,
+    /// Room around a cell's text, across and down.
+    pub pad: (f64, f64),
+}
+
+/// A laid-out ER diagram.
+pub struct ErLayout<'a> {
+    /// The engine's output.
+    pub model: LayoutModel,
+    /// The measured views.
+    pub er: Prepared<'a>,
+}
+
+/// Measures the model and lays it out.
+///
+/// # Errors
+///
+/// When the layout engine refuses the graph.
+pub fn layout_er<'a>(
+    model: &'a ErModel,
+    config: &ErConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
+) -> Result<ErLayout<'a>, LayoutError> {
+    let er = prepare(model, config, theme, measurer, warnings);
+    let model = layout(&er.graph)?;
+    Ok(ErLayout { model, er })
+}
+
+fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
+    let t = &style.text;
+    let weight = t.str("font-weight");
+    let bold = matches!(weight, Some("bold" | "bolder"))
+        || weight.is_some_and(|w| naiad_core::jsnum::parse_number(w) >= 600.0);
+    let mut bits = 0u8;
+    if bold {
+        bits |= Style::BOLD.0;
+    }
+    if t.str("font-style") == Some("italic") {
+        bits |= Style::ITALIC.0;
+    }
+    let size = t.str("font-size").and_then(|s| font_size_px(s, font.size));
+    let f = match size {
+        Some(s) if s > 0.0 && s < 1000.0 => Font {
+            size: s,
+            ..font.clone()
+        },
+        _ => font.clone(),
+    };
+    (f, Style(bits))
+}
+
+fn tildes(s: &str) -> usize {
+    s.matches('~').count()
+}
+
+/// v12 `parseGenericTypes`: `~T~` pairs read outside in become `<T>`; a comma splits the text
+/// unless it sits inside one pair (`Map~K, V~`).
+pub fn generic_type(input: &str) -> String {
+    let one = |set: &str| -> String {
+        let count = tildes(set);
+        if count <= 1 {
+            return set.to_owned();
+        }
+        let lead = !count.is_multiple_of(2) && set.starts_with('~');
+        let text = if lead { &set[1..] } else { set };
+        let mut chars: Vec<char> = text.chars().collect();
+        let find = |c: &[char]| {
+            (
+                c.iter().position(|&x| x == '~'),
+                c.iter().rposition(|&x| x == '~'),
+            )
+        };
+        let (mut first, mut last) = find(&chars);
+        while let (Some(f), Some(l)) = (first, last) {
+            if f == l {
+                break;
+            }
+            chars[f] = '<';
+            chars[l] = '>';
+            (first, last) = find(&chars);
+        }
+        let mut out = String::new();
+        if lead {
+            out.push('~');
+        }
+        out.extend(chars);
+        out
+    };
+    // `split(/(,)/)`: the parts with each comma between them.
+    let mut sets: Vec<&str> = Vec::new();
+    for (i, part) in input.split(',').enumerate() {
+        if i > 0 {
+            sets.push(",");
+        }
+        sets.push(part);
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < sets.len() {
+        let mut set = sets[i].to_owned();
+        if sets[i] == "," && i > 0 && i + 1 < sets.len() {
+            let (prev, next) = (sets[i - 1], sets[i + 1]);
+            if tildes(prev) == 1 && tildes(next) == 1 {
+                set = format!("{prev},{next}");
+                i += 1;
+                out.pop();
+            }
+        }
+        out.push(one(&set));
+        i += 1;
+    }
+    out.concat()
+}
+
+struct Measure<'m> {
+    font: Font,
+    pad: (f64, f64),
+    measurer: &'m dyn Measurer,
+    class_defs: HashMap<&'m str, Vec<&'m str>>,
+    styles: HashMap<String, Rc<CheckedStyle>>,
+}
+
+impl Measure<'_> {
+    fn label(&self, text: &str, font: &Font, max: f64, bits: Style) -> LabelBox {
+        layout_label_with(
+            text,
+            font,
+            max,
+            self.measurer,
+            LabelOptions {
+                markdown: false,
+                style: bits,
+            },
+        )
+    }
+
+    /// The checked style of class names plus own declarations, one per distinct list.
+    fn style_of(
+        &mut self,
+        classes: &[String],
+        own: &[String],
+        warnings: &mut Vec<Diagnostic>,
+    ) -> Rc<CheckedStyle> {
+        let mut decls: Vec<String> = Vec::new();
+        for name in classes {
+            if let Some(defs) = self.class_defs.get(name.as_str()) {
+                for s in defs {
+                    decls.push(js_trim(s).to_owned());
+                }
+            }
+        }
+        for s in own {
+            decls.push(js_trim(s).to_owned());
+        }
+        let key = decls.join(";");
+        if let Some(s) = self.styles.get(&key) {
+            return s.clone();
+        }
+        let style = Rc::new(check_style(&decls, warnings));
+        self.styles.insert(key, style.clone());
+        style
+    }
+}
+
+/// Group membership as v12's `getData` sets `parentId`.
+struct Nesting {
+    entity_id: HashMap<String, String>,
+    subgraph_ids: HashMap<String, Vec<String>>,
+    parent_of: HashMap<String, String>,
+}
+
+impl Nesting {
+    /// Every member named in a subgraph sits in it, and a reopened subgraph id names each
+    /// subgraph with it. A link that would make a group its own ancestor is dropped.
+    fn new(model: &ErModel) -> Self {
+        let mut entity_id = HashMap::new();
+        for e in &model.entities {
+            entity_id.insert(e.name.clone(), e.id.clone());
+        }
+        let mut subgraph_ids: HashMap<String, Vec<String>> = HashMap::new();
+        for sg in &model.subgraphs {
+            subgraph_ids
+                .entry(sg.name.clone())
+                .or_default()
+                .push(sg.id.clone());
+        }
+        let mut parent_of: HashMap<String, String> = HashMap::new();
+        let above = |parent_of: &HashMap<String, String>, id: &str, of: &str| {
+            let mut seen = std::collections::HashSet::new();
+            let mut p = Some(of.to_owned());
+            while let Some(q) = p {
+                if seen.contains(&q) {
+                    break;
+                }
+                if q == id {
+                    return true;
+                }
+                p = parent_of.get(&q).cloned();
+                seen.insert(q);
+            }
+            false
+        };
+        for sg in &model.subgraphs {
+            for member in &sg.members {
+                if let Some(e) = entity_id.get(member) {
+                    parent_of.entry(e.clone()).or_insert_with(|| sg.id.clone());
+                    continue;
+                }
+                for id in subgraph_ids.get(member).into_iter().flatten() {
+                    if !parent_of.contains_key(id) && !above(&parent_of, id, &sg.id) {
+                        parent_of.insert(id.clone(), sg.id.clone());
+                    }
+                }
+            }
+        }
+        Self {
+            entity_id,
+            subgraph_ids,
+            parent_of,
+        }
+    }
+
+    /// How deep `id` is nested, each depth computed once (upstream's `depths` cache).
+    fn depth_of(&self, id: &str, depths: &mut HashMap<String, usize>) -> usize {
+        // Walk up to the first ancestor whose depth is known (or past the root).
+        let mut chain: Vec<&str> = Vec::new();
+        let mut known = None;
+        let mut at = Some(id);
+        while let Some(a) = at {
+            if let Some(&d) = depths.get(a) {
+                known = Some(d);
+                break;
+            }
+            chain.push(a);
+            at = self.parent_of.get(a).map(String::as_str);
+        }
+        for (d, g) in (known.map_or(0, |k| k + 1)..).zip(chain.iter().rev()) {
+            depths.insert((*g).to_owned(), d);
+        }
+        depths[id]
+    }
+
+    fn end_of(&self, name: &str) -> Option<String> {
+        self.entity_id
+            .get(name)
+            .or_else(|| self.subgraph_ids.get(name).and_then(|v| v.last()))
+            .cloned()
+    }
+}
+
+/// Lays a run of sizes out after one rule each, from `start`.
+fn bands(sizes: &[f64], start: f64, rule: f64) -> Vec<Band> {
+    let mut at = start;
+    sizes
+        .iter()
+        .map(|&size| {
+            if size > 0.0 {
+                at += rule;
+            }
+            let b = Band { at, size };
+            at += size;
+            b
+        })
+        .collect()
+}
+
+/// Measures the model and builds the graph the layout engine gets.
+pub fn prepare<'a>(
+    model: &'a ErModel,
+    config: &ErConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
+) -> Prepared<'a> {
+    let units = PX_PROFILE;
+    let b = &units.builder;
+    let mut class_defs: HashMap<&str, Vec<&str>> = HashMap::new();
+    for c in &model.classes {
+        class_defs.insert(
+            c.name.as_str(),
+            c.styles
+                .iter()
+                .chain(&c.text_styles)
+                .map(String::as_str)
+                .collect(),
+        );
+    }
+    let pad = match config.entity_padding {
+        Some(px) => (
+            from_px(&units, px, true, 0.0),
+            from_px(&units, px, false, 0.0),
+        ),
+        None => b.node_pad,
+    };
+    let mut m = Measure {
+        font: Font {
+            family: theme.value("fontFamily"),
+            size: theme.number("fontSize"),
+            weight: 400,
+        },
+        pad,
+        measurer,
+        class_defs,
+        styles: HashMap::new(),
+    };
+    let min_width = config
+        .min_entity_width
+        .map_or(0.0, |px| from_px(&units, px, true, 0.0));
+    let nest = Nesting::new(model);
+    let entities: Vec<EntityView<'a>> = model
+        .entities
+        .iter()
+        .enumerate()
+        .map(|(order, e)| {
+            let parent = nest.parent_of.get(&e.id).cloned();
+            entity_view(e, order, parent, &mut m, min_width, warnings)
+        })
+        .collect();
+    let mut depths: HashMap<String, usize> = HashMap::new();
+    let mut groups: Vec<GroupView<'a>> = model
+        .subgraphs
+        .iter()
+        .map(|sg| {
+            let style = m.style_of(&sg.classes, &sg.styles, warnings);
+            let (f, bits) = text_style(&style, &m.font);
+            GroupView {
+                id: sg.id.clone(),
+                subgraph: sg,
+                label: m.label(&sg.title, &f, f64::INFINITY, bits),
+                style,
+                parent: nest.parent_of.get(&sg.id).cloned(),
+                depth: nest.depth_of(&sg.id, &mut depths),
+            }
+        })
+        .collect();
+    // Stable: siblings keep source (close) order.
+    groups.sort_by_key(|g| g.depth);
+    let mut edges = Vec::new();
+    for (index, r) in model.relationships.iter().enumerate() {
+        let (Some(source), Some(target)) = (nest.end_of(&r.from.name), nest.end_of(&r.to.name))
+        else {
+            continue;
+        };
+        edges.push(EdgeView {
+            id: r.id.clone(),
+            relationship: r,
+            index,
+            source,
+            target,
+            label: m.label(&r.label, &m.font, b.edge_wrap, Style(0)),
+        });
+    }
+    let graph = layout_graph(model, &entities, &groups, &edges, &units, config);
+    Prepared {
+        graph,
+        entities,
+        groups,
+        edges,
+        pad,
+    }
+}
+
+/// v12 `erBox`: each column as wide as its widest cell plus padding, shared by every row; a name
+/// wider than the columns spreads the difference over the columns in use. With no attributes,
+/// the name in a padded box, at least `min_width` wide.
+fn entity_view<'a>(
+    entity: &'a Entity,
+    order: usize,
+    parent: Option<String>,
+    m: &mut Measure<'_>,
+    min_width: f64,
+    warnings: &mut Vec<Diagnostic>,
+) -> EntityView<'a> {
+    let mut classes = vec!["default".to_owned()];
+    classes.extend(entity.classes.iter().cloned());
+    let style = m.style_of(&classes, &entity.styles, warnings);
+    let (f, bits) = text_style(&style, &m.font);
+    let text = if entity.alias.is_empty() {
+        &entity.name
+    } else {
+        &entity.alias
+    };
+    let label = m.label(text, &f, f64::INFINITY, bits);
+    let pad = m.pad;
+    // Rules take no room in px.
+    let rule = 0.0;
+    let header_height = label.height + 2.0 * pad.1;
+    let header = Band {
+        at: rule,
+        size: header_height,
+    };
+    if entity.attributes.is_empty() {
+        return EntityView {
+            id: entity.id.clone(),
+            entity,
+            width: (label.width + 2.0 * (pad.0 + rule)).max(min_width),
+            height: header_height + 2.0 * rule,
+            label,
+            style,
+            classes,
+            parent,
+            order,
+            header,
+            columns: Vec::new(),
+            rows: Vec::new(),
+        };
+    }
+    let cells: Vec<[LabelBox; 4]> = entity
+        .attributes
+        .iter()
+        .map(|a| {
+            [
+                m.label(&generic_type(&a.ty), &f, f64::INFINITY, bits),
+                m.label(&a.name, &f, f64::INFINITY, bits),
+                m.label(&a.keys.join(","), &f, f64::INFINITY, bits),
+                m.label(&a.comment, &f, f64::INFINITY, bits),
+            ]
+        })
+        .collect();
+    // A column is in use when some cell in it has text; type and name always are.
+    let mut widths: Vec<f64> = (0..4)
+        .map(|c| {
+            let w = cells.iter().fold(0.0f64, |w, row| w.max(row[c].width));
+            if c < 2 || w > 0.0 {
+                w + 2.0 * pad.0
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let used = widths.iter().filter(|&&w| w > 0.0).count() as f64;
+    let inner = widths.iter().sum::<f64>() + (used - 1.0) * rule;
+    let spare = label.width + 2.0 * pad.0 - inner;
+    if spare > 0.0 {
+        let share = spare / used;
+        let mut left = spare;
+        let mut last = 0;
+        for (c, w) in widths.iter_mut().enumerate() {
+            if *w == 0.0 {
+                continue;
+            }
+            *w += share;
+            left -= share;
+            last = c;
+        }
+        widths[last] += left;
+    }
+    let width = widths.iter().sum::<f64>() + (used + 1.0) * rule;
+    // The first column needs no rule of its own: the box side is its rule.
+    let columns = bands(&widths, 0.0, rule);
+    let mut y = header.at + header.size + rule;
+    let rows = entity
+        .attributes
+        .iter()
+        .zip(cells)
+        .map(|(attribute, cells)| {
+            let h = cells.iter().fold(0.0f64, |h, c| h.max(c.height));
+            let band = Band {
+                at: y,
+                size: h + 2.0 * pad.1,
+            };
+            y += band.size;
+            Row {
+                attribute,
+                band,
+                cells,
+            }
+        })
+        .collect();
+    EntityView {
+        id: entity.id.clone(),
+        entity,
+        label,
+        style,
+        classes,
+        parent,
+        order,
+        width,
+        height: y + rule,
+        header,
+        columns,
+        rows,
+    }
+}
+
+fn layout_graph(
+    model: &ErModel,
+    entities: &[EntityView<'_>],
+    groups: &[GroupView<'_>],
+    edges: &[EdgeView<'_>],
+    units: &UnitProfile,
+    config: &ErConfig,
+) -> LayoutGraph {
+    let b = &units.builder;
+    let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| match value {
+        Some(px) => from_px(units, px, horizontal, min),
+        None => fallback,
+    };
+    let root = dir_of(&model.direction);
+    let along_x = sideways(root);
+    let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
+        node: from_config(
+            config.node_spacing,
+            b.spacing.node,
+            node_x,
+            b.min_spacing.node,
+        ),
+        rank: from_config(
+            config.rank_spacing,
+            b.spacing.rank,
+            rank_x,
+            b.min_spacing.rank,
+        ),
+        edge: b.spacing.edge,
+    };
+    let spacing = spacing_on(along_x, !along_x);
+    let down = spacing_on(false, true);
+    let turned = down.node != spacing.node || down.rank != spacing.rank;
+    LayoutGraph {
+        direction: root,
+        nodes: entities
+            .iter()
+            .map(|e| LayoutNode {
+                id: e.id.clone(),
+                width: e.width,
+                height: e.height,
+                parent: e.parent.clone(),
+                span: None,
+            })
+            .collect(),
+        groups: groups
+            .iter()
+            .map(|g| {
+                let titled = g.label.height > 0.0;
+                LayoutGroup {
+                    id: g.id.clone(),
+                    parent: g.parent.clone(),
+                    direction: g.subgraph.direction.as_deref().map(dir_of),
+                    padding: Padding {
+                        top: if titled { b.title_pad } else { b.group_pad },
+                        right: b.group_pad,
+                        bottom: b.group_pad,
+                        left: b.group_pad,
+                    },
+                    title: titled.then_some(Size {
+                        width: g.label.width,
+                        height: g.label.height,
+                    }),
+                }
+            })
+            .collect(),
+        edges: edges
+            .iter()
+            .map(|e| LayoutEdge {
+                id: e.id.clone(),
+                source: e.source.clone(),
+                target: e.target.clone(),
+                min_len: 1.0,
+                label: (e.label.width > 0.0).then_some(Size {
+                    width: e.label.width + b.label_patch.0,
+                    height: e.label.height + b.label_patch.1,
+                }),
+                ..LayoutEdge::default()
+            })
+            .collect(),
+        spacing,
+        turned_spacing: turned.then_some(down),
+        diagram_padding: Some(from_config(
+            config.diagram_padding,
+            b.diagram_padding,
+            true,
+            0.0,
+        )),
+        routing: Some(EdgeRouting::Stepped),
+        head_room: Some(b.head_room),
+        available_width: None,
+        metrics: Some(er_metrics(units)),
+        grid: units.grid,
+    }
+}

@@ -17,7 +17,7 @@ name = "naiad"
 path = "src/main.rs"
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -28,6 +28,8 @@ sequence = ["naiad/sequence"]
 class = ["naiad/class"]
 ## State diagrams.
 state = ["naiad/state"]
+## Entity relationship diagrams.
+er = ["naiad/er"]
 
 [dependencies]
 naiad.workspace = true

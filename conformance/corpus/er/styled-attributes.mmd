@@ -1,0 +1,12 @@
+erDiagram
+  A {
+    int id PK
+    string name
+  }
+  B {
+    int id
+  }
+  A ||--o{ B : x
+  classDef big font-size:20px,font-weight:bold
+  class A big
+  style B fill:#222,stroke-dasharray:4 2

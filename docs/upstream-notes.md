@@ -106,3 +106,23 @@ neo-dark, redux(-color) and redux-dark(-color).
   `LIMIT` error ("The diagram is nested too deeply to draw."); naiad reports `DEPTH_LIMIT`.
 - Transition labels are drawn on a rect in the edge label colour; notes are nodes joined to
   their state by a dashed edge.
+
+## ER diagrams
+
+- The lexer keeps v12's grammar (`erDiagram.jison`): its start conditions (block,
+  backquoted type, accessible title and description, style) and its rule order, word
+  cardinalities (`one or more`, `only one`, `0+`) and lines (`to`, `optionally to`)
+  included. Entities (`#quot;`, `#35;`) are replaced in the lexer's view of the source, as
+  upstream does, and decoded in the text they end up in.
+- The builder ports v12's `ErDB`: entities in first-mention order, an alias from the first
+  `A[Alias]` that sets one, attributes keyed `a:Entity.name` (a repeated name gets `#2`),
+  relationships keyed `e:A>B`, and subgraphs in close order. A reopened subgraph id names
+  every subgraph with it; a relationship to a subgraph name ends on the last one.
+- Tables are v12's `erBox`: four columns (type, name, keys, comment), each as wide as its
+  widest cell plus `entityPadding`; the keys and comment columns are left out when empty. A
+  name wider than the columns spreads the difference evenly. `~T~` in a type reads as `<T>`.
+- Layout is core's layered engine with stepped routes; corners are rounded by up to 5px.
+  Self-loops and the port pitch are widened so that the cardinality marks fit, and ends that
+  leave one side of a box closer than a mark's span are drawn narrower.
+- Each entity takes a palette slot (`borderColorArray`, `bkgColorArray`) by declaration
+  order; an author's `style` or `classDef` wins over it. `mdParent` (`u`) draws no mark.
