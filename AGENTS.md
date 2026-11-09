@@ -1,0 +1,182 @@
+# AGENTS.md
+
+How to work in this repository. Read this before changing code; keep it current when a
+convention changes (the PR that changes the convention updates this file).
+
+naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.1`). The goal is
+**byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
+(pie, flowchart, sequence, class, state, er, journey, timeline, quadrant), exposed through a
+Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
+
+## Ground rules
+
+- **Port, don't invent.** Every behaviour comes from the upstream `dist` JavaScript, which is
+  unminified and commented. Get it with
+  `npm pack @mermaid-js/core@13.0.0-alpha.1 @mermaid-js/diagram-<name>@13.0.0-alpha.1`
+  (or from `conformance/tools/node_modules/@mermaid-js/` after `npm ci` there) and port it
+  file by file. Upstream findings worth keeping go into `docs/upstream-notes.md`.
+- **Upstream output is the spec.** When naiad and upstream differ, naiad is wrong, even when
+  upstream looks odd (number rounding, attribute order, whitespace). Never "fix" a golden by
+  hand; regenerate it.
+- **License attribution.** Upstream is MIT. Every ported file starts with a header naming its
+  upstream source and copyright, for example:
+  ```rust
+  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.1, `src/parser.ts`.
+  // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+  ```
+  Code that upstream took from Pele also names Pele (see `crates/naiad-core/src/svg/escape.rs`).
+  New third-party sources go into `THIRD_PARTY_NOTICES`. Each crate's doc comment repeats the
+  Mermaid notice.
+- **No panics on input.** Nothing reachable from a diagram source or from options may panic,
+  loop for long, or allocate without bound. Report problems as `Diagnostic`s. Port upstream's
+  limits (the `NODE_LIMIT`, `EDGE_LIMIT` and `DEPTH_LIMIT` diagnostics, set in each parser's
+  `ParseOptions`) and stop doing work once one fires.
+  Python turns a panic into `PanicException` (not an `Exception`) and WASM into a trap.
+- **Deterministic.** No global state, no threads, no clocks, no randomness, no iteration over a
+  `HashMap` into output. Text is measured with `TableMeasurer` (embedded font width tables).
+- **Pure core.** No DOM, no I/O in library crates. `unsafe` is forbidden outside
+  `bindings/ffi` (workspace lint).
+
+## Layout of the repository
+
+```
+crates/
+  naiad-core/        @mermaid-js/core: preprocess, parser_kit, yaml, layout (layered + compound),
+                     text (measurer, labels), svg (writer, escape, url, style), theme, jsnum
+  naiad-<diagram>/   one crate per upstream diagram plugin (@mermaid-js/diagram-<diagram>)
+  naiad/             facade: Options, detect(), render(), render_with_warnings(); one cargo
+                     feature per diagram
+bindings/
+  cli/               `naiad` binary (clap)
+  python/            PyO3 abi3 + maturin, PyPI `pynaiad`, import `naiad`
+  wasm/              wasm-bindgen + wasm-pack, npm `@naiad/web`
+  elixir/            Rustler NIF (own cargo workspace in native/naiad_nif) + rustler_precompiled, Hex `naiad`
+  ffi/               C ABI, cbindgen header in include/naiad.h (checked in CI)
+conformance/         upstream fixtures and the Node tools that regenerate them (see below)
+docs/upstream-notes.md   what we learned reading upstream
+examples/            example diagrams rendered into the README gallery (examples/generate.sh)
+```
+
+Pipeline, as upstream: `preprocess` (front matter, directives) → the diagram's lexer and
+recursive-descent parser (built on `parser_kit`) → model → layout (core's layered layout for
+graphs, custom for pie and sequence) → SVG via the typed writer in `naiad_core::svg`.
+
+All positions are **UTF-8 byte offsets** into the original source (`naiad_core::Range`).
+Upstream works in UTF-16 units; `naiad_core::parser_kit::Utf16` converts when comparing with
+upstream fixtures.
+
+## Adding a diagram type
+
+Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
+`naiad-flowchart` (graph layout, config) as templates.
+
+1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.1`; note the plugin's
+   `{ id, detector, parse, layout, render, configDefaults }` and add findings to
+   `docs/upstream-notes.md`.
+2. **Crate** `crates/naiad-<name>/` with the workspace `[package]` fields, `[lints] workspace =
+   true`, and a dependency on `naiad-core` only (plus `serde`). Add it to
+   `[workspace.dependencies]` in the root `Cargo.toml`. Keep upstream's module split
+   (lexer, tokens, parser, model, layout, render, config). Its `lib.rs` exports, like the
+   other diagram crates:
+   - `pub const ID: &str` (upstream's plugin id),
+   - `detect(src, &Preprocessed)`, `parse(...)`,
+   - a `<Name>Config` (serde, `rename_all = "camelCase"`, defaults = upstream's
+     `configDefaults`, read leniently as upstream does: `null` means default, out-of-range
+     numbers clamped or ignored, never a panic on any finite or non-finite number),
+   - `render_svg(src, &config, &dyn Measurer, id) -> Result<String, Error>` and
+     `render_preprocessed(src, &Preprocessed, &config, &dyn Measurer, id) -> Result<Rendered, Error>`.
+     `render_preprocessed` puts `pre.diagnostics` first, fails with `Error::Parse` when any
+     diagnostic is an error, and otherwise returns the warnings with the SVG.
+3. **Facade** (`crates/naiad`): a cargo feature `<name> = ["dep:naiad-<name>"]`, added to
+   `default`; a `#[cfg(feature = "<name>")]` field on `Options` (with
+   `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; the dispatch in
+   `render_with_warnings`; the keyword in the detect table; and the feature in
+   `enabled()` in `crates/naiad/tests/conformance.rs`. (A registry that collapses the
+   dispatch and the detect table into one entry per diagram is planned; follow whatever
+   `crates/naiad/src/lib.rs` has when you get there.)
+4. **Bindings**: add the `<name>` feature to `bindings/{cli,python,wasm,ffi}/Cargo.toml` and
+   `bindings/elixir/native/naiad_nif/Cargo.toml` (forwarding to `naiad/<name>`), and to their
+   default feature lists. Document the config section in the WASM TypeScript types
+   (`TS_TYPES` in `bindings/wasm/src/lib.rs`) and mention it in the Python and Elixir docs.
+   The bindings' "unsupported diagram" tests use a diagram that is not implemented yet; move
+   them to another unimplemented type when you implement theirs.
+5. **Conformance** (required, see below): corpus cases, configured cases for the config
+   keys, parse fixtures if the parser is non-trivial, goldens regenerated with the tools.
+6. **Docs**: the README status table and workspace list, a couple of `examples/<name>/`
+   diagrams rendered with `examples/generate.sh` and added to the gallery, and this file if
+   anything about the process changed.
+
+## Conformance tests (always add them)
+
+Every behaviour change comes with conformance cases. The fixtures are generated by upstream,
+never written by hand.
+
+- `conformance/UPSTREAM_VERSION` pins the upstream release, the one place it is pinned
+  (`naiad::UPSTREAM_MERMAID_VERSION` must match; a test checks).
+- `conformance/corpus/<diagram>/<case>.mmd`: inputs rendered with default options.
+- `conformance/configured/<diagram>/<case>.mmd` + `<case>.json`: inputs with render options in
+  upstream's config shape (`{"flowchart": {"curve": "linear"}}`), read as `naiad::Options`.
+- `conformance/golden/<diagram>/<case>.svg`, or `<case>.error.json` (the error codes) when
+  upstream rejects the input. Both corpus and configured cases write here.
+- `conformance/parse/*.json`, `engine/*.json`, `text/*.json`: upstream's parse models and
+  diagnostics, layout engine output and label layout on generated inputs, checked by the
+  crates' own tests (`crates/*/tests/`).
+- Regenerate everything with
+  ```sh
+  cd conformance/tools && npm ci && npm run generate && node engine.mjs && node engine-graph.mjs \
+    && node parse.mjs && node text.mjs && node theme.mjs
+  ```
+  CI reruns this and fails if the committed fixtures differ, so always commit regenerated
+  fixtures. Renders use `deterministic: true` and the render id `naiad`.
+- The Rust harness is `crates/naiad/tests/conformance.rs`. `NAIAD_BLESS=1 cargo test -p naiad
+  --test conformance` writes `<case>.actual.svg` next to each failing golden for diffing
+  (do not commit those).
+- Every binding renders all of `conformance/corpus/` (not `configured/`) and compares with the
+  goldens, so a new corpus case is automatically tested in Python, WASM, Elixir and C.
+- Behaviour upstream does not define (limits, robustness, naiad-only warnings) gets Rust unit
+  or integration tests instead of goldens.
+
+## Bindings
+
+All bindings are thin: options go in as the facade's serde JSON form of `naiad::Options`
+(camelCase keys, Mermaid's config shape), and errors and diagnostics come out as the serde form
+of `naiad::Error` (`{"kind": "parse", "diagnostics": [...]}`). Do not hand-convert fields in a
+binding; change the Rust type and let serde carry it.
+
+- Changing the facade's public API (`Options`, `Error`, `Diagnostic`, `detect`, render
+  functions) means updating all five bindings, their docs (READMEs, Python docstrings and
+  type hints, Elixir `@moduledoc`/`@spec`, the TS types in `TS_TYPES`, the C header via
+  cbindgen) and their tests in the same PR.
+- The C header is generated: `cd bindings/ffi && cbindgen --config cbindgen.toml --output
+  include/naiad.h`; CI fails if it is stale.
+- The Elixir NIF is its own cargo workspace with its own `Cargo.lock`; CI runs fmt and clippy
+  there separately. It needs Rust 1.91 (Rustler); the main workspace MSRV is 1.88.
+- Binding crates are workspace members; the CI wasm job excludes the ones that cannot target
+  wasm32.
+
+Local test commands:
+
+```sh
+cargo test --workspace --all-features && cargo test --workspace --no-default-features
+cd bindings/python && maturin develop && pytest
+cd bindings/wasm && ./build.sh && node --test
+cd bindings/elixir && mix deps.get && mix test
+```
+
+## Conventions
+
+- **Commits**: Conventional Commits (`feat(class): ...`, `fix(core): ...`, `docs: ...`,
+  `test(...)`, `refactor(...)`, `chore: ...`), enforced by a commit-msg hook.
+- **Hooks**: prek (`prek install --install-hooks`), which runs whitespace fixers,
+  `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D
+  warnings`. Run `prek run --all-files` before pushing; CI runs it too.
+- **Rust**: edition 2024, MSRV 1.88 (let chains are fine), `missing_docs` warns, CI builds with
+  `-D warnings`. Every public item has a doc comment. Prefer small modules mirroring upstream's
+  files.
+- **PRs**: focused, one diagram or one concern each; stacking is fine. Squash-merge with a
+  conventional title once code review passes and CI is green. Rebase often: several threads
+  work on the facade and bindings at once. Tell the other threads before changing a shared
+  API (`Options`, `Error`, the detect table, the bindings' surface).
+- **Features**: each diagram is a cargo feature so WASM builds stay small; code in the facade
+  and bindings that names a diagram is behind `#[cfg(feature = "...")]`, and CI also tests
+  `--no-default-features`.
