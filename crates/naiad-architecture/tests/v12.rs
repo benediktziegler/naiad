@@ -353,7 +353,8 @@ fn layout_matches_mermaid_12() {
             continue;
         };
         let mut out = String::new();
-        let laid = layout_architecture(&m, &config, &TableMeasurer, FONT);
+        let laid = layout_architecture(&m, &config, &TableMeasurer, FONT)
+            .and_then(|l| draw_architecture(&m, &l, &config, &TableMeasurer, FONT, "naiad"));
         match (laid, layout.get("error")) {
             (Err(_), Some(_)) => {}
             (Err(d), None) => {
@@ -362,8 +363,7 @@ fn layout_matches_mermaid_12() {
             (Ok(_), Some(e)) => {
                 let _ = writeln!(out, "v12 fails ({e}), naiad lays out");
             }
-            (Ok(l), None) => {
-                let d = draw_architecture(&m, &l, &config, &TableMeasurer, FONT, "naiad");
+            (Ok(d), None) => {
                 diff("layout", layout, &layout_json(&d, &config), &mut out);
             }
         }

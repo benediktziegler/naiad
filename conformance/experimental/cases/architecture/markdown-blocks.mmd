@@ -1,0 +1,12 @@
+architecture-beta
+    service a(server)["# Heading"]
+    service b(server)["- item one"]
+    service c(server)["<b>html</b> label"]
+    service d(server)["it&#39;s _under_ __score__"]
+    service e(server)["1. ordered<br>2. list"]
+    service f(server)["> quote"]
+    a:R -- L:b
+    b:R -- L:c
+    c:R -- L:d
+    d:R -- L:e
+    e:R -- L:f

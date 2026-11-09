@@ -806,8 +806,17 @@ cytoscape-fcose 2.2.0 with cose-base 2.2.0 and layout-base 2.0.1 (`crates/naiad-
   `archEdgeArrowColor` falling back to the theme's `lineColor`, `archGroupBorderColor` to
   `nodeBorder`, labels in `textColor`; widths `archEdgeWidth` (3) and
   `archGroupBorderWidth` (2px, dashed 8), as in v12.
-- Known gaps: markdown in titles (`**bold**`, `*italic*`) is drawn as written until naiad
-  ports marked's lexer for the non-HTML path; icon text with HTML other than `<br>` is drawn as
+- Titles are read as markdown with `naiad-marked` (`markdownToLines`): `**bold**` and
+  `*italic*` words get their own font weight and style, inline HTML stays as a word, and
+  code spans, links, escapes and other inline tokens are dropped, as in v12. A block that is
+  not a paragraph (a heading, list or quote) is drawn as its source. `preprocessMarkdown`'s
+  `dedent` is ts-dedent 2.2.0's. Past `MAX_MARKDOWN` bytes or the lexer's work budget
+  (shared by every label of a diagram), naiad splits the title at spaces without reading
+  markdown.
+  A block's source keeps its line breaks as one word, and `splitLineToFitWidth` throws on
+  such a line when it is too wide, so v12 fails to render; naiad fails with
+  `ARCHITECTURE_LABEL`.
+- Known gaps: icon text with HTML other than `<br>` is drawn as
   text; `randomize: true` (fcose's spectral start) is not ported, so naiad lays out as if it
   were false and warns `ARCHITECTURE_RANDOMIZE_IGNORED`.
 - naiad's own limits: 5,000 services, junctions and groups (`NODE_LIMIT`), 20,000 edges and

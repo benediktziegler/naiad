@@ -8,6 +8,7 @@
 
 use naiad_core::ascii::graphemes;
 use naiad_core::v12::decode_entities;
+use naiad_marked::{Kind, MAX_MARKDOWN, Marked, Token};
 
 /// How a word is styled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,8 +68,7 @@ pub(crate) fn collapse(text: &str) -> String {
     out
 }
 
-/// `preprocessMarkdown`: `<br/>` as line breaks, blank lines dropped, common indentation
-/// removed.
+/// `preprocessMarkdown`: `<br/>` as line breaks, runs of line breaks as one, then `dedent`.
 fn preprocess(markdown: &str) -> String {
     let text = markdown.replace("<br/>", "\n");
     let mut collapsed = String::with_capacity(text.len());
@@ -87,29 +87,124 @@ fn preprocess(markdown: &str) -> String {
     if newlines > 0 {
         collapsed.push('\n');
     }
-    collapsed
+    dedent(&collapsed)
 }
 
-/// `markdownToLines` for text without markdown: each line's words, split at spaces.
-///
-/// naiad does not port marked yet, so emphasis and other markdown stay as written.
-pub fn markdown_to_lines(markdown: &str) -> Vec<Vec<Word>> {
-    let text = preprocess(markdown);
-    let text = text.trim_matches('\n');
-    if text.is_empty() {
-        return vec![Vec::new()];
+/// ts-dedent 2.2.0's `dedent` on a plain string: the last line break and the blanks after it
+/// dropped, the smallest indentation (tabs and spaces) of the lines after a line break removed
+/// from each of them, and a line break at the start dropped.
+fn dedent(text: &str) -> String {
+    // `.replace(/\r?\n([\t ]*)$/, "")`
+    let trimmed = text.trim_end_matches(['\t', ' ']);
+    let text = match trimmed.strip_suffix('\n') {
+        Some(t) => t.strip_suffix('\r').unwrap_or(t),
+        None => text,
+    };
+    // `/\n([\t ]+|(?!\s).)/g`: a line's indentation, or 0 before a non-blank character.
+    let mut min: Option<usize> = None;
+    for (i, _) in text.match_indices('\n') {
+        let rest = &text[i + 1..];
+        let indent = rest.len() - rest.trim_start_matches(['\t', ' ']).len();
+        let counted = match rest.chars().next() {
+            _ if indent > 0 => Some(indent),
+            Some(c) if !naiad_core::preprocess::is_space(c) => Some(0),
+            _ => None,
+        };
+        if let Some(n) = counted {
+            min = Some(min.map_or(n, |m| m.min(n)));
+        }
     }
-    text.split('\n')
-        .map(|line| {
-            line.split(' ')
-                .filter(|w| !w.is_empty())
-                .map(|w| Word {
-                    content: w.replace("&#39;", "'"),
-                    kind: WordKind::Normal,
-                })
-                .collect()
-        })
-        .collect()
+    let mut out = String::with_capacity(text.len());
+    match min {
+        Some(n) if n > 0 => {
+            // `.replace(new RegExp("\n[\t ]{" + n + "}", "g"), "\n")`
+            let mut rest = text;
+            while let Some(i) = rest.find('\n') {
+                out.push_str(&rest[..=i]);
+                rest = &rest[i + 1..];
+                let indent = rest.len() - rest.trim_start_matches(['\t', ' ']).len();
+                if indent >= n {
+                    rest = &rest[n..];
+                }
+            }
+            out.push_str(rest);
+        }
+        _ => out.push_str(text),
+    }
+    // `.replace(/^\r?\n/, "")`
+    let start = if out.starts_with("\r\n") {
+        2
+    } else {
+        usize::from(out.starts_with('\n'))
+    };
+    out.split_off(start)
+}
+
+/// The words of a markdown text token's lines, from `markdownToLines`' `processNode`.
+fn push_text(lines: &mut Vec<Vec<Word>>, text: &str, kind: WordKind) {
+    for (i, line) in text.split('\n').enumerate() {
+        if i > 0 {
+            lines.push(Vec::new());
+        }
+        for w in line.split(' ').filter(|w| !w.is_empty()) {
+            push_word(lines, w.replace("&#39;", "'"), kind);
+        }
+    }
+}
+
+fn push_word(lines: &mut [Vec<Word>], content: String, kind: WordKind) {
+    if let Some(line) = lines.last_mut() {
+        line.push(Word { content, kind });
+    }
+}
+
+/// `processNode`: text, emphasis and inline HTML give words; other tokens are dropped.
+fn process(lines: &mut Vec<Vec<Word>>, token: &Token, kind: WordKind) {
+    match token.kind {
+        Kind::Text => push_text(lines, &token.text, kind),
+        Kind::Strong | Kind::Em => {
+            let kind = if token.kind == Kind::Strong {
+                WordKind::Strong
+            } else {
+                WordKind::Em
+            };
+            for t in &token.tokens {
+                process(lines, t, kind);
+            }
+        }
+        Kind::Html => push_word(lines, token.text.clone(), WordKind::Normal),
+        _ => {}
+    }
+}
+
+/// `markdownToLines`: the label's lines of styled words, read with marked's lexer.
+///
+/// When the label is longer than [`MAX_MARKDOWN`] or `marked`'s work budget runs out, naiad
+/// splits the text at spaces and line breaks without reading its markdown.
+pub fn markdown_to_lines(markdown: &str, marked: &mut Marked) -> Vec<Vec<Word>> {
+    let text = preprocess(markdown);
+    let tokens = if text.len() > MAX_MARKDOWN {
+        None
+    } else {
+        marked.lex(&text)
+    };
+    let mut lines = vec![Vec::new()];
+    let Some(tokens) = tokens else {
+        push_text(&mut lines, &text, WordKind::Normal);
+        return lines;
+    };
+    for t in &tokens {
+        match t.kind {
+            Kind::Paragraph => {
+                for c in &t.tokens {
+                    process(&mut lines, c, WordKind::Normal);
+                }
+            }
+            Kind::Html => push_word(&mut lines, t.text.clone(), WordKind::Normal),
+            _ => push_word(&mut lines, t.raw.clone(), WordKind::Normal),
+        }
+    }
+    lines
 }
 
 /// naiad's own limit (v12 has none): the most characters wrapping measures for one label.
@@ -218,9 +313,19 @@ fn split_line(
     }
 }
 
+/// `splitLineToFitWidth` refuses a line too wide to fit whose words hold a line break (the
+/// source of a markdown block such as a list), and v12's render fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplitError;
+
 /// The lines `createText` writes for a label in `width`, measuring a line's text with
 /// `measure`.
-pub fn wrap(text: &str, width: f64, measure: &dyn Fn(&str) -> f64) -> Vec<Vec<Word>> {
+pub fn wrap(
+    text: &str,
+    width: f64,
+    measure: &dyn Fn(&str) -> f64,
+    marked: &mut Marked,
+) -> Result<Vec<Vec<Word>>, SplitError> {
     // createText: `<br>` variants as `<br/>`, then v12's entity placeholders decoded.
     let text = normalize_breaks(text);
     let text = decode_entities(&text);
@@ -234,14 +339,17 @@ pub fn wrap(text: &str, width: f64, measure: &dyn Fn(&str) -> f64) -> Vec<Vec<Wo
         measure(&text) <= width
     };
     let mut out = Vec::new();
-    for line in markdown_to_lines(&text) {
+    for line in markdown_to_lines(&text, marked) {
         if fits(&line) {
             out.push(line);
+        } else if line.iter().any(|w| w.content.contains('\n')) {
+            // splitLineToFitWidth throws.
+            return Err(SplitError);
         } else {
             out.extend(split_line(&line, &mut fits, &budget));
         }
     }
-    out
+    Ok(out)
 }
 
 /// `text.replace(/<br\s*\/?>/g, "<br/>")`.
@@ -270,6 +378,16 @@ fn normalize_breaks(text: &str) -> String {
 mod tests {
     use super::*;
 
+    fn wrap(text: &str, width: f64, m: &dyn Fn(&str) -> f64) -> Vec<Vec<Word>> {
+        super::wrap(
+            text,
+            width,
+            m,
+            &mut Marked::new(naiad_marked::DEFAULT_BUDGET),
+        )
+        .unwrap()
+    }
+
     fn words(lines: &[Vec<Word>]) -> Vec<String> {
         lines.iter().map(|l| line_text(l)).collect()
     }
@@ -294,5 +412,29 @@ mod tests {
         let spaced = "ab ".repeat(100_000);
         let lines = wrap(&spaced, 1e9, &m);
         assert!(lines.len() <= 2);
+    }
+
+    #[test]
+    fn reads_emphasis() {
+        let lines = wrap("**Big** *small* `code` [link](x)", 1e9, &|_| 0.0);
+        let kinds: Vec<_> = lines[0]
+            .iter()
+            .map(|w| (w.content.as_str(), w.kind))
+            .collect();
+        assert_eq!(kinds, [("Big", WordKind::Strong), ("small", WordKind::Em)]);
+    }
+
+    #[test]
+    fn blocks_with_line_breaks_do_not_split() {
+        let m = |s: &str| s.chars().count() as f64 * 10.0;
+        let r = super::wrap("1. one<br>2. two", 30.0, &m, &mut Marked::new(1_000_000));
+        assert_eq!(r, Err(SplitError));
+    }
+
+    #[test]
+    fn dedents_like_ts_dedent() {
+        assert_eq!(dedent("a\n  b\n    c"), "a\nb\n  c");
+        assert_eq!(dedent("\n  a\n  b\n  "), "a\nb");
+        assert_eq!(dedent("  a\n\tb"), "  a\nb");
     }
 }

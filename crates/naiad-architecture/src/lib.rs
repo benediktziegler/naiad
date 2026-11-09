@@ -77,7 +77,8 @@ pub fn render_svg(
 /// [`Error::Parse`] when the source or its preprocessing has errors, and when Mermaid 12
 /// could not lay the diagram out either: an edge whose id is taken
 /// (`ARCHITECTURE_DUPLICATE_ID`), contradicting directions (`ARCHITECTURE_LAYOUT`), or a
-/// diagram past the layout's limit (`LAYOUT_LIMIT`).
+/// diagram past the layout's limit (`LAYOUT_LIMIT`), or a title Mermaid 12 cannot wrap
+/// (`ARCHITECTURE_LABEL`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -128,7 +129,15 @@ pub fn render_preprocessed(
             });
         }
     };
-    let drawing = draw_architecture(&model, &laid, config, measurer, &family, id);
+    let drawing = match draw_architecture(&model, &laid, config, measurer, &family, id) {
+        Ok(d) => d,
+        Err(d) => {
+            warnings.push(d);
+            return Err(Error::Parse {
+                diagnostics: warnings,
+            });
+        }
+    };
     let svg = render_architecture(&model, &drawing, config, &theme, id);
     Ok(Rendered { svg, warnings })
 }

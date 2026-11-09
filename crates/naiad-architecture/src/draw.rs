@@ -10,11 +10,13 @@
 
 use naiad_core::jsnum::to_string as js;
 use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::{Diagnostic, Range};
 
 use crate::config::ArchitectureConfig;
 use crate::layout::ArchitectureLayout;
 use crate::model::{ArchitectureModel, Dir, NodeKind, is_xy, pair, xy_factors};
 use crate::text::{WordKind, collapse, decode_html, wrap};
+use naiad_marked::Marked;
 
 /// A piece of an attribute value: literal text or a number.
 #[derive(Debug, Clone, PartialEq)]
@@ -331,6 +333,10 @@ fn icon(name: &str, size: f64) -> Element {
 struct Measure<'a> {
     measurer: &'a dyn Measurer,
     family: &'a str,
+    /// The markdown lexer, its work budget shared by every label.
+    marked: std::cell::RefCell<Marked>,
+    /// Whether a label could not be wrapped, as v12's `splitLineToFitWidth` throws.
+    failed: std::cell::Cell<bool>,
 }
 
 /// The font size the fixtures measure text at (v12's stylesheet's size).
@@ -353,7 +359,11 @@ impl Measure<'_> {
 /// `createText(el, text, { useHtmlLabels: false, width })`: the label group v12 adds to the
 /// `<g>` it is given.
 fn create_text(m: &Measure<'_>, text: &str, width: f64) -> Element {
-    let lines = wrap(text, width, &|s| m.width(s));
+    let lines =
+        wrap(text, width, &|s| m.width(s), &mut m.marked.borrow_mut()).unwrap_or_else(|_| {
+            m.failed.set(true);
+            Vec::new()
+        });
     let mut t = Element::new("text").a("y", "-10.1");
     for (i, line) in lines.iter().enumerate() {
         let i = i as f64;
@@ -421,6 +431,10 @@ fn arrow_shift(dir: Dir, orig: f64, size: f64) -> f64 {
 }
 
 /// Draws the laid-out diagram as v12 does.
+///
+/// # Errors
+///
+/// `ARCHITECTURE_LABEL` when a title cannot be wrapped, where v12's render throws.
 pub fn draw_architecture(
     model: &ArchitectureModel,
     layout: &ArchitectureLayout,
@@ -428,8 +442,13 @@ pub fn draw_architecture(
     measurer: &dyn Measurer,
     family: &str,
     id: &str,
-) -> ArchitectureDrawing {
-    let m = Measure { measurer, family };
+) -> Result<ArchitectureDrawing, Diagnostic> {
+    let m = Measure {
+        measurer,
+        family,
+        marked: std::cell::RefCell::new(Marked::new(naiad_marked::DEFAULT_BUDGET)),
+        failed: std::cell::Cell::new(false),
+    };
     let icon_size = config.icon_size;
     let half = icon_size / 2.0;
     let arrow_size = icon_size / 6.0;
@@ -679,6 +698,14 @@ pub fn draw_architecture(
         groups = groups.child(container);
     }
 
+    if m.failed.get() {
+        return Err(Diagnostic::error(
+            "ARCHITECTURE_LABEL",
+            "A title is too wide to fit and holds a line break from a markdown block (a list, \
+             heading or quote), which Mermaid 12 cannot wrap.",
+            Range::default(),
+        ));
+    }
     let layers = vec![edges, services, groups];
     let mut acc = None;
     for l in &layers {
@@ -689,7 +716,7 @@ pub fn draw_architecture(
     }
     let b = acc.unwrap_or([0.0; 4]);
     let padding = config.padding;
-    ArchitectureDrawing {
+    Ok(ArchitectureDrawing {
         layers,
         view_box: [
             b[0] - padding,
@@ -697,7 +724,7 @@ pub fn draw_architecture(
             b[2] - b[0] + 2.0 * padding,
             b[3] - b[1] + 2.0 * padding,
         ],
-    }
+    })
 }
 
 /// `data.x || 0`.

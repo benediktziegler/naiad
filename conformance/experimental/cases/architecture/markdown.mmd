@@ -1,0 +1,8 @@
+architecture-beta
+    group g(cloud)[**Bold** group]
+    service a(server)[*Italic* and **bold** words] in g
+    service b(database)["**Strong *nested* text** after"]
+    service c(disk)["A `code` span and a [link](https://x.org)"]
+    service d(internet)[First<br>  second<br>    third]
+    a:R -[**fast** path]- L:b
+    c:R -- L:d
