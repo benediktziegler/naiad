@@ -51,6 +51,7 @@ fn matches_upstream_engine() {
         let config = ThemeConfig {
             theme: case["theme"].as_str().map(str::to_owned),
             variables: case["themeVariables"].as_object().cloned(),
+            ..ThemeConfig::default()
         };
         let at = format!("case {n} ({} {})", case["theme"], case["themeVariables"]);
         let mut warnings = Vec::new();

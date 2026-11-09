@@ -44,9 +44,9 @@ def test_themes() -> None:
 
 def test_invalid_options_raise_value_error() -> None:
     with pytest.raises(ValueError, match="invalid naiad options"):
-        naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
+        naiad.render(PETS, {"pie": "top"})
     with pytest.raises(naiad.InvalidOptionsError) as info:
-        naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
+        naiad.render(PETS, {"pie": "top"})
     assert info.value.kind == "invalid_options"
 
 

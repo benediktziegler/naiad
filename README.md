@@ -809,8 +809,8 @@ naiad detect diagram.mmd                   # prints the diagram type
 
 Errors print as `file:line:column: error[CODE]: message` (or JSON with
 `--error-format json`) and exit with 1; usage errors exit with 2. Warnings (refused links,
-config naiad does not apply yet, unknown option keys) print the same way on standard error;
-`--quiet` hides them.
+config in the source that does not apply, unknown option keys) print the same way on standard
+error; `--quiet` hides them.
 
 ## Themes
 
@@ -825,6 +825,29 @@ naiad render diagram.mmd --options '{"theme":"base","themeVariables":{"primaryCo
 
 Colours are written as CSS variables, so a page can also restyle a rendered diagram by setting
 `--mermaid-primaryColor` and the like.
+
+## Config in the diagram
+
+A diagram can carry its own config, in its front matter or in `%%{init: …}%%` directives, as in
+Mermaid. naiad merges it over the render options the way Mermaid merges it over `initialize()`:
+front matter first, then each directive in order, objects merged key by key.
+
+```
+---
+config:
+  theme: forest
+  pie:
+    textPosition: 0.5
+---
+%%{init: {"themeVariables": {"pie1": "#ff6347"}}}%%
+pie
+  "Dogs" : 386
+  "Cats" : 85
+```
+
+As in Mermaid, diagram text cannot set the integrator's keys (`securityLevel`, `maxEdges`, …),
+and unknown keys, values with markup and unsafe theme variables are dropped; each drop is a
+warning (`CONFIG_SECURE_KEY`, `CONFIG_UNKNOWN_KEY`, `CONFIG_UNSAFE_VALUE`, …).
 
 ## Status
 
@@ -841,8 +864,7 @@ Colours are written as CSS variables, so a page can also restyle a rendered diag
 | quadrant   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | gantt      | Experimental (feature `gantt`); parse model and geometry match Mermaid 12.3.0 on the cases and on thousands of generated charts |
 
-Not ported yet in the core: config from front matter and `%%{init}%%` directives (a render
-reports them as `CONFIG_IGNORED` warnings), icon packs (icon nodes draw their frame and a
+Not ported yet in the core: icon packs (icon nodes draw their frame and a
 warning), and the ASCII renderer. Each ported file's header lists what it leaves out.
 
 ### Experimental diagrams

@@ -171,7 +171,11 @@ def render(
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,
     …), ``themeVariables`` overrides its values (``{"primaryColor": "#ffd6a5"}``), and
-    ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``id`` is the
+    ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``layout`` names the
+    layout of flowcharts, class, state and ER diagrams (only ``"layered"``, alias ``"dagre"``,
+    is built in; others warn and use it), and ``wrap`` (``True``) wraps sequence diagram
+    labels. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
+    merged over ``options``, as Mermaid merges it. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
@@ -192,8 +196,8 @@ def render_with_warnings(
     id: Optional[str] = None,  # noqa: A002 - matches the option's name
 ) -> Rendered:
     """Like :func:`render`, but returns the SVG together with the warnings: refused links,
-    dropped styles, config in the source naiad does not apply yet (``CONFIG_IGNORED``),
-    unknown option keys (``OPTION_UNKNOWN``), and the like."""
+    dropped styles, config in the source that does not apply (``CONFIG_UNKNOWN_KEY``,
+    ``CONFIG_SECURE_KEY``, …), unknown option keys (``OPTION_UNKNOWN``), and the like."""
     opts = dict(options) if options is not None else {}
     if id is not None:
         opts["id"] = id

@@ -68,8 +68,38 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
 - `neo` and `neo-dark` set `useGradient`: outlines take `url(#<id>-gradient)`, and the writer
   inserts the `<linearGradient>` as the root's first child when anything refers to it.
 - Theme warnings come after the parse warnings: the theme is built at draw time.
-- Not ported: the diagram-scoped `theme` (`flowchart.theme` beats the root one upstream; naiad
-  reports it as an unknown option), and `output.cssVariables: false` (literal colours).
+- The diagram-scoped `theme` (`flowchart.theme`) beats the root one; naiad applies it from
+  the diagram text (below), but render options do not have it (an unknown option).
+- Not ported: `output.cssVariables: false` (literal colours).
+
+## Config from the diagram text
+
+- `core/config/resolve.ts` merges, lowest first: core defaults, the plugin's section defaults,
+  `initialize()`, the front matter's `config`, then each `init` directive in source order. The
+  merge is v12's `assignWithDepth`: objects merge, arrays union (new items appended), `null`
+  skipped. naiad serializes `Options` (the `initialize()` layer, defaults included), merges the
+  text over it with the same rules and reads the result back (`crates/naiad/src/source_config.rs`).
+- Diagram text is checked against the schema's key tree (`config.mjs` generates it): unknown
+  keys are dropped (`CONFIG_UNKNOWN_KEY`), removed ones too (`CONFIG_REMOVED_KEY`, `htmlLabels`,
+  `dompurifyConfig`), `look` anywhere (`LOOK_REMOVED`, once), the integrator's keys
+  (`CONFIG_SECURE_KEY`, `securityLevel`, `maxEdges`, …), strings with `<`, `>` or `url(data:`
+  (`CONFIG_UNSAFE_VALUE`), theme variables outside `[\d "#%(),.;A-Za-z]` (set to `""`), and
+  unbalanced braces in `fontFamily`/`themeCSS` values. The tree is a plain JS object, so
+  `Object.prototype` names (`toString`, `valueOf`) count as known keys.
+- Directives (`preprocess/directives.ts`): the argument is a bare word or strict JSON in which
+  `'` and `"` both quote strings. Bad JSON is an `INVALID_DIRECTIVE` warning, nesting past 64
+  `DIRECTIVE_TOO_DEEP`, `__proto__` keys `DIRECTIVE_UNSAFE_KEY`. An `init` object's `config` key
+  moves into the diagram's section (v12's `detectInit`); `%%{wrap}%%` is `{wrap: true}`, which
+  sequence diagrams read. A truthy front matter `displayMode` becomes `gantt.displayMode`.
+- `theme` and `layout` resolve by layer (text, `initialize()`, plugin defaults, core
+  defaults), a section's own value beating the root one within a layer
+  (`resolveAppearance`). `flowchart-elk` puts `layout: elk` in the plugin layer.
+- Graph diagrams (flowchart, class, state, er) warn about a layout naiad does not have:
+  `ELK_NOT_INSTALLED` for `elk` and `elk.*`, `LAYOUT_UNKNOWN` for other names but `layered`
+  and `dagre`, just before the theme's warnings. All lay out with the layered engine.
+- Text config warnings come right after the preprocessor's, before the parse warnings.
+- Known difference: an array item dropped as unsafe is `undefined` upstream and `null` in
+  naiad, so a journey colour warning names it `"null"` rather than `"undefined"`.
 
 ## Other findings
 

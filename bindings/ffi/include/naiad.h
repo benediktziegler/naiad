@@ -68,8 +68,8 @@ int naiad_render(const char *source, const char *options_json, char **out);
  Free it with `naiad_string_free`.
 
  Warnings are what was dropped or ignored on the way: refused links, dropped styles,
- config in the source naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
- (`OPTION_UNKNOWN`), and the like.
+ config in the source that does not apply (`CONFIG_UNKNOWN_KEY`, `CONFIG_SECURE_KEY`, …),
+ unknown option keys (`OPTION_UNKNOWN`), and the like.
 
  # Safety
 

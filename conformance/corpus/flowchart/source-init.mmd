@@ -1,0 +1,7 @@
+%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": "80px", "padding": 30}, "fontFamily": "monospace"}}%%
+flowchart LR
+  A[Start] --> B{Is it?}
+  B -->|Yes| C[OK]
+  B -->|No| D[Not OK]
+  C --> E[End]
+  D --> E

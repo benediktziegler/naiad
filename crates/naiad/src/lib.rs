@@ -16,8 +16,9 @@
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
 
 mod detect;
+mod source_config;
 
-use naiad_core::preprocess::{Preprocessed, preprocess};
+use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
 use serde::{Deserialize, Serialize};
 
 pub use detect::{DIAGRAMS, Diagram};
@@ -57,6 +58,16 @@ pub struct Options {
     /// set, as upstream reads it. Text is still measured with the embedded font tables.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<serde_json::Value>,
+    /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er).
+    /// naiad has upstream's built-in one, `layered` (also called `dagre`); any other name lays
+    /// out with it too, with an `ELK_NOT_INSTALLED` warning for `elk` and `elk.*`, as Mermaid
+    /// without `@mermaid-js/layout-elk`, or `LAYOUT_UNKNOWN`. `flowchart-elk` asks for `elk`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<serde_json::Value>,
+    /// Mermaid's root `wrap`: `true` wraps sequence diagram labels, as `sequence.wrap` does.
+    /// `%%{wrap}%%` sets it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrap: Option<serde_json::Value>,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     #[serde(deserialize_with = "null_is_default")]
@@ -141,23 +152,22 @@ impl Options {
     }
 
     /// The theme options of a render: `theme`, and `themeVariables` with the root
-    /// `fontFamily` in it, as upstream's config merge reads them (`null` is unset).
+    /// `fontFamily` in it, as upstream's config merge reads them (`null` is unset, but a
+    /// `themeVariables.fontFamily` of `null` still keeps the root `fontFamily` out).
     pub fn theme_config(&self) -> ThemeConfig {
-        let mut variables: Option<serde_json::Map<String, serde_json::Value>> = self
-            .theme_variables
-            .as_ref()
-            .and_then(|v| v.as_object())
-            .map(|vars| {
-                vars.iter()
-                    .filter(|(_, v)| !v.is_null())
-                    .map(|(k, v)| (k.clone(), v.clone()))
-                    .collect()
-            });
-        if let Some(serde_json::Value::String(family)) = &self.font_family {
-            let vars = variables.get_or_insert_with(serde_json::Map::new);
-            if !vars.contains_key("fontFamily") {
-                vars.insert("fontFamily".into(), family.as_str().into());
-            }
+        let vars = self.theme_variables.as_ref().and_then(|v| v.as_object());
+        let mut variables: Option<serde_json::Map<String, serde_json::Value>> = vars.map(|vars| {
+            vars.iter()
+                .filter(|(_, v)| !v.is_null())
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        });
+        if let Some(serde_json::Value::String(family)) = &self.font_family
+            && !vars.is_some_and(|v| v.contains_key("fontFamily"))
+        {
+            variables
+                .get_or_insert_with(serde_json::Map::new)
+                .insert("fontFamily".into(), family.as_str().into());
         }
         ThemeConfig {
             theme: self
@@ -166,6 +176,7 @@ impl Options {
                 .and_then(|t| t.as_str())
                 .map(str::to_owned),
             variables,
+            warnings: Vec::new(),
         }
     }
 
@@ -217,6 +228,8 @@ impl Default for Options {
             theme: None,
             theme_variables: None,
             font_family: None,
+            layout: None,
+            wrap: None,
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
@@ -311,48 +324,52 @@ pub fn detect(src: &str) -> Option<&'static str> {
     detect::detect_in(src, &preprocess(src)).map(|d| d.id)
 }
 
-/// How a diagram this build renders is rendered.
-type RenderFn = fn(&str, &Preprocessed, &Options) -> Result<Rendered, Error>;
+/// How a diagram this build renders is rendered: the source, its preprocessing, the options
+/// with the source's own config merged in, and the theme options.
+type RenderFn = fn(&str, &Preprocessed, &Options, &ThemeConfig) -> Result<Rendered, Error>;
 
 /// The renderer for a diagram id, when this build has it. Adding a diagram adds one arm here
 /// (and a config section to [`Options`]).
 fn renderer(id: &str) -> Option<RenderFn> {
     match id {
         #[cfg(feature = "pie")]
-        naiad_pie::ID => Some(|src, pre, o| {
+        naiad_pie::ID => Some(|src, pre, o, theme| {
             naiad_pie::render_preprocessed(
                 src,
                 pre,
                 &o.pie,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "flowchart")]
-        naiad_flowchart::ID => Some(|src, pre, o| {
+        naiad_flowchart::ID => Some(|src, pre, o, theme| {
             naiad_flowchart::render_preprocessed(
                 src,
                 pre,
                 &o.flowchart,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "sequence")]
-        naiad_sequence::ID => Some(|src, pre, o| {
+        naiad_sequence::ID => Some(|src, pre, o, theme| {
+            // The root `wrap` wraps labels too, as upstream reads it.
+            let mut config = o.sequence.clone();
+            config.wrap |= o.wrap == Some(serde_json::Value::Bool(true));
             naiad_sequence::render_preprocessed(
                 src,
                 pre,
-                &o.sequence,
-                &o.theme_config(),
+                &config,
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "class")]
-        naiad_class::ID => Some(|src, pre, o| {
+        naiad_class::ID => Some(|src, pre, o, theme| {
             // Class edges are drawn with `flowchart.curve`, as upstream draws them.
             let mut config = o.class.clone();
             #[cfg(feature = "flowchart")]
@@ -361,46 +378,46 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &config,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "state")]
-        naiad_state::ID => Some(|src, pre, o| {
+        naiad_state::ID => Some(|src, pre, o, theme| {
             naiad_state::render_preprocessed(
                 src,
                 pre,
                 &o.state,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "er")]
-        naiad_er::ID => Some(|src, pre, o| {
+        naiad_er::ID => Some(|src, pre, o, theme| {
             naiad_er::render_preprocessed(
                 src,
                 pre,
                 &o.er,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "journey")]
-        naiad_journey::ID => Some(|src, pre, o| {
+        naiad_journey::ID => Some(|src, pre, o, theme| {
             naiad_journey::render_preprocessed(
                 src,
                 pre,
                 &o.journey,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "timeline")]
-        naiad_timeline::ID => Some(|src, pre, o| {
+        naiad_timeline::ID => Some(|src, pre, o, theme| {
             // Box heights scale with the root `fontSize`, as upstream draws them.
             let mut config = o.timeline.clone();
             config.font_size = naiad_timeline::Length::from_value(o.font_size.clone());
@@ -408,29 +425,29 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &config,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "quadrant")]
-        naiad_quadrant::ID => Some(|src, pre, o| {
+        naiad_quadrant::ID => Some(|src, pre, o, theme| {
             naiad_quadrant::render_preprocessed(
                 src,
                 pre,
                 &o.quadrant_chart,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "gantt")]
-        naiad_gantt::ID => Some(|src, pre, o| {
+        naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
                 src,
                 pre,
                 &o.gantt,
-                &o.theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -452,14 +469,17 @@ pub fn render(src: &str, options: &Options) -> Result<String, Error> {
 }
 
 /// [`render`], with the warnings found on the way: dropped styles, refused links, icons that
-/// were not drawn, config naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
-/// (`OPTION_UNKNOWN`), and the like.
+/// were not drawn, config in the source that does not apply (`CONFIG_UNKNOWN_KEY`,
+/// `CONFIG_SECURE_KEY`, …), unknown option keys (`OPTION_UNKNOWN`), and the like.
+///
+/// Config in the source, the front matter's `config` and `%%{init}%%` directives, is merged
+/// over `options` as Mermaid merges it over `initialize()`.
 ///
 /// # Errors
 ///
 /// As [`render`].
 pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
-    let pre = preprocess(src);
+    let mut pre = preprocess(src);
     if pre
         .diagnostics
         .iter()
@@ -473,9 +493,16 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     let render = renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
         diagram: diagram.id.into(),
     })?;
-    let mut rendered = render(src, &pre, options)?;
+    let elk =
+        diagram.id == "flowchart" && src[diagram_start(src, &pre)..].starts_with("flowchart-elk");
+    let resolved = source_config::resolve(&pre, diagram.id, elk, options);
+    // Upstream reports the source's config warnings after the preprocessor's.
+    pre.diagnostics.extend(resolved.warnings);
+    let options = resolved.options.as_ref().unwrap_or(options);
+    let mut theme = options.theme_config();
+    theme.warnings = resolved.layout_warnings;
+    let mut rendered = render(src, &pre, options, &theme)?;
     let mut warnings = option_warnings(options);
-    warnings.extend(config_warnings(&pre));
     warnings.append(&mut rendered.warnings);
     rendered.warnings = warnings;
     Ok(rendered)
@@ -495,31 +522,6 @@ fn option_warnings(options: &Options) -> Vec<Diagnostic> {
             )
         })
         .collect()
-}
-
-/// `CONFIG_IGNORED` for config in the source, which naiad does not apply yet.
-fn config_warnings(pre: &Preprocessed) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
-    if let Some(fm) = pre.front_matter.as_ref().filter(|fm| fm.config.is_some()) {
-        out.push(Diagnostic::warning(
-            "CONFIG_IGNORED",
-            "naiad does not apply front matter `config` yet; it was ignored. Pass it as render options instead.",
-            fm.yaml_range,
-        ));
-    }
-    for d in &pre.directives {
-        if matches!(d.name.as_str(), "init" | "initialize" | "wrap") {
-            out.push(Diagnostic::warning(
-                "CONFIG_IGNORED",
-                format!(
-                    "naiad does not apply `%%{{{}}}%%` directives yet; it was ignored. Pass the config as render options instead.",
-                    d.name
-                ),
-                d.range,
-            ));
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -609,15 +611,82 @@ mod tests {
 
     #[cfg(feature = "pie")]
     #[test]
-    fn config_in_the_source_is_reported_as_ignored() {
-        let src = "---\nconfig:\n  pie:\n    textPosition: 0.5\n---\n%%{init: {}}%%\n%%{wrap}%%\n%%{other}%%\npie\n\"a\" : 1";
+    fn config_in_the_source_applies() {
+        let plain = render("pie\n\"a\" : 1", &Options::default()).unwrap();
+        let src = "---\nconfig:\n  theme: forest\n  pie:\n    textPosition: 0.5\n---\n%%{init: {\"securityLevel\": \"loose\", \"look\": \"x\"}}%%\n%%{wrap}%%\n%%{other}%%\npie\n\"a\" : 1";
         let r = render_with_warnings(src, &Options::default()).unwrap();
         let codes: Vec<&str> = r.warnings.iter().map(|w| w.code.as_str()).collect();
-        assert_eq!(codes, ["CONFIG_IGNORED"; 3]);
+        assert_eq!(codes, ["LOOK_REMOVED", "CONFIG_SECURE_KEY"]);
         assert_eq!(
             &src[r.warnings[1].range.start..r.warnings[1].range.end],
-            "%%{init: {}}%%"
+            "%%{init: {\"securityLevel\": \"loose\", \"look\": \"x\"}}%%"
         );
+        assert_ne!(r.svg, plain);
+        // The source's config is merged over the options: its theme beats theirs, and the
+        // keys it does not set stay.
+        let o = Options::from_json(r#"{"theme":"dark","pie":{"legendPosition":"top"}}"#).unwrap();
+        let forest_top = Options::from_json(
+            r#"{"theme":"forest","pie":{"legendPosition":"top","textPosition":0.5}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            render(src, &o).unwrap(),
+            render("pie\n\"a\" : 1", &forest_top).unwrap()
+        );
+        // A section that is not an object is the defaults.
+        let o = Options::from_json(r#"{"pie":{"textPosition":0.2}}"#).unwrap();
+        assert_eq!(
+            render("%%{init: {\"pie\": 5}}%%\npie\n\"a\" : 1", &o).unwrap(),
+            plain
+        );
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn layouts_naiad_does_not_have_warn() {
+        let codes = |src: &str, json: &str| -> Vec<String> {
+            render_with_warnings(src, &Options::from_json(json).unwrap())
+                .unwrap()
+                .warnings
+                .into_iter()
+                .map(|w| w.code)
+                .collect()
+        };
+        assert!(codes("flowchart TD\n  A", "{}").is_empty());
+        assert_eq!(codes("flowchart-elk TD\n  A", "{}"), ["ELK_NOT_INSTALLED"]);
+        assert!(codes("flowchart-elk TD\n  A", r#"{"layout":"dagre"}"#).is_empty());
+        assert_eq!(
+            codes("flowchart TD\n  A", r#"{"layout":"tidy"}"#),
+            ["LAYOUT_UNKNOWN"]
+        );
+        assert_eq!(
+            codes(
+                "---\nconfig:\n  layout: elk.stress\n---\nflowchart TD\n  A",
+                "{}"
+            ),
+            ["ELK_NOT_INSTALLED"]
+        );
+        assert_eq!(
+            codes(
+                "%%{init: {\"flowchart\": {\"layout\": \"x\"}, \"layout\": \"elk\"}}%%\nflowchart TD\n  A",
+                "{}"
+            ),
+            ["LAYOUT_UNKNOWN"]
+        );
+        // Diagrams without a graph layout do not read it.
+        #[cfg(feature = "pie")]
+        assert!(codes("pie\n\"a\" : 1", r#"{"layout":"tidy"}"#).is_empty());
+    }
+
+    #[cfg(feature = "sequence")]
+    #[test]
+    fn the_wrap_directive_wraps_sequence_labels() {
+        let src = "sequenceDiagram\n  A->>B: a message long enough to wrap at the width of a participant box";
+        let plain = render(src, &Options::default()).unwrap();
+        let wrapped = render(&format!("%%{{wrap}}%%\n{src}"), &Options::default()).unwrap();
+        assert_ne!(plain, wrapped);
+        let o = Options::from_json(r#"{"wrap":true}"#).unwrap();
+        assert_eq!(render(src, &o).unwrap(), wrapped);
     }
 
     #[cfg(feature = "pie")]
@@ -635,7 +704,9 @@ mod tests {
         let o = Options::from_json(r#"{"id":"x","pie":{"legendPosition":"top"}}"#).unwrap();
         assert!(o.unknown_keys().is_empty());
         assert!(Options::from_json("{} x").is_err());
-        assert!(Options::from_json(r#"{"pie":{"legendPosition":1}}"#).is_err());
+        assert!(Options::from_json(r#"{"id":1}"#).is_err());
+        // Config sections read any value, as upstream does.
+        assert!(Options::from_json(r#"{"pie":{"legendPosition":1}}"#).is_ok());
     }
 
     #[cfg(feature = "flowchart")]
@@ -801,6 +872,9 @@ mod tests {
             r#"{"theme":"dark","fontFamily":"mono","themeVariables":{"fontFamily":null,"pie1":"red"}}"#,
         );
         assert_eq!(c.theme.as_deref(), Some("dark"));
+        // A `null` fontFamily variable keeps the root one out, as upstream's snapshot reads it.
+        assert_eq!(c.variables.unwrap().keys().collect::<Vec<_>>(), ["pie1"]);
+        let c = config(r#"{"fontFamily":"mono","themeVariables":{"pie1":"red"}}"#);
         let vars = c.variables.unwrap();
         assert_eq!(vars.keys().collect::<Vec<_>>(), ["pie1", "fontFamily"]);
         assert_eq!(vars["fontFamily"], "mono");

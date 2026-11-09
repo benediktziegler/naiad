@@ -135,7 +135,7 @@ fn render_with_warnings() {
 
 #[test]
 fn invalid_arguments() {
-    let (code, json) = render(PETS, Some(r#"{"pie":{"legendPosition":"nowhere"}}"#));
+    let (code, json) = render(PETS, Some(r#"{"pie":"top"}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);
     assert!(json.contains(r#""kind":"invalid_options""#));
     assert_eq!(render(PETS, Some("not json")).0, NAIAD_INVALID_ARGUMENT);

@@ -32,7 +32,7 @@ pub use render::render;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Error, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "pie";
@@ -87,6 +87,13 @@ pub fn render_preprocessed(
         .find(|v| !v.is_finite())
     {
         return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    if l.hover {
+        diagnostics.push(Diagnostic::warning(
+            "PIE_HOVER_IGNORED",
+            "pie.highlightSlice \"hover\" is accepted but draws nothing extra: the SVG has no hover styles",
+            naiad_core::Range::default(),
+        ));
     }
     Ok(Rendered {
         svg: render(&model, &l, config, &theme, id),

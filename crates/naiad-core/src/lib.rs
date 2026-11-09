@@ -8,6 +8,7 @@
 //! are themselves based on Pele, Copyright (c) 2026 kepano, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root.
 
+pub mod config;
 pub mod error;
 pub mod jsnum;
 pub mod layout;

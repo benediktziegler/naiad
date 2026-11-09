@@ -31,7 +31,7 @@ defmodule NaiadTest do
 
   test "rejects invalid options" do
     assert {:error, %Naiad.Error{kind: :invalid_options, message: message}} =
-             Naiad.render(@pets, pie: [legend_position: :nowhere])
+             Naiad.render(@pets, pie: "top")
 
     assert message =~ "invalid naiad options"
   end

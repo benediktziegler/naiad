@@ -1,0 +1,13 @@
+---
+config:
+  state:
+    theme: forest
+    nodeSpacing: 20
+    rankSpacing: "30"
+  bogus: 1
+---
+stateDiagram-v2
+  [*] --> Still
+  Still --> Moving
+  Moving --> Crash
+  Crash --> [*]

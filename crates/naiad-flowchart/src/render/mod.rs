@@ -21,6 +21,7 @@ use naiad_core::svg::{
 use naiad_core::text::{LabelBox, Measurer};
 use naiad_core::theme::Theme;
 use serde::{Deserialize, Serialize};
+use serde_json::Value as Json;
 
 use crate::model::{FlowModel, Vertex};
 use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
@@ -28,7 +29,10 @@ pub use prepare::Prepared;
 use prepare::{EdgeView, prepare};
 use shapes::{Pads, draw_shape, shape_filled, shape_inset, uses_plain};
 
-/// The `flowchart` config section. Numbers outside 0–10000 fall back to the defaults.
+/// The `flowchart` config section, read as upstream reads it. Lengths may be written as
+/// strings (`"12px"`, read with `parseFloat`); a length that is not a number from 0 to 10000
+/// is `NaN`, which the renderer replaces with its fallback. A curve that is not a string is
+/// drawn curved, `useMaxWidth` is off only when `false`, and `inheritDir` is on when truthy.
 ///
 /// A JSON `null` reads as a missing key, so the default applies, as in upstream's config merge.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -58,30 +62,57 @@ pub struct FlowchartConfig {
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 struct RawConfig {
-    use_max_width: Option<bool>,
-    diagram_padding: Option<f64>,
-    node_spacing: Option<f64>,
-    rank_spacing: Option<f64>,
-    curve: Option<String>,
-    padding: Option<f64>,
-    wrapping_width: Option<f64>,
-    min_node_width: Option<f64>,
-    inherit_dir: Option<bool>,
+    use_max_width: Option<Json>,
+    diagram_padding: Option<Json>,
+    node_spacing: Option<Json>,
+    rank_spacing: Option<Json>,
+    curve: Option<Json>,
+    padding: Option<Json>,
+    wrapping_width: Option<Json>,
+    min_node_width: Option<Json>,
+    inherit_dir: Option<Json>,
+}
+
+/// A length as upstream's `size` reads it: a number, or a string through `parseFloat`; `NaN`
+/// for anything else. `None` when missing or `null`.
+fn length(v: Option<Json>) -> Option<f64> {
+    Some(match v? {
+        Json::Null => return None,
+        Json::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Json::String(s) => naiad_core::jsnum::parse_float(&s),
+        _ => f64::NAN,
+    })
+}
+
+/// JavaScript truthiness.
+fn truthy(v: &Json) -> bool {
+    match v {
+        Json::Null => false,
+        Json::Bool(b) => *b,
+        Json::Number(n) => n.as_f64().is_some_and(|n| n != 0.0 && !n.is_nan()),
+        Json::String(s) => !s.is_empty(),
+        Json::Array(_) | Json::Object(_) => true,
+    }
 }
 
 impl From<RawConfig> for FlowchartConfig {
     fn from(raw: RawConfig) -> Self {
         let d = Self::default();
         Self {
-            use_max_width: raw.use_max_width.unwrap_or(d.use_max_width),
-            diagram_padding: raw.diagram_padding.or(d.diagram_padding),
-            node_spacing: raw.node_spacing.or(d.node_spacing),
-            rank_spacing: raw.rank_spacing.or(d.rank_spacing),
-            curve: raw.curve.or(d.curve),
-            padding: raw.padding.or(d.padding),
-            wrapping_width: raw.wrapping_width.or(d.wrapping_width),
-            min_node_width: raw.min_node_width.or(d.min_node_width),
-            inherit_dir: raw.inherit_dir.unwrap_or(d.inherit_dir),
+            use_max_width: !matches!(raw.use_max_width, Some(Json::Bool(false))),
+            diagram_padding: length(raw.diagram_padding).or(d.diagram_padding),
+            node_spacing: length(raw.node_spacing).or(d.node_spacing),
+            rank_spacing: length(raw.rank_spacing).or(d.rank_spacing),
+            curve: match raw.curve {
+                None | Some(Json::Null) => d.curve,
+                Some(Json::String(s)) => Some(s),
+                // Any other value draws curved, as an unknown name does.
+                Some(_) => Some(String::new()),
+            },
+            padding: length(raw.padding).or(d.padding),
+            wrapping_width: length(raw.wrapping_width).or(d.wrapping_width),
+            min_node_width: length(raw.min_node_width).or(d.min_node_width),
+            inherit_dir: raw.inherit_dir.as_ref().is_some_and(truthy),
         }
     }
 }

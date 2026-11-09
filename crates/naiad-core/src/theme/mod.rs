@@ -877,6 +877,9 @@ pub struct ThemeConfig {
     /// `themeVariables`, in the author's key order. Values a variable does not allow are
     /// dropped with a `THEME_VARIABLE_DROPPED` warning; unknown names are ignored.
     pub variables: Option<Map<String, Value>>,
+    /// Warnings of the draw that upstream reports just before the theme's own, such as the
+    /// layout's `LAYOUT_UNKNOWN` and `ELK_NOT_INSTALLED`: [`Theme::new`] adds them first.
+    pub warnings: Vec<Diagnostic>,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -925,6 +928,7 @@ impl Theme {
     /// The theme `config` asks for, for the render `id` (its gradient's id). Warnings go to
     /// `warnings`: an unknown theme name, and `themeVariables` values that are not allowed.
     pub fn new(config: &ThemeConfig, id: &str, warnings: &mut Vec<Diagnostic>) -> Self {
+        warnings.extend(config.warnings.iter().cloned());
         let (name, night) = match config.theme.as_deref() {
             None | Some("") => (DEFAULT_THEME, None),
             Some("auto") => (DEFAULT_THEME, Some("dark")),
@@ -1231,6 +1235,7 @@ mod tests {
                 let config = ThemeConfig {
                     theme: Some((*name).into()),
                     variables: Some(vars),
+                    ..ThemeConfig::default()
                 };
                 let t = Theme::new(&config, "x", &mut Vec::new());
                 for d in specs::VARIABLES {

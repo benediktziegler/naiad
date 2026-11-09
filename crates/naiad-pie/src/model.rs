@@ -5,6 +5,7 @@
 //! The pie model and the `pie` config section.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 /// One section of a pie chart.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,9 +50,11 @@ pub enum LegendPosition {
     Center,
 }
 
-/// The `pie` config section, with v12's defaults.
+/// The `pie` config section, with v12's defaults, read as upstream reads it: a value of the
+/// wrong type, or a legend position upstream does not know, is the default (a JSON `null`
+/// too).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", from = "RawConfig")]
 pub struct PieConfig {
     /// Scale to the container width (`width="100%"` and a `max-width`).
     pub use_max_width: bool,
@@ -73,6 +76,40 @@ impl Default for PieConfig {
             donut_hole: 0.0,
             legend_position: LegendPosition::Right,
             highlight_slice: String::new(),
+        }
+    }
+}
+
+/// [`PieConfig`] as written.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct RawConfig {
+    use_max_width: Option<Value>,
+    text_position: Option<Value>,
+    donut_hole: Option<Value>,
+    legend_position: Option<Value>,
+    highlight_slice: Option<Value>,
+}
+
+impl From<RawConfig> for PieConfig {
+    fn from(r: RawConfig) -> Self {
+        let d = Self::default();
+        let number = |v: Option<Value>, default: f64| match v {
+            Some(Value::Number(n)) => n.as_f64().unwrap_or(default),
+            _ => default,
+        };
+        Self {
+            use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
+            text_position: number(r.text_position, d.text_position),
+            donut_hole: number(r.donut_hole, d.donut_hole),
+            legend_position: r
+                .legend_position
+                .and_then(|v| serde_json::from_value(v).ok())
+                .unwrap_or_default(),
+            highlight_slice: match r.highlight_slice {
+                Some(Value::String(s)) => s,
+                _ => d.highlight_slice,
+            },
         }
     }
 }

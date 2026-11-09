@@ -175,12 +175,17 @@ never written by hand.
 - `conformance/theme/engine.json`: what upstream's theme engine resolves for every theme and
   generated `themeVariables`, checked by `naiad-core`'s theme tests. `theme.mjs` also writes
   the theme data itself (`crates/naiad-core/src/theme/specs.rs`) from upstream's specs.
+- `conformance/config/resolve.json`: what upstream's preprocessor reads from generated front
+  matter and `%%{init}%%` directives, and the config it merges from them, checked by
+  `naiad-core`'s config tests. `config.mjs` also writes the schema's key tree
+  (`crates/naiad-core/src/config/keys.rs`). Corpus cases `source-*` carry config in the
+  diagram text.
 - Theme cases: `configured/<diagram>/theme-<name>` renders a small diagram in every theme,
   plus `themeVariables` cases. A new diagram adds the same set.
 - Regenerate everything with
   ```sh
   cd conformance/tools && npm ci && npm run generate && node engine.mjs && node engine-graph.mjs \
-    && node parse.mjs && node text.mjs && node theme.mjs
+    && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs
   ```
   CI reruns this and fails if the committed fixtures differ, so always commit regenerated
   fixtures. Renders use `deterministic: true` and the render id `naiad`.

@@ -132,6 +132,7 @@ version = "0.0.0"
 dependencies = [
  "naiad-core",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -158,6 +159,7 @@ version = "0.0.0"
 dependencies = [
  "naiad-core",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

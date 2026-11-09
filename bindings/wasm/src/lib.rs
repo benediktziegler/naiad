@@ -34,6 +34,14 @@ export interface Options {
   themeVariables?: Record<string, unknown> | null;
   /** Mermaid's root `fontFamily`: sets `themeVariables.fontFamily` unless that is set. */
   fontFamily?: string | null;
+  /**
+   * Mermaid's `layout` for flowcharts, class, state and ER diagrams. naiad has the built-in
+   * `layered` (or `dagre`) engine; other names lay out with it and warn `ELK_NOT_INSTALLED`
+   * (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
+   */
+  layout?: string | null;
+  /** Mermaid's root `wrap`: `true` wraps sequence diagram labels. */
+  wrap?: boolean | null;
   /** The `pie` config section. */
   pie?: {
     textPosition?: number;
@@ -267,8 +275,8 @@ export interface Rendered {
   svg: string;
   /**
    * What was dropped or ignored on the way: refused links, dropped styles, config in the
-   * source naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
-   * (`OPTION_UNKNOWN`), …
+   * source that does not apply (`CONFIG_UNKNOWN_KEY`, `CONFIG_SECURE_KEY`, …), unknown option
+   * keys (`OPTION_UNKNOWN`), …
    */
   warnings: Diagnostic[];
 }

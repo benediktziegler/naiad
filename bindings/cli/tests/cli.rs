@@ -111,7 +111,7 @@ fn detects() {
 
 #[test]
 fn prints_warnings_unless_quiet() {
-    let src = "%%{init: {}}%%\npie\n\"a\" : 1\n";
+    let src = "%%{init: {\"bogus\": 1}}%%\npie\n\"a\" : 1\n";
     let args = ["render", "--options", r#"{"pie":{"legendPositon":"top"}}"#];
     let out = naiad(&args, src);
     assert_eq!(out.status.code(), Some(0));
@@ -123,7 +123,7 @@ fn prints_warnings_unless_quiet() {
         "{stderr}"
     );
     assert!(
-        stderr.contains("<stdin>:1:1: warning[CONFIG_IGNORED]"),
+        stderr.contains("<stdin>:1:1: warning[CONFIG_UNKNOWN_KEY]"),
         "{stderr}"
     );
     assert!(text(&out.stdout).starts_with("<svg"));
@@ -138,6 +138,6 @@ fn prints_warnings_unless_quiet() {
         .map(|l| serde_json::from_str(l).unwrap())
         .collect();
     assert_eq!(lines[1]["kind"], "warning");
-    assert_eq!(lines[1]["code"], "CONFIG_IGNORED");
-    assert_eq!(lines[1]["range"]["end"], 14);
+    assert_eq!(lines[1]["code"], "CONFIG_UNKNOWN_KEY");
+    assert_eq!(lines[1]["range"]["end"], 24);
 }

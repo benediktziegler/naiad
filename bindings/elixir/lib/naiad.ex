@@ -31,7 +31,11 @@ defmodule Naiad do
   box heights. `:theme` picks one of Mermaid's themes (`"redux-color"` by default,
   `"default"`, `"dark"`, `"forest"`, `"neutral"`, `"base"`, `"neo"`, `"auto"`, …),
   `:theme_variables` overrides its values (`[primary_color: "#ffd6a5"]`), and `:font_family`
-  sets the theme's font unless `:theme_variables` does.
+  sets the theme's font unless `:theme_variables` does. `:layout` names the layout of
+  flowcharts, class, state and ER diagrams (only `"layered"`, alias `"dagre"`, is built in;
+  others warn and use it), and `wrap: true` wraps sequence diagram labels. Config in the
+  source (front matter `config` and `%%{init}%%` directives) is merged over the options, as
+  Mermaid merges it.
 
   naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
   THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.
@@ -69,8 +73,8 @@ defmodule Naiad do
 
   @doc """
   Like `render/2`, but also returns the warnings: refused links, dropped styles, config in
-  the source naiad does not apply yet (`"CONFIG_IGNORED"`), unknown option keys
-  (`"OPTION_UNKNOWN"`), and the like. Each is a `t:Naiad.Error.diagnostic/0`.
+  the source that does not apply (`"CONFIG_UNKNOWN_KEY"`, `"CONFIG_SECURE_KEY"`, …), unknown
+  option keys (`"OPTION_UNKNOWN"`), and the like. Each is a `t:Naiad.Error.diagnostic/0`.
   """
   @spec render_with_warnings(String.t(), keyword() | map()) ::
           {:ok, String.t(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}

@@ -1,0 +1,123 @@
+// Ported from mermaid 13.0.0-alpha.1, `dist/api.js` (`analyse`, `contextFor`: the config a
+// render resolves and the layout it asks for) and `dist/config-snapshot.js` (`SiteConfigs`).
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! The config in a diagram's source, its front matter's `config` and its `%%{init}%%`
+//! directives, merged over the render options as Mermaid merges it over `initialize()`.
+
+use crate::{Diagnostic, Options, Range};
+use naiad_core::config::{Object, merge, resolve_appearance, resolve_text, text_config};
+use naiad_core::preprocess::Preprocessed;
+use serde_json::Value;
+
+/// The diagrams laid out by a graph layout engine, which read `layout`.
+const GRAPH_DIAGRAMS: [&str; 4] = ["flowchart", "class", "state", "er"];
+
+/// What [`resolve`] found.
+pub(crate) struct Resolved {
+    /// The options with the source's config merged in, or `None` when the source has none.
+    pub options: Option<Options>,
+    /// Warnings about the source's config, which upstream reports after the preprocessor's.
+    pub warnings: Vec<Diagnostic>,
+    /// Warnings about the layout, which upstream reports just before the theme's.
+    pub layout_warnings: Vec<Diagnostic>,
+}
+
+/// Merges the config in `pre` over `options` for a diagram of type `id` (its config section);
+/// `elk` when the source starts with `flowchart-elk`, which asks for the `elk` layout below
+/// the author's config.
+pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options) -> Resolved {
+    let sources = text_config(pre, Some(id));
+    let mut warnings = Vec::new();
+    let text = resolve_text(&sources, &mut warnings);
+    let mut site = match serde_json::to_value(options) {
+        Ok(Value::Object(site)) => site,
+        _ => Object::new(),
+    };
+    // Mermaid's snapshot of `initialize()`: a root `fontFamily` also sets
+    // `themeVariables.fontFamily` when that is not there, before diagram text merges in.
+    if let Some(Value::String(family)) = site.get("fontFamily").cloned() {
+        match site.get_mut("themeVariables") {
+            Some(Value::Object(vars)) => {
+                if !vars.contains_key("fontFamily") {
+                    vars.insert("fontFamily".into(), Value::String(family));
+                }
+            }
+            _ => {
+                let mut vars = Object::new();
+                vars.insert("fontFamily".into(), Value::String(family));
+                site.insert("themeVariables".into(), Value::Object(vars));
+            }
+        }
+    }
+    let mut plugin = Object::new();
+    if elk {
+        plugin.insert("layout".into(), "elk".into());
+    }
+    let mut defaults = Object::new();
+    defaults.insert("theme".into(), "redux-color".into());
+    defaults.insert("layout".into(), "layered".into());
+    let layers = [&text, &site, &plugin, &defaults];
+
+    let mut merged = site.clone();
+    let options = if sources.is_empty() {
+        None
+    } else {
+        merge(&mut merged, &text);
+        resolve_appearance(&mut merged, Some(id), &layers);
+        // Config sections read any value in them, but a section that is not an object (say
+        // `pie: 5`) is the defaults, as upstream reads `config.pie ?? {}`.
+        for (key, value) in merged.iter_mut() {
+            let mut one = Object::new();
+            one.insert(key.clone(), value.clone());
+            if !value.is_object() && Options::from_json_value(Value::Object(one)).is_err() {
+                *value = Value::Object(Object::new());
+            }
+        }
+        // That leaves only a broken serializer to fail; the options then stay as given.
+        Options::from_json_value(Value::Object(merged.clone()))
+            .ok()
+            .map(|mut resolved| {
+                resolved.id.clone_from(&options.id);
+                resolved.set_unknown_keys(options.unknown_keys().to_vec());
+                resolved
+            })
+    };
+    let mut appearance = Object::new();
+    resolve_appearance(&mut appearance, Some(id), &layers);
+    let layout = appearance
+        .get("layout")
+        .and_then(Value::as_str)
+        .unwrap_or("layered");
+    Resolved {
+        options,
+        warnings,
+        layout_warnings: if GRAPH_DIAGRAMS.contains(&id) {
+            layout_warning(layout).into_iter().collect()
+        } else {
+            Vec::new()
+        },
+    }
+}
+
+/// The warning for a layout naiad does not have: it lays out with the built-in engine.
+fn layout_warning(name: &str) -> Option<Diagnostic> {
+    if matches!(name, "layered" | "dagre") {
+        return None;
+    }
+    Some(if name == "elk" || name.starts_with("elk.") {
+        Diagnostic::warning(
+            "ELK_NOT_INSTALLED",
+            format!(
+                "Layout \"{name}\" needs @mermaid-js/layout-elk, which is not registered; using the built-in layered engine."
+            ),
+            Range::default(),
+        )
+    } else {
+        Diagnostic::warning(
+            "LAYOUT_UNKNOWN",
+            format!("Unknown layout \"{name}\"; using the built-in layered engine."),
+            Range::default(),
+        )
+    })
+}

@@ -50,7 +50,7 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
     });
 
     it("rejects invalid options", () => {
-      const e = thrown(() => naiad.render(PETS, { pie: { legendPosition: "nowhere" } }));
+      const e = thrown(() => naiad.render(PETS, { pie: "top" }));
       assert.equal(e.name, "NaiadError");
       assert.equal(e.kind, "invalid_options");
       assert.match(e.message, /invalid naiad options/);
