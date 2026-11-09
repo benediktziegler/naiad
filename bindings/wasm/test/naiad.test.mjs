@@ -90,9 +90,9 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
     });
 
     it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("timeline\n  title T\n  2020 : a"));
+      const unsupported = thrown(() => naiad.render("quadrantChart\n  title T\n  A: [0.3, 0.6]"));
       assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "timeline");
+      assert.equal(unsupported.diagram, "quadrantChart");
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

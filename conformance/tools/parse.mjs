@@ -18,6 +18,7 @@ const { parseClass } = await mod('diagram-class/dist/parser/index.js');
 const { parseState } = await mod('diagram-state/dist/parser/index.js');
 const { parseEr } = await mod('diagram-er/dist/parser/index.js');
 const { parseJourney } = await mod('diagram-journey/dist/parser/index.js');
+const { parseTimeline } = await mod('diagram-timeline/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -937,6 +938,107 @@ for (const src of journeySources) {
   });
 }
 
+// ---- timelines ---------------------------------------------------------------------------
+const TIMELINE_CURATED = [
+  'timeline\n  title History of Social Media Platform\n  2002 : LinkedIn\n  2004 : Facebook\n       : Google\n  2005 : YouTube\n  2006 : Twitter',
+  'timeline TD\n  section A\n    2002 : x : y\n  section B\n    2003 : z',
+  'timeline LR\n  2002 : x',
+  'timeline\tlr\n  1 : a',
+  'timeline  TDx\n  1 : a',
+  'timelineLR\n  1 : a',
+  'Timeline\n  1 : a',
+  'timeline\n  : orphan',
+  'timeline\n  section\n  : orphan',
+  'timeline\n  section S\n  : orphan',
+  'timeline\n  2002 :',
+  'timeline\n  2002 ::x',
+  'timeline\n  2002 : a:b : c::d',
+  'timeline\n  2002 : a : ',
+  'timeline\n  title',
+  'timeline\n  title ',
+  'timeline\n  title A\n  title  ',
+  '---\ntitle: FM\n---\ntimeline\n  title  \n  1 : a',
+  '---\ntitle: FM\n---\ntimeline\n  title Own\n  1 : a',
+  '---\ntitle: FM\n---\ntimeline\n  1 : a',
+  'timeline\n  section',
+  'timeline\n  section \n  1 : a',
+  'timeline\n  section S: x',
+  'timeline\n  accTitle: A title\n  accDescr: A description\n  1 : a',
+  'timeline\n  accTitle:',
+  'timeline\n  accDescr:   ',
+  'timeline\n  accDescr {\n    multi\n      line\n  }\n  1 : a',
+  'timeline\n  accDescr {}\n  1 : a',
+  'timeline\n  accDescr {\n    never closed',
+  'timeline\n  timeline\n  1 : a',
+  'timeline\n  1 : a\n  timeline TD',
+  '1 : a\ntimeline\n  2 : b',
+  '',
+  'timeline',
+  'timeline\n',
+  '  timeline\n  1 : a',
+  'timeline\r\n  title T\r\n  section S\r\n    2002 : a\r\n    : b\r\n',
+  'timeline\n  #35; x : #quot;y#quot;',
+  'timeline\n  é : ü, 😀',
+  'timeline\n%%{init: {"theme": "dark"}}%%\n  1 : a',
+  'timeline\n  1 %%{init: {}}%% : a',
+  'timeline\n  1 : a %% c\n  2 : b',
+  'timeline\n  1 : a # c',
+  'timeline\n  # whole line\n  1 : a',
+  'timeline\n  % one percent\n  1 : a',
+  'timeline\n  Title X\n  SECTION Y\n  1 : a',
+  'timeline\n  title\tTabbed\n  section\tTabbed\n  1 : a',
+  'timeline\n  1 : a; 2 : b',
+  'timeline\n  1;2 : a',
+  'timeline\n  }',
+  'timeline\n  {',
+  'timeline\n  2002 : a\n  : b\n  : c\n  2003',
+  'timeline\n  a very long period name that goes on and on : event',
+  'timeline\n  a\n  b\n  section X\n  c\n  section X\n  d : e',
+  'timeline\n  1 : <b>bold</b> : a<br>b',
+  'timeline\n  1:a',
+  'timeline\n  1 :a',
+  'timeline\n  :x : y',
+];
+const T_PERIODS = ['2002', '2004 ', 'é', 'Q1 2024', 'x', 'a b c', '1:2', 'section', 'title'];
+const T_EVENTS = ['LinkedIn', 'Facebook', 'a:b', 'é', ' x ', 'long event text here', 'a<br>b'];
+function randomTimeline(valid) {
+  const lines = [any(['timeline', 'timeline', 'timeline LR', 'timeline TD'])];
+  const n = int(1, 10);
+  for (let i = 0; i < n; i++) {
+    const r = rand();
+    if (r < 0.15) lines.push(`  section ${any(['Work', 'Home', 'é', 'S 1'])}`);
+    else if (r < 0.2) lines.push(`  title ${any(['Day', 'A title', 'é'])}`);
+    else if (r < 0.23) lines.push(`  accTitle: ${any(['T', 'x'])}`);
+    else if (r < 0.25) lines.push('  %% comment');
+    else if (r < 0.35) lines.push(`    : ${any(T_EVENTS)}`);
+    else if (!valid && r < 0.45) lines.push(`  ${any([':', ';', 'section', 'title', 'timeline', '}', 'accDescr {', '1 : a; 2 : b', '::', 'accTitle:'])}`);
+    else {
+      const k = int(0, 3);
+      const evs = Array.from({ length: k }, () => ' : ' + any(T_EVENTS)).join('');
+      lines.push(`  ${any(T_PERIODS)}${evs}`);
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const timelineCases = [];
+const timelineSources = [...TIMELINE_CURATED];
+for (let c = 0; c < 300; c++) timelineSources.push(randomTimeline(c % 2 === 0));
+for (const src of timelineSources) {
+  const r = parseTimeline(src);
+  const { warnings, ...model } = r.model;
+  timelineCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -946,6 +1048,7 @@ writeFileSync(join(out, 'class.json'), JSON.stringify(classCases, null, 1) + '\n
 writeFileSync(join(out, 'state.json'), JSON.stringify(stateCases, null, 1) + '\n');
 writeFileSync(join(out, 'er.json'), JSON.stringify(erCases, null, 1) + '\n');
 writeFileSync(join(out, 'journey.json'), JSON.stringify(journeyCases, null, 1) + '\n');
+writeFileSync(join(out, 'timeline.json'), JSON.stringify(timelineCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline and ${yamlCases.length} YAML cases`,
 );

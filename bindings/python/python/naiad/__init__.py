@@ -157,7 +157,8 @@ def render(
     ``rankSpacing``; ``journey`` takes ``useMaxWidth``, ``diagramMarginX``, ``diagramMarginY``,
     ``leftMargin``, ``maxLabelWidth``, ``width``, ``height``, ``taskMargin``,
     ``boxTextMargin``, ``taskFontFamily``, ``taskFontSize``, ``titleFontFamily``,
-    ``titleFontSize``, ``titleColor``, ``sectionColours`` and ``actorColours``). ``id`` is the render
+    ``titleFontSize``, ``titleColor``, ``sectionColours`` and ``actorColours``; ``timeline``
+    takes ``useMaxWidth``, ``leftMargin``, ``padding`` and ``disableMulticolor``). ``id`` is the render
     id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 

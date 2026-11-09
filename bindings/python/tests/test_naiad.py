@@ -82,8 +82,8 @@ def test_unrenderable_options_raise_internal_error() -> None:
 
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
-        naiad.render("timeline\n  title T\n  2020 : a")
-    assert info.value.diagram == "timeline"
+        naiad.render("quadrantChart\n  title T\n  A: [0.3, 0.6]")
+    assert info.value.diagram == "quadrantChart"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

@@ -23,7 +23,8 @@ defmodule Naiad do
   `use_max_width`, `diagram_margin_x`, `diagram_margin_y`, `left_margin`, `max_label_width`,
   `width`, `height`, `task_margin`, `box_text_margin`, `task_font_family`, `task_font_size`,
   `title_font_family`, `title_font_size`, `title_color`, `section_colours` and
-  `actor_colours`.
+  `actor_colours`. The `timeline` section takes `use_max_width`, `left_margin`, `padding`
+  and `disable_multicolor`.
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
 

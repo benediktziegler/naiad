@@ -63,6 +63,10 @@ pub struct Options {
     #[cfg(feature = "journey")]
     #[serde(deserialize_with = "null_is_default")]
     pub journey: naiad_journey::JourneyConfig,
+    /// The `timeline` config section.
+    #[cfg(feature = "timeline")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub timeline: naiad_timeline::TimelineConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -163,6 +167,8 @@ impl Default for Options {
             er: naiad_er::ErConfig::default(),
             #[cfg(feature = "journey")]
             journey: naiad_journey::JourneyConfig::default(),
+            #[cfg(feature = "timeline")]
+            timeline: naiad_timeline::TimelineConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -312,6 +318,16 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "timeline")]
+        naiad_timeline::ID => Some(|src, pre, o| {
+            naiad_timeline::render_preprocessed(
+                src,
+                pre,
+                &o.timeline,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -420,12 +436,13 @@ mod tests {
         feature = "class",
         feature = "state",
         feature = "er",
-        feature = "journey"
+        feature = "journey",
+        feature = "timeline"
     ))]
     #[test]
     fn null_sections_mean_the_defaults() {
         let o: Options = serde_json::from_str(
-            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null,"journey":null}"#,
+            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null,"journey":null,"timeline":null}"#,
         )
         .unwrap();
         assert_eq!(o, Options::default());
@@ -435,9 +452,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("timeline\n  title T\n  2020 : a", &o),
+            render("quadrantChart\n  title T\n  A: [0.3, 0.6]", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "timeline".into()
+                diagram: "quadrantChart".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -580,7 +597,7 @@ mod tests {
     #[test]
     fn journey_options_read_leniently() {
         use naiad_journey::Length;
-        let o: Options = serde_json::from_str(r#"{"journey":null}"#).unwrap();
+        let o: Options = serde_json::from_str(r#"{"journey":null,"timeline":null}"#).unwrap();
         assert_eq!(o.journey, naiad_journey::JourneyConfig::default());
         let o: Options = serde_json::from_str(
             r#"{"journey":{"width":"5px","height":-1,"taskMargin":1e300,"leftMargin":null,"useMaxWidth":null,"actorColours":"red","titleFontSize":12}}"#,
@@ -593,6 +610,26 @@ mod tests {
         assert_eq!(o.journey.actor_colours, None);
         assert_eq!(o.journey.title_font_size.as_deref(), Some("12"));
         assert!(o.journey.use_max_width);
+    }
+
+    #[cfg(feature = "timeline")]
+    #[test]
+    fn timeline_options_read_leniently() {
+        use naiad_timeline::Length;
+        let o: Options = serde_json::from_str(r#"{"timeline":null}"#).unwrap();
+        assert_eq!(o.timeline, naiad_timeline::TimelineConfig::default());
+        let o: Options = serde_json::from_str(
+            r#"{"timeline":{"padding":"5","leftMargin":-1,"useMaxWidth":null,"disableMulticolor":"yes"}}"#,
+        )
+        .unwrap();
+        assert!(matches!(o.timeline.padding, Length::Refused(_)));
+        assert!(matches!(o.timeline.left_margin, Length::Refused(_)));
+        assert!(o.timeline.use_max_width);
+        assert!(!o.timeline.disable_multicolor);
+        let o: Options =
+            serde_json::from_str(r#"{"timeline":{"padding":0,"leftMargin":null}}"#).unwrap();
+        assert_eq!(o.timeline.padding, Length::Px(0.0));
+        assert_eq!(o.timeline.left_margin, Length::Unset);
     }
 
     #[cfg(feature = "flowchart")]

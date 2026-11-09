@@ -133,6 +133,19 @@ export interface Options {
     /** Colours of the actors' dots. */
     actorColours?: string[] | null;
   } | null;
+  /**
+   * The `timeline` config section. Lengths are numbers of at least 0; others fall back to the
+   * default with a `TIMELINE_CONFIG_IGNORED` warning.
+   */
+  timeline?: {
+    useMaxWidth?: boolean | null;
+    /** Where the axis starts, left of the boxes, px (default 150). */
+    leftMargin?: number | null;
+    /** The margin around the drawing, px (default 50). */
+    padding?: number | null;
+    /** Draw every period in the first colour when there are no sections. */
+    disableMulticolor?: boolean | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

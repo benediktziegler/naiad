@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -28,6 +28,8 @@ state = ["dep:naiad-state"]
 er = ["dep:naiad-er"]
 ## User journeys.
 journey = ["dep:naiad-journey"]
+## Timelines.
+timeline = ["dep:naiad-timeline"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -38,6 +40,7 @@ naiad-class = { workspace = true, optional = true }
 naiad-state = { workspace = true, optional = true }
 naiad-er = { workspace = true, optional = true }
 naiad-journey = { workspace = true, optional = true }
+naiad-timeline = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

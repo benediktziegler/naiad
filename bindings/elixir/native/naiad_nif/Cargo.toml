@@ -17,7 +17,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -32,6 +32,8 @@ state = ["naiad/state"]
 er = ["naiad/er"]
 ## User journeys.
 journey = ["naiad/journey"]
+## Timelines.
+timeline = ["naiad/timeline"]
 
 [dependencies]
 naiad = { path = "../../../../crates/naiad", default-features = false }

@@ -149,3 +149,22 @@ neo-dark, redux(-color) and redux-dark(-color).
   (`JOURNEY_CONFIG`) and use the default. v12's other keys (`boxMargin`, `sectionFills`, …)
   are in upstream's defaults but read by nothing.
 - There are no node or depth limits; layout is linear in the number of tasks and actors.
+
+## Timelines
+
+- The lexer keeps v12's grammar (`timeline.jison`): `timeline`, `timeline LR` or `timeline TD`
+  (a bare one is LR), `title` and `section` taking the rest of the line (a bare keyword takes
+  the next line), periods (`[^#:\n]+`) and events (`:`, one blank, then text up to a `:` that
+  a blank follows). `#` starts a comment anywhere in INITIAL; `#name;` entities are swapped for
+  placeholders first. An event before any period is an error (v12's DB threw).
+- The last in-text `title` wins when it is not blank; else the front-matter title.
+- LR: periods are columns 200 px apart, grouped under their section (a section box spans its
+  columns, an empty one takes one). Box heights are the label plus `fontSize × 0.55` plus the
+  padding, where `fontSize` is the root config key (default 16). naiad's `Options` has no root
+  `fontSize`, so it is always 16 here. Every connector is as long as the tallest event stack.
+- TD: periods left of a vertical axis, events right of it, each with its own connector.
+- Colours: the redux theme fills each box with its `borderColorArray` slot (sections by
+  ordinal, periods by section, or by their own index without sections unless
+  `disableMulticolor`); events are those colours at 120% brightness, computed into hex.
+- `timeline.leftMargin` and `timeline.padding` are any number of at least 0; others warn
+  (`TIMELINE_CONFIG_IGNORED`). There are no node or depth limits; layout is linear.

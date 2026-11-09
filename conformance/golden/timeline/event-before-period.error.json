@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "TIMELINE_EVENT_BEFORE_PERIOD"
+  ]
+}
