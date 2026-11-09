@@ -7,7 +7,7 @@
 //! Not ported yet: the element and attribute allow-list checks, the tree backing used for
 //! `postRender` hooks, outlines and labels with inline boxes.
 
-use super::escape::{esc, esc_attr, num};
+use super::escape::{esc, esc_attr_into, esc_into, num_into};
 use crate::text::{LabelBox, Run, Style};
 
 /// An attribute value.
@@ -146,13 +146,14 @@ impl SvgWriter {
         });
     }
 
-    fn attrs(&mut self, tag: &str, attrs: &[Attr]) -> String {
-        let mut s = String::new();
+    /// Writes the attributes into the markup.
+    fn attrs(&mut self, tag: &str, attrs: &[Attr]) {
         let blank = tag == "a"
             && attrs
                 .iter()
-                .any(|(n, v)| *n == "target" && *v == Some(Value::Str("_blank".into())));
+                .any(|(n, v)| *n == "target" && matches!(v, Some(Value::Str(t)) if t == "_blank"));
         let mut rel = false;
+        let s = &mut self.out;
         for (name, value) in attrs {
             let Some(value) = value else { continue };
             if *name == "rel" && blank {
@@ -164,15 +165,24 @@ impl SvgWriter {
             s.push_str(name);
             s.push_str("=\"");
             match value {
-                Value::Num(n) => s.push_str(&num(*n)),
+                Value::Num(n) => num_into(s, *n),
                 Value::Nums(ns) => {
-                    s.push_str(&ns.iter().map(|n| num(*n)).collect::<Vec<_>>().join(" "))
+                    for (i, n) in ns.iter().enumerate() {
+                        if i > 0 {
+                            s.push(' ');
+                        }
+                        num_into(s, *n);
+                    }
                 }
                 Value::Points(ns) => {
-                    let pairs: Vec<String> = (0..ns.len() / 2)
-                        .map(|i| format!("{},{}", num(ns[2 * i]), num(ns[2 * i + 1])))
-                        .collect();
-                    s.push_str(&pairs.join(" "));
+                    for (i, p) in ns.chunks_exact(2).enumerate() {
+                        if i > 0 {
+                            s.push(' ');
+                        }
+                        num_into(s, p[0]);
+                        s.push(',');
+                        num_into(s, p[1]);
+                    }
                 }
                 Value::Str(v) => {
                     if let Some((_, r)) = &self.gradient
@@ -181,7 +191,7 @@ impl SvgWriter {
                     {
                         self.referred = true;
                     }
-                    s.push_str(&esc_attr(v));
+                    esc_attr_into(s, v);
                 }
             }
             s.push('"');
@@ -189,7 +199,6 @@ impl SvgWriter {
         if blank && !rel {
             s.push_str(" rel=\"noopener noreferrer\"");
         }
-        s
     }
 
     fn flush(&mut self) {
@@ -201,11 +210,10 @@ impl SvgWriter {
 
     /// Opens `<tag …>`; written as `<tag …/>` if closed with nothing inside.
     pub fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = self.attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
-        self.out.push_str(&a);
+        self.attrs(tag, attrs);
         self.pending = true;
         self.stack.push(tag);
     }
@@ -229,11 +237,10 @@ impl SvgWriter {
 
     /// Writes an empty element `<tag …/>`.
     pub fn leaf(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = self.attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
-        self.out.push_str(&a);
+        self.attrs(tag, attrs);
         self.out.push_str("/>");
     }
 
@@ -247,12 +254,18 @@ impl SvgWriter {
 
     /// Writes escaped text into the open element.
     pub fn text(&mut self, content: &str) {
-        let e = esc(content);
-        if e.is_empty() {
-            return;
+        // Flushing writes the pending `>`, which escaped text that is empty must not.
+        if self.pending {
+            let end = self.out.len();
+            self.flush();
+            esc_into(&mut self.out, content);
+            if self.out.len() == end + 1 {
+                self.out.truncate(end);
+                self.pending = true;
+            }
+        } else {
+            esc_into(&mut self.out, content);
         }
-        self.flush();
-        self.out.push_str(&e);
     }
 
     /// Writes a laid-out label centred on (`cx`, `cy`), or starting at its left edge when the
@@ -304,7 +317,7 @@ impl SvgWriter {
     pub fn style_sheet(&mut self, css: &str) {
         self.flush();
         self.out.push_str("<style>");
-        self.out.push_str(&esc(css));
+        esc_into(&mut self.out, css);
         self.out.push_str("</style>");
     }
 
@@ -368,16 +381,23 @@ fn span_attrs(run: &Run, pos: Option<(f64, f64)>) -> Vec<Attr> {
 
 /// A length in px, as `12.5px`.
 pub fn px(value: f64) -> String {
-    num(value) + "px"
+    let mut out = String::new();
+    num_into(&mut out, value);
+    out.push_str("px");
+    out
 }
 
 /// Declarations joined as a `style` attribute value, then `tail` (already checked) appended.
 pub fn style_text(declarations: &[(&str, String)], tail: &str) -> String {
-    let mut out = declarations
-        .iter()
-        .map(|(p, v)| format!("{p}:{v}"))
-        .collect::<Vec<_>>()
-        .join(";");
+    let mut out = String::new();
+    for (i, (p, v)) in declarations.iter().enumerate() {
+        if i > 0 {
+            out.push(';');
+        }
+        out.push_str(p);
+        out.push(':');
+        out.push_str(v);
+    }
     if !tail.is_empty() {
         if !out.is_empty() {
             out.push(';');
