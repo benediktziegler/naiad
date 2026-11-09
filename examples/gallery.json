@@ -83,6 +83,14 @@
     ]
   },
   {
+    "heading": "Text output (ASCII)",
+    "examples": [
+      { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },
+      { "file": "text/login", "title": "A sequence diagram" },
+      { "file": "text/orders", "title": "An ER diagram in plain ASCII" }
+    ]
+  },
+  {
     "heading": "Themed diagrams",
     "examples": [
       { "file": "themes/forest", "title": "forest", "alt": "Flowchart of a build pipeline in the forest theme" },

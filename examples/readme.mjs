@@ -1,6 +1,6 @@
 // Writes the example gallery into README.md, between the `gallery:start` and `gallery:end`
 // markers: one heading per example from examples/gallery.json, its Mermaid source (and render
-// options, if any) next to its PNG.
+// options, if any) next to its PNG, or above its text drawing (`<name>.txt`) for text output.
 //   node examples/readme.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,6 +36,12 @@ for (const section of sections) {
     if (existsSync(join(root, `${base}.json`))) {
       const options = JSON.stringify(JSON.parse(read(`${base}.json`)), null, 2);
       cell.push('Options:', fence('json', options));
+    }
+    if (existsSync(join(root, `${base}.txt`))) {
+      // Text output: the source, then the drawing in a code block of its own (too wide for a
+      // table cell beside the source).
+      out.push(`#### ${ex.title}`, '', cell.join('\n\n'), '', fence('text', read(`${base}.txt`)), '');
+      continue;
     }
     out.push(
       `#### ${ex.title}`,

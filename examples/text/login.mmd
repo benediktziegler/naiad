@@ -1,0 +1,12 @@
+sequenceDiagram
+    actor U as User
+    participant B as Browser
+    participant S as Auth service
+    U->>+B: open the app
+    B->>+S: POST /login
+    loop until the token is valid
+        S->>S: check credentials
+    end
+    S-->>-B: session token
+    Note over B,S: The token is kept in a cookie
+    B-->>-U: dashboard
