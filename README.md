@@ -1359,6 +1359,7 @@ crates/
   naiad-treemap/    treemaps, experimental (Mermaid 12's treemap)
   naiad-sankey/     sankey diagrams, experimental (Mermaid 12's sankey)
   naiad-c4/         C4 diagrams, experimental (Mermaid 12's C4)
+  naiad-marked/     Mermaid 12's markdown labels (marked's lexer) for experimental diagrams
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool

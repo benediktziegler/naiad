@@ -76,6 +76,14 @@ seed() {
       diagram=$(basename "$(dirname "$case")")
       with_options "$case" "$dir/$diagram-$(basename "$case")"
     done
+  elif [[ "$target" == marked ]]; then
+    # Markdown labels: the inputs of the markdownToHTML and label HTML fixtures.
+    local n=0 src
+    while IFS= read -r -d '' src; do
+      printf '%s' "$src" >"$dir/md-$n.md"
+      n=$((n + 1))
+    done < <(jq -j '.[] | .input + "\u0000"' conformance/experimental/marked/cases.json \
+      conformance/experimental/marked/labels.json)
   else
     # Conformance directories may follow the diagram id's case (`gitGraph`), targets the
     # crate's (`gitgraph`).

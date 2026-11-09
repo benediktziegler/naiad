@@ -670,3 +670,41 @@ rectangle, cylinder, horizontal cylinder, framed rectangle).
 - naiad's own limits: 5,000 elements and boundaries (`NODE_LIMIT`), 10,000 relations
   (`EDGE_LIMIT`), texts of 2,000 bytes (`TEXT_LIMIT`), sizes in the config at most 10,000 and
   font sizes at most 1,000.
+
+## Markdown labels (Mermaid 12, for experimental diagrams)
+
+Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs
+`markdownToHTML` (`src/rendering-util/handle-markdown-text.ts`) over `marked.lexer` (marked
+16.3.0, `gfm` on, no extensions) and writes the result into a `<span>`. `crates/naiad-marked`
+ports both.
+
+- `markdownToHTML` keeps paragraphs (`<p>`), `strong`, `em`, inline and block `html` and
+  escapes (their text); text has `\n *` turned into `<br/>` (and spaces into `&nbsp;` with
+  `markdownAutoWrap: false`); every other token (headings, lists, code, links, tables, ...)
+  is written as its raw source, and `space` tokens as nothing.
+- The rules are marked's own regular expressions, dumped by
+  `conformance/experimental/tools/marked-rules.mjs` and translated to fancy-regex at run time
+  (JavaScript's `.`, `\s`, ASCII `\w`, `\d` and `\b`; rules that start with `^` are run
+  anchored). They are compiled once per process. Lexing follows marked's lexer step by step,
+  including its UTF-16 arithmetic on lengths (`maskedSrc.slice(-src.length + lLength)` and
+  the emphasis delimiter runs), the inline queue, `inLink` and reference definitions.
+- Checked against marked on `conformance/experimental/marked/cases.json` (hand-written labels
+  and 3,000 generated ones, written by `tools/marked.mjs`); about 1 in 150,000 generated
+  labels differs, all with an escaped character past U+FFFF (`\😀`), where marked splits
+  surrogate pairs.
+- naiad's own limits: each regular expression may backtrack 2,000,000 steps, nesting is at
+  most 64 deep, labels over 10,000 bytes are not read as markdown, and a `Marked` has a work
+  budget (20,000,000 units by default); past any of them `to_html` returns `None` and the
+  caller draws the label as plain text.
+- Around marked, `labelHelper` and `createText` clean the label with `sanitizeText`
+  (DOMPurify, twice at the default security level, the second time with `<style>`
+  forbidden) before and after `markdownToHTML`, decode entities and replace `fa:fa-…` icon
+  codes, and the browser then reads the HTML in the label's `<span>`. `naiad_marked::html`
+  ports that: an HTML tokenizer and tree builder (a document's head, which takes leading
+  scripts, styles and the white space after them along, raw text and RCDATA elements,
+  script data escapes, all named character references, implied end tags, the adoption agency
+  and the reconstruction of formatting elements; tables and `<select>` are read as ordinary
+  elements) and DOMPurify's element, namespace and `_isUnsafeNode` checks with its default
+  lists. Text without `<` is returned as it is, as DOMPurify does. Checked against jsdom and
+  DOMPurify on `conformance/experimental/marked/labels.json` (`tools/labels.mjs`: hand-written
+  labels and 3,000 generated ones; about 40,000 more generated ones matched too).

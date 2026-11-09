@@ -4,12 +4,15 @@
   "type": "module",
   "description": "Regenerates conformance/experimental fixtures from mermaid 12, the last release with the diagram types v13 does not have yet.",
   "scripts": {
-    "generate": "TZ=UTC node generate.mjs && npm run tables",
-    "tables": "node jison-tables.mjs xychartDiagram ../../../crates/naiad-xychart/src/tables.rs && node jison-tables.mjs sankeyDiagram ../../../crates/naiad-sankey/src/tables.rs && node jison-tables.mjs c4Diagram ../../../crates/naiad-c4/src/tables.rs"
+    "generate": "TZ=UTC node generate.mjs && node marked.mjs && node labels.mjs && npm run tables",
+    "tables": "node jison-tables.mjs xychartDiagram ../../../crates/naiad-xychart/src/tables.rs && node jison-tables.mjs sankeyDiagram ../../../crates/naiad-sankey/src/tables.rs && node jison-tables.mjs c4Diagram ../../../crates/naiad-c4/src/tables.rs && node marked-rules.mjs ../../../crates/naiad-marked/src/rules.rs && node html-tables.mjs ../../../crates/naiad-marked/src/html_tables.rs"
   },
   "dependencies": {
     "@mermaid-js/core": "13.0.0-alpha.1",
+    "dompurify": "3.4.17",
+    "entities": "6.0.1",
     "jsdom": "26.1.0",
+    "marked": "16.3.0",
     "mermaid": "12.3.0"
   }
 }

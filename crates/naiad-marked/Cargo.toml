@@ -1,0 +1,22 @@
+[package]
+name = "naiad-marked"
+description = "Mermaid 12's markdown labels for naiad's experimental diagrams: a port of the marked lexer."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[dependencies]
+fancy-regex.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
