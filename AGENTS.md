@@ -149,6 +149,9 @@ never written by hand.
   goldens, so a new corpus case is automatically tested in Python, WASM, Elixir and C.
 - Behaviour upstream does not define (limits, robustness, naiad-only warnings) gets Rust unit
   or integration tests instead of goldens.
+  `crates/naiad/tests/robustness.rs` renders deterministic mutants of every corpus input and
+  fails on a panic or a slow render; a new corpus case is covered automatically
+  (`NAIAD_MUTATIONS=3000 cargo test --release -p naiad --test robustness` for a long run).
 
 ## Bindings
 
