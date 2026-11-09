@@ -159,6 +159,7 @@ fn enabled(diagram: &str) -> bool {
         "class" => cfg!(feature = "class"),
         "state" => cfg!(feature = "state"),
         "er" => cfg!(feature = "er"),
+        "journey" => cfg!(feature = "journey"),
         _ => true,
     }
 }

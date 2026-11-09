@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -33,6 +33,8 @@ class = ["naiad/class"]
 state = ["naiad/state"]
 ## Entity relationship diagrams.
 er = ["naiad/er"]
+## User journeys.
+journey = ["naiad/journey"]
 
 [dependencies]
 naiad.workspace = true

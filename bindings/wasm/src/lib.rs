@@ -102,6 +102,37 @@ export interface Options {
     nodeSpacing?: number | string | null;
     rankSpacing?: number | string | null;
   } | null;
+  /**
+   * The `journey` config section. Lengths are numbers from 0 to 10000 px; others fall back to
+   * the default with a `JOURNEY_CONFIG` warning.
+   */
+  journey?: {
+    useMaxWidth?: boolean | null;
+    /** The margins left and right, and above and below the drawing, px. */
+    diagramMarginX?: number | null;
+    diagramMarginY?: number | null;
+    /** Where the tasks start when the legend fits left of it, px. */
+    leftMargin?: number | null;
+    /** Where actor names in the legend wrap, px. */
+    maxLabelWidth?: number | null;
+    /** A task's width and height, px. */
+    width?: number | null;
+    height?: number | null;
+    /** The gap between tasks, px. */
+    taskMargin?: number | null;
+    boxTextMargin?: number | null;
+    taskFontFamily?: string | null;
+    /** A CSS font size, or a number in px. */
+    taskFontSize?: number | string | null;
+    titleFontFamily?: string | null;
+    /** A CSS font size, or a number in px (default `4ex`). */
+    titleFontSize?: number | string | null;
+    titleColor?: string | null;
+    /** Colours of section and task names, by section. */
+    sectionColours?: string[] | null;
+    /** Colours of the actors' dots. */
+    actorColours?: string[] | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

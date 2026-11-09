@@ -59,6 +59,10 @@ pub struct Options {
     #[cfg(feature = "er")]
     #[serde(deserialize_with = "null_is_default")]
     pub er: naiad_er::ErConfig,
+    /// The `journey` config section.
+    #[cfg(feature = "journey")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub journey: naiad_journey::JourneyConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -157,6 +161,8 @@ impl Default for Options {
             state: naiad_state::StateConfig::default(),
             #[cfg(feature = "er")]
             er: naiad_er::ErConfig::default(),
+            #[cfg(feature = "journey")]
+            journey: naiad_journey::JourneyConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -296,6 +302,16 @@ fn renderer(id: &str) -> Option<RenderFn> {
         naiad_er::ID => Some(|src, pre, o| {
             naiad_er::render_preprocessed(src, pre, &o.er, &naiad_core::text::TableMeasurer, &o.id)
         }),
+        #[cfg(feature = "journey")]
+        naiad_journey::ID => Some(|src, pre, o| {
+            naiad_journey::render_preprocessed(
+                src,
+                pre,
+                &o.journey,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -403,12 +419,13 @@ mod tests {
         feature = "sequence",
         feature = "class",
         feature = "state",
-        feature = "er"
+        feature = "er",
+        feature = "journey"
     ))]
     #[test]
     fn null_sections_mean_the_defaults() {
         let o: Options = serde_json::from_str(
-            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null}"#,
+            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null,"journey":null}"#,
         )
         .unwrap();
         assert_eq!(o, Options::default());
@@ -418,9 +435,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("journey\n  title Day\n  section Work\n    Code: 5: Me", &o),
+            render("timeline\n  title T\n  2020 : a", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "journey".into()
+                diagram: "timeline".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -557,6 +574,25 @@ mod tests {
         assert_eq!(o.er.min_entity_width, None);
         assert_eq!(o.er.diagram_padding, Some(20.0));
         assert!(o.er.use_max_width);
+    }
+
+    #[cfg(feature = "journey")]
+    #[test]
+    fn journey_options_read_leniently() {
+        use naiad_journey::Length;
+        let o: Options = serde_json::from_str(r#"{"journey":null}"#).unwrap();
+        assert_eq!(o.journey, naiad_journey::JourneyConfig::default());
+        let o: Options = serde_json::from_str(
+            r#"{"journey":{"width":"5px","height":-1,"taskMargin":1e300,"leftMargin":null,"useMaxWidth":null,"actorColours":"red","titleFontSize":12}}"#,
+        )
+        .unwrap();
+        assert!(matches!(o.journey.width, Length::Refused(_)));
+        assert!(matches!(o.journey.height, Length::Refused(_)));
+        assert!(matches!(o.journey.task_margin, Length::Refused(_)));
+        assert_eq!(o.journey.left_margin, Length::Px(150.0));
+        assert_eq!(o.journey.actor_colours, None);
+        assert_eq!(o.journey.title_font_size.as_deref(), Some("12"));
+        assert!(o.journey.use_max_width);
     }
 
     #[cfg(feature = "flowchart")]

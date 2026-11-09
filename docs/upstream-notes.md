@@ -126,3 +126,26 @@ neo-dark, redux(-color) and redux-dark(-color).
   leave one side of a box closer than a mark's span are drawn narrower.
 - Each entity takes a palette slot (`borderColorArray`, `bkgColorArray`) by declaration
   order; an author's `style` or `classDef` wins over it. `mdParent` (`u`) draws no mark.
+
+## User journeys
+
+- The lexer keeps v12's grammar (`journey.jison`): `title`, `section`, tasks (`name: score:
+  actors`), accessible title and description, and `%%` comments only on a line of their own.
+  `#` and `;` end text, so `&amp;` does not parse, but `#name;` entities (`#35;`, `#quot;`)
+  are swapped for placeholders first, as in v12, and decoded in the text. Scores are read with
+  JavaScript's `Number`, so `0x4` is 4, `' 3 '` is 3 and a word is `NaN`.
+- Actors are the union of every task's people, sorted by UTF-16 code unit (v12 sorts a `Set`);
+  `''` takes no colour slot and no legend row. The legend is v12's `drawActorLegend`; when it
+  is wider than `leftMargin`, the tasks start right of it instead.
+- Tasks are laid out left to right. A band covers each run of tasks under one section name, so
+  a repeated section name next to its run folds into it; sections that open no band get an
+  empty `g.journey-section.empty` so every line keeps its `data-ast`. Bands take
+  `fillType0`…`fillType7` in turn.
+- A face is drawn at its score clamped to 0–5, `NaN` at 3, and its mouth follows the score as
+  written (`NaN` is flat). Scores outside 0–5 or not numbers give one `JOURNEY_SCORE` warning.
+- Dots use the theme's `actor0`…`actor5` when a theme sets one, else `actorColours`, else v12's
+  six colours. Colour keys are checked with core's `checkColor`; a refused one warns
+  (`STYLE_VALUE_DROPPED`). Config lengths outside 0–10000 or not numbers warn
+  (`JOURNEY_CONFIG`) and use the default. v12's other keys (`boxMargin`, `sectionFills`, …)
+  are in upstream's defaults but read by nothing.
+- There are no node or depth limits; layout is linear in the number of tasks and actors.

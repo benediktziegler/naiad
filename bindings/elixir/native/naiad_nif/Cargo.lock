@@ -59,6 +59,7 @@ dependencies = [
  "naiad-core",
  "naiad-er",
  "naiad-flowchart",
+ "naiad-journey",
  "naiad-pie",
  "naiad-sequence",
  "naiad-state",
@@ -99,6 +100,15 @@ version = "0.0.0"
 dependencies = [
  "naiad-core",
  "serde",
+]
+
+[[package]]
+name = "naiad-journey"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

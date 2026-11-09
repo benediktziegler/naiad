@@ -17,6 +17,7 @@ const { parseSequence } = await mod('diagram-sequence/dist/parser/index.js');
 const { parseClass } = await mod('diagram-class/dist/parser/index.js');
 const { parseState } = await mod('diagram-state/dist/parser/index.js');
 const { parseEr } = await mod('diagram-er/dist/parser/index.js');
+const { parseJourney } = await mod('diagram-journey/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -847,6 +848,95 @@ for (const src of erSources) {
   });
 }
 
+// ---- user journeys ------------------------------------------------------------------------
+
+const JOURNEY_CURATED = [
+  'journey\n  title My working day\n  section Go to work\n    Make tea: 5: Me\n    Go upstairs: 3: Me\n    Do work: 1: Me, Cat\n  section Go home\n    Go downstairs: 5: Me\n    Sit down: 5: Me',
+  'journey\n  Task: 5',
+  'journey\n  Task: 5:',
+  'journey\n  Task: x: A, , B',
+  'journey\n  Task: 7: A\n  Other: -2: B',
+  'journey\n  Task:  3 : A ,B,A',
+  'journey\n  Task: 3: A: B',
+  'journey\n  section S\n  section S\n  T: 1: A',
+  'journey\n  section S: x',
+  'journey\n  title',
+  'journey\n  title ',
+  'journey\n  section',
+  'journey\n  title A;B',
+  'journey\n  T: 5; U: 3',
+  'journey\n  : 5',
+  'journey\n  Task',
+  'journey\n  Task %% comment: 5',
+  'journey\n  Task # comment',
+  'journey\n  accTitle: A title\n  accDescr: A description',
+  'journey\n  accTitle:',
+  'journey\n  accDescr:',
+  'journey\n  accDescr {\n    multi\n      line\n  }\n  T: 1',
+  'journey\n  accDescr {\n    never closed',
+  'journey\n  journey\n  T: 1',
+  'Journey\n  T: 1',
+  'journeys\n  T: 1',
+  'journey title X',
+  '',
+  'journey',
+  'journey\n',
+  '  journey\n  T: 1',
+  'journey\r\n  title T\r\n  section S\r\n    A: 1: Me\r\n',
+  'journey\n  T: #quot;x#quot;: A#35;B',
+  'journey\n  é: 5: ü, 😀',
+  '---\ntitle: FM\n---\njourney\n  T: 1',
+  '---\ntitle: FM\n---\njourney\n  title Own\n  T: 1',
+  'journey\n%%{init: {"theme": "dark"}}%%\n  T: 1',
+  'journey\n  T: 1 %%{init: {}}%% : A',
+  'journey\n  T: 1: A%%x\n  U: 2',
+  'journey\n  Title X\n  SECTION Y\n  T: 1',
+  'journey\n  title\tTabbed\n  section\tTabbed\n  T: 1',
+  'journey\n  T: 0x10: A',
+  'journey\n  T: : A',
+  'journey\n  T: 1:',
+  'journey\n  T: 1: ,',
+  'journey\n  }',
+  'journey\n  T: 1\n  ;',
+];
+const J_NAMES = ['Make tea', 'Go', 'é', 'Do work', 'x', 'Task 1', 'title', 'section'];
+const J_ACTORS = ['Me', 'Cat', 'Dog', 'é', '', ' Me ', 'A B'];
+function randomJourney(valid) {
+  const lines = ['journey'];
+  const n = int(1, 10);
+  for (let i = 0; i < n; i++) {
+    const r = rand();
+    if (r < 0.15) lines.push(`  section ${any(['Work', 'Home', 'é', 'S 1'])}`);
+    else if (r < 0.2) lines.push(`  title ${any(['Day', 'A title', 'é'])}`);
+    else if (r < 0.23) lines.push(`  accTitle: ${any(['T', 'x'])}`);
+    else if (r < 0.25) lines.push('  %% comment');
+    else if (!valid && r < 0.35) lines.push(`  ${any([':', ';', 'Task', 'section', 'title', 'journey', '}', 'accDescr {', 'T: 1; U: 2'])}`);
+    else {
+      const actors = Array.from({ length: int(0, 3) }, () => any(J_ACTORS));
+      const score = any(['5', '3', '1', '0', ' 4 ', 'x', '7', '-1', '2.5', '']);
+      lines.push(`    ${any(J_NAMES)}: ${score}${actors.length ? ': ' + actors.join(',') : ''}`);
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const journeyCases = [];
+const journeySources = [...JOURNEY_CURATED];
+for (let c = 0; c < 300; c++) journeySources.push(randomJourney(c % 2 === 0));
+for (const src of journeySources) {
+  const r = parseJourney(src);
+  const { warnings, ...model } = r.model;
+  journeyCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -855,6 +945,7 @@ writeFileSync(join(out, 'sequence.json'), JSON.stringify(seqCases, null, 1) + '\
 writeFileSync(join(out, 'class.json'), JSON.stringify(classCases, null, 1) + '\n');
 writeFileSync(join(out, 'state.json'), JSON.stringify(stateCases, null, 1) + '\n');
 writeFileSync(join(out, 'er.json'), JSON.stringify(erCases, null, 1) + '\n');
+writeFileSync(join(out, 'journey.json'), JSON.stringify(journeyCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey and ${yamlCases.length} YAML cases`,
 );

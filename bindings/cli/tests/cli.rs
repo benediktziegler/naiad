@@ -88,12 +88,12 @@ fn reports_diagnostics_with_positions() {
 fn reports_json_errors() {
     let out = naiad(
         &["render", "--error-format", "json"],
-        "journey\n  title Day\n  section Work\n    Code: 5: Me",
+        "timeline\n  title T\n  2020 : a",
     );
     assert_eq!(out.status.code(), Some(1));
     let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
     assert_eq!(e["kind"], "unsupported_diagram");
-    assert_eq!(e["diagram"], "journey");
+    assert_eq!(e["diagram"], "timeline");
 }
 
 #[test]

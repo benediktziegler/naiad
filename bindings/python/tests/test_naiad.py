@@ -82,8 +82,8 @@ def test_unrenderable_options_raise_internal_error() -> None:
 
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
-        naiad.render("journey\n  title Day\n  section Work\n    Code: 5: Me")
-    assert info.value.diagram == "journey"
+        naiad.render("timeline\n  title T\n  2020 : a")
+    assert info.value.diagram == "timeline"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

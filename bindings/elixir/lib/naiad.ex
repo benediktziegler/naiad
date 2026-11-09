@@ -19,7 +19,11 @@ defmodule Naiad do
 
   The `state` section also takes `use_max_width`, `min_node_width` and `rank_spacing`. The
   `er` section takes `use_max_width`, `diagram_padding`, `min_entity_width`,
-  `entity_padding`, `node_spacing` and `rank_spacing`.
+  `entity_padding`, `node_spacing` and `rank_spacing`. The `journey` section takes
+  `use_max_width`, `diagram_margin_x`, `diagram_margin_y`, `left_margin`, `max_label_width`,
+  `width`, `height`, `task_margin`, `box_text_margin`, `task_font_family`, `task_font_size`,
+  `title_font_family`, `title_font_size`, `title_color`, `section_colours` and
+  `actor_colours`.
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
 
