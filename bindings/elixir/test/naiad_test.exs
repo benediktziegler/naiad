@@ -93,6 +93,22 @@ defmodule NaiadTest do
     assert {:error, %Naiad.Error{kind: :parse}} = Naiad.render_ascii("flowchart LR\n  A -->")
   end
 
+  test "draws diagrams as images" do
+    assert {:ok, <<0x89, "PNG", _::binary>>} = Naiad.render_image(@pets)
+
+    assert {:ok, <<0xFF, 0xD8, 0xFF, _::binary>>, [%{code: "RASTER_OPTION"}]} =
+             Naiad.render_image_with_warnings(@pets, :jpeg, raster: [quality: 0, scale: 2])
+
+    assert {:ok, <<0x89, "PNG", _::binary>>} =
+             Naiad.render_image(@pets, :png, %{"raster" => %{"background" => "transparent"}})
+
+    assert {:ok, <<0xFF, 0xD8, _::binary>>} =
+             Naiad.render_image(@pets, :jpg, fonts: ["not a font"], raster: [width: 100])
+
+    assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render_image("nope")
+    assert {:error, %Naiad.Error{kind: :invalid_options}} = Naiad.render_image(@pets, :gif)
+  end
+
   test "detects diagram types" do
     assert Naiad.detect(@pets) == :pie
     assert Naiad.detect("nope") == nil

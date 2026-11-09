@@ -57,7 +57,7 @@ kanban = ["naiad/kanban"]
 experimental = ["naiad/experimental"]
 
 [dependencies]
-naiad.workspace = true
+naiad = { workspace = true, features = ["raster"] }
 serde_json.workspace = true
 
 [dev-dependencies]

@@ -1,6 +1,7 @@
 defmodule Naiad do
   @moduledoc """
-  Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG or text, without a browser.
+  Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG, text, PNG or JPEG, without a
+  browser.
 
   naiad is a Rust port of Mermaid; this package runs it as a NIF on a dirty CPU scheduler.
 
@@ -32,6 +33,10 @@ defmodule Naiad do
   `:ascii` sets the text output of `render_ascii/2`: `charset` (`"unicode"` box drawing, the
   default, or `"ascii"`), `padding` (`"compact"` or `"roomy"`) and `max_width` (a width in
   cells; a wider drawing warns with `"ASCII_TOO_WIDE"`).
+
+  `:raster` sets the images of `render_image/3`: `scale` (pixels per SVG unit, default 1),
+  `width` (pixels, wins over `scale`), `background` (a CSS colour, default `"white"`;
+  `"transparent"` for a see-through PNG) and `quality` (JPEG, 1 to 100, default 90).
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
   `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their
@@ -134,6 +139,57 @@ defmodule Naiad do
       {:ok, text, _columns, _rows, warnings} -> {:ok, text, warnings}
       {:error, error} -> {:error, Naiad.Error.from_native(error)}
     end
+  end
+
+  @doc """
+  Draws a diagram as a PNG or JPEG image (naiad's own output; Mermaid draws SVG only).
+  `format` is `:png` (default) or `:jpeg` (also `:jpg`); any other is an `:invalid_options`
+  error.
+
+  The `:raster` options set the scale, width, background and quality. Text is drawn with the
+  built-in Liberation Sans, which has Arial's metrics; the `:fonts` option adds font files
+  (binaries of TrueType or OpenType files) for other families. `theme: "auto"` draws the
+  light colours, and images in the diagram are not fetched.
+
+      iex> {:ok, png} = Naiad.render_image("graph LR\\n  A --> B", :png, raster: [scale: 2])
+      iex> binary_part(png, 1, 3)
+      "PNG"
+  """
+  @spec render_image(String.t(), :png | :jpeg | :jpg, keyword() | map()) ::
+          {:ok, binary()} | {:error, Naiad.Error.t()}
+  def render_image(source, format \\ :png, options \\ []) when is_binary(source) do
+    case render_image_with_warnings(source, format, options) do
+      {:ok, image, _warnings} -> {:ok, image}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc """
+  Like `render_image/3`, but also returns the warnings: those of `render_with_warnings/2`,
+  a `:raster` option that does not read (`"RASTER_OPTION"`), images left out
+  (`"RASTER_IMAGE_SKIPPED"`) and an image scaled down to fit (`"RASTER_TOO_LARGE"`).
+  """
+  @spec render_image_with_warnings(String.t(), :png | :jpeg | :jpg, keyword() | map()) ::
+          {:ok, binary(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}
+  def render_image_with_warnings(source, format \\ :png, options \\ [])
+      when is_binary(source) and is_atom(format) do
+    {fonts, options} = pop_fonts(normalize(options))
+
+    case Naiad.Native.render_image(source, Atom.to_string(format), options, fonts) do
+      {:ok, image, _width, _height, warnings} -> {:ok, image, warnings}
+      {:error, error} -> {:error, Naiad.Error.from_native(error)}
+    end
+  end
+
+  defp pop_fonts(options) when is_map(options) do
+    {fonts, rest} = Map.pop(options, :fonts, [])
+    {fonts, rest} = if fonts == [], do: Map.pop(rest, "fonts", []), else: {fonts, rest}
+    {List.wrap(fonts), rest}
+  end
+
+  defp pop_fonts(options) when is_list(options) do
+    {fonts, rest} = Keyword.pop(options, :fonts, [])
+    {List.wrap(fonts), rest}
   end
 
   @doc """

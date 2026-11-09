@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 use std::ptr;
 
 use naiad_ffi::{
-    NAIAD_INVALID_ARGUMENT, NAIAD_OK, NAIAD_RENDER_ERROR, naiad_detect, naiad_render,
-    naiad_render_ascii, naiad_render_with_warnings, naiad_string_free,
-    naiad_upstream_mermaid_version, naiad_version,
+    NAIAD_INVALID_ARGUMENT, NAIAD_OK, NAIAD_RENDER_ERROR, naiad_bytes_free, naiad_detect,
+    naiad_render, naiad_render_ascii, naiad_render_image, naiad_render_image_with_fonts,
+    naiad_render_with_warnings, naiad_string_free, naiad_upstream_mermaid_version, naiad_version,
 };
 
 const PETS: &str = "pie title Pets\n  \"Dogs\" : 386\n  \"Cats\" : 85\n  \"Rats\" : 15";
@@ -271,4 +271,181 @@ fn conformance_corpus() {
         }
     }
     assert!(checked > 0);
+}
+
+/// What `naiad_render_image` returned: the code, the image, its size, the error and warnings.
+struct Image {
+    code: i32,
+    data: Vec<u8>,
+    size: (u32, u32),
+    error: Option<String>,
+    warnings: Option<String>,
+}
+
+fn take(s: *mut c_char) -> Option<String> {
+    if s.is_null() {
+        return None;
+    }
+    // SAFETY: a string from naiad, freed right after.
+    let text = unsafe { CStr::from_ptr(s) }.to_str().unwrap().to_owned();
+    // SAFETY: as above.
+    unsafe { naiad_string_free(s) };
+    Some(text)
+}
+
+fn render_image(source: &str, format: &str, options: Option<&str>) -> Image {
+    let source = CString::new(source).unwrap();
+    let format = CString::new(format).unwrap();
+    let options = options.map(|o| CString::new(o).unwrap());
+    let mut data: *mut u8 = ptr::null_mut();
+    let (mut len, mut width, mut height) = (0usize, 0u32, 0u32);
+    let mut error: *mut c_char = ptr::null_mut();
+    let mut warnings: *mut c_char = ptr::null_mut();
+    // SAFETY: valid C strings and valid out pointers.
+    let code = unsafe {
+        naiad_render_image(
+            source.as_ptr(),
+            format.as_ptr(),
+            options.as_ref().map_or(ptr::null(), |o| o.as_ptr()),
+            &mut data,
+            &mut len,
+            &mut width,
+            &mut height,
+            &mut error,
+            &mut warnings,
+        )
+    };
+    let bytes = if data.is_null() {
+        assert_eq!(len, 0);
+        Vec::new()
+    } else {
+        // SAFETY: `data` and `len` are an image from naiad, freed right after.
+        let v = unsafe { std::slice::from_raw_parts(data, len) }.to_vec();
+        // SAFETY: as above.
+        unsafe { naiad_bytes_free(data, len) };
+        v
+    };
+    Image {
+        code,
+        data: bytes,
+        size: (width, height),
+        error: take(error),
+        warnings: take(warnings),
+    }
+}
+
+#[test]
+fn renders_images() {
+    let png = render_image(PETS, "png", Some(r#"{"raster":{"width":120}}"#));
+    assert_eq!(png.code, NAIAD_OK);
+    assert!(png.data.starts_with(b"\x89PNG"));
+    assert_eq!(png.size.0, 120);
+    assert_eq!(png.error, None);
+    assert_eq!(png.warnings.as_deref(), Some("[]"));
+    let jpeg = render_image(PETS, "JPG", Some(r#"{"raster":{"quality":0}}"#));
+    assert_eq!(jpeg.code, NAIAD_OK);
+    assert!(jpeg.data.starts_with(b"\xff\xd8\xff"));
+    assert!(jpeg.warnings.unwrap().contains("RASTER_OPTION"));
+}
+
+#[test]
+fn image_errors() {
+    let bad = render_image(PETS, "gif", None);
+    assert_eq!(bad.code, NAIAD_INVALID_ARGUMENT);
+    assert!(bad.data.is_empty());
+    assert!(bad.error.unwrap().contains("invalid_argument"));
+    let parse = render_image("nope", "png", None);
+    assert_eq!(parse.code, NAIAD_RENDER_ERROR);
+    assert_eq!(
+        parse.error.as_deref(),
+        Some(r#"{"kind":"unknown_diagram"}"#)
+    );
+    assert_eq!(parse.warnings, None);
+    let options = render_image(PETS, "png", Some(r#"{"pie": "top"}"#));
+    assert_eq!(options.code, NAIAD_INVALID_ARGUMENT);
+    // Null out pointers are allowed: the image is freed.
+    let source = CString::new(PETS).unwrap();
+    let format = CString::new("png").unwrap();
+    // SAFETY: valid C strings; every out pointer is null.
+    let code = unsafe {
+        naiad_render_image(
+            source.as_ptr(),
+            format.as_ptr(),
+            ptr::null(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+        )
+    };
+    assert_eq!(code, NAIAD_OK);
+    // SAFETY: null is ignored.
+    unsafe { naiad_bytes_free(ptr::null_mut(), 0) };
+}
+
+#[test]
+fn image_errors_clear_every_out_pointer() {
+    let source = CString::new(PETS).unwrap();
+    let format = CString::new("gif").unwrap();
+    // Out values left over from earlier calls, which naiad must overwrite.
+    let mut stale = [0u8; 2];
+    let mut data: *mut u8 = stale.as_mut_ptr();
+    let (mut len, mut width, mut height) = (7usize, 7u32, 7u32);
+    let mut error: *mut c_char = ptr::null_mut();
+    let mut warnings: *mut c_char = stale.as_mut_ptr().cast();
+    // SAFETY: valid C strings and valid out pointers.
+    let code = unsafe {
+        naiad_render_image(
+            source.as_ptr(),
+            format.as_ptr(),
+            ptr::null(),
+            &mut data,
+            &mut len,
+            &mut width,
+            &mut height,
+            &mut error,
+            &mut warnings,
+        )
+    };
+    assert_eq!(code, NAIAD_INVALID_ARGUMENT);
+    assert!(data.is_null());
+    assert!(warnings.is_null());
+    assert_eq!((len, width, height), (0, 0, 0));
+    assert!(take(error).unwrap().contains("invalid_argument"));
+}
+
+#[test]
+fn renders_images_with_fonts() {
+    let source = CString::new(PETS).unwrap();
+    let format = CString::new("png").unwrap();
+    // Bytes that are not a font are ignored, and a null entry is skipped.
+    let junk = b"not a font".as_slice();
+    let fonts = [junk.as_ptr(), ptr::null()];
+    let lens = [junk.len(), 5];
+    let mut data: *mut u8 = ptr::null_mut();
+    let mut len = 0usize;
+    // SAFETY: valid C strings, two fonts with their lengths, valid out pointers.
+    let code = unsafe {
+        naiad_render_image_with_fonts(
+            source.as_ptr(),
+            format.as_ptr(),
+            ptr::null(),
+            fonts.as_ptr(),
+            lens.as_ptr(),
+            fonts.len(),
+            &mut data,
+            &mut len,
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            ptr::null_mut(),
+        )
+    };
+    assert_eq!(code, NAIAD_OK);
+    // SAFETY: an image from naiad, freed right after.
+    assert!(unsafe { std::slice::from_raw_parts(data, len) }.starts_with(b"\x89PNG"));
+    // SAFETY: as above.
+    unsafe { naiad_bytes_free(data, len) };
 }

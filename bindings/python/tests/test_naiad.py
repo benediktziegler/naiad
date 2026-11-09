@@ -162,3 +162,24 @@ def test_error_data_is_json() -> None:
     with pytest.raises(naiad.NaiadError) as info:
         naiad.render("nope")
     assert json.loads(json.dumps(info.value.data)) == {"kind": "unknown_diagram"}
+
+
+def test_render_image() -> None:
+    png = naiad.render_image(PETS)
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    out = naiad.render_image_with_warnings(
+        PETS, "jpeg", {"raster": {"width": 200, "quality": 0}}
+    )
+    assert out.data.startswith(b"\xff\xd8\xff")
+    assert out.width == 200
+    assert [w["code"] for w in out.warnings] == ["RASTER_OPTION"]
+    assert naiad.render_image(PETS, "jpg", fonts=[b"not a font"]).startswith(b"\xff\xd8")
+
+
+def test_render_image_errors() -> None:
+    with pytest.raises(naiad.InvalidOptionsError):
+        naiad.render_image(PETS, "gif")  # type: ignore[arg-type]
+    with pytest.raises(naiad.UnknownDiagramError):
+        naiad.render_image("nope")
+    with pytest.raises(TypeError):
+        naiad.render_image(PETS, fonts=b"one font file")  # type: ignore[arg-type]

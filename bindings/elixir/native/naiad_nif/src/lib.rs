@@ -77,6 +77,48 @@ fn render_ascii<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<
     })
 }
 
+/// `{:ok, image, width, height, warnings}` or `{:error, %{kind: …, message: …, …}}`: the
+/// diagram drawn as a PNG or JPEG (`format` is `"png"`, `"jpeg"` or `"jpg"`), with `fonts`
+/// (font file binaries) added to the built-in Liberation Sans.
+#[rustler::nif(schedule = "DirtyCpu")]
+fn render_image<'a>(
+    env: Env<'a>,
+    source: &str,
+    format: &str,
+    options: Term<'a>,
+    fonts: Vec<rustler::Binary<'a>>,
+) -> NifResult<Term<'a>> {
+    let options = match read_options(options) {
+        Ok(options) => options,
+        Err(reason) => return invalid_options(env, &reason),
+    };
+    let Some(format) = naiad::ImageFormat::from_name(format) else {
+        return invalid_options(
+            env,
+            &format!("unknown image format {format:?}; use \"png\" or \"jpeg\""),
+        );
+    };
+    let fonts: Vec<&[u8]> = fonts.iter().map(|b| b.as_slice()).collect();
+    Ok(
+        match naiad::render_image_with_fonts(source, &options, format, &fonts) {
+            Ok(image) => {
+                let warnings = encode_diagnostics(env, &image.warnings)?;
+                let mut data = rustler::NewBinary::new(env, image.data.len());
+                data.as_mut_slice().copy_from_slice(&image.data);
+                (
+                    atoms::ok(),
+                    rustler::Binary::from(data),
+                    image.width,
+                    image.height,
+                    warnings,
+                )
+                    .encode(env)
+            }
+            Err(e) => (atoms::error(), encode_error(env, &e)?).encode(env),
+        },
+    )
+}
+
 fn read_options(options: Term<'_>) -> Result<naiad::Options, String> {
     to_json(options, 0)
         .and_then(|json| naiad::Options::from_json_value(json).map_err(|e| e.to_string()))

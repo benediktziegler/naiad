@@ -36,6 +36,7 @@ defmodule Naiad.Native do
 
   def render(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
   def render_ascii(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
+  def render_image(_source, _format, _options, _fonts), do: :erlang.nif_error(:nif_not_loaded)
   def detect(_source), do: :erlang.nif_error(:nif_not_loaded)
   def upstream_mermaid_version, do: :erlang.nif_error(:nif_not_loaded)
 end

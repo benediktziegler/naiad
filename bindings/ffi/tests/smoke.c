@@ -26,6 +26,16 @@ int main(void) {
     naiad_string_free(out);
     naiad_string_free(warnings);
 
+    uint8_t *image = NULL;
+    size_t len = 0;
+    uint32_t width = 0, height = 0;
+    char *error = NULL;
+    code = naiad_render_image("graph TD\n A-->B", "png", "{\"raster\":{\"scale\":2}}", &image,
+                              &len, &width, &height, &error, NULL);
+    assert(code == NAIAD_OK && error == NULL);
+    assert(len > 8 && memcmp(image, "\x89PNG", 4) == 0 && width > 0 && height > 0);
+    naiad_bytes_free(image, len);
+
     assert(strcmp(naiad_detect("graph TD\n A-->B"), "flowchart") == 0);
     assert(naiad_detect("nope") == NULL);
     printf("naiad %s (mermaid %s): ok\n", naiad_version(), naiad_upstream_mermaid_version());

@@ -62,6 +62,45 @@ fn render_ascii(
     }
 }
 
+/// Draws `source` as a PNG or JPEG image (`format` is `"png"`, `"jpeg"` or `"jpg"`), with
+/// `fonts` (font file bytes) added to the embedded Liberation Sans. Returns the image, its
+/// width and height in pixels, and the warnings as a JSON array; raises `RenderError(json)` as
+/// `render` does, and with kind `invalid_options` for an unknown format.
+#[pyfunction]
+#[pyo3(signature = (source, format, options=None, fonts=None))]
+fn render_image(
+    py: Python<'_>,
+    source: &str,
+    format: &str,
+    options: Option<&str>,
+    fonts: Option<Vec<Vec<u8>>>,
+) -> PyResult<(Py<pyo3::types::PyBytes>, u32, u32, String)> {
+    let options = read_options(options)?;
+    let format = naiad::ImageFormat::from_name(format).ok_or_else(|| {
+        let data = serde_json::json!({
+            "kind": "invalid_options",
+            "message": format!("unknown image format {format:?}; use \"png\" or \"jpeg\""),
+        });
+        RenderError::new_err(data.to_string())
+    })?;
+    let fonts = fonts.unwrap_or_default();
+    let mut result = py.detach(|| {
+        let fonts: Vec<&[u8]> = fonts.iter().map(Vec::as_slice).collect();
+        naiad::render_image_with_fonts(source, &options, format, &fonts)
+    });
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Char);
+    match result {
+        Ok(image) => {
+            let warnings = serde_json::to_string(&image.warnings).unwrap_or_default();
+            let data = pyo3::types::PyBytes::new(py, &image.data).unbind();
+            Ok((data, image.width, image.height, warnings))
+        }
+        Err(e) => Err(RenderError::new_err(
+            serde_json::to_string(&e).unwrap_or_default(),
+        )),
+    }
+}
+
 fn read_options(options: Option<&str>) -> PyResult<naiad::Options> {
     match options {
         Some(json) => naiad::Options::from_json(json).map_err(|e| {
@@ -86,6 +125,7 @@ fn detect(source: &str) -> Option<&'static str> {
 fn _naiad(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(render, m)?)?;
     m.add_function(wrap_pyfunction!(render_ascii, m)?)?;
+    m.add_function(wrap_pyfunction!(render_image, m)?)?;
     m.add_function(wrap_pyfunction!(detect, m)?)?;
     m.add("RenderError", m.py().get_type::<RenderError>())?;
     m.add("UPSTREAM_MERMAID_VERSION", naiad::UPSTREAM_MERMAID_VERSION)?;

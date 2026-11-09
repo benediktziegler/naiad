@@ -2,7 +2,7 @@
 
 Render [Mermaid](https://mermaid.js.org) diagrams in pure Rust: no browser, no DOM, no
 JavaScript. naiad is a port of **Mermaid v13** (currently `13.0.0-alpha.1`), aiming for
-byte-identical SVG and text output, for use from Rust backends, the browser (WebAssembly), the terminal
+byte-identical SVG and text output, plus PNG and JPEG images, for use from Rust backends, the browser (WebAssembly), the terminal
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
@@ -1446,6 +1446,7 @@ naiad render diagram.mmd -o diagram.svg
 cat diagram.mmd | naiad render > diagram.svg
 naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
 naiad render diagram.mmd -f ascii          # draws it as text (see below)
+naiad render diagram.mmd -o diagram.png --scale 2   # an image; the extension picks PNG or JPEG
 naiad detect diagram.mmd                   # prints the diagram type
 ```
 
@@ -1488,6 +1489,44 @@ on the command line), the spacing (`"padding": "roomy"`) and a width to fit (`"m
 `--width`): the layout tightens and may turn a left-to-right drawing top-down, and a drawing
 that is still wider warns `ASCII_TOO_WIDE`. Features text cannot show, such as styles and
 links, are dropped with an `ASCII_DROPPED` warning.
+
+## Images (PNG and JPEG)
+
+naiad also draws diagrams as PNG or JPEG images, which Mermaid leaves to the browser:
+`render_image` in Rust (the `raster` feature, on by default), `render_image` in Python and
+Elixir, `naiad_render_image` in C, and `naiad render -o diagram.png` (or `-f png`, `-f jpeg`)
+on the command line. The WebAssembly package has `renderImage` in builds with its `raster`
+feature, which is off by default to keep the package small; in a browser, draw the SVG to a
+canvas instead.
+
+```rust
+let png = naiad::render_image(source, &naiad::Options::default(), naiad::ImageFormat::Png)?;
+```
+
+The SVG is drawn with [resvg](https://github.com/linebender/resvg), matching Chromium's
+rendering of the same SVG to within anti-aliasing. The `raster` options set the image:
+
+| Option | CLI flag | Default | |
+| --- | --- | --- | --- |
+| `scale` | `--scale` | `1` | pixels per SVG unit; `2` for high-density screens |
+| `width` | `--width` | | the width in pixels, keeping the aspect ratio; wins over `scale` |
+| `background` | `--background` | `white` | any CSS colour; `transparent` for a see-through PNG |
+| `quality` | `--quality` | `90` | JPEG quality, 1 to 100 |
+
+```sh
+naiad render diagram.mmd -o diagram.jpg --options '{"theme":"dark","raster":{"background":"#1e1e2e","quality":85}}'
+```
+
+Text is drawn with the embedded Liberation Sans, which has Arial's metrics, the font naiad
+measures text with by default, so labels fit their boxes. Other font families fall back to it
+unless you add their files (`--font file.ttf`, `fonts=` in Python and Elixir, the fourth
+argument in WASM, `naiad_render_image_with_fonts` in C, `render_image_with_fonts` in Rust).
+`theme: "auto"` draws the light colours. Images need colours naiad can compute: give
+`themeVariables` colours as hex, `rgb()`, `hsl()` or names, since the colours derived from one
+it cannot read (`oklch()`, `var()`) take the theme's defaults. Nothing is fetched: images in a diagram
+(`img:` nodes) are left out with a `RASTER_IMAGE_SKIPPED` warning, and the few HTML labels
+(icon text in experimental architecture diagrams) with `RASTER_HTML_SKIPPED`. Images larger than 16384
+pixels a side or 32 megapixels are scaled down to fit, with a `RASTER_TOO_LARGE` warning.
 
 ## Themes
 
@@ -1606,6 +1645,7 @@ crates/
   naiad-block/      block diagrams, experimental (Mermaid 12's block-beta)
   naiad-requirement/  requirement diagrams, experimental (Mermaid 12's requirement diagram)
   naiad-kanban/     kanban boards, experimental (Mermaid 12's kanban)
+  naiad-raster/ PNG and JPEG output: draws the SVG with resvg (naiad's own, not a port)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool
@@ -1625,7 +1665,8 @@ conformance/
   tools/             Node scripts that regenerate all of the above from the pinned release
   experimental/      the experimental diagrams: cases, Mermaid 12's output for them (v12/),
                      naiad's SVG snapshots, and the tools that run Mermaid 12
-fuzz/            coverage-guided fuzz targets (cargo-fuzz), one per diagram plus the facade
+fuzz/            coverage-guided fuzz targets (cargo-fuzz), one per diagram plus the facade,
+                 text and image output
 ```
 
 Text is measured with advance-width tables embedded in the crate, as upstream does in Node and
@@ -1663,3 +1704,5 @@ naiad is a port of [Mermaid](https://github.com/mermaid-js/mermaid-v13), Copyrig
 of them, are based on [Pele](https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano,
 also under the MIT License. [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) has the full notices and
 lists which files they cover; each ported source file names its upstream file in its header.
+The image output embeds the Liberation Sans fonts, under the SIL Open Font License 1.1
+([crates/naiad-raster/fonts/OFL.txt](crates/naiad-raster/fonts/OFL.txt)).

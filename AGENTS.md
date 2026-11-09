@@ -45,8 +45,11 @@ crates/
                      text (measurer, labels), svg (writer, escape, url, style), theme, jsnum
   naiad-<diagram>/   one crate per upstream diagram plugin (@mermaid-js/diagram-<diagram>)
   naiad-fcose/       a layout library a diagram depends on (cytoscape-fcose, for architecture)
-  naiad/             facade: Options, detect(), render(), render_with_warnings(); one cargo
-                     feature per diagram
+  naiad-raster/      PNG and JPEG output (naiad's own, not a port): substitutes the SVG's
+                     CSS variables and draws it with resvg, with embedded Liberation Sans
+  naiad/             facade: Options, detect(), render(), render_with_warnings(),
+                     render_ascii(), render_image(); one cargo feature per diagram, plus
+                     `raster`
 bindings/
   cli/               `naiad` binary (clap)
   python/            PyO3 abi3 + maturin, PyPI `pynaiad`, import `naiad`
@@ -234,10 +237,23 @@ never written by hand.
   fails on a panic or a slow render; a new corpus case is covered automatically
   (`NAIAD_MUTATIONS=3000 cargo test --release -p naiad --test robustness` for a long run).
 
+## Image output (PNG and JPEG)
+
+`render_image` (facade feature `raster`, in `default`) is naiad's own: Mermaid has no image
+output, so there are no goldens and the byte-identical rule does not apply. The facade renders
+the SVG with `ThemeConfig::literal` (colour aliases declared as computed values, `auto` drawn
+light, no style sheet), and `naiad-raster` substitutes the remaining `var()`, draws with resvg
+(no system fonts, no file or network access: `<image>` is skipped with a warning) and encodes.
+Keep it that way: a new diagram must not need anything resvg cannot draw from the literal SVG.
+`crates/naiad/tests/raster.rs` draws every corpus and configured case and checks options and
+pixels; when you change how diagrams paint, compare a few images with Chromium's rendering of
+the same SVG. The CLI, Python, Elixir and C bindings always include it; WASM only with its
+`raster` feature (`NAIAD_WASM_FEATURES=raster ./build.sh`), to keep the npm package small.
+
 ## Fuzzing
 
 `fuzz/` holds coverage-guided fuzz targets (cargo-fuzz, libFuzzer): `render` for the facade
-with options (`<options JSON>\0<source>`), `ascii` for text output (same input), and one per
+with options (`<options JSON>\0<source>`), `ascii` for text output (same input), `image` for PNG and JPEG output (same input), and one per
 diagram crate. The `ascii` seeds are the cases of every diagram with text goldens. They fail on panics,
 inputs slower than 10 s, more than 2 GiB of memory, and broken result invariants (diagnostic
 ranges outside the source or inside a character; see `naiad_fuzz::check`). Seeds come from

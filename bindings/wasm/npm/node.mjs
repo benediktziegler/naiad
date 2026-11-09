@@ -8,6 +8,10 @@ export const render = naiad.render;
 export const renderWithWarnings = naiad.renderWithWarnings;
 export const renderAscii = naiad.renderAscii;
 export const renderAsciiWithWarnings = naiad.renderAsciiWithWarnings;
+/** Only in builds with the `raster` feature; `undefined` otherwise. */
+export const renderImage = naiad.renderImage;
+/** Only in builds with the `raster` feature; `undefined` otherwise. */
+export const renderImageWithWarnings = naiad.renderImageWithWarnings;
 export const detect = naiad.detect;
 export const upstreamMermaidVersion = naiad.upstreamMermaidVersion;
 export const version = naiad.version;

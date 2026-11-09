@@ -31,6 +31,21 @@ function thrown(fn) {
 
 for (const [entry, naiad] of [["node", node], ["web", web]]) {
   describe(`@naiad/web (${entry})`, () => {
+    // Only in builds with the `raster` feature (NAIAD_WASM_FEATURES=raster ./build.sh).
+    it("draws images", { skip: !naiad.renderImage && "built without raster" }, () => {
+      const png = naiad.renderImage(PETS, "png");
+      assert.ok(png instanceof Uint8Array);
+      assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]);
+      const out = naiad.renderImageWithWarnings(PETS, "jpeg", { raster: { width: 100, quality: 0 } });
+      assert.deepEqual([...out.data.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+      assert.equal(out.width, 100);
+      assert.deepEqual(out.warnings.map((w) => w.code), ["RASTER_OPTION"]);
+      assert.equal(thrown(() => naiad.renderImage(PETS, "gif")).kind, "invalid_options");
+      const junk = new TextEncoder().encode("not a font");
+      assert.equal(naiad.renderImage(PETS, "png", null, [junk])[1], 0x50);
+      assert.equal(thrown(() => naiad.renderImage("nope", "png")).kind, "unknown_diagram");
+    });
+
     it("renders SVG", () => {
       assert.ok(naiad.render(PETS).startsWith("<svg"));
       assert.equal(naiad.render(PETS, null), naiad.render(PETS));

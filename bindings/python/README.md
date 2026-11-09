@@ -1,6 +1,6 @@
 # pynaiad
 
-Render [Mermaid](https://mermaid.js.org) diagrams to SVG or text from Python, without a browser,
+Render [Mermaid](https://mermaid.js.org) diagrams to SVG, text, PNG or JPEG from Python, without a browser,
 Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/benediktziegler/naiad),
 a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
 
@@ -25,6 +25,10 @@ svg, warnings = naiad.render_with_warnings(source)   # warnings: refused links, 
 text = naiad.render_ascii(source, {"ascii": {"charset": "ascii", "maxWidth": 80}})
 text, columns, rows, warnings = naiad.render_ascii_with_warnings(source)
 
+png = naiad.render_image(source)                                  # bytes
+jpeg = naiad.render_image(source, "jpeg", {"raster": {"scale": 2, "quality": 85}})
+data, width, height, warnings = naiad.render_image_with_warnings(source, "png")
+
 naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
 naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.1"
 ```
@@ -36,6 +40,13 @@ camelCase. `id` is the render id, the prefix of element ids inside the SVG.
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
 or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
 in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.
+
+`render_image` draws the diagram as a PNG or JPEG image with resvg. The `raster` options set
+`scale` (pixels per SVG unit, default 1), `width` (pixels, wins over `scale`), `background`
+(a CSS colour, default `"white"`; `"transparent"` for a see-through PNG) and `quality` (JPEG,
+1 to 100, default 90). Text is drawn with the built-in Liberation Sans, which has Arial's
+metrics; `fonts=[open("font.ttf", "rb").read()]` adds fonts for other families. Images in a
+diagram are not fetched.
 
 Errors are raised as subclasses of `naiad.NaiadError`:
 

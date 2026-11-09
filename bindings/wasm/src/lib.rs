@@ -541,6 +541,124 @@ export interface TextRendered {
 export function renderAsciiWithWarnings(source: string, options?: Options | null): TextRendered;
 "#;
 
+#[cfg(feature = "raster")]
+#[wasm_bindgen(typescript_custom_section)]
+const TS_RASTER_TYPES: &'static str = r#"
+/** The `raster` options, read by `renderImage` (naiad's own; this build has the `raster` feature). */
+export interface RasterOptions {
+  /** Pixels per SVG unit, above 0 (default 1; 2 for high-density screens). */
+  scale?: number | null;
+  /** The image width in pixels (1 to 16384); wins over `scale`. */
+  width?: number | null;
+  /** The background, a CSS colour (default `white`); `transparent` keeps a PNG see-through. */
+  background?: string | null;
+  /** JPEG quality, 1 to 100 (default 90). */
+  quality?: number | null;
+}
+
+/**
+ * Draws a Mermaid diagram as a PNG or JPEG image. `options.raster` (a `RasterOptions`) sets
+ * the scale, width, background and quality. Text is drawn with the built-in Liberation Sans
+ * (Arial's metrics); `fonts` adds font files (TrueType or OpenType) for other families.
+ * `theme: "auto"` draws the light colours. Throws as `render` does, and a `NaiadError` with
+ * kind `"invalid_options"` for an unknown format.
+ */
+export function renderImage(
+  source: string,
+  format: "png" | "jpeg" | "jpg",
+  options?: (Options & { raster?: RasterOptions | null }) | null,
+  fonts?: Uint8Array[] | null,
+): Uint8Array;
+
+/** What `renderImageWithWarnings` returns. */
+export interface ImageRendered {
+  /** The PNG or JPEG file. */
+  data: Uint8Array;
+  width: number;
+  height: number;
+  /**
+   * The warnings `renderWithWarnings` gives and the image's own: `RASTER_OPTION`,
+   * `RASTER_IMAGE_SKIPPED` (images are not fetched), `RASTER_HTML_SKIPPED` and `RASTER_TOO_LARGE`.
+   */
+  warnings: Diagnostic[];
+}
+
+/** `renderImage`, returning the size and warnings with the image. Throws as it does. */
+export function renderImageWithWarnings(
+  source: string,
+  format: "png" | "jpeg" | "jpg",
+  options?: (Options & { raster?: RasterOptions | null }) | null,
+  fonts?: Uint8Array[] | null,
+): ImageRendered;
+"#;
+
+/// Draws a Mermaid diagram as a PNG or JPEG image. Its TypeScript signature is in
+/// `TS_RASTER_TYPES`.
+#[cfg(feature = "raster")]
+#[wasm_bindgen(js_name = renderImage, skip_typescript)]
+pub fn render_image(
+    source: &str,
+    format: &str,
+    options: Option<JsValue>,
+    fonts: Option<Vec<js_sys::Uint8Array>>,
+) -> Result<js_sys::Uint8Array, JsValue> {
+    render_image_inner(source, format, options, fonts).map(|r| r.data.as_slice().into())
+}
+
+/// [`render_image`], returning `{ data, width, height, warnings }`.
+#[cfg(feature = "raster")]
+#[wasm_bindgen(js_name = renderImageWithWarnings, skip_typescript)]
+pub fn render_image_with_warnings(
+    source: &str,
+    format: &str,
+    options: Option<JsValue>,
+    fonts: Option<Vec<js_sys::Uint8Array>>,
+) -> Result<JsValue, JsValue> {
+    let rendered = render_image_inner(source, format, options, fonts)?;
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    let to_js = |e: serde_wasm_bindgen::Error| JsValue::from(js_sys::Error::new(&e.to_string()));
+    let out = js_sys::Object::new();
+    let data: js_sys::Uint8Array = rendered.data.as_slice().into();
+    let set = |key: &str, value: &JsValue| js_sys::Reflect::set(&out, &key.into(), value);
+    set("data", &data)?;
+    set("width", &rendered.width.into())?;
+    set("height", &rendered.height.into())?;
+    set(
+        "warnings",
+        &rendered.warnings.serialize(&serializer).map_err(to_js)?,
+    )?;
+    Ok(out.into())
+}
+
+#[cfg(feature = "raster")]
+fn render_image_inner(
+    source: &str,
+    format: &str,
+    options: Option<JsValue>,
+    fonts: Option<Vec<js_sys::Uint8Array>>,
+) -> Result<naiad::ImageRendered, JsValue> {
+    let options = read_options(options)?;
+    let Some(format) = naiad::ImageFormat::from_name(format) else {
+        let message = format!("unknown image format {format:?}; use \"png\" or \"jpeg\"");
+        return Err(naiad_error(
+            &message,
+            &InvalidOptions {
+                kind: "invalid_options",
+                message: &message,
+            },
+        ));
+    };
+    let fonts: Vec<Vec<u8>> = fonts
+        .unwrap_or_default()
+        .iter()
+        .map(|f| f.to_vec())
+        .collect();
+    let fonts: Vec<&[u8]> = fonts.iter().map(Vec::as_slice).collect();
+    let mut result = naiad::render_image_with_fonts(source, &options, format, &fonts);
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Utf16);
+    result.map_err(|e| naiad_error(&e.to_string(), &e))
+}
+
 /// Renders a Mermaid diagram to an SVG document.
 ///
 /// Throws a `NaiadError` when the source cannot be rendered or `options` is invalid. Its

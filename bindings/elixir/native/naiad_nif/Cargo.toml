@@ -54,7 +54,7 @@ kanban = ["naiad/kanban"]
 experimental = ["naiad/experimental"]
 
 [dependencies]
-naiad = { path = "../../../../crates/naiad", default-features = false }
+naiad = { path = "../../../../crates/naiad", default-features = false, features = ["raster"] }
 rustler = { version = "0.39", default-features = false, features = ["nif_version_2_15"] }
 serde_json = "1"
 

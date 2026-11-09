@@ -9,15 +9,19 @@
 #   ./build.sh                 # release build, optimized with wasm-opt
 #   ./build.sh --release --no-opt   # release build without wasm-opt (no binaryen download)
 #   ./build.sh --dev           # debug build, faster
+#   NAIAD_WASM_FEATURES=raster ./build.sh   # with more cargo features (here PNG and JPEG output)
 set -euo pipefail
 cd "$(dirname "$0")"
 
 args=("$@")
 if [[ ${#args[@]} -eq 0 ]]; then args=(--release); fi
 
+cargo_args=()
+if [[ -n "${NAIAD_WASM_FEATURES:-}" ]]; then cargo_args=(-- --features "$NAIAD_WASM_FEATURES"); fi
+
 rm -rf pkg
-wasm-pack build "${args[@]}" --target web --out-dir pkg/web --out-name naiad --no-pack
-wasm-pack build "${args[@]}" --target nodejs --out-dir pkg/node --out-name naiad --no-pack
+wasm-pack build "${args[@]}" --target web --out-dir pkg/web --out-name naiad --no-pack "${cargo_args[@]}"
+wasm-pack build "${args[@]}" --target nodejs --out-dir pkg/node --out-name naiad --no-pack "${cargo_args[@]}"
 rm -f pkg/*/.gitignore
 # The nodejs build is CommonJS inside a "type": "module" package.
 echo '{ "type": "commonjs" }' > pkg/node/package.json

@@ -29,6 +29,12 @@ Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "asc
 plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
 `renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.
 
+PNG and JPEG output (`renderImage(source, "png", { raster: { scale: 2 } })`, returning a
+`Uint8Array`; a fourth argument, an array of `Uint8Array` font files, adds fonts besides the
+built-in Liberation Sans) is in builds with the `raster` cargo feature (`NAIAD_WASM_FEATURES=raster
+./build.sh`); the published package leaves it out to stay small, since a browser can draw the SVG
+to a canvas.
+
 Rendering is synchronous. `options` takes the same keys as naiad's JSON options, which follow
 Mermaid's config in camelCase; `id` is the render id, the prefix of element ids inside the
 SVG. In bundlers that do not handle `new URL("…wasm", import.meta.url)`, pass the wasm

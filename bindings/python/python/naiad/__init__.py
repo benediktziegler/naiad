@@ -1,4 +1,4 @@
-"""Render Mermaid v13 diagrams to SVG or text, without a browser.
+"""Render Mermaid v13 diagrams to SVG, text, PNG or JPEG, without a browser.
 
 naiad is a Rust port of Mermaid (https://mermaid.js.org); this package is its Python binding.
 
@@ -10,6 +10,8 @@ True
 +---+      +---+
 | A +----->| B |
 +---+      +---+
+>>> naiad.render_image("flowchart LR\\n  A --> B", "png")[:4]
+b'\\x89PNG'
 
 naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds on.
@@ -18,13 +20,14 @@ THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds o
 from __future__ import annotations
 
 import json
-from typing import Any, Literal, Mapping, NamedTuple, Optional, TypedDict
+from typing import Any, Literal, Mapping, NamedTuple, Optional, Sequence, TypedDict
 
 from . import _naiad
 
 __all__ = [
     "UPSTREAM_MERMAID_VERSION",
     "Diagnostic",
+    "ImageRendered",
     "InternalError",
     "InvalidOptionsError",
     "NaiadError",
@@ -40,6 +43,8 @@ __all__ = [
     "render",
     "render_ascii",
     "render_ascii_with_warnings",
+    "render_image",
+    "render_image_with_warnings",
     "render_with_warnings",
 ]
 
@@ -154,6 +159,21 @@ class TextRendered(NamedTuple):
     warnings: list[Diagnostic]
     """What text output dropped (``ASCII_DROPPED``, ``ASCII_SHAPE``, ``ASCII_ROUTE``,
     ``ASCII_TOO_WIDE``) and the warnings :func:`render_with_warnings` gives."""
+
+
+class ImageRendered(NamedTuple):
+    """What :func:`render_image_with_warnings` returns."""
+
+    data: bytes
+    """The PNG or JPEG file."""
+    width: int
+    """Width in pixels."""
+    height: int
+    """Height in pixels."""
+    warnings: list[Diagnostic]
+    """The warnings :func:`render_with_warnings` gives, and the image's own:
+    ``RASTER_OPTION`` (a ``raster`` option that does not read), ``RASTER_IMAGE_SKIPPED``
+    (``<image>`` elements are not fetched), ``RASTER_HTML_SKIPPED`` (HTML labels) and ``RASTER_TOO_LARGE`` (scaled down to fit)."""
 
 
 def _error(data: dict[str, Any]) -> NaiadError:
@@ -307,6 +327,51 @@ def render_ascii_with_warnings(
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
     return TextRendered(text, columns, rows, json.loads(warnings))
+
+
+def render_image(
+    source: str,
+    format: Literal["png", "jpeg", "jpg"] = "png",  # noqa: A002 - the usual name
+    options: Optional[Mapping[str, Any]] = None,
+    *,
+    fonts: Optional[Sequence[bytes]] = None,
+) -> bytes:
+    """Draw a Mermaid diagram as a PNG or JPEG image (naiad's own; Mermaid draws SVG only).
+
+    ``options`` takes the same keys as :func:`render`; the ``raster`` section sets the image:
+    ``scale`` (pixels per SVG unit, default 1; 2 for high-density screens), ``width`` (pixels,
+    wins over ``scale``), ``background`` (a CSS colour, default ``"white"``; ``"transparent"``
+    for a see-through PNG) and ``quality`` (JPEG, 1 to 100, default 90). Text is drawn with the
+    built-in Liberation Sans, which has Arial's metrics; ``fonts`` adds font files (TrueType or
+    OpenType bytes) for other families. ``theme: "auto"`` draws the light colours.
+
+    Raises what :func:`render` raises, and :class:`InvalidOptionsError` for an unknown
+    ``format``.
+    """
+    return render_image_with_warnings(source, format, options, fonts=fonts).data
+
+
+def render_image_with_warnings(
+    source: str,
+    format: Literal["png", "jpeg", "jpg"] = "png",  # noqa: A002 - the usual name
+    options: Optional[Mapping[str, Any]] = None,
+    *,
+    fonts: Optional[Sequence[bytes]] = None,
+) -> ImageRendered:
+    """Like :func:`render_image`, but returns the image with its size and the warnings."""
+    if isinstance(fonts, (bytes, bytearray, memoryview)):
+        raise TypeError("fonts must be a sequence of font files, not one file: use [data]")
+    opts = dict(options) if options is not None else {}
+    try:
+        data, width, height, warnings = _naiad.render_image(
+            source,
+            format,
+            json.dumps(opts) if opts else None,
+            [bytes(f) for f in fonts] if fonts else None,
+        )
+    except _naiad.RenderError as e:
+        raise _error(json.loads(e.args[0])) from None
+    return ImageRendered(data, width, height, json.loads(warnings))
 
 
 def detect(source: str) -> Optional[str]:

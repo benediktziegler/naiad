@@ -22,13 +22,19 @@ svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
 {:ok, text} = Naiad.render_ascii(source)                     # a flowchart drawn as text
 {:ok, text} = Naiad.render_ascii(source, ascii: [charset: :ascii, max_width: 80])
 
+{:ok, png} = Naiad.render_image(source)                      # a PNG binary
+{:ok, jpeg} = Naiad.render_image(source, :jpeg, raster: [scale: 2, quality: 85])
+
 Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
 Naiad.upstream_mermaid_version()   # "13.0.0-alpha.1"
 ```
 
 Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list or a
 map; keys may be atoms or strings, in snake_case or camelCase. `:id` is the render id, the
-prefix of element ids inside the SVG.
+prefix of element ids inside the SVG. `:raster` sets the images of `render_image/3`:
+`scale` (default 1), `width` (pixels), `background` (a CSS colour, default `"white"`) and
+`quality` (JPEG, 1 to 100); `fonts: [File.read!("font.ttf")]` adds fonts to the built-in
+Liberation Sans.
 
 Failures come back as `{:error, %Naiad.Error{}}` (or are raised by `render!/2`):
 

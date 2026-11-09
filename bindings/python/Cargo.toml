@@ -58,7 +58,7 @@ kanban = ["naiad/kanban"]
 experimental = ["naiad/experimental"]
 
 [dependencies]
-naiad.workspace = true
+naiad = { workspace = true, features = ["raster"] }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 serde_json.workspace = true
 

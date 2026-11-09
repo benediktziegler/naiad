@@ -100,6 +100,68 @@ int naiad_render_ascii(const char *source,
                        char **warnings_out);
 
 /*
+ Draws a Mermaid diagram as a PNG or JPEG image (naiad's own output; Mermaid draws SVG
+ only). `format` is `"png"`, `"jpeg"` or `"jpg"`; `source` and `options_json` are as in
+ [`naiad_render`], and the `raster` options section sets the image
+ (`{"raster":{"scale":2,"background":"transparent","quality":85}}`).
+
+ On `NAIAD_OK`, `*data_out` and `*len_out` hold the image, freed with `naiad_bytes_free`,
+ and `*width_out`, `*height_out` and `*warnings_out` (each when not null) its size in
+ pixels and the warnings as in [`naiad_render_with_warnings`]. Otherwise `*data_out` is
+ null, `*len_out` 0, and `*error_out` (when not null) the error as JSON, freed with
+ `naiad_string_free`; an unknown `format` is `NAIAD_INVALID_ARGUMENT`.
+
+ # Safety
+
+ `source`, `format` and `options_json`, when not null, must point to NUL-terminated
+ strings, and every non-null out pointer to writable memory for one value.
+ */
+int naiad_render_image(const char *source,
+                       const char *format,
+                       const char *options_json,
+                       uint8_t **data_out,
+                       size_t *len_out,
+                       uint32_t *width_out,
+                       uint32_t *height_out,
+                       char **error_out,
+                       char **warnings_out);
+
+/*
+ [`naiad_render_image`] with more fonts to draw text with: `font_count` TrueType or
+ OpenType files (or collections), the `i`th at `fonts[i]` with `font_lens[i]` bytes, tried
+ by family name before the embedded Liberation Sans. The fonts are copied; the caller keeps
+ them. A `font_count` of 0 ignores `fonts` and `font_lens`, which may then be null.
+
+ # Safety
+
+ As [`naiad_render_image`]; and when `font_count` is not 0, `fonts` and `font_lens` must
+ point to `font_count` values each, and each `fonts[i]` to `font_lens[i]` readable bytes
+ (or be null, which skips that font).
+ */
+int naiad_render_image_with_fonts(const char *source,
+                                  const char *format,
+                                  const char *options_json,
+                                  const uint8_t *const *fonts,
+                                  const size_t *font_lens,
+                                  size_t font_count,
+                                  uint8_t **data_out,
+                                  size_t *len_out,
+                                  uint32_t *width_out,
+                                  uint32_t *height_out,
+                                  char **error_out,
+                                  char **warnings_out);
+
+/*
+ Frees an image that `naiad_render_image` returned. Null is ignored.
+
+ # Safety
+
+ `data` must be null or an image from `naiad_render_image`, with its `len`, that was not
+ freed yet.
+ */
+void naiad_bytes_free(uint8_t *data, size_t len);
+
+/*
  The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or null when there
  is none or `source` is null or not UTF-8. The string is static: do not free it.
 
