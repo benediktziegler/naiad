@@ -651,7 +651,34 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "requirement")]
+        naiad_requirement::ID => Some(|src, pre, o, theme| {
+            naiad_requirement::render_preprocessed(
+                src,
+                pre,
+                &requirement_config(o),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
+    }
+}
+
+/// The requirement diagram's settings: Mermaid 12 reads them from the `state` section.
+#[cfg(feature = "requirement")]
+fn requirement_config(o: &Options) -> naiad_requirement::RequirementConfig {
+    #[cfg(feature = "state")]
+    {
+        serde_json::to_value(&o.state)
+            .and_then(serde_json::from_value)
+            .unwrap_or_default()
+    }
+    #[cfg(not(feature = "state"))]
+    {
+        let _ = o;
+        naiad_requirement::RequirementConfig::default()
     }
 }
 
@@ -1502,6 +1529,34 @@ mod tests {
             "{:?}",
             r.warnings
         );
+    }
+
+    #[cfg(all(feature = "requirement", feature = "state"))]
+    #[test]
+    fn requirements_are_experimental() {
+        let src = "requirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: t\n}\ne - satisfies -> r\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "requirement" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        // Mermaid 12 reads the `state` section.
+        let o =
+            Options::from_json(r#"{"state":{"titleTopMargin":60,"useMaxWidth":false}}"#).unwrap();
+        assert!(o.unknown_keys().is_empty());
+        assert_eq!(requirement_config(&o).title_top_margin, 60.0);
+        assert!(!requirement_config(&o).use_max_width);
+        let src = format!("---\ntitle: T\nconfig:\n  state:\n    rankSpacing: 20\n---\n{src}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert!(r.svg.contains(">T</text>"), "{}", r.svg);
     }
 
     #[cfg(feature = "timeline")]

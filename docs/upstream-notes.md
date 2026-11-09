@@ -809,3 +809,56 @@ Mermaid v13 has no block diagram, so `crates/naiad-block` ports `mermaid@12.3.0`
 - naiad's own limits: 5,000 blocks (`NODE_LIMIT`), 5,000 edges (`EDGE_LIMIT`), 12 levels of
   nesting (`DEPTH_LIMIT`), 4,000,000 steps of layout work (`BLOCK_LIMIT`) and a padding of at
   most 1,000.
+
+## Requirement diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no requirement diagram, so `crates/naiad-requirement` ports `mermaid@12.3.0`
+(`src/diagrams/requirement/`: the jison grammar, run from its own tables, `requirementDb.ts`,
+`requirementRenderer.ts`, `styles.js`; the `requirementBox` shape; `edges.js` and
+`intersect-rect.js`; the dagre layout adapter) and the layout itself, dagre-d3-es 7.0.14
+(`naiad_core::v12::dagre`, checked against dagre on 400 generated graphs in
+`conformance/experimental/dagre.json`, written by `tools/dagre.mjs`).
+
+- v12 lays requirement diagrams out with the layout its config names, ELK by default in
+  12.3.0. naiad has no ELK (neither has Mermaid 13), so the fixtures render with
+  `layout: dagre` (the geometry module's `defaults`) and naiad always lays out as dagre does.
+- The renderer reads its settings from the **`state`** section: `useMaxWidth`,
+  `nodeSpacing || 50` (0 falls back, in v12 to `flowchart.nodeSpacing`, in naiad to 50),
+  `rankSpacing || 50` and `titleTopMargin` (25). naiad's `state` section keeps
+  `titleTopMargin` for this (v13's state diagrams do not read it).
+- `getData` adds the requirements, then the elements, one node per name: a later box of the
+  same name replaces the earlier one where it was. Edge ids are `${src}-${dst}-${counter}`,
+  labels `<<type>>` with `labelpos: c`. A relationship with a name that is no box makes v12
+  read `undefined` and fail (`REQUIREMENT_UNKNOWN_BOX`). An id with `-` in it is not a name
+  (the lexer reads a `LINE`), so it is a syntax error.
+- Graph ids are JavaScript object keys: names that are array indices (`0`, `10`) come first
+  in graphlib's node order, which decides dagre's initial ordering. naiad keeps that order.
+  Names of `Object.prototype` members are not special-cased (a known gap).
+- A self loop becomes two 0.1×0.1 helper nodes `X---X---1` / `---2` and three edges
+  (`X-cyclic-special-1`, `-mid`, `-2`); the first keeps the `contains` start marker, the last
+  the arrow, only the middle one has the label. Their ends are still intersected with X, so
+  each piece runs out to a helper and back (v12 draws them that way too).
+- `requirementBox`: padding 20, a gap of 20 below the name; labels are HTML (decoded entities,
+  sanitized, markdown via marked, `white-space: nowrap`, 24px lines at 16px). The box is the
+  union of the labels plus 20; the divider is drawn only when the body's height (without the
+  last field) exceeds the header. naiad reads the markdown and HTML that change a label's
+  size (`**`/`__`, `*`/`_`, escapes, `<b>`, `<strong>`, `<br>`, block tags, entities) and a
+  `font-weight` style of `bold` or 600 to 900; other markdown shows as written.
+- `insertEdge`: dagre's first and last points are replaced by the intersections with the end
+  boxes, corners are fixed (`fixCorners`), and the path is d3's `curveBasis` with numbers at
+  three decimals. The label moves by the difference of `calcLabelPosition` on the cut and the
+  full path, when the middle point is not on the path. `flowchart.curve` is not read (v12
+  reads it; naiad always draws `basis`, a known gap).
+- The viewBox is the bounding box of the boxes, helper rects, every path number, the edge
+  labels and the title, with 8 of padding; the title is centred over the drawing,
+  `titleTopMargin` above it.
+- Drawn in v13's style (as v13's ER boxes): palette colours from `borderColorArray` /
+  `bkgColorArray` per box in order, the theme's `mainBkg`, `nodeBorder`, `lineColor`,
+  `edgeLabelBackground`, the `contains` circle and the arrow drawn inline at the path ends,
+  dashes for every relationship but `contains`. A `font-size` style is dropped from labels
+  (the boxes are measured at 16px).
+- naiad's own limits: 1,000 boxes (`NODE_LIMIT`), 2,000 relationships (`EDGE_LIMIT`), and at
+  most 50,000 nodes in dagre's graph with the dummies of long edges, and work budgets for
+  network simplex (1,000,000 node and edge visits) and the ordering sweeps (5,000,000), past
+  which the layout stops with `NODE_LIMIT`. dagre's `buildLayerGraph` scans every node for each rank; naiad groups the nodes by
+  rank once, in the same order.

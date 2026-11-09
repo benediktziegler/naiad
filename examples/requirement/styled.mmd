@@ -1,0 +1,30 @@
+---
+title: Login requirements
+---
+requirementDiagram
+direction LR
+
+functionalRequirement login {
+id: F1
+text: "Users sign in with **email** and password."
+risk: medium
+verifymethod: demonstration
+}
+
+interfaceRequirement sso {
+id: F2
+text: "Sign-in also works with *single sign-on*."
+risk: low
+verifymethod: test
+}
+
+element auth_service:::service {
+type: "service"
+}
+
+login - refines -> sso
+auth_service - satisfies -> login
+auth_service - traces -> sso
+
+classDef service fill:#e0f2fe,stroke:#0369a1
+style login fill:#fef9c3,stroke:#a16207

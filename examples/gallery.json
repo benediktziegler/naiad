@@ -139,6 +139,13 @@
     ]
   },
   {
+    "heading": "Requirement diagrams (experimental)",
+    "examples": [
+      { "file": "requirement/safety", "title": "Requirements, elements and their relationships", "alt": "Requirement diagram of a braking requirement containing a response-time requirement and a no-lock constraint, satisfied by a brake controller and verified by a track test" },
+      { "file": "requirement/styled", "title": "Left to right, with a title, markdown and styles", "alt": "Requirement diagram of a login requirement refined by a single sign-on requirement, both satisfied or traced by an auth service, with custom fills" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

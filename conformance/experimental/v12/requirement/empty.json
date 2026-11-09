@@ -1,0 +1,22 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [],
+  "elements": [],
+  "relations": [],
+  "classes": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-8 -8 16 16",
+  "maxWidth": "16",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "nodes": [],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

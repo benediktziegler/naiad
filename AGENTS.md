@@ -140,7 +140,8 @@ byte-identical rule does not apply; instead:
   `THIRD_PARTY_NOTICES`. Headers name the v12 file. Where v12 reads the clock or the browser,
   naiad uses fixed values (`REFERENCE_NOW` = 2000-01-01T00:00:00Z, UTC, a width of 1200) and the
   generator freezes v12 to the same.
-- **Shared v12 helpers** (cleaning, `sanitizeText`, the HTML label reader `v12::html`) live in
+- **Shared v12 helpers** (cleaning, `sanitizeText`, the HTML label reader `v12::html`, d3
+  pieces, and `dagre`, the dagre-d3-es layout v12 draws graph diagrams with) live in
   `naiad_core::v12`; reuse them.
   A layout library that is large and stands on its own (fcose) gets its own crate
   (`crates/naiad-fcose`), which the diagram crate may depend on besides `naiad-core`.

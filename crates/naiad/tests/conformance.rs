@@ -286,6 +286,7 @@ fn enabled(diagram: &str) -> bool {
         "c4" => cfg!(feature = "c4"),
         "block" => cfg!(feature = "block"),
         "architecture" => cfg!(feature = "architecture"),
+        "requirement" => cfg!(feature = "requirement"),
         _ => true,
     }
 }

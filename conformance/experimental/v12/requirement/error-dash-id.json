@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 3:\n...uirement a {id: REQ-1}\n----------------------^\nExpecting 'NEWLINE', got 'LINE'"
+ }
+}

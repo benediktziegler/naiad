@@ -17,7 +17,10 @@ defmodule Naiad do
       Naiad.render(source, %{"pie" => %{"legendPosition" => "bottom"}})
       Naiad.render(source, state: [node_spacing: 80, wrapping_width: 160])
 
-  The `state` section also takes `use_max_width`, `min_node_width` and `rank_spacing`. The
+  The `state` section also takes `use_max_width`, `min_node_width`, `rank_spacing` and
+  `title_top_margin`; builds with the experimental `requirement` feature read requirement
+  diagrams' `use_max_width`, `node_spacing`, `rank_spacing` and `title_top_margin` from it,
+  as Mermaid 12 does. The
   `er` section takes `use_max_width`, `diagram_padding`, `min_entity_width`,
   `entity_padding`, `node_spacing` and `rank_spacing`. The `journey` section takes
   `use_max_width`, `diagram_margin_x`, `diagram_margin_y`, `left_margin`, `max_label_width`,

@@ -1,0 +1,48 @@
+requirementDiagram
+requirement r1 {
+id: 1
+}
+requirement r2 {
+id: 2
+}
+requirement r3 {
+id: 3
+}
+requirement r4 {
+id: 4
+}
+requirement r5 {
+id: 5
+}
+requirement r6 {
+id: 6
+}
+functionalRequirement r7 {
+id: 7
+}
+element e1 {
+type: a
+}
+element e2 {
+type: b
+}
+element e3 {
+type: c
+}
+element e4 {
+type: d
+}
+r1 - contains -> r2
+r1 - contains -> r3
+r1 - contains -> r4
+r2 - derives -> r5
+r3 - derives -> r5
+r4 - refines -> r6
+r6 - traces -> r7
+r5 - traces -> r7
+e1 - satisfies -> r2
+e2 - satisfies -> r3
+e3 - verifies -> r4
+e4 - verifies -> r7
+e1 - copies -> e4
+r7 - traces -> r1

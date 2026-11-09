@@ -227,6 +227,11 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          layout.ts, renderHelpers.ts, blockRenderer.ts geometry) and the
                          shapes, intersections, edges and labels of src/rendering-util and
                          src/dagre-wrapper that it draws with
+  crates/naiad-requirement
+                         src/diagrams/requirement (the jison grammar's tables,
+                         requirementDb.ts, requirementRenderer.ts, styles.js), the
+                         requirementBox shape, edges.js, intersect-rect.js, the dagre layout
+                         adapter's self loops and the label sizing of createText.ts
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of
@@ -279,7 +284,9 @@ d3-scale 4.0, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() i
 default locale. crates/naiad-sankey/src/layout.rs uses the ordinal scale of d3-scale 4.0 and
 the Tableau10 scheme of d3-scale-chromatic 3.1. crates/naiad-block/src/curve.rs ports the
 line curves of d3-shape 3.2 (basis, bump, cardinal, catmullRom, linear, monotone, natural,
-step) and crates/naiad-block/src/layout.rs the path rounding of d3-path 3.1. The d3 modules
+step) and crates/naiad-block/src/layout.rs the path rounding of d3-path 3.1, and
+crates/naiad-core/src/v12/d3.rs d3-shape 3.2's basis curve and d3-path 3.1's number output for
+Mermaid 12's requirement diagram edges. The d3 modules
 are used under the ISC License:
 
 Copyright 2010-2026 Mike Bostock
@@ -334,6 +341,39 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+dagre-d3-es
+-----------
+
+crates/naiad-core/src/v12/dagre ports the layout of dagre-d3-es 7.0.14
+(https://github.com/tbo47/dagre-es), the dagre and graphlib that Mermaid 12 bundles and lays
+graph diagrams out with (`layout: dagre`), for graphs without clusters. It is used under the
+MIT License:
+
+Original dagre-d3 copyright: Copyright (c) 2013 Chris Pettitt
+Original dagre copyright: Copyright (c) 2012-2014 Chris Pettitt
+Original graphlib copyright: Copyright (c) 2012-2014 Chris Pettitt
+
+Copyright (c) 2022-2024 Thibaut Lassalle, David Newell, Alois Klink, Sidharth Vinod and dagre-es contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
 jison

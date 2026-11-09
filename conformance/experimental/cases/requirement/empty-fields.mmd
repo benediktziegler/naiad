@@ -1,0 +1,13 @@
+requirementDiagram
+requirement only_verify {
+verifymethod: analysis
+}
+requirement nothing {
+}
+element bare {
+}
+designConstraint only_risk {
+risk: low
+}
+only_verify - traces -> nothing
+bare - satisfies -> only_risk

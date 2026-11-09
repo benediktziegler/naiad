@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 3:\n...ramrequirement a {nonsense: 1}\n---------------------^\nExpecting 'NEWLINE', 'ID', 'TEXT', 'RISK', 'VERIFYMTHD', 'STRUCT_STOP', got 'unqString'"
+ }
+}

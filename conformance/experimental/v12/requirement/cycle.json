@@ -1,0 +1,461 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [
+   {
+    "name": "a",
+    "type": "Requirement",
+    "requirementId": "1",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "b",
+    "type": "Requirement",
+    "requirementId": "2",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "c",
+    "type": "Requirement",
+    "requirementId": "3",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "elements": [],
+  "relations": [
+   {
+    "type": "derives",
+    "src": "a",
+    "dst": "b"
+   },
+   {
+    "type": "derives",
+    "src": "b",
+    "dst": "c"
+   },
+   {
+    "type": "refines",
+    "src": "c",
+    "dst": "a"
+   },
+   {
+    "type": "traces",
+    "src": "c",
+    "dst": "b"
+   }
+  ],
+  "classes": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "7.105427357601002e-15 0 314.43600000000004 500",
+  "maxWidth": "314.43600000000004",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "nodes": [
+   {
+    "id": "naiad-a",
+    "class": "node default",
+    "color": "color-0",
+    "transform": [
+     181.032,
+     64
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -24
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>a</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-b",
+    "class": "node default",
+    "color": "color-1",
+    "transform": [
+     104.94400000000002,
+     250
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.888,
+       -24
+      ],
+      "width": 9.776,
+      "height": 24,
+      "bold": true,
+      "html": "<p>b</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 2</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-c",
+    "class": "node default",
+    "color": "color-2",
+    "transform": [
+     157.41600000000003,
+     436
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -24
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>c</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 3</p>"
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "a-b-0",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     135.216,
+     120,
+     130.17,
+     126.167,
+     125.125,
+     132.333,
+     115.035,
+     144.667,
+     109.989,
+     157,
+     104.944,
+     169.333,
+     104.944,
+     181.667,
+     104.944,
+     187.833,
+     104.944,
+     194
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 135.21556989247313,
+      "y": 120
+     },
+     {
+      "x": 104.94400000000002,
+      "y": 157
+     },
+     {
+      "x": 104.94400000000002,
+      "y": 194
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "b-c-1",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     73.348,
+     306,
+     69.869,
+     312.167,
+     66.389,
+     318.333,
+     59.431,
+     330.667,
+     62.91,
+     343,
+     66.389,
+     355.333,
+     80.307,
+     367.667,
+     87.265,
+     373.833,
+     94.224,
+     380
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 73.34795698924732,
+      "y": 306
+     },
+     {
+      "x": 52.47200000000001,
+      "y": 343
+     },
+     {
+      "x": 94.22391397849464,
+      "y": 380
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "c-a-2",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     221.439,
+     380,
+     228.489,
+     373.833,
+     235.539,
+     367.667,
+     249.64,
+     355.333,
+     256.69,
+     333.667,
+     263.74,
+     312,
+     263.74,
+     281,
+     263.74,
+     250,
+     263.74,
+     219,
+     263.74,
+     188,
+     258.256,
+     166.333,
+     252.772,
+     144.667,
+     241.803,
+     132.333,
+     236.319,
+     126.167,
+     230.835,
+     120
+    ],
+    "commands": "MLCCCCL",
+    "points": [
+     {
+      "x": 221.43905376344088,
+      "y": 380
+     },
+     {
+      "x": 263.74,
+      "y": 343
+     },
+     {
+      "x": 263.74,
+      "y": 250
+     },
+     {
+      "x": 263.74,
+      "y": 157
+     },
+     {
+      "x": 230.8346666666667,
+      "y": 120
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "c-b-3",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     157.416,
+     380,
+     157.416,
+     373.833,
+     157.416,
+     367.667,
+     157.416,
+     355.333,
+     153.937,
+     343,
+     150.457,
+     330.667,
+     143.499,
+     318.333,
+     140.019,
+     312.167,
+     136.54,
+     306
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 157.41600000000003,
+      "y": 380
+     },
+     {
+      "x": 157.41600000000003,
+      "y": 343
+     },
+     {
+      "x": 136.5400430107527,
+      "y": 306
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "at": [
+     104.94400000000002,
+     157
+    ],
+    "transform": [
+     -44.472,
+     -12
+    ],
+    "width": 88.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;derives&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     52.47200000000001,
+     343
+    ],
+    "transform": [
+     -44.472,
+     -12
+    ],
+    "width": 88.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;derives&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     263.74,
+     250
+    ],
+    "transform": [
+     -42.696,
+     -12
+    ],
+    "width": 85.392,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;refines&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     157.41600000000003,
+     343
+    ],
+    "transform": [
+     -40.472,
+     -12
+    ],
+    "width": 80.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;traces&gt;&gt;</p>"
+   }
+  ]
+ }
+}

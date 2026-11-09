@@ -25,6 +25,9 @@ pub struct StateConfig {
     pub node_spacing: Option<f64>,
     /// Space between ranks along the flow, in px.
     pub rank_spacing: Option<f64>,
+    /// How far above the drawing a title sits, in px. State diagrams do not read it; Mermaid
+    /// 12's requirement diagrams (experimental in naiad) do.
+    pub title_top_margin: Option<f64>,
 }
 
 impl Default for StateConfig {
@@ -42,6 +45,7 @@ struct RawConfig {
     min_node_width: Option<Value>,
     node_spacing: Option<Value>,
     rank_spacing: Option<Value>,
+    title_top_margin: Option<Value>,
 }
 
 /// Upstream's `num`: a number or a string read with `parseFloat`, kept when `0 <= n < 10000`.
@@ -62,6 +66,7 @@ impl From<RawConfig> for StateConfig {
             min_node_width: number(r.min_node_width),
             node_spacing: number(r.node_spacing),
             rank_spacing: number(r.rank_spacing),
+            title_top_margin: number(r.title_top_margin),
         }
     }
 }

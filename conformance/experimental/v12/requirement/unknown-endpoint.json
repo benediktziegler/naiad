@@ -1,0 +1,33 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [
+   {
+    "name": "a",
+    "type": "Requirement",
+    "requirementId": "1",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "elements": [],
+  "relations": [
+   {
+    "type": "satisfies",
+    "src": "a",
+    "dst": "ghost"
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "error": "Cannot read properties of undefined (reading 'shape')"
+ }
+}

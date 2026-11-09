@@ -193,7 +193,9 @@ def render(
     ``options`` takes the same keys as naiad's JSON options and Mermaid's config, in
     camelCase, for example ``{"pie": {"legendPosition": "bottom"}}`` or
     ``{"state": {"nodeSpacing": 80, "wrappingWidth": 160}}`` (the ``state`` section also takes
-    ``useMaxWidth``, ``minNodeWidth`` and ``rankSpacing``; ``er`` takes ``useMaxWidth``,
+    ``useMaxWidth``, ``minNodeWidth``, ``rankSpacing`` and ``titleTopMargin``, and builds with
+    the experimental ``requirement`` feature read requirement diagrams' ``useMaxWidth``,
+    ``nodeSpacing``, ``rankSpacing`` and ``titleTopMargin`` from it, as Mermaid 12 does; ``er`` takes ``useMaxWidth``,
     ``diagramPadding``, ``minEntityWidth``, ``entityPadding``, ``nodeSpacing`` and
     ``rankSpacing``; ``journey`` takes ``useMaxWidth``, ``diagramMarginX``, ``diagramMarginY``,
     ``leftMargin``, ``maxLabelWidth``, ``width``, ``height``, ``taskMargin``,

@@ -61,6 +61,7 @@ mermaid.initialize({
   theme: 'redux-color',
   deterministicIds: true,
   logLevel: 5,
+  ...(geometryModule.defaults ?? {}),
   ...config,
   gantt: { useWidth: 1200, ...(config.gantt ?? {}) },
 });

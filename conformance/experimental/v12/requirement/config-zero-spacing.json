@@ -1,0 +1,319 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [
+   {
+    "name": "a",
+    "type": "Requirement",
+    "requirementId": "1",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "b",
+    "type": "Requirement",
+    "requirementId": "2",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "name": "c",
+    "type": "t",
+    "docRef": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "relations": [
+   {
+    "type": "satisfies",
+    "src": "c",
+    "dst": "a"
+   },
+   {
+    "type": "satisfies",
+    "src": "c",
+    "dst": "b"
+   }
+  ],
+  "classes": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 0 363.92 314",
+  "maxWidth": "363.92",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "nodes": [
+   {
+    "id": "naiad-a",
+    "class": "node default",
+    "color": "color-0",
+    "transform": [
+     82.48,
+     250
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -24
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>a</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-b",
+    "class": "node default",
+    "color": "color-1",
+    "transform": [
+     281.44,
+     250
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.888,
+       -24
+      ],
+      "width": 9.776,
+      "height": 24,
+      "bold": true,
+      "html": "<p>b</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 2</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-c",
+    "class": "node default",
+    "color": "color-2",
+    "transform": [
+     181.96,
+     64
+    ],
+    "box": [
+     -58.032,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -48
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -24
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>c</p>"
+     },
+     {
+      "transform": [
+       -48.032,
+       20
+      ],
+      "width": 48.912,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Type: t</p>"
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "c-a-0",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     123.928,
+     118.252,
+     117.02,
+     124.71,
+     110.112,
+     131.168,
+     96.296,
+     144.084,
+     89.388,
+     156.709,
+     82.48,
+     169.333,
+     82.48,
+     181.667,
+     82.48,
+     187.833,
+     82.48,
+     194
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 123.92800000000001,
+      "y": 118.2518697225573
+     },
+     {
+      "x": 82.48,
+      "y": 157
+     },
+     {
+      "x": 82.48,
+      "y": 194
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "c-b-1",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     239.992,
+     118.252,
+     246.9,
+     124.71,
+     253.808,
+     131.168,
+     267.624,
+     144.084,
+     274.532,
+     156.709,
+     281.44,
+     169.333,
+     281.44,
+     181.667,
+     281.44,
+     187.833,
+     281.44,
+     194
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 239.99200000000002,
+      "y": 118.2518697225573
+     },
+     {
+      "x": 281.44,
+      "y": 157
+     },
+     {
+      "x": 281.44,
+      "y": 194
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "at": [
+     82.48,
+     157
+    ],
+    "transform": [
+     -47.584,
+     -12
+    ],
+    "width": 95.168,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;satisfies&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     281.44,
+     157
+    ],
+    "transform": [
+     -47.584,
+     -12
+    ],
+    "width": 95.168,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;satisfies&gt;&gt;</p>"
+   }
+  ]
+ }
+}

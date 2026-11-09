@@ -52,6 +52,7 @@ c4 = ["naiad/c4"]
 architecture = ["naiad/architecture"]
 ## Block diagrams (experimental, not in `default`).
 block = ["naiad/block"]
+requirement = ["naiad/requirement"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

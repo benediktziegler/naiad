@@ -1,0 +1,1221 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [
+   {
+    "name": "test_req",
+    "type": "Requirement",
+    "requirementId": "1",
+    "text": "the test text.",
+    "risk": "High",
+    "verifyMethod": "Test",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_req2",
+    "type": "Functional Requirement",
+    "requirementId": "1.1",
+    "text": "the second test text.",
+    "risk": "Low",
+    "verifyMethod": "Inspection",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_req3",
+    "type": "Performance Requirement",
+    "requirementId": "1.2",
+    "text": "the third test text.",
+    "risk": "Medium",
+    "verifyMethod": "Demonstration",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_req4",
+    "type": "Interface Requirement",
+    "requirementId": "1.2.1",
+    "text": "the fourth test text.",
+    "risk": "Medium",
+    "verifyMethod": "Analysis",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_req5",
+    "type": "Physical Requirement",
+    "requirementId": "1.2.2",
+    "text": "the fifth test text.",
+    "risk": "Medium",
+    "verifyMethod": "Analysis",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_req6",
+    "type": "Design Constraint",
+    "requirementId": "1.2.3",
+    "text": "the sixth test text.",
+    "risk": "Medium",
+    "verifyMethod": "Analysis",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "name": "test_entity",
+    "type": "simulation",
+    "docRef": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_entity2",
+    "type": "word doc",
+    "docRef": "reqs/test_entity",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "test_entity3",
+    "type": "test suite",
+    "docRef": "github.com/all_the_tests",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "relations": [
+   {
+    "type": "satisfies",
+    "src": "test_entity",
+    "dst": "test_req2"
+   },
+   {
+    "type": "traces",
+    "src": "test_req",
+    "dst": "test_req2"
+   },
+   {
+    "type": "contains",
+    "src": "test_req",
+    "dst": "test_req3"
+   },
+   {
+    "type": "contains",
+    "src": "test_req3",
+    "dst": "test_req4"
+   },
+   {
+    "type": "derives",
+    "src": "test_req4",
+    "dst": "test_req5"
+   },
+   {
+    "type": "refines",
+    "src": "test_req5",
+    "dst": "test_req6"
+   },
+   {
+    "type": "verifies",
+    "src": "test_entity3",
+    "dst": "test_req5"
+   },
+   {
+    "type": "copies",
+    "src": "test_entity2",
+    "dst": "test_req"
+   }
+  ],
+  "classes": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 0 849.204 1442",
+  "maxWidth": "849.204",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "nodes": [
+   {
+    "id": "naiad-test_req",
+    "class": "node default",
+    "color": "color-0",
+    "transform": [
+     369.68000000000006,
+     310
+    ],
+    "box": [
+     -74.48,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -84
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -31.12,
+       -60
+      ],
+      "width": 62.24,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       -16
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       8
+      ],
+      "width": 127.184,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the test text.</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       32
+      ],
+      "width": 72.896,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: High</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       56
+      ],
+      "width": 119.152,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Test</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_req2",
+    "class": "node default",
+    "color": "color-1",
+    "transform": [
+     130.26800000000003,
+     568
+    ],
+    "box": [
+     -113.608,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -103.608,
+       -84
+      ],
+      "width": 207.216,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Functional Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -35.568,
+       -60
+      ],
+      "width": 71.136,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req2</p>"
+     },
+     {
+      "transform": [
+       -103.608,
+       -16
+      ],
+      "width": 47.136,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1.1</p>"
+     },
+     {
+      "transform": [
+       -103.608,
+       8
+      ],
+      "width": 183.216,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the second test text.</p>"
+     },
+     {
+      "transform": [
+       -103.608,
+       32
+      ],
+      "width": 69.344,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: Low</p>"
+     },
+     {
+      "transform": [
+       -103.608,
+       56
+      ],
+      "width": 160.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Inspection</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_req3",
+    "class": "node default",
+    "color": "color-2",
+    "transform": [
+     424.15600000000006,
+     568
+    ],
+    "box": [
+     -122.496,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -112.496,
+       -84
+      ],
+      "width": 224.992,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Performance Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -35.568,
+       -60
+      ],
+      "width": 71.136,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req3</p>"
+     },
+     {
+      "transform": [
+       -112.496,
+       -16
+      ],
+      "width": 47.136,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1.2</p>"
+     },
+     {
+      "transform": [
+       -112.496,
+       8
+      ],
+      "width": 162.752,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the third test text.</p>"
+     },
+     {
+      "transform": [
+       -112.496,
+       32
+      ],
+      "width": 96.896,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: Medium</p>"
+     },
+     {
+      "transform": [
+       -112.496,
+       56
+      ],
+      "width": 192.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Demonstration</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_req4",
+    "class": "node default",
+    "color": "color-3",
+    "transform": [
+     424.15600000000006,
+     826
+    ],
+    "box": [
+     -107.832,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -97.832,
+       -84
+      ],
+      "width": 195.664,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Interface Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -35.568,
+       -60
+      ],
+      "width": 71.136,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req4</p>"
+     },
+     {
+      "transform": [
+       -97.832,
+       -16
+      ],
+      "width": 60.48,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1.2.1</p>"
+     },
+     {
+      "transform": [
+       -97.832,
+       8
+      ],
+      "width": 172.544,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the fourth test text.</p>"
+     },
+     {
+      "transform": [
+       -97.832,
+       32
+      ],
+      "width": 96.896,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: Medium</p>"
+     },
+     {
+      "transform": [
+       -97.832,
+       56
+      ],
+      "width": 147.6,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Analysis</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_req5",
+    "class": "node default",
+    "color": "color-4",
+    "transform": [
+     567.876,
+     1084
+    ],
+    "box": [
+     -106.488,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -96.488,
+       -84
+      ],
+      "width": 192.976,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Physical Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -35.568,
+       -60
+      ],
+      "width": 71.136,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req5</p>"
+     },
+     {
+      "transform": [
+       -96.488,
+       -16
+      ],
+      "width": 60.48,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1.2.2</p>"
+     },
+     {
+      "transform": [
+       -96.488,
+       8
+      ],
+      "width": 157.424,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the fifth test text.</p>"
+     },
+     {
+      "transform": [
+       -96.488,
+       32
+      ],
+      "width": 96.896,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: Medium</p>"
+     },
+     {
+      "transform": [
+       -96.488,
+       56
+      ],
+      "width": 147.6,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Analysis</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_req6",
+    "class": "node default",
+    "color": "color-5",
+    "transform": [
+     567.876,
+     1342
+    ],
+    "box": [
+     -92.264,
+     -92
+    ],
+    "divider": -24,
+    "labels": [
+     {
+      "transform": [
+       -82.264,
+       -84
+      ],
+      "width": 164.528,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Design Constraint&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -35.568,
+       -60
+      ],
+      "width": 71.136,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_req6</p>"
+     },
+     {
+      "transform": [
+       -82.264,
+       -16
+      ],
+      "width": 60.48,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1.2.3</p>"
+     },
+     {
+      "transform": [
+       -82.264,
+       8
+      ],
+      "width": 164.528,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Text: the sixth test text.</p>"
+     },
+     {
+      "transform": [
+       -82.264,
+       32
+      ],
+      "width": 96.896,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Risk: Medium</p>"
+     },
+     {
+      "transform": [
+       -82.264,
+       56
+      ],
+      "width": 147.6,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Verification: Analysis</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_entity",
+    "class": "node default",
+    "color": "color-6",
+    "transform": [
+     76.24000000000001,
+     310
+    ],
+    "box": [
+     -68.24000000000001,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -48
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -40.008,
+       -24
+      ],
+      "width": 80.016,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_entity</p>"
+     },
+     {
+      "transform": [
+       -58.24000000000001,
+       20
+      ],
+      "width": 116.48,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Type: simulation</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_entity2",
+    "class": "node default",
+    "color": "color-7",
+    "transform": [
+     369.68000000000006,
+     76
+    ],
+    "box": [
+     -97.592,
+     -68
+    ],
+    "divider": 0,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -60
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -44.456,
+       -36
+      ],
+      "width": 88.912,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_entity2</p>"
+     },
+     {
+      "transform": [
+       -87.592,
+       8
+      ],
+      "width": 109.376,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Type: word doc</p>"
+     },
+     {
+      "transform": [
+       -87.592,
+       32
+      ],
+      "width": 175.184,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Doc Ref: reqs/test_entity</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-test_entity3",
+    "class": "node default",
+    "color": "color-8",
+    "transform": [
+     711.596,
+     826
+    ],
+    "box": [
+     -129.608,
+     -68
+    ],
+    "divider": 0,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -60
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -44.456,
+       -36
+      ],
+      "width": 88.912,
+      "height": 24,
+      "bold": true,
+      "html": "<p>test_entity3</p>"
+     },
+     {
+      "transform": [
+       -119.608,
+       8
+      ],
+      "width": 108.496,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Type: test suite</p>"
+     },
+     {
+      "transform": [
+       -119.608,
+       32
+      ],
+      "width": 239.216,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Doc Ref: github.com/all_the_tests</p>"
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "test_entity-test_req2-0",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     76.24,
+     366,
+     76.24,
+     378.167,
+     76.24,
+     390.333,
+     76.24,
+     414.667,
+     78.823,
+     433,
+     81.405,
+     451.333,
+     86.571,
+     463.667,
+     89.154,
+     469.833,
+     91.736,
+     476
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 76.24000000000001,
+      "y": 366
+     },
+     {
+      "x": 76.24000000000001,
+      "y": 439
+     },
+     {
+      "x": 91.7364031007752,
+      "y": 476
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "test_req-test_req2-1",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     295.2,
+     377.164,
+     283.771,
+     387.47,
+     272.343,
+     397.776,
+     249.485,
+     418.388,
+     233.45,
+     434.861,
+     217.415,
+     451.333,
+     208.203,
+     463.667,
+     203.596,
+     469.833,
+     198.99,
+     476
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 295.20000000000005,
+      "y": 377.16382853787434
+     },
+     {
+      "x": 226.62800000000004,
+      "y": 439
+     },
+     {
+      "x": 198.9898604651163,
+      "y": 476
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "test_req-test_req3-2",
+    "class": "edge-thickness-normal edge-pattern-solid relationshipLine",
+    "d": [
+     408.531,
+     402,
+     411.135,
+     408.167,
+     413.739,
+     414.333,
+     418.948,
+     426.667,
+     421.552,
+     439,
+     424.156,
+     451.333,
+     424.156,
+     463.667,
+     424.156,
+     469.833,
+     424.156,
+     476
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 408.53110077519386,
+      "y": 402
+     },
+     {
+      "x": 424.15600000000006,
+      "y": 439
+     },
+     {
+      "x": 424.15600000000006,
+      "y": 476
+     }
+    ],
+    "markerStart": "url(#naiad_requirement-requirement_containsStart)",
+    "markerEnd": null
+   },
+   {
+    "id": "test_req3-test_req4-3",
+    "class": "edge-thickness-normal edge-pattern-solid relationshipLine",
+    "d": [
+     424.156,
+     660,
+     424.156,
+     666.167,
+     424.156,
+     672.333,
+     424.156,
+     684.667,
+     424.156,
+     697,
+     424.156,
+     709.333,
+     424.156,
+     721.667,
+     424.156,
+     727.833,
+     424.156,
+     734
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 424.15600000000006,
+      "y": 660
+     },
+     {
+      "x": 424.15600000000006,
+      "y": 697
+     },
+     {
+      "x": 424.15600000000006,
+      "y": 734
+     }
+    ],
+    "markerStart": "url(#naiad_requirement-requirement_containsStart)",
+    "markerEnd": null
+   },
+   {
+    "id": "test_req4-test_req5-4",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     424.156,
+     918,
+     424.156,
+     924.167,
+     424.156,
+     930.333,
+     424.156,
+     942.667,
+     431.026,
+     955,
+     437.897,
+     967.333,
+     451.637,
+     979.667,
+     458.508,
+     985.833,
+     465.378,
+     992
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 424.15600000000006,
+      "y": 918
+     },
+     {
+      "x": 424.15600000000006,
+      "y": 955
+     },
+     {
+      "x": 465.378015503876,
+      "y": 992
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "test_req5-test_req6-5",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     567.876,
+     1176,
+     567.876,
+     1182.167,
+     567.876,
+     1188.333,
+     567.876,
+     1200.667,
+     567.876,
+     1213,
+     567.876,
+     1225.333,
+     567.876,
+     1237.667,
+     567.876,
+     1243.833,
+     567.876,
+     1250
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 567.876,
+      "y": 1176
+     },
+     {
+      "x": 567.876,
+      "y": 1213
+     },
+     {
+      "x": 567.876,
+      "y": 1250
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "test_entity3-test_req5-6",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     711.596,
+     894,
+     711.596,
+     904.167,
+     711.596,
+     914.333,
+     711.596,
+     934.667,
+     704.726,
+     951,
+     697.855,
+     967.333,
+     684.115,
+     979.667,
+     677.244,
+     985.833,
+     670.374,
+     992
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 711.596,
+      "y": 894
+     },
+     {
+      "x": 711.596,
+      "y": 955
+     },
+     {
+      "x": 670.373984496124,
+      "y": 992
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "test_entity2-test_req-7",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     369.68,
+     144,
+     369.68,
+     150.167,
+     369.68,
+     156.333,
+     369.68,
+     168.667,
+     369.68,
+     181,
+     369.68,
+     193.333,
+     369.68,
+     205.667,
+     369.68,
+     211.833,
+     369.68,
+     218
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 369.68000000000006,
+      "y": 144
+     },
+     {
+      "x": 369.68000000000006,
+      "y": 181
+     },
+     {
+      "x": 369.68000000000006,
+      "y": 218
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "at": [
+     76.24000000000001,
+     439
+    ],
+    "transform": [
+     -47.584,
+     -12
+    ],
+    "width": 95.168,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;satisfies&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     226.62800000000004,
+     439
+    ],
+    "transform": [
+     -40.472,
+     -12
+    ],
+    "width": 80.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;traces&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     424.15600000000006,
+     439
+    ],
+    "transform": [
+     -48.48,
+     -12
+    ],
+    "width": 96.96,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;contains&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     424.15600000000006,
+     697
+    ],
+    "transform": [
+     -48.48,
+     -12
+    ],
+    "width": 96.96,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;contains&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     424.15600000000006,
+     955
+    ],
+    "transform": [
+     -44.472,
+     -12
+    ],
+    "width": 88.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;derives&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     567.876,
+     1213
+    ],
+    "transform": [
+     -42.696,
+     -12
+    ],
+    "width": 85.392,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;refines&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     711.596,
+     955
+    ],
+    "transform": [
+     -44.024,
+     -12
+    ],
+    "width": 88.048,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;verifies&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     369.68000000000006,
+     181
+    ],
+    "transform": [
+     -41.808,
+     -12
+    ],
+    "width": 83.616,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;copies&gt;&gt;</p>"
+   }
+  ]
+ }
+}

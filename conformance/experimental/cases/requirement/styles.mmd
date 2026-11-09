@@ -1,0 +1,17 @@
+requirementDiagram
+requirement r1 {
+id: 1
+text: styled
+}
+element e1 {
+type: sim
+}
+element e2:::warn {
+type: doc
+}
+r1 - satisfies -> e1
+e2 - traces -> r1
+style r1 fill:#f9f,stroke:#333,stroke-width:4px
+classDef warn fill:#ff0,color:#f00
+classDef big font-size:20px
+class e1 warn,big

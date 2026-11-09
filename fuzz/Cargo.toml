@@ -35,6 +35,7 @@ naiad-c4 = { path = "../crates/naiad-c4" }
 naiad-marked = { path = "../crates/naiad-marked" }
 naiad-architecture = { path = "../crates/naiad-architecture" }
 naiad-block = { path = "../crates/naiad-block" }
+naiad-requirement = { path = "../crates/naiad-requirement" }
 
 # Its own workspace, so that `cargo test --workspace` and the wasm32 build leave it out.
 [workspace]
@@ -201,6 +202,13 @@ bench = false
 [[bin]]
 name = "block"
 path = "fuzz_targets/block.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "requirement"
+path = "fuzz_targets/requirement.rs"
 test = false
 doc = false
 bench = false

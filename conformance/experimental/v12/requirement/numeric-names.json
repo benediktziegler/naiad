@@ -1,0 +1,504 @@
+{
+ "parse": {
+  "accTitle": "",
+  "accDescr": "",
+  "direction": "TB",
+  "requirements": [
+   {
+    "name": "b",
+    "type": "Requirement",
+    "requirementId": "1",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "10",
+    "type": "Requirement",
+    "requirementId": "2",
+    "text": "",
+    "risk": "",
+    "verifyMethod": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "elements": [
+   {
+    "name": "2",
+    "type": "t",
+    "docRef": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   },
+   {
+    "name": "a",
+    "type": "",
+    "docRef": "",
+    "cssStyles": [],
+    "classes": [
+     "default"
+    ]
+   }
+  ],
+  "relations": [
+   {
+    "type": "satisfies",
+    "src": "b",
+    "dst": "10"
+   },
+   {
+    "type": "verifies",
+    "src": "2",
+    "dst": "10"
+   },
+   {
+    "type": "traces",
+    "src": "a",
+    "dst": "b"
+   },
+   {
+    "type": "contains",
+    "src": "10",
+    "dst": "a"
+   }
+  ],
+  "classes": [],
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "0 0 262.23199999999997 642",
+  "maxWidth": "262.23199999999997",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "nodes": [
+   {
+    "id": "naiad-2",
+    "class": "node default",
+    "color": "color-2",
+    "transform": [
+     136.33999999999997,
+     64
+    ],
+    "box": [
+     -58.032,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -48
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -24
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>2</p>"
+     },
+     {
+      "transform": [
+       -48.032,
+       20
+      ],
+      "width": 48.912,
+      "height": 24,
+      "bold": false,
+      "html": "<p>Type: t</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-10",
+    "class": "node default",
+    "color": "color-1",
+    "transform": [
+     136.33999999999997,
+     250
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -8.896,
+       -24
+      ],
+      "width": 17.792,
+      "height": 24,
+      "bold": true,
+      "html": "<p>10</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 2</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-b",
+    "class": "node default",
+    "color": "color-0",
+    "transform": [
+     136.33999999999997,
+     578
+    ],
+    "box": [
+     -74.48,
+     -56
+    ],
+    "divider": 12,
+    "labels": [
+     {
+      "transform": [
+       -64.48,
+       -48
+      ],
+      "width": 128.96,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Requirement&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.888,
+       -24
+      ],
+      "width": 9.776,
+      "height": 24,
+      "bold": true,
+      "html": "<p>b</p>"
+     },
+     {
+      "transform": [
+       -64.48,
+       20
+      ],
+      "width": 33.792,
+      "height": 24,
+      "bold": false,
+      "html": "<p>ID: 1</p>"
+     }
+    ]
+   },
+   {
+    "id": "naiad-a",
+    "class": "node default",
+    "color": "color-3",
+    "transform": [
+     66.032,
+     414
+    ],
+    "box": [
+     -58.032,
+     -34
+    ],
+    "divider": null,
+    "labels": [
+     {
+      "transform": [
+       -48.032,
+       -26
+      ],
+      "width": 96.064,
+      "height": 24,
+      "bold": false,
+      "html": "<p>&lt;&lt;Element&gt;&gt;</p>"
+     },
+     {
+      "transform": [
+       -4.448,
+       -2
+      ],
+      "width": 8.896,
+      "height": 24,
+      "bold": true,
+      "html": "<p>a</p>"
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "b-10-0",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     178.676,
+     522,
+     183.338,
+     515.833,
+     188,
+     509.667,
+     197.324,
+     497.333,
+     201.986,
+     479.333,
+     206.648,
+     461.333,
+     206.648,
+     437.667,
+     206.648,
+     414,
+     206.648,
+     390.333,
+     206.648,
+     366.667,
+     201.986,
+     348.667,
+     197.324,
+     330.667,
+     188,
+     318.333,
+     183.338,
+     312.167,
+     178.676,
+     306
+    ],
+    "commands": "MLCCCCL",
+    "points": [
+     {
+      "x": 178.676,
+      "y": 522
+     },
+     {
+      "x": 206.64799999999997,
+      "y": 485
+     },
+     {
+      "x": 206.64799999999997,
+      "y": 414
+     },
+     {
+      "x": 206.64799999999997,
+      "y": 343
+     },
+     {
+      "x": 178.676,
+      "y": 306
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "2-10-1",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     136.34,
+     120,
+     136.34,
+     126.167,
+     136.34,
+     132.333,
+     136.34,
+     144.667,
+     136.34,
+     157,
+     136.34,
+     169.333,
+     136.34,
+     181.667,
+     136.34,
+     187.833,
+     136.34,
+     194
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 136.33999999999997,
+      "y": 120
+     },
+     {
+      "x": 136.33999999999997,
+      "y": 157
+     },
+     {
+      "x": 136.33999999999997,
+      "y": 194
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "a-b-2",
+    "class": "edge-thickness-normal edge-pattern-dashed relationshipLine",
+    "d": [
+     66.032,
+     448,
+     66.032,
+     454.167,
+     66.032,
+     460.333,
+     66.032,
+     472.667,
+     70.694,
+     485,
+     75.356,
+     497.333,
+     84.68,
+     509.667,
+     89.342,
+     515.833,
+     94.004,
+     522
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 66.032,
+      "y": 448
+     },
+     {
+      "x": 66.032,
+      "y": 485
+     },
+     {
+      "x": 94.00399999999999,
+      "y": 522
+     }
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_requirement-requirement_arrowEnd)"
+   },
+   {
+    "id": "10-a-3",
+    "class": "edge-thickness-normal edge-pattern-solid relationshipLine",
+    "d": [
+     94.004,
+     306,
+     89.342,
+     312.167,
+     84.68,
+     318.333,
+     75.356,
+     330.667,
+     70.694,
+     343,
+     66.032,
+     355.333,
+     66.032,
+     367.667,
+     66.032,
+     373.833,
+     66.032,
+     380
+    ],
+    "commands": "MLCCL",
+    "points": [
+     {
+      "x": 94.00399999999999,
+      "y": 306
+     },
+     {
+      "x": 66.032,
+      "y": 343
+     },
+     {
+      "x": 66.032,
+      "y": 380
+     }
+    ],
+    "markerStart": "url(#naiad_requirement-requirement_containsStart)",
+    "markerEnd": null
+   }
+  ],
+  "edgeLabels": [
+   {
+    "at": [
+     206.64799999999997,
+     414
+    ],
+    "transform": [
+     -47.584,
+     -12
+    ],
+    "width": 95.168,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;satisfies&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     136.33999999999997,
+     157
+    ],
+    "transform": [
+     -44.024,
+     -12
+    ],
+    "width": 88.048,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;verifies&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     66.032,
+     485
+    ],
+    "transform": [
+     -40.472,
+     -12
+    ],
+    "width": 80.944,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;traces&gt;&gt;</p>"
+   },
+   {
+    "at": [
+     66.032,
+     343
+    ],
+    "transform": [
+     -48.48,
+     -12
+    ],
+    "width": 96.96,
+    "height": 24,
+    "bold": false,
+    "html": "<p>&lt;&lt;contains&gt;&gt;</p>"
+   }
+  ]
+ }
+}

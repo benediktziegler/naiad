@@ -1,0 +1,37 @@
+requirementDiagram
+
+requirement brake_req {
+id: REQ_1
+text: "The car shall stop within 40 m from 100 km/h."
+risk: high
+verifymethod: test
+}
+
+performanceRequirement response_req {
+id: REQ_1_1
+text: "Braking starts within 150 ms."
+risk: medium
+verifymethod: analysis
+}
+
+designConstraint abs_req {
+id: REQ_1_2
+text: "Wheels must not lock."
+risk: low
+verifymethod: inspection
+}
+
+element brake_ctrl {
+type: "software module"
+docref: "ctrl/brake.rs"
+}
+
+element track_test {
+type: "test suite"
+}
+
+brake_req - contains -> response_req
+brake_req - contains -> abs_req
+brake_ctrl - satisfies -> response_req
+brake_ctrl - satisfies -> abs_req
+track_test - verifies -> brake_req

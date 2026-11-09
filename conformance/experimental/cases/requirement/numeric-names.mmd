@@ -1,0 +1,16 @@
+requirementDiagram
+requirement b {
+id: 1
+}
+requirement 10 {
+id: 2
+}
+element 2 {
+type: t
+}
+element a {
+}
+b - satisfies -> 10
+2 - verifies -> 10
+a - traces -> b
+10 - contains -> a
