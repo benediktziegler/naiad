@@ -53,6 +53,8 @@ bindings/
   elixir/            Rustler NIF (own cargo workspace in native/naiad_nif) + rustler_precompiled, Hex `naiad`
   ffi/               C ABI, cbindgen header in include/naiad.h (checked in CI)
 conformance/         upstream fixtures and the Node tools that regenerate them (see below)
+bench/               render benchmarks against mermaid and other renderers; bench/rust is its
+                     own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
 examples/            example diagrams rendered into the README gallery (examples/generate.sh)
 ```

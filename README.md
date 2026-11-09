@@ -917,6 +917,15 @@ all of them). There is no Mermaid v13 output to match, so:
 Builds without the feature fail on these types with `UnsupportedDiagram`, as before. The
 published bindings do not include them yet.
 
+## Performance
+
+naiad renders a typical small diagram in about 125 µs and a 500-node flowchart in about 15 ms,
+single-threaded. That is on par with mermaid 13 in Node (faster on large diagrams, slower on
+tiny ones) and 60 to several thousand times faster than mermaid 12 in a browser; a one-shot
+CLI render takes milliseconds where `mmdc` takes seconds.
+[docs/benchmarks.md](docs/benchmarks.md) has the tables, the other Rust renderers
+(mermaid-rs-renderer, merman), and `bench/run.sh` to reproduce them.
+
 ## Workspace
 
 ```
@@ -939,6 +948,7 @@ bindings/
   wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad/web`
   elixir/       Elixir bindings (Rustler NIF + rustler_precompiled), published to Hex as `naiad`
   ffi/          C ABI (cdylib + staticlib) with a cbindgen header
+bench/          render benchmarks against mermaid and other renderers (docs/benchmarks.md)
 conformance/
   UPSTREAM_VERSION   the one place the upstream Mermaid version is pinned
   corpus/            .mmd inputs, one folder per diagram

@@ -39,3 +39,6 @@ bindings/python/python/naiad/*.pyd
 
 # WebAssembly bindings
 bindings/wasm/pkg/
+
+# Benchmarks (bench/run.sh)
+bench/out/
