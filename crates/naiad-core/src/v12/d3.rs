@@ -1,9 +1,10 @@
-// Ported from d3-array 3.2, `src/ticks.js` (`tickSpec`, `ticks`).
+// Ported from d3-array 3.2, `src/ticks.js` (`tickSpec`, `ticks`), d3-shape 3.2, `src/line.js`
+// and `src/curve/basis.js`, and d3-path 3.1, `src/path.js` (with `digits(3)`).
 // d3: Copyright 2010-2026 Mike Bostock. ISC License (see THIRD_PARTY_NOTICES).
 
 //! The parts of d3 more than one experimental diagram uses.
 
-use crate::jsnum::round as js_round;
+use crate::jsnum::{round as js_round, to_string as js_string};
 
 /// d3-array's `tickSpec`: the first and last tick index and the increment (negative: its
 /// inverse) for about `count` ticks from `start` to `stop`.
@@ -88,4 +89,78 @@ pub fn ticks(start: f64, stop: f64, count: f64) -> Vec<f64> {
             }
         })
         .collect()
+}
+
+/// d3-path's number formatting with `digits(3)`: rounded to thousandths, as JavaScript writes
+/// numbers.
+pub fn path_number(v: f64) -> String {
+    js_string(js_round(v * 1000.0) / 1000.0)
+}
+
+/// `d3.line().curve(d3.curveBasis)(points)`: the path, or `None` for no points.
+pub fn line_basis(points: &[(f64, f64)]) -> Option<String> {
+    use std::fmt::Write;
+    let n = path_number;
+    let mut out = String::new();
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::NAN, f64::NAN, f64::NAN, f64::NAN);
+    let curve = |out: &mut String, x0: f64, y0: f64, x1: f64, y1: f64, x: f64, y: f64| {
+        let _ = write!(
+            out,
+            "C{},{},{},{},{},{}",
+            n((2.0 * x0 + x1) / 3.0),
+            n((2.0 * y0 + y1) / 3.0),
+            n((x0 + 2.0 * x1) / 3.0),
+            n((y0 + 2.0 * y1) / 3.0),
+            n((x0 + 4.0 * x1 + x) / 6.0),
+            n((y0 + 4.0 * y1 + y) / 6.0)
+        );
+    };
+    for (i, &(x, y)) in points.iter().enumerate() {
+        match i {
+            0 => {
+                let _ = write!(out, "M{},{}", n(x), n(y));
+            }
+            1 => {}
+            2 => {
+                let _ = write!(
+                    out,
+                    "L{},{}",
+                    n((5.0 * x0 + x1) / 6.0),
+                    n((5.0 * y0 + y1) / 6.0)
+                );
+                curve(&mut out, x0, y0, x1, y1, x, y);
+            }
+            _ => curve(&mut out, x0, y0, x1, y1, x, y),
+        }
+        (x0, x1) = (x1, x);
+        (y0, y1) = (y1, y);
+    }
+    match points.len() {
+        0 => return None,
+        1 => out.push('Z'),
+        2 => {
+            let _ = write!(out, "L{},{}", n(x1), n(y1));
+        }
+        _ => {
+            curve(&mut out, x0, y0, x1, y1, x1, y1);
+            let _ = write!(out, "L{},{}", n(x1), n(y1));
+        }
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod line_tests {
+    use super::*;
+
+    #[test]
+    fn draws_basis_curves_as_d3() {
+        assert_eq!(line_basis(&[]), None);
+        assert_eq!(line_basis(&[(1.0, 2.0)]).unwrap(), "M1,2Z");
+        assert_eq!(line_basis(&[(0.0, 0.0), (3.0, 3.0)]).unwrap(), "M0,0L3,3");
+        assert_eq!(
+            line_basis(&[(82.48, 120.0), (82.48, 157.0), (82.48, 194.0)]).unwrap(),
+            "M82.48,120L82.48,126.167C82.48,132.333,82.48,144.667,82.48,157C82.48,169.333,82.48,181.667,82.48,187.833L82.48,194"
+        );
+    }
 }

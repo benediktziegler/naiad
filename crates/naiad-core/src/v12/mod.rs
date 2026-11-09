@@ -13,6 +13,7 @@
 use crate::preprocess::{Preprocessed, is_space};
 
 pub mod d3;
+pub mod dagre;
 pub mod format;
 pub mod html;
 pub mod jison;
