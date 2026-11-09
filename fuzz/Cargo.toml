@@ -1,0 +1,158 @@
+# Coverage-guided fuzzing with cargo-fuzz (libFuzzer). Not a member of the main workspace:
+# it needs a nightly toolchain and does not build for wasm32. See fuzz/README.md.
+[package]
+name = "naiad-fuzz"
+description = "Fuzz targets for the naiad parsers and render pipeline."
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+naiad = { path = "../crates/naiad", features = ["experimental"] }
+naiad-core = { path = "../crates/naiad-core" }
+naiad-pie = { path = "../crates/naiad-pie" }
+naiad-flowchart = { path = "../crates/naiad-flowchart" }
+naiad-sequence = { path = "../crates/naiad-sequence" }
+naiad-class = { path = "../crates/naiad-class" }
+naiad-state = { path = "../crates/naiad-state" }
+naiad-er = { path = "../crates/naiad-er" }
+naiad-journey = { path = "../crates/naiad-journey" }
+naiad-timeline = { path = "../crates/naiad-timeline" }
+naiad-quadrant = { path = "../crates/naiad-quadrant" }
+naiad-gantt = { path = "../crates/naiad-gantt" }
+naiad-gitgraph = { path = "../crates/naiad-gitgraph" }
+naiad-xychart = { path = "../crates/naiad-xychart" }
+naiad-packet = { path = "../crates/naiad-packet" }
+naiad-radar = { path = "../crates/naiad-radar" }
+
+# Its own workspace, so that `cargo test --workspace` and the wasm32 build leave it out.
+[workspace]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+debug = 1
+
+# One target per diagram crate, named as the crate (naiad-<name>) and its conformance directories,
+# plus `render` for the whole pipeline.
+[[bin]]
+name = "render"
+path = "fuzz_targets/render.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pie"
+path = "fuzz_targets/pie.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "flowchart"
+path = "fuzz_targets/flowchart.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sequence"
+path = "fuzz_targets/sequence.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "class"
+path = "fuzz_targets/class.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "state"
+path = "fuzz_targets/state.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "er"
+path = "fuzz_targets/er.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "journey"
+path = "fuzz_targets/journey.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "timeline"
+path = "fuzz_targets/timeline.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "quadrant"
+path = "fuzz_targets/quadrant.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gantt"
+path = "fuzz_targets/gantt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ascii"
+path = "fuzz_targets/ascii.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gitgraph"
+path = "fuzz_targets/gitgraph.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xychart"
+path = "fuzz_targets/xychart.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "packet"
+path = "fuzz_targets/packet.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "radar"
+path = "fuzz_targets/radar.rs"
+test = false
+doc = false
+bench = false

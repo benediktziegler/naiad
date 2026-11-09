@@ -5,10 +5,11 @@
 #   scripts/ci-local.sh            # everything
 #   scripts/ci-local.sh rust lint  # only some jobs
 #
-# Jobs: lint rust msrv wasm npm elixir ffi python goldens. Each needs its toolchain:
+# Jobs: lint rust msrv wasm npm elixir ffi python fuzz goldens. Each needs its toolchain:
 # prek, Rust stable and 1.88 with the wasm32-unknown-unknown target, wasm-pack, Node 22,
 # Elixir 1.18 on OTP 27, cbindgen 0.29.4, a C and C++ compiler, and Python 3.10+ with uv
-# (or a venv in $NAIAD_VENV with maturin and pytest). A job whose toolchain is missing fails;
+# (or a venv in $NAIAD_VENV with maturin and pytest), and for fuzz a nightly toolchain with
+# cargo-fuzz and jq. A job whose toolchain is missing fails;
 # set NAIAD_SKIP="elixir msrv" to skip jobs on purpose, and say so in the PR.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,7 +18,7 @@ export RUSTFLAGS="${RUSTFLAGS:--D warnings}"
 
 jobs=("$@")
 if [[ ${#jobs[@]} -eq 0 ]]; then
-  jobs=(lint rust msrv wasm npm elixir ffi python goldens)
+  jobs=(lint rust msrv wasm npm elixir ffi python fuzz goldens)
 fi
 
 step() { printf '\n==> %s\n' "$*"; }
@@ -96,6 +97,11 @@ python() {
   cd "$root"
 }
 
+fuzz() {
+  step "fuzz (30 s per target)"
+  scripts/fuzz.sh -t "${NAIAD_FUZZ_SECONDS:-30}"
+}
+
 goldens() {
   step "goldens are up to date"
   cd "$root/conformance/tools"
@@ -127,7 +133,7 @@ for job in "${jobs[@]}"; do
   fi
   ran+=("$job")
   case "$job" in
-    lint | rust | msrv | wasm | elixir | ffi | python | goldens) "$job" ;;
+    lint | rust | msrv | wasm | elixir | ffi | python | fuzz | goldens) "$job" ;;
     npm) npm_package ;;
     *)
       echo "unknown job: $job" >&2

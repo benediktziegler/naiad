@@ -1,0 +1,12 @@
+# text output (flowcharts drawn as text): the ascii options. Used with core, flowchart and options.
+"\"ascii\""
+"\"charset\""
+"\"padding\""
+"\"maxWidth\""
+"\"unicode\""
+"\"compact\""
+"\"roomy\""
+"0"
+"1"
+"40"
+"100000"

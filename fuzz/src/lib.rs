@@ -1,0 +1,126 @@
+//! Helpers for naiad's fuzz targets (`fuzz/fuzz_targets/`), run with cargo-fuzz.
+//!
+//! Besides the absence of panics, hangs and unbounded allocation, every target checks the
+//! invariants of a render result that the bindings rely on: see [`check`].
+//!
+//! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
+//! `THIRD_PARTY_NOTICES` at the repository root.
+
+use naiad::{Diagnostic, Error, Rendered, Severity, TextRendered};
+
+pub use libfuzzer_sys;
+
+/// The render id the targets use.
+pub const ID: &str = "fuzz";
+
+/// The fuzz input as a diagram source. Invalid UTF-8 is replaced rather than skipped, so that
+/// no input is wasted.
+pub fn source(data: &[u8]) -> std::borrow::Cow<'_, str> {
+    String::from_utf8_lossy(data)
+}
+
+/// Splits a `render` input into its options and its source: the bytes before the first NUL
+/// are the options as JSON (as the bindings pass them), the rest is the source. Without a NUL
+/// the whole input is the source, rendered with the default options. Options that do not read
+/// fall back to the defaults, so that the source is still rendered.
+pub fn options_and_source(data: &[u8]) -> (naiad::Options, std::borrow::Cow<'_, str>) {
+    match data.iter().position(|&b| b == 0) {
+        Some(nul) => {
+            let options = std::str::from_utf8(&data[..nul])
+                .ok()
+                .and_then(|json| naiad::Options::from_json(json).ok())
+                .unwrap_or_default();
+            (options, source(&data[nul + 1..]))
+        }
+        None => (naiad::Options::default(), source(data)),
+    }
+}
+
+/// Checks the invariants of a render result:
+///
+/// - both ends of every diagnostic range lie inside `src`, on character boundaries (the
+///   bindings convert and slice with them). A range may end before it starts where upstream's
+///   does (see `naiad_core::Range`);
+/// - a successful render returns an `<svg>` document and warnings only;
+/// - a parse error carries at least one error diagnostic.
+///
+/// # Panics
+///
+/// When an invariant does not hold, so that libFuzzer reports the input.
+pub fn check(src: &str, result: &Result<Rendered, Error>) {
+    if let Ok(rendered) = result {
+        assert!(
+            rendered.svg.starts_with("<svg") && rendered.svg.ends_with("</svg>"),
+            "not an <svg> document"
+        );
+    }
+    check_diagnostics(src, result.as_ref().map(|r| r.warnings.as_slice()));
+}
+
+/// [`check`] for a text render: the same invariants for its diagnostics.
+///
+/// # Panics
+///
+/// When an invariant does not hold, so that libFuzzer reports the input.
+pub fn check_text(src: &str, result: &Result<TextRendered, Error>) {
+    check_diagnostics(src, result.as_ref().map(|r| r.warnings.as_slice()));
+}
+
+fn check_diagnostics(src: &str, result: Result<&[Diagnostic], &Error>) {
+    match result {
+        Ok(warnings) => {
+            check_ranges(src, warnings);
+            assert!(
+                warnings.iter().all(|d| d.severity == Severity::Warning),
+                "an error diagnostic in a successful render: {warnings:?}"
+            );
+        }
+        Err(Error::Parse { diagnostics }) => {
+            check_ranges(src, diagnostics);
+            assert!(
+                diagnostics.iter().any(|d| d.severity == Severity::Error),
+                "a parse error without an error diagnostic: {diagnostics:?}"
+            );
+        }
+        Err(_) => {}
+    }
+}
+
+fn check_ranges(src: &str, diagnostics: &[Diagnostic]) {
+    for d in diagnostics {
+        let r = d.range;
+        assert!(
+            r.start <= src.len()
+                && r.end <= src.len()
+                && src.is_char_boundary(r.start)
+                && src.is_char_boundary(r.end),
+            "range {}..{} out of bounds or inside a character (source of {} bytes): {d:?}",
+            r.start,
+            r.end,
+            src.len()
+        );
+    }
+}
+
+/// A fuzz target for one diagram crate: renders the input with the crate's
+/// `render_preprocessed` and default config and theme, bypassing detection so that the fuzzer spends
+/// its time in the diagram's lexer, parser, layout and renderer. Each file in
+/// `fuzz/fuzz_targets/` that names a diagram is one line of this macro.
+#[macro_export]
+macro_rules! diagram_target {
+    ($krate:ident) => {
+        $crate::libfuzzer_sys::fuzz_target!(|data: &[u8]| {
+            let src = $crate::source(data);
+            let pre = naiad_core::preprocess::preprocess(&src);
+            let result = $krate::render_preprocessed(
+                &src,
+                &pre,
+                &Default::default(),
+                &naiad_core::theme::ThemeConfig::default(),
+                &naiad_core::text::TableMeasurer,
+                $crate::ID,
+            );
+            $crate::check(&src, &result);
+        });
+    };
+}

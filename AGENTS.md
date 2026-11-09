@@ -57,6 +57,7 @@ bench/               render benchmarks against mermaid and other renderers; benc
                      own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
 examples/            example diagrams rendered into the README gallery (examples/generate.sh)
+fuzz/                cargo-fuzz targets (own cargo workspace, nightly), run with scripts/fuzz.sh
 ```
 
 Pipeline, as upstream: `preprocess` (front matter, directives) → the diagram's lexer and
@@ -116,7 +117,13 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    them to another unimplemented type when you implement theirs.
 5. **Conformance** (required, see below): corpus cases, configured cases for the config
    keys, parse fixtures if the parser is non-trivial, goldens regenerated with the tools.
-6. **Docs**: the README status table and workspace list, a couple of `examples/<name>/`
+6. **Fuzzing**: a fuzz target named as the crate (`fuzz/fuzz_targets/<name>.rs`, one line of
+   `naiad_fuzz::diagram_target!`), its `[[bin]]` and dependency in `fuzz/Cargo.toml`, a
+   keyword dictionary `fuzz/dict/<name>.dict`, and the config keys in
+   `fuzz/dict/options.dict` (steps in `fuzz/README.md`). Run
+   `scripts/fuzz.sh -t 600 <name> render` and fix what it finds before the PR merges.
+   Experimental diagrams get a target too.
+7. **Docs**: the README status table and workspace list, a couple of `examples/<name>/`
    diagrams rendered with `examples/generate.sh` and added to the gallery, and this file if
    anything about the process changed.
 
@@ -216,6 +223,26 @@ never written by hand.
   `crates/naiad/tests/robustness.rs` renders deterministic mutants of every corpus input and
   fails on a panic or a slow render; a new corpus case is covered automatically
   (`NAIAD_MUTATIONS=3000 cargo test --release -p naiad --test robustness` for a long run).
+
+## Fuzzing
+
+`fuzz/` holds coverage-guided fuzz targets (cargo-fuzz, libFuzzer): `render` for the facade
+with options (`<options JSON>\0<source>`), `ascii` for text output (same input), and one per
+diagram crate. The `ascii` seeds are the cases of every diagram with text goldens. They fail on panics,
+inputs slower than 10 s, more than 2 GiB of memory, and broken result invariants (diagnostic
+ranges outside the source or inside a character; see `naiad_fuzz::check`). Seeds come from
+`conformance/`, dictionaries from `fuzz/dict/`.
+
+- `scripts/fuzz.sh` seeds, builds (nightly, debug assertions on) and runs every target for
+  60 s; `-t <seconds>` and target names narrow it, `NAIAD_FUZZ_JOBS=<n>` runs targets in
+  parallel. Needs `rustup toolchain install nightly` and `cargo install cargo-fuzz`.
+- Run the affected targets for ten minutes or more when a PR changes a lexer, a parser, a
+  layout or the facade's options. CI's `fuzz` job runs each target for 30 s.
+- A finding is fixed with a regression case: a conformance case (corpus case or parse fixture)
+  when upstream defines the behaviour, a Rust test when it does not. Minimize the input first
+  (`cargo +nightly fuzz tmin`, see `fuzz/README.md`).
+- The fuzz crate is its own cargo workspace with its own `Cargo.lock`, so `cargo fmt --all`
+  and the workspace clippy leave it out; prek and the `fuzz` job check it separately.
 
 ## Bindings
 

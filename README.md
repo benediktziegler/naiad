@@ -1216,6 +1216,7 @@ conformance/
   tools/             Node scripts that regenerate all of the above from the pinned release
   experimental/      the experimental diagrams: cases, Mermaid 12's output for them (v12/),
                      naiad's SVG snapshots, and the tools that run Mermaid 12
+fuzz/            coverage-guided fuzz targets (cargo-fuzz), one per diagram plus the facade
 ```
 
 Text is measured with advance-width tables embedded in the crate, as upstream does in Node and
@@ -1235,6 +1236,13 @@ To regenerate the goldens after changing the corpus or bumping `UPSTREAM_VERSION
 
 ```sh
 cd conformance/tools && npm ci && npm run generate
+```
+
+To fuzz the parsers and the render pipeline (nightly Rust and `cargo install cargo-fuzz`; see
+[fuzz/README.md](fuzz/README.md)):
+
+```sh
+scripts/fuzz.sh -t 600 flowchart   # one target for ten minutes; no names: every target
 ```
 
 ## License and attribution

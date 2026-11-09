@@ -37,3 +37,16 @@ repos:
         language: system
         types: [rust]
         pass_filenames: false
+      # The fuzz crate is its own cargo workspace (see fuzz/README.md).
+      - id: cargo-fmt-fuzz
+        name: cargo fmt (fuzz)
+        entry: cargo fmt --manifest-path fuzz/Cargo.toml --check
+        language: system
+        files: ^fuzz/.*\.rs$
+        pass_filenames: false
+      - id: cargo-clippy-fuzz
+        name: cargo clippy (fuzz)
+        entry: cargo clippy --manifest-path fuzz/Cargo.toml --all-targets -- -D warnings
+        language: system
+        files: ^fuzz/.*\.(rs|toml)$
+        pass_filenames: false

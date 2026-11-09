@@ -155,6 +155,23 @@ jobs:
         with:
           extra-args: --all-files --hook-stage pre-commit
 
+  fuzz:
+    name: fuzz (30 s per target)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - run: scripts/fuzz.sh -t 30
+      - name: Failing inputs
+        if: failure()
+        run: tail -n 60 fuzz/target/logs/*.log || true
+
   goldens:
     name: goldens are up to date
     runs-on: ubuntu-latest
