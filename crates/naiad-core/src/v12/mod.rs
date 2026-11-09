@@ -30,6 +30,20 @@ impl Cleaned {
         self.origin[i.min(self.origin.len() - 1)]
     }
 
+    /// The source range of cleaned bytes `start..end`. Offsets past the cleaned text (the line
+    /// break Mermaid 12 appends to it) map to the end of the last kept character, so the range
+    /// never ends past the source (found by fuzzing).
+    pub fn range(&self, start: usize, end: usize) -> crate::Range {
+        let last = self.at(usize::MAX);
+        let s = self.at(start);
+        let e = if end > start {
+            (self.at(end - 1) + 1).min(last)
+        } else {
+            s
+        };
+        crate::Range::new(s, e.max(s))
+    }
+
     fn push(&mut self, c: char, from: usize) {
         for k in 0..c.len_utf8() {
             self.origin.push(from + k);

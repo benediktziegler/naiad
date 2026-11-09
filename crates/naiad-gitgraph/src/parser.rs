@@ -82,13 +82,7 @@ enum Statement {
 
 impl Parser<'_> {
     fn range_of(&self, start: usize, end: usize) -> Range {
-        let s = self.cleaned.at(start);
-        let e = if end > start {
-            self.cleaned.at(end - 1) + 1
-        } else {
-            s
-        };
-        Range::new(s, e.max(s))
+        self.cleaned.range(start, end)
     }
 
     fn range(&self, t: &Token) -> Range {
@@ -457,7 +451,6 @@ pub fn parse(
     let tokens = match lex(&text) {
         Ok(t) => t,
         Err(e) => {
-            let at = cleaned.at(e.at);
             let len = text[e.at..].chars().next().map_or(0, char::len_utf8);
             diagnostics.push(Diagnostic::error(
                 "UNEXPECTED_CHARACTER",
@@ -465,7 +458,7 @@ pub fn parse(
                     "Unexpected character {:?}.",
                     text[e.at..].chars().next().unwrap_or(' ')
                 ),
-                Range::new(at, at + len),
+                cleaned.range(e.at, e.at + len),
             ));
             return (None, diagnostics);
         }
@@ -489,6 +482,25 @@ pub fn parse(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_error_at_the_end_stays_inside_the_source() {
+        // Found by fuzzing: the line break v12 appends ended the range past the source.
+        for src in [
+            "gitGraph\n  commit tag:",
+            "gitGraph\n  commit id:",
+            "gitGraph\n  merge",
+        ] {
+            let (_, diagnostics) = parse(src, None, &GitGraphConfig::default());
+            assert!(!diagnostics.is_empty(), "{src:?}");
+            for d in diagnostics {
+                assert!(
+                    d.range.start <= d.range.end && d.range.end <= src.len(),
+                    "{d:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn parses_a_graph() {
