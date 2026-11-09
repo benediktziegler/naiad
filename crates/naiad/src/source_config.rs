@@ -32,9 +32,22 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let sources = text_config(pre, Some(id));
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
-    let mut site = match serde_json::to_value(options) {
-        Ok(Value::Object(site)) => site,
-        _ => Object::new(),
+    // Without config in the source only the layout is read from the site layer, and only
+    // the root `theme` and `layout` take part in that (no diagram section has either key),
+    // so the options are not serialized: that would be most of a small render's time.
+    let mut site = if sources.is_empty() {
+        let mut site = Object::new();
+        for (key, value) in [("theme", &options.theme), ("layout", &options.layout)] {
+            if let Some(value) = value {
+                site.insert(key.into(), value.clone());
+            }
+        }
+        site
+    } else {
+        match serde_json::to_value(options) {
+            Ok(Value::Object(site)) => site,
+            _ => Object::new(),
+        }
     };
     // Mermaid's snapshot of `initialize()`: a root `fontFamily` also sets
     // `themeVariables.fontFamily` when that is not there, before diagram text merges in.
@@ -61,10 +74,10 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     defaults.insert("layout".into(), "layered".into());
     let layers = [&text, &site, &plugin, &defaults];
 
-    let mut merged = site.clone();
     let options = if sources.is_empty() {
         None
     } else {
+        let mut merged = site.clone();
         merge(&mut merged, &text);
         resolve_appearance(&mut merged, Some(id), &layers);
         // Config sections read any value in them, but a section that is not an object (say

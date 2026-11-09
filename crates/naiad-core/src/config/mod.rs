@@ -463,16 +463,16 @@ fn same_value_zero(a: &Value, b: &Value) -> bool {
 /// global defaults) that sets them as a string. Within a layer the value in `section` beats
 /// the global one, and the section of `config` follows the chosen value.
 pub fn resolve_appearance(config: &mut Object, section: Option<&str>, layers: &[&Object]) {
-    let scoped = |layer: &Object| -> Option<Object> {
+    fn scoped<'a>(layer: &'a Object, section: Option<&str>) -> Option<&'a Object> {
         match layer.get(section?) {
-            Some(Value::Object(s)) => Some(s.clone()),
+            Some(Value::Object(s)) => Some(s),
             _ => None,
         }
-    };
+    }
     for key in ["theme", "layout"] {
         for layer in layers {
             let value = [
-                scoped(layer).and_then(|s| s.get(key).cloned()),
+                scoped(layer, section).and_then(|s| s.get(key).cloned()),
                 layer.get(key).cloned(),
             ]
             .into_iter()
