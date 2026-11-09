@@ -115,11 +115,15 @@ goldens() {
   fi
 }
 
+ran=()
+skipped=()
 for job in "${jobs[@]}"; do
   if [[ " ${NAIAD_SKIP:-} " == *" $job "* ]]; then
     step "$job skipped (NAIAD_SKIP)"
+    skipped+=("$job")
     continue
   fi
+  ran+=("$job")
   case "$job" in
     lint | rust | msrv | wasm | elixir | ffi | python | goldens) "$job" ;;
     npm) npm_package ;;
@@ -129,4 +133,5 @@ for job in "${jobs[@]}"; do
       ;;
   esac
 done
-step "all jobs passed: ${jobs[*]}"
+step "passed: ${ran[*]:-none}"
+if [[ ${#skipped[@]} -gt 0 ]]; then step "SKIPPED, not tested: ${skipped[*]}"; fi

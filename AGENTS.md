@@ -177,7 +177,11 @@ Error kinds are the same everywhere: `parse`, `unknown_diagram`, `unsupported_di
 run `scripts/ci-local.sh`, which runs every job of `.github/workflows/ci.yml` on this machine,
 and merge when it passes. A job whose toolchain you cannot install (say Elixir) may be
 skipped with `NAIAD_SKIP="elixir"`; name the skipped jobs in the PR. Single jobs:
-`scripts/ci-local.sh rust lint`. The pieces, by hand:
+`scripts/ci-local.sh rust lint`. Distribution packages often ship an Elixir that is too old
+(mix.exs needs 1.15+, Rustler more); prebuilt OTP 27 and Elixir 1.18 come from
+`https://builds.hex.pm/builds/otp/amd64/ubuntu-24.04/` and `https://builds.hex.pm/builds/elixir/`
+(set `ELIXIR_ERL_OPTIONS=+fnu` under a non-UTF-8 locale). When the binaryen download for
+wasm-opt fails, `NAIAD_WASM_NO_OPT=1` builds the npm package without it. The pieces, by hand:
 
 ```sh
 cargo test --workspace --all-features && cargo test --workspace --no-default-features

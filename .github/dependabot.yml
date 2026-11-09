@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions in .github/workflows current. Updates come monthly in one grouped
+# PR, so they cost one CI run; test it locally with scripts/ci-local.sh before merging.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+    ignore:
+      # Pinned by toolchain name (`@stable`, `@1.88`), not by release.
+      - dependency-name: dtolnay/rust-toolchain
