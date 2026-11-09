@@ -37,11 +37,11 @@ jobs:
           - { name: macos-x86_64, runner: macos-15-intel, target: x86_64 }
           - { name: macos-aarch64, runner: macos-latest, target: aarch64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # LICENSE and THIRD_PARTY_NOTICES are symlinks to the repository root, which a Windows
       # checkout turns into plain files holding the link path. Copy the real files over them.
       - run: rm -f bindings/python/{LICENSE,THIRD_PARTY_NOTICES} && cp LICENSE THIRD_PARTY_NOTICES bindings/python/
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - uses: PyO3/maturin-action@v1
@@ -57,7 +57,7 @@ jobs:
           python -m pip install pytest
           python -m pip install --no-index --find-links dist pynaiad
           python -m pytest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.platform.name }}
           path: bindings/python/dist
@@ -65,14 +65,14 @@ jobs:
   sdist:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rm -f bindings/python/{LICENSE,THIRD_PARTY_NOTICES} && cp LICENSE THIRD_PARTY_NOTICES bindings/python/
       - uses: PyO3/maturin-action@v1
         with:
           working-directory: bindings/python
           command: sdist
           args: --out dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wheels-sdist
           path: bindings/python/dist
@@ -87,7 +87,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: wheels-*
           merge-multiple: true
