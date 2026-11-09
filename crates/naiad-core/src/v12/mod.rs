@@ -333,8 +333,11 @@ fn drop_comment_lines(text: &[(char, usize)]) -> Vec<(char, usize)> {
     let mut out = Vec::with_capacity(text.len());
     let mut i = 0;
     let mut line_start = true;
+    // The white space after a line start that is not a comment: every line start inside it
+    // reaches the same text, so it is not one either (keeps blank lines linear).
+    let mut plain_until = 0;
     while i < text.len() {
-        if line_start {
+        if line_start && i >= plain_until {
             let mut j = i;
             while j < text.len() && is_space(text[j].0) {
                 j += 1;
@@ -356,6 +359,7 @@ fn drop_comment_lines(text: &[(char, usize)]) -> Vec<(char, usize)> {
                 line_start = true;
                 continue;
             }
+            plain_until = j;
         }
         let c = text[i];
         out.push(c);
@@ -595,6 +599,18 @@ mod tests {
 
     fn cleaned(src: &str) -> String {
         clean(src, &preprocess(src)).text
+    }
+
+    #[test]
+    fn comment_lines_take_the_blank_lines_before_them() {
+        assert_eq!(cleaned("a\n \n%%x\nb"), "a\nb");
+        assert_eq!(cleaned("a\n\n\nb %%x\n"), "a\n\n\nb %%x\n");
+        assert_eq!(cleaned("a\n\n\n%%x"), "a\n");
+        // Found with the info diagram's limits test: blank lines were quadratic.
+        let blank = format!("info{}", " \n".repeat(200_000));
+        let start = std::time::Instant::now();
+        assert_eq!(cleaned(&blank).len(), blank.len());
+        assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
     }
 
     #[test]
