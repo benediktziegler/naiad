@@ -13,7 +13,9 @@ for (const file of process.argv.slice(2)) {
   const width = Number(/viewBox="[^"]*? [^ ]+ ([\d.]+) [\d.]+"/.exec(svg)?.[1] ?? 600);
   await page.setViewportSize({ width: Math.ceil(width) + 32, height: 400 });
   await page.setContent(
-    `<!doctype html><body style="margin:0;padding:16px;background:#fff;display:inline-block">${svg}</body>`,
+    // A block body as wide as the drawing: the SVG's `width="100%"` resolves against it (in a
+    // shrink-to-fit body it would fall back to the 300px default size of replaced elements).
+    `<!doctype html><body style="margin:0;padding:16px;background:#fff;width:${Math.ceil(width)}px">${svg}</body>`,
   );
   await page.locator('svg').first().screenshot({ path: file.replace(/\.svg$/, '.png'), omitBackground: false });
   console.log(`screenshot ${file.replace(/\.svg$/, '.png')}`);

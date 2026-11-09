@@ -1,6 +1,8 @@
 // Writes the example gallery into README.md, between the `gallery:start` and `gallery:end`
 // markers: one heading per example from examples/gallery.json, its Mermaid source (and render
-// options, if any) next to its PNG, or above its text drawing (`<name>.txt`) for text output.
+// options, if any), then its PNG (linked to the full-size file) or, for text output, its text
+// drawing (`<name>.txt`). Stacked rather than side by side, so narrow screens (the GitHub app)
+// show the diagrams at full width.
 //   node examples/readme.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,22 +39,10 @@ for (const section of sections) {
       const options = JSON.stringify(JSON.parse(read(`${base}.json`)), null, 2);
       cell.push('Options:', fence('json', options));
     }
-    if (existsSync(join(root, `${base}.txt`))) {
-      // Text output: the source, then the drawing in a code block of its own (too wide for a
-      // table cell beside the source).
-      out.push(`#### ${ex.title}`, '', cell.join('\n\n'), '', fence('text', read(`${base}.txt`)), '');
-      continue;
-    }
-    out.push(
-      `#### ${ex.title}`,
-      '',
-      '<table><tr><td>',
-      '',
-      cell.join('\n\n'),
-      '',
-      `</td><td><img src="${base}.png" alt="${html(ex.alt)}" width="${pngWidth(`${base}.png`)}"></td></tr></table>`,
-      '',
-    );
+    const shown = existsSync(join(root, `${base}.txt`))
+      ? fence('text', read(`${base}.txt`))
+      : `<a href="${base}.png"><img src="${base}.png" alt="${html(ex.alt)}" width="${pngWidth(`${base}.png`)}"></a>`;
+    out.push(`#### ${ex.title}`, '', cell.join('\n\n'), '', shown, '');
   }
 }
 

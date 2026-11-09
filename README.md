@@ -30,8 +30,6 @@ does not have.
 
 #### Pets
 
-<table><tr><td>
-
 ```
 pie title Pets adopted by volunteers
   "Dogs" : 386
@@ -39,11 +37,9 @@ pie title Pets adopted by volunteers
   "Rats" : 15
 ```
 
-</td><td><img src="examples/pie/pets.png" alt="Pie chart of pets adopted by volunteers" width="300"></td></tr></table>
+<a href="examples/pie/pets.png"><img src="examples/pie/pets.png" alt="Pie chart of pets adopted by volunteers" width="552"></a>
 
 #### Values with showData
-
-<table><tr><td>
 
 ```
 pie showData
@@ -54,11 +50,9 @@ pie showData
   "Iron" : 5
 ```
 
-</td><td><img src="examples/pie/product.png" alt="Pie chart with showData" width="300"></td></tr></table>
+<a href="examples/pie/product.png"><img src="examples/pie/product.png" alt="Pie chart with showData" width="657"></a>
 
 #### Eight slices
-
-<table><tr><td>
 
 ```
 pie title Languages in a polyglot monorepo
@@ -72,11 +66,9 @@ pie title Languages in a polyglot monorepo
   "Other" : 1
 ```
 
-</td><td><img src="examples/pie/languages.png" alt="Pie chart with eight slices" width="300"></td></tr></table>
+<a href="examples/pie/languages.png"><img src="examples/pie/languages.png" alt="Pie chart with eight slices" width="594"></a>
 
 #### Donut with the legend below
-
-<table><tr><td>
 
 ```
 pie title Time spent on a release
@@ -97,11 +89,9 @@ Options:
 }
 ```
 
-</td><td><img src="examples/pie/donut.png" alt="Donut chart with the legend below" width="300"></td></tr></table>
+<a href="examples/pie/donut.png"><img src="examples/pie/donut.png" alt="Donut chart with the legend below" width="490"></a>
 
 #### Highlighted slice, legend on the left
-
-<table><tr><td>
 
 ```
 pie title Browser share
@@ -122,13 +112,11 @@ Options:
 }
 ```
 
-</td><td><img src="examples/pie/highlight.png" alt="Pie chart with a highlighted slice and the legend on the left" width="300"></td></tr></table>
+<a href="examples/pie/highlight.png"><img src="examples/pie/highlight.png" alt="Pie chart with a highlighted slice and the legend on the left" width="591"></a>
 
 ### Flowcharts
 
 #### A decision and a loop
-
-<table><tr><td>
 
 ```
 flowchart TD
@@ -140,11 +128,9 @@ flowchart TD
   ship --> done((Done))
 ```
 
-</td><td><img src="examples/flowchart/decision.png" alt="Flowchart with a decision and a loop" width="300"></td></tr></table>
+<a href="examples/flowchart/decision.png"><img src="examples/flowchart/decision.png" alt="Flowchart with a decision and a loop" width="432"></a>
 
 #### Subgraphs
-
-<table><tr><td>
 
 ```
 flowchart TB
@@ -158,11 +144,9 @@ flowchart TB
   prod -.->|rollback| stage
 ```
 
-</td><td><img src="examples/flowchart/pipeline.png" alt="Flowchart with two subgraphs" width="208"></td></tr></table>
+<a href="examples/flowchart/pipeline.png"><img src="examples/flowchart/pipeline.png" alt="Flowchart with two subgraphs" width="208"></a>
 
 #### Node shapes
-
-<table><tr><td>
 
 ```
 flowchart TD
@@ -172,11 +156,9 @@ flowchart TD
   d --> i@{ shape: bolt, label: "Bolt" } --> j(((Double circle)))
 ```
 
-</td><td><img src="examples/flowchart/shapes.png" alt="Flowchart with classic and new node shapes" width="300"></td></tr></table>
+<a href="examples/flowchart/shapes.png"><img src="examples/flowchart/shapes.png" alt="Flowchart with classic and new node shapes" width="671"></a>
 
 #### Styles
-
-<table><tr><td>
 
 ```
 flowchart TB
@@ -187,13 +169,11 @@ flowchart TB
   linkStyle 0 stroke:#e85d04,stroke-width:3px
 ```
 
-</td><td><img src="examples/flowchart/styled.png" alt="Flowchart with classDef styles and a styled link" width="300"></td></tr></table>
+<a href="examples/flowchart/styled.png"><img src="examples/flowchart/styled.png" alt="Flowchart with classDef styles and a styled link" width="370"></a>
 
 ### Sequence diagrams
 
 #### Activations, a loop and a note
-
-<table><tr><td>
 
 ```
 sequenceDiagram
@@ -210,11 +190,9 @@ sequenceDiagram
     B-->>-U: dashboard
 ```
 
-</td><td><img src="examples/sequence/login.png" alt="Sequence diagram of a login with activations, a loop and notes" width="300"></td></tr></table>
+<a href="examples/sequence/login.png"><img src="examples/sequence/login.png" alt="Sequence diagram of a login with activations, a loop and notes" width="665"></a>
 
 #### Boxes, participant types and an alt block
-
-<table><tr><td>
 
 ```
 sequenceDiagram
@@ -240,11 +218,9 @@ sequenceDiagram
     W-->>C: order status
 ```
 
-</td><td><img src="examples/sequence/order.png" alt="Sequence diagram of an order with boxes, participant types and an alt block" width="300"></td></tr></table>
+<a href="examples/sequence/order.png"><img src="examples/sequence/order.png" alt="Sequence diagram of an order with boxes, participant types and an alt block" width="1070"></a>
 
 #### Autonumber, create and destroy
-
-<table><tr><td>
 
 ```
 sequenceDiagram
@@ -263,13 +239,11 @@ sequenceDiagram
     P-->>A: done
 ```
 
-</td><td><img src="examples/sequence/lifecycle.png" alt="Sequence diagram with autonumber, create and destroy" width="300"></td></tr></table>
+<a href="examples/sequence/lifecycle.png"><img src="examples/sequence/lifecycle.png" alt="Sequence diagram with autonumber, create and destroy" width="725"></a>
 
 ### Class diagrams
 
 #### Members, notes and inheritance
-
-<table><tr><td>
 
 ```
 classDiagram
@@ -297,11 +271,9 @@ classDiagram
   }
 ```
 
-</td><td><img src="examples/class/animals.png" alt="Class diagram of animals with members, notes and inheritance" width="300"></td></tr></table>
+<a href="examples/class/animals.png"><img src="examples/class/animals.png" alt="Class diagram of animals with members, notes and inheritance" width="642"></a>
 
 #### Namespace, multiplicities and an interface
-
-<table><tr><td>
 
 ```
 classDiagram
@@ -331,13 +303,11 @@ classDiagram
   Card ..|> PaymentMethod
 ```
 
-</td><td><img src="examples/class/shop.png" alt="Class diagram of a shop with a namespace, multiplicities and an interface" width="300"></td></tr></table>
+<a href="examples/class/shop.png"><img src="examples/class/shop.png" alt="Class diagram of a shop with a namespace, multiplicities and an interface" width="966"></a>
 
 ### State diagrams
 
 #### Concurrent regions
-
-<table><tr><td>
 
 ```
 stateDiagram-v2
@@ -354,11 +324,9 @@ stateDiagram-v2
     }
 ```
 
-</td><td><img src="examples/state/keyboard.png" alt="State diagram of keyboard locks in two concurrent regions" width="300"></td></tr></table>
+<a href="examples/state/keyboard.png"><img src="examples/state/keyboard.png" alt="State diagram of keyboard locks in two concurrent regions" width="748"></a>
 
 #### Choice, composite state and a note
-
-<table><tr><td>
 
 ```
 stateDiagram-v2
@@ -381,13 +349,11 @@ stateDiagram-v2
     Shipped --> [*]
 ```
 
-</td><td><img src="examples/state/order.png" alt="State diagram of an order with a choice, a composite state and a note" width="300"></td></tr></table>
+<a href="examples/state/order.png"><img src="examples/state/order.png" alt="State diagram of an order with a choice, a composite state and a note" width="531"></a>
 
 ### Entity relationship diagrams
 
 #### Attributes, keys and a comment
-
-<table><tr><td>
 
 ```
 erDiagram
@@ -416,11 +382,9 @@ erDiagram
   }
 ```
 
-</td><td><img src="examples/er/shop.png" alt="ER diagram of a shop with attributes, keys and a comment" width="300"></td></tr></table>
+<a href="examples/er/shop.png"><img src="examples/er/shop.png" alt="ER diagram of a shop with attributes, keys and a comment" width="636"></a>
 
 #### Subgraph, styles and a dashed relationship
-
-<table><tr><td>
 
 ```
 erDiagram
@@ -444,13 +408,11 @@ erDiagram
   class LOAN hot
 ```
 
-</td><td><img src="examples/er/library.png" alt="ER diagram of a library with a subgraph, a styled entity and a dashed relationship" width="300"></td></tr></table>
+<a href="examples/er/library.png"><img src="examples/er/library.png" alt="ER diagram of a library with a subgraph, a styled entity and a dashed relationship" width="1194"></a>
 
 ### User journeys
 
 #### Two sections, two actors
-
-<table><tr><td>
 
 ```
 journey
@@ -464,11 +426,9 @@ journey
     Sit down: 5: Me
 ```
 
-</td><td><img src="examples/journey/working-day.png" alt="User journey of a working day with two sections and two actors" width="300"></td></tr></table>
+<a href="examples/journey/working-day.png"><img src="examples/journey/working-day.png" alt="User journey of a working day with two sections and two actors" width="1238"></a>
 
 #### Three sections, four actors
-
-<table><tr><td>
 
 ```
 journey
@@ -485,13 +445,11 @@ journey
     Receive the parcel: 5: Customer, Courier
 ```
 
-</td><td><img src="examples/journey/checkout.png" alt="User journey of an online checkout with three sections and four actors" width="300"></td></tr></table>
+<a href="examples/journey/checkout.png"><img src="examples/journey/checkout.png" alt="User journey of an online checkout with three sections and four actors" width="1651"></a>
 
 ### Timelines
 
 #### Left to right
-
-<table><tr><td>
 
 ```
 timeline
@@ -503,11 +461,9 @@ timeline
   2006 : Twitter
 ```
 
-</td><td><img src="examples/timeline/social-media.png" alt="Timeline of social media platforms, left to right" width="300"></td></tr></table>
+<a href="examples/timeline/social-media.png"><img src="examples/timeline/social-media.png" alt="Timeline of social media platforms, left to right" width="1190"></a>
 
 #### Top down with sections
-
-<table><tr><td>
 
 ```
 timeline TD
@@ -521,13 +477,11 @@ timeline TD
     Industry 5.0 : Artificial intelligence, Big data, 3D printing
 ```
 
-</td><td><img src="examples/timeline/industry.png" alt="Timeline of the industrial revolution, top down with two sections" width="300"></td></tr></table>
+<a href="examples/timeline/industry.png"><img src="examples/timeline/industry.png" alt="Timeline of the industrial revolution, top down with two sections" width="745"></a>
 
 ### Quadrant charts
 
 #### Points in four quadrants
-
-<table><tr><td>
 
 ```
 quadrantChart
@@ -546,11 +500,9 @@ quadrantChart
     Campaign F: [0.35, 0.78]
 ```
 
-</td><td><img src="examples/quadrant/campaigns.png" alt="Quadrant chart of campaigns by reach and engagement" width="300"></td></tr></table>
+<a href="examples/quadrant/campaigns.png"><img src="examples/quadrant/campaigns.png" alt="Quadrant chart of campaigns by reach and engagement" width="500"></a>
 
 #### Styled points
-
-<table><tr><td>
 
 ```
 quadrantChart
@@ -569,13 +521,11 @@ quadrantChart
     classDef shipped color: #2f9e44, radius: 7
 ```
 
-</td><td><img src="examples/quadrant/priorities.png" alt="Quadrant chart of features by effort and value with styled points" width="300"></td></tr></table>
+<a href="examples/quadrant/priorities.png"><img src="examples/quadrant/priorities.png" alt="Quadrant chart of features by effort and value with styled points" width="500"></a>
 
 ### Gantt charts (experimental)
 
 #### Done, active and critical tasks, a milestone and a marker
-
-<table><tr><td>
 
 ```
 gantt
@@ -598,11 +548,9 @@ gantt
     Launch            :vert,    launch, after rc, 0d
 ```
 
-</td><td><img src="examples/gantt/release-plan.png" alt="Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" width="300"></td></tr></table>
+<a href="examples/gantt/release-plan.png"><img src="examples/gantt/release-plan.png" alt="Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" width="1200"></a>
 
 #### Compact mode with daily ticks
-
-<table><tr><td>
 
 ```
 ---
@@ -627,13 +575,11 @@ gantt
     Integration     :f3, after f2, 3d
 ```
 
-</td><td><img src="examples/gantt/sprint.png" alt="Compact gantt chart of a sprint with daily ticks" width="300"></td></tr></table>
+<a href="examples/gantt/sprint.png"><img src="examples/gantt/sprint.png" alt="Compact gantt chart of a sprint with daily ticks" width="1200"></a>
 
 ### Git graphs (experimental)
 
 #### Branches, merges, tags, commit types and a cherry-pick
-
-<table><tr><td>
 
 ```
 gitGraph
@@ -655,11 +601,9 @@ gitGraph
   cherry-pick id: "fix"
 ```
 
-</td><td><img src="examples/gitgraph/release-flow.png" alt="Git graph of a release flow with a feature branch, merges, tags, a highlighted and a reverted commit and a cherry-pick" width="300"></td></tr></table>
+<a href="examples/gitgraph/release-flow.png"><img src="examples/gitgraph/release-flow.png" alt="Git graph of a release flow with a feature branch, merges, tags, a highlighted and a reverted commit and a cherry-pick" width="547"></a>
 
 #### Top to bottom
-
-<table><tr><td>
 
 ```
 gitGraph TB:
@@ -675,13 +619,11 @@ gitGraph TB:
   merge feature id: "1.1" tag: "v1.1"
 ```
 
-</td><td><img src="examples/gitgraph/hotfix-vertical.png" alt="Vertical git graph with a hotfix and a feature branch merged into main" width="300"></td></tr></table>
+<a href="examples/gitgraph/hotfix-vertical.png"><img src="examples/gitgraph/hotfix-vertical.png" alt="Vertical git graph with a hotfix and a feature branch merged into main" width="302"></a>
 
 ### XY charts (experimental)
 
 #### Bars and a line, with a legend
-
-<table><tr><td>
 
 ```
 xychart
@@ -692,11 +634,9 @@ xychart
   line "Target" [5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000, 10500, 11000]
 ```
 
-</td><td><img src="examples/xychart/revenue.png" alt="XY chart of monthly sales revenue as bars with a target line and a legend" width="300"></td></tr></table>
+<a href="examples/xychart/revenue.png"><img src="examples/xychart/revenue.png" alt="XY chart of monthly sales revenue as bars with a target line and a legend" width="700"></a>
 
 #### Horizontal bars
-
-<table><tr><td>
 
 ```
 xychart horizontal
@@ -706,7 +646,7 @@ xychart horizontal
   bar [92, 75, 60, 24]
 ```
 
-</td><td><img src="examples/xychart/horizontal.png" alt="Horizontal bar chart of stars per programming language" width="300"></td></tr></table>
+<a href="examples/xychart/horizontal.png"><img src="examples/xychart/horizontal.png" alt="Horizontal bar chart of stars per programming language" width="700"></a>
 
 ### Text output (ASCII)
 
@@ -862,8 +802,6 @@ Options:
 
 #### forest
 
-<table><tr><td>
-
 ```
 flowchart LR
   subgraph build [Build]
@@ -882,11 +820,9 @@ Options:
 }
 ```
 
-</td><td><img src="examples/themes/forest.png" alt="Flowchart of a build pipeline in the forest theme" width="300"></td></tr></table>
+<a href="examples/themes/forest.png"><img src="examples/themes/forest.png" alt="Flowchart of a build pipeline in the forest theme" width="992"></a>
 
 #### neo
-
-<table><tr><td>
 
 ```
 stateDiagram-v2
@@ -909,11 +845,9 @@ Options:
 }
 ```
 
-</td><td><img src="examples/themes/neo.png" alt="State diagram of a review in the neo theme, with gradient outlines" width="214"></td></tr></table>
+<a href="examples/themes/neo.png"><img src="examples/themes/neo.png" alt="State diagram of a review in the neo theme, with gradient outlines" width="214"></a>
 
 #### default (classic Mermaid)
-
-<table><tr><td>
 
 ```
 sequenceDiagram
@@ -934,11 +868,9 @@ Options:
 }
 ```
 
-</td><td><img src="examples/themes/default.png" alt="Sequence diagram of a redirect in the classic default theme" width="300"></td></tr></table>
+<a href="examples/themes/default.png"><img src="examples/themes/default.png" alt="Sequence diagram of a redirect in the classic default theme" width="450"></a>
 
 #### base with custom themeVariables
-
-<table><tr><td>
 
 ```
 pie title Where the time goes
@@ -965,7 +897,7 @@ Options:
 }
 ```
 
-</td><td><img src="examples/themes/custom.png" alt="Pie chart in the base theme with custom theme variables" width="300"></td></tr></table>
+<a href="examples/themes/custom.png"><img src="examples/themes/custom.png" alt="Pie chart in the base theme with custom theme variables" width="589"></a>
 <!-- gallery:end -->
 
 ## Bindings and command line
