@@ -178,7 +178,10 @@ mod tests {
     fn escapes() {
         assert_eq!(esc("a<b>&\"c\u{1}"), "a&lt;b&gt;&amp;&quot;c");
         assert_eq!(esc_attr("a\tb\n"), "a&#9;b&#10;");
-        assert_eq!(esc("x\u{fffe}y\u{ffff}z\u{fffd}\u{7f}é\t"), "xyz\u{fffd}é\t");
+        assert_eq!(
+            esc("x\u{fffe}y\u{ffff}z\u{fffd}\u{7f}é\t"),
+            "xyz\u{fffd}é\t"
+        );
         assert_eq!(esc_attr("\r\u{0}<\"\u{ef}"), "&#13;&lt;&quot;\u{ef}");
     }
 }

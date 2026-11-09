@@ -14,6 +14,11 @@ pub fn is_unsafe_style(v: &str) -> bool {
     if v.contains(['<', '>', '{', '}', ';', '\\']) || v.contains("/*") {
         return true;
     }
+    // Each pattern below needs one of these (lower-casing makes none of them), so plain
+    // values such as `#f4a8ff` or `red` skip the lower-cased copy.
+    if !v.contains([':', '@', '-', '(']) {
+        return false;
+    }
     let l = v.to_lowercase();
     if l.contains("javascript:") || l.contains("@import") || l.contains("image-set") {
         return true;

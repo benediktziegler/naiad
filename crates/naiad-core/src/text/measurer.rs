@@ -7,7 +7,7 @@
 
 use std::sync::OnceLock;
 
-use super::fonts::family_names;
+use super::fonts::{family_name, family_names};
 use super::metrics::{FACES, Face};
 
 /// Style flags for a text run, as a bit set. Italic and underline do not change table widths.
@@ -141,9 +141,19 @@ fn face(name: &str) -> Option<&'static Unpacked> {
 }
 
 fn face_for(stack: &str) -> &'static Unpacked {
-    family_names(stack)
-        .iter()
-        .find_map(|name| face(name))
+    // The usual stack is ASCII: match it without building `family_names`.
+    let found = if stack.is_ascii() {
+        stack.split(',').find_map(|name| {
+            let name = family_name(name).trim();
+            faces()
+                .iter()
+                .find(|(n, _)| n.eq_ignore_ascii_case(name))
+                .map(|(_, f)| f)
+        })
+    } else {
+        family_names(stack).iter().find_map(|name| face(name))
+    };
+    found
         .or_else(|| face(FALLBACK))
         .expect("the fallback face is embedded")
 }

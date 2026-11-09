@@ -22,6 +22,7 @@ mod dsl;
 mod specs;
 
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
@@ -295,8 +296,8 @@ impl Palettes {
     }
 }
 
-/// A palette entry: the palette and the index.
-type Slot = (&'static str, usize);
+/// A palette entry: the palette's index in [`PALETTE_VARIABLES`] and the entry's.
+type PaletteEntry = (usize, usize);
 
 /// Resolves every variable of one spec under one set of overrides.
 struct Resolver {
@@ -304,9 +305,10 @@ struct Resolver {
     dark_rules: bool,
     overrides: Vec<Option<String>>,
     palettes: Palettes,
-    memo: RefCell<Vec<Option<Res>>>,
+    memo: RefCell<Vec<Option<Rc<Res>>>>,
     active: RefCell<Vec<bool>>,
-    slots: RefCell<Vec<(Slot, Option<Res>)>>,
+    /// Palette entries resolved so far, by palette (its index in [`PALETTE_VARIABLES`]) and entry.
+    slots: RefCell<Vec<(PaletteEntry, Option<Rc<Res>>)>>,
 }
 
 impl Resolver {
@@ -330,12 +332,20 @@ impl Resolver {
 
     /// Entry `i` of a palette: the author's numbered override, else the author's list, else
     /// the theme's colour or rule.
-    fn slot(&self, p: &'static str, i: usize) -> Option<Res> {
-        if let Some((_, r)) = self.slots.borrow().iter().find(|(k, _)| *k == (p, i)) {
+    fn slot(&self, p: &'static str, i: usize) -> Option<Rc<Res>> {
+        let at = (
+            PALETTE_VARIABLES.iter().position(|n| *n == p).unwrap_or(0),
+            i,
+        );
+        if let Some((_, r)) = self.slots.borrow().iter().find(|(k, _)| *k == at) {
             return r.clone();
         }
-        let key = format!("{p}{i}");
-        let user = self.palettes.slot(&key).or_else(|| {
+        let numbered = if self.palettes.slots.is_empty() {
+            None
+        } else {
+            self.palettes.slot(&format!("{p}{i}"))
+        };
+        let user = numbered.or_else(|| {
             self.palettes
                 .user(p)
                 .and_then(|l| l.get(i))
@@ -348,12 +358,13 @@ impl Resolver {
                 .spec(p)
                 .and_then(|l| l.get(i))
                 .map(|e| self.evaluate(&parse_rule(e))),
-        };
-        self.slots.borrow_mut().push(((p, i), r.clone()));
+        }
+        .map(Rc::new);
+        self.slots.borrow_mut().push((at, r.clone()));
         r
     }
 
-    fn palette(&self, p: &'static str) -> Vec<Option<Res>> {
+    fn palette(&self, p: &'static str) -> Vec<Option<Rc<Res>>> {
         (0..self.palettes.len(p)).map(|i| self.slot(p, i)).collect()
     }
 
@@ -378,9 +389,9 @@ impl Resolver {
         })
     }
 
-    fn get(&self, i: usize) -> Res {
+    fn get(&self, i: usize) -> Rc<Res> {
         if let Some(hit) = &self.memo.borrow()[i] {
-            return hit.clone();
+            return Rc::clone(hit);
         }
         assert!(
             !self.active.borrow()[i],
@@ -388,9 +399,9 @@ impl Resolver {
             specs::VARIABLES[i].name
         );
         self.active.borrow_mut()[i] = true;
-        let r = self.compute(i);
+        let r = Rc::new(self.compute(i));
         self.active.borrow_mut()[i] = false;
-        self.memo.borrow_mut()[i] = Some(r.clone());
+        self.memo.borrow_mut()[i] = Some(Rc::clone(&r));
         r
     }
 
@@ -449,7 +460,10 @@ impl Resolver {
                     if let Some((p, n)) = re_slot(name) {
                         // A palette entry is a literal colour, so a rule over one is too.
                         let r = self.slot(p, n);
-                        let lit = r.as_ref().map_or("currentColor", |r| &r.lit).to_owned();
+                        let lit = r
+                            .as_ref()
+                            .map_or("currentColor", |r| r.lit.as_str())
+                            .to_owned();
                         return Res {
                             css: lit.clone(),
                             lit,
@@ -464,7 +478,7 @@ impl Resolver {
                 let r = self.get(i);
                 Res {
                     css: format!("var(--_{})", specs::VARIABLES[i].alias),
-                    lit: r.lit,
+                    lit: r.lit.clone(),
                     rgba: r.rgba,
                     hsl: r.hsl,
                     deps: vec![i],
@@ -708,6 +722,12 @@ fn dec(n: f64) -> String {
 
 /// JavaScript `n.toFixed(6)`: ties round away from zero, where Rust rounds them to even.
 fn to_fixed6(n: f64) -> String {
+    // A tie is a decimal ending in 5 at the seventh place, a multiple of 1 / (2^8 * 5^7): as a
+    // binary fraction that is a multiple of 2^-8 (scaling by 256 is exact). Anything else
+    // rounds the same both ways, without writing out the exact expansion.
+    if (n.abs() * 256.0).fract() != 0.0 {
+        return format!("{n:.6}");
+    }
     let exact = format!("{:.60}", n.abs());
     let (_, frac) = exact.split_once('.').unwrap_or((&exact, ""));
     let tie = frac.len() > 6 && frac[6..].starts_with('5') && frac[7..].bytes().all(|c| c == b'0');
@@ -1056,16 +1076,16 @@ impl Theme {
             specs::VARIABLES[i].kind == Kind::Padding,
             "{name} is not a padding"
         );
-        let lit = self.main.get(i).lit;
-        match re_padding(&lit) {
+        let lit = &self.main.get(i).lit;
+        match re_padding(lit) {
             Some(scale) => scale.unwrap_or(1.0) * padding,
-            None => parse_number(&lit),
+            None => parse_number(lit),
         }
     }
 
     /// The literal value of a variable (the font stack to measure with).
     pub fn value(&self, name: &str) -> String {
-        self.main.get(def_of(name)).lit
+        self.main.get(def_of(name)).lit.clone()
     }
 
     /// A colour's channels.
@@ -1132,17 +1152,22 @@ impl Theme {
             .collect()
     }
 
-    /// The alias declarations of the variables in `used`, from `r`; with `colours`, only the
-    /// colours (`Some(true)`) or only the others (`Some(false)`).
-    fn decls(r: &Resolver, used: &[usize], colours: Option<bool>) -> Vec<(String, String)> {
-        let mut out = Vec::new();
+    /// The alias declarations of the variables in `used`, from `r`, handed to `emit` as the
+    /// alias and the variable's name and fallback; with `colours`, only the colours
+    /// (`Some(true)`) or only the others (`Some(false)`).
+    fn decls(
+        r: &Resolver,
+        used: &[usize],
+        colours: Option<bool>,
+        emit: &mut dyn FnMut(&Def, &str),
+    ) {
         let mut seen = vec![false; specs::VARIABLES.len()];
         fn visit(
             r: &Resolver,
             i: usize,
             colours: Option<bool>,
             seen: &mut [bool],
-            out: &mut Vec<(String, String)>,
+            emit: &mut dyn FnMut(&Def, &str),
         ) {
             if seen[i] {
                 return;
@@ -1151,18 +1176,26 @@ impl Theme {
             let res = r.get(i);
             let d = &specs::VARIABLES[i];
             if colours.is_none_or(|c| (d.kind == Kind::Color) == c) {
-                out.push((
-                    format!("--_{}", d.alias),
-                    format!("var(--mermaid-{},{})", d.name, res.css),
-                ));
+                emit(d, &res.css);
             }
             for &dep in &res.deps {
-                visit(r, dep, colours, seen, out);
+                visit(r, dep, colours, seen, emit);
             }
         }
         for &i in used {
-            visit(r, i, colours, &mut seen, &mut out);
+            visit(r, i, colours, &mut seen, emit);
         }
+    }
+
+    /// [`decls`](Self::decls) as `(property, value)` pairs.
+    fn decl_pairs(r: &Resolver, used: &[usize], colours: Option<bool>) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        Self::decls(r, used, colours, &mut |d, css| {
+            out.push((
+                format!("--_{}", d.alias),
+                format!("var(--mermaid-{},{css})", d.name),
+            ));
+        });
         out
     }
 
@@ -1171,11 +1204,16 @@ impl Theme {
     pub fn root_style_text(&self) -> String {
         let used = self.used.borrow();
         let colours = self.night.as_ref().map(|_| false);
-        Self::decls(&self.main, &used, colours)
-            .iter()
-            .map(|(p, v)| format!("{p}:{v}"))
-            .collect::<Vec<_>>()
-            .join(";")
+        let mut out = String::new();
+        Self::decls(&self.main, &used, colours, &mut |d, css| {
+            if !out.is_empty() {
+                out.push(';');
+            }
+            for part in ["--_", d.alias, ":var(--mermaid-", d.name, ",", css, ")"] {
+                out.push_str(part);
+            }
+        });
+        out
     }
 
     /// Under `auto`, the colour declarations read so far for light and for dark.
@@ -1184,8 +1222,8 @@ impl Theme {
         let night = self.night.as_ref()?;
         let used = self.used.borrow();
         Some((
-            Self::decls(&self.main, &used, Some(true)),
-            Self::decls(night, &used, Some(true)),
+            Self::decl_pairs(&self.main, &used, Some(true)),
+            Self::decl_pairs(night, &used, Some(true)),
         ))
     }
 
@@ -1259,5 +1297,12 @@ mod tests {
         assert_eq!(to_fixed6(-0.000_000_1), "-0.000000");
         assert_eq!(dec(-0.000_000_1), "0");
         assert_eq!(dec(0.5), "0.5");
+        assert_eq!(to_fixed6(0.000_000_5), "0.000000");
+        assert_eq!(to_fixed6(-0.000_000_5), "-0.000000");
+        assert_eq!(to_fixed6(-1.0 / 128.0), "-0.007813");
+        assert_eq!(to_fixed6(3.0 / 256.0), "0.011719");
+        assert_eq!(to_fixed6(0.123_456_789), "0.123457");
+        assert_eq!(to_fixed6(-2.5), "-2.500000");
+        assert_eq!(to_fixed6(0.1), "0.100000");
     }
 }

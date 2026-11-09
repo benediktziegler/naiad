@@ -10,18 +10,7 @@ pub const DEFAULT_FONT_FAMILY: &str = "\"trebuchet ms\", verdana, arial, sans-se
 pub fn family_names(stack: &str) -> Vec<String> {
     stack
         .split(',')
-        .map(|name| {
-            let name = name.trim().trim_end_matches(';');
-            let unquoted = ['"', '\'']
-                .iter()
-                .find_map(|q| {
-                    name.strip_prefix(*q)
-                        .and_then(|rest| rest.strip_suffix(*q))
-                        .filter(|_| name.len() >= 2)
-                })
-                .unwrap_or(name);
-            unquoted.trim().to_lowercase()
-        })
+        .map(|name| family_name(name).trim().to_lowercase())
         .filter(|name| !name.is_empty())
         .collect()
 }
@@ -73,6 +62,19 @@ pub fn font_size_px(value: &str, base: f64) -> Option<f64> {
         _ => return None,
     };
     Some(n * px)
+}
+
+/// One entry of a font stack, trimmed and unquoted (not yet trimmed inside the quotes).
+pub(crate) fn family_name(name: &str) -> &str {
+    let name = name.trim().trim_end_matches(';');
+    ['"', '\'']
+        .iter()
+        .find_map(|q| {
+            name.strip_prefix(*q)
+                .and_then(|rest| rest.strip_suffix(*q))
+                .filter(|_| name.len() >= 2)
+        })
+        .unwrap_or(name)
 }
 
 #[cfg(test)]
