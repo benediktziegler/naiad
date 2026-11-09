@@ -704,6 +704,24 @@ Mermaid v13 has no kanban diagram, so `crates/naiad-kanban` ports `mermaid@12.3.
   `.section-N` rules up to the theme's colour limit only, so it draws later sections
   without a section fill; naiad starts the palette over.
 
+## Info diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no info diagram, so `crates/naiad-info` ports `mermaid@12.3.0`
+(`src/diagrams/info/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1
+(`src/language/info/`).
+
+- The detector is `/^\s*info/`, so `information` is detected as info and then fails to lex:
+  the keywords `info` and `showInfo` must be followed by `%%`, white space or the end. The
+  grammar is `NEWLINE* info NEWLINE* (showInfo NEWLINE*)? ((accDescr | accTitle | title)
+  EOL)*`; anything else is a syntax error.
+- The DB keeps nothing from the source: `showInfo`, the title and the accessibility texts are
+  read and dropped, and the diagram always draws its version, `v` + the release's version
+  (naiad draws `v12.3.0`, the release it ports), centred at (100, 40) in 32px type, in an SVG
+  400 wide and 100 high with no viewBox (naiad gives it `0 0 400 100`).
+- The info cases found that naiad's port of the comment-line cleanup (`cleanupComments`, in
+  `naiad_core::v12`) was quadratic in the blank lines before a `%%` line; it is linear now,
+  with the same result.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

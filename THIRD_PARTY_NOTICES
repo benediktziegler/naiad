@@ -235,6 +235,9 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-kanban    src/diagrams/kanban (the jison grammar's tables, kanbanDb.ts,
                          kanbanRenderer.ts geometry, styles.ts), shapes/kanbanItem.ts and
                          the HTML labels of createText.ts
+  crates/naiad-info      src/diagrams/info (infoParser.ts, infoDb.ts, infoDetector.ts,
+                         infoRenderer.ts geometry) and, from @mermaid-js/parser 2.0.1,
+                         src/language/info (info.langium, tokenBuilder.ts)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

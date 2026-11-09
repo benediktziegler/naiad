@@ -1,0 +1,27 @@
+{
+ "parse": {
+  "version": "12.3.0"
+ },
+ "layout": {
+  "viewBox": null,
+  "maxWidth": "400",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "children": [
+     {
+      "tag": "text",
+      "class": "version",
+      "x": "100",
+      "y": "40",
+      "font-size": "32",
+      "text-anchor": "middle",
+      "text": "v12.3.0"
+     }
+    ]
+   }
+  ]
+ }
+}

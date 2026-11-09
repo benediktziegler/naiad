@@ -153,6 +153,13 @@
     ]
   },
   {
+    "heading": "Info diagrams (experimental)",
+    "examples": [
+      { "file": "info/version", "title": "The version of Mermaid it was ported from", "alt": "Info diagram showing the text v12.3.0" },
+      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v12.3.0 in teal" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

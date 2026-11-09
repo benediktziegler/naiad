@@ -345,6 +345,7 @@ dependencies = [
  "naiad-flowchart",
  "naiad-gantt",
  "naiad-gitgraph",
+ "naiad-info",
  "naiad-journey",
  "naiad-kanban",
  "naiad-packet",
@@ -451,6 +452,7 @@ dependencies = [
  "naiad-flowchart",
  "naiad-gantt",
  "naiad-gitgraph",
+ "naiad-info",
  "naiad-journey",
  "naiad-kanban",
  "naiad-marked",
@@ -483,6 +485,13 @@ dependencies = [
  "naiad-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "naiad-info"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
 ]
 
 [[package]]

@@ -696,6 +696,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "info")]
+        naiad_info::ID => Some(|src, pre, o, theme| {
+            naiad_info::render_preprocessed(
+                src,
+                pre,
+                &naiad_info::InfoConfig::default(),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -1079,9 +1090,9 @@ mod tests {
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
         assert_eq!(
-            render("info", &Options::default()),
+            render("venn-beta", &Options::default()),
             Err(Error::UnsupportedDiagram {
-                diagram: "info".into()
+                diagram: "venn".into()
             })
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
@@ -1709,6 +1720,23 @@ mod tests {
         let plain = render(src, &Options::default()).unwrap();
         let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
         assert_ne!(plain, bigger);
+    }
+
+    #[cfg(feature = "info")]
+    #[test]
+    fn infos_are_experimental() {
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "info" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings("info showInfo\n", &Options::default()).unwrap();
+        assert!(r.svg.contains(">v12.3.0</text>"), "{}", r.svg);
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(matches!(
+            render("info\nnope", &Options::default()),
+            Err(Error::Parse { .. })
+        ));
     }
 
     #[cfg(feature = "kanban")]

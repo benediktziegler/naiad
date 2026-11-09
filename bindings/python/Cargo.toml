@@ -54,6 +54,7 @@ architecture = ["naiad/architecture"]
 block = ["naiad/block"]
 requirement = ["naiad/requirement"]
 kanban = ["naiad/kanban"]
+info = ["naiad/info"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

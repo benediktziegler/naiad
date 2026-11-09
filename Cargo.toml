@@ -38,6 +38,7 @@ fancy-regex = { version = "0.20", default-features = false, features = ["std", "
 naiad-architecture = { path = "crates/naiad-architecture", version = "0.0.0" }
 naiad-fcose = { path = "crates/naiad-fcose", version = "0.0.0" }
 naiad-requirement = { path = "crates/naiad-requirement", version = "0.0.0" }
+naiad-info = { path = "crates/naiad-info", version = "0.0.0" }
 naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.0.0" }
 naiad-raster = { path = "crates/naiad-raster", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
