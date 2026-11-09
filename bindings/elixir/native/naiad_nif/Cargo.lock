@@ -87,6 +87,7 @@ dependencies = [
  "naiad-core",
  "naiad-er",
  "naiad-flowchart",
+ "naiad-gantt",
  "naiad-journey",
  "naiad-pie",
  "naiad-quadrant",
@@ -131,6 +132,15 @@ version = "0.0.0"
 dependencies = [
  "naiad-core",
  "serde",
+]
+
+[[package]]
+name = "naiad-gantt"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

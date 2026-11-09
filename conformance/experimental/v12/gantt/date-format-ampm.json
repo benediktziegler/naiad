@@ -1,0 +1,250 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD h:mm A",
+  "axisFormat": "%I %p",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "AM ",
+    "startTime": 1704099600000,
+    "endTime": 1704106800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "S",
+    "task": "PM ",
+    "startTime": 1704115800000,
+    "endTime": 1704123000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "c",
+    "section": "S",
+    "task": "Noon ",
+    "startTime": 1704110400000,
+    "endTime": 1704114000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 172,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 323,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-c",
+    "x": 560,
+    "y": 98,
+    "width": 161,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-b",
+    "x": 802,
+    "y": 74,
+    "width": 323,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 236.5,
+    "y": 63.5,
+    "class": "taskText taskText0  width-19.558",
+    "text": "AM "
+   },
+   {
+    "id": "naiad-c-text",
+    "x": 640.5,
+    "y": 111.5,
+    "class": "taskText taskText0  width-29.348",
+    "text": "Noon "
+   },
+   {
+    "id": "naiad-b-text",
+    "x": 963.5,
+    "y": 87.5,
+    "class": "taskText taskText0  width-19.558",
+    "text": "PM "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 86,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     122
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -87,
+      "label": "09 AM"
+     },
+     {
+      "x": 81.5,
+      "y2": -87,
+      "label": "09 AM"
+     },
+     {
+      "x": 162.5,
+      "y2": -87,
+      "label": "10 AM"
+     },
+     {
+      "x": 242.5,
+      "y2": -87,
+      "label": "10 AM"
+     },
+     {
+      "x": 323.5,
+      "y2": -87,
+      "label": "11 AM"
+     },
+     {
+      "x": 404.5,
+      "y2": -87,
+      "label": "11 AM"
+     },
+     {
+      "x": 485.5,
+      "y2": -87,
+      "label": "12 PM"
+     },
+     {
+      "x": 565.5,
+      "y2": -87,
+      "label": "12 PM"
+     },
+     {
+      "x": 646.5,
+      "y2": -87,
+      "label": "01 PM"
+     },
+     {
+      "x": 727.5,
+      "y2": -87,
+      "label": "01 PM"
+     },
+     {
+      "x": 808.5,
+      "y2": -87,
+      "label": "02 PM"
+     },
+     {
+      "x": 888.5,
+      "y2": -87,
+      "label": "02 PM"
+     },
+     {
+      "x": 969.5,
+      "y2": -87,
+      "label": "03 PM"
+     },
+     {
+      "x": 1050.5,
+      "y2": -87,
+      "label": "03 PM"
+     }
+    ]
+   }
+  ]
+ }
+}

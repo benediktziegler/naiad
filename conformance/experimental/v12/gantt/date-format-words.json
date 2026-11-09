@@ -1,0 +1,170 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "MMM D YYYY",
+  "axisFormat": "%e %b",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "Kickoff ",
+    "startTime": 1704412800000,
+    "endTime": 1704672000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "S",
+    "task": "Review ",
+    "startTime": 1707868800000,
+    "endTime": 1708041600000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 148,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 75,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-b",
+    "x": 1075,
+    "y": 74,
+    "width": 50,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 112.5,
+    "y": 63.5,
+    "class": "taskText taskText0  width-36.069",
+    "text": "Kickoff "
+   },
+   {
+    "id": "naiad-b-text",
+    "x": 1100,
+    "y": 87.5,
+    "class": "taskText taskText0  width-39.116",
+    "text": "Review "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 74,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     98
+    ],
+    "ticks": [
+     {
+      "x": 50.5,
+      "y2": -63,
+      "label": " 7 Jan"
+     },
+     {
+      "x": 225.5,
+      "y2": -63,
+      "label": "14 Jan"
+     },
+     {
+      "x": 400.5,
+      "y2": -63,
+      "label": "21 Jan"
+     },
+     {
+      "x": 575.5,
+      "y2": -63,
+      "label": "28 Jan"
+     },
+     {
+      "x": 750.5,
+      "y2": -63,
+      "label": " 4 Feb"
+     },
+     {
+      "x": 925.5,
+      "y2": -63,
+      "label": "11 Feb"
+     }
+    ]
+   }
+  ]
+ }
+}

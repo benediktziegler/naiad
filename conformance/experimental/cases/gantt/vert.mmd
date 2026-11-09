@@ -1,0 +1,10 @@
+gantt
+  dateFormat YYYY-MM-DD
+  title Releases
+  section Work
+  Build :b, 2024-05-01, 10d
+  Test :t, after b, 5d
+  Freeze :vert, v1, 2024-05-08, 0d
+  section Ship
+  Release :r, after t, 2d
+  Launch :vert, v2, 2024-05-18, 0d

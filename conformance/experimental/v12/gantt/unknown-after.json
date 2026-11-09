@@ -1,0 +1,205 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "A ",
+    "startTime": 1704067200000,
+    "endTime": 1704240000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "S",
+    "task": "B ",
+    "startTime": 946684800000,
+    "endTime": 946857600000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 148,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-b",
+    "x": 75,
+    "y": 74,
+    "width": 0,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-a",
+    "x": 1125,
+    "y": 50,
+    "width": 0,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-b-text",
+    "x": 80,
+    "y": 87.5,
+    "class": "taskTextOutsideRight taskTextOutside0  width-10.395",
+    "text": "B "
+   },
+   {
+    "id": "naiad-a-text",
+    "x": 1130,
+    "y": 63.5,
+    "class": "taskTextOutsideRight taskTextOutside0  width-10.395",
+    "text": "A "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 74,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     98
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -63,
+      "label": "2000-01-01"
+     },
+     {
+      "x": 88.5,
+      "y2": -63,
+      "label": "2002-01-01"
+     },
+     {
+      "x": 175.5,
+      "y2": -63,
+      "label": "2004-01-01"
+     },
+     {
+      "x": 263.5,
+      "y2": -63,
+      "label": "2006-01-01"
+     },
+     {
+      "x": 350.5,
+      "y2": -63,
+      "label": "2008-01-01"
+     },
+     {
+      "x": 437.5,
+      "y2": -63,
+      "label": "2010-01-01"
+     },
+     {
+      "x": 525.5,
+      "y2": -63,
+      "label": "2012-01-01"
+     },
+     {
+      "x": 612.5,
+      "y2": -63,
+      "label": "2014-01-01"
+     },
+     {
+      "x": 700.5,
+      "y2": -63,
+      "label": "2016-01-01"
+     },
+     {
+      "x": 787.5,
+      "y2": -63,
+      "label": "2018-01-01"
+     },
+     {
+      "x": 875.5,
+      "y2": -63,
+      "label": "2020-01-01"
+     },
+     {
+      "x": 962.5,
+      "y2": -63,
+      "label": "2022-01-01"
+     },
+     {
+      "x": 1050.5,
+      "y2": -63,
+      "label": "2024-01-01"
+     }
+    ]
+   }
+  ]
+ }
+}

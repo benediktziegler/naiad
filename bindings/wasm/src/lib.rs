@@ -192,6 +192,33 @@ export interface Options {
     quadrantInternalBorderStrokeWidth?: number | string | null;
     quadrantExternalBorderStrokeWidth?: number | string | null;
   } | null;
+  /**
+   * The `gantt` config section, read only by builds with the experimental `gantt` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
+   * wrong type falls back to the default with a `GANTT_CONFIG_IGNORED` warning.
+   */
+  gantt?: {
+    useMaxWidth?: boolean | null;
+    /** The chart's width, px (default 1200). */
+    useWidth?: number | null;
+    titleTopMargin?: number | null;
+    barHeight?: number | null;
+    barGap?: number | null;
+    topPadding?: number | null;
+    rightPadding?: number | null;
+    leftPadding?: number | null;
+    gridLineStartPadding?: number | null;
+    fontSize?: number | null;
+    sectionFontSize?: number | null;
+    numberSectionStyles?: number | null;
+    /** A d3 time format for the axis labels (default `%Y-%m-%d`). */
+    axisFormat?: string | null;
+    /** `1day`, `2week`, … */
+    tickInterval?: string | null;
+    topAxis?: boolean | null;
+    displayMode?: "compact" | "" | null;
+    weekday?: string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

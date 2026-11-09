@@ -1,0 +1,200 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "X",
+  "axisFormat": "%s",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "Start ",
+    "startTime": 1700000000,
+    "endTime": 1872800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "S",
+    "task": "Next ",
+    "startTime": 1872800000,
+    "endTime": 1959200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 148,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 700,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-b",
+    "x": 775,
+    "y": 74,
+    "width": 350,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 425,
+    "y": 63.5,
+    "class": "taskText taskText0  width-26.29",
+    "text": "Start "
+   },
+   {
+    "id": "naiad-b-text",
+    "x": 950,
+    "y": 87.5,
+    "class": "taskText taskText0  width-25.674",
+    "text": "Next "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 74,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     98
+    ],
+    "ticks": [
+     {
+      "x": 26.5,
+      "y2": -63,
+      "label": "1706400"
+     },
+     {
+      "x": 113.5,
+      "y2": -63,
+      "label": "1728000"
+     },
+     {
+      "x": 201.5,
+      "y2": -63,
+      "label": "1749600"
+     },
+     {
+      "x": 288.5,
+      "y2": -63,
+      "label": "1771200"
+     },
+     {
+      "x": 376.5,
+      "y2": -63,
+      "label": "1792800"
+     },
+     {
+      "x": 463.5,
+      "y2": -63,
+      "label": "1814400"
+     },
+     {
+      "x": 551.5,
+      "y2": -63,
+      "label": "1836000"
+     },
+     {
+      "x": 638.5,
+      "y2": -63,
+      "label": "1857600"
+     },
+     {
+      "x": 726.5,
+      "y2": -63,
+      "label": "1879200"
+     },
+     {
+      "x": 813.5,
+      "y2": -63,
+      "label": "1900800"
+     },
+     {
+      "x": 901.5,
+      "y2": -63,
+      "label": "1922400"
+     },
+     {
+      "x": 988.5,
+      "y2": -63,
+      "label": "1944000"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,156 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [
+   "weekends"
+  ],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "Work ",
+    "startTime": 1704240000000,
+    "endTime": 1704931200000,
+    "renderEndTime": 1704931200000,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [
+   {
+    "id": "naiad-exclude-2024-01-05",
+    "x": 338,
+    "y": 35,
+    "width": 262,
+    "height": 39,
+    "class": "exclude-range"
+   }
+  ],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-28.721",
+    "text": "Work "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -39,
+      "label": "2024-01-03"
+     },
+     {
+      "x": 131.5,
+      "y2": -39,
+      "label": "2024-01-04"
+     },
+     {
+      "x": 263.5,
+      "y2": -39,
+      "label": "2024-01-05"
+     },
+     {
+      "x": 394.5,
+      "y2": -39,
+      "label": "2024-01-06"
+     },
+     {
+      "x": 525.5,
+      "y2": -39,
+      "label": "2024-01-07"
+     },
+     {
+      "x": 656.5,
+      "y2": -39,
+      "label": "2024-01-08"
+     },
+     {
+      "x": 788.5,
+      "y2": -39,
+      "label": "2024-01-09"
+     },
+     {
+      "x": 919.5,
+      "y2": -39,
+      "label": "2024-01-10"
+     },
+     {
+      "x": 1050.5,
+      "y2": -39,
+      "label": "2024-01-11"
+     }
+    ]
+   }
+  ]
+ }
+}

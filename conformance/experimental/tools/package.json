@@ -1,0 +1,14 @@
+{
+  "name": "naiad-experimental-tools",
+  "private": true,
+  "type": "module",
+  "description": "Regenerates conformance/experimental fixtures from mermaid 12, the last release with the diagram types v13 does not have yet.",
+  "scripts": {
+    "generate": "TZ=UTC node generate.mjs"
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-alpha.1",
+    "jsdom": "26.1.0",
+    "mermaid": "12.3.0"
+  }
+}

@@ -1,0 +1,130 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD HH:mm",
+  "axisFormat": "%H:%M",
+  "tickInterval": "2hour",
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "A ",
+    "startTime": 1704070800000,
+    "endTime": 1704110400000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-10.395",
+    "text": "A "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 95.5,
+      "y2": -39,
+      "label": "02:00"
+     },
+     {
+      "x": 286.5,
+      "y2": -39,
+      "label": "04:00"
+     },
+     {
+      "x": 477.5,
+      "y2": -39,
+      "label": "06:00"
+     },
+     {
+      "x": 668.5,
+      "y2": -39,
+      "label": "08:00"
+     },
+     {
+      "x": 859.5,
+      "y2": -39,
+      "label": "10:00"
+     },
+     {
+      "x": 1050.5,
+      "y2": -39,
+      "label": "12:00"
+     }
+    ]
+   }
+  ]
+ }
+}

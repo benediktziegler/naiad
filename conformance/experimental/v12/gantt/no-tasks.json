@@ -1,0 +1,45 @@
+{
+ "parse": {
+  "title": "Nothing yet",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "Empty"
+  ],
+  "links": {},
+  "tasks": []
+ },
+ "layout": {
+  "width": 1200,
+  "height": 100,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": "Nothing yet"
+  },
+  "rows": [],
+  "excludes": [],
+  "tasks": [],
+  "labels": [],
+  "sections": [],
+  "axes": [
+   {
+    "at": [
+     75,
+     50
+    ],
+    "ticks": []
+   }
+  ]
+ }
+}

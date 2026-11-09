@@ -1,0 +1,280 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "task1",
+    "section": "S",
+    "task": "Lead ",
+    "startTime": 1706745600000,
+    "endTime": 1707523200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "gate",
+    "section": "S",
+    "task": "Gate ",
+    "startTime": 1707523200000,
+    "endTime": 1707696000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "t",
+    "section": "S",
+    "task": "Tail ",
+    "startTime": 1707091200000,
+    "endTime": 1707350400000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   },
+   {
+    "id": "other",
+    "section": "S",
+    "task": "Other ",
+    "startTime": 1707350400000,
+    "endTime": 1707436800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 3
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 196,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 120,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-task1",
+    "x": 75,
+    "y": 50,
+    "width": 859,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-t",
+    "x": 457,
+    "y": 98,
+    "width": 286,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-other",
+    "x": 743,
+    "y": 122,
+    "width": 96,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-gate",
+    "x": 934,
+    "y": 74,
+    "width": 191,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-task1-text",
+    "x": 504.5,
+    "y": 63.5,
+    "class": "taskText taskText0  width-27.522",
+    "text": "Lead "
+   },
+   {
+    "id": "naiad-t-text",
+    "x": 600,
+    "y": 111.5,
+    "class": "taskText taskText0  width-20.779",
+    "text": "Tail "
+   },
+   {
+    "id": "naiad-other-text",
+    "x": 791,
+    "y": 135.5,
+    "class": "taskText taskText0  width-30.569",
+    "text": "Other "
+   },
+   {
+    "id": "naiad-gate-text",
+    "x": 1029.5,
+    "y": 87.5,
+    "class": "taskText taskText0  width-26.906",
+    "text": "Gate "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 98,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     146
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -111,
+      "label": "2024-02-01"
+     },
+     {
+      "x": 95.5,
+      "y2": -111,
+      "label": "2024-02-02"
+     },
+     {
+      "x": 191.5,
+      "y2": -111,
+      "label": "2024-02-03"
+     },
+     {
+      "x": 286.5,
+      "y2": -111,
+      "label": "2024-02-04"
+     },
+     {
+      "x": 382.5,
+      "y2": -111,
+      "label": "2024-02-05"
+     },
+     {
+      "x": 477.5,
+      "y2": -111,
+      "label": "2024-02-06"
+     },
+     {
+      "x": 573.5,
+      "y2": -111,
+      "label": "2024-02-07"
+     },
+     {
+      "x": 668.5,
+      "y2": -111,
+      "label": "2024-02-08"
+     },
+     {
+      "x": 764.5,
+      "y2": -111,
+      "label": "2024-02-09"
+     },
+     {
+      "x": 859.5,
+      "y2": -111,
+      "label": "2024-02-10"
+     },
+     {
+      "x": 955.5,
+      "y2": -111,
+      "label": "2024-02-11"
+     },
+     {
+      "x": 1050.5,
+      "y2": -111,
+      "label": "2024-02-12"
+     }
+    ]
+   }
+  ]
+ }
+}

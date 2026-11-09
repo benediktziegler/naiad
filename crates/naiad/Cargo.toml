@@ -30,7 +30,13 @@ er = ["dep:naiad-er"]
 journey = ["dep:naiad-journey"]
 ## Timelines.
 timeline = ["dep:naiad-timeline"]
+## Quadrant charts.
 quadrant = ["dep:naiad-quadrant"]
+## Gantt charts (experimental: Mermaid 13 has none yet; ported from Mermaid 12, drawn in
+## naiad's own Mermaid 13 style). Not in `default`.
+gantt = ["dep:naiad-gantt"]
+## Every experimental diagram type.
+experimental = ["gantt"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -43,6 +49,7 @@ naiad-er = { workspace = true, optional = true }
 naiad-journey = { workspace = true, optional = true }
 naiad-timeline = { workspace = true, optional = true }
 naiad-quadrant = { workspace = true, optional = true }
+naiad-gantt = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

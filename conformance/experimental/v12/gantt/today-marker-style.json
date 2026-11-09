@@ -1,0 +1,180 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "stroke-width:5px,stroke:#0f0,opacity:0.5",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "A ",
+    "startTime": 945648000000,
+    "endTime": 948240000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-10.395",
+    "text": "A "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 35.5,
+      "y2": -39,
+      "label": "1999-12-21"
+     },
+     {
+      "x": 105.5,
+      "y2": -39,
+      "label": "1999-12-23"
+     },
+     {
+      "x": 175.5,
+      "y2": -39,
+      "label": "1999-12-25"
+     },
+     {
+      "x": 245.5,
+      "y2": -39,
+      "label": "1999-12-27"
+     },
+     {
+      "x": 315.5,
+      "y2": -39,
+      "label": "1999-12-29"
+     },
+     {
+      "x": 385.5,
+      "y2": -39,
+      "label": "1999-12-31"
+     },
+     {
+      "x": 420.5,
+      "y2": -39,
+      "label": "2000-01-01"
+     },
+     {
+      "x": 490.5,
+      "y2": -39,
+      "label": "2000-01-03"
+     },
+     {
+      "x": 560.5,
+      "y2": -39,
+      "label": "2000-01-05"
+     },
+     {
+      "x": 630.5,
+      "y2": -39,
+      "label": "2000-01-07"
+     },
+     {
+      "x": 700.5,
+      "y2": -39,
+      "label": "2000-01-09"
+     },
+     {
+      "x": 770.5,
+      "y2": -39,
+      "label": "2000-01-11"
+     },
+     {
+      "x": 840.5,
+      "y2": -39,
+      "label": "2000-01-13"
+     },
+     {
+      "x": 910.5,
+      "y2": -39,
+      "label": "2000-01-15"
+     },
+     {
+      "x": 980.5,
+      "y2": -39,
+      "label": "2000-01-17"
+     },
+     {
+      "x": 1050.5,
+      "y2": -39,
+      "label": "2000-01-19"
+     }
+    ]
+   }
+  ]
+ }
+}

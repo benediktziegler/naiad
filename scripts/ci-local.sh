@@ -101,8 +101,10 @@ goldens() {
   cd "$root/conformance/tools"
   npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs \
     && node text.mjs && node theme.mjs
+  cd "$root/conformance/experimental/tools"
+  npm ci && npm run generate
   cd "$root"
-  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme crates/naiad-core/src/theme/specs.rs"
+  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme crates/naiad-core/src/theme/specs.rs conformance/experimental/v12"
   # shellcheck disable=SC2086
   git diff --exit-code $paths
   local untracked

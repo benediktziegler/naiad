@@ -69,6 +69,13 @@
     ]
   },
   {
+    "heading": "Gantt charts (experimental)",
+    "examples": [
+      { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
+      { "file": "gantt/sprint", "title": "Compact mode with daily ticks", "alt": "Compact gantt chart of a sprint with daily ticks" }
+    ]
+  },
+  {
     "heading": "Themed diagrams",
     "examples": [
       { "file": "themes/forest", "title": "forest", "alt": "Flowchart of a build pipeline in the forest theme" },

@@ -230,3 +230,48 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
   grow away from it by their extra lines, and the title also moves up by a top x axis's extra
   lines. The `viewBox` starts at `0 0 chartWidth chartHeight` and grows over labels and points
   drawn past it (it can start at negative coordinates).
+
+## Gantt charts (experimental, from Mermaid 12)
+
+Mermaid v13 has no gantt chart, so `crates/naiad-gantt` ports `mermaid@12.3.0`
+(`src/diagrams/gantt/`: the jison grammar, `ganttDb.js`, `ganttRenderer.js`, `styles.js`) and
+draws it in v13's style. Tests compare the parse model and the geometry with v12 (see
+AGENTS.md, "Experimental diagrams").
+
+- v12 preprocesses before the parser: CRLF to LF, `="x"` inside `<tag …>` to `='x'`, front
+  matter and directives removed, whole-line `%%` comments removed, then `trimStart`. The lexer
+  is jison's: rules in order, the first match wins, all with the `i` flag (so `DATEFORMAT`
+  works after the header, but the detector `/^\s*gantt/` is case-sensitive). The front matter
+  must have a body in v12 (`---\n---` is an error there); naiad's v13 preprocessor accepts it.
+- Task data is split at `,`; tags (`active`, `done`, `crit`, `milestone`, `vert`) come first.
+  With one field it is the end, with two the start and the end, with three the id, start and
+  end; more is an error. A first task without a start (nothing before it to follow) is an
+  error. `after a b` starts at the latest end of the known ids (else today), `until a b` ends
+  at the earliest start. `getTasks()` resolves in up to 11 passes; a task left unresolved
+  (a cycle) is never drawn in v12 and is a `GANTT_UNRESOLVED` error in naiad.
+- Dates use dayjs strict parsing (parse, format back, compare), with v12's fallbacks: `x`/`X`
+  timestamps, then an ISO date. Durations are `<n><ms|s|m|h|d|w|M|y>`, added in calendar units
+  for months and years. An invalid date throws (`GANTT_INVALID_DATE`); dayjs tokens dayjs
+  cannot format (`w`, `ww`, `wo`, `gggg`, `z`, `zzz`) throw too (`GANTT_DATE_FORMAT`).
+- v12 computes dates in the browser's time zone and reads the clock for "today"; naiad uses UTC
+  and `REFERENCE_NOW` (2000-01-01T00:00:00Z) and draws no today line (`todayMarker` other than
+  `off` warns `GANTT_TODAY_MARKER`). The width is v12's container width; naiad uses
+  `gantt.useWidth`, default 1200.
+- `excludes` moves a task's end past excluded days (unless the end was a plain date), and the
+  bar ends at `renderEndTime`. Excluded days are drawn only when the chart spans at most five
+  years (`GANTT_EXCLUDES_NOT_DRAWN`).
+- naiad's own limits (v12 has none): 5,000 tasks (`NODE_LIMIT`), 200,000 days checked against
+  `excludes` in all (`GANTT_LIMIT`), and a `tickInterval` of several weeks over more than a
+  million weeks falls back to automatic ticks (`GANTT_TICK_INTERVAL_IGNORED`, which v12's own
+  too-many-ticks case also warns with).
+- Rows: one per task in declaration order, or, with `displayMode: compact` (front matter or
+  config), tasks of a section that do not overlap share a row. Sections are listed in
+  `Object.keys` order, so a section named like an array index (`1`, `20`) comes first.
+- The axis is d3's: `scaleTime().rangeRound`, ticks from `tickInterval`
+  (`/^([1-9]\d*)(millisecond|second|minute|hour|day|week|month)$/`, ignored when it would make
+  more than 10,000 ticks; weeks start on `weekday`) or d3's automatic ticks, labels with
+  d3-time-format (`axisFormat`, else `%d` for `dateFormat D`, else `gantt.axisFormat`). A
+  `topAxis` statement is a syntax error in v12's grammar; the config key works.
+- Text classes and positions follow `ganttRenderer.js`: a label wider than its bar goes right
+  of it, or left when it would pass the chart's right edge; `vert` markers are thin bars over
+  all rows with their label below the rows.

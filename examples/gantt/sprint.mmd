@@ -1,0 +1,20 @@
+---
+displayMode: compact
+---
+gantt
+  title Two-week sprint
+  dateFormat YYYY-MM-DD
+  axisFormat %a %d
+  tickInterval 1day
+  weekday monday
+
+  section Backend
+    API endpoints   :a1, 2024-05-06, 3d
+    Database schema :a2, 2024-05-06, 2d
+    Migrations      :a3, after a2, 2d
+    Load tests      :crit, a4, after a1, 4d
+
+  section Frontend
+    Wireframes      :done, f1, 2024-05-06, 2d
+    Components      :active, f2, after f1, 5d
+    Integration     :f3, after f2, 3d

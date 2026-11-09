@@ -1,0 +1,155 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "%a %-d %B (%j, %U, %W, %V, %u, %w) %G-%g %y %q %%",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "Wide ",
+    "startTime": 1734652800000,
+    "endTime": 1736380800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-28.116",
+    "text": "Wide "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 53.5,
+      "y2": -39,
+      "label": "Sat 21 December (356, 50, 51, 51, 6, 6) 2024-24 24 4 %"
+     },
+     {
+      "x": 158.5,
+      "y2": -39,
+      "label": "Mon 23 December (358, 51, 52, 52, 1, 1) 2024-24 24 4 %"
+     },
+     {
+      "x": 263.5,
+      "y2": -39,
+      "label": "Wed 25 December (360, 51, 52, 52, 3, 3) 2024-24 24 4 %"
+     },
+     {
+      "x": 368.5,
+      "y2": -39,
+      "label": "Fri 27 December (362, 51, 52, 52, 5, 5) 2024-24 24 4 %"
+     },
+     {
+      "x": 473.5,
+      "y2": -39,
+      "label": "Sun 29 December (364, 52, 52, 52, 7, 0) 2024-24 24 4 %"
+     },
+     {
+      "x": 578.5,
+      "y2": -39,
+      "label": "Tue 31 December (366, 52, 53, 01, 2, 2) 2025-25 24 4 %"
+     },
+     {
+      "x": 630.5,
+      "y2": -39,
+      "label": "Wed 1 January (001, 00, 00, 01, 3, 3) 2025-25 25 1 %"
+     },
+     {
+      "x": 735.5,
+      "y2": -39,
+      "label": "Fri 3 January (003, 00, 00, 01, 5, 5) 2025-25 25 1 %"
+     },
+     {
+      "x": 840.5,
+      "y2": -39,
+      "label": "Sun 5 January (005, 01, 00, 01, 7, 0) 2025-25 25 1 %"
+     },
+     {
+      "x": 945.5,
+      "y2": -39,
+      "label": "Tue 7 January (007, 01, 01, 02, 2, 2) 2025-25 25 1 %"
+     },
+     {
+      "x": 1050.5,
+      "y2": -39,
+      "label": "Thu 9 January (009, 01, 01, 02, 4, 4) 2025-25 25 1 %"
+     }
+    ]
+   }
+  ]
+ }
+}

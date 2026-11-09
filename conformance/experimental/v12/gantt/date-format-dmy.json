@@ -1,0 +1,245 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "DD-MM-YYYY",
+  "axisFormat": "%d/%m",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "First ",
+    "startTime": 1706745600000,
+    "endTime": 1707177600000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "S",
+    "task": "Second ",
+    "startTime": 1707177600000,
+    "endTime": 1707523200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "c",
+    "section": "S",
+    "task": "Third ",
+    "startTime": 1707523200000,
+    "endTime": 1707782400000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 172,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 438,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-b",
+    "x": 513,
+    "y": 74,
+    "width": 350,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-c",
+    "x": 863,
+    "y": 98,
+    "width": 262,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 294,
+    "y": 63.5,
+    "class": "taskText taskText0  width-24.442",
+    "text": "First "
+   },
+   {
+    "id": "naiad-b-text",
+    "x": 688,
+    "y": 87.5,
+    "class": "taskText taskText0  width-40.359",
+    "text": "Second "
+   },
+   {
+    "id": "naiad-c-text",
+    "x": 994,
+    "y": 111.5,
+    "class": "taskText taskText0  width-28.116",
+    "text": "Third "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 86,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     122
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -87,
+      "label": "01/02"
+     },
+     {
+      "x": 88.5,
+      "y2": -87,
+      "label": "02/02"
+     },
+     {
+      "x": 175.5,
+      "y2": -87,
+      "label": "03/02"
+     },
+     {
+      "x": 263.5,
+      "y2": -87,
+      "label": "04/02"
+     },
+     {
+      "x": 350.5,
+      "y2": -87,
+      "label": "05/02"
+     },
+     {
+      "x": 438.5,
+      "y2": -87,
+      "label": "06/02"
+     },
+     {
+      "x": 525.5,
+      "y2": -87,
+      "label": "07/02"
+     },
+     {
+      "x": 613.5,
+      "y2": -87,
+      "label": "08/02"
+     },
+     {
+      "x": 700.5,
+      "y2": -87,
+      "label": "09/02"
+     },
+     {
+      "x": 788.5,
+      "y2": -87,
+      "label": "10/02"
+     },
+     {
+      "x": 875.5,
+      "y2": -87,
+      "label": "11/02"
+     },
+     {
+      "x": 963.5,
+      "y2": -87,
+      "label": "12/02"
+     },
+     {
+      "x": 1050.5,
+      "y2": -87,
+      "label": "13/02"
+     }
+    ]
+   }
+  ]
+ }
+}

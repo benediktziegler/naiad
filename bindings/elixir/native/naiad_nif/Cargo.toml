@@ -34,7 +34,12 @@ er = ["naiad/er"]
 journey = ["naiad/journey"]
 ## Timelines.
 timeline = ["naiad/timeline"]
+## Quadrant charts.
 quadrant = ["naiad/quadrant"]
+## Gantt charts (experimental, not in `default`).
+gantt = ["naiad/gantt"]
+## Every experimental diagram type.
+experimental = ["naiad/experimental"]
 
 [dependencies]
 naiad = { path = "../../../../crates/naiad", default-features = false }

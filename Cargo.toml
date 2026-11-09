@@ -23,6 +23,7 @@ naiad-state = { path = "crates/naiad-state", version = "0.0.0" }
 naiad-er = { path = "crates/naiad-er", version = "0.0.0" }
 naiad-journey = { path = "crates/naiad-journey", version = "0.0.0" }
 naiad-timeline = { path = "crates/naiad-timeline", version = "0.0.0" }
+naiad-gantt = { path = "crates/naiad-gantt", version = "0.0.0" }
 naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }

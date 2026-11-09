@@ -1,0 +1,18 @@
+gantt
+  title Release plan
+  dateFormat YYYY-MM-DD
+  excludes weekends
+
+  section Design
+    Research          :done,    research, 2024-03-04, 5d
+    Specification     :done,    spec, after research, 4d
+    Review            :milestone, review, after spec, 0d
+
+  section Build
+    Core library      :active,  core, after spec, 10d
+    Bindings          :         bind, after core, 6d
+    Documentation     :         docs, after spec, 12d
+
+  section Ship
+    Release candidate :crit,    rc, after bind, 3d
+    Launch            :vert,    launch, after rc, 0d

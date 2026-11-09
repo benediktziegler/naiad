@@ -1,0 +1,285 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "%b %Y",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "Long"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "m",
+    "section": "Long",
+    "task": "Month ",
+    "startTime": 1706659200000,
+    "endTime": 1709164800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "ms",
+    "section": "Long",
+    "task": "Months ",
+    "startTime": 1710460800000,
+    "endTime": 1718409600000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "y",
+    "section": "Long",
+    "task": "Year ",
+    "startTime": 1709164800000,
+    "endTime": 1740700800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   },
+   {
+    "id": "w",
+    "section": "Long",
+    "task": "Weeks ",
+    "startTime": 1717200000000,
+    "endTime": 1720828800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 3
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 196,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 120,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-m",
+    "x": 75,
+    "y": 50,
+    "width": 77,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-y",
+    "x": 152,
+    "y": 98,
+    "width": 973,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-ms",
+    "x": 192,
+    "y": 74,
+    "width": 245,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-w",
+    "x": 400,
+    "y": 122,
+    "width": 112,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-m-text",
+    "x": 113.5,
+    "y": 63.5,
+    "class": "taskText taskText0  width-33.627",
+    "text": "Month "
+   },
+   {
+    "id": "naiad-y-text",
+    "x": 638.5,
+    "y": 111.5,
+    "class": "taskText taskText0  width-26.29",
+    "text": "Year "
+   },
+   {
+    "id": "naiad-ms-text",
+    "x": 314.5,
+    "y": 87.5,
+    "class": "taskText taskText0  width-39.127",
+    "text": "Months "
+   },
+   {
+    "id": "naiad-w-text",
+    "x": 456,
+    "y": 135.5,
+    "class": "taskText taskText0  width-36.674",
+    "text": "Weeks "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 98,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "Long"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     146
+    ],
+    "ticks": [
+     {
+      "x": 3.5,
+      "y2": -111,
+      "label": "Feb 2024"
+     },
+     {
+      "x": 80.5,
+      "y2": -111,
+      "label": "Mar 2024"
+     },
+     {
+      "x": 163.5,
+      "y2": -111,
+      "label": "Apr 2024"
+     },
+     {
+      "x": 243.5,
+      "y2": -111,
+      "label": "May 2024"
+     },
+     {
+      "x": 325.5,
+      "y2": -111,
+      "label": "Jun 2024"
+     },
+     {
+      "x": 405.5,
+      "y2": -111,
+      "label": "Jul 2024"
+     },
+     {
+      "x": 488.5,
+      "y2": -111,
+      "label": "Aug 2024"
+     },
+     {
+      "x": 570.5,
+      "y2": -111,
+      "label": "Sep 2024"
+     },
+     {
+      "x": 650.5,
+      "y2": -111,
+      "label": "Oct 2024"
+     },
+     {
+      "x": 733.5,
+      "y2": -111,
+      "label": "Nov 2024"
+     },
+     {
+      "x": 813.5,
+      "y2": -111,
+      "label": "Dec 2024"
+     },
+     {
+      "x": 895.5,
+      "y2": -111,
+      "label": "Jan 2025"
+     },
+     {
+      "x": 978.5,
+      "y2": -111,
+      "label": "Feb 2025"
+     }
+    ]
+   }
+  ]
+ }
+}

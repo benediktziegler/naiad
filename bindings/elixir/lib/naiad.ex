@@ -24,7 +24,7 @@ defmodule Naiad do
   `width`, `height`, `task_margin`, `box_text_margin`, `task_font_family`, `task_font_size`,
   `title_font_family`, `title_font_size`, `title_color`, `section_colours` and
   `actor_colours`. The `timeline` section takes `use_max_width`, `left_margin`, `padding`
-  and `disable_multicolor`. The `quadrant_chart` section takes `use_max_width`, `chart_width`, `chart_height`, `title_font_size`, `title_padding`, `quadrant_padding`, `x_axis_label_padding`, `y_axis_label_padding`, `x_axis_label_font_size`, `y_axis_label_font_size`, `quadrant_label_font_size`, `quadrant_text_top_padding`, `point_text_padding`, `point_label_font_size`, `point_radius`, `x_axis_position`, `y_axis_position`, `quadrant_internal_border_stroke_width` and `quadrant_external_border_stroke_width`.
+  and `disable_multicolor`. The `quadrant_chart` section takes `use_max_width`, `chart_width`, `chart_height`, `title_font_size`, `title_padding`, `quadrant_padding`, `x_axis_label_padding`, `y_axis_label_padding`, `x_axis_label_font_size`, `y_axis_label_font_size`, `quadrant_label_font_size`, `quadrant_text_top_padding`, `point_text_padding`, `point_label_font_size`, `point_radius`, `x_axis_position`, `y_axis_position`, `quadrant_internal_border_stroke_width` and `quadrant_external_border_stroke_width`. The `gantt` section, read only by builds with the experimental `gantt` feature, takes Mermaid 12's keys such as `bar_height`, `axis_format`, `tick_interval`, `top_axis` and `display_mode`.
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
   `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their

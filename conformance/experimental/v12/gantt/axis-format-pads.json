@@ -1,0 +1,155 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "%e|%_d|%-m|%0H|%L|%f|%k",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "A ",
+    "startTime": 1704067200000,
+    "endTime": 1704931200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-10.395",
+    "text": "A "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -39,
+      "label": " 1| 1|1|00|000|000000|k"
+     },
+     {
+      "x": 105.5,
+      "y2": -39,
+      "label": " 2| 2|1|00|000|000000|k"
+     },
+     {
+      "x": 210.5,
+      "y2": -39,
+      "label": " 3| 3|1|00|000|000000|k"
+     },
+     {
+      "x": 315.5,
+      "y2": -39,
+      "label": " 4| 4|1|00|000|000000|k"
+     },
+     {
+      "x": 420.5,
+      "y2": -39,
+      "label": " 5| 5|1|00|000|000000|k"
+     },
+     {
+      "x": 525.5,
+      "y2": -39,
+      "label": " 6| 6|1|00|000|000000|k"
+     },
+     {
+      "x": 630.5,
+      "y2": -39,
+      "label": " 7| 7|1|00|000|000000|k"
+     },
+     {
+      "x": 735.5,
+      "y2": -39,
+      "label": " 8| 8|1|00|000|000000|k"
+     },
+     {
+      "x": 840.5,
+      "y2": -39,
+      "label": " 9| 9|1|00|000|000000|k"
+     },
+     {
+      "x": 945.5,
+      "y2": -39,
+      "label": "10|10|1|00|000|000000|k"
+     },
+     {
+      "x": 1050.5,
+      "y2": -39,
+      "label": "11|11|1|00|000|000000|k"
+     }
+    ]
+   }
+  ]
+ }
+}

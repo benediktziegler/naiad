@@ -94,6 +94,10 @@ pub struct Options {
     #[cfg(feature = "quadrant")]
     #[serde(rename = "quadrantChart", deserialize_with = "null_is_default")]
     pub quadrant_chart: naiad_quadrant::QuadrantChartConfig,
+    /// The `gantt` config section (experimental).
+    #[cfg(feature = "gantt")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub gantt: naiad_gantt::GanttConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -231,6 +235,8 @@ impl Default for Options {
             timeline: naiad_timeline::TimelineConfig::default(),
             #[cfg(feature = "quadrant")]
             quadrant_chart: naiad_quadrant::QuadrantChartConfig::default(),
+            #[cfg(feature = "gantt")]
+            gantt: naiad_gantt::GanttConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -413,6 +419,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.quadrant_chart,
+                &o.theme_config(),
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "gantt")]
+        naiad_gantt::ID => Some(|src, pre, o| {
+            naiad_gantt::render_preprocessed(
+                src,
+                pre,
+                &o.gantt,
                 &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -730,6 +747,26 @@ mod tests {
         )
         .unwrap();
         assert!(svg.starts_with("<svg"));
+    }
+
+    #[cfg(feature = "gantt")]
+    #[test]
+    fn gantt_charts_are_experimental() {
+        let src = "gantt\n  dateFormat YYYY-MM-DD\n  Task :a1, 2024-01-01, 3d";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "gantt" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"gantt":{"barHeight":30,"nope":1}}"#).unwrap();
+        assert_eq!(o.gantt.bar_height, 30.0);
+        assert_eq!(o.unknown_keys(), ["gantt.nope"]);
+        // The chart follows the theme.
+        let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
+        assert_ne!(dark, r.svg);
     }
 
     #[cfg(feature = "timeline")]

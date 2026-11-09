@@ -1,0 +1,265 @@
+{
+ "parse": {
+  "title": "A Gantt Diagram",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "Section",
+   "Another"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a1",
+    "section": "Section",
+    "task": "A task           ",
+    "startTime": 1388534400000,
+    "endTime": 1391126400000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "task1",
+    "section": "Section",
+    "task": "Another task     ",
+    "startTime": 1391126400000,
+    "endTime": 1392854400000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "task2",
+    "section": "Another",
+    "task": "Task in sec      ",
+    "startTime": 1389484800000,
+    "endTime": 1390521600000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   },
+   {
+    "id": "task3",
+    "section": "Another",
+    "task": "another task      ",
+    "startTime": 1390521600000,
+    "endTime": 1392595200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 3
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 196,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": "A Gantt Diagram"
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section1"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 120,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section1"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a1",
+    "x": 75,
+    "y": 50,
+    "width": 630,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-task2",
+    "x": 306,
+    "y": 98,
+    "width": 252,
+    "height": 20,
+    "class": "task task1"
+   },
+   {
+    "id": "naiad-task3",
+    "x": 558,
+    "y": 122,
+    "width": 504,
+    "height": 20,
+    "class": "task task1"
+   },
+   {
+    "id": "naiad-task1",
+    "x": 705,
+    "y": 74,
+    "width": 420,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a1-text",
+    "x": 390,
+    "y": 63.5,
+    "class": "taskText taskText0  width-64.207",
+    "text": "A task           "
+   },
+   {
+    "id": "naiad-task2-text",
+    "x": 432,
+    "y": 111.5,
+    "class": "taskText taskText1  width-73.975",
+    "text": "Task in sec      "
+   },
+   {
+    "id": "naiad-task3-text",
+    "x": 810,
+    "y": 135.5,
+    "class": "taskText taskText1  width-78.881",
+    "text": "another task      "
+   },
+   {
+    "id": "naiad-task1-text",
+    "x": 915,
+    "y": 87.5,
+    "class": "taskText taskText0  width-77.044",
+    "text": "Another task     "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 74,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "Section"
+    ]
+   },
+   {
+    "x": 10,
+    "y": 122,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle1",
+    "rows": [
+     "Another"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     146
+    ],
+    "ticks": [
+     {
+      "x": 84.5,
+      "y2": -111,
+      "label": "2014-01-05"
+     },
+     {
+      "x": 231.5,
+      "y2": -111,
+      "label": "2014-01-12"
+     },
+     {
+      "x": 378.5,
+      "y2": -111,
+      "label": "2014-01-19"
+     },
+     {
+      "x": 525.5,
+      "y2": -111,
+      "label": "2014-01-26"
+     },
+     {
+      "x": 672.5,
+      "y2": -111,
+      "label": "2014-02-02"
+     },
+     {
+      "x": 819.5,
+      "y2": -111,
+      "label": "2014-02-09"
+     },
+     {
+      "x": 966.5,
+      "y2": -111,
+      "label": "2014-02-16"
+     }
+    ]
+   }
+  ]
+ }
+}

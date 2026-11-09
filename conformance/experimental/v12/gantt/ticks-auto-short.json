@@ -1,0 +1,165 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD HH:mm:ss.SSS",
+  "axisFormat": "%S.%L",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "",
+  "sections": [
+   "S"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "S",
+    "task": "Blink ",
+    "startTime": 1704067200000,
+    "endTime": 1704067200250,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 124,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 1050,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 600,
+    "y": 63.5,
+    "class": "taskText taskText0  width-26.895",
+    "text": "Blink "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 62,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "S"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     74
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -39,
+      "label": "00.000"
+     },
+     {
+      "x": 84.5,
+      "y2": -39,
+      "label": "00.020"
+     },
+     {
+      "x": 168.5,
+      "y2": -39,
+      "label": "00.040"
+     },
+     {
+      "x": 252.5,
+      "y2": -39,
+      "label": "00.060"
+     },
+     {
+      "x": 336.5,
+      "y2": -39,
+      "label": "00.080"
+     },
+     {
+      "x": 420.5,
+      "y2": -39,
+      "label": "00.100"
+     },
+     {
+      "x": 504.5,
+      "y2": -39,
+      "label": "00.120"
+     },
+     {
+      "x": 588.5,
+      "y2": -39,
+      "label": "00.140"
+     },
+     {
+      "x": 672.5,
+      "y2": -39,
+      "label": "00.160"
+     },
+     {
+      "x": 756.5,
+      "y2": -39,
+      "label": "00.180"
+     },
+     {
+      "x": 840.5,
+      "y2": -39,
+      "label": "00.200"
+     },
+     {
+      "x": 924.5,
+      "y2": -39,
+      "label": "00.220"
+     },
+     {
+      "x": 1008.5,
+      "y2": -39,
+      "label": "00.240"
+     }
+    ]
+   }
+  ]
+ }
+}

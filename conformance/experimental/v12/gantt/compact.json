@@ -1,0 +1,349 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "dateFormat": "YYYY-MM-DD",
+  "axisFormat": "",
+  "tickInterval": null,
+  "todayMarker": "",
+  "includes": [],
+  "excludes": [],
+  "inclusiveEndDates": false,
+  "topAxis": false,
+  "weekday": "sunday",
+  "displayMode": "compact",
+  "sections": [
+   "Overlap",
+   "Next"
+  ],
+  "links": {},
+  "tasks": [
+   {
+    "id": "a",
+    "section": "Overlap",
+    "task": "A ",
+    "startTime": 1704067200000,
+    "endTime": 1704499200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 0
+   },
+   {
+    "id": "b",
+    "section": "Overlap",
+    "task": "B ",
+    "startTime": 1704240000000,
+    "endTime": 1704672000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 1
+   },
+   {
+    "id": "c",
+    "section": "Overlap",
+    "task": "C ",
+    "startTime": 1704499200000,
+    "endTime": 1704672000000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 2
+   },
+   {
+    "id": "d",
+    "section": "Overlap",
+    "task": "D ",
+    "startTime": 1704758400000,
+    "endTime": 1704931200000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 3
+   },
+   {
+    "id": "e",
+    "section": "Next",
+    "task": "E ",
+    "startTime": 1704153600000,
+    "endTime": 1704412800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 4
+   },
+   {
+    "id": "f",
+    "section": "Next",
+    "task": "F ",
+    "startTime": 1704153600000,
+    "endTime": 1704412800000,
+    "renderEndTime": null,
+    "manualEndTime": false,
+    "processed": true,
+    "classes": [],
+    "active": false,
+    "done": false,
+    "crit": false,
+    "milestone": false,
+    "vert": false,
+    "order": 5
+   }
+  ]
+ },
+ "layout": {
+  "width": 1200,
+  "height": 196,
+  "title": {
+   "x": 600,
+   "y": 25,
+   "text": ""
+  },
+  "rows": [
+   {
+    "id": null,
+    "x": 0,
+    "y": 48,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 96,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section1"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 120,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section1"
+   },
+   {
+    "id": null,
+    "x": 0,
+    "y": 72,
+    "width": 1162.5,
+    "height": 24,
+    "class": "section section0"
+   }
+  ],
+  "excludes": [],
+  "tasks": [
+   {
+    "id": "naiad-a",
+    "x": 75,
+    "y": 50,
+    "width": 525,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-e",
+    "x": 180,
+    "y": 98,
+    "width": 315,
+    "height": 20,
+    "class": "task task1"
+   },
+   {
+    "id": "naiad-f",
+    "x": 180,
+    "y": 122,
+    "width": 315,
+    "height": 20,
+    "class": "task task1"
+   },
+   {
+    "id": "naiad-b",
+    "x": 285,
+    "y": 74,
+    "width": 525,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-c",
+    "x": 600,
+    "y": 50,
+    "width": 210,
+    "height": 20,
+    "class": "task task0"
+   },
+   {
+    "id": "naiad-d",
+    "x": 915,
+    "y": 50,
+    "width": 210,
+    "height": 20,
+    "class": "task task0"
+   }
+  ],
+  "labels": [
+   {
+    "id": "naiad-a-text",
+    "x": 337.5,
+    "y": 63.5,
+    "class": "taskText taskText0  width-10.395",
+    "text": "A "
+   },
+   {
+    "id": "naiad-e-text",
+    "x": 337.5,
+    "y": 111.5,
+    "class": "taskText taskText1  width-10.395",
+    "text": "E "
+   },
+   {
+    "id": "naiad-f-text",
+    "x": 337.5,
+    "y": 135.5,
+    "class": "taskText taskText1  width-9.779",
+    "text": "F "
+   },
+   {
+    "id": "naiad-b-text",
+    "x": 547.5,
+    "y": 87.5,
+    "class": "taskText taskText0  width-10.395",
+    "text": "B "
+   },
+   {
+    "id": "naiad-c-text",
+    "x": 705,
+    "y": 63.5,
+    "class": "taskText taskText0  width-11",
+    "text": "C "
+   },
+   {
+    "id": "naiad-d-text",
+    "x": 1020,
+    "y": 63.5,
+    "class": "taskText taskText0  width-11",
+    "text": "D "
+   }
+  ],
+  "sections": [
+   {
+    "x": 10,
+    "y": 74,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle0",
+    "rows": [
+     "Overlap"
+    ]
+   },
+   {
+    "x": 10,
+    "y": 122,
+    "dy": "0em",
+    "class": "sectionTitle sectionTitle1",
+    "rows": [
+     "Next"
+    ]
+   }
+  ],
+  "axes": [
+   {
+    "at": [
+     75,
+     146
+    ],
+    "ticks": [
+     {
+      "x": 0.5,
+      "y2": -111,
+      "label": "2024-01-01"
+     },
+     {
+      "x": 105.5,
+      "y2": -111,
+      "label": "2024-01-02"
+     },
+     {
+      "x": 210.5,
+      "y2": -111,
+      "label": "2024-01-03"
+     },
+     {
+      "x": 315.5,
+      "y2": -111,
+      "label": "2024-01-04"
+     },
+     {
+      "x": 420.5,
+      "y2": -111,
+      "label": "2024-01-05"
+     },
+     {
+      "x": 525.5,
+      "y2": -111,
+      "label": "2024-01-06"
+     },
+     {
+      "x": 630.5,
+      "y2": -111,
+      "label": "2024-01-07"
+     },
+     {
+      "x": 735.5,
+      "y2": -111,
+      "label": "2024-01-08"
+     },
+     {
+      "x": 840.5,
+      "y2": -111,
+      "label": "2024-01-09"
+     },
+     {
+      "x": 945.5,
+      "y2": -111,
+      "label": "2024-01-10"
+     },
+     {
+      "x": 1050.5,
+      "y2": -111,
+      "label": "2024-01-11"
+     }
+    ]
+   }
+  ]
+ }
+}

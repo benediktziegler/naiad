@@ -164,7 +164,9 @@ def render(
     ``xAxisLabelFontSize``, ``yAxisLabelFontSize``, ``quadrantLabelFontSize``,
     ``quadrantTextTopPadding``, ``pointTextPadding``, ``pointLabelFontSize``, ``pointRadius``,
     ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
-    ``quadrantExternalBorderStrokeWidth``).
+    ``quadrantExternalBorderStrokeWidth``; ``gantt``, read only by builds with the experimental
+    ``gantt`` feature, takes Mermaid 12's keys such as ``barHeight``, ``axisFormat``,
+    ``tickInterval``, ``topAxis`` and ``displayMode``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

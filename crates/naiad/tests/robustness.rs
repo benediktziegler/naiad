@@ -1,4 +1,4 @@
-//! Mutation regression test: every corpus input, mangled in deterministic ways, must render or
+//! Mutation regression test: every corpus input (and every experimental diagram's case), mangled in deterministic ways, must render or
 //! fail with an [`naiad::Error`], never panic, and finish quickly. Upstream defines no output
 //! for these inputs, so only the absence of panics and hangs is checked.
 //!
@@ -79,6 +79,12 @@ const FRAGMENTS: &[&str] = &[
     "\u{1F600}",
     "é",
     "\u{202e}",
+    "after ",
+    "until ",
+    "excludes weekends",
+    "dateFormat X",
+    "99999y",
+    "tickInterval 1millisecond",
 ];
 
 fn mutate(src: &str, rng: &mut Rng) -> String {
@@ -122,10 +128,15 @@ fn mutate(src: &str, rng: &mut Rng) -> String {
     out.into_iter().collect()
 }
 
+/// The corpus and the experimental diagrams' cases.
 fn corpus() -> Vec<PathBuf> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/corpus");
+    let conformance = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance");
+    let roots = [
+        conformance.join("corpus"),
+        conformance.join("experimental/cases"),
+    ];
     let mut files = Vec::new();
-    for dir in fs::read_dir(&root).unwrap() {
+    for dir in roots.iter().flat_map(|root| fs::read_dir(root).unwrap()) {
         let dir = dir.unwrap().path();
         if !dir.is_dir() {
             continue;
