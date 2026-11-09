@@ -1,0 +1,444 @@
+{
+ "parse": {
+  "c4Type": "C4Dynamic",
+  "title": "Dynamic diagram for Internet Banking System - API Application",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "c4",
+    "label": {
+     "text": "Database"
+    },
+    "techn": {
+     "text": "Relational Database Schema"
+    },
+    "descr": {
+     "text": "Stores user registration information, hashed authentication credentials, access logs, etc."
+    },
+    "typeC4Shape": {
+     "text": "container_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c1",
+    "label": {
+     "text": "Single-Page Application"
+    },
+    "techn": {
+     "text": "JavaScript and Angular"
+    },
+    "descr": {
+     "text": "Provides all of the Internet banking functionality to customers via their web browser."
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c3",
+    "label": {
+     "text": "Security Component"
+    },
+    "techn": {
+     "text": "Spring Bean"
+    },
+    "descr": {
+     "text": "Provides functionality Related to signing in, changing passwords, etc."
+    },
+    "typeC4Shape": {
+     "text": "component"
+    },
+    "parentBoundary": "b"
+   },
+   {
+    "alias": "c2",
+    "label": {
+     "text": "Sign In Controller"
+    },
+    "techn": {
+     "text": "Spring MVC Rest Controller"
+    },
+    "descr": {
+     "text": "Allows users to sign in to the Internet Banking System."
+    },
+    "typeC4Shape": {
+     "text": "component"
+    },
+    "parentBoundary": "b"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "API Application"
+    },
+    "type": {
+     "text": "CONTAINER"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "c1",
+    "to": "c2",
+    "label": {
+     "text": "Submits credentials to"
+    },
+    "techn": {
+     "text": "JSON/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "textColor": "red",
+    "offsetY": "-40"
+   },
+   {
+    "type": "rel",
+    "from": "c2",
+    "to": "c3",
+    "label": {
+     "text": "Calls isAuthenticated() on"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "textColor": "red",
+    "offsetX": "-40",
+    "offsetY": 60
+   },
+   {
+    "type": "rel",
+    "from": "c3",
+    "to": "c4",
+    "label": {
+     "text": "select * from users where username = ?"
+    },
+    "techn": {
+     "text": "JDBC"
+    },
+    "descr": {
+     "text": ""
+    },
+    "textColor": "red",
+    "offsetY": "-40",
+    "offsetX": 10
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -70 932 868.5766513782991",
+  "maxWidth": "932",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 248.56549568914957)",
+    "class": "node c4-shape c4-container_db",
+    "id": "naiad-c4",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-108, -81.56549568914957)",
+      "d": "M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0 a108,15.835777126099707 0,0,0 -216,0 l0,131.45943712609971 a108,15.835777126099707 0,0,0 216,0 l0,-131.45943712609971"
+     }
+    ],
+    "label": "translate(-74.40825, -34.478496666666665)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(74.40825, -1.33)",
+      "lines": [
+       "Database"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(74.40825, 17.640499999999996)",
+      "lines": [
+       "[Container: Relational Database",
+       "Schema]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(74.40825000000001, 43.825900000000004)",
+      "lines": [
+       "Stores user registration",
+       "information, hashed",
+       "authentication credentials,",
+       "access logs, etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(574, 222.72283)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-c1",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-86.45587999999998, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(86.45587999999998, -1.33)",
+      "lines": [
+       "Single-Page Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(86.45587999999998, 17.640499999999996)",
+      "lines": [
+       "[Container: JavaScript and Angular]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(86.45587999999998, 32.27589999999999)",
+      "lines": [
+       "Provides all of the Internet",
+       "banking functionality to customers",
+       "via their web browser."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 592.8538213782991)",
+    "class": "node c4-shape c4-component",
+    "id": "naiad-c3",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-81.99015999999999, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(81.99015999999997, -1.33)",
+      "lines": [
+       "Security Component"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(81.99015999999999, 17.640499999999996)",
+      "lines": [
+       "[Component: Spring Bean]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(81.99015999999999, 32.27589999999999)",
+      "lines": [
+       "Provides functionality Related to",
+       "signing in, changing passwords,",
+       "etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(624, 592.314821378299)",
+    "class": "node c4-shape c4-component",
+    "id": "naiad-c2",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.18383",
+      "width": "216",
+      "height": "110.36766",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-72.73728, -35.18383)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(72.73728000000001, -1.33)",
+      "lines": [
+       "Sign In Controller"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(72.73728000000001, 17.640499999999996)",
+      "lines": [
+       "[Component: Spring MVC Rest",
+       "Controller]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(72.73728, 43.825900000000004)",
+      "lines": [
+       "Allows users to sign in to the",
+       "Internet Banking System."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "437.13099137829914",
+     "width": "632",
+     "height": "261.4456599999999",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "466",
+      "y": "445.13099137829914",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "API Application"
+     },
+     {
+      "tag": "text",
+      "x": "466",
+      "y": "468.13099137829914",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[CONTAINER]"
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "581.5384249794207",
+      "y1": "278.44566",
+      "x2": "616.534493267264",
+      "y2": "537.1309913782991",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "664.5364591233424",
+      "y": "367.78832568914953",
+      "fill": "red",
+      "dy": "0",
+      "text": "1: Submits credentials to"
+     },
+     {
+      "tag": "text",
+      "x": "664.5364591233424",
+      "y": "384.78832568914953",
+      "fill": "red",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[JSON/HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M516,592.4990365681725 Q491,592.5843213782991 416,592.6696061884256",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "501",
+      "y": "652.5843213782991",
+      "fill": "red",
+      "dy": "0",
+      "text": "2: Calls isAuthenticated() on"
+     },
+     {
+      "tag": "path",
+      "d": "M299.90753420284267,537.1309913782991 Q292.3920310418781,433.58322170053293 269.84552155898444,330.0354520227668",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "407.87652788091356",
+      "y": "393.58322170053293",
+      "fill": "red",
+      "dy": "0",
+      "text": "3: select * from users where username = ?"
+     },
+     {
+      "tag": "text",
+      "x": "407.87652788091356",
+      "y": "410.58322170053293",
+      "fill": "red",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[JDBC]"
+     }
+    ]
+   },
+   {
+    "kind": "title",
+    "tag": "text",
+    "x": "216",
+    "y": "20",
+    "text": "Dynamic diagram for Internet Banking System - API Application"
+   }
+  ]
+ }
+}

@@ -5,7 +5,7 @@
   "description": "Regenerates conformance/experimental fixtures from mermaid 12, the last release with the diagram types v13 does not have yet.",
   "scripts": {
     "generate": "TZ=UTC node generate.mjs && npm run tables",
-    "tables": "node jison-tables.mjs xychartDiagram ../../../crates/naiad-xychart/src/tables.rs && node jison-tables.mjs sankeyDiagram ../../../crates/naiad-sankey/src/tables.rs"
+    "tables": "node jison-tables.mjs xychartDiagram ../../../crates/naiad-xychart/src/tables.rs && node jison-tables.mjs sankeyDiagram ../../../crates/naiad-sankey/src/tables.rs && node jison-tables.mjs c4Diagram ../../../crates/naiad-c4/src/tables.rs"
   },
   "dependencies": {
     "@mermaid-js/core": "13.0.0-alpha.1",

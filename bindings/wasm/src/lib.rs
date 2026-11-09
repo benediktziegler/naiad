@@ -352,6 +352,37 @@ export interface Options {
     labelStyle?: "legacy" | "outlined" | null;
     nodeColors?: Record<string, string> | null;
   } | null;
+  /**
+   * The `c4` config section, read only by builds with the experimental `c4` feature (not in
+   * the npm package's default build). Mermaid 12's keys and defaults; besides these, each
+   * element type (`person`, `external_system_db`, …) takes `<type>FontSize`,
+   * `<type>FontFamily`, `<type>FontWeight`, `<type>_bg_color` and `<type>_border_color`. A
+   * value of the wrong type falls back to the default with a `C4_CONFIG_IGNORED` warning.
+   * The `…FontFamily` keys are read but have no effect (C4 text uses `fontFamily`); setting
+   * one warns `C4_CONFIG_IGNORED`.
+   */
+  c4?: {
+    useMaxWidth?: boolean | null;
+    diagramMarginX?: number | null;
+    diagramMarginY?: number | null;
+    c4ShapeMargin?: number | null;
+    c4ShapePadding?: number | null;
+    width?: number | null;
+    height?: number | null;
+    boxMargin?: number | null;
+    c4ShapeInRow?: number | null;
+    c4BoundaryInRow?: number | null;
+    nextLinePaddingX?: number | null;
+    wrap?: boolean | null;
+    wrapPadding?: number | null;
+    boundaryFontSize?: number | null;
+    boundaryFontFamily?: string | null;
+    boundaryFontWeight?: string | number | null;
+    messageFontSize?: number | null;
+    messageFontFamily?: string | null;
+    messageFontWeight?: string | number | null;
+    [key: string]: unknown;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

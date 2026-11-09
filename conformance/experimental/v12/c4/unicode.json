@@ -1,0 +1,204 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "Übersicht 概要",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "Jürgen Müller"
+    },
+    "descr": {
+     "text": "Ein Kunde der Bank mit persönlichen Konten 🏦"
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "系统"
+    },
+    "descr": {
+     "text": "处理所有的核心银行信息，包括客户、账户和交易"
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": "nutzt 使用"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -70 832 521.76406",
+  "maxWidth": "832",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 259.38203)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "-6.4356300000000015",
+        "width": "216",
+        "height": "98.81765999999999",
+        "rx": "38.232",
+        "ry": "38.232"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-42.70203",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-60.2987, 13.564369999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(60.2987, -1.33)",
+      "lines": [
+       "Jürgen Müller"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(60.2987, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(60.2987, 32.27589999999999)",
+      "lines": [
+       "Ein Kunde der Bank mit",
+       "persönlichen Konten 🏦"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(574, 216.40883)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-49.408829999999995",
+      "width": "216",
+      "height": "98.81765999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-86.09999999999998, -29.408829999999995)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(86.09999999999998, -1.33)",
+      "lines": [
+       "系统"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(86.09999999999997, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(86.09999999999998, 32.27589999999999)",
+      "lines": [
+       "处理所有的核心银行信息，包括客",
+       "户、账户和交易"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "307.29300252949866",
+      "y1": "252.6786184294283",
+      "x2": "466",
+      "y2": "231.09587303797468",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "413.1465012647493",
+      "y": "241.8872457337015",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "nutzt 使用"
+     }
+    ]
+   },
+   {
+    "kind": "title",
+    "tag": "text",
+    "x": "166",
+    "y": "20",
+    "text": "Übersicht 概要"
+   }
+  ]
+ }
+}

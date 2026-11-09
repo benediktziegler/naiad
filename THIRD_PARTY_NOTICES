@@ -214,6 +214,9 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          value converter of @mermaid-js/parser 2.0.1
   crates/naiad-sankey    src/diagrams/sankey (the jison grammar's tables, sankeyDB.ts,
                          sankeyUtils.ts, sankeyRenderer.ts geometry, styles.js)
+  crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
+                         c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
+                         and the shapes of src/rendering-util/rendering-elements/shapes
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

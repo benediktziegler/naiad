@@ -16,7 +16,7 @@ successful render, a parse error without one.
 | --- | --- | --- |
 | `render` | the facade as the bindings call it: `Options::from_json`, `detect`, `render_with_warnings`, range conversion to UTF-16 and code points | `<options JSON>\0<source>`, or a source alone |
 | `ascii` | text output as the bindings call it: `render_ascii_with_warnings` with options, and range conversion | as `render` |
-| `<name>` (`pie`, `flowchart`, `sequence`, `class`, `state`, `er`, `journey`, `timeline`, `quadrant`, and the experimental `gantt`, `gitgraph`, `xychart`, `packet`, `radar`, `treemap` and `sankey`) | the crate `naiad-<name>`'s `render_preprocessed` with its default config and theme, without detection: lexer, parser, layout and renderer | a source |
+| `<name>` (`pie`, `flowchart`, `sequence`, `class`, `state`, `er`, `journey`, `timeline`, `quadrant`, and the experimental `gantt`, `gitgraph`, `xychart`, `packet`, `radar`, `treemap`, `sankey` and `c4`) | the crate `naiad-<name>`'s `render_preprocessed` with its default config and theme, without detection: lexer, parser, layout and renderer | a source |
 
 Each target's seed corpus comes from `conformance/`: the corpus, configured and experimental
 cases (for `render`, every diagram's, with the configured cases' options in front), and for a

@@ -1,0 +1,10 @@
+---
+config:
+  wrap: true
+---
+C4Context
+Person(a, "A person with a rather long name that wraps", "and a description that is long enough to wrap twice or more")
+System_Boundary(b, "A boundary label long enough to wrap when wrapping is on", "a long boundary type") {
+  System(c, "C")
+}
+Rel(a, c, "a relation label long enough to wrap", "a technology label")

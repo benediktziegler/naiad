@@ -97,9 +97,9 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
     });
 
     it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("C4Context\n  title T"));
+      const unsupported = thrown(() => naiad.render("venn-beta\n  title T"));
       assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "c4");
+      assert.equal(unsupported.diagram, "venn");
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

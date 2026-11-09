@@ -47,8 +47,10 @@ radar = ["dep:naiad-radar"]
 treemap = ["dep:naiad-treemap"]
 ## Sankey diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 sankey = ["dep:naiad-sankey"]
+## C4 diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+c4 = ["dep:naiad-c4"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -68,6 +70,7 @@ naiad-packet = { workspace = true, optional = true }
 naiad-radar = { workspace = true, optional = true }
 naiad-treemap = { workspace = true, optional = true }
 naiad-sankey = { workspace = true, optional = true }
+naiad-c4 = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true

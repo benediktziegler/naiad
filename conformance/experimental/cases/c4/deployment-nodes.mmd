@@ -1,0 +1,12 @@
+C4Deployment
+Deployment_Node(a, "Node", "Type", "Description", $tags="t") {
+  Node(b, "Short node") {
+    Node_L(c, "Left node", "L") {
+      Container(x, "X")
+    }
+    Node_R(d, "Right node", "R", "desc") {
+      Container(y, "Y")
+    }
+  }
+}
+Rel(x, y, "talks")

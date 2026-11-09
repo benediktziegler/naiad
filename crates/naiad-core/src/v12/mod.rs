@@ -403,6 +403,31 @@ pub fn sanitize_text(text: &str) -> String {
     }
 }
 
+/// `DOMPurify.sanitize(text)` with its default config, as Mermaid 12's `sanitizeText` runs it
+/// under the default `securityLevel` (`strict`) and HTML labels: text without a `<` comes
+/// back as it is; otherwise the HTML parser reads it and writes it back, so line breaks
+/// (`<br>`, `<br/>`, `<BR >`, …) become `<br>`, character references are decoded and `&`,
+/// `<`, `>` and no-break spaces escaped again. Other tags are escaped too, where DOMPurify
+/// keeps the safe ones (a known gap).
+pub fn purify(text: &str) -> String {
+    if !text.contains('<') {
+        return text.to_owned();
+    }
+    let mut held = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        if let Some(n) = break_at(text, i) {
+            held.push_str("<br/>");
+            i += n;
+            continue;
+        }
+        let c = text[i..].chars().next().expect("in range");
+        held.push(c);
+        i += c.len_utf8();
+    }
+    reserialize(&held)
+}
+
 /// `/<br\s*\/?>/i` at `i`: its length.
 pub fn break_at(s: &str, i: usize) -> Option<usize> {
     let rest = &s[i..];

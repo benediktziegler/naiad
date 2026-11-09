@@ -1,0 +1,17 @@
+C4Container
+  title Containers of an online shop
+  Person(shopper, "Shopper", "Buys things online")
+  System_Boundary(shop, "Online shop") {
+    Container(web, "Web app", "TypeScript, React", "The storefront")
+    Container(api, "API", "Rust", "Orders, carts and payments")
+    ContainerDb(db, "Database", "PostgreSQL", "Products and orders")
+    ContainerQueue(queue, "Events", "Kafka", "Order events")
+  }
+  System_Ext(pay, "Payment provider", "Charges cards")
+  Rel(shopper, web, "Browses", "HTTPS")
+  Rel(web, api, "Calls", "JSON")
+  Rel(api, db, "Reads and writes", "SQL")
+  Rel(api, queue, "Publishes")
+  Rel(api, pay, "Charges", "HTTPS")
+  UpdateElementStyle(pay, $bgColor="#8a5a00", $borderColor="#5c3d00")
+  UpdateRelStyle(api, pay, $textColor="#8a5a00", $lineColor="#8a5a00", $offsetY="-10")

@@ -1,0 +1,10 @@
+C4Context
+Person(a, "A", $alias="b")
+Person(a, "Again")
+System(s, "S")
+Rel(b, s, "from b", $from="x")
+Rel(b, s, "again")
+UpdateElementStyle(b, $alias="c")
+UpdateElementStyle(c, $bgColor="red")
+UpdateRelStyle(x, s, $to="b")
+Rel(x, b, "fresh")

@@ -1,0 +1,15 @@
+C4Container
+Boundary(b0, "Generic", "custom type") {
+  Person(p, "P")
+}
+Enterprise_Boundary(b1, "Enterprise") {
+  System_Boundary(b2, "System") {
+    Container_Boundary(b3, "Container") {
+      Container(c, "C", "tech")
+    }
+  }
+}
+Boundary(b4, "No type")
+{
+  System(s, "S")
+}

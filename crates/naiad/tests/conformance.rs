@@ -131,6 +131,11 @@ fn corpus_matches_goldens() {
                             failures.push(format!("{label}: expected limit {want:?}, got {got:?}"));
                         }
                     }
+                    // Mermaid 13 has no renderer for an experimental type this build draws:
+                    // it renders, or fails to parse as Mermaid 12 does (its detectors are
+                    // looser than its grammars).
+                    Ok(_) | Err(naiad::Error::Parse { .. })
+                        if expected["code"] == "UNSUPPORTED_DIAGRAM" && experimental(&src) => {}
                     other => {
                         failures.push(format!("{label}: expected errors {want:?}, got {other:?}"))
                     }
@@ -250,6 +255,15 @@ fn check_ascii(
     }
 }
 
+/// Whether `src` is of an experimental type (one Mermaid 13 does not have) this build draws.
+fn experimental(src: &str) -> bool {
+    naiad::detect(src).is_some_and(|id| {
+        naiad::DIAGRAMS
+            .iter()
+            .any(|d| d.id == id && !d.in_mermaid_v13 && d.supported())
+    })
+}
+
 /// Whether this build renders `diagram`; a build without a diagram's feature skips its cases.
 fn enabled(diagram: &str) -> bool {
     match diagram {
@@ -269,6 +283,7 @@ fn enabled(diagram: &str) -> bool {
         "radar" => cfg!(feature = "radar"),
         "treemap" => cfg!(feature = "treemap"),
         "sankey" => cfg!(feature = "sankey"),
+        "c4" => cfg!(feature = "c4"),
         _ => true,
     }
 }

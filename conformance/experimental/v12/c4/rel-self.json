@@ -1,0 +1,123 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "a",
+    "label": {
+     "text": "itself"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 516 347.3665",
+  "maxWidth": "516",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 202.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "A"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "366",
+      "y1": "202.18325",
+      "x2": "366",
+      "y2": "202.18325",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "378.5",
+      "y": "202.18325",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "itself"
+     }
+    ]
+   }
+  ]
+ }
+}

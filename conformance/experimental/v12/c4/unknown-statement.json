@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Lexical error on line 2. Unrecognized text.\nC4ContextFrobnicate(a, \"A\")\n---------^"
+ }
+}

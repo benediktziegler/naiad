@@ -1,0 +1,189 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A person"
+    },
+    "descr": {
+     "text": "with a description"
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 550 338.1388",
+  "maxWidth": "550",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(195, 197.5694)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-75",
+        "y": "-30.884400000000003",
+        "width": "150",
+        "height": "121.4538",
+        "rx": "26.549999999999997",
+        "ry": "26.549999999999997"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-56.0694",
+        "r": "34.5"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-43.339999999999996, -10.884400000000003)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(43.339999999999996, -1.8999999999999986)",
+      "lines": [
+       "A person"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(43.339999999999996, 23.915000000000003)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(43.339999999999996, 43.537)",
+      "lines": [
+       "with a",
+       "description"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(385, 142.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-75",
+      "y": "-35.18325",
+      "width": "150",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "B"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "264.7037898083484",
+      "y1": "177.25032337950708",
+      "x2": "310",
+      "y2": "164.0462039473684",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "300.8518949041742",
+      "y": "170.64826366343775",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     }
+    ]
+   }
+  ]
+ }
+}

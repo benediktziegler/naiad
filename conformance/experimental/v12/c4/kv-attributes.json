@@ -1,0 +1,287 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": "from a key"
+    },
+    "link": "https://example.com",
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": "descr"
+    },
+    "techn": {
+     "text": "Rust"
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c",
+    "label": {
+     "text": {
+      "label": "label key"
+     }
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": "uses"
+    },
+    "techn": {
+     "text": "HTTP"
+    },
+    "descr": {
+     "text": "why"
+    }
+   },
+   {
+    "type": "rel",
+    "from": "b",
+    "to": "c",
+    "label": {
+     "text": "calls"
+    },
+    "techn": {
+     "text": "gRPC"
+    },
+    "tags": "x",
+    "link": "y"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 1148 449.13606",
+  "maxWidth": "1148",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 253.06803)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "-0.12162999999999435",
+        "width": "216",
+        "height": "86.18965999999999",
+        "rx": "38.232",
+        "ry": "38.232"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-36.38802999999999",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-26.794319999999995, 19.878370000000004)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(26.794319999999992, -1.33)",
+      "lines": [
+       "A"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(26.794319999999995, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(26.794319999999995, 32.27589999999999)",
+      "lines": [
+       "from a key"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(574, 210.09483)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-43.094829999999995",
+      "width": "216",
+      "height": "86.18965999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-56.3115, -23.094829999999998)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(56.3115, -1.33)",
+      "lines": [
+       "B"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(56.3115, 17.640499999999996)",
+      "lines": [
+       "[Software System: Rust]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(56.311499999999995, 32.27589999999999)",
+      "lines": [
+       "descr"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(890, 192.86425)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-c",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-25.86425",
+      "width": "216",
+      "height": "51.7285",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -5.864249999999999)",
+    "sections": [
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, -0.9975000000000005)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "296.1108658214494",
+      "y1": "247.8852899394989",
+      "x2": "466",
+      "y2": "224.7818730379747",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "393.5554329107247",
+      "y": "236.3335814887368",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "uses"
+     },
+     {
+      "tag": "text",
+      "x": "396.5554329107247",
+      "y": "253.3335814887368",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[HTTP]"
+     },
+     {
+      "tag": "path",
+      "d": "M682,204.20589759493672 Q707,201.47954 782,198.75318240506328",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "744",
+      "y": "201.47954",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "calls"
+     },
+     {
+      "tag": "text",
+      "x": "748",
+      "y": "218.47954",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[gRPC]"
+     }
+    ]
+   }
+  ]
+ }
+}

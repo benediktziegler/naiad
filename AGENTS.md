@@ -150,7 +150,9 @@ byte-identical rule does not apply; instead:
   and diagram colours as `--_alias:var(--mermaid-<v12 variable>,<v12 redux-color value>)`.
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the
   `experimental` feature; the same in the five bindings (not in their defaults). The detect
-  table already has the type (`in_mermaid_v13: false`). Every render warns
+  table already has the type (`in_mermaid_v13: false`); where a corpus golden is upstream's
+  `UNSUPPORTED_DIAGRAM` for it, the conformance harness accepts naiad's render or parse
+  error when the feature is on. Every render warns
   `EXPERIMENTAL_DIAGRAM`. When v13's config schema lacks the diagram's section, add its keys
   to `EXPERIMENTAL_SECTIONS` in `conformance/tools/config.mjs` and rerun it, so front matter
   and `%%{init}%%` can set them.

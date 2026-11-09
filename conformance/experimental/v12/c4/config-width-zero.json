@@ -1,0 +1,1044 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "p1",
+    "label": {
+     "text": "Person"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "p2",
+    "label": {
+     "text": "Person Ext"
+    },
+    "descr": {
+     "text": "outside"
+    },
+    "typeC4Shape": {
+     "text": "external_person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s1",
+    "label": {
+     "text": "System"
+    },
+    "descr": {
+     "text": "a system"
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s2",
+    "label": {
+     "text": "System Ext"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s3",
+    "label": {
+     "text": "System Db"
+    },
+    "descr": {
+     "text": "data"
+    },
+    "typeC4Shape": {
+     "text": "system_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s4",
+    "label": {
+     "text": "System Db Ext"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_system_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s5",
+    "label": {
+     "text": "System Queue"
+    },
+    "descr": {
+     "text": "queue"
+    },
+    "typeC4Shape": {
+     "text": "system_queue"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "s6",
+    "label": {
+     "text": "System Queue Ext"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_system_queue"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c1",
+    "label": {
+     "text": "Container"
+    },
+    "techn": {
+     "text": "Rust"
+    },
+    "descr": {
+     "text": "a container"
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c2",
+    "label": {
+     "text": "Container Ext"
+    },
+    "techn": {
+     "text": "Go"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_container"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c3",
+    "label": {
+     "text": "Container Db"
+    },
+    "techn": {
+     "text": "Postgres"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "container_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c4",
+    "label": {
+     "text": "Container Db Ext"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_container_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c5",
+    "label": {
+     "text": "Container Queue"
+    },
+    "techn": {
+     "text": "Kafka"
+    },
+    "descr": {
+     "text": "events"
+    },
+    "typeC4Shape": {
+     "text": "container_queue"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c6",
+    "label": {
+     "text": "Container Queue Ext"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_container_queue"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k1",
+    "label": {
+     "text": "Component"
+    },
+    "techn": {
+     "text": "Spring"
+    },
+    "descr": {
+     "text": "a component"
+    },
+    "typeC4Shape": {
+     "text": "component"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k2",
+    "label": {
+     "text": "Component Ext"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_component"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k3",
+    "label": {
+     "text": "Component Db"
+    },
+    "techn": {
+     "text": "SQLite"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "component_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k4",
+    "label": {
+     "text": "Component Db Ext"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_component_db"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k5",
+    "label": {
+     "text": "Component Queue"
+    },
+    "techn": {
+     "text": "AMQP"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "component_queue"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "k6",
+    "label": {
+     "text": "Component Queue Ext"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "external_component_queue"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": []
+ },
+ "layout": {
+  "viewBox": "0 -10 1111.5432802104433 1019.8433933168445",
+  "maxWidth": "1111.5432802104433",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(200, 202.07825)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-p1",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-50",
+        "y": "4.711750000000002",
+        "width": "100",
+        "height": "30.366499999999995",
+        "rx": "13.664924999999998",
+        "ry": "13.664924999999998"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-12.078249999999997",
+        "r": "23"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-23.73, 4.711750000000002)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(23.73, -1.33)",
+      "lines": [
+       "Person"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(23.73, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(400, 209.98982999999998)",
+    "class": "node c4-shape c4-external_person c4-external",
+    "id": "naiad-p2",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-50",
+        "y": "-3.1998299999999986",
+        "width": "100",
+        "height": "46.18965999999999",
+        "rx": "17.7",
+        "ry": "17.7"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-19.989829999999998",
+        "r": "23"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-36.568, -3.1998299999999986)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(36.568, -1.33)",
+      "lines": [
+       "Person Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(36.568, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(36.568, 32.27589999999999)",
+      "lines": [
+       "outside"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(592.5985000000001, 190.09483)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-s1",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-42.5985",
+      "y": "-23.094829999999995",
+      "width": "85.197",
+      "height": "46.18965999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -23.094829999999998)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "System"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(42.5985, 32.27589999999999)",
+      "lines": [
+       "a system"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(777.7955, 182.18325)",
+    "class": "node c4-shape c4-external_system c4-external",
+    "id": "naiad-s2",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-42.5985",
+      "y": "-15.183249999999997",
+      "width": "85.197",
+      "height": "30.366499999999995",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.598499999999994, -1.33)",
+      "lines": [
+       "System Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(192.5985, 391.2739814294685)",
+    "class": "node c4-shape c4-system_db",
+    "id": "naiad-s3",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-42.5985, -38.29432142946854)",
+      "d": "M0,10.132994286312364 a42.5985,10.132994286312364 0,0,0 85.197,0 a42.5985,10.132994286312364 0,0,0 -85.197,0 l0,56.32265428631236 a42.5985,10.132994286312364 0,0,0 85.197,0 l0,-56.32265428631236"
+     }
+    ],
+    "label": "translate(-42.5985, -23.094829999999995)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "System Db"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(42.5985, 32.27589999999999)",
+      "lines": [
+       "data"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(384.211, 384.64536960148496)",
+    "class": "node c4-shape c4-external_system_db c4-external",
+    "id": "naiad-s4",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-49.014, -31.665709601485013)",
+      "d": "M0,10.98830640099001 a49.014,10.98830640099001 0,0,0 98.028,0 a49.014,10.98830640099001 0,0,0 -98.028,0 l0,41.35480640099001 a49.014,10.98830640099001 0,0,0 98.028,0 l0,-41.35480640099001"
+     }
+    ],
+    "label": "translate(-49.014, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(49.014, -1.33)",
+      "lines": [
+       "System Db Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(49.01400000000001, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(591.9720892000137, 376.07448999999997)",
+    "class": "node c4-shape c4-system_queue",
+    "id": "naiad-s5",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-52.00169640000454, 23.094829999999995 )",
+      "d": "M0,0\n    a6.745392800009065,23.094829999999995 0,0,1 0,-46.18965999999999\n    l104.00339280000908,0\n    a6.745392800009065,23.094829999999995 0,0,1 0,46.18965999999999\n    M104.00339280000908,-46.18965999999999\n    a6.745392800009065,23.094829999999995 0,0,0 0,46.18965999999999\n    l-104.00339280000908,0"
+     }
+    ],
+    "label": "translate(-55.37439280000907, -23.094829999999995)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(48.629000000000005, -1.33)",
+      "lines": [
+       "System Queue"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(48.629000000000005, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(48.629000000000005, 32.27589999999999)",
+      "lines": [
+       "queue"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(819.5155817784904, 368.16290999999995)",
+    "class": "node c4-shape c4-external_system_queue c4-external",
+    "id": "naiad-s6",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-63.910134459487736, 15.183249999999997 )",
+      "d": "M0,0\n    a4.886268918975453,15.183249999999997 0,0,1 0,-30.366499999999995\n    l127.82026891897547,0\n    a4.886268918975453,15.183249999999997 0,0,1 0,30.366499999999995\n    M127.82026891897547,-30.366499999999995\n    a4.886268918975453,15.183249999999997 0,0,0 0,30.366499999999995\n    l-127.82026891897547,0"
+     }
+    ],
+    "label": "translate(-66.35326891897546, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(61.467000000000006, -1.33)",
+      "lines": [
+       "System Queue Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(61.46700000000001, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(189.39075, 552.663132858937)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-c1",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-39.39075",
+      "y": "-23.094829999999995",
+      "width": "78.7815",
+      "height": "46.18965999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-39.39075, -23.094829999999998)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(39.39075, -1.33)",
+      "lines": [
+       "Container"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(39.39075, 17.640499999999996)",
+      "lines": [
+       "[Container: Rust]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(39.390750000000004, 32.27589999999999)",
+      "lines": [
+       "a container"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(374.2885, 544.7515528589371)",
+    "class": "node c4-shape c4-external_container c4-external",
+    "id": "naiad-c2",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-45.507",
+      "y": "-15.183249999999997",
+      "width": "91.014",
+      "height": "30.366499999999995",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-45.507, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(45.507, -1.33)",
+      "lines": [
+       "Container Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(45.50699999999999, 17.640499999999996)",
+      "lines": [
+       "[Container: Go]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(569.10875, 561.2902623383686)",
+    "class": "node c4-shape c4-container_db",
+    "id": "naiad-c3",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-49.31325, -31.72195963414443)",
+      "d": "M0,11.025806422762955 a49.31325,11.025806422762955 0,0,0 98.6265,0 a49.31325,11.025806422762955 0,0,0 -98.6265,0 l0,41.39230642276295 a49.31325,11.025806422762955 0,0,0 98.6265,0 l0,-41.39230642276295"
+     }
+    ],
+    "label": "translate(-49.31325, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(49.31325, -1.33)",
+      "lines": [
+       "Container Db"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(49.31325, 17.640499999999996)",
+      "lines": [
+       "[Container: Postgres]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(775.2059999999999, 562.6030668926717)",
+    "class": "node c4-shape c4-external_container_db c4-external",
+    "id": "naiad-c4",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-56.784, -33.03476403373462)",
+      "d": "M0,11.901009355823078 a56.784,11.901009355823078 0,0,0 113.568,0 a56.784,11.901009355823078 0,0,0 -113.568,0 l0,42.26750935582307 a56.784,11.901009355823078 0,0,0 113.568,0 l0,-42.26750935582307"
+     }
+    ],
+    "label": "translate(-56.784, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(56.784, -1.33)",
+      "lines": [
+       "Container Db Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(56.78399999999999, 17.640499999999996)",
+      "lines": [
+       "[Container]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(216.5170892000136, 718.7326609264063)",
+    "class": "node c4-shape c4-container_queue",
+    "id": "naiad-c5",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-59.77169640000454, 23.094829999999995 )",
+      "d": "M0,0\n    a6.745392800009065,23.094829999999995 0,0,1 0,-46.18965999999999\n    l119.54339280000907,0\n    a6.745392800009065,23.094829999999995 0,0,1 0,46.18965999999999\n    M119.54339280000907,-46.18965999999999\n    a6.745392800009065,23.094829999999995 0,0,0 0,46.18965999999999\n    l-119.54339280000907,0"
+     }
+    ],
+    "label": "translate(-63.144392800009065, -23.094829999999995)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(56.399, -1.33)",
+      "lines": [
+       "Container Queue"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(56.399, 17.640499999999996)",
+      "lines": [
+       "[Container: Kafka]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(56.399, 32.27589999999999)",
+      "lines": [
+       "events"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(449.48341512678564, 718.5210809264063)",
+    "class": "node c4-shape c4-external_container_queue c4-external",
+    "id": "naiad-c6",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-59.74907890891949, 22.88325 )",
+      "d": "M0,0\n    a6.700157817838979,22.88325 0,0,1 0,-45.7665\n    l119.49815781783899,0\n    a6.700157817838979,22.88325 0,0,1 0,45.7665\n    M119.49815781783899,-45.7665\n    a6.700157817838979,22.88325 0,0,0 0,45.7665\n    l-119.49815781783899,0"
+     }
+    ],
+    "label": "translate(-63.09915781783898, -22.88325)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(56.399, -1.33)",
+      "lines": [
+       "Container Queue",
+       "Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(56.399, 33.0405)",
+      "lines": [
+       "[Container]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(664.0804018535441, 718.7326609264063)",
+    "class": "node c4-shape c4-component",
+    "id": "naiad-k1",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-48.14775",
+      "y": "-23.094829999999995",
+      "width": "96.2955",
+      "height": "46.18965999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-48.14775, -23.094829999999998)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(48.147749999999995, -1.33)",
+      "lines": [
+       "Component"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(48.14775, 17.640499999999996)",
+      "lines": [
+       "[Component: Spring]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(48.14775000000001, 32.27589999999999)",
+      "lines": [
+       "a component"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(863.9511518535442, 710.8210809264064)",
+    "class": "node c4-shape c4-external_component c4-external",
+    "id": "naiad-k2",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-51.723",
+      "y": "-15.183249999999997",
+      "width": "103.446",
+      "height": "30.366499999999995",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-51.723, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(51.723, -1.33)",
+      "lines": [
+       "Component Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(51.72299999999999, 17.640499999999996)",
+      "lines": [
+       "[Component]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(200.162, 873.7073644551915)",
+    "class": "node c4-shape c4-component_db",
+    "id": "naiad-k3",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-50.162, -31.879873528785215)",
+      "d": "M0,11.131082352523478 a50.162,11.131082352523478 0,0,0 100.324,0 a50.162,11.131082352523478 0,0,0 -100.324,0 l0,41.49758235252347 a50.162,11.131082352523478 0,0,0 100.324,0 l0,-41.49758235252347"
+     }
+    ],
+    "label": "translate(-50.162, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(50.162, -1.33)",
+      "lines": [
+       "Component Db"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(50.16199999999999, 17.640499999999996)",
+      "lines": [
+       "[Component: SQLite]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(413.324, 875.8354421216254)",
+    "class": "node c4-shape c4-external_component_db c4-external",
+    "id": "naiad-k4",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-63, -34.00795119521912)",
+      "d": "M0,12.54980079681275 a63,12.54980079681275 0,0,0 126,0 a63,12.54980079681275 0,0,0 -126,0 l0,42.91630079681275 a63,12.54980079681275 0,0,0 126,0 l0,-42.91630079681275"
+     }
+    ],
+    "label": "translate(-63, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(63, -1.33)",
+      "lines": [
+       "Component Db Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(63.00000000000001, 17.640499999999996)",
+      "lines": [
+       "[Component]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(646.2684033784633, 857.0107409264064)",
+    "class": "node c4-shape c4-component_queue",
+    "id": "naiad-k5",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-65.05813445948772, 15.183249999999997 )",
+      "d": "M0,0\n    a4.886268918975453,15.183249999999997 0,0,1 0,-30.366499999999995\n    l130.11626891897544,0\n    a4.886268918975453,15.183249999999997 0,0,1 0,30.366499999999995\n    M130.11626891897544,-30.366499999999995\n    a4.886268918975453,15.183249999999997 0,0,0 0,30.366499999999995\n    l-130.11626891897544,0"
+     }
+    ],
+    "label": "translate(-67.50126891897546, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(62.614999999999995, -1.33)",
+      "lines": [
+       "Component Queue"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(62.614999999999995, 17.640499999999996)",
+      "lines": [
+       "[Component: AMQP]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(888.8780434836849, 864.7107409264063)",
+    "class": "node c4-shape c4-external_component_queue c4-external",
+    "id": "naiad-k6",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-65.96507890891948, 22.88325 )",
+      "d": "M0,0\n    a6.700157817838979,22.88325 0,0,1 0,-45.7665\n    l131.93015781783896,0\n    a6.700157817838979,22.88325 0,0,1 0,45.7665\n    M131.93015781783896,-45.7665\n    a6.700157817838979,22.88325 0,0,0 0,45.7665\n    l-131.93015781783896,0"
+     }
+    ],
+    "label": "translate(-69.31515781783898, -22.88325)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(62.614999999999995, -1.33)",
+      "lines": [
+       "Component Queue",
+       "Ext"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(62.61499999999999, 33.0405)",
+      "lines": [
+       "[Component]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": []
+   }
+  ]
+ }
+}

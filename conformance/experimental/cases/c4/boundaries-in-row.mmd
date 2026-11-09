@@ -1,0 +1,17 @@
+C4Context
+UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="3")
+Boundary(b1, "One") {
+  Person(a, "A")
+  Person(b, "B")
+  Person(c, "C")
+}
+Boundary(b2, "Two") {
+  System(d, "D")
+}
+Boundary(b3, "Three") {
+  System(e, "E")
+}
+Boundary(b4, "Four") {
+  System(f, "F")
+}
+Rel(a, f, "across")

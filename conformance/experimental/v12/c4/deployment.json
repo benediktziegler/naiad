@@ -1,0 +1,1181 @@
+{
+ "parse": {
+  "c4Type": "C4Deployment",
+  "title": "Deployment Diagram for Internet Banking System - Live",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "mobile",
+    "label": {
+     "text": "Mobile App"
+    },
+    "techn": {
+     "text": "Xamarin"
+    },
+    "descr": {
+     "text": "Provides a limited subset of the Internet Banking functionality to customers via their mobile device."
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "mob"
+   },
+   {
+    "alias": "spa",
+    "label": {
+     "text": "Single Page Application"
+    },
+    "techn": {
+     "text": "JavaScript and Angular"
+    },
+    "descr": {
+     "text": "Provides all of the Internet Banking functionality to customers via their web browser."
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "browser"
+   },
+   {
+    "alias": "api",
+    "label": {
+     "text": "API Application"
+    },
+    "techn": {
+     "text": "Java and Spring MVC"
+    },
+    "descr": {
+     "text": "Provides Internet Banking functionality via a JSON/HTTPS API."
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "apache"
+   },
+   {
+    "alias": "web",
+    "label": {
+     "text": "Web Application"
+    },
+    "techn": {
+     "text": "Java and Spring MVC"
+    },
+    "descr": {
+     "text": "Delivers the static content and the Internet Banking single page application."
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "apache2"
+   },
+   {
+    "alias": "db",
+    "label": {
+     "text": "Database"
+    },
+    "techn": {
+     "text": "Relational Database Schema"
+    },
+    "descr": {
+     "text": "Stores user registration information, hashed authentication credentials, access logs, etc."
+    },
+    "typeC4Shape": {
+     "text": "container_db"
+    },
+    "parentBoundary": "oracle"
+   },
+   {
+    "alias": "db2",
+    "label": {
+     "text": "Database"
+    },
+    "techn": {
+     "text": "Relational Database Schema"
+    },
+    "descr": {
+     "text": "Stores user registration information, hashed authentication credentials, access logs, etc."
+    },
+    "typeC4Shape": {
+     "text": "container_db"
+    },
+    "parentBoundary": "oracle2"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   },
+   {
+    "alias": "mob",
+    "label": {
+     "text": "Customer's mobile device"
+    },
+    "type": {
+     "text": "Apple IOS or Android"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "comp",
+    "label": {
+     "text": "Customer's computer"
+    },
+    "type": {
+     "text": "Microsoft Windows or Apple macOS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "browser",
+    "label": {
+     "text": "Web Browser"
+    },
+    "type": {
+     "text": "Google Chrome, Mozilla Firefox,<br/> Apple Safari or Microsoft Edge"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "comp"
+   },
+   {
+    "alias": "plc",
+    "label": {
+     "text": "Big Bank plc"
+    },
+    "type": {
+     "text": "Big Bank plc data center"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "dn",
+    "label": {
+     "text": "bigbank-api*** x8"
+    },
+    "type": {
+     "text": "Ubuntu 16.04 LTS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "plc"
+   },
+   {
+    "alias": "apache",
+    "label": {
+     "text": "Apache Tomcat"
+    },
+    "type": {
+     "text": "Apache Tomcat 8.x"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "dn"
+   },
+   {
+    "alias": "bb2",
+    "label": {
+     "text": "bigbank-web*** x4"
+    },
+    "type": {
+     "text": "Ubuntu 16.04 LTS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "plc"
+   },
+   {
+    "alias": "apache2",
+    "label": {
+     "text": "Apache Tomcat"
+    },
+    "type": {
+     "text": "Apache Tomcat 8.x"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "bb2"
+   },
+   {
+    "alias": "bigbankdb01",
+    "label": {
+     "text": "bigbank-db01"
+    },
+    "type": {
+     "text": "Ubuntu 16.04 LTS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "plc"
+   },
+   {
+    "alias": "oracle",
+    "label": {
+     "text": "Oracle - Primary"
+    },
+    "type": {
+     "text": "Oracle 12c"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "bigbankdb01"
+   },
+   {
+    "alias": "bigbankdb02",
+    "label": {
+     "text": "bigbank-db02"
+    },
+    "type": {
+     "text": "Ubuntu 16.04 LTS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "plc"
+   },
+   {
+    "alias": "oracle2",
+    "label": {
+     "text": "Oracle - Secondary"
+    },
+    "type": {
+     "text": "Oracle 12c"
+    },
+    "descr": {
+     "text": ""
+    },
+    "nodeType": "node",
+    "parentBoundary": "bigbankdb02"
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "mobile",
+    "to": "api",
+    "label": {
+     "text": "Makes API calls to"
+    },
+    "techn": {
+     "text": "json/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel",
+    "from": "spa",
+    "to": "api",
+    "label": {
+     "text": "Makes API calls to"
+    },
+    "techn": {
+     "text": "json/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-40"
+   },
+   {
+    "type": "rel_u",
+    "from": "web",
+    "to": "spa",
+    "label": {
+     "text": "Delivers to the customer's web browser"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-40"
+   },
+   {
+    "type": "rel",
+    "from": "api",
+    "to": "db",
+    "label": {
+     "text": "Reads from and writes to"
+    },
+    "techn": {
+     "text": "JDBC"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-20",
+    "offsetX": "5"
+   },
+   {
+    "type": "rel",
+    "from": "api",
+    "to": "db2",
+    "label": {
+     "text": "Reads from and writes to"
+    },
+    "techn": {
+     "text": "JDBC"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetX": "-40",
+    "offsetY": "-20"
+   },
+   {
+    "type": "rel_r",
+    "from": "db",
+    "to": "db2",
+    "label": {
+     "text": "Replicates data to"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-10"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -70 1282 1788.022311378299",
+  "maxWidth": "1282",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 279.72283)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-mobile",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-86.44439999999999, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(86.44439999999999, -1.33)",
+      "lines": [
+       "Mobile App"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(86.44439999999999, 17.640499999999996)",
+      "lines": [
+       "[Container: Xamarin]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(86.44439999999999, 32.27589999999999)",
+      "lines": [
+       "Provides a limited subset of the",
+       "Internet Banking functionality to",
+       "customers via their mobile device."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "124",
+     "width": "316",
+     "height": "261.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Customer's mobile device"
+     },
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "155",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Apple IOS or Android]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(724, 352.72283)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-spa",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-87.09302, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(87.09302, -1.33)",
+      "lines": [
+       "Single Page Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(87.09302, 17.640499999999996)",
+      "lines": [
+       "[Container: JavaScript and Angular]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(87.09302, 32.27589999999999)",
+      "lines": [
+       "Provides all of the Internet",
+       "Banking functionality to customers",
+       "via their web browser."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "566",
+     "y": "197",
+     "width": "316",
+     "height": "261.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "724",
+      "y": "205",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Web Browser"
+     },
+     {
+      "tag": "text",
+      "x": "724",
+      "y": "228",
+      "fill": "#444444",
+      "dy": "-7",
+      "text": "[Google Chrome, Mozilla Firefox,"
+     },
+     {
+      "tag": "text",
+      "x": "724",
+      "y": "228",
+      "fill": "#444444",
+      "dy": "7",
+      "text": " Apple Safari or Microsoft Edge]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "516",
+     "y": "124",
+     "width": "416",
+     "height": "384.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "724",
+      "y": "132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Customer's computer"
+     },
+     {
+      "tag": "text",
+      "x": "724",
+      "y": "155",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Microsoft Windows or Apple macOS]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(408, 885.16849)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-api",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-81.34154, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(81.34154, -1.33)",
+      "lines": [
+       "API Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(81.34154000000001, 17.640499999999996)",
+      "lines": [
+       "[Container: Java and Spring MVC]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(81.34154, 32.27589999999999)",
+      "lines": [
+       "Provides Internet Banking",
+       "functionality via a JSON/HTTPS",
+       "API."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "250",
+     "y": "729.44566",
+     "width": "316",
+     "height": "261.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "737.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Apache Tomcat"
+     },
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "760.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Apache Tomcat 8.x]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "200",
+     "y": "672.44566",
+     "width": "416",
+     "height": "368.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "680.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "bigbank-api*** x8"
+     },
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "703.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Ubuntu 16.04 LTS]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(874, 885.16849)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-web",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-55.722829999999995",
+      "width": "216",
+      "height": "111.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-86.46161999999998, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(86.46161999999998, -1.33)",
+      "lines": [
+       "Web Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(86.46161999999998, 17.640499999999996)",
+      "lines": [
+       "[Container: Java and Spring MVC]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(86.46161999999998, 32.27589999999999)",
+      "lines": [
+       "Delivers the static content and the",
+       "Internet Banking single page",
+       "application."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "716",
+     "y": "729.44566",
+     "width": "316",
+     "height": "261.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "737.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Apache Tomcat"
+     },
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "760.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Apache Tomcat 8.x]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "666",
+     "y": "672.44566",
+     "width": "416",
+     "height": "368.44566",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "680.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "bigbank-web*** x4"
+     },
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "703.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Ubuntu 16.04 LTS]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(408, 1386.4568156891496)",
+    "class": "node c4-shape c4-container_db",
+    "id": "naiad-db",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-108, -81.56549568914957)",
+      "d": "M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0 a108,15.835777126099707 0,0,0 -216,0 l0,131.45943712609971 a108,15.835777126099707 0,0,0 216,0 l0,-131.45943712609971"
+     }
+    ],
+    "label": "translate(-74.40825, -34.478496666666665)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(74.40825, -1.33)",
+      "lines": [
+       "Database"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(74.40825, 17.640499999999996)",
+      "lines": [
+       "[Container: Relational Database",
+       "Schema]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(74.40825000000001, 43.825900000000004)",
+      "lines": [
+       "Stores user registration",
+       "information, hashed",
+       "authentication credentials,",
+       "access logs, etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "250",
+     "y": "1204.89132",
+     "width": "316",
+     "height": "313.1309913782991",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "1212.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Oracle - Primary"
+     },
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "1235.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Oracle 12c]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "200",
+     "y": "1147.89132",
+     "width": "416",
+     "height": "420.1309913782991",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "1155.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "bigbank-db01"
+     },
+     {
+      "tag": "text",
+      "x": "408",
+      "y": "1178.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Ubuntu 16.04 LTS]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(874, 1386.4568156891496)",
+    "class": "node c4-shape c4-container_db",
+    "id": "naiad-db2",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-108, -81.56549568914957)",
+      "d": "M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0 a108,15.835777126099707 0,0,0 -216,0 l0,131.45943712609971 a108,15.835777126099707 0,0,0 216,0 l0,-131.45943712609971"
+     }
+    ],
+    "label": "translate(-74.40825, -34.478496666666665)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(74.40825, -1.33)",
+      "lines": [
+       "Database"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(74.40825, 17.640499999999996)",
+      "lines": [
+       "[Container: Relational Database",
+       "Schema]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(74.40825000000001, 43.825900000000004)",
+      "lines": [
+       "Stores user registration",
+       "information, hashed",
+       "authentication credentials,",
+       "access logs, etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "716",
+     "y": "1204.89132",
+     "width": "316",
+     "height": "313.1309913782991",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "1212.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Oracle - Secondary"
+     },
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "1235.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Oracle 12c]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "666",
+     "y": "1147.89132",
+     "width": "416",
+     "height": "420.1309913782991",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "1155.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "bigbank-db02"
+     },
+     {
+      "tag": "text",
+      "x": "874",
+      "y": "1178.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Ubuntu 16.04 LTS]"
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "615.44566",
+     "width": "982",
+     "height": "1002.5766513782991",
+     "rx": "2.5",
+     "ry": "2.5",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "641",
+      "y": "623.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Big Bank plc"
+     },
+     {
+      "tag": "text",
+      "x": "641",
+      "y": "646.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[Big Bank plc data center]"
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "317.2036054895496",
+      "y1": "335.44566",
+      "x2": "398.7963945104504",
+      "y2": "829.44566",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "407.5",
+      "y": "582.44566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Makes API calls to"
+     },
+     {
+      "tag": "text",
+      "x": "407.5",
+      "y": "599.44566",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[json/HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M690.9291805665201,408.44566 Q628.4645902832601,618.94566 441.0708194334798,829.44566",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "615.5",
+      "y": "578.94566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Makes API calls to"
+     },
+     {
+      "tag": "text",
+      "x": "615.5",
+      "y": "595.94566",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[json/HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M858.3018262182849,829.44566 Q828.6509131091425,618.94566 739.6981737817151,408.44566",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "903.5",
+      "y": "578.94566",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Delivers to the customer's web browser"
+     },
+     {
+      "tag": "path",
+      "d": "M408,940.8913200000001 Q408,1122.89132 408,1304.89132",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "479.5",
+      "y": "1102.89132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Reads from and writes to"
+     },
+     {
+      "tag": "text",
+      "x": "479.5",
+      "y": "1119.89132",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[JDBC]"
+     },
+     {
+      "tag": "path",
+      "d": "M459.8002064865602,940.8913200000001 Q544.3942371608275,1125.1708252764197 798.1763291836293,1309.4503305528394",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "655.4882678350948",
+      "y": "1105.1708252764197",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Reads from and writes to"
+     },
+     {
+      "tag": "text",
+      "x": "655.4882678350948",
+      "y": "1122.1708252764197",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[JDBC]"
+     },
+     {
+      "tag": "path",
+      "d": "M516,1386.4568156891496 Q578.5,1386.4568156891496 766,1386.4568156891496",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "689",
+      "y": "1376.4568156891496",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Replicates data to"
+     }
+    ]
+   },
+   {
+    "kind": "title",
+    "tag": "text",
+    "x": "391",
+    "y": "20",
+    "text": "Deployment Diagram for Internet Banking System - Live"
+   }
+  ]
+ }
+}

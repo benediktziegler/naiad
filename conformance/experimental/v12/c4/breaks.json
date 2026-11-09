@@ -1,0 +1,276 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "A title<br>with a break",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "Line one<br>line two"
+    },
+    "descr": {
+     "text": "first<br/>second<BR >third"
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c",
+    "label": {
+     "text": "C"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "b"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "Bound<br/>ary"
+    },
+    "type": {
+     "text": "SYSTEM"
+    },
+    "tags": "type<br>text",
+    "parentBoundary": "global"
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "c",
+    "label": {
+     "text": "one<br/>two"
+    },
+    "techn": {
+     "text": "tech<br>nology"
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -70 616 895.15856",
+  "maxWidth": "616",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 273.39603)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "-20.44963",
+        "width": "216",
+        "height": "126.84566",
+        "rx": "38.232",
+        "ry": "38.232"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-56.716029999999996",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-28.784, -0.4496299999999991)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(28.784, -1.33)",
+      "lines": [
+       "Line one",
+       "line two"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(28.783999999999995, 33.0405)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(28.784000000000002, 47.6759)",
+      "lines": [
+       "first",
+       "second",
+       "third"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 639.97531)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-c",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "C"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "504.79206",
+     "width": "316",
+     "height": "220.36649999999997",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "512.79206",
+      "fill": "#444444",
+      "dy": "-8",
+      "text": "Bound"
+     },
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "512.79206",
+      "fill": "#444444",
+      "dy": "8",
+      "text": "ary"
+     },
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "553.79206",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[SYSTEM]"
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "272.4754837793107",
+      "y1": "379.524278429428",
+      "x2": "303.20114039178645",
+      "y2": "604.79206",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "297.8383120855486",
+      "y": "492.158169214714",
+      "fill": "#444444",
+      "dy": "-6",
+      "text": "one"
+     },
+     {
+      "tag": "text",
+      "x": "297.8383120855486",
+      "y": "492.158169214714",
+      "fill": "#444444",
+      "dy": "6",
+      "text": "two"
+     },
+     {
+      "tag": "text",
+      "x": "305.3383120855486",
+      "y": "509.158169214714",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "-6",
+      "text": "[tech"
+     },
+     {
+      "tag": "text",
+      "x": "305.3383120855486",
+      "y": "509.158169214714",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "6",
+      "text": "nology]"
+     }
+    ]
+   },
+   {
+    "kind": "title",
+    "tag": "text",
+    "x": "58",
+    "y": "20",
+    "text": "A title<br>with a break"
+   }
+  ]
+ }
+}

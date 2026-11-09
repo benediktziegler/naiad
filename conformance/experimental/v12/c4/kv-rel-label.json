@@ -1,0 +1,73 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": {
+      "key": "label object"
+     }
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "error": "text.split is not a function"
+ }
+}

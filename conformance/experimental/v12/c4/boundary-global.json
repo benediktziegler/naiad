@@ -1,0 +1,56 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "Global again"
+    },
+    "type": {
+     "text": "system"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": "global"
+   }
+  ],
+  "rels": []
+ },
+ "layout": {
+  "viewBox": "0 -10 100 20",
+  "maxWidth": "100",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "rels",
+    "items": []
+   }
+  ]
+ }
+}

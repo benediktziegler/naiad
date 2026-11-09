@@ -138,6 +138,10 @@ pub struct Options {
     #[cfg(feature = "sankey")]
     #[serde(deserialize_with = "null_is_default")]
     pub sankey: naiad_sankey::SankeyConfig,
+    /// The `c4` config section (experimental).
+    #[cfg(feature = "c4")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub c4: naiad_c4::C4Config,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -292,6 +296,8 @@ impl Default for Options {
             treemap: naiad_treemap::TreemapConfig::default(),
             #[cfg(feature = "sankey")]
             sankey: naiad_sankey::SankeyConfig::default(),
+            #[cfg(feature = "c4")]
+            c4: naiad_c4::C4Config::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -583,6 +589,24 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "c4")]
+        naiad_c4::ID => Some(|src, pre, o, theme| {
+            // v12 records the root `wrap` on every element and wraps relation and boundary
+            // texts where it is true.
+            let mut config = o.c4.clone();
+            config.root_wrap = match o.wrap {
+                Some(serde_json::Value::Bool(b)) => Some(b),
+                _ => None,
+            };
+            naiad_c4::render_preprocessed(
+                src,
+                pre,
+                &config,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -842,9 +866,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("C4Context\n  title T", &o),
+            render("venn-beta\n  title T", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "c4".into()
+                diagram: "venn".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -1257,6 +1281,50 @@ mod tests {
         let src = format!("---\nconfig:\n  treemap:\n{yaml}---\ntreemap\n\"A\": 1");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(keys.len() >= 10);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+    }
+
+    #[cfg(feature = "c4")]
+    #[test]
+    fn c4_diagrams_are_experimental() {
+        let src = "C4Context\nPerson(a, \"A\")\nSystem(b, \"B\")\nRel(a, b, \"Uses the system daily\", \"HTTPS\")\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "c4" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"c4":{"width":300,"nope":1}}"#).unwrap();
+        assert_eq!(o.c4.width, 300.0);
+        assert_eq!(o.unknown_keys(), ["c4.nope"]);
+        let o = Options::from_json(r#"{"c4":{"wrap":"no"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(r.warnings.iter().any(|w| w.code == "C4_CONFIG_IGNORED"));
+        let with = format!("---\nconfig:\n  c4:\n    person_bg_color: \"#123456\"\n---\n{src}");
+        let r = render_with_warnings(&with, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert!(r.svg.contains("fill=\"#123456\""), "{}", r.svg);
+        // The root `wrap` wraps relation labels.
+        let plain = render(src, &Options::default()).unwrap();
+        let wrapped = render(&format!("%%{{wrap}}%%\n{src}"), &Options::default()).unwrap();
+        assert_ne!(plain, wrapped);
+        // Every config key is in the key tree.
+        let keys = serde_json::to_value(naiad_c4::C4Config::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\nconfig:\n  c4:\n{yaml}---\n{src}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(keys.len() >= 100);
         assert!(
             r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
             "{:?}",

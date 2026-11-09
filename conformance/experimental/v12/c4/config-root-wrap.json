@@ -1,0 +1,193 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A person with a rather long name"
+    },
+    "descr": {
+     "text": "and a description that is long enough to wrap twice or more"
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global",
+    "wrap": true
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global",
+    "wrap": true
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "wrap": true
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 837.258 479.25621820000003",
+  "maxWidth": "837.258",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(260.629, 268.1281091)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-110.629",
+        "y": "-13.089550899999997",
+        "width": "221.258",
+        "height": "114.21766",
+        "rx": "39.162666",
+        "ry": "39.162666"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-50.2387691",
+        "r": "50.889340000000004"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-90.629, 6.910449100000001)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(90.629, -1.33)",
+      "lines": [
+       "A person with a rather long",
+       "name"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(90.629, 33.0405)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(90.62900000000002, 47.6759)",
+      "lines": [
+       "and a description that is long",
+       "enough to wrap twice or more"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(579.258, 202.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "B"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "325.19977213107467",
+      "y1": "254.7642581317519",
+      "x2": "471.25800000000004",
+      "y2": "224.53540496015742",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "411.7288860655374",
+      "y": "239.64983154595467",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     }
+    ]
+   }
+  ]
+ }
+}

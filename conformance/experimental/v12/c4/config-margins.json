@@ -1,0 +1,922 @@
+{
+ "parse": {
+  "c4Type": "C4Container",
+  "title": "Container diagram for Internet Banking System",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "email_system",
+    "label": {
+     "text": "E-Mail System"
+    },
+    "descr": {
+     "text": "The internal Microsoft Exchange system"
+    },
+    "tags": "v1.0",
+    "typeC4Shape": {
+     "text": "external_system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "customer",
+    "label": {
+     "text": "Customer"
+    },
+    "descr": {
+     "text": "A customer of the bank, with personal bank accounts"
+    },
+    "tags": "v1.0",
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "spa",
+    "label": {
+     "text": "Single-Page App"
+    },
+    "techn": {
+     "text": "JavaScript, Angular"
+    },
+    "descr": {
+     "text": "Provides all the Internet banking functionality to customers via their web browser"
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "c1"
+   },
+   {
+    "alias": "mobile_app",
+    "label": {
+     "text": "Mobile App"
+    },
+    "techn": {
+     "text": "C#, Xamarin"
+    },
+    "descr": {
+     "text": "Provides a limited subset of the Internet banking functionality to customers via their mobile device"
+    },
+    "typeC4Shape": {
+     "text": "external_container"
+    },
+    "parentBoundary": "c1"
+   },
+   {
+    "alias": "web_app",
+    "label": {
+     "text": "Web Application"
+    },
+    "techn": {
+     "text": "Java, Spring MVC"
+    },
+    "descr": {
+     "text": "Delivers the static content and the Internet banking SPA"
+    },
+    "typeC4Shape": {
+     "text": "container"
+    },
+    "parentBoundary": "c1"
+   },
+   {
+    "alias": "database",
+    "label": {
+     "text": "Database"
+    },
+    "techn": {
+     "text": "SQL Database"
+    },
+    "descr": {
+     "text": "Stores user registration information, hashed auth credentials, access logs, etc."
+    },
+    "typeC4Shape": {
+     "text": "container_db"
+    },
+    "parentBoundary": "c1"
+   },
+   {
+    "alias": "backend_api",
+    "label": {
+     "text": "API Application"
+    },
+    "techn": {
+     "text": "Java, Docker Container"
+    },
+    "descr": {
+     "text": "Provides Internet banking functionality via API"
+    },
+    "typeC4Shape": {
+     "text": "external_container_db"
+    },
+    "parentBoundary": "c1"
+   },
+   {
+    "alias": "banking_system",
+    "label": {
+     "text": "Mainframe Banking System"
+    },
+    "descr": {
+     "text": "Stores all of the core banking information about customers, accounts, transactions, etc."
+    },
+    "typeC4Shape": {
+     "text": "external_system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   },
+   {
+    "alias": "c1",
+    "label": {
+     "text": "Internet Banking"
+    },
+    "type": {
+     "text": "CONTAINER"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "customer",
+    "to": "web_app",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": "HTTPS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "60",
+    "offsetX": "90"
+   },
+   {
+    "type": "rel",
+    "from": "customer",
+    "to": "spa",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": "HTTPS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-40"
+   },
+   {
+    "type": "rel",
+    "from": "customer",
+    "to": "mobile_app",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-30"
+   },
+   {
+    "type": "rel",
+    "from": "web_app",
+    "to": "spa",
+    "label": {
+     "text": "Delivers"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetX": "130"
+   },
+   {
+    "type": "rel",
+    "from": "spa",
+    "to": "backend_api",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": "async, JSON/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel",
+    "from": "mobile_app",
+    "to": "backend_api",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": "async, JSON/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel_b",
+    "from": "database",
+    "to": "backend_api",
+    "label": {
+     "text": "Reads from and writes to"
+    },
+    "techn": {
+     "text": "sync, JDBC"
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel",
+    "from": "email_system",
+    "to": "customer",
+    "label": {
+     "text": "Sends e-mails to"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetX": "-45"
+   },
+   {
+    "type": "rel",
+    "from": "backend_api",
+    "to": "email_system",
+    "label": {
+     "text": "Sends e-mails using"
+    },
+    "techn": {
+     "text": "sync, SMTP"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-60"
+   },
+   {
+    "type": "rel",
+    "from": "backend_api",
+    "to": "banking_system",
+    "label": {
+     "text": "Uses"
+    },
+    "techn": {
+     "text": "sync/async, XML/HTTPS"
+    },
+    "descr": {
+     "text": ""
+    },
+    "offsetY": "-50",
+    "offsetX": "-140"
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -90 1054 814.0420427565982",
+  "maxWidth": "1054",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(143, 165.09483)",
+    "class": "node c4-shape c4-external_system c4-external",
+    "id": "naiad-email_system",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-28.094829999999995",
+      "width": "216",
+      "height": "56.18965999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-102.08015999999999, -23.094829999999998)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(102.08015999999999, -1.33)",
+      "lines": [
+       "E-Mail System"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(102.08015999999998, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(102.08015999999999, 32.27589999999999)",
+      "lines": [
+       "The internal Microsoft Exchange system"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(389, 214.38203)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-customer",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "8.564369999999998",
+        "width": "216",
+        "height": "68.81765999999999",
+        "rx": "30.967946999999995",
+        "ry": "30.967946999999995"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-27.70203",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-96.0302, 13.564369999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(96.0302, -1.33)",
+      "lines": [
+       "Customer"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(96.0302, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(96.0302, 32.27589999999999)",
+      "lines": [
+       "A customer of the bank, with personal",
+       "bank accounts"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(635, 177.72283)",
+    "class": "node c4-shape c4-external_system c4-external",
+    "id": "naiad-banking_system",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-40.722829999999995",
+      "width": "216",
+      "height": "81.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-100.17447999999999, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(100.17447999999997, -1.33)",
+      "lines": [
+       "Mainframe Banking System"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(100.17447999999999, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(100.17447999999999, 32.27589999999999)",
+      "lines": [
+       "Stores all of the core banking",
+       "information about customers, accounts,",
+       "transactions, etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(153, 454.48688999999996)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-spa",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-40.722829999999995",
+      "width": "216",
+      "height": "81.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-98.57301999999999, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(98.57302, -1.33)",
+      "lines": [
+       "Single-Page App"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(98.57301999999999, 17.640499999999996)",
+      "lines": [
+       "[Container: JavaScript, Angular]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(98.57301999999999, 32.27589999999999)",
+      "lines": [
+       "Provides all the Internet banking",
+       "functionality to customers via their web",
+       "browser"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(399, 454.48688999999996)",
+    "class": "node c4-shape c4-external_container c4-external",
+    "id": "naiad-mobile_app",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-40.722829999999995",
+      "width": "216",
+      "height": "81.44565999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-100.81735999999998, -35.72283)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(100.81735999999997, -1.33)",
+      "lines": [
+       "Mobile App"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(100.81735999999997, 17.640499999999996)",
+      "lines": [
+       "[Container: C#, Xamarin]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(100.81735999999998, 32.27589999999999)",
+      "lines": [
+       "Provides a limited subset of the Internet",
+       "banking functionality to customers via",
+       "their mobile device"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(645, 448.17288999999994)",
+    "class": "node c4-shape c4-container",
+    "id": "naiad-web_app",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-34.408829999999995",
+      "width": "216",
+      "height": "68.81765999999999",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-86.46161999999998, -29.408829999999995)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(86.46161999999998, -1.33)",
+      "lines": [
+       "Web Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(86.46161999999998, 17.640499999999996)",
+      "lines": [
+       "[Container: Java, Spring MVC]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(86.46161999999998, 32.27589999999999)",
+      "lines": [
+       "Delivers the static content and the",
+       "Internet banking SPA"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(891, 475.7405556891495)",
+    "class": "node c4-shape c4-container_db",
+    "id": "naiad-database",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-108, -61.97649568914955)",
+      "d": "M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0 a108,15.835777126099707 0,0,0 -216,0 l0,92.28143712609969 a108,15.835777126099707 0,0,0 216,0 l0,-92.28143712609969"
+     }
+    ],
+    "label": "translate(-95.71449999999999, -32.38949666666666)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(95.71449999999999, -1.33)",
+      "lines": [
+       "Database"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(95.71449999999999, 17.640499999999996)",
+      "lines": [
+       "[Container: SQL Database]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(95.71449999999999, 32.27589999999999)",
+      "lines": [
+       "Stores user registration information,",
+       "hashed auth credentials, access logs,",
+       "etc."
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(178, 623.3795470674486)",
+    "class": "node c4-shape c4-external_container_db c4-external",
+    "id": "naiad-backend_api",
+    "outline": [
+     {
+      "tag": "path",
+      "transform": "translate(-108, -55.66249568914956)",
+      "d": "M0,15.835777126099707 a108,15.835777126099707 0,0,0 216,0 a108,15.835777126099707 0,0,0 -216,0 l0,79.6534371260997 a108,15.835777126099707 0,0,0 216,0 l0,-79.6534371260997"
+     }
+    ],
+    "label": "translate(-96.98877999999999, -26.075496666666663)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(96.98877999999998, -1.33)",
+      "lines": [
+       "API Application"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(96.98877999999998, 17.640499999999996)",
+      "lines": [
+       "[Container: Java, Docker Container]"
+      ]
+     },
+     {
+      "class": "c4-descr",
+      "transform": "translate(96.98877999999999, 32.27589999999999)",
+      "lines": [
+       "Provides Internet banking functionality",
+       "via API"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "30",
+     "y": "383.76406",
+     "width": "984",
+     "height": "310.27798275659825",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "522",
+      "y": "391.76406",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Internet Banking"
+     },
+     {
+      "tag": "text",
+      "x": "522",
+      "y": "414.76406",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[CONTAINER]"
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "472.58378960108746",
+      "y1": "290.71455364413",
+      "x2": "607.3224771062479",
+      "y2": "413.76406",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "643.4531333536677",
+      "y": "412.239306822065",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "text",
+      "x": "649.4531333536677",
+      "y": "429.239306822065",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M313.20410553395294,291.496278429428 Q283.1597361169251,352.630169214714 193.02662786584162,413.76406",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "266.61536669989727",
+      "y": "312.630169214714",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "text",
+      "x": "272.61536669989727",
+      "y": "329.630169214714",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M392.2116904434766,291.496278429428 Q393.4847569441981,352.630169214714 397.30395644636263,413.76406",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "408.2578234449196",
+      "y": "322.630169214714",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "path",
+      "d": "M537,449.55888999999996 Q468,451.32989 261,453.10088999999994",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "550.5",
+      "y": "451.32989",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Delivers"
+     },
+     {
+      "tag": "path",
+      "d": "M159.0279160010694,495.20971999999995 Q161.7111044178008,531.486461077036 169.76066966799505,567.7632021540719",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "177.89429283453222",
+      "y": "531.486461077036",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "text",
+      "x": "220.89429283453222",
+      "y": "548.486461077036",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[async, JSON/HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M345.71322255054656,495.20971999999995 Q321.99383694664084,533.5350051415162 250.83568013492373,571.8602902830323",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "311.7744513427351",
+      "y": "533.5350051415162",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "text",
+      "x": "354.7744513427351",
+      "y": "550.5350051415162",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[async, JSON/HTTPS]"
+     },
+     {
+      "tag": "path",
+      "d": "M783,498.10382507043465 Q658.75,549.560051378299 286,601.0162776861634",
+      "marker-start": "url(#naiad-arrowend)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "601",
+      "y": "549.560051378299",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Reads from and writes to"
+     },
+     {
+      "tag": "text",
+      "x": "601",
+      "y": "566.560051378299",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[sync, JDBC]"
+     },
+     {
+      "tag": "path",
+      "d": "M251,186.73311292682928 Q274.01972022227903,195.95732068731309 343.0788808891161,205.18152844779692",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "296.53944044455807",
+      "y": "195.95732068731309",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Sends e-mails to"
+     },
+     {
+      "tag": "path",
+      "d": "M173.74895850425335,567.7293235345637 Q166.5981316219382,380.45949176728186 145.14565097499263,193.18966",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "213.447304739623",
+      "y": "320.45949176728186",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Sends e-mails using"
+     },
+     {
+      "tag": "text",
+      "x": "213.447304739623",
+      "y": "337.45949176728186",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[sync, SMTP]"
+     },
+     {
+      "tag": "path",
+      "d": "M235.0792710078045,570.1094259730457 Q324.619616607333,394.27754298652286 593.2406534059187,218.44565999999998",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "287.65996220686156",
+      "y": "344.27754298652286",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Uses"
+     },
+     {
+      "tag": "text",
+      "x": "340.65996220686156",
+      "y": "361.27754298652286",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[sync/async, XML/HTTPS]"
+     }
+    ]
+   },
+   {
+    "kind": "title",
+    "tag": "text",
+    "x": "477",
+    "y": "60",
+    "text": "Container diagram for Internet Banking System"
+   }
+  ]
+ }
+}

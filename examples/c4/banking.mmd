@@ -1,0 +1,13 @@
+C4Context
+  title System context of an internet banking system
+  Enterprise_Boundary(bank, "Big bank") {
+    Person(customer, "Banking customer", "A customer of the bank, with personal accounts.")
+    System(banking, "Internet banking", "Lets customers view their accounts and make payments.")
+    System_Ext(mail, "E-mail system", "The internal Microsoft Exchange system.")
+    SystemDb_Ext(mainframe, "Mainframe", "Stores the core banking data.")
+  }
+  Rel(customer, banking, "Uses")
+  Rel(banking, mail, "Sends e-mails", "SMTP")
+  Rel(banking, mainframe, "Reads and writes", "XML/HTTPS")
+  Rel_Back(customer, mail, "Sends e-mails to")
+  UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")

@@ -1,0 +1,563 @@
+{
+ "parse": {
+  "c4Type": "C4Context",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 2,
+  "boundaryInRow": 3,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "b1"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "b1"
+   },
+   {
+    "alias": "c",
+    "label": {
+     "text": "C"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "b1"
+   },
+   {
+    "alias": "d",
+    "label": {
+     "text": "D"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "b2"
+   },
+   {
+    "alias": "e",
+    "label": {
+     "text": "E"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "b3"
+   },
+   {
+    "alias": "f",
+    "label": {
+     "text": "F"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "b4"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   },
+   {
+    "alias": "b1",
+    "label": {
+     "text": "One"
+    },
+    "type": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b2",
+    "label": {
+     "text": "Two"
+    },
+    "type": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b3",
+    "label": {
+     "text": "Three"
+    },
+    "type": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b4",
+    "label": {
+     "text": "Four"
+    },
+    "type": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "f",
+    "label": {
+     "text": "across"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 1348 1380.3052000000002",
+  "maxWidth": "1348",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 302.15645)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "7.789950000000006",
+        "width": "216",
+        "height": "70.3665",
+        "rx": "31.664925",
+        "ry": "31.664925"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-28.476449999999993",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-19.551, 27.789950000000008)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(19.550999999999995, -1.33)",
+      "lines": [
+       "A"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(19.551, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 558.4693500000001)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "7.789950000000006",
+        "width": "216",
+        "height": "70.3665",
+        "rx": "31.664925",
+        "ry": "31.664925"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-28.476449999999993",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-19.551, 27.789950000000008)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(19.550999999999995, -1.33)",
+      "lines": [
+       "B"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(19.551, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 814.78225)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-c",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "7.789950000000006",
+        "width": "216",
+        "height": "70.3665",
+        "rx": "31.664925",
+        "ry": "31.664925"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-28.476449999999993",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-19.551, 27.789950000000008)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(19.550999999999995, -1.33)",
+      "lines": [
+       "C"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(19.551, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "124",
+     "width": "316",
+     "height": "818.9387",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "One"
+     },
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "155",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[system]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(674, 259.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-d",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "D"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "516",
+     "y": "124",
+     "width": "316",
+     "height": "220.36649999999997",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "674",
+      "y": "132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Two"
+     },
+     {
+      "tag": "text",
+      "x": "674",
+      "y": "155",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[system]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(1040, 259.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-e",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "E"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "882",
+     "y": "124",
+     "width": "316",
+     "height": "220.36649999999997",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "1040",
+      "y": "132",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Three"
+     },
+     {
+      "tag": "text",
+      "x": "1040",
+      "y": "155",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[system]"
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(308, 1185.1219500000002)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-f",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "F"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "boundary",
+    "rect": {
+     "tag": "rect",
+     "x": "150",
+     "y": "1049.9387000000002",
+     "width": "316",
+     "height": "220.3665000000001",
+     "rx": "2.5",
+     "ry": "2.5",
+     "stroke-dasharray": "7.0,7.0",
+     "fill": "none",
+     "stroke": "#444444"
+    },
+    "texts": [
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "1057.9387000000002",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "Four"
+     },
+     {
+      "tag": "text",
+      "x": "308",
+      "y": "1080.9387000000002",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "[system]"
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "308",
+      "y1": "380.0451184294281",
+      "x2": "308",
+      "y2": "1149.9387000000002",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "325.5",
+      "y": "764.991909214714",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "across"
+     }
+    ]
+   }
+  ]
+ }
+}

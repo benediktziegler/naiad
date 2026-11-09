@@ -225,7 +225,9 @@ def render(
     not use them; ``sankey``, read only by builds with the experimental ``sankey`` feature,
     takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
     ``nodeAlignment``, ``showValues``, ``prefix``, ``suffix``, ``nodeWidth``,
-    ``nodePadding``, ``labelStyle`` and ``nodeColors``).
+    ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with
+    the experimental ``c4`` feature, takes Mermaid 12's keys such as ``c4ShapeMargin``,
+    ``c4ShapePadding``, ``width``, ``wrap``, ``personFontSize`` and ``person_bg_color``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

@@ -1,0 +1,295 @@
+{
+ "parse": {
+  "c4Type": "C4Dynamic",
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "shapeInRow": 4,
+  "boundaryInRow": 2,
+  "shapes": [
+   {
+    "alias": "a",
+    "label": {
+     "text": "A"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "person"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "b",
+    "label": {
+     "text": "B"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   },
+   {
+    "alias": "c",
+    "label": {
+     "text": "C"
+    },
+    "descr": {
+     "text": ""
+    },
+    "typeC4Shape": {
+     "text": "system"
+    },
+    "parentBoundary": "global"
+   }
+  ],
+  "boundaries": [
+   {
+    "alias": "global",
+    "label": {
+     "text": "global"
+    },
+    "type": {
+     "text": "global"
+    },
+    "tags": null,
+    "link": null,
+    "parentBoundary": ""
+   }
+  ],
+  "rels": [
+   {
+    "type": "rel",
+    "from": "a",
+    "to": "b",
+    "label": {
+     "text": "first"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel",
+    "from": "b",
+    "to": "c",
+    "label": {
+     "text": "second"
+    },
+    "techn": {
+     "text": "HTTP"
+    },
+    "descr": {
+     "text": ""
+    }
+   },
+   {
+    "type": "rel",
+    "from": "c",
+    "to": "a",
+    "label": {
+     "text": "third"
+    },
+    "techn": {
+     "text": ""
+    },
+    "descr": {
+     "text": ""
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 -10 1148 433.3129",
+  "maxWidth": "1148",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "kind": "rels",
+    "items": []
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(258, 245.15645)",
+    "class": "node c4-shape c4-person",
+    "id": "naiad-a",
+    "outline": [
+     {
+      "tag": "g",
+      "children": [
+       {
+        "tag": "rect",
+        "x": "-108",
+        "y": "7.789950000000006",
+        "width": "216",
+        "height": "70.3665",
+        "rx": "31.664925",
+        "ry": "31.664925"
+       },
+       {
+        "tag": "circle",
+        "cx": "0",
+        "cy": "-28.476449999999993",
+        "r": "49.68"
+       }
+      ]
+     }
+    ],
+    "label": "translate(-19.551, 27.789950000000008)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(19.550999999999995, -1.33)",
+      "lines": [
+       "A"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(19.551, 17.640499999999996)",
+      "lines": [
+       "[Person]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(574, 202.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-b",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "B"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "shape",
+    "transform": "translate(890, 202.18325)",
+    "class": "node c4-shape c4-system",
+    "id": "naiad-c",
+    "outline": [
+     {
+      "tag": "rect",
+      "x": "-108",
+      "y": "-35.18325",
+      "width": "216",
+      "height": "70.3665",
+      "rx": "12",
+      "ry": "12"
+     }
+    ],
+    "label": "translate(-42.5985, -15.183249999999997)",
+    "sections": [
+     {
+      "class": "c4-name",
+      "transform": "translate(42.5985, -1.33)",
+      "lines": [
+       "C"
+      ]
+     },
+     {
+      "class": "c4-type",
+      "transform": "translate(42.5985, 17.640499999999996)",
+      "lines": [
+       "[Software System]"
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "rels",
+    "items": [
+     {
+      "tag": "line",
+      "x1": "301.87032645584765",
+      "y1": "239.1904743264164",
+      "x2": "466",
+      "y2": "216.87029303797468",
+      "marker-end": "url(#naiad-arrowhead)",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "400.4351632279238",
+      "y": "228.03038368219552",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "1: first"
+     },
+     {
+      "tag": "path",
+      "d": "M682,202.18325 Q707,202.18325 782,202.18325",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "758",
+      "y": "202.18325",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "2: second"
+     },
+     {
+      "tag": "text",
+      "x": "758",
+      "y": "219.18325",
+      "fill": "#444444",
+      "font-style": "italic",
+      "dy": "0",
+      "text": "[HTTP]"
+     },
+     {
+      "tag": "path",
+      "d": "M782,209.52677151898735 Q661.5374350995352,225.908612955635 300.1497403981408,242.29045439228264",
+      "marker-end": "url(#naiad-arrowhead)",
+      "fill": "none",
+      "stroke": "#444444"
+     },
+     {
+      "tag": "text",
+      "x": "559.5748701990703",
+      "y": "225.908612955635",
+      "fill": "#444444",
+      "dy": "0",
+      "text": "3: third"
+     }
+    ]
+   }
+  ]
+ }
+}
