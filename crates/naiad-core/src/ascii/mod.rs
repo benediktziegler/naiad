@@ -8,7 +8,9 @@
 
 mod canvas;
 mod draw;
+mod finish;
 mod glyphs;
+mod lines;
 mod measurer;
 mod options;
 mod repair;
@@ -17,10 +19,12 @@ mod tables;
 
 pub use canvas::Canvas;
 pub use draw::{BoxForm, BoxOptions, CellRect, Marks, cell_rect, draw_box, draw_text, split_lines};
+pub use finish::finish;
 pub use glyphs::{
     ASCII, Cardinality, Charset, DOWN, DX, DY, Dir, Glyphs, LEFT, RIGHT, Sides, Stroke, UNICODE,
     UP, arm_of, glyph_for, into, junction, opposite, side_of,
 };
+pub use lines::{cell_dir, draw_tee, layout_warning, route_cells, route_warning};
 pub use measurer::{CellMeasurer, Grapheme, cell_width, grapheme_width, graphemes};
 pub use options::{AsciiConfig, AsciiOptions, ascii_options};
 pub use repair::{Collision, HitKind, MAX_CELLS, Repaired, repair_routes};

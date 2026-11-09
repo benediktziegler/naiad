@@ -62,6 +62,15 @@ struct RawConfig {
     rank_spacing: Option<Value>,
 }
 
+/// Upstream's `configDefaults` for the `er` section's px sizes.
+pub(crate) mod defaults {
+    pub const DIAGRAM_PADDING: f64 = 20.0;
+    pub const MIN_ENTITY_WIDTH: f64 = 100.0;
+    pub const ENTITY_PADDING: f64 = 15.0;
+    pub const NODE_SPACING: f64 = 140.0;
+    pub const RANK_SPACING: f64 = 80.0;
+}
+
 /// Upstream's `configNumber` over the resolved config: a missing or `null` key is the
 /// section default; a number or a string read with `parseFloat` is kept when `0 <= n < 10000`.
 fn number(v: Option<Value>, default: f64) -> Option<f64> {
@@ -78,11 +87,11 @@ impl From<RawConfig> for ErConfig {
     fn from(r: RawConfig) -> Self {
         Self {
             use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
-            diagram_padding: number(r.diagram_padding, 20.0),
-            min_entity_width: number(r.min_entity_width, 100.0),
-            entity_padding: number(r.entity_padding, 15.0),
-            node_spacing: number(r.node_spacing, 140.0),
-            rank_spacing: number(r.rank_spacing, 80.0),
+            diagram_padding: number(r.diagram_padding, defaults::DIAGRAM_PADDING),
+            min_entity_width: number(r.min_entity_width, defaults::MIN_ENTITY_WIDTH),
+            entity_padding: number(r.entity_padding, defaults::ENTITY_PADDING),
+            node_spacing: number(r.node_spacing, defaults::NODE_SPACING),
+            rank_spacing: number(r.rank_spacing, defaults::RANK_SPACING),
         }
     }
 }

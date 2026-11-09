@@ -8,9 +8,9 @@
 use std::collections::HashMap;
 
 use naiad_core::ascii::{
-    BoxOptions, Canvas, Cell, CellRect, Charset, DOWN, DX, DY, Dir, Glyphs, LEFT, RIGHT, UNICODE,
-    UP, arm_of, cell_rect, cell_width, draw_box, draw_text, glyph_for, into, junction, opposite,
-    side_of,
+    BoxOptions, Canvas, Cell, CellRect, Charset, DOWN, DX, DY, Dir, Glyphs, LEFT, RIGHT, UP,
+    arm_of, cell_dir, cell_rect, draw_box, draw_tee, draw_text, glyph_for, into, opposite,
+    route_cells, side_of,
 };
 use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelGroup, LayoutModelNode, Side};
 use naiad_core::preprocess::is_space;
@@ -18,37 +18,6 @@ use naiad_core::text::LabelBox;
 
 use super::shapes::text_form;
 use crate::render::{EdgeView, Prepared};
-
-fn dir_of(a: Cell, b: Cell) -> Dir {
-    if b.x != a.x {
-        if b.x > a.x { RIGHT } else { LEFT }
-    } else if b.y > a.y {
-        DOWN
-    } else {
-        UP
-    }
-}
-
-/// The cells a corner polyline passes, in order.
-fn cells_of(points: &[Cell]) -> Vec<Cell> {
-    let mut out = Vec::new();
-    for (i, &p) in points.iter().enumerate() {
-        if i == 0 {
-            out.push(p);
-            continue;
-        }
-        let prev = points[i - 1];
-        let d = dir_of(prev, p);
-        let n = (p.x - prev.x).abs() + (p.y - prev.y).abs();
-        for k in 1..=n {
-            out.push(Cell {
-                x: prev.x + DX[d] * k,
-                y: prev.y + DY[d] * k,
-            });
-        }
-    }
-    out
-}
 
 /// Replaces a list item's own leading bullet (after white space) with `-`.
 fn ascii_bullet(text: &str) -> String {
@@ -105,7 +74,7 @@ fn draw_edge<'a>(
     ports: (Side, Side),
     ends: &mut Vec<End<'a>>,
 ) {
-    let cells = cells_of(route);
+    let cells = route_cells(route);
     if cells.is_empty() {
         return;
     }
@@ -116,10 +85,10 @@ fn draw_edge<'a>(
     for (i, &c) in cells.iter().enumerate() {
         let mut arms = 0u8;
         if i > 0 {
-            arms |= arm_of(dir_of(c, cells[i - 1]), weight);
+            arms |= arm_of(cell_dir(c, cells[i - 1]), weight);
         }
         if i < last {
-            arms |= arm_of(dir_of(c, cells[i + 1]), weight);
+            arms |= arm_of(cell_dir(c, cells[i + 1]), weight);
         }
         if i == 0 {
             arms |= arm_of(src_into, weight);
@@ -165,27 +134,6 @@ fn marker_glyph(glyphs: &Glyphs, marker: &str, into: Dir) -> Option<&'static str
         "arrow_cross" => Some(glyphs.cross),
         _ => None,
     }
-}
-
-/// The border glyph where an edge leaves a box: a tee with its stem towards the edge.
-fn tee(canvas: &mut Canvas, glyphs: &Glyphs, end: &End) {
-    let x = end.cell.x + DX[end.into];
-    let y = end.cell.y + DY[end.into];
-    let out = opposite(end.into);
-    let fallback = side_of(&glyphs.tee, out);
-    if glyphs.name != Charset::Unicode {
-        canvas.set(x, y, fallback, 1);
-        return;
-    }
-    // A one-armed stub towards the edge, merged into the border as a tee.
-    let stub = glyph_for(arm_of(out, if end.thick { 2 } else { 1 }), &UNICODE).unwrap_or(" ");
-    let merged = junction(canvas.get(x, y), stub);
-    let glyph = if merged == stub {
-        fallback.to_owned()
-    } else {
-        merged
-    };
-    canvas.set(x, y, &glyph, 1);
 }
 
 fn group_rect(g: &LayoutModelGroup) -> CellRect {
@@ -309,78 +257,11 @@ pub fn draw_flowchart(
     }
     for end in &ends {
         if marker_glyph(glyphs, end.marker, end.into).is_none() && !on_frame(end) {
-            tee(&mut canvas, glyphs, end);
+            let out = opposite(end.into);
+            let weight = if end.thick { 2 } else { 1 };
+            let (x, y) = (end.cell.x + DX[end.into], end.cell.y + DY[end.into]);
+            draw_tee(&mut canvas, glyphs, x, y, out, weight);
         }
     }
-    finish(&canvas, title, max_width)
-}
-
-/// Greedy word wrap to `width` cells; a word longer than that keeps a line of its own.
-fn wrap_title(text: &str, width: usize) -> Vec<String> {
-    if cell_width(text) <= width {
-        return vec![text.to_owned()];
-    }
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    // `text.split(/\s+/)` on trimmed text: runs of white space separate words.
-    for word in text.split(is_space).filter(|w| !w.is_empty()) {
-        let next = if line.is_empty() {
-            word.to_owned()
-        } else {
-            format!("{line} {word}")
-        };
-        if !line.is_empty() && cell_width(&next) > width {
-            lines.push(std::mem::replace(&mut line, word.to_owned()));
-        } else {
-            line = next;
-        }
-    }
-    if !line.is_empty() {
-        lines.push(line);
-    }
-    lines
-}
-
-/// Trims the empty margin and puts the title, centred, on the first lines.
-pub fn finish(canvas: &Canvas, title: Option<&str>, max_width: Option<u32>) -> String {
-    let text = canvas.to_string();
-    let mut lines: Vec<&str> = text.split('\n').collect();
-    while lines.first().is_some_and(|l| l.is_empty()) {
-        lines.remove(0);
-    }
-    while lines.last().is_some_and(|l| l.is_empty()) {
-        lines.pop();
-    }
-    // The leading white space is all in the Basic Multilingual Plane: chars are UTF-16 units.
-    // A line of white space alone has no `\S` (-1), which keeps the margin.
-    let margin = lines
-        .iter()
-        .filter(|l| !l.is_empty())
-        .map(|l| l.chars().position(|c| !is_space(c)))
-        .try_fold(usize::MAX, |m, p| p.map(|p| m.min(p)));
-    let mut lines: Vec<String> = match margin {
-        Some(m) if m > 0 && m != usize::MAX => {
-            lines.iter().map(|l| l.chars().skip(m).collect()).collect()
-        }
-        _ => lines.iter().map(|l| (*l).to_owned()).collect(),
-    };
-    let text = title.map(naiad_core::preprocess::js_trim).unwrap_or("");
-    if !text.is_empty() {
-        let width = lines.iter().map(|l| cell_width(l)).max().unwrap_or(0);
-        // Only a width budget wraps it: then to the budget, or to the drawing when wider.
-        let wrapped = match max_width {
-            None => vec![text.to_owned()],
-            Some(m) => wrap_title(text, width.max(m as usize)),
-        };
-        let mut out = Canvas::new();
-        for (i, line) in wrapped.iter().enumerate() {
-            let x = (width as i64 - cell_width(line) as i64)
-                .div_euclid(2)
-                .max(0);
-            draw_text(&mut out, x, i as i64, line);
-        }
-        let head: Vec<String> = out.to_string().split('\n').map(str::to_owned).collect();
-        lines.splice(0..0, head);
-    }
-    lines.join("\n")
+    naiad_core::ascii::finish(&canvas, title, max_width)
 }

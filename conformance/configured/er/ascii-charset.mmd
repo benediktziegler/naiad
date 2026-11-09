@@ -1,0 +1,9 @@
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER }|..|{ DELIVERY-ADDRESS : uses
+  CHILD u--|| CUSTOMER : extends
+  CUSTOMER {
+    string name PK
+    Map~K, V~ tags "free form"
+  }

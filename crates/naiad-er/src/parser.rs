@@ -662,6 +662,7 @@ impl<'a> ErParser<'a> {
             }
             let value = js_trim(&v.name).to_owned();
             self.db.set_acc_descr(&value);
+            self.db.has_acc = true;
             self.push_item(ItemEntry::Name(value));
             return Ok(());
         }
@@ -723,6 +724,7 @@ impl<'a> ErParser<'a> {
         };
         let value = self.take(&[value_kind])?;
         let v = js_trim(&value.name).to_owned();
+        self.db.has_acc = true;
         if k == t::ACC_TITLE {
             self.db.set_acc_title(&v);
         } else {
@@ -942,6 +944,7 @@ impl<'a> ErParser<'a> {
             styles.push(self.style()?);
         }
         self.take(SEPARATOR)?;
+        self.db.has_style = true;
         if k == t::STYLE {
             self.db.add_css_styles(&ids, &styles);
         } else {
@@ -968,6 +971,7 @@ impl<'a> ErParser<'a> {
         self.take(&[t::CLASS])?;
         let ids = self.id_list()?;
         let classes = self.id_list()?;
+        self.db.has_style = true;
         self.db.set_class(&ids, &classes);
         let w = self.word(start);
         self.push_item(ItemEntry::Name(w));

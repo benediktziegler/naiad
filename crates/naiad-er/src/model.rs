@@ -25,6 +25,12 @@ pub struct ErModel {
     pub acc_title: String,
     /// The accessible description.
     pub acc_descr: String,
+    /// Whether any `style`, `classDef` or `class` statement was read (text output warns).
+    #[serde(skip)]
+    pub has_style: bool,
+    /// Whether any `accTitle` or `accDescr` statement was read, even an empty one.
+    #[serde(skip)]
+    pub has_acc: bool,
 }
 
 /// An entity.
@@ -165,6 +171,10 @@ pub(crate) struct ErBuilder {
     direction: Option<&'static str>,
     acc_title: String,
     acc_descr: String,
+    /// Whether any `style`, `classDef` or `class` statement was read.
+    pub has_style: bool,
+    /// Whether any `accTitle` or `accDescr` statement was read.
+    pub has_acc: bool,
     limited: bool,
     pub limits: Vec<LimitHit>,
 }
@@ -354,6 +364,8 @@ impl ErBuilder {
             classes: self.classes,
             acc_title: self.acc_title,
             acc_descr: self.acc_descr,
+            has_style: self.has_style,
+            has_acc: self.has_acc,
         }
     }
 

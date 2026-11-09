@@ -1,5 +1,5 @@
 // Ported from @mermaid-js/diagram-er 13.0.0-alpha.1, `src/layout/prepare.ts`,
-// `src/layout/layout.ts` and `src/layout/ends.ts`.
+// `src/layout/layout.ts` and `src/layout/ends.ts`, in px and in text cells.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Measures the model into tables, builds the graph the layout engine gets, and lays it out
@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
-use naiad_core::layout::units::{EngineMetrics, PX_PROFILE, UnitProfile, from_px};
+use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
     LayoutSpacing, Padding, Size, layout,
@@ -21,7 +21,7 @@ use naiad_core::text::{
 };
 use naiad_core::theme::Theme;
 
-use crate::config::ErConfig;
+use crate::config::{ErConfig, defaults};
 use crate::model::{Attribute, Entity, ErModel, Relationship, Subgraph};
 
 /// The px geometry of the relationship ends, as drawn (upstream `PX_END`).
@@ -57,9 +57,19 @@ fn dir_of(s: &str) -> Dir {
     }
 }
 
-/// The engine metrics for an ER graph: self-loops and port pitch sized for the marks.
+/// Cells one end draws in text output: a bar or crow's foot, then a bar or ring.
+pub const END_CELLS: f64 = 2.0;
+
+/// The smallest rank gap in cells that holds both ends of a line with line cells between.
+const ENDS_GAP: f64 = 2.0 * END_CELLS + 2.0;
+
+/// The engine metrics for an ER graph: in px, self-loops and port pitch sized for the marks;
+/// the cell profile is unchanged (its ends fit its own metrics).
 fn er_metrics(units: &UnitProfile) -> EngineMetrics {
     let m = units.engine;
+    if units.grid.is_some() {
+        return m;
+    }
     let reach = end::BAR_MANY
         .max(end::CIRCLE_ONE + end::CIRCLE_R)
         .max(end::CIRCLE_MANY_MAX + end::CIRCLE_R);
@@ -176,7 +186,7 @@ pub struct ErLayout<'a> {
     pub er: Prepared<'a>,
 }
 
-/// Measures the model and lays it out.
+/// Measures the model and lays it out in `units` (px for SVG, the cell profile for text).
 ///
 /// # Errors
 ///
@@ -186,9 +196,10 @@ pub fn layout_er<'a>(
     config: &ErConfig,
     theme: &Theme,
     measurer: &dyn Measurer,
+    units: &UnitProfile,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ErLayout<'a>, LayoutError> {
-    let er = prepare(model, config, theme, measurer, warnings);
+    let er = prepare(model, config, theme, measurer, units, warnings);
     let model = layout(&er.graph)?;
     Ok(ErLayout { model, er })
 }
@@ -282,6 +293,7 @@ pub fn generic_type(input: &str) -> String {
 struct Measure<'m> {
     font: Font,
     pad: (f64, f64),
+    rule: f64,
     measurer: &'m dyn Measurer,
     class_defs: HashMap<&'m str, Vec<&'m str>>,
     styles: HashMap<String, Rc<CheckedStyle>>,
@@ -431,15 +443,27 @@ fn bands(sizes: &[f64], start: f64, rule: f64) -> Vec<Band> {
         .collect()
 }
 
-/// Measures the model and builds the graph the layout engine gets.
+/// A px size key as the builder reads it. In px every value counts, the default included. In
+/// cells only a value the author set converts: one equal to the section default counts as not
+/// set, and the cell profile's own length applies.
+fn size_key(units: &UnitProfile, value: Option<f64>, default: f64) -> Option<f64> {
+    if units.grid.is_some() && value == Some(default) {
+        return None;
+    }
+    value
+}
+
+/// Measures the model and builds the graph the layout engine gets. Every length comes from
+/// the unit profile: px config values through `from_px`, the builder's own lengths from
+/// `units.builder`.
 pub fn prepare<'a>(
     model: &'a ErModel,
     config: &ErConfig,
     theme: &Theme,
     measurer: &dyn Measurer,
+    units: &UnitProfile,
     warnings: &mut Vec<Diagnostic>,
 ) -> Prepared<'a> {
-    let units = PX_PROFILE;
     let b = &units.builder;
     let mut class_defs: HashMap<&str, Vec<&str>> = HashMap::new();
     for c in &model.classes {
@@ -452,12 +476,13 @@ pub fn prepare<'a>(
                 .collect(),
         );
     }
+    // `er.entityPadding` pads every table cell in px; text keeps the profile's padding.
     let pad = match config.entity_padding {
-        Some(px) => (
-            from_px(&units, px, true, 0.0),
-            from_px(&units, px, false, 0.0),
+        Some(px) if units.grid.is_none() => (
+            from_px(units, px, true, 0.0),
+            from_px(units, px, false, 0.0),
         ),
-        None => b.node_pad,
+        _ => b.node_pad,
     };
     let mut m = Measure {
         font: Font {
@@ -466,13 +491,14 @@ pub fn prepare<'a>(
             weight: 400,
         },
         pad,
+        // Rules take a cell in text and no room in px.
+        rule: if units.grid.is_some() { 1.0 } else { 0.0 },
         measurer,
         class_defs,
         styles: HashMap::new(),
     };
-    let min_width = config
-        .min_entity_width
-        .map_or(0.0, |px| from_px(&units, px, true, 0.0));
+    let min_width = size_key(units, config.min_entity_width, defaults::MIN_ENTITY_WIDTH)
+        .map_or(0.0, |px| from_px(units, px, true, 0.0));
     let nest = Nesting::new(model);
     let entities: Vec<EntityView<'a>> = model
         .entities
@@ -517,7 +543,7 @@ pub fn prepare<'a>(
             label: m.label(&r.label, &m.font, b.edge_wrap, Style(0)),
         });
     }
-    let graph = layout_graph(model, &entities, &groups, &edges, &units, config);
+    let graph = layout_graph(model, &entities, &groups, &edges, units, config);
     Prepared {
         graph,
         entities,
@@ -549,8 +575,7 @@ fn entity_view<'a>(
     };
     let label = m.label(text, &f, f64::INFINITY, bits);
     let pad = m.pad;
-    // Rules take no room in px.
-    let rule = 0.0;
+    let rule = m.rule;
     let header_height = label.height + 2.0 * pad.1;
     let header = Band {
         at: rule,
@@ -599,7 +624,12 @@ fn entity_view<'a>(
     let inner = widths.iter().sum::<f64>() + (used - 1.0) * rule;
     let spare = label.width + 2.0 * pad.0 - inner;
     if spare > 0.0 {
-        let share = spare / used;
+        // Whole units in cells: the remainder goes to the last column in use.
+        let share = if rule > 0.0 {
+            (spare / used).floor()
+        } else {
+            spare / used
+        };
         let mut left = spare;
         let mut last = 0;
         for (c, w) in widths.iter_mut().enumerate() {
@@ -665,19 +695,14 @@ fn layout_graph(
     };
     let root = dir_of(&model.direction);
     let along_x = sideways(root);
+    // In cells a relationship's two ends take END_CELLS cells each, with a line cell between
+    // them, so the rank gap is at least that.
+    let end_room = if units.grid.is_some() { ENDS_GAP } else { 0.0 };
+    let node_spacing = size_key(units, config.node_spacing, defaults::NODE_SPACING);
+    let rank_spacing = size_key(units, config.rank_spacing, defaults::RANK_SPACING);
     let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
-        node: from_config(
-            config.node_spacing,
-            b.spacing.node,
-            node_x,
-            b.min_spacing.node,
-        ),
-        rank: from_config(
-            config.rank_spacing,
-            b.spacing.rank,
-            rank_x,
-            b.min_spacing.rank,
-        ),
+        node: from_config(node_spacing, b.spacing.node, node_x, b.min_spacing.node),
+        rank: from_config(rank_spacing, b.spacing.rank, rank_x, b.min_spacing.rank).max(end_room),
         edge: b.spacing.edge,
     };
     let spacing = spacing_on(along_x, !along_x);
@@ -732,12 +757,12 @@ fn layout_graph(
             .collect(),
         spacing,
         turned_spacing: turned.then_some(down),
-        diagram_padding: Some(from_config(
-            config.diagram_padding,
-            b.diagram_padding,
-            true,
-            0.0,
-        )),
+        // Text output trims the empty margin, so in cells the profile's own applies.
+        diagram_padding: Some(if units.grid.is_some() {
+            b.diagram_padding
+        } else {
+            from_config(config.diagram_padding, b.diagram_padding, true, 0.0)
+        }),
         routing: Some(EdgeRouting::Stepped),
         head_room: Some(b.head_room),
         available_width: None,

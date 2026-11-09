@@ -4,6 +4,7 @@
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+pub mod ascii;
 mod config;
 mod layout;
 mod lexer;
@@ -84,7 +85,15 @@ pub fn render_preprocessed(
     }
     let theme = Theme::new(theme, id, &mut diagnostics);
     let mut warnings = diagnostics.clone();
-    let laid = layout_er(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
+    let laid = layout_er(
+        &model,
+        config,
+        &theme,
+        measurer,
+        &naiad_core::layout::units::PX_PROFILE,
+        &mut warnings,
+    )
+    .map_err(|e| {
         diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
         Error::Parse {
             diagnostics: diagnostics.clone(),
@@ -97,4 +106,36 @@ pub fn render_preprocessed(
     };
     let svg = render_er(&model, &laid, &ctx);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses an ER diagram and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options (charset, padding, width budget);
+/// `layout` is the resolved `layout` option, which text output does not use (it warns when it
+/// is not a built-in one).
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the layout fails or the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &ErConfig,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    layout: &str,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre), &ParseOptions::default());
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
+    let theme = Theme::new(theme, id, &mut diagnostics);
+    let mut warnings = diagnostics;
+    let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
+    let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)
+        .map_err(|e| Error::Internal { message: e.0 })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

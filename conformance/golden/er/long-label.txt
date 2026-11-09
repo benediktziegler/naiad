@@ -1,0 +1,15 @@
+          ┌───┐
+          │ A │
+          └─┬─┘
+            ╪
+            ╪
+            │
+a relationship label that
+ is long enough to wrap
+ onto more than one line
+            │
+            o
+            Λ
+          ┌─┴─┐
+          │ B │
+          └───┘

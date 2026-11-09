@@ -539,6 +539,18 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "er")]
+        naiad_er::ID => Some(|src, pre, o, ascii, layout| {
+            naiad_er::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.er,
+                &o.theme_config(),
+                ascii,
+                layout,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -610,8 +622,8 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts and sequence diagrams have a
-/// text form so far.
+/// ends and no trailing spaces. Flowcharts, sequence diagrams and ER
+/// diagrams have a text form, as in Mermaid.
 ///
 /// ```
 /// # #[cfg(feature = "flowchart")] {

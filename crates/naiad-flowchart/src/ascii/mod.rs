@@ -8,16 +8,14 @@ mod draw;
 mod shapes;
 mod warnings;
 
-use naiad_core::ascii::{AsciiOptions, CellMeasurer, repair_routes};
+use naiad_core::Diagnostic;
+use naiad_core::ascii::{AsciiOptions, CellMeasurer, repair_routes, route_warning};
 use naiad_core::layout::LayoutError;
 use naiad_core::layout::units::cell_profile;
 use naiad_core::theme::Theme;
-use naiad_core::{Diagnostic, Range};
 
 use crate::model::FlowModel;
 use crate::render::{FlowchartConfig, layout_flowchart_in};
-
-pub use draw::finish;
 
 /// Draws a flowchart as text: `\n` line ends, no trailing spaces. Warns once per feature kind
 /// it drops, once for shapes drawn as plain boxes, and once for edges no free lane was found
@@ -47,22 +45,7 @@ pub fn ascii(
         config.curve.as_deref(),
     ));
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
-    if !repaired.unresolved.is_empty() {
-        let mut edges: Vec<&str> = Vec::new();
-        for c in &repaired.unresolved {
-            if !edges.contains(&c.edge.as_str()) {
-                edges.push(&c.edge);
-            }
-        }
-        warnings.push(Diagnostic::warning(
-            "ASCII_ROUTE",
-            format!(
-                "No free lane for edges {}; their lines touch other lines or text.",
-                edges.join(", ")
-            ),
-            Range::default(),
-        ));
-    }
+    warnings.extend(route_warning(&repaired.unresolved, "edges"));
     Ok(draw::draw_flowchart(
         &flow.flow,
         &flow.model,

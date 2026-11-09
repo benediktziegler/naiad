@@ -133,15 +133,7 @@ pub fn render_ascii_preprocessed(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    if layout != "layered" && layout != "dagre" {
-        diagnostics.push(Diagnostic::warning(
-            "ASCII_DROPPED",
-            format!(
-                "Text output lays out with the built-in layered engine; layout \"{layout}\" is not used."
-            ),
-            Range::default(),
-        ));
-    }
+    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
     let theme = Theme::new(theme, id, &mut diagnostics);
     let mut warnings = diagnostics;
     let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());

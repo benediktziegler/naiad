@@ -1,0 +1,10 @@
+{
+  "columns": 45,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "ASCII_TOO_WIDE",
+      "message": "The drawing is 45 columns wide; ascii.maxWidth is 40."
+    }
+  ]
+}

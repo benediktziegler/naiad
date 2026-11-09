@@ -344,6 +344,14 @@ AGENTS.md, "Experimental diagrams").
   a bold `*FontWeight`), actor menus (`links`, `properties`), and accessibility. The last
   one fires for any `accTitle`/`accDescr` statement, even an empty one; flowcharts only
   warn when the text is non-empty.
+- ER diagrams lay out with the same code on the cell profile (`layout/prepare.js`): rules take
+  a cell, column widths share the spare room in whole cells (the rest to the last column), the
+  rank gap is at least 6 cells (two ends of 2 cells each and a line cell between), and only
+  `er.*` sizes the author set apart from the default convert; `er.entityPadding` and
+  `er.diagramPadding` do not apply. `mermaid`'s `api.js` gives every graph a text render lays
+  out `ascii.maxWidth` as the engine's available width, so ER text tightens like flowcharts.
+  Any `style`, `classDef` or `class` statement warns `ASCII_DROPPED`, as does any
+  `accTitle`/`accDescr` statement, even an empty one.
 
 ## Git graphs (experimental, from Mermaid 12)
 

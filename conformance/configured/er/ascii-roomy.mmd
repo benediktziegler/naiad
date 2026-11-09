@@ -1,0 +1,9 @@
+erDiagram
+  subgraph Sales [Sales area]
+    CUSTOMER ||--o{ ORDER : places
+  end
+  ORDER {
+    int id PK
+    date placed
+  }
+  ORDER |o--o| ORDER : "follows"
