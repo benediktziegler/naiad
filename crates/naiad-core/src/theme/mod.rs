@@ -900,6 +900,11 @@ pub struct ThemeConfig {
     /// Warnings of the draw that upstream reports just before the theme's own, such as the
     /// layout's `LAYOUT_UNKNOWN` and `ELK_NOT_INSTALLED`: [`Theme::new`] adds them first.
     pub warnings: Vec<Diagnostic>,
+    /// Declare each colour alias with its computed value (`--_pb:#28253d`) rather than as an
+    /// overridable CSS expression, and draw `auto` in its light colours only, without a style
+    /// sheet: for renderers that know neither `--mermaid-*` overrides, relative colours nor
+    /// `prefers-color-scheme`, such as naiad's rasterizer. Not upstream's output.
+    pub literal: bool,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -922,6 +927,7 @@ pub struct Theme {
     scope: String,
     used: RefCell<Vec<usize>>,
     palettes: RefCell<Vec<(&'static str, Vec<String>)>>,
+    literal: bool,
 }
 
 impl std::fmt::Debug for Theme {
@@ -974,8 +980,9 @@ impl Theme {
             .is_some_and(|d| *d == Value::Bool(true) || d.as_str() == Some("true"));
         let dark = spec.dark || author_dark;
         let palettes = palette_source(spec, vars, author_dark, warnings);
-        let night =
-            night.map(|n| Resolver::new(spec_of(n), true, overrides.clone(), Palettes::default()));
+        let night = night
+            .filter(|_| !config.literal)
+            .map(|n| Resolver::new(spec_of(n), true, overrides.clone(), Palettes::default()));
         Theme {
             main: Resolver::new(spec, dark, overrides, palettes),
             night,
@@ -983,6 +990,7 @@ impl Theme {
             scope: style_scope(id),
             used: RefCell::new(Vec::new()),
             palettes: RefCell::new(Vec::new()),
+            literal: config.literal,
         }
     }
 
@@ -1205,6 +1213,30 @@ impl Theme {
         let used = self.used.borrow();
         let colours = self.night.as_ref().map(|_| false);
         let mut out = String::new();
+        if self.literal {
+            let mut seen = vec![false; specs::VARIABLES.len()];
+            let mut stack: Vec<usize> = used.iter().rev().copied().collect();
+            while let Some(i) = stack.pop() {
+                if std::mem::replace(&mut seen[i], true) {
+                    continue;
+                }
+                let res = self.main.get(i);
+                let d = &specs::VARIABLES[i];
+                // A colour's value is computed; anything else may still name other aliases.
+                let colour = d.kind == Kind::Color;
+                let value = if colour { &res.lit } else { &res.css };
+                if !out.is_empty() {
+                    out.push(';');
+                }
+                for part in ["--_", d.alias, ":", value] {
+                    out.push_str(part);
+                }
+                if !colour {
+                    stack.extend(res.deps.iter().rev());
+                }
+            }
+            return out;
+        }
         Self::decls(&self.main, &used, colours, &mut |d, css| {
             if !out.is_empty() {
                 out.push(';');
@@ -1253,6 +1285,38 @@ mod tests {
             t.value("fontFamily"),
             "\"Recursive Variable\", arial, sans-serif"
         );
+    }
+
+    #[test]
+    fn literal_declares_computed_colours() {
+        for name in THEME_NAMES.iter().chain(&["auto"]) {
+            let config = ThemeConfig {
+                theme: Some((*name).into()),
+                literal: true,
+                ..ThemeConfig::default()
+            };
+            let t = Theme::new(&config, "x", &mut Vec::new());
+            for d in specs::VARIABLES {
+                if d.kind == Kind::Color {
+                    t.color(d.name);
+                }
+            }
+            assert!(t.auto_declarations().is_none(), "{name}");
+            let style = t.root_style_text();
+            assert!(!style.contains("var("), "{name}: {style}");
+            assert!(!style.contains("color("), "{name}: {style}");
+            assert!(!style.contains("color-mix("), "{name}: {style}");
+        }
+        let t = Theme::new(
+            &ThemeConfig {
+                literal: true,
+                ..ThemeConfig::default()
+            },
+            "x",
+            &mut Vec::new(),
+        );
+        t.color("pieTitleTextColor");
+        assert_eq!(t.root_style_text(), "--_ptc:#28253d");
     }
 
     #[test]

@@ -223,6 +223,7 @@ impl Options {
                 .map(str::to_owned),
             variables,
             warnings: Vec::new(),
+            literal: false,
         }
     }
 
