@@ -1,0 +1,1067 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "name": "L0",
+    "level": 0,
+    "section": false,
+    "value": 1,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L1",
+    "level": 0,
+    "section": false,
+    "value": 2,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L2",
+    "level": 0,
+    "section": false,
+    "value": 3,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L3",
+    "level": 0,
+    "section": false,
+    "value": 4,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L4",
+    "level": 0,
+    "section": false,
+    "value": 5,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L5",
+    "level": 0,
+    "section": false,
+    "value": 6,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L6",
+    "level": 0,
+    "section": false,
+    "value": 7,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L7",
+    "level": 0,
+    "section": false,
+    "value": 8,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L8",
+    "level": 0,
+    "section": false,
+    "value": 9,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L9",
+    "level": 0,
+    "section": false,
+    "value": 10,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L10",
+    "level": 0,
+    "section": false,
+    "value": 11,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L11",
+    "level": 0,
+    "section": false,
+    "value": 12,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L12",
+    "level": 0,
+    "section": false,
+    "value": 13,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L13",
+    "level": 0,
+    "section": false,
+    "value": 14,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L14",
+    "level": 0,
+    "section": false,
+    "value": 15,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L15",
+    "level": 0,
+    "section": false,
+    "value": 16,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L16",
+    "level": 0,
+    "section": false,
+    "value": 17,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L17",
+    "level": 0,
+    "section": false,
+    "value": 18,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L18",
+    "level": 0,
+    "section": false,
+    "value": 19,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L19",
+    "level": 0,
+    "section": false,
+    "value": 20,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "L20",
+    "level": 0,
+    "section": false,
+    "value": 21,
+    "classSelector": null,
+    "styles": null
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "2 27 996 371",
+  "maxWidth": "996",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "treemapContainer",
+    "transform": "translate(0, 0)",
+    "children": [
+     {
+      "tag": "g",
+      "class": "treemapSection",
+      "transform": "translate(0,0)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapSectionHeader",
+        "width": "1000",
+        "height": "25",
+        "display": "none"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "988",
+          "height": "25"
+         }
+        ]
+       },
+       {
+        "tag": "rect",
+        "class": "treemapSection section0",
+        "width": "1000",
+        "height": "400",
+        "display": "none"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionLabel",
+        "x": "6",
+        "y": "12.5",
+        "dominant-baseline": "middle",
+        "font-weight": "bold",
+        "display": "none",
+        "fontSize": null,
+        "text": ""
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionValue",
+        "x": "990",
+        "y": "12.5",
+        "text-anchor": "end",
+        "dominant-baseline": "middle",
+        "display": "none",
+        "fontSize": null,
+        "text": "231"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf0x",
+      "transform": "translate(10,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "247",
+        "height": "118"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "243",
+          "height": "114"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "123.5",
+        "y": "59",
+        "fontSize": "16px",
+        "text": "L20"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "123.5",
+        "y": "68",
+        "fontSize": "10px",
+        "text": "21"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf1x",
+      "transform": "translate(10,163)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "247",
+        "height": "111"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "243",
+          "height": "107"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "123.5",
+        "y": "55.5",
+        "fontSize": "16px",
+        "text": "L19"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "123.5",
+        "y": "64.5",
+        "fontSize": "10px",
+        "text": "20"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf2x",
+      "transform": "translate(10,284)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "247",
+        "height": "106"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "243",
+          "height": "102"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "123.5",
+        "y": "53",
+        "fontSize": "16px",
+        "text": "L18"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "123.5",
+        "y": "62",
+        "fontSize": "10px",
+        "text": "19"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf3x",
+      "transform": "translate(267,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "209",
+        "height": "119"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "205",
+          "height": "115"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "104.5",
+        "y": "59.5",
+        "fontSize": "16px",
+        "text": "L17"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "104.5",
+        "y": "68.5",
+        "fontSize": "10px",
+        "text": "18"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf4x",
+      "transform": "translate(267,164)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "209",
+        "height": "111"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "205",
+          "height": "107"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "104.5",
+        "y": "55.5",
+        "fontSize": "16px",
+        "text": "L16"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "104.5",
+        "y": "64.5",
+        "fontSize": "10px",
+        "text": "17"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf5x",
+      "transform": "translate(267,285)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "209",
+        "height": "105"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "205",
+          "height": "101"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "104.5",
+        "y": "52.5",
+        "fontSize": "16px",
+        "text": "L15"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "104.5",
+        "y": "61.5",
+        "fontSize": "10px",
+        "text": "16"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf6x",
+      "transform": "translate(486,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "170",
+        "height": "120"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "166",
+          "height": "116"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "85",
+        "y": "60",
+        "fontSize": "16px",
+        "text": "L14"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "85",
+        "y": "69",
+        "fontSize": "10px",
+        "text": "15"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf7x",
+      "transform": "translate(486,165)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "170",
+        "height": "112"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "166",
+          "height": "108"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "85",
+        "y": "56",
+        "fontSize": "16px",
+        "text": "L13"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "85",
+        "y": "65",
+        "fontSize": "10px",
+        "text": "14"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf8x",
+      "transform": "translate(486,287)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "170",
+        "height": "103"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "166",
+          "height": "99"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "85",
+        "y": "51.5",
+        "fontSize": "16px",
+        "text": "L12"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "85",
+        "y": "60.5",
+        "fontSize": "10px",
+        "text": "13"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf9x",
+      "transform": "translate(666,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "111",
+        "height": "144"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "107",
+          "height": "140"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "55.5",
+        "y": "72",
+        "fontSize": "16px",
+        "text": "L11"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "55.5",
+        "y": "81",
+        "fontSize": "10px",
+        "text": "12"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf10x",
+      "transform": "translate(787,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "102",
+        "height": "144"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "98",
+          "height": "140"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "51",
+        "y": "72",
+        "fontSize": "16px",
+        "text": "L10"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "51",
+        "y": "81",
+        "fontSize": "10px",
+        "text": "11"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf11x",
+      "transform": "translate(899,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "91",
+        "height": "144"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "87",
+          "height": "140"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "45.5",
+        "y": "72",
+        "fontSize": "16px",
+        "text": "L9"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "45.5",
+        "y": "81",
+        "fontSize": "10px",
+        "text": "10"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf12x",
+      "transform": "translate(666,189)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "116",
+        "height": "102"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "112",
+          "height": "98"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "58",
+        "y": "51",
+        "fontSize": "16px",
+        "text": "L8"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "58",
+        "y": "60",
+        "fontSize": "10px",
+        "text": "9"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf13x",
+      "transform": "translate(666,301)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "116",
+        "height": "89"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "112",
+          "height": "85"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "58",
+        "y": "44.5",
+        "fontSize": "16px",
+        "text": "L7"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "58",
+        "y": "53.5",
+        "fontSize": "10px",
+        "text": "8"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf14x",
+      "transform": "translate(792,189)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "71",
+        "height": "126"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "67",
+          "height": "122"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "35.5",
+        "y": "63",
+        "fontSize": "16px",
+        "text": "L6"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "35.5",
+        "y": "72",
+        "fontSize": "10px",
+        "text": "7"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf15x",
+      "transform": "translate(873,189)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "59",
+        "height": "126"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "55",
+          "height": "122"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "29.5",
+        "y": "63",
+        "fontSize": "16px",
+        "text": "L5"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "29.5",
+        "y": "72",
+        "fontSize": "10px",
+        "text": "6"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf16x",
+      "transform": "translate(942,189)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "48",
+        "height": "126"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "44",
+          "height": "122"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "24",
+        "y": "63",
+        "fontSize": "16px",
+        "text": "L4"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "24",
+        "y": "72",
+        "fontSize": "10px",
+        "text": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf17x",
+      "transform": "translate(792,325)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "73",
+        "height": "65"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "69",
+          "height": "61"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "36.5",
+        "y": "32.5",
+        "fontSize": "16px",
+        "text": "L3"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "36.5",
+        "y": "41.5",
+        "fontSize": "10px",
+        "text": "4"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf18x",
+      "transform": "translate(875,325)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "53",
+        "height": "65"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "49",
+          "height": "61"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "26.5",
+        "y": "32.5",
+        "fontSize": "16px",
+        "text": "L2"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "26.5",
+        "y": "41.5",
+        "fontSize": "10px",
+        "text": "3"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf19x",
+      "transform": "translate(938,325)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "52",
+        "height": "40"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "48",
+          "height": "36"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "26",
+        "y": "20",
+        "fontSize": "16px",
+        "text": "L1"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "26",
+        "y": "29",
+        "display": "none",
+        "fontSize": "10px",
+        "text": "2"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf20x",
+      "transform": "translate(938,375)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "52",
+        "height": "15"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "48",
+          "height": "11"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "26",
+        "y": "7.5",
+        "fontSize": "6px",
+        "text": "L0"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "26",
+        "y": "11.5",
+        "display": "none",
+        "fontSize": "4px",
+        "text": "1"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

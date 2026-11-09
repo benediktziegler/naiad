@@ -151,7 +151,9 @@ byte-identical rule does not apply; instead:
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the
   `experimental` feature; the same in the five bindings (not in their defaults). The detect
   table already has the type (`in_mermaid_v13: false`). Every render warns
-  `EXPERIMENTAL_DIAGRAM`.
+  `EXPERIMENTAL_DIAGRAM`. When v13's config schema lacks the diagram's section, add its keys
+  to `EXPERIMENTAL_SECTIONS` in `conformance/tools/config.mjs` and rerun it, so front matter
+  and `%%{init}%%` can set them.
 - **Tests**, all in the crate:
   - `conformance/experimental/cases/<name>/<case>.mmd` (+ `.json` config) are the inputs;
     `conformance/experimental/v12/<name>/<case>.json` is v12's parse model (read from its DB)

@@ -1,0 +1,229 @@
+{
+ "parse": {
+  "title": "Budget 2024",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "name": "Rent",
+    "level": 0,
+    "section": false,
+    "value": 1200,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Food",
+    "level": 0,
+    "section": false,
+    "value": 400,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Travel",
+    "level": 0,
+    "section": false,
+    "value": 250,
+    "classSelector": null,
+    "styles": null
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "2 -0.819 996 428.819",
+  "maxWidth": "996",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "text",
+    "class": "treemapTitle",
+    "x": "500",
+    "y": "15",
+    "text-anchor": "middle",
+    "dominant-baseline": "middle",
+    "fontSize": null,
+    "text": "Budget 2024"
+   },
+   {
+    "tag": "g",
+    "class": "treemapContainer",
+    "transform": "translate(0, 30)",
+    "children": [
+     {
+      "tag": "g",
+      "class": "treemapSection",
+      "transform": "translate(0,0)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapSectionHeader",
+        "width": "1000",
+        "height": "25",
+        "display": "none"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "988",
+          "height": "25"
+         }
+        ]
+       },
+       {
+        "tag": "rect",
+        "class": "treemapSection section0",
+        "width": "1000",
+        "height": "400",
+        "display": "none"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionLabel",
+        "x": "6",
+        "y": "12.5",
+        "dominant-baseline": "middle",
+        "font-weight": "bold",
+        "display": "none",
+        "fontSize": null,
+        "text": ""
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionValue",
+        "x": "990",
+        "y": "12.5",
+        "text-anchor": "end",
+        "dominant-baseline": "middle",
+        "display": "none",
+        "fontSize": null,
+        "text": "1,850"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf0x",
+      "transform": "translate(10,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "632",
+        "height": "355"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "628",
+          "height": "351"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "316",
+        "y": "177.5",
+        "fontSize": "38px",
+        "text": "Rent"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "316",
+        "y": "198.5",
+        "fontSize": "23px",
+        "text": "1,200"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf1x",
+      "transform": "translate(652,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "204",
+        "height": "355"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "200",
+          "height": "351"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "102",
+        "y": "177.5",
+        "fontSize": "38px",
+        "text": "Food"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "102",
+        "y": "198.5",
+        "fontSize": "23px",
+        "text": "400"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf2x",
+      "transform": "translate(866,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "124",
+        "height": "355"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "120",
+          "height": "351"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "62",
+        "y": "177.5",
+        "fontSize": "38px",
+        "text": "Travel"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "62",
+        "y": "198.5",
+        "fontSize": "23px",
+        "text": "250"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -209,6 +209,9 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          styles.ts) and the packet grammar of @mermaid-js/parser 2.0.1
   crates/naiad-radar     src/diagrams/radar (parser.ts, db.ts, renderer.ts geometry,
                          styles.ts) and the radar grammar of @mermaid-js/parser 2.0.1
+  crates/naiad-treemap   src/diagrams/treemap (parser.ts, utils.ts, db.ts, renderer.ts
+                         geometry and label fitting, styles.ts) and the treemap grammar and
+                         value converter of @mermaid-js/parser 2.0.1
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of
@@ -255,7 +258,10 @@ d3-scale 4.0 and d3-array 3.2 (https://github.com/d3) that Mermaid 12's gantt ax
 intervals, tick selection, the time scale and time formatting.
 crates/naiad-xychart/src/layout.rs ports the parts of d3-scale 4.0 (band and linear scales)
 and d3-shape 3.2 (line) that Mermaid 12's XY charts use, and crates/naiad-core/src/v12/d3.rs
-the ticks of d3-array 3.2 that both use. The d3 modules are used under
+the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/layout.rs ports the
+hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1 and the ordinal scale of
+d3-scale 4.0, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
+default locale. The d3 modules are used under
 the ISC License:
 
 Copyright 2010-2026 Mike Bostock

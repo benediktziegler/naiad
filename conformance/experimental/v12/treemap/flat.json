@@ -1,0 +1,313 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "name": "Alpha",
+    "level": 0,
+    "section": false,
+    "value": 40,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Beta",
+    "level": 0,
+    "section": false,
+    "value": 30,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Gamma",
+    "level": 0,
+    "section": false,
+    "value": 20,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Delta",
+    "level": 0,
+    "section": false,
+    "value": 10,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Epsilon",
+    "level": 0,
+    "section": false,
+    "value": 5,
+    "classSelector": null,
+    "styles": null
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "2 27 996 371",
+  "maxWidth": "996",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "treemapContainer",
+    "transform": "translate(0, 0)",
+    "children": [
+     {
+      "tag": "g",
+      "class": "treemapSection",
+      "transform": "translate(0,0)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapSectionHeader",
+        "width": "1000",
+        "height": "25",
+        "display": "none"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "988",
+          "height": "25"
+         }
+        ]
+       },
+       {
+        "tag": "rect",
+        "class": "treemapSection section0",
+        "width": "1000",
+        "height": "400",
+        "display": "none"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionLabel",
+        "x": "6",
+        "y": "12.5",
+        "dominant-baseline": "middle",
+        "font-weight": "bold",
+        "display": "none",
+        "fontSize": null,
+        "text": ""
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionValue",
+        "x": "990",
+        "y": "12.5",
+        "text-anchor": "end",
+        "dominant-baseline": "middle",
+        "display": "none",
+        "fontSize": null,
+        "text": "105"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf0x",
+      "transform": "translate(10,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "367",
+        "height": "355"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "363",
+          "height": "351"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "183.5",
+        "y": "177.5",
+        "fontSize": "38px",
+        "text": "Alpha"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "183.5",
+        "y": "198.5",
+        "fontSize": "23px",
+        "text": "40"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf1x",
+      "transform": "translate(387,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "462",
+        "height": "209"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "458",
+          "height": "205"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "231",
+        "y": "104.5",
+        "fontSize": "38px",
+        "text": "Beta"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "231",
+        "y": "125.5",
+        "fontSize": "23px",
+        "text": "30"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf2x",
+      "transform": "translate(387,254)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "462",
+        "height": "136"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "458",
+          "height": "132"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "231",
+        "y": "68",
+        "fontSize": "38px",
+        "text": "Gamma"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "231",
+        "y": "89",
+        "fontSize": "23px",
+        "text": "20"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf3x",
+      "transform": "translate(859,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "131",
+        "height": "233"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "127",
+          "height": "229"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "65.5",
+        "y": "116.5",
+        "fontSize": "38px",
+        "text": "Delta"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "65.5",
+        "y": "137.5",
+        "fontSize": "23px",
+        "text": "10"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf4x",
+      "transform": "translate(859,278)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "131",
+        "height": "112"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "127",
+          "height": "108"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "65.5",
+        "y": "56",
+        "fontSize": "37px",
+        "text": "Epsilon"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "65.5",
+        "y": "76.5",
+        "fontSize": "22px",
+        "text": "5"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

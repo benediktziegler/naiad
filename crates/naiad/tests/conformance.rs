@@ -267,6 +267,7 @@ fn enabled(diagram: &str) -> bool {
         "xychart" => cfg!(feature = "xychart"),
         "packet" => cfg!(feature = "packet"),
         "radar" => cfg!(feature = "radar"),
+        "treemap" => cfg!(feature = "treemap"),
         _ => true,
     }
 }

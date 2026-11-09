@@ -1,0 +1,29 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "name": "A",
+    "level": 0,
+    "section": false,
+    "value": 1234,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "B",
+    "level": 0,
+    "section": false,
+    "value": 5678,
+    "classSelector": null,
+    "styles": null
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "error": "invalid format: zz"
+ }
+}

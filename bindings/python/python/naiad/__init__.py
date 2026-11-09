@@ -217,7 +217,12 @@ def render(
     ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar``, read
     only by builds with the experimental ``radar`` feature, takes Mermaid 12's keys
     ``useMaxWidth``, ``width``, ``height``, ``marginTop``, ``marginRight``, ``marginBottom``,
-    ``marginLeft``, ``axisScaleFactor``, ``axisLabelFactor`` and ``curveTension``).
+    ``marginLeft``, ``axisScaleFactor``, ``axisLabelFactor`` and ``curveTension``;
+    ``treemap``, read only by builds with the experimental ``treemap`` feature, takes Mermaid
+    12's keys ``useMaxWidth``, ``padding``, ``diagramPadding``, ``showValues``,
+    ``nodeWidth``, ``nodeHeight`` and ``valueFormat`` (a d3-format specifier); like
+    Mermaid 12 it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
+    not use them).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

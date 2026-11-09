@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed:  Parse error on line 2, column 1: Expecting token of type 'EOF' but found `A`.\nParse error on line 2, column 4: Expecting: one of these possible Token sequences:\n  1. [STRING2]\n  2. [CLASS_DEF]\nbut found: '1'"
+ }
+}

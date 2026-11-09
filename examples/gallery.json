@@ -104,6 +104,13 @@
     ]
   },
   {
+    "heading": "Treemaps (experimental)",
+    "examples": [
+      { "file": "treemap/budget", "title": "Sections and leaves sized by value", "alt": "Treemap of a household budget: housing, food and transport sections with their items, and savings" },
+      { "file": "treemap/products", "title": "Dollar values and a class style", "alt": "Treemap of revenue by product line in dollars, the two largest items highlighted in yellow" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

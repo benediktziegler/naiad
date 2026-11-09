@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed: Lexer error on line 3, column 7: unexpected character: ->\"<- at offset: 36, skipped 1 characters. Parse error on line 3, column 6: Expecting token of type 'EOF' but found `q`.\nParse error on line 3, column 10: Expecting: one of these possible Token sequences:\n  1. [STRING2]\n  2. [CLASS_DEF]\nbut found: '2'"
+ }
+}

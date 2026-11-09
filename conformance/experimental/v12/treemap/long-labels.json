@@ -1,0 +1,280 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "name": "A section with a very long name that cannot fit in its header",
+    "level": 0,
+    "section": true,
+    "value": null,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "A leaf whose label is far too long for its box",
+    "level": 1,
+    "section": false,
+    "value": 3,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Short",
+    "level": 1,
+    "section": false,
+    "value": 40,
+    "classSelector": null,
+    "styles": null
+   },
+   {
+    "name": "Tiny",
+    "level": 0,
+    "section": false,
+    "value": 1,
+    "classSelector": null,
+    "styles": null
+   }
+  ],
+  "classes": []
+ },
+ "layout": {
+  "viewBox": "2 27 996 371",
+  "maxWidth": "996",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "treemapContainer",
+    "transform": "translate(0, 0)",
+    "children": [
+     {
+      "tag": "g",
+      "class": "treemapSection",
+      "transform": "translate(0,0)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapSectionHeader",
+        "width": "1000",
+        "height": "25",
+        "display": "none"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "988",
+          "height": "25"
+         }
+        ]
+       },
+       {
+        "tag": "rect",
+        "class": "treemapSection section0",
+        "width": "1000",
+        "height": "400",
+        "display": "none"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionLabel",
+        "x": "6",
+        "y": "12.5",
+        "dominant-baseline": "middle",
+        "font-weight": "bold",
+        "display": "none",
+        "fontSize": null,
+        "text": ""
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionValue",
+        "x": "990",
+        "y": "12.5",
+        "text-anchor": "end",
+        "dominant-baseline": "middle",
+        "display": "none",
+        "fontSize": null,
+        "text": "44"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapSection",
+      "transform": "translate(10,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapSectionHeader",
+        "width": "958",
+        "height": "25"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "946",
+          "height": "25"
+         }
+        ]
+       },
+       {
+        "tag": "rect",
+        "class": "treemapSection section1",
+        "width": "958",
+        "height": "355"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionLabel",
+        "x": "6",
+        "y": "12.5",
+        "dominant-baseline": "middle",
+        "font-weight": "bold",
+        "fontSize": "12px",
+        "text": "A section with a very long name that cannot fit in its header"
+       },
+       {
+        "tag": "text",
+        "class": "treemapSectionValue",
+        "x": "948",
+        "y": "12.5",
+        "text-anchor": "end",
+        "dominant-baseline": "middle",
+        "fontSize": "10px",
+        "text": "43"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf0x",
+      "transform": "translate(20,70)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "871",
+        "height": "310"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "867",
+          "height": "306"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "435.5",
+        "y": "155",
+        "fontSize": "38px",
+        "text": "Short"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "435.5",
+        "y": "176",
+        "fontSize": "23px",
+        "text": "40"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf1x",
+      "transform": "translate(901,70)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "57",
+        "height": "310"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "53",
+          "height": "306"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "28.5",
+        "y": "155",
+        "display": "none",
+        "fontSize": "8px",
+        "text": "A leaf whose label is far too long for its box"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "28.5",
+        "y": "155",
+        "display": "none",
+        "fontSize": "28px",
+        "text": "3"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "treemapNode treemapLeafGroup leaf2x",
+      "transform": "translate(978,35)",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "treemapLeaf",
+        "width": "12",
+        "height": "355"
+       },
+       {
+        "tag": "clipPath",
+        "children": [
+         {
+          "tag": "rect",
+          "width": "8",
+          "height": "351"
+         }
+        ]
+       },
+       {
+        "tag": "text",
+        "class": "treemapLabel",
+        "x": "6",
+        "y": "177.5",
+        "display": "none",
+        "fontSize": "38px",
+        "text": "Tiny"
+       },
+       {
+        "tag": "text",
+        "class": "treemapValue",
+        "x": "6",
+        "y": "177.5",
+        "display": "none",
+        "fontSize": "28px",
+        "text": "1"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
