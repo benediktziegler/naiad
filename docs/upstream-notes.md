@@ -85,3 +85,24 @@ neo-dark, redux(-color) and redux-dark(-color).
   (`MARKER_ROOM`) so theme marker variables never move the layout.
 - `click … call` and `callback` are parsed and reported as `CALLBACK_IGNORED` warnings, since
   callbacks need the interactions plugin.
+
+## State diagrams
+
+- The lexer keeps v12's grammar (`stateDiagram.jison`) as a hand-written lexer that steps
+  through the same start conditions. Several rules look ahead with regexes (the end of the
+  line, a `{`, a `<<marker>>`, a closing quote, `end note`); naiad memoises each look-ahead
+  as upstream does, and evaluates them in upstream's short-circuit order, since a memo filled
+  early changes later matches. The parser hands out AST ids (`n:name`, `n:name@2`, edge and
+  statement ids) in upstream's order, so diagnostics and SVG ids match.
+- The builder ports v12's `StateDB` (`extract`, `describe`, regions split at `--`). A
+  composite takes one description line: a second one (`C : one` and `C : two` for a
+  composite `C`) is a `COMPOSITE_DESCRIPTION` error.
+- Layout is core's layered engine with curved routes. Start, end, choice, fork and join take
+  no rank span; a composite whose regions have no other children gets no side padding, and
+  the regions are stretched to the composite's width to draw the dividers.
+- A scope's direction is its own `direction` unless a transition or note crosses it, then
+  its parent's. Upstream looks this up recursively, so a composite nested in one of the same
+  name (a parent cycle) that an edge crosses overflows the stack. Core reports that as a
+  `LIMIT` error ("The diagram is nested too deeply to draw."); naiad reports `DEPTH_LIMIT`.
+- Transition labels are drawn on a rect in the edge label colour; notes are nodes joined to
+  their state by a dashed edge.

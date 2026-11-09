@@ -114,6 +114,23 @@ fn corpus_matches_goldens() {
                             failures.push(format!("{label}: expected {want:?}, got {got:?}"));
                         }
                     }
+                    // Upstream's `LIMIT` errors are naiad's `*_LIMIT` diagnostics. A stack
+                    // overflow upstream has no diagnostic: then any one limit code will do.
+                    Err(naiad::Error::Parse { diagnostics }) if expected["code"] == "LIMIT" => {
+                        let got: Vec<&str> = diagnostics
+                            .iter()
+                            .filter(|d| d.severity == naiad::Severity::Error)
+                            .map(|d| d.code.as_str())
+                            .collect();
+                        let ok = if want.is_empty() {
+                            got.len() == 1 && got[0].ends_with("_LIMIT")
+                        } else {
+                            got == want
+                        };
+                        if !ok {
+                            failures.push(format!("{label}: expected limit {want:?}, got {got:?}"));
+                        }
+                    }
                     other => {
                         failures.push(format!("{label}: expected errors {want:?}, got {other:?}"))
                     }
@@ -140,6 +157,7 @@ fn enabled(diagram: &str) -> bool {
         "flowchart" => cfg!(feature = "flowchart"),
         "sequence" => cfg!(feature = "sequence"),
         "class" => cfg!(feature = "class"),
+        "state" => cfg!(feature = "state"),
         _ => true,
     }
 }

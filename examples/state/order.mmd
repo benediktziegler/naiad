@@ -1,0 +1,18 @@
+stateDiagram-v2
+    classDef bad fill:#f66,color:white,font-weight:bold
+    [*] --> Placed
+    Placed --> Paid : pay
+    state check <<choice>>
+    Paid --> check
+    check --> Shipped : in stock
+    check --> Backordered : out of stock
+    Backordered --> Shipped : restocked
+    state Shipped {
+        [*] --> InTransit
+        InTransit --> Delivered
+        Delivered --> [*]
+    }
+    note right of Backordered : the customer is told
+    Placed --> Cancelled : cancel
+    Cancelled:::bad --> [*]
+    Shipped --> [*]

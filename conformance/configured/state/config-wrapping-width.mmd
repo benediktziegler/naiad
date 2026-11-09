@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> Still
+    Still --> Moving : a fairly long transition label here
+    Moving --> Still
+    state Moving {
+        [*] --> Slow
+        Slow --> Fast
+    }
+    Moving --> [*]

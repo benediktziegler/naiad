@@ -93,6 +93,8 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-flowchart/src/render/prepare.rs  (upstream src/render/prepare.ts)
   crates/naiad-class/src/render/route.rs        (upstream diagram-class src/render/route.ts,
                                                  the flowchart's edge routes)
+  crates/naiad-state/src/render/edges.rs        (upstream diagram-state src/render/edges.ts,
+                                                 routes based on Pele at 3a2f075)
 
 The engine fixtures in conformance/engine are output of the pinned Mermaid release. Pele is
 used under the MIT License:

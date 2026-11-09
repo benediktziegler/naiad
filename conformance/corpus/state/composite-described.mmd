@@ -1,0 +1,7 @@
+stateDiagram-v2
+    state "Accepting orders" as Open {
+        [*] --> Waiting
+        Waiting --> Paid : pay
+    }
+    [*] --> Open
+    Open --> Closed

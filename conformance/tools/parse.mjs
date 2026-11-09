@@ -1,6 +1,6 @@
-// Regenerates conformance/parse/{flowchart,yaml,sequence,class}.json: hand-written and random
-// flowchart, sequence and class sources parsed by upstream's `parseFlowchart`, `parseSequence`
-// and `parseClass`, and
+// Regenerates conformance/parse/{flowchart,yaml,sequence,class,state}.json: hand-written and
+// random flowchart, sequence, class and state sources parsed by upstream's `parseFlowchart`,
+// `parseSequence`, `parseClass` and `parseState`, and
 // YAML documents read by `parseYaml`, so the Rust parsers can be checked against them (models,
 // values and diagnostics).
 //
@@ -15,6 +15,7 @@ const { parseFlowchart } = await mod('diagram-flowchart/dist/parser/index.js');
 const { parseYaml } = await mod('core/dist/preprocess/index.js');
 const { parseSequence } = await mod('diagram-sequence/dist/parser/index.js');
 const { parseClass } = await mod('diagram-class/dist/parser/index.js');
+const { parseState } = await mod('diagram-state/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -570,12 +571,153 @@ for (const src of classSources) {
   });
 }
 
+// ---- state -------------------------------------------------------------------------------
+
+const STATE_CURATED = [
+  'stateDiagram-v2\n  [*] --> Still\n  Still --> [*]\n  Still --> Moving\n  Moving --> Still\n  Moving --> Crash\n  Crash --> [*]',
+  'stateDiagram\n  s1 --> s2 : A transition\n  s2 : This is a description\n  s2 : Second line',
+  'stateDiagram-v2\n  state "This is a state description" as s2\n  state "Desc" as s3 : extra\n  s2 --> s3',
+  'stateDiagram-v2\n  [*] --> First\n  state First {\n    [*] --> second\n    second --> [*]\n  }',
+  'stateDiagram-v2\n  state First {\n    [*] --> Second\n    state Second {\n      [*] --> second2\n      second2 --> Third\n      state Third {\n        [*] --> third\n        third --> [*]\n      }\n    }\n  }',
+  'stateDiagram-v2\n  state fork_state <<fork>>\n  [*] --> fork_state\n  fork_state --> State2\n  fork_state --> State3\n  state join_state <<join>>\n  State2 --> join_state\n  State3 --> join_state\n  join_state --> State4\n  State4 --> [*]',
+  'stateDiagram-v2\n  state if_state <<choice>>\n  [*] --> IsPositive\n  IsPositive --> if_state\n  if_state --> False: if n < 0\n  if_state --> True : if n >= 0',
+  'stateDiagram-v2\n  state f [[fork]]\n  state j [[join]]\n  state c [[choice]]\n  f --> j\n  j --> c',
+  'stateDiagram-v2\n  State1: The state with a note\n  note right of State1\n    Important information! You can write\n    notes.\n  end note\n  State1 --> State2\n  note left of State2 : This is the note to the left.',
+  'stateDiagram-v2\n  [*] --> Active\n  state Active {\n    [*] --> NumLockOff\n    NumLockOff --> NumLockOn : EvNumLockPressed\n    NumLockOn --> NumLockOff : EvNumLockPressed\n    --\n    [*] --> CapsLockOff\n    CapsLockOff --> CapsLockOn : EvCapsLockPressed\n    CapsLockOn --> CapsLockOff : EvCapsLockPressed\n    --\n    [*] --> ScrollLockOff\n    ScrollLockOff --> ScrollLockOn : EvScrollLockPressed\n  }',
+  'stateDiagram-v2\n  state C {\n    a --> b\n    --\n  }',
+  'stateDiagram-v2\n  state C {\n    --\n    a\n  }\n  state C {\n    x --> y\n  }',
+  'stateDiagram\n  direction LR\n  [*] --> A\n  A --> B\n  B --> C\n  state B {\n    direction LR\n    a --> b\n  }\n  B --> D',
+  'stateDiagram-v2\n  classDef notMoving fill:white\n  classDef movement font-style:italic;\n  classDef badBadEvent fill:#f00,color:white,font-weight:bold,stroke-width:2,stroke:yellow\n  [*] --> Still:::notMoving\n  Still --> Moving:::movement\n  Moving --> Crash:::movement\n  Crash:::badBadEvent --> [*]\n  class Still,Moving notMoving\n  class Crash badBadEvent',
+  'stateDiagram-v2\n  A:::hot\n  state C {\n    B:::cold --> D\n  }\n  classDef hot fill:red',
+  'stateDiagram-v2\n  style A fill:#f9f,stroke:#333;stroke-width:4px\n  style B,C color:red\n  A --> B',
+  'stateDiagram-v2\n  classDef default fill:red\n  A --> B',
+  'stateDiagram-v2\n  A --> B\n  click A "https://example.com" "tip"\n  click B href "https://b.example"\n  click C "https://c" "t"',
+  'stateDiagram-v2\n  state X {\n    click Y "u" "t"\n    classDef c fill:red\n    style Y fill:blue\n    class Y c\n  }',
+  'stateDiagram-v2\n  accTitle: The title\n  accDescr: A description\n  A --> B',
+  'stateDiagram-v2\n  accDescr {\n    multi\n      line\n  }\n  A --> B',
+  'stateDiagram-v2\n  scale 350 width\n  A --> B',
+  'stateDiagram-v2\n  scale 3\n  A --> B',
+  'stateDiagram-v2\n  hide empty description\n  A --> B',
+  'stateDiagram-v2\n  state Lonely\n  state Used\n  Used --> X',
+  'stateDiagram-v2\n  note "floating" as N\n  A --> B',
+  'stateDiagram-v2\n  note right of A',
+  'stateDiagram-v2\n  note left of A\n  text without end',
+  'stateDiagram-v2\n  state a b {\n    x\n  }',
+  'stateDiagram-v2\n  state a b',
+  'stateDiagram-v2\n  state C {\n    A --> B\n',
+  'stateDiagram-v2\n  A -> B',
+  'stateDiagram-v2\n  --> B',
+  'stateDiagram-v2\n  A --> ',
+  'stateDiagram-v2\n  }',
+  'stateDiagram-v2\n  {',
+  'stateDiagram-v2\n  "x"',
+  'stateDiagram-v2\n  : desc',
+  'stateDiagram-v2\n  default --> B',
+  'stateDiagram-v2\n  href --> B',
+  'A --> B\nstateDiagram\n  C --> D',
+  'A --> B',
+  'stateDiagram',
+  '',
+  'stateDiagram-v2\n%% comment\n  A --> B %% trailing\n%%{init: {"theme": "dark"}}%%\n  B --> C',
+  '---\ntitle: FM\n---\nstateDiagram-v2\n  A --> B',
+  'stateDiagram-v2\r\n  A --> B\r\n  B --> C\r\n',
+  'stateDiagram-v2\n  A --> B;\n  B --> C;',
+  'stateDiagram-v2\n  A : #quot;quoted#quot; and #35;\n  A --> B : x #lt; y',
+  'stateDiagram-v2\n  é --> ü : ñ\n  ü --> 😀',
+  'stateDiagram-v2\n  a%%b --> c',
+  'stateDiagram-v2\n  state "Desc" as D {\n    x --> y\n  }',
+  'stateDiagram-v2\n  state "Long description" as L\n  L : more\n  L : more again',
+  'stateDiagram-v2\n  [*] --> A\n  A --> [*]\n  state A {\n    [*] --> a\n    a --> [*]\n  }',
+  'stateDiagram-v2\n  A --> A\n  A --> A : self',
+  'stateDiagram-v2\n  A --> B\n  A --> B\n  A --> B : again',
+  'stateDiagram-v2\n  state C {\n    state D {\n      x\n      --\n      y\n    }\n    --\n    z\n  }',
+  'stateDiagram-v2\n  state C {\n    direction LR\n    a\n    --\n    direction BT\n    b\n  }',
+  'stateDiagram-v2\n  root --> A',
+  'stateDiagram-v2\n  state C {\n  }\n  C --> D',
+  'stateDiagram-v2\n  STATE X\n  Note Left Of X : hi\n  CLASSDEF big font-size:30px\n  CLASS X big',
+  'stateDiagram-v2\n  A:::x:::y',
+  'stateDiagram-v2\n  A --> B : a : b',
+  'stateDiagram-v2\n  direction TB\n  direction RL',
+  'stateDiagram-v2\n  A --> B\n  note left of B\n    multi\n  end note\n  note right of A : r',
+];
+const STATE_IDS = ['A', 'B', 'C', 'Idle', 'x_y', 'é', '[*]', 'state', 'note', '1'];
+const STATE_SAFE_IDS = ['A', 'B', 'C', 'Idle', 'x_y', 'é', '[*]', '1'];
+const stateStatements = (ids, valid) => [
+  () => `${any(ids)} : ${any(['waiting', 'a b', 'x'])}`,
+  () => `state "${any(['Desc', 'two words'])}" as ${any(ids.filter((x) => x !== '[*]'))}`,
+  () => `state ${any(['F', 'G'])} <<${any(['fork', 'join', 'choice'])}>>`,
+  () => `note ${any(['left', 'right'])} of ${any(ids.filter((x) => x !== '[*]'))} : n${int(0, 9)}`,
+  () => `note ${any(['left', 'right'])} of ${any(ids.filter((x) => x !== '[*]'))}\n    line ${int(0, 9)}\n  end note`,
+  () => `classDef ${any(['hot', 'cold'])} fill:#${int(100, 999)}`,
+  () => `class ${any(['A', 'B', 'A,B'])} ${any(['hot', 'cold'])}`,
+  () => `style ${any(['A', 'B', 'A,C'])} fill:#${int(100, 999)}`,
+  () => `direction ${any(['TB', 'LR', 'RL', 'BT'])}`,
+  () => `accTitle: t${int(0, 9)}`,
+  () => '%% comment',
+  () => `click ${any(['A', 'B'])} "https://x" "tip"`,
+  () => `${any(ids)}:::hot`,
+  ...(valid ? [] : [() => 'scale 2', () => '--', () => '}', () => `state ${any(['a b', 'S'])}`]),
+];
+
+function randomState(valid) {
+  const lines = ['stateDiagram-v2'];
+  const ids = valid ? STATE_SAFE_IDS : STATE_IDS;
+  const statements = stateStatements(ids, valid);
+  const n = int(1, 12);
+  let depth = 0;
+  for (let i = 0; i < n; i++) {
+    const indent = '  '.repeat(depth + 1);
+    const r = rand();
+    if (r < 0.1 && depth < 3) {
+      lines.push(`${indent}state ${any(['C', 'D', 'Comp'])} {`);
+      depth++;
+      continue;
+    }
+    if (r < 0.15 && depth > 0) {
+      if (pick(0.5)) lines.push(`${indent}--`);
+      else {
+        depth--;
+        lines.push(`${'  '.repeat(depth + 1)}}`);
+      }
+      continue;
+    }
+    if (r < 0.45) {
+      lines.push(indent + any(statements)());
+      continue;
+    }
+    let line = `${any(ids)} --> ${any(ids)}`;
+    if (pick(0.4)) line += ` : ${any(['go', 'a b', 'x'])}`;
+    if (!valid && pick(0.1)) line += ' oops';
+    lines.push(indent + line);
+  }
+  if (valid) while (depth-- > 0) lines.push(`${'  '.repeat(depth + 1)}}`);
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const stateCases = [];
+const stateSources = [...STATE_CURATED];
+for (let c = 0; c < 400; c++) stateSources.push(randomState(c % 2 === 0));
+for (const src of stateSources) {
+  const r = parseState(src);
+  const { warnings, ...model } = r.model;
+  stateCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
 writeFileSync(join(out, 'yaml.json'), JSON.stringify(yamlCases, null, 1) + '\n');
 writeFileSync(join(out, 'sequence.json'), JSON.stringify(seqCases, null, 1) + '\n');
 writeFileSync(join(out, 'class.json'), JSON.stringify(classCases, null, 1) + '\n');
+writeFileSync(join(out, 'state.json'), JSON.stringify(stateCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state and ${yamlCases.length} YAML cases`,
 );

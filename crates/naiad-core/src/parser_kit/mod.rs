@@ -388,12 +388,21 @@ pub fn node_id(name: &str) -> String {
 /// Hands out the semantic AST ids of one parse (`data-ast` in the SVG).
 #[derive(Debug, Default)]
 pub struct AstIds {
+    nodes: std::collections::HashMap<String, usize>,
     edges: std::collections::HashMap<(String, String), usize>,
     subgraphs: std::collections::HashMap<String, usize>,
     statements: std::collections::HashMap<String, usize>,
 }
 
 impl AstIds {
+    /// `n:<name>`, then `n:<name>@2`, `@3`, … for later mentions.
+    pub fn node(&mut self, name: &str) -> String {
+        let n = self.nodes.entry(name.to_owned()).or_default();
+        *n += 1;
+        let id = node_id(name);
+        if *n == 1 { id } else { format!("{id}@{n}") }
+    }
+
     /// `e:<from>><to>`, then `#2`, `#3`, … for parallel edges.
     pub fn edge(&mut self, from: &str, to: &str) -> String {
         let n = self

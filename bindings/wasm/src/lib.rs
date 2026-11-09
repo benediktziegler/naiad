@@ -80,6 +80,16 @@ export interface Options {
     hideEmptyMembersBox?: boolean | null;
     hierarchicalNamespaces?: boolean | null;
   } | null;
+  /** The `state` config section. Numbers may be strings, as in Mermaid's config. */
+  state?: {
+    useMaxWidth?: boolean | null;
+    /** The width labels wrap at, px. */
+    wrappingWidth?: number | string | null;
+    /** The narrowest a state box is drawn, px. */
+    minNodeWidth?: number | string | null;
+    nodeSpacing?: number | string | null;
+    rankSpacing?: number | string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

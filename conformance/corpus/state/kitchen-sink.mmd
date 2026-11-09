@@ -1,0 +1,19 @@
+stateDiagram-v2
+    direction LR
+    classDef hot fill:#f96
+    [*] --> Idle
+    Idle --> Running : start
+    state Running {
+        [*] --> Working
+        Working --> Paused : pause
+        Paused --> Working : resume
+        --
+        [*] --> Logging
+        Logging --> Logging : log
+    }
+    state check <<choice>>
+    Running --> check : stop
+    check --> Idle : if restart
+    check --> [*] : otherwise
+    note right of Idle : waiting for work
+    Idle:::hot

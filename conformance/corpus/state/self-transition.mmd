@@ -1,0 +1,5 @@
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Waiting : tick
+    Waiting --> Done : finish
+    Done --> [*]

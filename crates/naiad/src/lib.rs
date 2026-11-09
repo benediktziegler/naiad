@@ -51,6 +51,10 @@ pub struct Options {
     #[cfg(feature = "class")]
     #[serde(deserialize_with = "null_is_default")]
     pub class: naiad_class::ClassConfig,
+    /// The `state` config section.
+    #[cfg(feature = "state")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub state: naiad_state::StateConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -145,6 +149,8 @@ impl Default for Options {
             sequence: naiad_sequence::SequenceConfig::default(),
             #[cfg(feature = "class")]
             class: naiad_class::ClassConfig::default(),
+            #[cfg(feature = "state")]
+            state: naiad_state::StateConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -270,6 +276,16 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "state")]
+        naiad_state::ID => Some(|src, pre, o| {
+            naiad_state::render_preprocessed(
+                src,
+                pre,
+                &o.state,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -375,13 +391,15 @@ mod tests {
         feature = "pie",
         feature = "flowchart",
         feature = "sequence",
-        feature = "class"
+        feature = "class",
+        feature = "state"
     ))]
     #[test]
     fn null_sections_mean_the_defaults() {
-        let o: Options =
-            serde_json::from_str(r#"{"pie":null,"flowchart":null,"sequence":null,"class":null}"#)
-                .unwrap();
+        let o: Options = serde_json::from_str(
+            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null}"#,
+        )
+        .unwrap();
         assert_eq!(o, Options::default());
     }
 
@@ -389,9 +407,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("stateDiagram-v2\n [*] --> A", &o),
+            render("erDiagram\n  A ||--o{ B : has", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "state".into()
+                diagram: "er".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -494,6 +512,22 @@ mod tests {
         assert_eq!(o.class.node_spacing, None);
         assert_eq!(o.class.rank_spacing, None);
         assert!(o.class.use_max_width);
+    }
+
+    #[cfg(feature = "state")]
+    #[test]
+    fn state_options_read_leniently() {
+        let o: Options = serde_json::from_str(r#"{"state":null}"#).unwrap();
+        assert_eq!(o.state, naiad_state::StateConfig::default());
+        let o: Options = serde_json::from_str(
+            r#"{"state":{"wrappingWidth":"60px","nodeSpacing":-1,"rankSpacing":1e300,"minNodeWidth":"x","useMaxWidth":null}}"#,
+        )
+        .unwrap();
+        assert_eq!(o.state.wrapping_width, Some(60.0));
+        assert_eq!(o.state.node_spacing, None);
+        assert_eq!(o.state.rank_spacing, None);
+        assert_eq!(o.state.min_node_width, None);
+        assert!(o.state.use_max_width);
     }
 
     #[cfg(feature = "flowchart")]

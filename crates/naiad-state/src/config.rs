@@ -1,0 +1,67 @@
+// Ported from @mermaid-js/diagram-state 13.0.0-alpha.1: the `state` config keys that
+// `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! The `state` config section.
+
+use naiad_core::jsnum;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// The `state` config section, read as upstream reads it: numbers may be written as strings
+/// (read with `parseFloat`), numbers outside 0–10000 are ignored, a JSON `null` is a missing
+/// key. Upstream's other `state` keys (v12's, which it no longer reads) are not kept: the
+/// facade reports them as `OPTION_UNKNOWN` warnings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", from = "RawConfig")]
+pub struct StateConfig {
+    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
+    pub use_max_width: bool,
+    /// Where state labels wrap, in px (120 when unset).
+    pub wrapping_width: Option<f64>,
+    /// The least width of a state box, in px (120 when unset).
+    pub min_node_width: Option<f64>,
+    /// Space between states across the flow, in px.
+    pub node_spacing: Option<f64>,
+    /// Space between ranks along the flow, in px.
+    pub rank_spacing: Option<f64>,
+}
+
+impl Default for StateConfig {
+    fn default() -> Self {
+        RawConfig::default().into()
+    }
+}
+
+/// [`StateConfig`] as written.
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct RawConfig {
+    use_max_width: Option<Value>,
+    wrapping_width: Option<Value>,
+    min_node_width: Option<Value>,
+    node_spacing: Option<Value>,
+    rank_spacing: Option<Value>,
+}
+
+/// Upstream's `num`: a number or a string read with `parseFloat`, kept when `0 <= n < 10000`.
+fn number(v: Option<Value>) -> Option<f64> {
+    let n = match v? {
+        Value::Number(n) => n.as_f64()?,
+        Value::String(s) => jsnum::parse_float(&s),
+        _ => return None,
+    };
+    (0.0..1e4).contains(&n).then_some(n)
+}
+
+impl From<RawConfig> for StateConfig {
+    fn from(r: RawConfig) -> Self {
+        Self {
+            use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
+            wrapping_width: number(r.wrapping_width),
+            min_node_width: number(r.min_node_width),
+            node_spacing: number(r.node_spacing),
+            rank_spacing: number(r.rank_spacing),
+        }
+    }
+}

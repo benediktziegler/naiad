@@ -19,6 +19,7 @@ naiad-pie = { path = "crates/naiad-pie", version = "0.0.0" }
 naiad-flowchart = { path = "crates/naiad-flowchart", version = "0.0.0" }
 naiad-sequence = { path = "crates/naiad-sequence", version = "0.0.0" }
 naiad-class = { path = "crates/naiad-class", version = "0.0.0" }
+naiad-state = { path = "crates/naiad-state", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
