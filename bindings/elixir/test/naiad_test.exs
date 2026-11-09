@@ -65,8 +65,8 @@ defmodule NaiadTest do
   end
 
   test "returns errors for unsupported and unknown diagrams" do
-    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "quadrantChart"}} =
-             Naiad.render("quadrantChart\n  title T\n  A: [0.3, 0.6]")
+    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "c4"}} =
+             Naiad.render("C4Context\n  title T")
 
     assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render("nope")
   end

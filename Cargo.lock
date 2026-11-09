@@ -185,6 +185,7 @@ dependencies = [
  "naiad-flowchart",
  "naiad-journey",
  "naiad-pie",
+ "naiad-quadrant",
  "naiad-sequence",
  "naiad-state",
  "naiad-timeline",
@@ -269,6 +270,15 @@ version = "0.0.0"
 dependencies = [
  "naiad",
  "pyo3",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-quadrant"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
  "serde_json",
 ]
 

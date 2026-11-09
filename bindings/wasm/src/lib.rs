@@ -146,6 +146,33 @@ export interface Options {
     /** Draw every period in the first colour when there are no sections. */
     disableMulticolor?: boolean | null;
   } | null;
+  /**
+   * The `quadrantChart` config section. Lengths are numbers of at least 0 (or strings that
+   * read as one); others fall back to the default with a `QUADRANT_CONFIG_INVALID` warning.
+   */
+  quadrantChart?: {
+    useMaxWidth?: boolean | null;
+    /** The chart's size, px (default 500 by 500). */
+    chartWidth?: number | string | null;
+    chartHeight?: number | string | null;
+    titleFontSize?: number | string | null;
+    titlePadding?: number | string | null;
+    quadrantPadding?: number | string | null;
+    xAxisLabelPadding?: number | string | null;
+    yAxisLabelPadding?: number | string | null;
+    xAxisLabelFontSize?: number | string | null;
+    yAxisLabelFontSize?: number | string | null;
+    quadrantLabelFontSize?: number | string | null;
+    quadrantTextTopPadding?: number | string | null;
+    pointTextPadding?: number | string | null;
+    pointLabelFontSize?: number | string | null;
+    pointRadius?: number | string | null;
+    /** Where the x axis goes when there are no points (with points it is at the bottom). */
+    xAxisPosition?: "top" | "bottom" | null;
+    yAxisPosition?: "left" | "right" | null;
+    quadrantInternalBorderStrokeWidth?: number | string | null;
+    quadrantExternalBorderStrokeWidth?: number | string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

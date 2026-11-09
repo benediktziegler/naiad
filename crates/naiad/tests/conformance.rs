@@ -161,6 +161,7 @@ fn enabled(diagram: &str) -> bool {
         "er" => cfg!(feature = "er"),
         "journey" => cfg!(feature = "journey"),
         "timeline" => cfg!(feature = "timeline"),
+        "quadrant" => cfg!(feature = "quadrant"),
         _ => true,
     }
 }

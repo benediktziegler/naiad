@@ -6,7 +6,7 @@ byte-identical SVG output, for use from Rust backends, the browser (WebAssembly)
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys and timelines render so far, and Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines and quadrant charts. Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -33,6 +33,7 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![ER diagram of a shop with attributes, keys and a comment](examples/er/shop.png) | ![ER diagram of a library with a subgraph, a styled entity and a dashed relationship](examples/er/library.png) |
 | ![User journey of a working day with two sections and two actors](examples/journey/working-day.png) | ![User journey of an online checkout with three sections and four actors](examples/journey/checkout.png) |
 | ![Timeline of social media platforms, left to right](examples/timeline/social-media.png) | ![Timeline of the industrial revolution, top down with two sections](examples/timeline/industry.png) |
+| ![Quadrant chart of campaigns by reach and engagement](examples/quadrant/campaigns.png) | ![Quadrant chart of features by effort and value with styled points](examples/quadrant/priorities.png) |
 
 ### Python
 
@@ -118,7 +119,7 @@ config naiad does not apply yet, unknown option keys) print the same way on stan
 | er         | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | journey    | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | timeline   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
-| quadrant   | Not started |
+| quadrant   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives (a render
 reports them as `CONFIG_IGNORED` warnings), themes other
@@ -138,6 +139,7 @@ crates/
   naiad-er/         entity relationship diagrams (@mermaid-js/diagram-er)
   naiad-journey/    user journeys (@mermaid-js/diagram-journey)
   naiad-timeline/   timelines (@mermaid-js/diagram-timeline)
+  naiad-quadrant/   quadrant charts (@mermaid-js/diagram-quadrant)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/
   cli/          the `naiad` command-line tool

@@ -92,6 +92,14 @@ pub fn translate(x: f64, y: f64) -> String {
     format!("translate({},{})", num(x), num(y))
 }
 
+/// `rotate(angle)`, or `rotate(angle,cx,cy)` about a centre.
+pub fn rotate(angle: f64, centre: Option<(f64, f64)>) -> String {
+    match centre {
+        None => format!("rotate({})", num(angle)),
+        Some((cx, cy)) => format!("rotate({},{},{})", num(angle), num(cx), num(cy)),
+    }
+}
+
 /// `scale(sx,sy)`.
 pub fn scale(sx: f64, sy: f64) -> String {
     format!("scale({},{})", num(sx), num(sy))

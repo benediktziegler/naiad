@@ -6,7 +6,7 @@ of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v
 for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys and timelines render so far, and Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines and quadrant charts. Mermaid v13 itself is an alpha.
 
 ```sh
 npm install @naiad/web

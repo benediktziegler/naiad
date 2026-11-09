@@ -158,8 +158,9 @@ def render(
     ``leftMargin``, ``maxLabelWidth``, ``width``, ``height``, ``taskMargin``,
     ``boxTextMargin``, ``taskFontFamily``, ``taskFontSize``, ``titleFontFamily``,
     ``titleFontSize``, ``titleColor``, ``sectionColours`` and ``actorColours``; ``timeline``
-    takes ``useMaxWidth``, ``leftMargin``, ``padding`` and ``disableMulticolor``). ``id`` is the render
-    id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
+    takes ``useMaxWidth``, ``leftMargin``, ``padding`` and ``disableMulticolor``;
+    ``quadrantChart`` takes ``useMaxWidth``, ``chartWidth``, ``chartHeight``, ``titleFontSize``, ``titlePadding``, ``quadrantPadding``, ``xAxisLabelPadding``, ``yAxisLabelPadding``, ``xAxisLabelFontSize``, ``yAxisLabelFontSize``, ``quadrantLabelFontSize``, ``quadrantTextTopPadding``, ``pointTextPadding``, ``pointLabelFontSize``, ``pointRadius``, ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and ``quadrantExternalBorderStrokeWidth``). ``id`` is the
+    render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
     The render releases the GIL, so threads can render in parallel.

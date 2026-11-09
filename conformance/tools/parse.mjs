@@ -19,6 +19,7 @@ const { parseState } = await mod('diagram-state/dist/parser/index.js');
 const { parseEr } = await mod('diagram-er/dist/parser/index.js');
 const { parseJourney } = await mod('diagram-journey/dist/parser/index.js');
 const { parseTimeline } = await mod('diagram-timeline/dist/parser/index.js');
+const { parseQuadrant } = await mod('diagram-quadrant/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1039,6 +1040,120 @@ for (const src of timelineSources) {
   });
 }
 
+// ---- quadrant charts ---------------------------------------------------------------------
+const QUADRANT_CURATED = [
+  'quadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]',
+  'quadrantChart\n  x-axis Low',
+  'quadrantChart\n  x-axis Low -->',
+  'quadrantChart\n  x-axis Low --> High\n  x-axis Other',
+  'quadrantChart\n  y-axis "Low y" ---> "High y"',
+  'quadrantChart\n  x-axis',
+  'quadrantChart\n  x-axis --> High',
+  'quadrantChart\n  quadrant-1 A\n  quadrant-1 B\n  quadrant-2',
+  'quadrantChart\n  quadrant-5 A',
+  'QUADRANTCHART\n  Quadrant-1 a',
+  'quadrantChart\n  A: [0.5, 0.5]\n  A: [0.1, 0.2]\n  B%#@>: [1, 0]',
+  'quadrantChart\n  A: [0.5 , 0.5 ]',
+  'quadrantChart\n  A:[0.5,0.5]',
+  'quadrantChart\n  A : \n [0.5,\n 0.5]',
+  'quadrantChart\n  A: [1.5, 0.5]',
+  'quadrantChart\n  A: [0x5, 0e5]',
+  'quadrantChart\n  A: [0.5]',
+  'quadrantChart\n  A: [0.5, 0.5',
+  'quadrantChart\n  A: [.5, 0.5]',
+  'quadrantChart\n  A: [-0.5, 0.5]',
+  'quadrantChart\n  A',
+  'quadrantChart\n  A:',
+  'quadrantChart\n  A: [0.5, 0.5] radius: 10',
+  'quadrantChart\n  A: [0.5, 0.5] radius: 10, color: #ff0000, stroke-color: #00f, stroke-width: 2px',
+  'quadrantChart\n  A: [0.5, 0.5] radius: x',
+  'quadrantChart\n  A: [0.5, 0.5] colour: #fff',
+  'quadrantChart\n  A: [0.5, 0.5] radius:',
+  'quadrantChart\n  A: [0.5, 0.5] radius: 1: 2',
+  'quadrantChart\n  A: [0.5, 0.5] color: ff0000',
+  'quadrantChart\n  A: [0.5, 0.5] stroke-width: 2',
+  'quadrantChart\n  A: [0.5, 0.5] radius: 10,',
+  'quadrantChart\n  A:::hot: [0.5, 0.5]\n  classDef hot radius: 10, color: #f00\n  classDef hot color: #0f0\n  classDef cold radius: 3',
+  'quadrantChart\n  classDef  hot radius: 10',
+  'quadrantChart\n  classDef hot_x radius: 10',
+  'quadrantChart\n  classDef hot',
+  'quadrantChart\n  classDef hot radius: 10 color: #f00',
+  'quadrantChart\n  classDef a-b radius: 1',
+  'quadrantChart\n  A:::: [0.5, 0.5]',
+  'quadrantChart\n  A ::: hot : [0.5, 0.5]',
+  'quadrantChart\n  "Quoted: point": [0.5, 0.5]',
+  'quadrantChart\n  "Unclosed: [0.5, 0.5]\n  B: [0.1, 0.1]',
+  'quadrantChart\n  "`**Bold** md`": [0.5, 0.5]',
+  'quadrantChart\n  "`md unclosed: [0.5, 0.5]',
+  'quadrantChart\n  "": [0.5, 0.5]',
+  'quadrantChart\n  quadrant-1 "a (b)"\n  quadrant-2 a (b)',
+  'quadrantChart\n  Q: x: [0.5, 0.5]',
+  'quadrantChart\n  title',
+  'quadrantChart\n  title  Spaced  \n  title Second',
+  '---\ntitle: FM\n---\nquadrantChart\n  A: [0.5, 0.5]',
+  '---\ntitle: FM\n---\nquadrantChart\n  title\n  A: [0.5, 0.5]',
+  'quadrantChart\n  accTitle: T\n  accDescr: D\n  accDescr {\n    multi\n      line\n  }',
+  'quadrantChart\n  accDescr {\n  never closed',
+  'quadrantChart\n  accDescr {}',
+  'quadrantChart\n  quadrantChart',
+  'x\nquadrantChart\n  A: [0.5, 0.5]',
+  'quadrantChart',
+  'quadrantChart\n',
+  '  quadrantChart  \n  A: [0.5, 0.5]',
+  'quadrantChart\r\n  x-axis a --> b\r\n  A: [0.5, 0.5]\r\n',
+  'quadrantChart\n  A: [0.5, 0.5]; B: [0.1, 0.1]',
+  'quadrantChart\n  %% comment\n  A: [0.5, 0.5] %% trailing\n  %%{init: {}}%%\n  B: [0.2, 0.2]',
+  'quadrantChart\n  #35; x: [0.5, 0.5]\n  quadrant-1 #quot;q#quot;',
+  'quadrantChart\n  é ü: [0.5, 0.5]\n  quadrant-1 😀 emoji',
+  'quadrantChart\n  a.b+c=d*e&f: [0.5, 0.5]',
+  'quadrantChart\n  A: [0.5, 0.5] radius: 10 %% c',
+  'quadrantChart\n  {',
+  'quadrantChart\n  x-axis a <br> b --> c',
+  'quadrantChart\n  y-axis a - b',
+  'quadrantChart\n  A: [0.5, 0.5]]',
+  'quadrantChart\n  title A; quadrant-1 B',
+];
+const Q_NAMES = ['A', 'Campaign A', 'é', 'x y', '"quoted"', '"`md`"', 'a-b', 'Point_1'];
+const Q_COORDS = ['0', '1', '0.5', '0.25', '0.123', '0.75', '0.9', '0.1', '0.05', '1.0', '0.', '2'];
+const Q_STYLES = ['radius: 10', 'color: #ff0000', 'stroke-color: #0f0', 'stroke-width: 2px', 'radius: x', 'size: 3'];
+function randomQuadrant(valid) {
+  const lines = ['quadrantChart'];
+  const n = int(1, 10);
+  for (let i = 0; i < n; i++) {
+    const r = rand();
+    if (r < 0.08) lines.push(`  title ${any(['T', 'A title', 'é'])}`);
+    else if (r < 0.16) lines.push(`  ${any(['x', 'y'])}-axis ${any(Q_NAMES)}${pick(0.7) ? ' --> ' + (pick(0.8) ? any(Q_NAMES) : '') : ''}`);
+    else if (r < 0.26) lines.push(`  quadrant-${int(1, 4)} ${any(Q_NAMES)}`);
+    else if (r < 0.32) lines.push(`  classDef ${any(['hot', 'cold'])} ${any(Q_STYLES)}${pick(0.3) ? ', ' + any(Q_STYLES) : ''}`);
+    else if (r < 0.35) lines.push('  %% comment');
+    else if (!valid && r < 0.45) lines.push(`  ${any([':', ';', 'title', 'quadrant-1', '}', 'accDescr {', 'A: [0.5', 'A [0.5, 0.5]', 'classDef', '"open'])}`);
+    else {
+      const cls = pick(0.2) ? ':::' + any(['hot', 'cold', 'none']) : '';
+      const st = pick(0.25) ? ' ' + any(Q_STYLES) : '';
+      lines.push(`  ${any(Q_NAMES)}${cls}: [${any(Q_COORDS)}, ${any(Q_COORDS)}]${st}`);
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+
+const quadrantCases = [];
+const quadrantSources = [...QUADRANT_CURATED];
+for (let c = 0; c < 300; c++) quadrantSources.push(randomQuadrant(c % 2 === 0));
+for (const src of quadrantSources) {
+  const r = parseQuadrant(src);
+  const { warnings, classes, ...rest } = r.model;
+  quadrantCases.push({
+    src,
+    model: { ...rest, classes: [...classes] },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1049,6 +1164,7 @@ writeFileSync(join(out, 'state.json'), JSON.stringify(stateCases, null, 1) + '\n
 writeFileSync(join(out, 'er.json'), JSON.stringify(erCases, null, 1) + '\n');
 writeFileSync(join(out, 'journey.json'), JSON.stringify(journeyCases, null, 1) + '\n');
 writeFileSync(join(out, 'timeline.json'), JSON.stringify(timelineCases, null, 1) + '\n');
+writeFileSync(join(out, 'quadrant.json'), JSON.stringify(quadrantCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant and ${yamlCases.length} YAML cases`,
 );

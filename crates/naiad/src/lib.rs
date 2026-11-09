@@ -67,6 +67,10 @@ pub struct Options {
     #[cfg(feature = "timeline")]
     #[serde(deserialize_with = "null_is_default")]
     pub timeline: naiad_timeline::TimelineConfig,
+    /// The `quadrantChart` config section.
+    #[cfg(feature = "quadrant")]
+    #[serde(rename = "quadrantChart", deserialize_with = "null_is_default")]
+    pub quadrant_chart: naiad_quadrant::QuadrantChartConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -169,6 +173,8 @@ impl Default for Options {
             journey: naiad_journey::JourneyConfig::default(),
             #[cfg(feature = "timeline")]
             timeline: naiad_timeline::TimelineConfig::default(),
+            #[cfg(feature = "quadrant")]
+            quadrant_chart: naiad_quadrant::QuadrantChartConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -328,6 +334,16 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "quadrant")]
+        naiad_quadrant::ID => Some(|src, pre, o| {
+            naiad_quadrant::render_preprocessed(
+                src,
+                pre,
+                &o.quadrant_chart,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -437,12 +453,13 @@ mod tests {
         feature = "state",
         feature = "er",
         feature = "journey",
-        feature = "timeline"
+        feature = "timeline",
+        feature = "quadrant"
     ))]
     #[test]
     fn null_sections_mean_the_defaults() {
         let o: Options = serde_json::from_str(
-            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null,"journey":null,"timeline":null}"#,
+            r#"{"pie":null,"flowchart":null,"sequence":null,"class":null,"state":null,"er":null,"journey":null,"timeline":null,"quadrantChart":null}"#,
         )
         .unwrap();
         assert_eq!(o, Options::default());
@@ -452,9 +469,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("quadrantChart\n  title T\n  A: [0.3, 0.6]", &o),
+            render("C4Context\n  title T", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "quadrantChart".into()
+                diagram: "c4".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -610,6 +627,35 @@ mod tests {
         assert_eq!(o.journey.actor_colours, None);
         assert_eq!(o.journey.title_font_size.as_deref(), Some("12"));
         assert!(o.journey.use_max_width);
+    }
+
+    #[cfg(feature = "quadrant")]
+    #[test]
+    fn quadrant_options_read_leniently() {
+        let o: Options = serde_json::from_str(r#"{"quadrantChart":null}"#).unwrap();
+        assert_eq!(
+            o.quadrant_chart,
+            naiad_quadrant::QuadrantChartConfig::default()
+        );
+        let o = Options::from_json(
+            r#"{"quadrantChart":{"chartWidth":"300","chartHeight":-1,"xAxisPosition":"middle","pointRadius":1e308,"useMaxWidth":false}}"#,
+        )
+        .unwrap();
+        let mut warnings = Vec::new();
+        let r = o.quadrant_chart.resolve(&mut warnings);
+        assert_eq!(r.chart_width, 300.0);
+        assert_eq!(r.chart_height, 500.0);
+        assert!(!r.x_axis_bottom);
+        assert_eq!(r.point_radius, 1e308);
+        assert!(!o.quadrant_chart.use_max_width());
+        assert_eq!(warnings.len(), 2);
+        let svg = render(
+            "quadrantChart\n  A: [0.5, 0.5]",
+            &Options::from_json(r#"{"quadrantChart":{"chartWidth":1e308,"pointRadius":1e308}}"#)
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(svg.starts_with("<svg"));
     }
 
     #[cfg(feature = "timeline")]

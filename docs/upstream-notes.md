@@ -168,3 +168,34 @@ neo-dark, redux(-color) and redux-dark(-color).
   `disableMulticolor`); events are those colours at 120% brightness, computed into hex.
 - `timeline.leftMargin` and `timeline.padding` are any number of at least 0; others warn
   (`TIMELINE_CONFIG_IGNORED`). There are no node or depth limits; layout is linear.
+
+## Quadrant charts
+
+`@mermaid-js/diagram-quadrant` (plugin id `quadrantChart`, ported as `crates/naiad-quadrant`).
+
+- The detector is v12's `/^\s*quadrantChart/`, which is case-sensitive, but the lexer is
+  case-insensitive (ASCII letters only), so `X-AXIS` and `QUADRANT-1` work after the header.
+- The lexer runs v12's `quadrant.jison` rules on v12's own text: comments and directives cut,
+  CR read as LF, leading blanks trimmed, `#name;` and `#123;` turned into v12's entity
+  placeholders (the first placeholder character takes the source range, the rest are
+  zero-width), and a `\n` appended. Per start condition the first matching rule wins.
+- A coordinate is lexed as `1` or `0` followed by any non-line-break character and digits, so
+  `0x1`, `0e5`, `0b1` and `0o1` lex. The layout reads the coordinate with JavaScript
+  `Number()` and drops a point outside [0, 1] with a `QUADRANT_POINT_INVALID` warning. Such a
+  point still counts as "has points", so the x axis moves to the bottom and the quadrant labels
+  to the top. `1.5` does not lex: the `.5` is an `UNEXPECTED_CHARACTER` error.
+- Labels outside quotes cannot hold `<`, `>`, `(`, `)`, `[`, `]`, `{`, `}`, `@`, `^`, `~` or
+  `|` (`UNEXPECTED_CHARACTER` with a hint to quote them), so `<br>` and HTML need a quoted
+  label. A title takes the rest of its line and needs no quotes.
+- Styles are checked as v12's `parseStyles`: `radius: <digits>`, `color` and `stroke-color`
+  as 3- or 6-digit hex with an optional `#` (the renderer adds it), and `stroke-width: <n>px`.
+  A point's own styles override its `:::class`. An unset stroke draws no stroke, and a stroke
+  counts towards the bounds only when it is drawn.
+- `quadrantChart` config: the lengths take a finite number of 0 or more, or a string that reads
+  as one; anything else falls back to the default with a `QUADRANT_CONFIG_INVALID` warning.
+  `null` counts as unset, with no warning. The square is clamped at size 0 for a tiny chart.
+- Labels are laid out with core's label layout and no wrap width. A single plain run is v12's
+  one `<text>` with `dominant-baseline` and `text-anchor`. Labels above or left of the square
+  grow away from it by their extra lines, and the title also moves up by a top x axis's extra
+  lines. The `viewBox` starts at `0 0 chartWidth chartHeight` and grows over labels and points
+  drawn past it (it can start at negative coordinates).

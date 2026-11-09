@@ -21,7 +21,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -38,6 +38,7 @@ er = ["naiad/er"]
 journey = ["naiad/journey"]
 ## Timelines.
 timeline = ["naiad/timeline"]
+quadrant = ["naiad/quadrant"]
 
 [dependencies]
 naiad.workspace = true
