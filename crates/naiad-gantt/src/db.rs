@@ -26,6 +26,11 @@ const MAX_SHIFT_DAYS: f64 = 10_000.0;
 /// naiad's bound on the days `excludes` checks in one chart, over all tasks and passes (v12
 /// has none).
 const MAX_CHECKED_DAYS: usize = 200_000;
+/// naiad's bound on the bytes those checks work through, over the whole chart: each checked
+/// day formats the date with the chart's `dateFormat` and compares it with every `includes`
+/// and `excludes` entry, and both can be as long as the source (found by fuzzing). A chart
+/// with a 10-byte format and a few entries reaches [`MAX_CHECKED_DAYS`] first.
+const MAX_CHECK_BYTES: usize = 4_000_000;
 /// naiad's bound on the tasks of one chart (v12 has none).
 pub const NODE_LIMIT: usize = 5_000;
 
@@ -96,6 +101,8 @@ pub struct Db {
     warned: Vec<(usize, &'static str, String)>,
     /// Days checked against `excludes` so far.
     checked_days: usize,
+    /// Bytes those checks have worked through so far (see [`MAX_CHECK_BYTES`]).
+    check_bytes: usize,
     /// Warnings found while resolving.
     pub warnings: Vec<Diagnostic>,
 }
@@ -541,6 +548,18 @@ impl Db {
         Ok(Some(end))
     }
 
+    /// The bytes one `is_invalid_date` works through, about: the format, and every entry it
+    /// compares with (each list is searched more than once).
+    fn check_cost(model: &GanttModel) -> usize {
+        let entries: usize = model
+            .includes
+            .iter()
+            .chain(&model.excludes)
+            .map(|e| e.len() + 1)
+            .sum();
+        trim(&model.date_format).len() + 3 * entries + 1
+    }
+
     /// `isInvalidDate(date, dateFormat, excludes, includes)`.
     fn is_invalid_date(&self, t: Time, range: Range) -> Result<bool, DbError> {
         let fmt = trim(&self.model.date_format);
@@ -581,6 +600,7 @@ impl Db {
         let max_end = dayjs::add(end, MAX_SHIFT_DAYS, Unit::Day);
         let mut invalid = false;
         let mut render_end = None;
+        let per_day = Self::check_cost(&self.model);
         while start <= end {
             if !invalid {
                 render_end = Some(end);
@@ -598,6 +618,14 @@ impl Db {
             }
             start = dayjs::add(start, 1.0, Unit::Day);
             self.checked_days += 1;
+            self.check_bytes += per_day;
+            if self.check_bytes > MAX_CHECK_BYTES {
+                return Err(fail(
+                    "GANTT_LIMIT",
+                    "The tasks are too long to check against `excludes` with a `dateFormat`, `includes` and `excludes` this long.",
+                    range,
+                ));
+            }
             if self.checked_days > MAX_CHECKED_DAYS {
                 return Err(fail(
                     "GANTT_LIMIT",
@@ -747,7 +775,10 @@ pub fn exclude_ranges(
     let mut range: Option<(Time, Time)> = None;
     let mut d = min;
     let mut n = 0;
-    while d <= max && n < 10_000 {
+    // Each day is checked as a task's days are: stop within a budget of the same size, as the
+    // 10,000-day bound does, without a diagnostic (the ranges are decoration).
+    let per_day = Db::check_cost(model);
+    while d <= max && n < 10_000 && n * per_day < MAX_CHECK_BYTES {
         // v12 formats each day with the chart's `dateFormat`, which throws on tokens dayjs
         // cannot format.
         if db.excluded(d)? {

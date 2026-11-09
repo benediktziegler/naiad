@@ -294,7 +294,7 @@ AGENTS.md, "Experimental diagrams").
   bar ends at `renderEndTime`. Excluded days are drawn only when the chart spans at most five
   years (`GANTT_EXCLUDES_NOT_DRAWN`).
 - naiad's own limits (v12 has none): 5,000 tasks (`NODE_LIMIT`), 200,000 days checked against
-  `excludes` in all (`GANTT_LIMIT`), and a `tickInterval` of several weeks over more than a
+  `excludes` in all, or 4 MB of `dateFormat` and `includes`/`excludes` worked through by those checks (`GANTT_LIMIT`), and a `tickInterval` of several weeks over more than a
   million weeks falls back to automatic ticks (`GANTT_TICK_INTERVAL_IGNORED`, which v12's own
   too-many-ticks case also warns with).
 - Rows: one per task in declaration order, or, with `displayMode: compact` (front matter or
