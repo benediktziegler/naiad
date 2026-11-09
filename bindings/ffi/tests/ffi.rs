@@ -62,6 +62,12 @@ fn applies_options() {
     assert!(svg.contains(r#"id="chart-title""#));
     let bottom = render(PETS, Some(r#"{"pie":{"legendPosition":"bottom"}}"#)).1;
     assert_ne!(bottom, render(PETS, None).1);
+    let dark = render(
+        PETS,
+        Some(r##"{"theme":"dark","themeVariables":{"pie1":"#123456"}}"##),
+    )
+    .1;
+    assert!(dark.contains("--mermaid-pie1,#123456"));
 }
 
 #[test]

@@ -4,7 +4,9 @@
 
 //! The root `<svg>` element with its accessible title and description.
 
+use super::style::theme_style_sheet;
 use super::writer::{Attr, SvgWriter, Value, px, style_text};
+use crate::theme::Theme;
 
 /// What a diagram's root `<svg>` element carries. Each diagram fills it from its layout,
 /// config and theme; [`open_root`] writes the attributes in upstream's order.
@@ -24,9 +26,10 @@ pub struct Root<'a> {
     pub title: &'a str,
     /// `accDescr`, trimmed; empty writes no `<desc>`.
     pub desc: &'a str,
-    /// The theme's root style (`Theme::root_style_text`). Read it after the fonts, so the
-    /// aliases they declare are in it.
-    pub root_style: &'a str,
+    /// The render's theme. Its root style (the aliases read so far) goes on the root, so open
+    /// the root after the diagram has read its fonts and paints; under `auto` the colours go
+    /// to a scoped style sheet, and the theme's gradient goes to the writer.
+    pub theme: &'a Theme,
     /// `font-family`.
     pub font_family: &'a str,
     /// `font-size`, where the diagram writes one.
@@ -44,6 +47,8 @@ pub fn open_root(w: &mut SvgWriter, root: &Root<'_>) {
         vec![]
     };
     let s = |v: &str| Some(Value::Str(v.to_owned()));
+    let auto = root.theme.auto_declarations();
+    w.set_gradient(root.theme.gradient_def());
     let attrs: Vec<Attr> = vec![
         ("xmlns", s("http://www.w3.org/2000/svg")),
         ("class", Some(Value::Str(format!("mermaid {}", root.class)))),
@@ -69,13 +74,21 @@ pub fn open_root(w: &mut SvgWriter, root: &Root<'_>) {
         ),
         ("data-mermaid-version", s(crate::UPSTREAM_MERMAID_VERSION)),
         (
+            "data-p",
+            auto.as_ref()
+                .map(|_| Value::Str(root.theme.scope().to_owned())),
+        ),
+        (
             "style",
-            Some(Value::Str(style_text(&size, root.root_style))),
+            Some(Value::Str(style_text(&size, &root.theme.root_style_text()))),
         ),
         ("font-family", s(root.font_family)),
         ("font-size", root.font_size.and_then(s)),
     ];
     w.open("svg", &attrs);
+    if let Some((light, dark)) = &auto {
+        w.style_sheet(&theme_style_sheet(root.theme.scope(), light, dark));
+    }
     for (tag, text) in [("title", root.title), ("desc", root.desc)] {
         if !text.is_empty() {
             w.open(

@@ -308,7 +308,6 @@ pub fn render_quadrant(
 
     let font = theme.font();
     let font_size = theme.length("fontSize");
-    let root_style = theme.root_style_text();
     naiad_core::svg::open_root(
         &mut w,
         &naiad_core::svg::Root {
@@ -324,7 +323,7 @@ pub fn render_quadrant(
             id: ctx.id,
             title: js_trim(&model.acc_title),
             desc: js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

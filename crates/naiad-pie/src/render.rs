@@ -201,7 +201,6 @@ fn open_root(
     let b = layout.bounds;
     // Read before the root style is written, so it declares its alias.
     let font = theme.font();
-    let root_style = theme.root_style_text();
     naiad_core::svg::open_root(
         w,
         &naiad_core::svg::Root {
@@ -212,7 +211,7 @@ fn open_root(
             id,
             title: model.acc_title.trim(),
             desc: model.acc_descr.trim(),
-            root_style: &root_style,
+            theme,
             font_family: &font,
             font_size: None,
         },

@@ -21,6 +21,7 @@ use naiad_core::preprocess::{Preprocessed, preprocess};
 use serde::{Deserialize, Serialize};
 
 pub use detect::{DIAGRAMS, Diagram};
+pub use naiad_core::theme::{THEME_NAMES, ThemeConfig};
 pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 
 /// Render options. Serializable, so bindings can pass them as JSON.
@@ -40,6 +41,22 @@ pub struct Options {
     /// theme. `null` is unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_size: Option<serde_json::Value>,
+    /// Mermaid's `theme`: one of [`THEME_NAMES`] (default `redux-color`), or `auto`, the
+    /// default theme with `dark` under `prefers-color-scheme: dark` (a scoped style sheet in
+    /// the SVG). An unknown name falls back to the default with a `THEME_UNAVAILABLE` warning;
+    /// a value that is not a string is ignored, as upstream ignores it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<serde_json::Value>,
+    /// Mermaid's `themeVariables`: an object of theme variables (`primaryColor`, `pie1`,
+    /// `fontSize`, `darkMode`, palettes such as `cScale` or `cScale3`, …) that override the
+    /// theme's values; the colours derived from them follow. A value a variable does not
+    /// allow is dropped with a `THEME_VARIABLE_DROPPED` warning, and unknown names are ignored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme_variables: Option<serde_json::Value>,
+    /// Mermaid's root `fontFamily`: a string sets `themeVariables.fontFamily` unless that is
+    /// set, as upstream reads it. Text is still measured with the embedded font tables.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_family: Option<serde_json::Value>,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     #[serde(deserialize_with = "null_is_default")]
@@ -119,6 +136,35 @@ impl Options {
         Ok(options)
     }
 
+    /// The theme options of a render: `theme`, and `themeVariables` with the root
+    /// `fontFamily` in it, as upstream's config merge reads them (`null` is unset).
+    pub fn theme_config(&self) -> ThemeConfig {
+        let mut variables: Option<serde_json::Map<String, serde_json::Value>> = self
+            .theme_variables
+            .as_ref()
+            .and_then(|v| v.as_object())
+            .map(|vars| {
+                vars.iter()
+                    .filter(|(_, v)| !v.is_null())
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect()
+            });
+        if let Some(serde_json::Value::String(family)) = &self.font_family {
+            let vars = variables.get_or_insert_with(serde_json::Map::new);
+            if !vars.contains_key("fontFamily") {
+                vars.insert("fontFamily".into(), family.as_str().into());
+            }
+        }
+        ThemeConfig {
+            theme: self
+                .theme
+                .as_ref()
+                .and_then(|t| t.as_str())
+                .map(str::to_owned),
+            variables,
+        }
+    }
+
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     pub fn unknown_keys(&self) -> &[String] {
         &self.unknown_keys
@@ -164,6 +210,9 @@ impl Default for Options {
         Self {
             id: "naiad".into(),
             font_size: None,
+            theme: None,
+            theme_variables: None,
+            font_family: None,
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
@@ -269,6 +318,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.pie,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -279,6 +329,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.flowchart,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -289,6 +340,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.sequence,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -303,6 +355,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &config,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -313,13 +366,21 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.state,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "er")]
         naiad_er::ID => Some(|src, pre, o| {
-            naiad_er::render_preprocessed(src, pre, &o.er, &naiad_core::text::TableMeasurer, &o.id)
+            naiad_er::render_preprocessed(
+                src,
+                pre,
+                &o.er,
+                &o.theme_config(),
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
         }),
         #[cfg(feature = "journey")]
         naiad_journey::ID => Some(|src, pre, o| {
@@ -327,6 +388,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.journey,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -340,6 +402,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &config,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -350,6 +413,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.quadrant_chart,
+                &o.theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -688,6 +752,29 @@ mod tests {
         let plain = render(src, &Options::default()).unwrap();
         let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
         assert_ne!(plain, bigger);
+    }
+
+    #[test]
+    fn theme_options_read_as_upstream_merges_them() {
+        let config = |json: &str| Options::from_json(json).unwrap().theme_config();
+        assert_eq!(config("{}"), ThemeConfig::default());
+        let c = config(r#"{"theme":5,"themeVariables":"x"}"#);
+        assert_eq!(c, ThemeConfig::default());
+        let c = config(
+            r#"{"theme":"dark","fontFamily":"mono","themeVariables":{"fontFamily":null,"pie1":"red"}}"#,
+        );
+        assert_eq!(c.theme.as_deref(), Some("dark"));
+        let vars = c.variables.unwrap();
+        assert_eq!(vars.keys().collect::<Vec<_>>(), ["pie1", "fontFamily"]);
+        assert_eq!(vars["fontFamily"], "mono");
+        let c = config(r#"{"fontFamily":"mono","themeVariables":{"fontFamily":"serif"}}"#);
+        assert_eq!(c.variables.unwrap()["fontFamily"], "serif");
+        assert!(
+            Options::from_json(r#"{"themeVariables":{"anything":1}}"#)
+                .unwrap()
+                .unknown_keys()
+                .is_empty()
+        );
     }
 
     #[cfg(feature = "timeline")]

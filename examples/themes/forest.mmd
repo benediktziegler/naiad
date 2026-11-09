@@ -1,0 +1,7 @@
+flowchart LR
+  subgraph build [Build]
+    A[Checkout] --> B[Compile]
+    B --> C{Tests pass?}
+  end
+  C -->|yes| D([Release])
+  C -->|no| E[Fix] --> B

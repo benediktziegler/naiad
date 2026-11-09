@@ -243,8 +243,8 @@ struct Paint {
     node: NodePaint,
     cluster: Option<ClusterPaint>,
     collapsed_line: Option<String>,
-    border: &'static [&'static str],
-    bkg: &'static [&'static str],
+    border: Vec<String>,
+    bkg: Vec<String>,
     edge_label: Option<(String, String)>,
 }
 
@@ -390,7 +390,6 @@ pub fn render_flowchart(
 }
 
 fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
-    let root_style = sc.ctx.theme.root_style_text();
     let font = sc.paint.node.font.clone();
     let font_size = sc.paint.node.font_size.clone();
     naiad_core::svg::open_root(
@@ -408,7 +407,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
             id: sc.ctx.id,
             title: naiad_core::preprocess::js_trim(&model.acc_title),
             desc: naiad_core::preprocess::js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme: sc.ctx.theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

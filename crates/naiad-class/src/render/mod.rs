@@ -96,8 +96,8 @@ struct Paint {
     text: Option<String>,
     edge_label: Option<String>,
     terminal_size: Option<String>,
-    border: &'static [&'static str],
-    bkg: &'static [&'static str],
+    border: Vec<String>,
+    bkg: Vec<String>,
 }
 
 impl Paint {
@@ -242,7 +242,6 @@ pub fn render_class(
 }
 
 fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel) {
-    let root_style = sc.ctx.theme.root_style_text();
     let font = sc.paint.font.clone();
     let font_size = sc.paint.font_size.clone();
     naiad_core::svg::open_root(
@@ -260,7 +259,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel) {
             id: sc.ctx.id,
             title: naiad_core::preprocess::js_trim(&model.acc_title),
             desc: naiad_core::preprocess::js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme: sc.ctx.theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

@@ -1,0 +1,9 @@
+classDiagram
+  class Animal {
+    +String name
+    +eat() void
+  }
+  Animal <|-- Dog
+  Dog *-- Tail : has
+  Dog o-- "many" Flea
+  note for Dog "A note"

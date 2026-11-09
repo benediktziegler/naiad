@@ -1,9 +1,8 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.1, `src/theme/color.ts` and `src/theme/named.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Colour maths: parsing CSS colours and WCAG contrast.
-//!
-//! Not ported yet: mixing and the HSL steps the theme engine derives colours with.
+//! Colour maths for theme derivation, without khroma: parsing CSS colours, mixing as
+//! `color-mix(in srgb, …)` does (premultiplied alpha), khroma's HSL steps and WCAG contrast.
 
 /// A colour's channels: red, green and blue in 0–255, and alpha in 0–1.
 pub type Rgba = [f64; 4];
@@ -155,6 +154,108 @@ fn split_space(s: &str) -> Vec<&str> {
     s.split(crate::preprocess::is_space)
         .filter(|p| !p.is_empty())
         .collect()
+}
+
+/// `color-mix(in srgb, a p, b)` with `p` the weight of `a` (0–1), premultiplied as in
+/// CSS Color 5.
+pub fn mix_colors(a: Rgba, b: Rgba, p: f64) -> Rgba {
+    let q = 1.0 - p;
+    let alpha = a[3] * p + b[3] * q;
+    if alpha == 0.0 {
+        return [0.0, 0.0, 0.0, 0.0];
+    }
+    let ch = |i: usize| (a[i] * a[3] * p + b[i] * b[3] * q) / alpha;
+    [ch(0), ch(1), ch(2), alpha]
+}
+
+/// HSL channels: hue in degrees, saturation and lightness in 0–100.
+pub type Hsl = [f64; 3];
+
+/// khroma writes HSL channels with 10 decimals; v12's colours are those strings.
+fn round10(n: f64) -> f64 {
+    crate::jsnum::round(n * 1e10) / 1e10
+}
+
+/// `c` as khroma's HSL channels, unrounded.
+pub fn rgb_to_hsl(c: Rgba) -> Hsl {
+    let (r, g, b) = (c[0] / 255.0, c[1] / 255.0, c[2] / 255.0);
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let l = (max + min) / 2.0;
+    let d = max - min;
+    let mut h = 0.0;
+    let mut s = 0.0;
+    if d > 0.0 {
+        s = d / (1.0 - (2.0 * l - 1.0).abs());
+        h = if max == r {
+            ((g - b) / d + 6.0) % 6.0
+        } else if max == g {
+            (b - r) / d + 2.0
+        } else {
+            (r - g) / d + 4.0
+        };
+    }
+    [h * 60.0, s * 100.0, l * 100.0]
+}
+
+/// khroma's `change` of hue and lightness: the hue turned by `dh` degrees (modulo 360, sign
+/// kept), the lightness moved by `dl` points and clamped to 0–100, every channel rounded to 10
+/// decimals as khroma writes them.
+pub fn shift_hsl(c: Hsl, dh: f64, dl: f64) -> Hsl {
+    [
+        round10(if dh == 0.0 { c[0] } else { (c[0] + dh) % 360.0 }),
+        round10(c[1]),
+        round10(clamp(c[2] + dl, 100.0)),
+    ]
+}
+
+/// HSL channels back to sRGB, as a browser converts `hsl()`.
+pub fn hsl_to_rgb(c: Hsl, alpha: f64) -> Rgba {
+    let lt = c[2] / 100.0;
+    let k = (c[1] / 100.0) * lt.min(1.0 - lt);
+    let hue = (if c[0] < 0.0 {
+        (c[0] % 360.0) + 360.0
+    } else {
+        c[0]
+    }) / 30.0;
+    let [x, y, z] = [0.0, 8.0, 4.0].map(|o: f64| {
+        let t = (o + hue) % 12.0;
+        (lt - k * (-1.0f64).max((t - 3.0).min(9.0 - t).min(1.0))) * 255.0
+    });
+    [x, y, z, alpha]
+}
+
+/// `c` with its channels rounded to 10 decimals, as khroma writes `rgb()`.
+pub fn khroma_rgb(c: Rgba) -> Rgba {
+    [round10(c[0]), round10(c[1]), round10(c[2]), c[3]]
+}
+
+/// `c` with `r`, `g` and `b` added to its channels, each clamped to 0–255 (khroma's `adjust`).
+pub fn adjust_channels(c: Rgba, r: f64, g: f64, b: f64) -> Rgba {
+    [
+        clamp(c[0] + r, 255.0),
+        clamp(c[1] + g, 255.0),
+        clamp(c[2] + b, 255.0),
+        c[3],
+    ]
+}
+
+/// The sRGB inverse.
+pub fn invert_color(c: Rgba) -> Rgba {
+    [255.0 - c[0], 255.0 - c[1], 255.0 - c[2], c[3]]
+}
+
+fn byte(n: f64) -> String {
+    format!("{:02x}", crate::jsnum::round(clamp(n, 255.0)) as u8)
+}
+
+/// Six hex digits, or eight when not opaque.
+pub fn format_color(c: Rgba) -> String {
+    let mut s = format!("#{}{}{}", byte(c[0]), byte(c[1]), byte(c[2]));
+    if c[3] < 1.0 {
+        s += &byte(c[3] * 255.0);
+    }
+    s
 }
 
 fn linear(c: f64) -> f64 {

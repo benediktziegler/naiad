@@ -24,7 +24,7 @@ pub use render::{RenderContext, render_sequence};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::Theme;
+use naiad_core::theme::{Theme, ThemeConfig};
 use naiad_core::{Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
@@ -58,6 +58,7 @@ pub fn render_svg(
         src,
         &naiad_core::preprocess::preprocess(src),
         config,
+        &ThemeConfig::default(),
         measurer,
         id,
     )
@@ -73,6 +74,7 @@ pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
     config: &SequenceConfig,
+    theme: &ThemeConfig,
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
@@ -81,7 +83,7 @@ pub fn render_preprocessed(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    let theme = Theme::redux_color();
+    let theme = Theme::new(theme, id, &mut diagnostics);
     let mut warnings = diagnostics;
     let laid = layout_sequence(&model, config, &theme, measurer, &mut warnings);
     let ctx = RenderContext {

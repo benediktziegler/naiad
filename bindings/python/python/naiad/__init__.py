@@ -166,7 +166,10 @@ def render(
     ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
     ``quadrantExternalBorderStrokeWidth``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
-    with it. ``id`` is the
+    with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
+    ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,
+    …), ``themeVariables`` overrides its values (``{"primaryColor": "#ffd6a5"}``), and
+    ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 

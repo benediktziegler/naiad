@@ -3,8 +3,6 @@
 
 //! The style allow-list: `style`, `classDef` and `linkStyle` declarations are checked per
 //! property and come out as presentation attributes; anything else is dropped with a warning.
-//!
-//! Not ported yet: `checkFilter` and the theme style sheet for light/dark themes.
 
 use super::escape::is_invalid_xml;
 use super::writer::{Attrs, Value};
@@ -139,6 +137,130 @@ pub fn split_top_level(text: &str, comma: bool) -> Option<Vec<String>> {
     }
     flush(&mut part, &mut out);
     Some(out)
+}
+
+/// `^(-?)(\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})(px|em|rem)?$`, case-insensitive: the sign, the
+/// number and whether the unit is an em.
+fn shadow_length(word: &str) -> Option<(bool, f64, bool)> {
+    let l = word.to_ascii_lowercase();
+    let (neg, body) = match l.strip_prefix('-') {
+        Some(b) => (true, b),
+        None => (false, l.as_str()),
+    };
+    let (n, em) = if let Some(n) = body.strip_suffix("rem") {
+        (n, true)
+    } else if let Some(n) = body.strip_suffix("em") {
+        (n, true)
+    } else if let Some(n) = body.strip_suffix("px") {
+        (n, false)
+    } else {
+        (body, false)
+    };
+    let digits = |s: &str| (1..=6).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit());
+    let ok = match n.split_once('.') {
+        Some((i, f)) => digits(f) && (i.is_empty() || digits(i)),
+        None => digits(n),
+    };
+    ok.then(|| (neg, crate::jsnum::parse_number(n), em))
+}
+
+/// The largest shadow offset or blur, in px (an em or rem counted as 16px).
+const MAX_SHADOW_PX: f64 = 100.0;
+
+/// `drop-shadow(<x> <y> [<blur>] [<colour>])`, checked.
+fn check_shadow(f: &str) -> Option<String> {
+    const HEAD: &str = "drop-shadow(";
+    if !f.to_lowercase().starts_with(HEAD) || !f.ends_with(')') || f.len() < HEAD.len() + 1 {
+        return None;
+    }
+    let args = split_top_level(&f[HEAD.len()..f.len() - 1], false)?;
+    let mut lengths = 0;
+    while lengths < args.len() && lengths < 3 {
+        let Some((neg, n, em)) = shadow_length(&args[lengths]) else {
+            break;
+        };
+        if (lengths == 2 && neg) || n * if em { 16.0 } else { 1.0 } > MAX_SHADOW_PX {
+            return None;
+        }
+        lengths += 1;
+    }
+    if lengths < 2 || args.len() > lengths + 1 {
+        return None;
+    }
+    if let Some(colour) = args.get(lengths)
+        && check_color(colour).is_none()
+    {
+        return None;
+    }
+    Some(format!("drop-shadow({})", args.join(" ")))
+}
+
+/// A CSS `filter` value for the theme's drop shadow, or `None` when it is not allowed: `none`,
+/// or one to four `drop-shadow(…)` functions with every length within 100px and the colour
+/// through [`check_color`].
+pub fn check_filter(value: &str) -> Option<String> {
+    let v = js_trim(value);
+    if v.is_empty() || v.encode_utf16().count() > 400 || is_unsafe_style(v) || has_invalid_xml(v) {
+        return None;
+    }
+    if v.to_lowercase() == "none" {
+        return Some("none".into());
+    }
+    let fns = split_top_level(v, false)?;
+    if fns.is_empty() || fns.len() > 4 {
+        return None;
+    }
+    let out: Option<Vec<String>> = fns.iter().map(|f| check_shadow(f)).collect();
+    Some(out?.join(" "))
+}
+
+/// `^--[A-Za-z0-9_-]{1,64}$`
+fn is_custom_prop(p: &str) -> bool {
+    p.strip_prefix("--").is_some_and(|n| {
+        (1..=64).contains(&n.len())
+            && n.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+    })
+}
+
+fn sheet_block(scope: &str, decls: &[(String, String)]) -> String {
+    let mut body = String::new();
+    for (prop, value) in decls {
+        assert!(
+            is_custom_prop(prop)
+                && !js_trim(value).is_empty()
+                && !is_unsafe_style(value)
+                && !has_invalid_xml(value)
+                && !value.contains(['"', '\'', '&']),
+            "{prop:?} cannot go in a theme style sheet"
+        );
+        if !body.is_empty() {
+            body.push(';');
+        }
+        body += prop;
+        body.push(':');
+        body += value;
+    }
+    format!("svg[data-p={scope}]{{{body}}}")
+}
+
+/// The only `<style>` content a diagram writes: custom property declarations scoped to
+/// `svg[data-p=<scope>]`, once for light and once under `prefers-color-scheme: dark`.
+///
+/// # Panics
+///
+/// On a declaration that is not a custom property with a safe value: declarations come from
+/// the theme engine, which checks every value an author sets.
+pub fn theme_style_sheet(
+    scope: &str,
+    light: &[(String, String)],
+    dark: &[(String, String)],
+) -> String {
+    format!(
+        "{}@media (prefers-color-scheme:dark){{{}}}",
+        sheet_block(scope, light),
+        sheet_block(scope, dark)
+    )
 }
 
 /// `^-?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:px|em|…|%)?$`, case-insensitive.
@@ -358,9 +480,8 @@ fn remove_important(s: &str) -> String {
 
 /// A style-sheet scope for a render id: the id itself when it already is one, else a hash
 /// of it (`p-<base36>`).
-///
-/// Upstream's renderers use it for the `data-p` attribute and the scoped light/dark style
-/// sheet of the `auto` themes, which naiad has not ported yet; it is kept for them.
+/// Diagrams use it for the `data-p` attribute and the scoped light/dark style sheet of the
+/// `auto` theme, and the theme for its gradient's id.
 pub fn style_scope(id: &str) -> String {
     let b = id.as_bytes();
     let ok = (1..=64).contains(&b.len())

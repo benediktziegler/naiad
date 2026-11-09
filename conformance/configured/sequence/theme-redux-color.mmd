@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant A as Alice
+  actor B as Bob
+  A->>B: Hello
+  activate B
+  Note over A,B: A note
+  loop Every minute
+    B-->>A: Hi
+  end
+  deactivate B

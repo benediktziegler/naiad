@@ -280,7 +280,6 @@ pub fn render_er(model: &ErModel, laid: &ErLayout<'_>, ctx: &RenderContext<'_>) 
 }
 
 fn open_root(sc: &mut Scene<'_, '_>, model: &ErModel) {
-    let root_style = sc.ctx.theme.root_style_text();
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
@@ -296,7 +295,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &ErModel) {
             id: sc.ctx.id,
             title: js_trim(&model.acc_title),
             desc: js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme: sc.ctx.theme,
             font_family: &sc.paint.font,
             font_size: Some(&sc.paint.font_size),
         },

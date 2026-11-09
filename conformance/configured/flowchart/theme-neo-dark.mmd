@@ -1,0 +1,8 @@
+flowchart LR
+  subgraph one [Group]
+    A[Start] --> B{Choice}
+  end
+  B -->|yes| C([Done])
+  B -.-> D[(Store)]
+  B --x E((End))
+  style C fill:#f9f

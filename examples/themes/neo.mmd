@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Review : submit
+  state Review {
+    [*] --> Reading
+    Reading --> Commenting
+  }
+  Review --> Published : approve
+  Review --> Draft : request changes
+  Published --> [*]

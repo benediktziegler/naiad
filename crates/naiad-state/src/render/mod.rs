@@ -300,7 +300,6 @@ pub fn render_state(
 }
 
 fn open_root(sc: &mut Scene<'_, '_>, model: &StateModel) {
-    let root_style = sc.ctx.theme.root_style_text();
     let font = sc.paint.font.clone();
     let font_size = sc.paint.font_size.clone();
     naiad_core::svg::open_root(
@@ -318,7 +317,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &StateModel) {
             id: sc.ctx.id,
             title: js_trim(&model.acc_title),
             desc: js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme: sc.ctx.theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

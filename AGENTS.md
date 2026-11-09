@@ -91,14 +91,18 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
      numbers clamped or ignored, never a panic on any finite or non-finite number),
    - the root `<svg>` written with `naiad_core::svg::open_root` (class, roledescription,
      viewBox, `useMaxWidth`, accessible title and desc), as the other diagrams do,
-   - `render_svg(src, &config, &dyn Measurer, id) -> Result<String, Error>` and
-     `render_preprocessed(src, &Preprocessed, &config, &dyn Measurer, id) -> Result<Rendered, Error>`.
+   - `render_svg(src, &config, &dyn Measurer, id) -> Result<String, Error>` (default theme) and
+     `render_preprocessed(src, &Preprocessed, &config, &ThemeConfig, &dyn Measurer, id) -> Result<Rendered, Error>`.
      `render_preprocessed` puts `pre.diagnostics` first, fails with `Error::Parse` when any
-     diagnostic is an error, and otherwise returns the warnings with the SVG.
+     diagnostic is an error, then builds the theme with `Theme::new(theme, id, &mut
+     diagnostics)` (after the parse warnings, as upstream warns), and returns the warnings
+     with the SVG. Read colours, lengths and numbers from the `Theme`, never hard-coded, so
+     every theme and `themeVariables` work.
 3. **Facade** (`crates/naiad`): a cargo feature `<name> = ["dep:naiad-<name>"]`, added to
    `default`; a `#[cfg(feature = "<name>")]` field on `Options` (with
    `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; one
-   `#[cfg(feature = "<name>")]` arm in `renderer()` keyed by the crate's `ID`, which must
+   `#[cfg(feature = "<name>")]` arm in `renderer()` keyed by the crate's `ID` (passing
+   `&o.theme_config()`), which must
    equal the diagram's id in `DIAGRAMS` (upstream's plugin id: `class`, `quadrantChart`, …);
    and the feature in `enabled()` in `crates/naiad/tests/conformance.rs`. Do not add
    keywords anywhere: `DIAGRAMS` already has every upstream type.
@@ -135,6 +139,11 @@ never written by hand.
 - `conformance/parse/*.json`, `engine/*.json`, `text/*.json`: upstream's parse models and
   diagnostics, layout engine output and label layout on generated inputs, checked by the
   crates' own tests (`crates/*/tests/`).
+- `conformance/theme/engine.json`: what upstream's theme engine resolves for every theme and
+  generated `themeVariables`, checked by `naiad-core`'s theme tests. `theme.mjs` also writes
+  the theme data itself (`crates/naiad-core/src/theme/specs.rs`) from upstream's specs.
+- Theme cases: `configured/<diagram>/theme-<name>` renders a small diagram in every theme,
+  plus `themeVariables` cases. A new diagram adds the same set.
 - Regenerate everything with
   ```sh
   cd conformance/tools && npm ci && npm run generate && node engine.mjs && node engine-graph.mjs \

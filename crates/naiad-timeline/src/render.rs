@@ -64,38 +64,6 @@ fn brighter(c: &str, rgba: Option<Rgba>) -> String {
     check_color(&hex).unwrap_or_else(|| c.to_owned())
 }
 
-/// The channels of a `#rrggbb`, `#rrggbbaa`, `#rgb` or `#rgba` palette entry.
-fn hex_rgba(c: &str) -> Option<Rgba> {
-    let h = c.strip_prefix('#')?;
-    let digit = |i: usize, w: usize| -> Option<f64> {
-        let v = u8::from_str_radix(h.get(i..i + w)?, 16).ok()?;
-        Some(f64::from(if w == 1 { v * 17 } else { v }))
-    };
-    match h.len() {
-        3 | 4 => Some([
-            digit(0, 1)?,
-            digit(1, 1)?,
-            digit(2, 1)?,
-            if h.len() == 4 {
-                digit(3, 1)? / 255.0
-            } else {
-                1.0
-            },
-        ]),
-        6 | 8 => Some([
-            digit(0, 2)?,
-            digit(2, 2)?,
-            digit(4, 2)?,
-            if h.len() == 8 {
-                digit(6, 2)? / 255.0
-            } else {
-                1.0
-            },
-        ]),
-        _ => None,
-    }
-}
-
 /// One box's paint.
 struct BoxPaint {
     fill: String,
@@ -110,6 +78,7 @@ struct Paint<'t> {
     theme: &'t Theme,
     scale: bool,
     gradient: bool,
+    live: bool,
     outline: Option<String>,
     stroke_width: Option<String>,
     rule_width: f64,
@@ -124,10 +93,26 @@ struct Paint<'t> {
 impl Paint<'_> {
     fn named(&self, name: &str, bright: bool) -> String {
         let r = self.theme.color(name);
-        if bright {
+        if bright && !self.live {
             brighter(&r, self.theme.rgba(name))
         } else {
             r
+        }
+    }
+
+    /// Under `auto` a palette entry is literal, from the light theme, so text and rules drawn
+    /// on it come from that same resolver; on a live fill they stay live.
+    fn on(&self, literal: bool, name: &str, bright: bool) -> String {
+        if !self.live || !literal {
+            return self.named(name, bright);
+        }
+        let Some(c) = check_color(&self.theme.value(name)) else {
+            return self.named(name, bright);
+        };
+        if bright {
+            brighter(&c, self.theme.rgba(name))
+        } else {
+            c
         }
     }
 
@@ -137,11 +122,11 @@ impl Paint<'_> {
         if list.is_empty() {
             return None;
         }
-        let c = list[(slot % PALETTE_SLOTS) % list.len()];
+        let i = (slot % PALETTE_SLOTS) % list.len();
         Some(if bright {
-            brighter(c, hex_rgba(c))
+            brighter(&list[i], self.theme.palette_rgba(name)[i])
         } else {
-            c.to_owned()
+            list[i].clone()
         })
     }
 
@@ -152,16 +137,17 @@ impl Paint<'_> {
             } else {
                 self.slotted("cScale", slot, bright)
             };
+            let lit = tint.is_some();
             let rule = if self.gradient {
                 self.named("nodeBorder", bright)
             } else {
                 self.slotted("cScaleInv", slot, bright)
-                    .unwrap_or_else(|| self.named("nodeBorder", bright))
+                    .unwrap_or_else(|| self.on(lit, "nodeBorder", bright))
             };
             return BoxPaint {
                 text: self
                     .slotted("cScaleLabel", slot, bright)
-                    .unwrap_or_else(|| self.named("nodeBorder", bright)),
+                    .unwrap_or_else(|| self.on(lit, "nodeBorder", bright)),
                 fill: tint.unwrap_or_else(|| self.named("mainBkg", bright)),
                 stroke: self.outline.clone(),
                 stroke_width: self.gradient.then(|| n(box_strokes(self.theme).outline)),
@@ -172,6 +158,7 @@ impl Paint<'_> {
         let border = self.theme.palette("borderColorArray");
         let solid = !self.theme.palette("bkgColorArray").is_empty();
         let tint = self.slotted("borderColorArray", slot, bright);
+        let lit = solid && tint.is_some();
         let fill = if solid { tint.clone() } else { None };
         BoxPaint {
             fill: fill.unwrap_or_else(|| self.named("mainBkg", bright)),
@@ -183,7 +170,7 @@ impl Paint<'_> {
                 }
             })),
             stroke_width: self.stroke_width.clone().map(Value::Str),
-            text: self.named("nodeBorder", bright),
+            text: self.on(lit, "nodeBorder", bright),
             rule: None,
             color_id: (!border.is_empty())
                 .then(|| format!("color-{}", (slot % PALETTE_SLOTS) % border.len())),
@@ -202,6 +189,7 @@ fn paints<'t>(theme: &'t Theme, titled: bool) -> Paint<'t> {
         theme,
         scale,
         gradient,
+        live: theme.auto_declarations().is_some(),
         outline: None,
         stroke_width: None,
         rule_width: widths.rule,
@@ -303,7 +291,6 @@ fn open_root(sc: &mut Scene<'_>, ctx: &RenderContext<'_>, model: &TimelineModel)
     let b = sc.layout.bounds;
     let font = ctx.theme.font();
     let font_size = ctx.theme.length("fontSize");
-    let root_style = ctx.theme.root_style_text();
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
@@ -314,7 +301,7 @@ fn open_root(sc: &mut Scene<'_>, ctx: &RenderContext<'_>, model: &TimelineModel)
             id: ctx.id,
             title: js_trim(&model.acc_title),
             desc: js_trim(&model.acc_descr),
-            root_style: &root_style,
+            theme: ctx.theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

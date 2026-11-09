@@ -21,6 +21,14 @@ defmodule NaiadTest do
     assert Naiad.render!(@pets, %{pie: %{legendPosition: "bottom"}}) == bottom
   end
 
+  test "applies themes" do
+    svg = Naiad.render!(@pets, theme: "dark", theme_variables: [pie1: "#123456"])
+    assert svg =~ "--mermaid-pie1,#123456"
+
+    assert {:ok, _, [%{code: "THEME_UNAVAILABLE"}]} =
+             Naiad.render_with_warnings(@pets, theme: "nope")
+  end
+
   test "rejects invalid options" do
     assert {:error, %Naiad.Error{kind: :invalid_options, message: message}} =
              Naiad.render(@pets, pie: [legend_position: :nowhere])

@@ -304,7 +304,6 @@ fn open_root(sc: &mut Scene<'_>, ctx: &RenderContext<'_>) {
     let height = b.height.ceil().max(1.0);
     let font = ctx.theme.font();
     let font_size = ctx.theme.length("fontSize");
-    let root_style = ctx.theme.root_style_text();
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
@@ -315,7 +314,7 @@ fn open_root(sc: &mut Scene<'_>, ctx: &RenderContext<'_>) {
             id: ctx.id,
             title: js_trim(&sc.model.acc_title),
             desc: js_trim(&sc.model.acc_descr),
-            root_style: &root_style,
+            theme: ctx.theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

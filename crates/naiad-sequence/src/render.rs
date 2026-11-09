@@ -97,8 +97,8 @@ struct Paint {
     rect: Option<[String; 3]>,
     title: Option<String>,
     shadow: Option<String>,
-    border: &'static [&'static str],
-    bkg: &'static [&'static str],
+    border: Vec<String>,
+    bkg: Vec<String>,
     fonts: [FontAttrs; 3],
 }
 
@@ -110,7 +110,7 @@ impl Paint {
         let slot = index % self.border.len();
         Some(Tint {
             id: format!("color-{slot}"),
-            stroke: self.border[slot].into(),
+            stroke: self.border[slot].clone(),
             fill: (!self.bkg.is_empty()).then(|| self.bkg[index % self.bkg.len()].to_owned()),
         })
     }
@@ -294,7 +294,6 @@ fn open_root(sc: &mut Scene<'_>) {
     let b = sc.layout.bounds;
     let font = theme.font();
     let font_size = theme.length("fontSize");
-    let root_style = theme.root_style_text();
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
@@ -305,7 +304,7 @@ fn open_root(sc: &mut Scene<'_>) {
             id: sc.ctx.id,
             title: naiad_core::preprocess::js_trim(&sc.model.acc_title),
             desc: naiad_core::preprocess::js_trim(&sc.model.acc_descr),
-            root_style: &root_style,
+            theme,
             font_family: &font,
             font_size: Some(&font_size),
         },

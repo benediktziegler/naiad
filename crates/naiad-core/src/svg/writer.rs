@@ -5,7 +5,7 @@
 //! A streaming SVG writer.
 //!
 //! Not ported yet: the element and attribute allow-list checks, the tree backing used for
-//! `postRender` hooks, gradients, outlines and labels with inline boxes.
+//! `postRender` hooks, outlines and labels with inline boxes.
 
 use super::escape::{esc, esc_attr, num};
 use crate::text::{LabelBox, Run, Style};
@@ -126,6 +126,9 @@ pub struct SvgWriter {
     out: String,
     stack: Vec<&'static str>,
     pending: bool,
+    /// The theme's gradient, and `url(#id)`, the value of an outline that refers to it.
+    gradient: Option<(crate::theme::Gradient, String)>,
+    referred: bool,
 }
 
 impl SvgWriter {
@@ -134,7 +137,16 @@ impl SvgWriter {
         Self::default()
     }
 
-    fn attrs(tag: &str, attrs: &[Attr]) -> String {
+    /// Sets the theme's gradient. When a `fill` or `stroke` refers to it, [`finish`](Self::finish)
+    /// writes its `<defs>` as the root's first child.
+    pub fn set_gradient(&mut self, gradient: Option<crate::theme::Gradient>) {
+        self.gradient = gradient.map(|g| {
+            let r = format!("url(#{})", g.id);
+            (g, r)
+        });
+    }
+
+    fn attrs(&mut self, tag: &str, attrs: &[Attr]) -> String {
         let mut s = String::new();
         let blank = tag == "a"
             && attrs
@@ -162,7 +174,15 @@ impl SvgWriter {
                         .collect();
                     s.push_str(&pairs.join(" "));
                 }
-                Value::Str(v) => s.push_str(&esc_attr(v)),
+                Value::Str(v) => {
+                    if let Some((_, r)) = &self.gradient
+                        && v == r
+                        && (*name == "stroke" || *name == "fill")
+                    {
+                        self.referred = true;
+                    }
+                    s.push_str(&esc_attr(v));
+                }
             }
             s.push('"');
         }
@@ -181,7 +201,7 @@ impl SvgWriter {
 
     /// Opens `<tag …>`; written as `<tag …/>` if closed with nothing inside.
     pub fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = Self::attrs(tag, attrs);
+        let a = self.attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
@@ -209,7 +229,7 @@ impl SvgWriter {
 
     /// Writes an empty element `<tag …/>`.
     pub fn leaf(&mut self, tag: &'static str, attrs: &[Attr]) {
-        let a = Self::attrs(tag, attrs);
+        let a = self.attrs(tag, attrs);
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
@@ -299,8 +319,29 @@ impl SvgWriter {
             "finish() with <{}> still open",
             self.stack.last().unwrap_or(&"")
         );
-        self.out
+        match self.gradient {
+            Some((g, _)) if self.referred => with_gradient(&self.out, &g),
+            _ => self.out,
+        }
     }
+}
+
+/// `svg` with the gradient's `<defs>` as the root's first child.
+fn with_gradient(svg: &str, g: &crate::theme::Gradient) -> String {
+    let end = svg
+        .find('>')
+        .expect("the gradient is referred to by an empty root");
+    let stop = |offset: u8, color: &str| {
+        format!("<stop offset=\"{offset}\" stop-color=\"{}\"/>", esc(color))
+    };
+    format!(
+        "{}<defs><linearGradient id=\"{}\" gradientUnits=\"objectBoundingBox\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">{}{}</linearGradient></defs>{}",
+        &svg[..=end],
+        esc(&g.id),
+        stop(0, &g.start),
+        stop(1, &g.stop),
+        &svg[end + 1..]
+    )
 }
 
 fn span_attrs(run: &Run, pos: Option<(f64, f64)>) -> Vec<Attr> {

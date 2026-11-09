@@ -37,6 +37,13 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.match(naiad.render(ACCESSIBLE), /id="naiad-title"/);
     });
 
+    it("applies themes", () => {
+      const svg = naiad.render(PETS, { theme: "dark", themeVariables: { pie1: "#123456" } });
+      assert.match(svg, /--mermaid-pie1,#123456/);
+      const { warnings } = naiad.renderWithWarnings(PETS, { theme: "nope" });
+      assert.deepEqual(warnings.map((w) => w.code), ["THEME_UNAVAILABLE"]);
+    });
+
     it("applies options", () => {
       assert.match(naiad.render(ACCESSIBLE, { id: "chart" }), /id="chart-title"/);
       assert.notEqual(naiad.render(PETS, { pie: { legendPosition: "bottom" } }), naiad.render(PETS));

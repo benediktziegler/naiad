@@ -1,0 +1,8 @@
+sequenceDiagram
+  participant Browser
+  participant Server
+  Browser->>Server: GET /dashboard
+  activate Server
+  Server-->>Browser: 302 to /login
+  deactivate Server
+  Note over Browser,Server: The classic Mermaid theme

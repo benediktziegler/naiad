@@ -20,6 +20,20 @@ export interface Options {
    * with it. Text sizes come from the theme.
    */
   fontSize?: number | null;
+  /**
+   * Mermaid's `theme`: `redux-color` (default), `redux`, `redux-dark`, `redux-dark-color`,
+   * `default`, `dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`, or `auto` (`dark`
+   * under `prefers-color-scheme: dark`). An unknown name warns `THEME_UNAVAILABLE`.
+   */
+  theme?: string | null;
+  /**
+   * Mermaid's `themeVariables`: theme variables (`primaryColor`, `pie1`, `darkMode`,
+   * palettes such as `cScale`, …) that override the theme's values. A value that is not
+   * allowed warns `THEME_VARIABLE_DROPPED`.
+   */
+  themeVariables?: Record<string, unknown> | null;
+  /** Mermaid's root `fontFamily`: sets `themeVariables.fontFamily` unless that is set. */
+  fontFamily?: string | null;
   /** The `pie` config section. */
   pie?: {
     textPosition?: number;

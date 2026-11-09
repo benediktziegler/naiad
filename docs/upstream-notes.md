@@ -38,8 +38,38 @@ Core never touches a canvas: it measures through an injected `Measurer` (`width`
 The default theme is `redux-color`, with font `"Recursive Variable", arial, sans-serif`
 (measured as Arial). Colours are drawn as short aliases (`var(--_pi1)`) that the root `<svg>`
 declares as `--_pi1:var(--mermaid-pie1,#f4a8ff)`, so pages can restyle diagrams with
-`--mermaid-*` CSS variables. Nine themes ship: base, dark, default, forest, neutral, neo,
-neo-dark, redux(-color) and redux-dark(-color).
+`--mermaid-*` CSS variables. Eleven themes ship: redux-color, redux, redux-dark,
+redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`registry.ts`).
+
+- A theme is data (`ThemeSpec`): base colours, shape tokens (paddings, arrowheads, sequence
+  and timeline geometry), values v12 hard-codes, rules over the shared `LIGHT_RULES` or
+  `DARK_RULES`, and palettes whose entries are rules too. naiad generates these tables from
+  upstream's specs (`theme.mjs`) and ports the engine (`theme.ts`, `color.ts`, `dsl.ts`).
+- Rules are a small language (`mix`, `lighten`, `darkenHsl`, `contrast`, `adjustHue`, `ifSet`,
+  …). Each rule is both computed (the literal value, for numbers and contrast decisions) and
+  written as CSS over other aliases (`color-mix(in srgb,var(--_p) 85%,black)`, relative colour
+  syntax), so a page that overrides one `--mermaid-*` variable moves the derived ones.
+  `contrast(bg, a, b)` becomes a `color(from … srgb-linear …)` expression that picks the ink
+  from bg's luminance in the browser. khroma's HSL steps round channels to 10 decimals.
+- `themeVariables` values are checked by kind (colour, length, padding, font, filter, weight,
+  flag, opacity); a value that fails is dropped with `THEME_VARIABLE_DROPPED`, an unknown name
+  is ignored silently. Palettes (`cScale`, `borderColorArray`, …) take an array or a
+  comma-separated string (64 entries at most), and `cScale0`–`cScale11`, `cScaleInv<n>`,
+  `cScaleLabel<n>` replace one entry. `darkMode: true` switches to the dark rules and the
+  theme's dark palettes.
+- `theme` must be a string (anything else is ignored, no warning); an unknown name falls back
+  to `redux-color` with `THEME_UNAVAILABLE` (`"null"` stands in as `base`). `auto` is the
+  default theme plus `dark`: non-colour aliases stay on the root, colours go to a
+  `<style>` sheet scoped to `svg[data-p=<id>]`, once plain and once under
+  `prefers-color-scheme: dark`.
+- The root `fontFamily` also sets `themeVariables.fontFamily` unless that is set
+  (`config-snapshot.js`). Text is measured with the theme's font stack, so a classic theme
+  (Trebuchet MS) changes the layout.
+- `neo` and `neo-dark` set `useGradient`: outlines take `url(#<id>-gradient)`, and the writer
+  inserts the `<linearGradient>` as the root's first child when anything refers to it.
+- Theme warnings come after the parse warnings: the theme is built at draw time.
+- Not ported: the diagram-scoped `theme` (`flowchart.theme` beats the root one upstream; naiad
+  reports it as an unknown option), and `output.cssVariables: false` (literal colours).
 
 ## Other findings
 

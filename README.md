@@ -34,6 +34,8 @@ identical to what `mermaid@13.0.0-alpha.1` renders for the same input and option
 | ![User journey of a working day with two sections and two actors](examples/journey/working-day.png) | ![User journey of an online checkout with three sections and four actors](examples/journey/checkout.png) |
 | ![Timeline of social media platforms, left to right](examples/timeline/social-media.png) | ![Timeline of the industrial revolution, top down with two sections](examples/timeline/industry.png) |
 | ![Quadrant chart of campaigns by reach and engagement](examples/quadrant/campaigns.png) | ![Quadrant chart of features by effort and value with styled points](examples/quadrant/priorities.png) |
+| ![Flowchart of a build pipeline in the forest theme](examples/themes/forest.png) | ![State diagram of a review in the neo theme, with gradient outlines](examples/themes/neo.png) |
+| ![Sequence diagram of a redirect in the classic default theme](examples/themes/default.png) | ![Pie chart in the base theme with custom theme variables](examples/themes/custom.png) |
 
 ### Python
 
@@ -107,6 +109,20 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 config naiad does not apply yet, unknown option keys) print the same way on standard error;
 `--quiet` hides them.
 
+## Themes
+
+Every theme Mermaid v13 ships is ported: `redux-color` (the default), `redux`, `redux-dark`,
+`redux-dark-color`, `default`, `dark`, `forest`, `neutral`, `base`, `neo` and `neo-dark`, plus
+`auto`, which switches to `dark` under `prefers-color-scheme: dark`. `themeVariables` overrides
+a theme's values, and the colours derived from them follow, as in Mermaid:
+
+```sh
+naiad render diagram.mmd --options '{"theme":"base","themeVariables":{"primaryColor":"#ffd6a5"}}'
+```
+
+Colours are written as CSS variables, so a page can also restyle a rendered diagram by setting
+`--mermaid-primaryColor` and the like.
+
 ## Status
 
 | Diagram    | Status                                                 |
@@ -122,9 +138,8 @@ config naiad does not apply yet, unknown option keys) print the same way on stan
 | quadrant   | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 
 Not ported yet in the core: config from front matter and `%%{init}%%` directives (a render
-reports them as `CONFIG_IGNORED` warnings), themes other
-than the default `redux-color`, icon packs (icon nodes draw their frame and a warning), and the
-ASCII renderer. Each ported file's header lists what it leaves out.
+reports them as `CONFIG_IGNORED` warnings), icon packs (icon nodes draw their frame and a
+warning), and the ASCII renderer. Each ported file's header lists what it leaves out.
 
 ## Workspace
 

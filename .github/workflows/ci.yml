@@ -167,7 +167,7 @@ jobs:
         working-directory: conformance/tools
       - name: Regenerated fixtures match the committed ones
         run: |
-          paths="conformance/golden conformance/engine conformance/parse conformance/text crates/naiad-core/src/theme/redux_color.rs"
+          paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme crates/naiad-core/src/theme/specs.rs"
           git diff --exit-code $paths
           untracked=$(git ls-files --others --exclude-standard $paths)
           if [ -n "$untracked" ]; then echo "uncommitted fixtures:"; echo "$untracked"; exit 1; fi

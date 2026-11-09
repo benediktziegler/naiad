@@ -35,6 +35,13 @@ def test_options_are_applied() -> None:
     assert default != bottom
 
 
+def test_themes() -> None:
+    svg = naiad.render(PETS, {"theme": "dark", "themeVariables": {"pie1": "#123456"}})
+    assert "--mermaid-pie1,#123456" in svg
+    _, warnings = naiad.render_with_warnings(PETS, {"theme": "nope"})
+    assert [w["code"] for w in warnings] == ["THEME_UNAVAILABLE"]
+
+
 def test_invalid_options_raise_value_error() -> None:
     with pytest.raises(ValueError, match="invalid naiad options"):
         naiad.render(PETS, {"pie": {"legendPosition": "nowhere"}})
