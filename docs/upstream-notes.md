@@ -160,8 +160,9 @@ neo-dark, redux(-color) and redux-dark(-color).
 - The last in-text `title` wins when it is not blank; else the front-matter title.
 - LR: periods are columns 200 px apart, grouped under their section (a section box spans its
   columns, an empty one takes one). Box heights are the label plus `fontSize × 0.55` plus the
-  padding, where `fontSize` is the root config key (default 16). naiad's `Options` has no root
-  `fontSize`, so it is always 16 here. Every connector is as long as the tallest event stack.
+  padding, where `fontSize` is the root config key (default 16; `Options.fontSize` in naiad).
+  It is the only diagram that reads the root key: a value that is not a number of at least 0
+  (a string too) warns `TIMELINE_CONFIG_IGNORED` and uses 16. Every connector is as long as the tallest event stack.
 - TD: periods left of a vertical axis, events right of it, each with its own connector.
 - Colours: the redux theme fills each box with its `borderColorArray` slot (sections by
   ordinal, periods by section, or by their own index without sections unless

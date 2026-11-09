@@ -15,6 +15,11 @@ const TS_TYPES: &'static str = r#"
 export interface Options {
   /** The render id: the prefix of element ids inside the SVG. Default `"naiad"`. */
   id?: string;
+  /**
+   * Mermaid's root `fontSize` (default 16). Only timelines read it: their box heights scale
+   * with it. Text sizes come from the theme.
+   */
+  fontSize?: number | null;
   /** The `pie` config section. */
   pie?: {
     textPosition?: number;

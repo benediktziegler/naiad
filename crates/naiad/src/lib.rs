@@ -34,6 +34,12 @@ pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERM
 pub struct Options {
     /// The render id: the prefix of element ids inside the SVG (`<id>-title`).
     pub id: String,
+    /// Mermaid's root `fontSize` (default 16), kept as written. Upstream reads it only in
+    /// timelines, where box heights scale with it; a value that is not a number of at least 0
+    /// falls back to 16 with a `TIMELINE_CONFIG_IGNORED` warning. Text sizes come from the
+    /// theme. `null` is unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_size: Option<serde_json::Value>,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     #[serde(deserialize_with = "null_is_default")]
@@ -157,6 +163,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             id: "naiad".into(),
+            font_size: None,
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
@@ -326,10 +333,13 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         #[cfg(feature = "timeline")]
         naiad_timeline::ID => Some(|src, pre, o| {
+            // Box heights scale with the root `fontSize`, as upstream draws them.
+            let mut config = o.timeline.clone();
+            config.font_size = naiad_timeline::Length::from_value(o.font_size.clone());
             naiad_timeline::render_preprocessed(
                 src,
                 pre,
-                &o.timeline,
+                &config,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -656,6 +666,28 @@ mod tests {
         )
         .unwrap();
         assert!(svg.starts_with("<svg"));
+    }
+
+    #[cfg(feature = "timeline")]
+    #[test]
+    fn root_font_size_reaches_timelines() {
+        let o = Options::from_json(r#"{"fontSize":null}"#).unwrap();
+        assert_eq!(o.font_size, None);
+        assert!(o.unknown_keys().is_empty());
+        let src = "timeline\n  2002 : a";
+        let warned = |json: &str| {
+            render_with_warnings(src, &Options::from_json(json).unwrap())
+                .unwrap()
+                .warnings
+                .iter()
+                .any(|w| w.code == "TIMELINE_CONFIG_IGNORED")
+        };
+        assert!(!warned(r#"{"fontSize":24}"#));
+        assert!(warned(r#"{"fontSize":"20"}"#));
+        assert!(warned(r#"{"fontSize":-1}"#));
+        let plain = render(src, &Options::default()).unwrap();
+        let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
+        assert_ne!(plain, bigger);
     }
 
     #[cfg(feature = "timeline")]

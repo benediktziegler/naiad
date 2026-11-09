@@ -303,6 +303,7 @@ impl<'a> Env<'a> {
         warnings: &mut Vec<Diagnostic>,
     ) -> Self {
         let font_size = theme.number("fontSize");
+        let formula_size = length_of(&config.font_size, FORMULA_FONT_SIZE, "fontSize", warnings);
         let family = theme.value("fontFamily");
         let font = Font {
             family: family.clone(),
@@ -321,7 +322,7 @@ impl<'a> Env<'a> {
         );
         let padding = length_of(&config.padding, PADDING, "timeline.padding", warnings);
         Self {
-            font_size: FORMULA_FONT_SIZE,
+            font_size: formula_size,
             left_margin,
             padding,
             multicolor: !config.disable_multicolor,

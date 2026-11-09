@@ -21,7 +21,8 @@ pub enum Length {
 }
 
 impl Length {
-    fn read(v: Option<Value>) -> Self {
+    /// A length as written: unset for none or `null`, a number of at least 0, else refused.
+    pub fn from_value(v: Option<Value>) -> Self {
         match v {
             None | Some(Value::Null) => Self::Unset,
             Some(Value::Number(n)) => match n.as_f64() {
@@ -49,6 +50,10 @@ pub struct TimelineConfig {
     pub padding: Length,
     /// Draw every period in the first colour when there are no sections.
     pub disable_multicolor: bool,
+    /// Mermaid's root `fontSize` (not a `timeline` key): box heights scale with it (default
+    /// 16). The facade copies it here from its options.
+    #[serde(skip)]
+    pub font_size: Length,
 }
 
 impl Default for TimelineConfig {
@@ -71,9 +76,10 @@ impl From<RawConfig> for TimelineConfig {
     fn from(r: RawConfig) -> Self {
         Self {
             use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
-            left_margin: Length::read(r.left_margin),
-            padding: Length::read(r.padding),
+            left_margin: Length::from_value(r.left_margin),
+            padding: Length::from_value(r.padding),
             disable_multicolor: matches!(r.disable_multicolor, Some(Value::Bool(true))),
+            font_size: Length::Unset,
         }
     }
 }

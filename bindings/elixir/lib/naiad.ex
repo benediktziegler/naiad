@@ -27,6 +27,8 @@ defmodule Naiad do
   and `disable_multicolor`. The `quadrant_chart` section takes `use_max_width`, `chart_width`, `chart_height`, `title_font_size`, `title_padding`, `quadrant_padding`, `x_axis_label_padding`, `y_axis_label_padding`, `x_axis_label_font_size`, `y_axis_label_font_size`, `quadrant_label_font_size`, `quadrant_text_top_padding`, `point_text_padding`, `point_label_font_size`, `point_radius`, `x_axis_position`, `y_axis_position`, `quadrant_internal_border_stroke_width` and `quadrant_external_border_stroke_width`.
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
+  `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their
+  box heights.
 
   naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
   THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.

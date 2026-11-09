@@ -159,7 +159,14 @@ def render(
     ``boxTextMargin``, ``taskFontFamily``, ``taskFontSize``, ``titleFontFamily``,
     ``titleFontSize``, ``titleColor``, ``sectionColours`` and ``actorColours``; ``timeline``
     takes ``useMaxWidth``, ``leftMargin``, ``padding`` and ``disableMulticolor``;
-    ``quadrantChart`` takes ``useMaxWidth``, ``chartWidth``, ``chartHeight``, ``titleFontSize``, ``titlePadding``, ``quadrantPadding``, ``xAxisLabelPadding``, ``yAxisLabelPadding``, ``xAxisLabelFontSize``, ``yAxisLabelFontSize``, ``quadrantLabelFontSize``, ``quadrantTextTopPadding``, ``pointTextPadding``, ``pointLabelFontSize``, ``pointRadius``, ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and ``quadrantExternalBorderStrokeWidth``). ``id`` is the
+    ``quadrantChart`` takes ``useMaxWidth``, ``chartWidth``, ``chartHeight``, ``titleFontSize``,
+    ``titlePadding``, ``quadrantPadding``, ``xAxisLabelPadding``, ``yAxisLabelPadding``,
+    ``xAxisLabelFontSize``, ``yAxisLabelFontSize``, ``quadrantLabelFontSize``,
+    ``quadrantTextTopPadding``, ``pointTextPadding``, ``pointLabelFontSize``, ``pointRadius``,
+    ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
+    ``quadrantExternalBorderStrokeWidth``).
+    ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
+    with it. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
