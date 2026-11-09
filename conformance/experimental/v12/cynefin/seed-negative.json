@@ -1,0 +1,269 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "domains": [
+   {
+    "name": "clear",
+    "items": [
+     "y"
+    ]
+   }
+  ],
+  "transitions": []
+ },
+ "layout": {
+  "viewBox": "0 0 880 680",
+  "maxWidth": "880",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "transform": "translate(40, 40)",
+    "children": [
+     {
+      "tag": "g",
+      "class": "cynefin-backgrounds",
+      "children": [
+       {
+        "tag": "rect",
+        "class": "cynefinDomain",
+        "x": "0",
+        "y": "0",
+        "width": "400",
+        "height": "300",
+        "fill-opacity": "0.4"
+       },
+       {
+        "tag": "rect",
+        "class": "cynefinDomain",
+        "x": "400",
+        "y": "0",
+        "width": "400",
+        "height": "300",
+        "fill-opacity": "0.4"
+       },
+       {
+        "tag": "rect",
+        "class": "cynefinDomain",
+        "x": "0",
+        "y": "300",
+        "width": "400",
+        "height": "300",
+        "fill-opacity": "0.4"
+       },
+       {
+        "tag": "rect",
+        "class": "cynefinDomain",
+        "x": "400",
+        "y": "300",
+        "width": "400",
+        "height": "300",
+        "fill-opacity": "0.4"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cynefin-boundaries",
+      "children": [
+       {
+        "tag": "path",
+        "class": "cynefinBoundary",
+        "d": "M398.9290773458779,0 C402.12622785009444,42.857142857142854 396.8347216825932,42.857142857142854 400.0318721868098,85.71428571428571 C391.964798794128,128.57142857142856 406.51933572720736,128.57142857142856 398.4522623345256,171.42857142857142 C407.41915856674314,214.28571428571428 396.41198748350143,214.28571428571428 405.378883715719,257.1428571428571 C402.3617693921551,300 403.7878490360454,300 400.7707347124815,342.85714285714283 C409.9045296879485,385.71428571428567 391.4435115745291,385.71428571428567 400.57730654999614,428.57142857142856 C396.1572266193107,471.4285714285714 406.0823100833222,471.4285714285714 401.66223015263677,514.2857142857142 C409.02673985622823,557.1428571428571 394.4748976584524,557.1428571428571 401.83940736204386,600"
+       },
+       {
+        "tag": "path",
+        "class": "cynefinBoundary",
+        "d": "M0,296.02281909808517 C57.142857142857146,307.9428607430309 57.142857142857146,295.39044720493257 114.28571428571429,307.3104888498783 C171.42857142857144,297.8236757982522 171.42857142857144,308.77936464734375 228.57142857142858,299.29255159571767 C285.7142857142857,310.4529248578474 285.7142857142857,294.0827848473564 342.8571428571429,305.2431581094861 C400,301.8870697785169 400,308.0143138188869 457.14285714285717,304.65822548791766 C514.2857142857143,313.3265037657693 514.2857142857143,287.8958403421566 571.4285714285714,296.56411862000823 C628.5714285714287,296.38451645709574 628.5714285714287,307.5653300900012 685.7142857142858,307.38572792708874 C742.8571428571429,316.4642855403945 742.8571428571429,297.608185284771 800,306.6867428980768"
+       },
+       {
+        "tag": "path",
+        "class": "cynefinCliff",
+        "d": "M400,300 C424,360 364,465 412,525 C376,555 407.2,585 400,600"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "cynefinConfusion",
+      "d": "M280,300 A120,90 0 1,1 520,300 A120,90 0 1,1 280,300 Z",
+      "fill-opacity": "0.5"
+     },
+     {
+      "tag": "g",
+      "class": "cynefin-labels",
+      "children": [
+       {
+        "tag": "text",
+        "class": "cynefinDomainLabel",
+        "x": "200",
+        "y": "120",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Complex"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinDomainLabel",
+        "x": "600",
+        "y": "120",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Complicated"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinDomainLabel",
+        "x": "200",
+        "y": "420",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Chaotic"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinDomainLabel",
+        "x": "600",
+        "y": "420",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Clear"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinDomainLabel",
+        "x": "400",
+        "y": "290",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Confusion"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cynefin-subtitles",
+      "children": [
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "200",
+        "y": "140",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Probe → Sense → Respond"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "200",
+        "y": "155",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Emergent Practices"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "600",
+        "y": "140",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Sense → Analyse → Respond"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "600",
+        "y": "155",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Good Practices"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "200",
+        "y": "440",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Act → Sense → Respond"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "200",
+        "y": "455",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Novel Practices"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "600",
+        "y": "440",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Sense → Categorise → Respond"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "600",
+        "y": "455",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Best Practices"
+       },
+       {
+        "tag": "text",
+        "class": "cynefinSubtitle",
+        "x": "400",
+        "y": "308",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text": "Disorder"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "cynefin-items",
+      "children": [
+       {
+        "tag": "g",
+        "transform": "translate(587, 475)",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "cynefinItem",
+          "x": "0",
+          "y": "0",
+          "width": "26",
+          "height": "26",
+          "rx": "4",
+          "ry": "4",
+          "fill-opacity": "0.95"
+         },
+         {
+          "tag": "text",
+          "class": "cynefinItemText",
+          "x": "13",
+          "y": "13",
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          "text": "y"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

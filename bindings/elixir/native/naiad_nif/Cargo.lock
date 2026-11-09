@@ -311,6 +311,7 @@ dependencies = [
  "naiad-c4",
  "naiad-class",
  "naiad-core",
+ "naiad-cynefin",
  "naiad-er",
  "naiad-flowchart",
  "naiad-gantt",
@@ -382,6 +383,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "naiad-cynefin"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

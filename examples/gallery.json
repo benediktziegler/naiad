@@ -167,6 +167,13 @@
     ]
   },
   {
+    "heading": "Cynefin diagrams (experimental)",
+    "examples": [
+      { "file": "cynefin/strategy", "title": "Domains, items and transitions", "alt": "Cynefin diagram with four quadrants split by wavy boundaries and a confusion ellipse in the middle; items sit in each domain and arrows lead from chaotic to complex, complicated and clear" },
+      { "file": "cynefin/compact", "title": "Smaller, without descriptions, with a fixed seed", "alt": "Compact Cynefin diagram without the domain descriptions, with wider boundary waves and an arrow from clear to chaotic labelled complacency" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

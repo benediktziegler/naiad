@@ -166,6 +166,10 @@ pub struct Options {
     #[cfg(feature = "kanban")]
     #[serde(deserialize_with = "null_is_default")]
     pub kanban: naiad_kanban::KanbanConfig,
+    /// The `cynefin` config section (experimental).
+    #[cfg(feature = "cynefin")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub cynefin: naiad_cynefin::CynefinConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -333,6 +337,8 @@ impl Default for Options {
             block: naiad_block::BlockConfig::default(),
             #[cfg(feature = "kanban")]
             kanban: naiad_kanban::KanbanConfig::default(),
+            #[cfg(feature = "cynefin")]
+            cynefin: naiad_cynefin::CynefinConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -697,6 +703,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.kanban,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "cynefin")]
+        naiad_cynefin::ID => Some(|src, pre, o, theme| {
+            naiad_cynefin::render_preprocessed(
+                src,
+                pre,
+                &o.cynefin,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1776,6 +1793,26 @@ mod tests {
         let plain = render(src, &Options::default()).unwrap();
         let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
         assert_ne!(plain, bigger);
+    }
+
+    #[cfg(feature = "cynefin")]
+    #[test]
+    fn cynefins_are_experimental() {
+        let src = "cynefin-beta\n  complex\n    \"New market\"\n  chaotic --> complex\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "cynefin" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains("New market"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"cynefin":{"width":500,"nope":1}}"#).unwrap();
+        assert_eq!(o.cynefin.width, 500.0);
+        assert_eq!(o.unknown_keys(), ["cynefin.nope"]);
+        let src = format!("---\nconfig:\n  cynefin:\n    seed: 7\n    width: 400\n---\n{src}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"0 0 480 680\""), "{}", r.svg);
     }
 
     #[cfg(feature = "info")]

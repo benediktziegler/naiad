@@ -62,11 +62,13 @@ kanban = ["dep:naiad-kanban"]
 info = ["dep:naiad-info"]
 ## Mindmaps (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 mindmap = ["dep:naiad-mindmap"]
+## Cynefin diagrams (experimental, `cynefin-beta`, not in `default`).
+cynefin = ["dep:naiad-cynefin"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -92,6 +94,7 @@ naiad-block = { workspace = true, optional = true }
 naiad-requirement = { workspace = true, optional = true }
 naiad-kanban = { workspace = true, optional = true }
 naiad-info = { workspace = true, optional = true }
+naiad-cynefin = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true

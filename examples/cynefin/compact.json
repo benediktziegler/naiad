@@ -1,0 +1,9 @@
+{
+  "cynefin": {
+    "width": 600,
+    "height": 400,
+    "showDomainDescriptions": false,
+    "boundaryAmplitude": 14,
+    "seed": 7
+  }
+}

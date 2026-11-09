@@ -243,6 +243,10 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          and insertEdge of src/rendering-util, createFormattedText of
                          src/rendering-util/createText.ts, and the cose-bilkent layout
                          wrapper of src/rendering-util/layout-algorithms/cose-bilkent
+  crates/naiad-cynefin   src/diagrams/cynefin (cynefinDb.ts, cynefinParser.ts,
+                         cynefinBoundaries.ts, cynefinRenderer.ts geometry, styles.ts) and,
+                         from @mermaid-js/parser 2.0.1, src/language/cynefin (the grammar,
+                         tokenBuilder.ts)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

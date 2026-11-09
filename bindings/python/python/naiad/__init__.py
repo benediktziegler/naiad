@@ -259,7 +259,10 @@ def render(
     ``kanban`` feature, takes Mermaid 12's keys ``sectionWidth`` and ``ticketBaseUrl``, and
     accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``, read only by builds
     with the experimental ``mindmap`` feature, takes Mermaid 12's keys ``useMaxWidth``,
-    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``)).
+    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``); ``cynefin``,
+    read only by builds with the experimental ``cynefin`` feature, takes Mermaid 12's keys
+    ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
+    ``boundaryAmplitude`` and ``seed``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

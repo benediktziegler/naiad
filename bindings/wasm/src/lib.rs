@@ -444,6 +444,22 @@ export interface Options {
     maxNodeWidth?: number | null;
     colorBy?: "branch" | "depth" | null;
   } | null;
+  /**
+   * The `cynefin` config section, read only by builds with the experimental `cynefin` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults: `useMaxWidth`
+   * (true), `width` (800), `height` (600), `padding` (40), `showDomainDescriptions` (true),
+   * `boundaryAmplitude` (8) and `seed` (0: the boundaries are seeded from the SVG's id). A
+   * value of the wrong type falls back to the default with a `CYNEFIN_CONFIG_IGNORED` warning.
+   */
+  cynefin?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    padding?: number | null;
+    showDomainDescriptions?: boolean | null;
+    boundaryAmplitude?: number | null;
+    seed?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

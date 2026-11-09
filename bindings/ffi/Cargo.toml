@@ -55,6 +55,7 @@ requirement = ["naiad/requirement"]
 kanban = ["naiad/kanban"]
 info = ["naiad/info"]
 mindmap = ["naiad/mindmap"]
+cynefin = ["naiad/cynefin"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

@@ -722,6 +722,40 @@ Mermaid v13 has no info diagram, so `crates/naiad-info` ports `mermaid@12.3.0`
   `naiad_core::v12`) was quadratic in the blank lines before a `%%` line; it is linear now,
   with the same result.
 
+## Cynefin diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no Cynefin diagram, so `crates/naiad-cynefin` ports `mermaid@12.3.0`
+(`src/diagrams/cynefin/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1.
+
+- The detector is `/^\s*cynefin-beta(?:\s|:|$)/`; the header is `cynefin-beta` or
+  `cynefin-beta:`. The grammar has domain blocks (`complex`, `complicated`, `clear`,
+  `chaotic`, `confusion`, each followed by quoted item labels, on its line or the next ones),
+  transitions (`from --> to`, with `: "label"`), titles and accessibility texts. Only the
+  terminals the rules reach are tokens, so any other word is a lexer error, and a domain
+  name lexes as a prefix (`complexity` fails at `i`).
+- The DB keeps a map from domain to block: a domain written again replaces its items and
+  keeps its place. Transitions from a domain to itself are dropped with a log warning
+  (`CYNEFIN_SELF_LOOP` in naiad); an empty label is no label. The title and accessibility
+  texts go through `sanitizeText`, which keeps safe HTML (naiad uses `naiad_marked`'s
+  DOMPurify port); item labels are not sanitized. v12 parses the entity-encoded text, so
+  badges are measured on the encoded label and show the decoded one.
+- Layout: the four quadrants split `width` × `height` (800 × 600) inside `padding` (40); the
+  boundaries are seven cubic segments through points jittered by mulberry32
+  (`seededRandom(seed + i * 17)` vertically, `seed + 100` and `i * 23` horizontally) with
+  `boundaryAmplitude` (8); a `seed` of 0 hashes the SVG's id (Java's string hash), so the
+  waves depend on the render id. Item badges are 26 high, the text's `getBBox` width plus
+  20, stacked 30 apart under the domain's labels; the confusion ellipse shows three and a
+  `+N more` badge. Transitions are quadratic curves between domain centres, bowed by 15 % of
+  their length.
+- The colours come from the theme's `cynefin` block (forest has its own colours, dark
+  themes theme-dark's, the others theme-base's); naiad writes them as
+  `--mermaid-cynefin-<name>` variables with those values. The font sizes and stroke widths
+  are the same in every v12 theme and fixed in naiad, and like the other experimental
+  diagrams naiad does not read `themeVariables.cynefin`. A `null` `boundaryAmplitude` means
+  the default 8, where v12's renderer would fall back to 1.5 % of the width.
+- naiad's own limits: widths and heights at least 1 (v12 draws `NaN` arrows otherwise) and
+  every length at most 10,000.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs
