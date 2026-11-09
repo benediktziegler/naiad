@@ -25,6 +25,8 @@ pub use detect::{DIAGRAMS, Diagram};
 pub use naiad_core::ascii::{AsciiConfig, TextRendered};
 pub use naiad_core::theme::{THEME_NAMES, ThemeConfig};
 pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
+#[cfg(feature = "raster")]
+pub use naiad_raster::{ImageFormat, MAX_PIXELS, MAX_SIDE, RasterConfig, RasterOptions};
 
 /// Render options. Serializable, so bindings can pass them as JSON.
 ///
@@ -73,6 +75,11 @@ pub struct Options {
     /// `padding` (`compact` or `roomy`) and `maxWidth` (columns). SVG output ignores it.
     #[serde(deserialize_with = "null_is_default")]
     pub ascii: AsciiConfig,
+    /// The `raster` section (naiad's own), read by [`render_image`]: `scale`, `width`,
+    /// `background` and `quality`. SVG and text output ignore it.
+    #[cfg(feature = "raster")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub raster: RasterConfig,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     #[serde(deserialize_with = "null_is_default")]
@@ -278,6 +285,8 @@ impl Default for Options {
             layout: None,
             wrap: None,
             ascii: AsciiConfig::default(),
+            #[cfg(feature = "raster")]
+            raster: RasterConfig::default(),
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
@@ -380,6 +389,13 @@ pub trait WithWarnings {
 }
 
 impl WithWarnings for Rendered {
+    fn warnings_mut(&mut self) -> &mut Vec<Diagnostic> {
+        &mut self.warnings
+    }
+}
+
+#[cfg(feature = "raster")]
+impl WithWarnings for ImageRendered {
     fn warnings_mut(&mut self) -> &mut Vec<Diagnostic> {
         &mut self.warnings
     }
@@ -899,6 +915,102 @@ pub fn render_ascii_with_overrides(
     }
     rendered.warnings = warnings;
     Ok(rendered)
+}
+
+/// A diagram drawn as an image: the encoded file, its size in pixels, and the warnings.
+#[cfg(feature = "raster")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ImageRendered {
+    /// The PNG or JPEG file.
+    pub data: Vec<u8>,
+    /// Width in pixels.
+    pub width: u32,
+    /// Height in pixels.
+    pub height: u32,
+    /// What [`render_with_warnings`] warns about, and the image's own warnings.
+    pub warnings: Vec<Diagnostic>,
+}
+
+/// Draws a diagram as a PNG or JPEG image (naiad's own output; Mermaid draws SVG only).
+///
+/// The SVG is drawn with [resvg](https://github.com/linebender/resvg) at `raster.scale`
+/// pixels per SVG unit (default 1) or `raster.width` pixels wide, on a `raster.background`
+/// (default white). Text is drawn with the embedded Liberation Sans, which has Arial's
+/// metrics, the font naiad measures text with by default; other font families fall back to
+/// it unless [`render_image_with_fonts`] adds them. Under `theme: "auto"` the image takes the
+/// light colours. Nothing is fetched: `<image>` elements are left out.
+///
+/// ```
+/// # #[cfg(feature = "pie")] {
+/// let png = naiad::render_image(
+///     "pie\n  \"Dogs\" : 386\n  \"Cats\" : 85",
+///     &naiad::Options::default(),
+///     naiad::ImageFormat::Png,
+/// )
+/// .unwrap();
+/// assert!(png.starts_with(b"\x89PNG"));
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// As [`render`], and [`Error::Internal`] when the image cannot be drawn or encoded.
+#[cfg(feature = "raster")]
+pub fn render_image(src: &str, options: &Options, format: ImageFormat) -> Result<Vec<u8>, Error> {
+    render_image_with_warnings(src, options, format).map(|r| r.data)
+}
+
+/// [`render_image`], with the image's size and the warnings: those of
+/// [`render_with_warnings`], a `raster` option that does not read (`RASTER_OPTION`), images
+/// left out (`RASTER_IMAGE_SKIPPED`), HTML labels left out (`RASTER_HTML_SKIPPED`), and an
+/// image scaled down to fit [`MAX_SIDE`] and [`MAX_PIXELS`] (`RASTER_TOO_LARGE`).
+///
+/// # Errors
+///
+/// As [`render_image`].
+#[cfg(feature = "raster")]
+pub fn render_image_with_warnings(
+    src: &str,
+    options: &Options,
+    format: ImageFormat,
+) -> Result<ImageRendered, Error> {
+    render_image_with_fonts(src, options, format, &[])
+}
+
+/// [`render_image_with_warnings`] with more fonts to draw text with: the bytes of TrueType or
+/// OpenType files or collections, tried by family name before the embedded Liberation Sans.
+///
+/// # Errors
+///
+/// As [`render_image`].
+#[cfg(feature = "raster")]
+pub fn render_image_with_fonts(
+    src: &str,
+    options: &Options,
+    format: ImageFormat,
+    fonts: &[&[u8]],
+) -> Result<ImageRendered, Error> {
+    let (pre, render, resolved) = prepare(src, options, |diagram| {
+        renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
+            diagram: diagram.id.into(),
+        })
+    })?;
+    let options = resolved.options.as_ref().unwrap_or(options);
+    let mut theme = options.theme_config();
+    theme.warnings = resolved.layout_warnings;
+    theme.literal = true;
+    let rendered = render(src, &pre, options, &theme)?;
+    let mut warnings = option_warnings(options);
+    warnings.extend(rendered.warnings);
+    let raster = options.raster.resolve(&mut warnings);
+    let image = naiad_raster::rasterize(&rendered.svg, format, &raster, fonts, &mut warnings)?;
+    Ok(ImageRendered {
+        data: image.data,
+        width: image.width,
+        height: image.height,
+        warnings,
+    })
 }
 
 /// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know. The problem is in the

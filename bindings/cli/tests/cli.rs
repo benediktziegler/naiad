@@ -195,3 +195,83 @@ fn text_of_a_type_without_one_fails() {
     assert_eq!(err["kind"], "unsupported_format");
     assert_eq!(err["format"], "ascii");
 }
+
+#[test]
+fn renders_images_like_the_library() {
+    let options = naiad::Options::from_json(r#"{"raster":{"scale":2}}"#).unwrap();
+    let png = naiad::render_image(PIE, &options, naiad::ImageFormat::Png).unwrap();
+    let out = naiad(&["render", "--format", "png", "--scale", "2"], PIE);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(out.stdout, png);
+    let jpeg = naiad::render_image(PIE, &naiad::Options::default(), naiad::ImageFormat::Jpeg);
+    let out = naiad(&["render", "-f", "jpg"], PIE);
+    assert_eq!(out.stdout, jpeg.unwrap());
+}
+
+#[test]
+fn the_output_extension_picks_the_format() {
+    let dir = std::env::temp_dir().join(format!("naiad-cli-img-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (name, magic) in [
+        ("a.png", &b"\x89PNG"[..]),
+        ("a.JPG", b"\xff\xd8\xff"),
+        ("a.jpeg", b"\xff\xd8\xff"),
+        ("a.svg", b"<svg"),
+        ("a.whatever", b"<svg"),
+    ] {
+        let path = dir.join(name);
+        let out = naiad(&["render", "-o", path.to_str().unwrap()], PIE);
+        assert!(out.status.success(), "{}", text(&out.stderr));
+        assert!(std::fs::read(&path).unwrap().starts_with(magic), "{name}");
+    }
+    // `.txt` keeps writing SVG, as before images: text output needs `-f ascii`.
+    let path = dir.join("a.txt");
+    let out = naiad(&["render", "-o", path.to_str().unwrap()], PIE);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert!(std::fs::read_to_string(&path).unwrap().starts_with("<svg"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn image_flags_win_over_options_and_warn_about_values() {
+    let out = naiad(
+        &[
+            "render",
+            "-f",
+            "png",
+            "--width",
+            "100",
+            "--background",
+            "transparent",
+            "--options",
+            r#"{"raster":{"width":900,"quality":0}}"#,
+        ],
+        PIE,
+    );
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    // The PNG's IHDR width.
+    assert_eq!(&out.stdout[16..20], &100u32.to_be_bytes());
+    assert!(text(&out.stderr).contains("<options>: warning[RASTER_OPTION]"));
+}
+
+#[test]
+fn image_flags_need_image_output() {
+    for args in [
+        &["render", "--scale", "2"][..],
+        &["render", "-f", "ascii", "--background", "red"],
+        &["render", "-f", "png", "--quality", "50"],
+        &["render", "-f", "png", "--scale", "0"],
+        &["render", "--width", "10"],
+        &["render", "-f", "png", "--charset", "ascii"],
+    ] {
+        let out = naiad(args, PIE);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+    }
+}
+
+#[test]
+fn missing_fonts_are_a_usage_error() {
+    let out = naiad(&["render", "-f", "png", "--font", "/nonexistent.ttf"], PIE);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("cannot read font"));
+}

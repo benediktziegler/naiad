@@ -6,7 +6,7 @@
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root.
 
-use naiad::{Diagnostic, Error, Rendered, Severity, TextRendered};
+use naiad::{Diagnostic, Error, ImageFormat, ImageRendered, Rendered, Severity, TextRendered};
 
 pub use libfuzzer_sys;
 
@@ -63,6 +63,24 @@ pub fn check(src: &str, result: &Result<Rendered, Error>) {
 ///
 /// When an invariant does not hold, so that libFuzzer reports the input.
 pub fn check_text(src: &str, result: &Result<TextRendered, Error>) {
+    check_diagnostics(src, result.as_ref().map(|r| r.warnings.as_slice()));
+}
+
+/// [`check`] for an image: the same invariants for its diagnostics, and a PNG or JPEG file
+/// (by its signature) of at least one pixel.
+///
+/// # Panics
+///
+/// When an invariant does not hold, so that libFuzzer reports the input.
+pub fn check_image(src: &str, format: ImageFormat, result: &Result<ImageRendered, Error>) {
+    if let Ok(image) = result {
+        let signature: &[u8] = match format {
+            ImageFormat::Png => b"\x89PNG\r\n\x1a\n",
+            _ => b"\xff\xd8\xff",
+        };
+        assert!(image.data.starts_with(signature), "not a {format} file");
+        assert!(image.width >= 1 && image.height >= 1, "an empty image");
+    }
     check_diagnostics(src, result.as_ref().map(|r| r.warnings.as_slice()));
 }
 

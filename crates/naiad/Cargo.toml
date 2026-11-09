@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -58,6 +58,9 @@ block = ["dep:naiad-block"]
 requirement = ["dep:naiad-requirement", "state"]
 ## Kanban boards (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 kanban = ["dep:naiad-kanban"]
+## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
+## (about 1.6 MB).
+raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
 experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban"]
 
@@ -84,9 +87,13 @@ naiad-architecture = { workspace = true, optional = true }
 naiad-block = { workspace = true, optional = true }
 naiad-requirement = { workspace = true, optional = true }
 naiad-kanban = { workspace = true, optional = true }
+naiad-raster = { workspace = true, optional = true }
 serde.workspace = true
 serde_ignored.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+tiny-skia = "0.12"
 
 [lints]
 workspace = true

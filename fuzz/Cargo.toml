@@ -138,6 +138,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "image"
+path = "fuzz_targets/image.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "gitgraph"
 path = "fuzz_targets/gitgraph.rs"
 test = false

@@ -1,0 +1,10 @@
+# image output (PNG and JPEG): the raster options. Used with every other dictionary.
+"\"raster\""
+"\"scale\""
+"\"width\""
+"\"background\""
+"\"quality\""
+"\"transparent\""
+"<image"
+"var(--"
+"font-family"

@@ -595,3 +595,62 @@ Developed at SunSoft, a Sun Microsystems, Inc. business.
 Permission to use, copy, modify, and distribute this
 software is freely granted, provided that this notice
 is preserved.
+
+
+Liberation Sans
+---------------
+
+crates/naiad-raster/fonts/ holds Liberation Sans 2.1.5 (Regular, Bold, Italic, Bold Italic,
+https://github.com/liberationfonts/liberation-fonts), which the PNG and JPEG output embeds and
+draws text with. The fonts are unmodified and used under the SIL Open Font License 1.1; the
+full license is in crates/naiad-raster/fonts/OFL.txt:
+
+Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine.
+Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1. It can be
+bundled, embedded and redistributed with any software; the fonts themselves (and
+derivatives) stay under the OFL, and derivatives may not use the Reserved Font Names.
+
+
+Image output libraries
+----------------------
+
+The PNG and JPEG output (crates/naiad-raster, the `raster` feature) draws with resvg, usvg
+and tiny-skia (https://github.com/linebender/resvg, MIT OR Apache-2.0; tiny-skia BSD
+3-Clause) and encodes JPEG with jpeg-encoder (https://github.com/vstroebel/jpeg-encoder,
+MIT OR Apache-2.0, with parts under the IJG license). As the IJG license asks: this software
+is based in part on the work of the Independent JPEG Group.
+
+tiny-skia and tiny-skia-path are used under the BSD 3-Clause License:
+
+Copyright (c) 2011 Google Inc. All rights reserved.
+Copyright (c) 2020 Yevhenii Reizner All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

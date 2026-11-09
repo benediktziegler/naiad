@@ -11,7 +11,7 @@
 # Needs a nightly toolchain (rustup toolchain install nightly), cargo-fuzz
 # (cargo install cargo-fuzz), jq, and a C++ compiler for libFuzzer. Targets: `render` (the
 # facade, input `<options JSON>\0<source>` or a source alone), `ascii` (text output, same
-# input) and one per diagram crate,
+# input), `image` (PNG and JPEG output, same input) and one per diagram crate,
 # named as the crate (`naiad-<name>`) and its conformance directories. See fuzz/README.md.
 set -euo pipefail
 shopt -s nullglob
@@ -67,7 +67,7 @@ seed() {
         with_options "$case" "$dir/$diagram-config-$(basename "$case")"
       done
     done
-  elif [[ "$target" == render ]]; then
+  elif [[ "$target" == render || "$target" == image ]]; then
     for case in conformance/corpus/*/*.mmd conformance/experimental/cases/*/*.mmd; do
       cp "$case" "$dir/$(basename "$(dirname "$case")")-$(basename "$case")"
     done
@@ -100,7 +100,7 @@ seed() {
 dictionary() {
   local target=$1 out="fuzz/target/dict/$1.dict"
   mkdir -p fuzz/target/dict
-  if [[ "$target" == render ]]; then
+  if [[ "$target" == render || "$target" == image ]]; then
     cat fuzz/dict/*.dict >"$out"
   elif [[ "$target" == ascii ]]; then
     cat fuzz/dict/core.dict fuzz/dict/options.dict fuzz/dict/ascii.dict >"$out"

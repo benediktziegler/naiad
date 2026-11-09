@@ -1,0 +1,24 @@
+[package]
+name = "naiad-raster"
+description = "PNG and JPEG output for naiad, a Rust port of Mermaid v13: draws naiad's SVG with resvg."
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT AND OFL-1.1"
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+include = ["src/**/*", "fonts/*", "Cargo.toml"]
+
+[dependencies]
+naiad-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+resvg = { version = "0.49", default-features = false, features = ["text"] }
+jpeg-encoder = { version = "0.7", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true
