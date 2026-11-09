@@ -296,6 +296,8 @@ for (let c = 0; c < 400; c++) {
   if (value && /\\ud[89a-f]/i.test(value)) continue;
   YAML.push(s);
 }
+// Found by fuzzing: white space of more than one byte between a sequence dash and a mapping.
+YAML.push('- \u00a0x: 1', '-\u00a0\u00a0a: b\n  c: d', '- \u3000k: [1, 2]', 'l:\n  - \u00a0x:\n  - \u2028y: z');
 const yamlCases = YAML.map((src) => {
   const r = parseYaml(src);
   return {

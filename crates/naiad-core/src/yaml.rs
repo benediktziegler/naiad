@@ -1180,6 +1180,10 @@ impl<'a> Reader<'a> {
                     out.push(self.block(indent + 1, depth + 1)?);
                 } else if split_key(body).is_some() || is_seq_item(body) {
                     self.lines[self.i] = " ".repeat(indent + pad) + js_trim_start(rest);
+                    // The rewritten line's columns count code units, but its offsets are bytes:
+                    // white space such as U+00A0 is one unit and two bytes. Keep the body's
+                    // offset (found by fuzzing).
+                    self.at[self.i] = rest_at - (indent + pad);
                     out.push(self.block(indent + pad, depth + 1)?);
                 } else {
                     self.i += 1;

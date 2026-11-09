@@ -6235,5 +6235,32 @@
     "end": 2
    }
   ]
+ },
+ {
+  "src": "-  x: 1",
+  "value": "[{\"x\":1}]",
+  "diagnostics": []
+ },
+ {
+  "src": "-  a: b\n  c: d",
+  "value": "null",
+  "diagnostics": [
+   {
+    "code": "YAML_SYNTAX",
+    "severity": "error",
+    "start": 10,
+    "end": 11
+   }
+  ]
+ },
+ {
+  "src": "- 　k: [1, 2]",
+  "value": "[{\"k\":[1,2]}]",
+  "diagnostics": []
+ },
+ {
+  "src": "l:\n  -  x:\n  -  y: z",
+  "value": "{\"l\":[{\"x\":null},{\"y\":\"z\"}]}",
+  "diagnostics": []
  }
 ]
