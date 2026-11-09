@@ -203,6 +203,10 @@ pub struct SequenceModel {
     pub acc_title: String,
     /// The `accDescr`.
     pub acc_descr: String,
+    /// Whether the source has an `accTitle` or `accDescr` statement, even an empty one (text
+    /// output warns that it drops them).
+    #[serde(skip)]
+    pub has_acc: bool,
 }
 
 /// A diagnostic with a UTF-16 range.
@@ -260,6 +264,7 @@ pub struct Builder {
     pub title: Option<String>,
     pub acc_title: String,
     pub acc_descr: String,
+    pub has_acc: bool,
 }
 
 impl Builder {
@@ -643,6 +648,7 @@ impl Builder {
                 title: self.title,
                 acc_title: self.acc_title,
                 acc_descr: self.acc_descr,
+                has_acc: self.has_acc,
             },
             self.diags,
         )

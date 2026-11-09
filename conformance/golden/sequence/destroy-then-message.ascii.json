@@ -1,0 +1,10 @@
+{
+  "columns": 21,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "SEQUENCE_AFTER_DESTROY",
+      "message": "`B` was destroyed by an earlier message: this message is drawn below its end."
+    }
+  ]
+}

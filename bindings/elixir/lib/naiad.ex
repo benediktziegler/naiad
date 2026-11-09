@@ -104,7 +104,7 @@ defmodule Naiad do
   Draws a diagram as text, as Mermaid's `renderAscii`: box-drawing characters by default,
   plain ASCII with `ascii: [charset: "ascii"]`.
 
-  Flowcharts have a text form so far; other types fail with `:unsupported_format`.
+  Flowcharts and sequence diagrams have a text form so far; other types fail with `:unsupported_format`.
 
       iex> Naiad.render_ascii("graph LR\\n  A --> B")
       {:ok, "┌───┐      ┌───┐\\n│ A ├─────►│ B │\\n└───┘      └───┘"}

@@ -818,7 +818,8 @@ error; `--quiet` hides them.
 Mermaid v13 can also draw a diagram as text in character cells, for terminals, logs and code
 comments, and so can naiad, with the same output: `render_ascii` in Rust, `render_ascii` in
 Python and Elixir, `renderAscii` in JavaScript, `naiad_render_ascii` in C, and `naiad render -f
-ascii` on the command line. Flowcharts have a text form so far.
+ascii` on the command line. Flowcharts and sequence diagrams have a text form so
+far.
 
 ```
 flowchart LR

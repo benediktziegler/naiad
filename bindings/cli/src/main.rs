@@ -34,7 +34,7 @@ enum Command {
         /// Where to write the output; `-` or nothing writes standard output.
         #[arg(short, long)]
         output: Option<PathBuf>,
-        /// Output format: `svg`, or `ascii` for text in character cells (flowcharts).
+        /// Output format: `svg`, or `ascii` for text in character cells (flowcharts, sequence diagrams).
         #[arg(short, long, value_enum, default_value_t = Format::Svg)]
         format: Format,
         /// Text glyph set: Unicode box drawing (default) or pure ASCII. Wins over

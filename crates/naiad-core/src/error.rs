@@ -80,7 +80,8 @@ pub enum Error {
         diagram: String,
     },
     /// The diagram type cannot be drawn in the requested output format (upstream's
-    /// `UNSUPPORTED_FORMAT`): naiad's text output covers flowcharts so far.
+    /// `UNSUPPORTED_FORMAT`): naiad's text output covers flowcharts and sequence
+    /// diagrams so far.
     #[error("the {diagram} diagram type cannot be rendered as {format}")]
     UnsupportedFormat {
         /// The detected diagram id, such as `pie`.

@@ -1,0 +1,10 @@
+{
+  "columns": 33,
+  "rows": 12,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these as plain boxes or full heads: boundary."
+    }
+  ]
+}

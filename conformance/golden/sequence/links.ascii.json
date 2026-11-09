@@ -1,0 +1,10 @@
+{
+  "columns": 24,
+  "rows": 10,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no actor menus (links, properties, details); dropped."
+    }
+  ]
+}

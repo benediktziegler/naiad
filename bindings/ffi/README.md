@@ -32,7 +32,7 @@ naiad_string_free(out);
 | --- | --- |
 | `int naiad_render(const char *source, const char *options_json, char **out)` | Renders `source`; `options_json` may be `NULL`. `*out` is the SVG or the error as JSON; free it with `naiad_string_free`. |
 | `int naiad_render_with_warnings(const char *source, const char *options_json, char **out, char **warnings_out)` | `naiad_render`, plus the warnings (refused links, ignored config, unknown option keys, …) as a JSON array in `*warnings_out` on `NAIAD_OK`; free it with `naiad_string_free`. |
-| `int naiad_render_ascii(const char *source, const char *options_json, char **out, char **warnings_out)` | Draws flowcharts as text in character cells, as Mermaid's `format: 'ascii'`; `warnings_out` may be `NULL`. The `ascii` options pick plain ASCII (`{"ascii":{"charset":"ascii"}}`), more room (`"padding":"roomy"`) and a width in columns (`"maxWidth":80`). Other types fail with kind `unsupported_format`. |
+| `int naiad_render_ascii(const char *source, const char *options_json, char **out, char **warnings_out)` | Draws flowcharts and sequence diagrams as text in character cells, as Mermaid's `format: 'ascii'`; `warnings_out` may be `NULL`. The `ascii` options pick plain ASCII (`{"ascii":{"charset":"ascii"}}`), more room (`"padding":"roomy"`) and a width in columns (`"maxWidth":80`). Other types fail with kind `unsupported_format`. |
 | `const char *naiad_detect(const char *source)` | The diagram type (`"pie"`, …) or `NULL`. Static. |
 | `const char *naiad_upstream_mermaid_version(void)` | The Mermaid release naiad reproduces. Static. |
 | `const char *naiad_version(void)` | The naiad version. Static. |

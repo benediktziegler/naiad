@@ -1,0 +1,17 @@
+┌───────┐                                                    ┌─────┐
+│ Alice │                                                    │ Bob │
+└───┬───┘                                                    └──┬──┘
+    ┆                                                           ┆
+    ┆   This is a very long message that should wrap across     ┆
+    ┆              several lines in the diagram                 ┆
+    ├──────────────────────────────────────────────────────────►┆
+ ┌────────────────────────────────────────────────────────────────┐
+ │       and a long note that also wraps because it asks to       │
+ └────────────────────────────────────────────────────────────────┘
+    ┆                                                           ┆
+    ┆    this one stays on one line even though it is long      ┆
+    ┆◄──────────────────────────────────────────────────────────┤
+    ┆                                                           ┆
+┌───┴───┐                                                    ┌──┴──┐
+│ Alice │                                                    │ Bob │
+└───────┘                                                    └─────┘

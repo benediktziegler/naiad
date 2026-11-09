@@ -1,0 +1,10 @@
+sequenceDiagram
+  box Aqua Team
+    participant A
+    participant B
+  end
+  A->>B: a message long enough to wrap onto more than one line of text
+  Note over A,B: a note long enough to wrap onto more than one line as well
+  rect rgb(200, 220, 255)
+    B->>A: **bold** reply
+  end

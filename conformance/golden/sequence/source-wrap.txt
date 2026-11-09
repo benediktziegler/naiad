@@ -1,0 +1,18 @@
+┌───────┐                  ┌─────┐
+│ Alice │                  │ Bob │
+└───┬───┘                  └──┬──┘
+    ┆                         ┆
+    ┆  a message long         ┆
+    ┆  enough to wrap at      ┆
+    ┆  the width of a         ┆
+    ┆  participant box        ┆
+    ├────────────────────────►┆
+    ┆  and a short answer     ┆
+    ┆◄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤
+ ┌──────────────────────────────┐
+ │  a note that is also long    │
+ │  enough to wrap inside its   │
+ │             box              │
+ └──────────────────────────────┘
+    ┆                         ┆
+    ┆                         ┆

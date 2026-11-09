@@ -1,0 +1,10 @@
+{
+  "columns": 30,
+  "rows": 12,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no accTitle and accDescr; dropped."
+    }
+  ]
+}

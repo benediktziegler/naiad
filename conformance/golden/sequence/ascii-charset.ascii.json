@@ -1,0 +1,10 @@
+{
+  "columns": 42,
+  "rows": 30,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these as plain boxes or full heads: half-arrowhead."
+    }
+  ]
+}

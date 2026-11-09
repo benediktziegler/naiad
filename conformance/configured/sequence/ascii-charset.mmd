@@ -1,0 +1,13 @@
+sequenceDiagram
+  actor U as User
+  participant A as API
+  participant D@{ "type": "database" }
+  U->>A: request
+  A-)D: write
+  D--)A: ok
+  A-|\U: half head
+  A--xU: lost
+  Note over A,D: async
+  loop retry
+    A->>A: self
+  end

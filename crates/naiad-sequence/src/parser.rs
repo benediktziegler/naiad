@@ -877,14 +877,17 @@ impl<'a> SequenceParser<'a> {
             self.db.title = Some(string(&raw[skip.min(raw.len())..]));
         } else if k == t::ACC_TITLE {
             self.i += 1;
+            self.db.has_acc = true;
             let last = self.expect(ACC_TITLE_VALUE)?;
             self.db.acc_title = js_trim(&self.raw_at(last)).to_owned();
         } else if k == t::ACC_DESCR {
             self.i += 1;
+            self.db.has_acc = true;
             let last = self.expect(ACC_DESCR_VALUE)?;
             self.db.acc_descr = collapse_lines(js_trim(&self.raw_at(last)));
         } else {
             self.i += 1;
+            self.db.has_acc = true;
             self.db.acc_descr = collapse_lines(js_trim(&self.raw_at(from)));
         }
         self.ids.statement("st");

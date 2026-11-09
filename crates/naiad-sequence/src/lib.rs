@@ -4,6 +4,7 @@
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+pub mod ascii;
 mod config;
 mod layout;
 mod lexer;
@@ -85,7 +86,14 @@ pub fn render_preprocessed(
     }
     let theme = Theme::new(theme, id, &mut diagnostics);
     let mut warnings = diagnostics;
-    let laid = layout_sequence(&model, config, &theme, measurer, &mut warnings);
+    let laid = layout_sequence(
+        &model,
+        config,
+        &theme,
+        measurer,
+        &naiad_core::layout::units::PX_PROFILE,
+        &mut warnings,
+    );
     let ctx = RenderContext {
         theme: &theme,
         config,
@@ -93,4 +101,33 @@ pub fn render_preprocessed(
     };
     let svg = render_sequence(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a sequence diagram and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options: the charset and padding. The width
+/// budget does not change a sequence layout; the facade warns `ASCII_TOO_WIDE`.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &SequenceConfig,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre), &ParseOptions::default());
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::new(theme, id, &mut diagnostics);
+    let mut warnings = diagnostics;
+    let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
+    let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)
+        .map_err(|e| Error::Internal { message: e.0 })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

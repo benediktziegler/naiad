@@ -1,0 +1,14 @@
+{
+  "columns": 89,
+  "rows": 52,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours (box colours, rect highlighting); dropped."
+    },
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these as plain boxes or full heads: boundary."
+    }
+  ]
+}

@@ -328,3 +328,19 @@ AGENTS.md, "Experimental diagrams").
   character, 2 if any is emoji presentation, a regional indicator or U+FE0F, or East Asian
   wide/fullwidth, else 1. The Unicode property tables come from Node's regular expressions
   (`ascii.mjs`).
+- Sequence diagrams lay out with the px layout's code on a cell table (`layout/metrics.js`
+  `CELL`): no glyph bands for actor or database symbols, boxes as wide as their label (at
+  least 19 cells for wrapping), halves rounded down, and the sequence number written in
+  front of the message text (`1. text`). Upstream then runs extra rounds: labels that would
+  touch a box border or a lifeline get more room (at most two rounds), and boxes grow for
+  self messages and notes that overran them. Fragment titles and note text are moved clear
+  of box borders. Participant kinds other than participant, actor and database are drawn as
+  plain boxes and warn `ASCII_SHAPE`; plain ASCII has no half arrowheads (`-|\`), so they
+  are drawn as full heads and listed there as `half-arrowhead`.
+  Upstream has no size limit; naiad refuses a sequence drawing of more than 16 million cells
+  (`MAX_CELLS`, as for flowchart routing) with an internal error, and finds the clear place
+  for a label by jumping past blocking columns rather than one cell at a time (same result).
+- Sequence `ASCII_DROPPED` warnings: box colours or `rect`, bold or italic text (markdown or
+  a bold `*FontWeight`), actor menus (`links`, `properties`), and accessibility. The last
+  one fires for any `accTitle`/`accDescr` statement, even an empty one; flowcharts only
+  warn when the text is non-empty.

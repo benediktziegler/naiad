@@ -1,4 +1,5 @@
-//! Deep nesting fails fast with `DEPTH_LIMIT` instead of slowing down with the depth.
+//! Deep nesting fails fast with `DEPTH_LIMIT` instead of slowing down with the depth, and a
+//! text drawing too large to hold fails instead of filling memory.
 
 use std::time::{Duration, Instant};
 
@@ -31,4 +32,51 @@ fn deep_nesting_fails_in_linear_time() {
 fn nesting_at_the_limit_still_renders() {
     let (_, diagnostics) = parse(&nested(100), None, &ParseOptions::default());
     assert!(diagnostics.is_empty(), "{diagnostics:?}");
+}
+
+fn render_text(src: &str) -> Result<naiad_core::ascii::TextRendered, naiad_core::Error> {
+    naiad_sequence::render_ascii_preprocessed(
+        src,
+        &naiad_core::preprocess::preprocess(src),
+        &naiad_sequence::SequenceConfig::default(),
+        &naiad_core::theme::ThemeConfig::default(),
+        &naiad_core::ascii::AsciiOptions::default(),
+        "naiad",
+    )
+}
+
+#[test]
+fn huge_text_drawings_fail_fast() {
+    // 2,000 participants and 2,000 messages across all of them: about 80 million cells.
+    let mut src = String::from("sequenceDiagram\n");
+    for i in 0..2000 {
+        src.push_str(&format!("participant P{i}\n"));
+    }
+    for _ in 0..2000 {
+        src.push_str("P0->>P1999: m\n");
+    }
+    let started = Instant::now();
+    let result = render_text(&src);
+    let took = started.elapsed();
+    assert!(
+        matches!(result, Err(naiad_core::Error::Internal { .. })),
+        "{result:?}"
+    );
+    assert!(took < Duration::from_secs(5), "took {took:?}");
+}
+
+#[test]
+fn crowded_boxes_lay_out_fast() {
+    // Labels that find no clear place between hundreds of box borders.
+    let mut src = String::from("sequenceDiagram\n");
+    for i in 0..300 {
+        src.push_str(&format!("box B{i}\nparticipant P{i}\nend\n"));
+    }
+    for _ in 0..100 {
+        src.push_str(&format!("P0->>P299: {}\n", "word ".repeat(30)));
+    }
+    let started = Instant::now();
+    let _ = render_text(&src);
+    let took = started.elapsed();
+    assert!(took < Duration::from_secs(10), "took {took:?}");
 }

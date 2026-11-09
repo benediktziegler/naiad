@@ -256,7 +256,11 @@ pub fn render_sequence(
             .enumerate()
             .map(|(i, p)| (p.id.as_str(), i))
             .collect(),
-        m: sequence_metrics(ctx.config, ctx.theme),
+        m: sequence_metrics(
+            &naiad_core::layout::units::PX_PROFILE,
+            ctx.config,
+            ctx.theme,
+        ),
         warnings,
     };
     open_root(&mut sc);
