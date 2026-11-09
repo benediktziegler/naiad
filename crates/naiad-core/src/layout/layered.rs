@@ -3484,19 +3484,20 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
             }
         }
     }
+    // Scratch indices are u32 (graphs stay far below 2^32 nodes): half the memory of usize.
     let mut results: Vec<Vec<f64>> = Vec::with_capacity(4);
-    let mut root = vec![0usize; n];
-    let mut align = vec![0usize; n];
+    let mut root = vec![0u32; n];
+    let mut align = vec![0u32; n];
     // Offset of each node from its block's root, so that aligned edges meet at their attachment points.
     let mut shift = vec![0.0; n];
-    let mut e_from = vec![0usize; n];
-    let mut e_to = vec![0usize; n];
+    let mut e_from = vec![0u32; n];
+    let mut e_to = vec![0u32; n];
     let mut e_w = vec![0.0; n];
-    let mut indeg = vec![0usize; n];
-    let mut out_start = vec![0usize; n + 1];
-    let mut out_e = vec![0usize; n];
-    let mut fill = vec![0usize; n];
-    let mut topo = vec![0usize; n];
+    let mut indeg = vec![0u32; n];
+    let mut out_start = vec![0u32; n + 1];
+    let mut out_e = vec![0u32; n];
+    let mut fill = vec![0u32; n];
+    let mut topo = vec![0u32; n];
     let mut x = vec![0.0; n];
     for variant in 0..4 {
         let up = variant < 2;
@@ -3507,8 +3508,8 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
             (succ_start, succ_e, et, efd, etd)
         };
         for i in 0..n {
-            root[i] = i;
-            align[i] = i;
+            root[i] = i as u32;
+            align[i] = i as u32;
             shift[i] = 0.0;
             indeg[i] = 0;
             out_start[i + 1] = 0;
@@ -3548,8 +3549,8 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
                     } else {
                         pos[wn]
                     };
-                    if align[v] == v && prev_idx < idx && !conflict[e] {
-                        align[wn] = v;
+                    if align[v] as usize == v && prev_idx < idx && !conflict[e] {
+                        align[wn] = v as u32;
                         root[v] = root[wn];
                         align[v] = root[v];
                         shift[v] = shift[wn] + other_dx[e] - own_dx[e];
@@ -3573,8 +3574,8 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
                 } else {
                     sep + shift[a] - shift[b]
                 };
-                indeg[root[b]] += 1;
-                out_start[root[a] + 1] += 1;
+                indeg[root[b] as usize] += 1;
+                out_start[root[a] as usize + 1] += 1;
                 block_edges += 1;
             }
         }
@@ -3583,39 +3584,39 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
         }
         fill.copy_from_slice(&out_start[..n]);
         for e in 0..block_edges {
-            out_e[fill[e_from[e]]] = e;
-            fill[e_from[e]] += 1;
+            out_e[fill[e_from[e] as usize] as usize] = e as u32;
+            fill[e_from[e] as usize] += 1;
         }
         let mut count = 0;
         for i in 0..n {
-            if root[i] == i && indeg[i] == 0 {
-                topo[count] = i;
+            if root[i] as usize == i && indeg[i] == 0 {
+                topo[count] = i as u32;
                 count += 1;
             }
         }
         let mut q = 0;
         while q < count {
-            let v = topo[q];
-            for k in out_start[v]..out_start[v + 1] {
-                let e = out_e[k];
-                let wn = e_to[e];
+            let v = topo[q] as usize;
+            for k in out_start[v] as usize..out_start[v + 1] as usize {
+                let e = out_e[k] as usize;
+                let wn = e_to[e] as usize;
                 if x[v] + e_w[e] > x[wn] {
                     x[wn] = x[v] + e_w[e];
                 }
                 indeg[wn] -= 1;
                 if indeg[wn] == 0 {
-                    topo[count] = wn;
+                    topo[count] = wn as u32;
                     count += 1;
                 }
             }
             q += 1;
         }
         for q in (0..count).rev() {
-            let v = topo[q];
+            let v = topo[q] as usize;
             let mut min = f64::INFINITY;
-            for k in out_start[v]..out_start[v + 1] {
-                let e = out_e[k];
-                let cand = x[e_to[e]] - e_w[e];
+            for k in out_start[v] as usize..out_start[v + 1] as usize {
+                let e = out_e[k] as usize;
+                let cand = x[e_to[e] as usize] - e_w[e];
                 if cand < min {
                     min = cand;
                 }
@@ -3625,7 +3626,13 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
             }
         }
         let xs: Vec<f64> = (0..n)
-            .map(|i| (if right { -x[root[i]] } else { x[root[i]] }) + shift[i])
+            .map(|i| {
+                (if right {
+                    -x[root[i] as usize]
+                } else {
+                    x[root[i] as usize]
+                }) + shift[i]
+            })
             .collect();
         results.push(xs);
     }
