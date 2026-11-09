@@ -69,6 +69,7 @@ def test_unsupported_and_unknown() -> None:
 
 def test_detect() -> None:
     assert naiad.detect(PETS) == "pie"
+    assert naiad.detect("gantt\n  title x") == "gantt"
     assert naiad.detect("graph TD\n A-->B") == "flowchart"
     assert naiad.detect("nope") is None
 

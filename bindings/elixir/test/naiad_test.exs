@@ -55,6 +55,8 @@ defmodule NaiadTest do
   test "detects diagram types" do
     assert Naiad.detect(@pets) == :pie
     assert Naiad.detect("nope") == nil
+    assert Naiad.detect("gantt\n  title x") == :gantt
+    assert Naiad.detect("quadrantChart") == :quadrantChart
   end
 
   test "reports the upstream version" do

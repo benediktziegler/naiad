@@ -111,6 +111,12 @@ fn detects_types() {
     assert_eq!(detect(PETS).as_deref(), Some("pie"));
     assert_eq!(detect("graph TD\n A-->B").as_deref(), Some("flowchart"));
     assert_eq!(detect("nope"), None);
+    assert_eq!(detect("gantt\n title x").as_deref(), Some("gantt"));
+    let pie = CString::new(PETS).unwrap();
+    // SAFETY: NUL-terminated strings; the ids are static, so both calls return one pointer.
+    assert_eq!(unsafe { naiad_detect(pie.as_ptr()) }, unsafe {
+        naiad_detect(pie.as_ptr())
+    });
     // SAFETY: null is allowed.
     assert!(unsafe { naiad_detect(ptr::null()) }.is_null());
 }

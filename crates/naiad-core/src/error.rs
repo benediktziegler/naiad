@@ -64,8 +64,11 @@ impl Diagnostic {
 }
 
 /// Why a render failed. Serializable so bindings can pass it on as JSON.
+///
+/// New kinds of failure may be added, so match it with a wildcard arm.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Error {
     /// No diagram type matched the source.
     #[error("no diagram type detected")]

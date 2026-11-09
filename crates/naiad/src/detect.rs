@@ -1,0 +1,182 @@
+// Ported from mermaid 13.0.0-alpha.1, `dist/generated/detectors.gen.js` and the `detect`
+// method of `dist/registry.js`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! Diagram type detection: upstream's first-party detectors, in v12's detection order.
+
+use naiad_core::preprocess::{Preprocessed, diagram_start, is_space};
+
+/// A diagram type upstream Mermaid detects, whether or not it has a v13 renderer.
+#[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
+pub struct Diagram {
+    /// What [`detect`](crate::detect) returns and errors name: upstream's plugin id for the
+    /// types Mermaid v13 renders (`flowchart`, `class`, `quadrantChart`, …), else upstream's
+    /// type name (`gantt`, `gitGraph`, `c4`, …).
+    pub id: &'static str,
+    /// Whether Mermaid v13 has a renderer for it, so naiad will too eventually.
+    pub in_mermaid_v13: bool,
+    matches: fn(&str) -> bool,
+}
+
+impl Diagram {
+    /// Whether this build of naiad renders it (its cargo feature is on).
+    pub fn supported(&self) -> bool {
+        crate::renderer(self.id).is_some()
+    }
+}
+
+const fn v13(id: &'static str, matches: fn(&str) -> bool) -> Diagram {
+    Diagram {
+        id,
+        in_mermaid_v13: true,
+        matches,
+    }
+}
+
+const fn other(id: &'static str, matches: fn(&str) -> bool) -> Diagram {
+    Diagram {
+        id,
+        in_mermaid_v13: false,
+        matches,
+    }
+}
+
+/// `body` starts with `word`.
+fn starts(body: &str, word: &str) -> bool {
+    body.starts_with(word)
+}
+
+/// `body` starts with `word`, ignoring ASCII case (a regex with the `i` flag).
+fn starts_ci(body: &str, word: &str) -> bool {
+    body.get(..word.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(word))
+}
+
+/// `body` starts with `word` followed by a word boundary (`\b`).
+fn starts_word(body: &str, word: &str, ci: bool) -> bool {
+    let head = if ci {
+        starts_ci(body, word)
+    } else {
+        starts(body, word)
+    };
+    head && !body[word.len()..]
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Every diagram type upstream detects, in detection order: the first match wins.
+///
+/// The patterns are upstream's regular expressions, tested on the source from the diagram
+/// keyword on, with white space skipped. The `c4` pattern is upstream's as written: only
+/// `C4Context` is anchored, so `C4Container` and the others match anywhere in the source.
+pub const DIAGRAMS: &[Diagram] = &[
+    v13("flowchart", |b| starts(b, "flowchart-elk")),
+    other("mindmap", |b| starts(b, "mindmap")),
+    other("architecture", |b| starts(b, "architecture")),
+    other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
+    other("c4", |b| {
+        starts(b, "C4Context")
+            || ["C4Container", "C4Component", "C4Dynamic", "C4Deployment"]
+                .iter()
+                .any(|w| b.contains(w))
+    }),
+    other("kanban", |b| starts(b, "kanban")),
+    v13("class", |b| starts(b, "classDiagram")),
+    v13("er", |b| starts(b, "erDiagram")),
+    other("gantt", |b| starts(b, "gantt")),
+    other("info", |b| starts(b, "info")),
+    v13("pie", |b| starts(b, "pie")),
+    other("requirement", |b| starts(b, "requirement")),
+    v13("sequence", |b| starts(b, "sequenceDiagram")),
+    other("swimlane", |b| starts_word(b, "swimlane-beta", false)),
+    v13("flowchart", |b| {
+        starts(b, "graph") || starts(b, "flowchart")
+    }),
+    v13("timeline", |b| starts(b, "timeline")),
+    other("gitGraph", |b| starts(b, "gitGraph")),
+    v13("state", |b| starts(b, "stateDiagram")),
+    v13("journey", |b| starts(b, "journey")),
+    v13("quadrantChart", |b| starts(b, "quadrantChart")),
+    other("sankey", |b| starts(b, "sankey")),
+    other("packet", |b| starts(b, "packet")),
+    other("xychart", |b| starts(b, "xychart")),
+    other("block", |b| starts(b, "block")),
+    other("eventmodeling", |b| starts(b, "eventmodeling")),
+    other("treeView", |b| starts(b, "treeView-beta")),
+    other("radar", |b| starts(b, "radar-beta")),
+    other("ishikawa", |b| {
+        starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
+    }),
+    other("treemap", |b| starts(b, "treemap")),
+    other("railroad", |b| starts_ci(b, "railroad-beta")),
+    other("railroadEbnf", |b| starts_ci(b, "railroad-ebnf-beta")),
+    other("railroadAbnf", |b| starts_ci(b, "railroad-abnf-beta")),
+    other("railroadPeg", |b| starts_ci(b, "railroad-peg-beta")),
+    other("venn", |b| starts(b, "venn-beta")),
+    other("wardley", |b| starts_ci(b, "wardley-beta")),
+    other("cynefin", |b| {
+        b.strip_prefix("cynefin-beta").is_some_and(|rest| {
+            rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
+        })
+    }),
+    other("usecase", |b| {
+        b.strip_prefix("usecase-beta")
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(is_space))
+    }),
+];
+
+/// The diagram type of a preprocessed source.
+pub(crate) fn detect_in(src: &str, pre: &Preprocessed) -> Option<&'static Diagram> {
+    let body = src[diagram_start(src, pre)..].trim_start_matches(is_space);
+    DIAGRAMS.iter().find(|d| (d.matches)(body))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn id(src: &str) -> Option<&'static str> {
+        detect_in(src, &naiad_core::preprocess::preprocess(src)).map(|d| d.id)
+    }
+
+    #[test]
+    fn detects_like_upstream() {
+        assert_eq!(id("graph TD"), Some("flowchart"));
+        assert_eq!(id("flowchart-elk TD"), Some("flowchart"));
+        assert_eq!(id("---\ntitle: x\n---\n%% hi\n  pie"), Some("pie"));
+        assert_eq!(id("gantt\n title x"), Some("gantt"));
+        assert_eq!(id("information"), Some("info"));
+        assert_eq!(id("quadrantChart"), Some("quadrantChart"));
+        assert_eq!(id("ISHIKAWA"), Some("ishikawa"));
+        assert_eq!(id("ishikawaX"), None);
+        assert_eq!(id("cynefin-beta:"), Some("cynefin"));
+        assert_eq!(id("cynefin-betaX"), None);
+        assert_eq!(id("nope"), None);
+        // Upstream's c4 pattern is unanchored after its first alternative.
+        assert_eq!(id("flowchart TD\n A[C4Container]"), Some("c4"));
+    }
+
+    #[test]
+    fn ids_name_one_type_each() {
+        let v13: Vec<&str> = DIAGRAMS
+            .iter()
+            .filter(|d| d.in_mermaid_v13)
+            .map(|d| d.id)
+            .collect();
+        for id in [
+            "flowchart",
+            "sequence",
+            "class",
+            "state",
+            "er",
+            "journey",
+            "timeline",
+            "quadrantChart",
+            "pie",
+        ] {
+            assert!(v13.contains(&id), "{id}");
+        }
+    }
+}

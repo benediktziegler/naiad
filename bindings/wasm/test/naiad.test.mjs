@@ -78,6 +78,7 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.equal(naiad.detect(PETS), "pie");
       assert.equal(naiad.detect("graph TD\n A-->B"), "flowchart");
       assert.equal(naiad.detect("nope"), undefined);
+      assert.equal(naiad.detect("gantt\n  title x"), "gantt");
     });
 
     it("reports versions", () => {

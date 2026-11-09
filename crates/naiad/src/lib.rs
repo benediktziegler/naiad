@@ -15,13 +15,22 @@
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
 
+mod detect;
+
+use naiad_core::preprocess::{Preprocessed, preprocess};
 use serde::{Deserialize, Serialize};
 
+pub use detect::{DIAGRAMS, Diagram};
 pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 
 /// Render options. Serializable, so bindings can pass them as JSON.
+///
+/// The fields depend on the cargo features (one config section per diagram) and grow with
+/// every diagram, so the struct is `non_exhaustive`: start from [`Options::default`] and set
+/// fields, or read JSON with [`Options::from_json`], which also notes unknown keys.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+#[non_exhaustive]
 pub struct Options {
     /// The render id: the prefix of element ids inside the SVG (`<id>-title`).
     pub id: String,
@@ -42,6 +51,52 @@ pub struct Options {
     #[cfg(feature = "class")]
     #[serde(deserialize_with = "null_is_default")]
     pub class: naiad_class::ClassConfig,
+    /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
+    #[serde(skip)]
+    unknown_keys: Vec<String>,
+}
+
+impl Options {
+    /// Reads options from JSON, noting keys naiad does not know (a typo, or Mermaid config
+    /// naiad has not ported). [`render_with_warnings`] reports each as an `OPTION_UNKNOWN`
+    /// warning. Bindings read options with this.
+    ///
+    /// # Errors
+    ///
+    /// When `json` is not valid JSON or a known key has a value of the wrong type.
+    pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
+        let mut de = serde_json::Deserializer::from_str(json);
+        let options = Self::from_deserializer(&mut de)?;
+        de.end()?;
+        Ok(options)
+    }
+
+    /// [`Options::from_json`] for a JSON value that is already parsed.
+    ///
+    /// # Errors
+    ///
+    /// When a known key has a value of the wrong type.
+    pub fn from_json_value(value: serde_json::Value) -> Result<Self, serde_json::Error> {
+        Self::from_deserializer(value)
+    }
+
+    /// Reads options from any serde deserializer (a `JsValue`, an Erlang term, …), noting
+    /// unknown keys as [`Options::from_json`] does.
+    ///
+    /// # Errors
+    ///
+    /// When a known key has a value of the wrong type.
+    pub fn from_deserializer<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
+        let mut unknown = Vec::new();
+        let mut options: Self = serde_ignored::deserialize(de, |path| unknown.push(dotted(&path)))?;
+        options.unknown_keys = unknown;
+        Ok(options)
+    }
+
+    /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
+    pub fn unknown_keys(&self) -> &[String] {
+        &self.unknown_keys
+    }
 }
 
 /// A `null` config section is the defaults, as upstream's config merge reads it.
@@ -52,6 +107,23 @@ where
     T: Default + Deserialize<'de>,
 {
     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
+/// A path to an ignored key as JSON shows it: `pie.legendPositon`, `flowchart.x[2]`. Steps
+/// through an `Option` or a newtype do not show.
+fn dotted(path: &serde_ignored::Path<'_>) -> String {
+    use serde_ignored::Path;
+    match path {
+        Path::Root => String::new(),
+        Path::Seq { parent, index } => format!("{}[{index}]", dotted(parent)),
+        Path::Map { parent, key } => match dotted(parent) {
+            p if p.is_empty() => key.clone(),
+            p => format!("{p}.{key}"),
+        },
+        Path::Some { parent }
+        | Path::NewtypeStruct { parent }
+        | Path::NewtypeVariant { parent } => dotted(parent),
+    }
 }
 
 impl Default for Options {
@@ -66,106 +138,155 @@ impl Default for Options {
             sequence: naiad_sequence::SequenceConfig::default(),
             #[cfg(feature = "class")]
             class: naiad_class::ClassConfig::default(),
+            unknown_keys: Vec::new(),
         }
     }
 }
 
-/// The diagram types upstream knows, as detected from a source's first keyword.
-const KNOWN: &[(&str, &str)] = &[
-    ("flowchart", "flowchart"),
-    ("graph", "flowchart"),
-    ("sequenceDiagram", "sequence"),
-    ("classDiagram", "class"),
-    ("stateDiagram", "state"),
-    ("erDiagram", "er"),
-    ("journey", "journey"),
-    ("timeline", "timeline"),
-    ("quadrantChart", "quadrant"),
-    ("pie", "pie"),
-];
-
-/// The id of the diagram type `src` is written in (`pie`, `flowchart`, …), if any.
+/// The id of the diagram type `src` is written in (`pie`, `flowchart`, `gantt`, …), if any.
+///
+/// Every type upstream Mermaid detects is detected, including those Mermaid v13 cannot
+/// render (see [`DIAGRAMS`]); [`render`] fails with [`Error::UnsupportedDiagram`] for the
+/// ones this build does not render.
 pub fn detect(src: &str) -> Option<&'static str> {
-    let pre = naiad_core::preprocess::preprocess(src);
-    let start = naiad_core::preprocess::diagram_start(src, &pre);
-    let rest = &src[start..];
-    KNOWN
-        .iter()
-        .find(|(keyword, _)| rest.starts_with(keyword))
-        .map(|(_, id)| *id)
+    detect::detect_in(src, &preprocess(src)).map(|d| d.id)
+}
+
+/// How a diagram this build renders is rendered.
+type RenderFn = fn(&str, &Preprocessed, &Options) -> Result<Rendered, Error>;
+
+/// The renderer for a diagram id, when this build has it. Adding a diagram adds one arm here
+/// (and a config section to [`Options`]).
+fn renderer(id: &str) -> Option<RenderFn> {
+    match id {
+        #[cfg(feature = "pie")]
+        naiad_pie::ID => Some(|src, pre, o| {
+            naiad_pie::render_preprocessed(
+                src,
+                pre,
+                &o.pie,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "flowchart")]
+        naiad_flowchart::ID => Some(|src, pre, o| {
+            naiad_flowchart::render_preprocessed(
+                src,
+                pre,
+                &o.flowchart,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "sequence")]
+        naiad_sequence::ID => Some(|src, pre, o| {
+            naiad_sequence::render_preprocessed(
+                src,
+                pre,
+                &o.sequence,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "class")]
+        naiad_class::ID => Some(|src, pre, o| {
+            // Class edges are drawn with `flowchart.curve`, as upstream draws them.
+            let mut config = o.class.clone();
+            #[cfg(feature = "flowchart")]
+            config.curve.clone_from(&o.flowchart.curve);
+            naiad_class::render_preprocessed(
+                src,
+                pre,
+                &config,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        _ => None,
+    }
 }
 
 /// Renders a diagram to an SVG document with the deterministic table measurer.
 ///
 /// # Errors
 ///
+/// [`Error::Parse`] with diagnostics when the source or its front matter has errors,
 /// [`Error::UnknownDiagram`] when no diagram type matches, [`Error::UnsupportedDiagram`] when
-/// the type is not in this build, and [`Error::Parse`] with diagnostics when the source has
-/// errors.
+/// the type is not in this build, and [`Error::Internal`] when the diagram cannot be drawn
+/// for another reason (as upstream's `INTERNAL`).
 pub fn render(src: &str, options: &Options) -> Result<String, Error> {
     render_with_warnings(src, options).map(|r| r.svg)
 }
 
 /// [`render`], with the warnings found on the way: dropped styles, refused links, icons that
-/// were not drawn, and the like.
+/// were not drawn, config naiad does not apply yet (`CONFIG_IGNORED`), unknown option keys
+/// (`OPTION_UNKNOWN`), and the like.
 ///
 /// # Errors
 ///
 /// As [`render`].
 pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
-    let pre = naiad_core::preprocess::preprocess(src);
-    #[cfg(feature = "pie")]
-    if naiad_pie::detect(src, &pre) {
-        return naiad_pie::render_preprocessed(
-            src,
-            &pre,
-            &options.pie,
-            &naiad_core::text::TableMeasurer,
-            &options.id,
-        );
+    let pre = preprocess(src);
+    if pre
+        .diagnostics
+        .iter()
+        .any(|d| d.severity == Severity::Error)
+    {
+        return Err(Error::Parse {
+            diagnostics: pre.diagnostics,
+        });
     }
-    #[cfg(feature = "flowchart")]
-    if naiad_flowchart::detect(src, &pre).is_some() {
-        return naiad_flowchart::render_preprocessed(
-            src,
-            &pre,
-            &options.flowchart,
-            &naiad_core::text::TableMeasurer,
-            &options.id,
-        );
+    let diagram = detect::detect_in(src, &pre).ok_or(Error::UnknownDiagram)?;
+    let render = renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
+        diagram: diagram.id.into(),
+    })?;
+    let mut rendered = render(src, &pre, options)?;
+    let mut warnings = option_warnings(options);
+    warnings.extend(config_warnings(&pre));
+    warnings.append(&mut rendered.warnings);
+    rendered.warnings = warnings;
+    Ok(rendered)
+}
+
+/// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know.
+fn option_warnings(options: &Options) -> Vec<Diagnostic> {
+    options
+        .unknown_keys
+        .iter()
+        .map(|key| {
+            Diagnostic::warning(
+                "OPTION_UNKNOWN",
+                format!("naiad does not know the option `{key}`; it was ignored."),
+                Range::default(),
+            )
+        })
+        .collect()
+}
+
+/// `CONFIG_IGNORED` for config in the source, which naiad does not apply yet.
+fn config_warnings(pre: &Preprocessed) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    if let Some(fm) = pre.front_matter.as_ref().filter(|fm| fm.config.is_some()) {
+        out.push(Diagnostic::warning(
+            "CONFIG_IGNORED",
+            "naiad does not apply front matter `config` yet; it was ignored. Pass it as render options instead.",
+            fm.yaml_range,
+        ));
     }
-    #[cfg(feature = "sequence")]
-    if naiad_sequence::detect(src, &pre) {
-        return naiad_sequence::render_preprocessed(
-            src,
-            &pre,
-            &options.sequence,
-            &naiad_core::text::TableMeasurer,
-            &options.id,
-        );
-    }
-    #[cfg(feature = "class")]
-    if naiad_class::detect(src, &pre) {
-        let mut config = options.class.clone();
-        #[cfg(feature = "flowchart")]
-        {
-            config.curve.clone_from(&options.flowchart.curve);
+    for d in &pre.directives {
+        if matches!(d.name.as_str(), "init" | "initialize" | "wrap") {
+            out.push(Diagnostic::warning(
+                "CONFIG_IGNORED",
+                format!(
+                    "naiad does not apply `%%{{{}}}%%` directives yet; it was ignored. Pass the config as render options instead.",
+                    d.name
+                ),
+                d.range,
+            ));
         }
-        return naiad_class::render_preprocessed(
-            src,
-            &pre,
-            &config,
-            &naiad_core::text::TableMeasurer,
-            &options.id,
-        );
     }
-    let _ = (&pre, options);
-    match detect(src) {
-        Some(diagram) => Err(Error::UnsupportedDiagram {
-            diagram: diagram.into(),
-        }),
-        None => Err(Error::UnknownDiagram),
-    }
+    out
 }
 
 #[cfg(test)]
@@ -206,6 +327,62 @@ mod tests {
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
+    }
+
+    #[test]
+    fn detects_every_upstream_type() {
+        assert_eq!(detect("gantt\n title x"), Some("gantt"));
+        assert_eq!(
+            render("gitGraph\n commit", &Options::default()),
+            Err(Error::UnsupportedDiagram {
+                diagram: "gitGraph".into()
+            })
+        );
+        assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
+        assert_eq!(
+            DIAGRAMS.iter().find(|d| d.id == "pie").unwrap().supported(),
+            cfg!(feature = "pie")
+        );
+    }
+
+    #[test]
+    fn front_matter_errors_come_first() {
+        let e = render("---\ntitle: x\npie\n\"a\" : 1", &Options::default()).unwrap_err();
+        let Error::Parse { diagnostics } = e else {
+            panic!("{e:?}")
+        };
+        assert_eq!(diagnostics[0].code, "UNCLOSED_FRONT_MATTER");
+    }
+
+    #[cfg(feature = "pie")]
+    #[test]
+    fn config_in_the_source_is_reported_as_ignored() {
+        let src = "---\nconfig:\n  pie:\n    textPosition: 0.5\n---\n%%{init: {}}%%\n%%{wrap}%%\n%%{other}%%\npie\n\"a\" : 1";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        let codes: Vec<&str> = r.warnings.iter().map(|w| w.code.as_str()).collect();
+        assert_eq!(codes, ["CONFIG_IGNORED"; 3]);
+        assert_eq!(
+            &src[r.warnings[1].range.start..r.warnings[1].range.end],
+            "%%{init: {}}%%"
+        );
+    }
+
+    #[cfg(feature = "pie")]
+    #[test]
+    fn unknown_option_keys_are_warnings() {
+        let o = Options::from_json(r#"{"pie":{"legendPositon":"top"},"flowchrt":{}}"#).unwrap();
+        assert_eq!(o.unknown_keys(), ["pie.legendPositon", "flowchrt"]);
+        let odd = Options::from_json(r#"{"pie":{"?x":1}}"#).unwrap();
+        assert_eq!(odd.unknown_keys(), ["pie.?x"]);
+        let r = render_with_warnings("pie\n\"a\" : 1", &o).unwrap();
+        let codes: Vec<&str> = r.warnings.iter().map(|w| w.code.as_str()).collect();
+        assert_eq!(codes, ["OPTION_UNKNOWN", "OPTION_UNKNOWN"]);
+        assert!(r.warnings[0].message.contains("`pie.legendPositon`"));
+        // Known keys and plain serde stay quiet.
+        let o = Options::from_json(r#"{"id":"x","pie":{"legendPosition":"top"}}"#).unwrap();
+        assert!(o.unknown_keys().is_empty());
+        assert!(Options::from_json("{} x").is_err());
+        assert!(Options::from_json(r#"{"pie":{"legendPosition":1}}"#).is_err());
     }
 
     #[cfg(feature = "flowchart")]

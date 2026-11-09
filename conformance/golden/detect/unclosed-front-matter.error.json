@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNCLOSED_FRONT_MATTER"
+  ]
+}

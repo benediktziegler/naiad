@@ -8,11 +8,10 @@
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root.
 
-use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char, c_int};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::LazyLock;
 
 /// `naiad_render` succeeded; `*out` is the SVG.
 pub const NAIAD_OK: c_int = 0;
@@ -131,18 +130,18 @@ const VERSION: &CStr =
         Err(_) => panic!("version contains NUL"),
     };
 
-/// A diagram id from `naiad::detect` as a static C string. Each id is converted once and
-/// kept for the life of the process; there are only as many as naiad knows diagram types.
+/// A diagram id from `naiad::detect` as a static C string: one per entry of
+/// `naiad::DIAGRAMS`, made once.
 fn static_c_str(id: &'static str) -> Option<&'static CStr> {
-    static IDS: LazyLock<Mutex<HashMap<&'static str, &'static CStr>>> =
-        LazyLock::new(Mutex::default);
-    let mut ids = IDS.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(c) = ids.get(id) {
-        return Some(c);
-    }
-    let c: &'static CStr = Box::leak(CString::new(id).ok()?.into_boxed_c_str());
-    ids.insert(id, c);
-    Some(c)
+    static IDS: LazyLock<Vec<(&'static str, CString)>> = LazyLock::new(|| {
+        naiad::DIAGRAMS
+            .iter()
+            .filter_map(|d| Some((d.id, CString::new(d.id).ok()?)))
+            .collect()
+    });
+    IDS.iter()
+        .find(|(name, _)| *name == id)
+        .map(|(_, c)| c.as_c_str())
 }
 
 fn internal_error() -> (c_int, String) {

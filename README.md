@@ -110,7 +110,8 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 | class      | Renders; matches upstream byte for byte on the corpus and on thousands of generated diagrams |
 | state, er, journey, timeline, quadrant | Not started |
 
-Not ported yet in the core: config from front matter and `%%{init}%%` directives, themes other
+Not ported yet in the core: config from front matter and `%%{init}%%` directives (a render
+reports them as `CONFIG_IGNORED` warnings), themes other
 than the default `redux-color`, icon packs (icon nodes draw their frame and a warning), and the
 ASCII renderer. Each ported file's header lists what it leaves out.
 

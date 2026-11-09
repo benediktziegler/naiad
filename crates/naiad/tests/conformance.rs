@@ -1,7 +1,10 @@
 //! Golden-file conformance: every `conformance/corpus/<diagram>/<case>.mmd` must render to
 //! exactly `conformance/golden/<diagram>/<case>.svg`, or fail with the diagnostic codes in
-//! `<case>.error.json`, as the pinned upstream Mermaid does. An error whose `code` is
-//! `INTERNAL` (not a problem in the source) must be [`naiad::Error::Internal`]. Cases under
+//! `<case>.error.json`, as the pinned upstream Mermaid does. Upstream's error `code` picks the
+//! error: `SYNTAX` is [`naiad::Error::Parse`] with the same error codes, `INTERNAL` is
+//! [`naiad::Error::Internal`], and `UNSUPPORTED_DIAGRAM` is [`naiad::Error::UnsupportedDiagram`]
+//! or, when no type matched, [`naiad::Error::UnknownDiagram`]. `corpus/detect/` holds the
+//! cases about detection and front matter rather than one diagram. Cases under
 //! `conformance/configured/<diagram>/` carry a `<case>.json` with the render options (upstream's
 //! config, such as `{"flowchart": {…}}`) and share the goldens folder.
 //!
@@ -25,10 +28,11 @@ fn upstream_version_is_pinned_once() {
 
 #[test]
 fn corpus_matches_goldens() {
-    let options = naiad::Options {
-        id: "naiad".into(),
-        ..Default::default()
-    };
+    let options = naiad::Options::default();
+    assert_eq!(
+        options.id, "naiad",
+        "upstream renders the goldens with the id `naiad`"
+    );
     let bless = std::env::var_os("NAIAD_BLESS").is_some();
     let mut checked = 0;
     let mut failures = Vec::new();
@@ -55,8 +59,14 @@ fn corpus_matches_goldens() {
             let src = fs::read_to_string(&case).unwrap();
             let options_path = case.with_extension("json");
             let options: naiad::Options = if options_path.exists() {
-                let mut o: naiad::Options =
-                    serde_json::from_str(&fs::read_to_string(&options_path).unwrap()).unwrap();
+                let mut o =
+                    naiad::Options::from_json(&fs::read_to_string(&options_path).unwrap()).unwrap();
+                // A configured case tests a config key, so naiad must know every key.
+                assert!(
+                    o.unknown_keys().is_empty(),
+                    "{diagram}/{name}: naiad does not know {:?}",
+                    o.unknown_keys()
+                );
                 o.id = options.id.clone();
                 o
             } else {
@@ -92,7 +102,9 @@ fn corpus_matches_goldens() {
                     .collect();
                 match result {
                     Err(naiad::Error::Internal { .. }) if expected["code"] == "INTERNAL" => {}
-                    Err(naiad::Error::Parse { diagnostics }) if expected["code"] != "INTERNAL" => {
+                    Err(naiad::Error::UnsupportedDiagram { .. } | naiad::Error::UnknownDiagram)
+                        if expected["code"] == "UNSUPPORTED_DIAGRAM" => {}
+                    Err(naiad::Error::Parse { diagnostics }) if expected["code"] == "SYNTAX" => {
                         let got: Vec<&str> = diagnostics
                             .iter()
                             .filter(|d| d.severity == naiad::Severity::Error)

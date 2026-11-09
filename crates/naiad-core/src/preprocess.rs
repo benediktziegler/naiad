@@ -5,20 +5,23 @@
 //! Preprocessing: find the front matter and the `%%{…}%%` directives without rewriting the
 //! source. Every range is a byte offset into the original text.
 //!
-//! Not ported yet: the YAML reader (only top-level `title:` scalars are read), directive
-//! arguments, and applying `config` from either to the render.
+//! Not ported yet: directive arguments, `displayMode`, and applying `config` from either to
+//! the render.
 
 use crate::error::{Diagnostic, Range};
+use crate::yaml::{YamlMap, YamlValue, get, parse_yaml_range};
 
 /// The front matter block.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct FrontMatter {
     /// The whole block, fences included.
     pub range: Range,
     /// The YAML between the fences.
     pub yaml_range: Range,
-    /// `title:`, when set and not empty.
+    /// `title:`, when set and truthy, as JavaScript's `String()` writes it.
     pub title: Option<String>,
+    /// `config:`, when it is a mapping. naiad does not apply it yet.
+    pub config: Option<YamlMap>,
 }
 
 /// A `%%{name: args}%%` directive.
@@ -31,7 +34,7 @@ pub struct Directive {
 }
 
 /// What [`preprocess`] found.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Preprocessed {
     /// Where the diagram text starts: after the front matter, or 0.
     pub body_start: usize,
@@ -129,11 +132,13 @@ fn scan_front_matter(src: &str, diagnostics: &mut Vec<Diagnostic>) -> (usize, Op
             if yaml_end > yaml_start && src.as_bytes()[yaml_end - 1] == b'\r' {
                 yaml_end -= 1;
             }
-            let fm = FrontMatter {
-                range: Range::new(line_start, body_start),
-                yaml_range: Range::new(yaml_start, yaml_end),
-                title: yaml_title(&src[yaml_start..yaml_end], indent),
-            };
+            let fm = interpret(
+                src,
+                Range::new(line_start, body_start),
+                Range::new(yaml_start, yaml_end),
+                indent,
+                diagnostics,
+            );
             return (body_start, Some(fm));
         }
         if end >= src.len() {
@@ -154,25 +159,68 @@ fn scan_front_matter(src: &str, diagnostics: &mut Vec<Diagnostic>) -> (usize, Op
     (src.len(), None)
 }
 
-/// A top-level `title:` plain or quoted scalar on one line.
-fn yaml_title(yaml: &str, indent: &str) -> Option<String> {
-    for line in yaml.lines() {
-        let line = line.strip_prefix(indent).unwrap_or(line);
-        let Some(rest) = line.strip_prefix("title:") else {
-            continue;
-        };
-        let v = rest.trim();
-        let v = if let Some(inner) = v.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
-            inner.replace("\\\"", "\"").replace("\\\\", "\\")
-        } else if let Some(inner) = v.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')) {
-            inner.replace("''", "'")
-        } else {
-            // A plain scalar ends at ` #`, a comment.
-            v.split(" #").next().unwrap_or("").trim_end().to_owned()
-        };
-        return (!v.is_empty()).then_some(v);
+/// Reads the front matter's YAML: its diagnostics, `title` and `config`.
+fn interpret(
+    src: &str,
+    range: Range,
+    yaml_range: Range,
+    indent: &str,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> FrontMatter {
+    let yaml = parse_yaml_range(src, yaml_range.start, yaml_range.end, indent);
+    diagnostics.extend(yaml.diagnostics);
+    let mut fm = FrontMatter {
+        range,
+        yaml_range,
+        title: None,
+        config: None,
+    };
+    let map = match &yaml.value {
+        YamlValue::Null => return fm,
+        YamlValue::Map(map) => map,
+        _ => {
+            diagnostics.push(Diagnostic::warning(
+                "FRONT_MATTER_NOT_A_MAPPING",
+                "The front matter should be a YAML mapping such as `title: …`; it was ignored.",
+                yaml_range,
+            ));
+            return fm;
+        }
+    };
+    // v12 keeps `title` only when truthy, as a string.
+    if let Some(title) = get(map, "title").filter(|t| t.truthy()) {
+        fm.title = Some(js_string(title));
     }
-    None
+    match get(map, "config") {
+        None | Some(YamlValue::Null) => {}
+        Some(YamlValue::Map(config)) => fm.config = Some(config.clone()),
+        Some(_) => diagnostics.push(Diagnostic::warning(
+            "FRONT_MATTER_CONFIG",
+            "The front matter `config` should be a mapping of config keys; it was ignored.",
+            yaml_range,
+        )),
+    }
+    fm
+}
+
+/// JavaScript's `String(value)` for a YAML value.
+fn js_string(value: &YamlValue) -> String {
+    match value {
+        YamlValue::Null => "null".into(),
+        YamlValue::Bool(b) => b.to_string(),
+        YamlValue::Number(n) => crate::jsnum::to_string(*n),
+        YamlValue::String(s) => s.clone(),
+        // `Array.prototype.join`: `null` items are empty.
+        YamlValue::Seq(items) => items
+            .iter()
+            .map(|v| match v {
+                YamlValue::Null => String::new(),
+                v => js_string(v),
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        YamlValue::Map(_) => "[object Object]".into(),
+    }
 }
 
 fn is_json_space(c: u8) -> bool {
@@ -268,6 +316,21 @@ pub fn diagram_start(src: &str, pre: &Preprocessed) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn front_matter_reads_yaml() {
+        let pre = preprocess("---\ntitle: >\n  folded\n  title\nconfig:\n  pie: {}\n---\npie");
+        let fm = pre.front_matter.unwrap();
+        assert_eq!(fm.title.as_deref(), Some("folded title\n"));
+        assert_eq!(fm.config.unwrap()[0].0, "pie");
+        let pre = preprocess("---\ntitle: 'Pets' # a comment\n---\npie");
+        assert_eq!(pre.front_matter.unwrap().title.as_deref(), Some("Pets"));
+        let pre = preprocess("---\ntitle: 12\nconfig: 3\n---\npie");
+        assert_eq!(pre.front_matter.unwrap().title.as_deref(), Some("12"));
+        assert_eq!(pre.diagnostics[0].code, "FRONT_MATTER_CONFIG");
+        let pre = preprocess("---\n- a\n---\npie");
+        assert_eq!(pre.diagnostics[0].code, "FRONT_MATTER_NOT_A_MAPPING");
+    }
 
     #[test]
     fn front_matter_title_and_start() {

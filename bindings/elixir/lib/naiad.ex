@@ -22,9 +22,10 @@ defmodule Naiad do
   THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.
   """
 
-  @diagrams ~w(flowchart sequence class state er journey timeline quadrant pie)a
-
-  @typedoc "A diagram type."
+  @typedoc """
+  A diagram type: one Mermaid v13 renders, or another type upstream detects (`:gantt`,
+  `:gitGraph`, `:c4`, …), which fails to render with `:unsupported_diagram`.
+  """
   @type diagram ::
           :flowchart
           | :sequence
@@ -33,8 +34,9 @@ defmodule Naiad do
           | :er
           | :journey
           | :timeline
-          | :quadrant
+          | :quadrantChart
           | :pie
+          | atom()
 
   @doc """
   Renders a diagram to an SVG document.
@@ -73,7 +75,8 @@ defmodule Naiad do
   def detect(source) when is_binary(source) do
     case Naiad.Native.detect(source) do
       nil -> nil
-      type -> Enum.find(@diagrams, &(Atom.to_string(&1) == type))
+      # A fixed set of ids, so the atom table stays bounded.
+      type -> String.to_atom(type)
     end
   end
 
