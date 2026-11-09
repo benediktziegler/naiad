@@ -103,6 +103,19 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 
+    it("draws text", () => {
+      const out = naiad.renderAsciiWithWarnings("flowchart LR\n  A --> B", {
+        ascii: { charset: "ascii", maxWidth: 3 },
+      });
+      assert.equal(out.text, "+---+\n| A |\n+-+-+\n  |\n  |\n  v\n+---+\n| B |\n+---+");
+      assert.deepEqual([out.columns, out.rows], [5, 9]);
+      assert.deepEqual(out.warnings.map((w) => w.code), ["ASCII_TOO_WIDE"]);
+      const e = thrown(() => naiad.renderAscii(PETS));
+      assert.equal(e.kind, "unsupported_format");
+      assert.equal(e.diagram, "pie");
+      assert.equal(e.format, "ascii");
+    });
+
     it("detects diagram types", () => {
       assert.equal(naiad.detect(PETS), "pie");
       assert.equal(naiad.detect("graph TD\n A-->B"), "flowchart");
@@ -133,6 +146,11 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
             } else {
               assert.ok(existsSync(join(conformance, "golden", diagram, `${name}.error.json`)));
               assert.equal(thrown(() => naiad.render(source)).name, "NaiadError");
+            }
+            const text = join(conformance, "golden", diagram, `${name}.txt`);
+            if (existsSync(text)) {
+              const expected = readFileSync(text, "utf8").replace(/\n$/, "");
+              assert.equal(naiad.renderAscii(source), expected);
             }
           });
         }

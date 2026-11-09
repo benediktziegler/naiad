@@ -27,6 +27,8 @@ mod atoms {
         unsupported_diagram,
         invalid_options,
         internal,
+        unsupported_format,
+        format,
         warning,
     }
 }
@@ -38,38 +40,68 @@ const MAX_OPTIONS_DEPTH: usize = 32;
 /// `{:ok, svg, warnings}` or `{:error, %{kind: …, message: …, …}}`.
 #[rustler::nif(schedule = "DirtyCpu")]
 fn render<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<Term<'a>> {
-    let options = match to_json(options, 0)
-        .and_then(|json| naiad::Options::from_json_value(json).map_err(|e| e.to_string()))
-    {
+    let options = match read_options(options) {
         Ok(options) => options,
-        Err(reason) => {
-            let error = Term::map_from_pairs(
-                env,
-                &[
-                    (
-                        atoms::kind().encode(env),
-                        atoms::invalid_options().encode(env),
-                    ),
-                    (
-                        atoms::message().encode(env),
-                        format!("invalid naiad options: {reason}").encode(env),
-                    ),
-                ],
-            )?;
-            return Ok((atoms::error(), error).encode(env));
-        }
+        Err(reason) => return invalid_options(env, &reason),
     };
     Ok(match naiad::render_with_warnings(source, &options) {
         Ok(rendered) => {
-            let warnings = rendered
-                .warnings
-                .iter()
-                .map(|d| encode_diagnostic(env, d))
-                .collect::<NifResult<Vec<_>>>()?;
+            let warnings = encode_diagnostics(env, &rendered.warnings)?;
             (atoms::ok(), rendered.svg, warnings).encode(env)
         }
         Err(e) => (atoms::error(), encode_error(env, &e)?).encode(env),
     })
+}
+
+/// `{:ok, text, columns, rows, warnings}` or `{:error, %{kind: …, message: …, …}}`: the
+/// diagram drawn as text, as upstream's `renderAscii`.
+#[rustler::nif(schedule = "DirtyCpu")]
+fn render_ascii<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<Term<'a>> {
+    let options = match read_options(options) {
+        Ok(options) => options,
+        Err(reason) => return invalid_options(env, &reason),
+    };
+    Ok(match naiad::render_ascii_with_warnings(source, &options) {
+        Ok(rendered) => {
+            let warnings = encode_diagnostics(env, &rendered.warnings)?;
+            (
+                atoms::ok(),
+                rendered.text,
+                rendered.columns,
+                rendered.rows,
+                warnings,
+            )
+                .encode(env)
+        }
+        Err(e) => (atoms::error(), encode_error(env, &e)?).encode(env),
+    })
+}
+
+fn read_options(options: Term<'_>) -> Result<naiad::Options, String> {
+    to_json(options, 0)
+        .and_then(|json| naiad::Options::from_json_value(json).map_err(|e| e.to_string()))
+}
+
+/// `{:error, %{kind: :invalid_options, message: …}}`.
+fn invalid_options<'a>(env: Env<'a>, reason: &str) -> NifResult<Term<'a>> {
+    let error = Term::map_from_pairs(
+        env,
+        &[
+            (
+                atoms::kind().encode(env),
+                atoms::invalid_options().encode(env),
+            ),
+            (
+                atoms::message().encode(env),
+                format!("invalid naiad options: {reason}").encode(env),
+            ),
+        ],
+    )?;
+    Ok((atoms::error(), error).encode(env))
+}
+
+fn encode_diagnostics<'a>(env: Env<'a>, list: &[naiad::Diagnostic]) -> NifResult<Vec<Term<'a>>> {
+    list.iter().map(|d| encode_diagnostic(env, d)).collect()
 }
 
 /// The diagram type as a string (`"pie"`, …), or `nil`. On a dirty scheduler: it reads the
@@ -105,11 +137,16 @@ fn encode_error<'a>(env: Env<'a>, error: &naiad::Error) -> NifResult<Term<'a>> {
         }
         naiad::Error::Parse { diagnostics } => {
             pairs.push((atoms::kind().encode(env), atoms::parse().encode(env)));
-            let list = diagnostics
-                .iter()
-                .map(|d| encode_diagnostic(env, d))
-                .collect::<NifResult<Vec<_>>>()?;
+            let list = encode_diagnostics(env, diagnostics)?;
             pairs.push((atoms::diagnostics().encode(env), list.encode(env)));
+        }
+        naiad::Error::UnsupportedFormat { diagram, format } => {
+            pairs.push((
+                atoms::kind().encode(env),
+                atoms::unsupported_format().encode(env),
+            ));
+            pairs.push((atoms::diagram().encode(env), diagram.encode(env)));
+            pairs.push((atoms::format().encode(env), format.encode(env)));
         }
         naiad::Error::Internal { .. } => {
             pairs.push((atoms::kind().encode(env), atoms::internal().encode(env)));

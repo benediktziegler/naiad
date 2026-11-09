@@ -1,0 +1,10 @@
+{
+  "columns": 270,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: notch-rect, hourglass, bolt, brace, lin-cyl, curv-trap, div-rect, tri, win-pane, f-circ, odd, flag, delay, h-cyl, lin-doc, sm-circ, fr-circ, cross-circ, tag-doc, tag-rect, braces, text, fork, st-rect, lean-r."
+    }
+  ]
+}

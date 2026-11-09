@@ -17,6 +17,15 @@ int main(void) {
     assert(strstr(out, "PIE_NEGATIVE_VALUE") != NULL);
     naiad_string_free(out);
 
+    char *warnings = NULL;
+    code = naiad_render_ascii("flowchart LR\n  A --> B", "{\"ascii\":{\"charset\":\"ascii\"}}",
+                              &out, &warnings);
+    assert(code == NAIAD_OK);
+    assert(strcmp(out, "+---+      +---+\n| A +----->| B |\n+---+      +---+") == 0);
+    assert(strcmp(warnings, "[]") == 0);
+    naiad_string_free(out);
+    naiad_string_free(warnings);
+
     assert(strcmp(naiad_detect("graph TD\n A-->B"), "flowchart") == 0);
     assert(naiad_detect("nope") == NULL);
     printf("naiad %s (mermaid %s): ok\n", naiad_version(), naiad_upstream_mermaid_version());

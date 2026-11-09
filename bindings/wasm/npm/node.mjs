@@ -6,6 +6,8 @@ const naiad = createRequire(import.meta.url)("./node/naiad.js");
 
 export const render = naiad.render;
 export const renderWithWarnings = naiad.renderWithWarnings;
+export const renderAscii = naiad.renderAscii;
+export const renderAsciiWithWarnings = naiad.renderAsciiWithWarnings;
 export const detect = naiad.detect;
 export const upstreamMermaidVersion = naiad.upstreamMermaidVersion;
 export const version = naiad.version;

@@ -13,15 +13,21 @@ npm install @naiad/web
 ```
 
 ```js
-import init, { render, renderWithWarnings, detect } from "@naiad/web";
+import init, { render, renderWithWarnings, renderAscii, detect } from "@naiad/web";
 
 await init(); // loads the .wasm; a no-op in Node
 
 const svg = render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85');
 const bottom = render(source, { id: "pets", pie: { legendPosition: "bottom" } });
 const { svg: out, warnings } = renderWithWarnings(source); // refused links, ignored config, …
+const text = renderAscii("flowchart LR\n  A --> B", { ascii: { charset: "ascii" } });
 detect(source); // "pie", "flowchart", "gantt", … or undefined
 ```
+
+`renderAscii` draws flowcharts as text in character cells, as
+Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "ascii"` for
+plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
+`renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.
 
 Rendering is synchronous. `options` takes the same keys as naiad's JSON options, which follow
 Mermaid's config in camelCase; `id` is the render id, the prefix of element ids inside the
@@ -37,9 +43,11 @@ try {
   render('pie\n"a" : -1');
 } catch (e) {
   if (e.name !== "NaiadError") throw e;
-  e.kind;        // "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options" | "internal"
+  e.kind;        // "parse" | "unknown_diagram" | "unsupported_diagram" | "unsupported_format"
+                 // | "invalid_options" | "internal"
   e.diagnostics; // for "parse": [{ code, message, severity, range: { start, end } }]
-  e.diagram;     // for "unsupported_diagram": the detected type
+  e.diagram;     // for "unsupported_diagram" and "unsupported_format": the detected type
+  e.format;      // for "unsupported_format": "ascii"
 }
 ```
 

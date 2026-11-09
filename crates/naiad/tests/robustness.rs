@@ -1,5 +1,6 @@
-//! Mutation regression test: every corpus input (and every experimental diagram's case), mangled in deterministic ways, must render or
-//! fail with an [`naiad::Error`], never panic, and finish quickly. Upstream defines no output
+//! Mutation regression test: every corpus input (and every experimental diagram's case), mangled in
+//! deterministic ways, must render (as SVG and as text) or fail with an [`naiad::Error`], never
+//! panic, and finish quickly. Upstream defines no output
 //! for these inputs, so only the absence of panics and hangs is checked.
 //!
 //! The mutations come from a fixed-seed generator, so a failure names a case that reproduces.
@@ -161,6 +162,8 @@ fn mutated_corpus_never_panics() {
     // Generous: a debug build on a slow CI machine. Release renders take milliseconds.
     let limit = Duration::from_secs(10);
     let options = naiad::Options::default();
+    let ascii = naiad::Options::from_json(r#"{"ascii": {"charset": "ascii", "maxWidth": 30}}"#)
+        .expect("valid options");
     let mut failures = Vec::new();
     let mut renders = 0;
     for (i, path) in corpus().iter().enumerate() {
@@ -171,6 +174,7 @@ fn mutated_corpus_never_panics() {
             let start = Instant::now();
             let result = catch_unwind(AssertUnwindSafe(|| {
                 let _ = naiad::render_with_warnings(&mutant, &options);
+                let _ = naiad::render_ascii_with_warnings(&mutant, &ascii);
                 let _ = naiad::detect(&mutant);
             }));
             renders += 1;

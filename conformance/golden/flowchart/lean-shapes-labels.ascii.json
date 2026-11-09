@@ -1,0 +1,10 @@
+{
+  "columns": 19,
+  "rows": 26,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: lean-r, lean-l."
+    }
+  ]
+}

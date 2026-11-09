@@ -1,7 +1,8 @@
-//! `naiad`: render Mermaid diagrams to SVG from the command line.
+//! `naiad`: render Mermaid diagrams to SVG or text from the command line.
 //!
 //! ```text
 //! naiad render diagram.mmd -o diagram.svg
+//! naiad render diagram.mmd --format ascii --charset ascii --width 80
 //! cat diagram.mmd | naiad render > diagram.svg
 //! naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
 //! naiad detect diagram.mmd
@@ -15,7 +16,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use naiad::{Diagnostic, Error, Options, Severity};
 
-/// Render Mermaid diagrams to SVG, without a browser.
+/// Render Mermaid diagrams to SVG or text, without a browser.
 #[derive(Parser)]
 #[command(name = "naiad", version, about, long_about = None)]
 #[command(after_help = format!("Reproduces mermaid@{}.", naiad::UPSTREAM_MERMAID_VERSION))]
@@ -26,13 +27,23 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Render a diagram to SVG.
+    /// Render a diagram to SVG, or to text with `--format ascii`.
     Render {
         /// The diagram source; `-` or nothing reads standard input.
         input: Option<PathBuf>,
-        /// Where to write the SVG; `-` or nothing writes standard output.
+        /// Where to write the output; `-` or nothing writes standard output.
         #[arg(short, long)]
         output: Option<PathBuf>,
+        /// Output format: `svg`, or `ascii` for text in character cells (flowcharts).
+        #[arg(short, long, value_enum, default_value_t = Format::Svg)]
+        format: Format,
+        /// Text glyph set: Unicode box drawing (default) or pure ASCII. Wins over
+        /// `ascii.charset` in the options.
+        #[arg(long, value_enum)]
+        charset: Option<Charset>,
+        /// Fit text output into this many columns. Wins over `ascii.maxWidth` in the options.
+        #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
+        width: Option<u32>,
         /// Render options as JSON, or `@path` to read them from a file.
         #[arg(long, value_name = "JSON")]
         options: Option<String>,
@@ -53,6 +64,22 @@ enum Command {
     },
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Format {
+    /// An SVG document.
+    Svg,
+    /// Text in character cells.
+    Ascii,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Charset {
+    /// Unicode box drawing.
+    Unicode,
+    /// Pure ASCII.
+    Ascii,
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum ErrorFormat {
     /// `file:line:column: error[CODE]: message`.
@@ -67,6 +94,22 @@ const EXIT_USAGE: u8 = 2;
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    if let Command::Render {
+        format: Format::Svg,
+        charset,
+        width,
+        ..
+    } = &cli.command
+        && (charset.is_some() || width.is_some())
+    {
+        use clap::CommandFactory;
+        Cli::command()
+            .error(
+                clap::error::ErrorKind::ArgumentConflict,
+                "--charset and --width apply to text output only; add --format ascii",
+            )
+            .exit();
+    }
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => ExitCode::from(code),
@@ -78,6 +121,9 @@ fn run(cli: Cli) -> Result<(), u8> {
         Command::Render {
             input,
             output,
+            format,
+            charset,
+            width,
             options,
             id,
             error_format,
@@ -88,14 +134,31 @@ fn run(cli: Cli) -> Result<(), u8> {
             if let Some(id) = id {
                 opts.id = id;
             }
-            match naiad::render_with_warnings(&src, &opts) {
-                Ok(rendered) => {
+            let result = if format == Format::Ascii {
+                let overrides = naiad::AsciiConfig {
+                    charset: charset.map(|c| {
+                        match c {
+                            Charset::Unicode => "unicode",
+                            Charset::Ascii => "ascii",
+                        }
+                        .into()
+                    }),
+                    max_width: width.map(Into::into),
+                    ..naiad::AsciiConfig::default()
+                };
+                naiad::render_ascii_with_overrides(&src, &opts, &overrides)
+                    .map(|r| (r.text, r.warnings))
+            } else {
+                naiad::render_with_warnings(&src, &opts).map(|r| (r.svg, r.warnings))
+            };
+            match result {
+                Ok((out, warnings)) => {
                     if !quiet {
-                        for w in &rendered.warnings {
+                        for w in &warnings {
                             report_warning(&name, &src, w, error_format);
                         }
                     }
-                    write_output(output.as_deref(), &rendered.svg)
+                    write_output(output.as_deref(), &out)
                 }
                 Err(e) => {
                     report(&name, &src, &e, error_format);
@@ -166,7 +229,7 @@ fn write_output(path: Option<&Path>, svg: &str) -> Result<(), u8> {
         fs::write(path.expect("not standard output"), format!("{svg}\n"))
     };
     result.map_err(|e| {
-        eprintln!("error: cannot write the SVG: {e}");
+        eprintln!("error: cannot write the output: {e}");
         EXIT_USAGE
     })
 }

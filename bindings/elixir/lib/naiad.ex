@@ -1,6 +1,6 @@
 defmodule Naiad do
   @moduledoc """
-  Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG, without a browser.
+  Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG or text, without a browser.
 
   naiad is a Rust port of Mermaid; this package runs it as a NIF on a dirty CPU scheduler.
 
@@ -25,6 +25,10 @@ defmodule Naiad do
   `title_font_family`, `title_font_size`, `title_color`, `section_colours` and
   `actor_colours`. The `timeline` section takes `use_max_width`, `left_margin`, `padding`
   and `disable_multicolor`. The `quadrant_chart` section takes `use_max_width`, `chart_width`, `chart_height`, `title_font_size`, `title_padding`, `quadrant_padding`, `x_axis_label_padding`, `y_axis_label_padding`, `x_axis_label_font_size`, `y_axis_label_font_size`, `quadrant_label_font_size`, `quadrant_text_top_padding`, `point_text_padding`, `point_label_font_size`, `point_radius`, `x_axis_position`, `y_axis_position`, `quadrant_internal_border_stroke_width` and `quadrant_external_border_stroke_width`. The `gantt` section, read only by builds with the experimental `gantt` feature, takes Mermaid 12's keys such as `bar_height`, `axis_format`, `tick_interval`, `top_axis` and `display_mode`.
+
+  `:ascii` sets the text output of `render_ascii/2`: `charset` (`"unicode"` box drawing, the
+  default, or `"ascii"`), `padding` (`"compact"` or `"roomy"`) and `max_width` (a width in
+  cells; a wider drawing warns with `"ASCII_TOO_WIDE"`).
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
   `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their
@@ -93,6 +97,39 @@ defmodule Naiad do
     case render(source, options) do
       {:ok, svg} -> svg
       {:error, error} -> raise error
+    end
+  end
+
+  @doc """
+  Draws a diagram as text, as Mermaid's `renderAscii`: box-drawing characters by default,
+  plain ASCII with `ascii: [charset: "ascii"]`.
+
+  Flowcharts have a text form so far; other types fail with `:unsupported_format`.
+
+      iex> Naiad.render_ascii("graph LR\\n  A --> B")
+      {:ok, "┌───┐      ┌───┐\\n│ A ├─────►│ B │\\n└───┘      └───┘"}
+  """
+  @spec render_ascii(String.t(), keyword() | map()) ::
+          {:ok, String.t()} | {:error, Naiad.Error.t()}
+  def render_ascii(source, options \\ []) when is_binary(source) do
+    case render_ascii_with_warnings(source, options) do
+      {:ok, text, _warnings} -> {:ok, text}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc """
+  Like `render_ascii/2`, but also returns the warnings: features text has no form for
+  (`"ASCII_DROPPED"`), shapes drawn as plain boxes (`"ASCII_SHAPE"`), edges without a free
+  lane (`"ASCII_ROUTE"`), a drawing wider than `max_width` (`"ASCII_TOO_WIDE"`), and those of
+  `render_with_warnings/2`.
+  """
+  @spec render_ascii_with_warnings(String.t(), keyword() | map()) ::
+          {:ok, String.t(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}
+  def render_ascii_with_warnings(source, options \\ []) when is_binary(source) do
+    case Naiad.Native.render_ascii(source, normalize(options)) do
+      {:ok, text, _columns, _rows, warnings} -> {:ok, text, warnings}
+      {:error, error} -> {:error, Naiad.Error.from_native(error)}
     end
   end
 

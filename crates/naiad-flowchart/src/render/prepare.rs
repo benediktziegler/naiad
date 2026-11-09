@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
-use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
+use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
     Size as LSize,
@@ -146,6 +146,9 @@ struct Measure<'m> {
     pads: Pads,
     wrap: f64,
     min_width: f64,
+    /// Laying out in character cells (text output).
+    cells: bool,
+    units: UnitProfile,
     measurer: &'m dyn Measurer,
     styles: HashMap<String, Rc<CheckedStyle>>,
     class_defs: HashMap<String, Vec<String>>,
@@ -226,15 +229,18 @@ fn pads_of(theme: &Theme, pad: f64) -> Pads {
     }
 }
 
-/// Measures the model and builds the layout graph.
+/// Measures the model and builds the layout graph. Every length comes from the unit profile:
+/// px config values are divided by `px_per_unit`, and the builder's own lengths are
+/// `units.builder`. With the px profile the graph is the SVG one.
 pub fn prepare<'a>(
     model: &'a FlowModel,
     config: &FlowchartConfig,
     theme: &Theme,
     measurer: &dyn Measurer,
+    units: &UnitProfile,
     warnings: &mut Vec<Diagnostic>,
 ) -> Prepared<'a> {
-    let units = PX_PROFILE;
+    let units = *units;
     let font = Font {
         family: theme.value("fontFamily"),
         size: theme.number("fontSize"),
@@ -256,6 +262,9 @@ pub fn prepare<'a>(
         pads: pads_of(theme, pad),
         wrap,
         min_width: size(config.min_node_width, 0.0),
+        // This is the only place the builder looks at which profile it has.
+        cells: units.grid.is_some(),
+        units,
         measurer,
         styles: HashMap::new(),
         class_defs,
@@ -392,6 +401,14 @@ fn measure_node(
     view.label = m.label(shown, markdown, &f, m.wrap, bits);
     let lw = view.label.width;
     let lh = view.label.height;
+    if m.cells {
+        // A text-form box: the label, its padding and a border cell on each side.
+        let pad = m.units.builder.node_pad;
+        view.w = lw + 2.0 * (pad.0 + 1.0);
+        view.h = view.label.lines.len() as f64 + 2.0 * (pad.1 + 1.0);
+        view.dy = 0.0;
+        return;
+    }
     let keep_width = matches!(
         view.shape.as_str(),
         "circle" | "dbl-circ" | "collapsedGroup"
@@ -423,7 +440,7 @@ fn edge_views<'a>(
     config: &FlowchartConfig,
     warnings: &mut Vec<Diagnostic>,
 ) -> Vec<EdgeView<'a>> {
-    let units = PX_PROFILE;
+    let edge_wrap = m.units.builder.edge_wrap;
     let has_view = |id: &str| nodes.iter().any(|v| v.id == id) || groups.iter().any(|v| v.id == id);
     let mut out = Vec::new();
     let mut ids: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -463,7 +480,7 @@ fn edge_views<'a>(
             &e.text,
             e.label_type == LabelType::Markdown,
             &f,
-            units.builder.edge_wrap,
+            edge_wrap,
             bits,
         );
         let curve = curve_kind(
@@ -541,7 +558,8 @@ fn layout_graph(
                 width: n.w,
                 height: n.h,
                 parent: n.parent.clone(),
-                span: (n.shape != "img" && n.shape != "icon")
+                // A text-form box leaves the span to the engine's `corner` metric.
+                span: (units.grid.is_none() && n.shape != "img" && n.shape != "icon")
                     .then(|| shape_span(&n.shape, n.w, n.h, sideways(nest.flow_dir(&n.id)))),
             })
             .collect(),

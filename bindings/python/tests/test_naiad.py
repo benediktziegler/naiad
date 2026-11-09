@@ -134,6 +134,30 @@ def test_conformance_corpus(case: pathlib.Path) -> None:
     assert naiad.render(case.read_text(encoding="utf-8")) == expected
 
 
+@pytest.mark.parametrize("case", CASES, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_conformance_corpus_as_text(case: pathlib.Path) -> None:
+    txt = ROOT / "golden" / case.parent.name / f"{case.stem}.txt"
+    if not txt.exists():
+        return
+    expected = txt.read_text(encoding="utf-8").removesuffix("\n")
+    assert naiad.render_ascii(case.read_text(encoding="utf-8")) == expected
+
+
+def test_render_ascii() -> None:
+    out = naiad.render_ascii_with_warnings(
+        "flowchart LR\n  A --> B", {"ascii": {"charset": "ascii", "maxWidth": 3}}
+    )
+    assert out.text == "+---+\n| A |\n+-+-+\n  |\n  |\n  v\n+---+\n| B |\n+---+"
+    assert (out.columns, out.rows) == (5, 9)
+    assert [w["code"] for w in out.warnings] == ["ASCII_TOO_WIDE"]
+
+
+def test_render_ascii_unsupported_format() -> None:
+    with pytest.raises(naiad.UnsupportedFormatError) as info:
+        naiad.render_ascii('pie\n  "a" : 1')
+    assert (info.value.diagram, info.value.format) == ("pie", "ascii")
+
+
 def test_error_data_is_json() -> None:
     with pytest.raises(naiad.NaiadError) as info:
         naiad.render("nope")

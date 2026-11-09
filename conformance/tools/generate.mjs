@@ -10,6 +10,10 @@
 // `corpus/` alone, without options.
 // Renders run with `deterministic: true`, so text is measured from the font tables, and with
 // the render id `naiad`, which the Rust harness uses too.
+//
+// The diagrams in ASCII (those naiad draws as text) are also rendered with `format: 'ascii'`:
+// `<case>.txt` is the drawing and `<case>.ascii.json` its size and warnings, or
+// `<case>.ascii-error.json` when upstream refuses it.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +27,9 @@ if (installed !== pinned) {
   console.error(`conformance/UPSTREAM_VERSION pins ${pinned}, but mermaid ${installed} is installed`);
   process.exit(1);
 }
+
+// The diagram types naiad draws as text.
+const ASCII = new Set(['flowchart']);
 
 let count = 0;
 const diagrams = new Set(
@@ -45,6 +52,17 @@ for (const diagram of [...diagrams].sort()) {
       } catch (e) {
         const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
         writeFileSync(join(out, `${name}.error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');
+      }
+      count++;
+      if (!ASCII.has(diagram)) continue;
+      try {
+        const r = await mermaid.render('naiad', src, { format: 'ascii', config: { ...config, deterministic: true } });
+        const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
+        writeFileSync(join(out, `${name}.txt`), r.text + '\n');
+        writeFileSync(join(out, `${name}.ascii.json`), JSON.stringify({ columns: r.columns, rows: r.rows, warnings }, null, 2) + '\n');
+      } catch (e) {
+        const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
+        writeFileSync(join(out, `${name}.ascii-error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');
       }
       count++;
     }

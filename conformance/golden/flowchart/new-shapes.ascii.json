@@ -1,0 +1,10 @@
+{
+  "columns": 17,
+  "rows": 29,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: flip-tri, sl-rect, docs, st-rect, flag."
+    }
+  ]
+}

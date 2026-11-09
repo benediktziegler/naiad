@@ -1,0 +1,26 @@
+  ┌────────────────┐
+  │   This is a    │
+  │  rather long   │
+  │   label that   │
+  │  should wrap   │
+  │ across several │
+  │  lines in the  │
+  │      node      │
+  └────────┬───────┘
+           │
+           │
+           │
+           ▼
+       ┌───────┐
+       │ Short │
+       └───┬───┘
+           │
+           │
+and this edge label is
+also fairly long to see
+     what happens
+           │
+           ▼
+         ┌───┐
+         │ C │
+         └───┘

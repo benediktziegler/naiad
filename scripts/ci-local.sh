@@ -100,9 +100,9 @@ goldens() {
   step "goldens are up to date"
   cd "$root/conformance/tools"
   npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs \
-    && node text.mjs && node theme.mjs && node config.mjs
+    && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs
   cd "$root"
-  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs conformance/experimental/v12"
+  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/v12"
   # shellcheck disable=SC2086
   git diff --exit-code $paths
   local untracked

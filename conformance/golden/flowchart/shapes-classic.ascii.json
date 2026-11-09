@@ -1,0 +1,10 @@
+{
+  "columns": 245,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: odd, lean-r, lean-l, trap-b, trap-t, dbl-circ."
+    }
+  ]
+}

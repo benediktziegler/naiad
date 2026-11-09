@@ -1,0 +1,14 @@
+{
+  "columns": 27,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "CALLBACK_IGNORED",
+      "message": "`click … callback` and `call` are ignored: install the interactions plugin to run callbacks."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

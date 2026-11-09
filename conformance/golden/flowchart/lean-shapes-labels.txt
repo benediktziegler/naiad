@@ -1,0 +1,26 @@
+┌─────────────────┐
+│   Lean with a   │
+│ long label that │
+│  wraps around   │
+└────────┬────────┘
+         │
+         │
+         ▼
+     ┌───────┐
+     │ Short │
+     └───┬───┘
+         │
+         │
+         ▼
+┌───────◇────────┐
+│ A diamond with │
+◇ plenty of text ◇
+│     inside     │
+└───────◇┬───────┘
+         │
+         │
+         ▼
+  ╭─────────────╮
+  │ circle with │
+  │    text     │
+  ╰─────────────╯

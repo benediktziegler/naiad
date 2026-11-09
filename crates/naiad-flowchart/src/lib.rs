@@ -5,6 +5,7 @@
 //! flowchart are themselves based on Pele, Copyright (c) 2026 kepano, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root.
 
+pub mod ascii;
 mod lexer;
 mod model;
 mod names;
@@ -16,7 +17,8 @@ pub use model::{Callback, ClassDef, Edge, FlowModel, LabelType, Link, Subgraph, 
 pub use names::{SHAPE_GROUPS, is_valid_shape, shape_names};
 pub use parser::{ParseOptions, detect, parse};
 pub use render::{
-    FlowLayout, FlowchartConfig, RenderContext, View, layout_flowchart, render_flowchart,
+    FlowLayout, FlowchartConfig, RenderContext, View, layout_flowchart, layout_flowchart_in,
+    render_flowchart,
 };
 
 use naiad_core::preprocess::Preprocessed;
@@ -102,4 +104,48 @@ pub fn render_preprocessed(
     };
     let svg = render_flowchart(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a flowchart and draws it as text (upstream's `format: 'ascii'`), with the warnings.
+/// `ascii` holds the resolved `ascii` options (charset, padding, width budget), and `layout`
+/// the root `layout` option: text is always laid out with the built-in layered engine, so any
+/// other name (`elk`, which `flowchart-elk` asks for by default) only warns.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// it cannot be laid out in cells.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &FlowchartConfig,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    layout: &str,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let options = ParseOptions {
+        inherit_dir: config.inherit_dir,
+        ..ParseOptions::default()
+    };
+    let (model, mut diagnostics) = parse(src, Some(pre), &options);
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    if layout != "layered" && layout != "dagre" {
+        diagnostics.push(Diagnostic::warning(
+            "ASCII_DROPPED",
+            format!(
+                "Text output lays out with the built-in layered engine; layout \"{layout}\" is not used."
+            ),
+            Range::default(),
+        ));
+    }
+    let theme = Theme::new(theme, id, &mut diagnostics);
+    let mut warnings = diagnostics;
+    let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
+    let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)
+        .map_err(|e| Error::Internal { message: e.0 })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

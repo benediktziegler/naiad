@@ -1,0 +1,14 @@
+{
+  "columns": 52,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.pie1 value \"<b>\" is not allowed and was dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
+    }
+  ]
+}

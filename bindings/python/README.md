@@ -1,6 +1,6 @@
 # pynaiad
 
-Render [Mermaid](https://mermaid.js.org) diagrams to SVG from Python, without a browser,
+Render [Mermaid](https://mermaid.js.org) diagrams to SVG or text from Python, without a browser,
 Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/benediktziegler/naiad),
 a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
 
@@ -22,12 +22,20 @@ svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}}, id="pets")
 
 svg, warnings = naiad.render_with_warnings(source)   # warnings: refused links, ignored config, …
 
+text = naiad.render_ascii(source, {"ascii": {"charset": "ascii", "maxWidth": 80}})
+text, columns, rows, warnings = naiad.render_ascii_with_warnings(source)
+
 naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
 naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.1"
 ```
 
 `options` takes the same keys as naiad's JSON options, which follow Mermaid's config in
 camelCase. `id` is the render id, the prefix of element ids inside the SVG.
+
+`render_ascii` draws flowcharts as text in character cells, as
+Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
+or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
+in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.
 
 Errors are raised as subclasses of `naiad.NaiadError`:
 
@@ -41,7 +49,7 @@ except naiad.UnsupportedDiagramError as e:
     print(e.diagram, "is not supported yet")
 ```
 
-Other errors are `naiad.UnknownDiagramError`, `naiad.InternalError` (upstream's `INTERNAL`,
+Other errors are `naiad.UnknownDiagramError`, `naiad.UnsupportedFormatError`, `naiad.InternalError` (upstream's `INTERNAL`,
 such as options that push a coordinate to infinity) and `naiad.InvalidOptionsError`, which is
 also a `ValueError`. Ranges are code point offsets, so `source[start:end]` is the text a
 diagnostic points at. Rendering releases the GIL, so threads can

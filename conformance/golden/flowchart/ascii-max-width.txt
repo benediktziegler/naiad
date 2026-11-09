@@ -1,0 +1,33 @@
+A pipeline that is too wide for a narrow
+ terminal window
+┌──────────────┐
+│ Checkout the │
+│  repository  │
+└───────┬──────┘
+        │
+        │
+        ▼
+┌──────────────┐
+│ Install the  │
+│ dependencies │
+└───────┬──────┘
+        │
+        │
+        ▼
+┌───────────────┐
+│ Run the tests │
+└───────┬───────┘
+        │
+        │
+        ▼
+  ┌───────────┐
+  │ Build the │
+  │  release  │
+  └─────┬─────┘
+        │
+        │
+        ▼
+ ┌─────────────┐
+ │ Publish the │
+ │  packages   │
+ └─────────────┘

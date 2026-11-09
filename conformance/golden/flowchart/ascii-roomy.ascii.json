@@ -1,0 +1,10 @@
+{
+  "columns": 54,
+  "rows": 13,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: odd."
+    }
+  ]
+}

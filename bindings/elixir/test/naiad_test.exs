@@ -79,6 +79,20 @@ defmodule NaiadTest do
     assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render("nope")
   end
 
+  test "draws diagrams as text" do
+    source = "flowchart LR\n  A --> B"
+    assert {:ok, "┌───┐" <> _} = Naiad.render_ascii(source)
+    assert {:ok, "+---+" <> _} = Naiad.render_ascii(source, ascii: [charset: :ascii])
+
+    assert {:ok, _, [%{code: "ASCII_TOO_WIDE", severity: :warning}]} =
+             Naiad.render_ascii_with_warnings(source, ascii: [max_width: 3])
+
+    assert {:error, %Naiad.Error{kind: :unsupported_format, diagram: "pie", format: "ascii"}} =
+             Naiad.render_ascii(@pets)
+
+    assert {:error, %Naiad.Error{kind: :parse}} = Naiad.render_ascii("flowchart LR\n  A -->")
+  end
+
   test "detects diagram types" do
     assert Naiad.detect(@pets) == :pie
     assert Naiad.detect("nope") == nil
@@ -116,6 +130,11 @@ defmodule NaiadTest do
         else
           assert File.exists?(@golden <> ".error.json")
           assert {:error, %Naiad.Error{}} = Naiad.render(source)
+        end
+
+        if File.exists?(@golden <> ".txt") do
+          expected = (@golden <> ".txt") |> File.read!() |> String.trim_trailing("\n")
+          assert Naiad.render_ascii(source) == {:ok, expected}
         end
       end
     end

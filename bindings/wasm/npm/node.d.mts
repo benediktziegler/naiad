@@ -2,6 +2,8 @@
 export {
   render,
   renderWithWarnings,
+  renderAscii,
+  renderAsciiWithWarnings,
   detect,
   upstreamMermaidVersion,
   version,
@@ -10,6 +12,7 @@ export {
   type Diagnostic,
   type NaiadError,
   type Rendered,
+  type TextRendered,
 } from "./node/naiad.js";
 
 /** A no-op in Node, where the module is ready on import. */

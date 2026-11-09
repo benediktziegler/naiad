@@ -1,0 +1,26 @@
+{
+  "columns": 16,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge curves; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no accTitle and accDescr; dropped."
+    },
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: doc, bolt."
+    }
+  ]
+}

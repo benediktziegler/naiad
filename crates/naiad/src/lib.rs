@@ -22,6 +22,7 @@ use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
 use serde::{Deserialize, Serialize};
 
 pub use detect::{DIAGRAMS, Diagram};
+pub use naiad_core::ascii::{AsciiConfig, TextRendered};
 pub use naiad_core::theme::{THEME_NAMES, ThemeConfig};
 pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 
@@ -68,6 +69,10 @@ pub struct Options {
     /// `%%{wrap}%%` sets it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrap: Option<serde_json::Value>,
+    /// The `ascii` config section, read by [`render_ascii`]: `charset` (`unicode` or `ascii`),
+    /// `padding` (`compact` or `roomy`) and `maxWidth` (columns). SVG output ignores it.
+    #[serde(deserialize_with = "null_is_default")]
+    pub ascii: AsciiConfig,
     /// The `pie` config section.
     #[cfg(feature = "pie")]
     #[serde(deserialize_with = "null_is_default")]
@@ -230,6 +235,7 @@ impl Default for Options {
             font_family: None,
             layout: None,
             wrap: None,
+            ascii: AsciiConfig::default(),
             #[cfg(feature = "pie")]
             pie: naiad_pie::PieConfig::default(),
             #[cfg(feature = "flowchart")]
@@ -305,11 +311,34 @@ pub fn convert_ranges(src: &str, diagnostics: &mut [Diagnostic], unit: OffsetUni
     }
 }
 
+/// A render result that carries warnings: [`Rendered`] (SVG) or [`TextRendered`] (text).
+pub trait WithWarnings {
+    /// The warnings.
+    fn warnings_mut(&mut self) -> &mut Vec<Diagnostic>;
+}
+
+impl WithWarnings for Rendered {
+    fn warnings_mut(&mut self) -> &mut Vec<Diagnostic> {
+        &mut self.warnings
+    }
+}
+
+impl WithWarnings for TextRendered {
+    fn warnings_mut(&mut self) -> &mut Vec<Diagnostic> {
+        &mut self.warnings
+    }
+}
+
 /// [`convert_ranges`] for every diagnostic a render result carries: the warnings, or the
-/// diagnostics of a parse error.
-pub fn convert_result_ranges(src: &str, result: &mut Result<Rendered, Error>, unit: OffsetUnit) {
+/// diagnostics of a parse error. Takes the result of [`render_with_warnings`] or
+/// [`render_ascii_with_warnings`].
+pub fn convert_result_ranges<R: WithWarnings>(
+    src: &str,
+    result: &mut Result<R, Error>,
+    unit: OffsetUnit,
+) {
     match result {
-        Ok(rendered) => convert_ranges(src, &mut rendered.warnings, unit),
+        Ok(rendered) => convert_ranges(src, rendered.warnings_mut(), unit),
         Err(Error::Parse { diagnostics }) => convert_ranges(src, diagnostics, unit),
         Err(_) => {}
     }
@@ -456,6 +485,34 @@ fn renderer(id: &str) -> Option<RenderFn> {
     }
 }
 
+/// How a diagram this build draws as text is drawn.
+type AsciiFn = fn(
+    &str,
+    &Preprocessed,
+    &Options,
+    &naiad_core::ascii::AsciiOptions,
+    &str,
+) -> Result<TextRendered, Error>;
+
+/// The text renderer for a diagram id, when the type has one and this build has it.
+fn ascii_renderer(id: &str) -> Option<AsciiFn> {
+    match id {
+        #[cfg(feature = "flowchart")]
+        naiad_flowchart::ID => Some(|src, pre, o, ascii, layout| {
+            naiad_flowchart::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.flowchart,
+                &o.theme_config(),
+                ascii,
+                layout,
+                &o.id,
+            )
+        }),
+        _ => None,
+    }
+}
+
 /// Renders a diagram to an SVG document with the deterministic table measurer.
 ///
 /// # Errors
@@ -479,6 +536,29 @@ pub fn render(src: &str, options: &Options) -> Result<String, Error> {
 ///
 /// As [`render`].
 pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
+    let (pre, render, resolved) = prepare(src, options, |diagram| {
+        renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
+            diagram: diagram.id.into(),
+        })
+    })?;
+    let options = resolved.options.as_ref().unwrap_or(options);
+    let mut theme = options.theme_config();
+    theme.warnings = resolved.layout_warnings;
+    let mut rendered = render(src, &pre, options, &theme)?;
+    let mut warnings = option_warnings(options);
+    warnings.append(&mut rendered.warnings);
+    rendered.warnings = warnings;
+    Ok(rendered)
+}
+
+/// The steps both outputs share: preprocess (failing on its errors), detect the type, pick
+/// its renderer with `pick`, and merge the source's config over `options`, its warnings
+/// after the preprocessor's, as upstream reports them.
+fn prepare<R>(
+    src: &str,
+    options: &Options,
+    pick: impl FnOnce(&Diagram) -> Result<R, Error>,
+) -> Result<(Preprocessed, R, source_config::Resolved), Error> {
     let mut pre = preprocess(src);
     if pre
         .diagnostics
@@ -490,20 +570,92 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
         });
     }
     let diagram = detect::detect_in(src, &pre).ok_or(Error::UnknownDiagram)?;
-    let render = renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
-        diagram: diagram.id.into(),
-    })?;
+    let render = pick(diagram)?;
     let elk =
         diagram.id == "flowchart" && src[diagram_start(src, &pre)..].starts_with("flowchart-elk");
-    let resolved = source_config::resolve(&pre, diagram.id, elk, options);
-    // Upstream reports the source's config warnings after the preprocessor's.
-    pre.diagnostics.extend(resolved.warnings);
+    let mut resolved = source_config::resolve(&pre, diagram.id, elk, options);
+    pre.diagnostics.append(&mut resolved.warnings);
+    Ok((pre, render, resolved))
+}
+
+/// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
+/// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
+/// ends and no trailing spaces. Flowcharts have a text form so far.
+///
+/// ```
+/// # #[cfg(feature = "flowchart")] {
+/// let text = naiad::render_ascii("flowchart LR\n  A --> B", &naiad::Options::default()).unwrap();
+/// assert_eq!(text, "┌───┐      ┌───┐\n│ A ├─────►│ B │\n└───┘      └───┘");
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// As [`render`], and [`Error::UnsupportedFormat`] for a diagram type without a text form.
+pub fn render_ascii(src: &str, options: &Options) -> Result<String, Error> {
+    render_ascii_with_warnings(src, options).map(|r| r.text)
+}
+
+/// [`render_ascii`], with the drawing's size in cells and the warnings found on the way:
+/// features text output has no form for (`ASCII_DROPPED`), shapes drawn as plain boxes
+/// (`ASCII_SHAPE`), edges without a free lane (`ASCII_ROUTE`), a drawing wider than
+/// `ascii.maxWidth` (`ASCII_TOO_WIDE`), and the warnings [`render_with_warnings`] gives.
+///
+/// # Errors
+///
+/// As [`render_ascii`].
+pub fn render_ascii_with_warnings(src: &str, options: &Options) -> Result<TextRendered, Error> {
+    render_ascii_with_overrides(src, options, &AsciiConfig::default())
+}
+
+/// [`render_ascii_with_warnings`] with explicit text options, as upstream's per-call `ascii`
+/// options and its CLI's `--charset` and `--width`: each key set in `overrides` wins over the
+/// same key of `options.ascii` and of the diagram's own config.
+///
+/// # Errors
+///
+/// As [`render_ascii`].
+pub fn render_ascii_with_overrides(
+    src: &str,
+    options: &Options,
+    overrides: &AsciiConfig,
+) -> Result<TextRendered, Error> {
+    let (pre, render, resolved) = prepare(src, options, |diagram| {
+        ascii_renderer(diagram.id).ok_or_else(|| {
+            // A type Mermaid v13 draws, but not as text; a type this build does not draw at all
+            // fails as it does for SVG.
+            if diagram.in_mermaid_v13 && diagram.supported() {
+                Error::UnsupportedFormat {
+                    diagram: diagram.id.into(),
+                    format: "ascii".into(),
+                }
+            } else {
+                Error::UnsupportedDiagram {
+                    diagram: diagram.id.into(),
+                }
+            }
+        })
+    })?;
     let options = resolved.options.as_ref().unwrap_or(options);
-    let mut theme = options.theme_config();
-    theme.warnings = resolved.layout_warnings;
-    let mut rendered = render(src, &pre, options, &theme)?;
+    // Text output always lays out with the built-in engine: no layout warnings but its own.
+    let ascii = naiad_core::ascii::ascii_options(&options.ascii, overrides);
+    let mut rendered = render(src, &pre, options, &ascii, &resolved.layout)?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
+    let max_width = ascii.max_width;
+    // Never cropped; say so when it still does not fit.
+    if let Some(max) = max_width
+        && rendered.columns > max as usize
+    {
+        warnings.push(Diagnostic::warning(
+            "ASCII_TOO_WIDE",
+            format!(
+                "The drawing is {} columns wide; ascii.maxWidth is {max}.",
+                rendered.columns
+            ),
+            Range::default(),
+        ));
+    }
     rendered.warnings = warnings;
     Ok(rendered)
 }

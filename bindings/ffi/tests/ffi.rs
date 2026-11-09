@@ -7,7 +7,8 @@ use std::ptr;
 
 use naiad_ffi::{
     NAIAD_INVALID_ARGUMENT, NAIAD_OK, NAIAD_RENDER_ERROR, naiad_detect, naiad_render,
-    naiad_render_with_warnings, naiad_string_free, naiad_upstream_mermaid_version, naiad_version,
+    naiad_render_ascii, naiad_render_with_warnings, naiad_string_free,
+    naiad_upstream_mermaid_version, naiad_version,
 };
 
 const PETS: &str = "pie title Pets\n  \"Dogs\" : 386\n  \"Cats\" : 85\n  \"Rats\" : 15";
@@ -37,6 +38,51 @@ fn render(source: &str, options: Option<&str>) -> (i32, String) {
     // SAFETY: as above.
     unsafe { naiad_string_free(out) };
     (code, text)
+}
+
+/// Calls `naiad_render_ascii` and returns its code, the out string and the warnings.
+fn render_ascii(source: &str, options: Option<&str>) -> (i32, String, Option<String>) {
+    let source = CString::new(source).unwrap();
+    let options = options.map(|o| CString::new(o).unwrap());
+    let mut out: *mut c_char = ptr::null_mut();
+    let mut warnings: *mut c_char = ptr::null_mut();
+    // SAFETY: valid C strings and valid out pointers.
+    let code = unsafe {
+        naiad_render_ascii(
+            source.as_ptr(),
+            options.as_ref().map_or(ptr::null(), |o| o.as_ptr()),
+            &mut out,
+            &mut warnings,
+        )
+    };
+    let take = |p: *mut c_char| {
+        (!p.is_null()).then(|| {
+            // SAFETY: a string from naiad_render_ascii, freed right after.
+            let s = unsafe { CStr::from_ptr(p) }.to_str().unwrap().to_owned();
+            // SAFETY: as above.
+            unsafe { naiad_string_free(p) };
+            s
+        })
+    };
+    (code, take(out).unwrap(), take(warnings))
+}
+
+#[test]
+fn renders_text() {
+    let (code, text, warnings) = render_ascii(
+        "flowchart LR\n  A --> B",
+        Some(r#"{"ascii":{"charset":"ascii","maxWidth":3}}"#),
+    );
+    assert_eq!(code, NAIAD_OK);
+    assert_eq!(
+        text,
+        "+---+\n| A |\n+-+-+\n  |\n  |\n  v\n+---+\n| B |\n+---+"
+    );
+    assert!(warnings.unwrap().contains("ASCII_TOO_WIDE"));
+    let (code, error, warnings) = render_ascii(PETS, None);
+    assert_eq!(code, NAIAD_RENDER_ERROR);
+    assert!(error.contains(r#""kind":"unsupported_format""#), "{error}");
+    assert!(warnings.is_none());
 }
 
 fn detect(source: &str) -> Option<String> {
@@ -213,6 +259,13 @@ fn conformance_corpus() {
                     "{diagram}/{name}"
                 );
                 assert_eq!(code, NAIAD_RENDER_ERROR, "{diagram}/{name}");
+            }
+            let txt = golden.with_extension("txt");
+            if txt.exists() {
+                let expected = fs::read_to_string(&txt).unwrap();
+                let (code, text, _) = render_ascii(&fs::read_to_string(&case).unwrap(), None);
+                assert_eq!(code, NAIAD_OK, "{diagram}/{name}: {text}");
+                assert_eq!(text, expected.strip_suffix('\n').unwrap_or(&expected));
             }
             checked += 1;
         }

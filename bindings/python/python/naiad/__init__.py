@@ -1,4 +1,4 @@
-"""Render Mermaid v13 diagrams to SVG, without a browser.
+"""Render Mermaid v13 diagrams to SVG or text, without a browser.
 
 naiad is a Rust port of Mermaid (https://mermaid.js.org); this package is its Python binding.
 
@@ -6,6 +6,10 @@ naiad is a Rust port of Mermaid (https://mermaid.js.org); this package is its Py
 >>> svg = naiad.render('pie title Pets\\n  "Dogs" : 386\\n  "Cats" : 85')
 >>> svg.startswith("<svg")
 True
+>>> print(naiad.render_ascii("flowchart LR\\n  A --> B", {"ascii": {"charset": "ascii"}}))
++---+      +---+
+| A +----->| B |
++---+      +---+
 
 naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds on.
@@ -27,11 +31,15 @@ __all__ = [
     "ParseError",
     "Range",
     "Rendered",
+    "TextRendered",
     "UnknownDiagramError",
     "UnsupportedDiagramError",
+    "UnsupportedFormatError",
     "__version__",
     "detect",
     "render",
+    "render_ascii",
+    "render_ascii_with_warnings",
     "render_with_warnings",
 ]
 
@@ -64,7 +72,7 @@ class NaiadError(Exception):
     """A render failed. The base class of every error :func:`render` raises.
 
     ``kind`` is ``"parse"``, ``"unknown_diagram"``, ``"unsupported_diagram"``,
-    ``"invalid_options"`` or ``"internal"``, and ``data`` is the whole error as naiad
+    ``"unsupported_format"``, ``"invalid_options"`` or ``"internal"``, and ``data`` is the whole error as naiad
     serializes it.
     """
 
@@ -101,6 +109,19 @@ class UnsupportedDiagramError(NaiadError):
         self.diagram = data.get("diagram", "")
 
 
+class UnsupportedFormatError(NaiadError):
+    """The diagram type has no text form (:func:`render_ascii` covers flowcharts so
+    far). See ``diagram`` and ``format``."""
+
+    diagram: str
+    format: str
+
+    def __init__(self, message: str, data: dict[str, Any]) -> None:
+        super().__init__(message, data)
+        self.diagram = data.get("diagram", "")
+        self.format = data.get("format", "")
+
+
 class InternalError(NaiadError):
     """The diagram cannot be drawn for a reason outside the source, such as options that
     move a coordinate to infinity (upstream's ``INTERNAL``)."""
@@ -121,6 +142,20 @@ class Rendered(NamedTuple):
     does not apply yet, unknown option keys, …), in the order found."""
 
 
+class TextRendered(NamedTuple):
+    """What :func:`render_ascii_with_warnings` returns."""
+
+    text: str
+    """The drawing: ``\\n`` line ends, no trailing spaces."""
+    columns: int
+    """The widest line in cells (a wide character takes 2)."""
+    rows: int
+    """The number of lines."""
+    warnings: list[Diagnostic]
+    """What text output dropped (``ASCII_DROPPED``, ``ASCII_SHAPE``, ``ASCII_ROUTE``,
+    ``ASCII_TOO_WIDE``) and the warnings :func:`render_with_warnings` gives."""
+
+
 def _error(data: dict[str, Any]) -> NaiadError:
     kind = data.get("kind")
     if kind == "parse":
@@ -131,6 +166,12 @@ def _error(data: dict[str, Any]) -> NaiadError:
         diagram = data.get("diagram", "")
         return UnsupportedDiagramError(
             f"the {diagram} diagram type is not supported by this build", data
+        )
+    if kind == "unsupported_format":
+        diagram = data.get("diagram", "")
+        fmt = data.get("format", "")
+        return UnsupportedFormatError(
+            f"the {diagram} diagram type cannot be rendered as {fmt}", data
         )
     if kind == "unknown_diagram":
         return UnknownDiagramError("no diagram type detected", data)
@@ -206,6 +247,36 @@ def render_with_warnings(
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
     return Rendered(svg, json.loads(warnings))
+
+
+def render_ascii(source: str, options: Optional[Mapping[str, Any]] = None) -> str:
+    """Draw a Mermaid diagram as text in character cells (Mermaid's ``format: 'ascii'``).
+
+    Flowcharts have a text form so far. ``options`` takes the same keys as
+    :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
+    ASCII, Unicode box drawing by default), the spacing (``{"padding": "roomy"}``) and a width
+    budget in columns (``{"maxWidth": 80}``: the layout tightens and may turn left-to-right
+    drawings top-down; it is never cropped). The text has ``\\n`` line ends and no trailing
+    spaces.
+
+    Raises :class:`UnsupportedFormatError` for a diagram type without a text form, and
+    otherwise what :func:`render` raises.
+    """
+    return render_ascii_with_warnings(source, options).text
+
+
+def render_ascii_with_warnings(
+    source: str, options: Optional[Mapping[str, Any]] = None
+) -> TextRendered:
+    """Like :func:`render_ascii`, but returns the text with its size and the warnings."""
+    opts = dict(options) if options is not None else {}
+    try:
+        text, columns, rows, warnings = _naiad.render_ascii(
+            source, json.dumps(opts) if opts else None
+        )
+    except _naiad.RenderError as e:
+        raise _error(json.loads(e.args[0])) from None
+    return TextRendered(text, columns, rows, json.loads(warnings))
 
 
 def detect(source: str) -> Optional[str]:

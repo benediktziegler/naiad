@@ -1,0 +1,18 @@
+{
+  "columns": 5,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "CONFIG_UNSAFE_VALUE",
+      "message": "Config value of \"themeVariables.nodeBorder\" contains markup or a data URL; ignored."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"elk\" is not used."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.lineColor value \"url(x)\" is not allowed and was dropped."
+    }
+  ]
+}

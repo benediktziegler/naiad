@@ -141,3 +141,59 @@ fn prints_warnings_unless_quiet() {
     assert_eq!(lines[1]["code"], "CONFIG_UNKNOWN_KEY");
     assert_eq!(lines[1]["range"]["end"], 24);
 }
+
+#[test]
+fn renders_text_to_its_golden() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance");
+    let src = std::fs::read_to_string(format!("{root}/corpus/flowchart/basic.mmd")).unwrap();
+    let out = naiad(&["render", "--format", "ascii"], &src);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let golden = std::fs::read_to_string(format!("{root}/golden/flowchart/basic.txt")).unwrap();
+    assert_eq!(text(&out.stdout), golden);
+}
+
+#[test]
+fn text_flags_win_over_options() {
+    let src = "flowchart LR\n  A --> B\n";
+    let out = naiad(
+        &[
+            "render",
+            "-f",
+            "ascii",
+            "--charset",
+            "ascii",
+            "--options",
+            r#"{"ascii":{"charset":"unicode"}}"#,
+        ],
+        src,
+    );
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(
+        text(&out.stdout),
+        "+---+      +---+\n| A +----->| B |\n+---+      +---+\n"
+    );
+    let out = naiad(&["render", "-f", "ascii", "--width", "3"], src);
+    assert!(text(&out.stderr).contains("warning[ASCII_TOO_WIDE]"));
+}
+
+#[test]
+fn text_flags_need_text_output() {
+    let out = naiad(
+        &["render", "--charset", "ascii"],
+        "flowchart LR\n  A --> B\n",
+    );
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("--format ascii"));
+}
+
+#[test]
+fn text_of_a_type_without_one_fails() {
+    let out = naiad(
+        &["render", "--format", "ascii", "--error-format", "json"],
+        PIE,
+    );
+    assert_eq!(out.status.code(), Some(1));
+    let err: serde_json::Value = serde_json::from_str(text(&out.stderr).trim()).unwrap();
+    assert_eq!(err["kind"], "unsupported_format");
+    assert_eq!(err["format"], "ascii");
+}

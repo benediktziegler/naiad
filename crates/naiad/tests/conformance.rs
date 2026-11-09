@@ -139,6 +139,9 @@ fn corpus_matches_goldens() {
                 failures.push(format!("{label}: no golden; run conformance/tools"));
             }
             checked += 1;
+            if let Some(failure) = check_ascii(&golden, &name, &label, &src, &options, bless) {
+                failures.push(failure);
+            }
         }
     }
     assert!(checked > 0, "the corpus is empty");
@@ -148,6 +151,103 @@ fn corpus_matches_goldens() {
         failures.len(),
         failures.join("\n\n")
     );
+}
+
+/// Checks the text output against `<case>.txt` and `<case>.ascii.json` (its size and
+/// warnings), or `<case>.ascii-error.json`, when upstream drew the case as text.
+fn check_ascii(
+    golden: &Path,
+    name: &str,
+    label: &str,
+    src: &str,
+    options: &naiad::Options,
+    bless: bool,
+) -> Option<String> {
+    let txt = golden.join(format!("{name}.txt"));
+    let err = golden.join(format!("{name}.ascii-error.json"));
+    let result = naiad::render_ascii_with_warnings(src, options);
+    if txt.exists() {
+        let expected = fs::read_to_string(&txt).unwrap();
+        let expected = expected.strip_suffix('\n').unwrap_or(&expected);
+        let meta: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(golden.join(format!("{name}.ascii.json"))).unwrap(),
+        )
+        .unwrap();
+        let r = match result {
+            Ok(r) => r,
+            Err(e) => return Some(format!("{label}: expected text, got {e:?}")),
+        };
+        if r.text != expected {
+            if bless {
+                fs::write(golden.join(format!("{name}.actual.txt")), &r.text).unwrap();
+            }
+            return Some(format!(
+                "{label}: text differs\n{}",
+                first_difference(expected, &r.text)
+            ));
+        }
+        let want: Vec<(String, String)> = meta["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| {
+                (
+                    w["code"].as_str().unwrap().to_owned(),
+                    w["message"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect();
+        let got: Vec<(String, String)> = r
+            .warnings
+            .iter()
+            .map(|w| (w.code.clone(), w.message.clone()))
+            .collect();
+        if got != want {
+            return Some(format!(
+                "{label}: text warnings differ\n  expected: {want:?}\n  actual:   {got:?}"
+            ));
+        }
+        if (r.columns as u64, r.rows as u64)
+            != (
+                meta["columns"].as_u64().unwrap(),
+                meta["rows"].as_u64().unwrap(),
+            )
+        {
+            return Some(format!("{label}: text size differs"));
+        }
+        None
+    } else if err.exists() {
+        let expected: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&err).unwrap()).unwrap();
+        match (expected["code"].as_str(), &result) {
+            (Some("UNSUPPORTED_FORMAT"), Err(naiad::Error::UnsupportedFormat { .. }))
+            | (Some("INTERNAL"), Err(naiad::Error::Internal { .. }))
+            | (
+                Some("UNSUPPORTED_DIAGRAM"),
+                Err(naiad::Error::UnsupportedDiagram { .. } | naiad::Error::UnknownDiagram),
+            ) => None,
+            (Some("SYNTAX" | "LIMIT"), Err(naiad::Error::Parse { diagnostics })) => {
+                let got: Vec<&str> = diagnostics
+                    .iter()
+                    .filter(|d| d.severity == naiad::Severity::Error)
+                    .map(|d| d.code.as_str())
+                    .collect();
+                let want: Vec<&str> = expected["diagnostics"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|c| c.as_str().unwrap())
+                    .collect();
+                (got != want && !(want.is_empty() && got.len() == 1))
+                    .then(|| format!("{label}: text: expected {want:?}, got {got:?}"))
+            }
+            _ => Some(format!(
+                "{label}: text: expected {expected}, got {result:?}"
+            )),
+        }
+    } else {
+        None
+    }
 }
 
 /// Whether this build renders `diagram`; a build without a diagram's feature skips its cases.

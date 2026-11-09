@@ -1,6 +1,6 @@
 # naiad C ABI
 
-Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG from C (C99 or later), C++ or any language with
+Render [Mermaid](https://mermaid.js.org) v13 diagrams to SVG or text from C (C99 or later), C++ or any language with
 a C FFI. This is the C interface of [naiad](https://github.com/benediktziegler/naiad), a Rust
 port of Mermaid that aims for byte-identical SVG output.
 
@@ -32,13 +32,15 @@ naiad_string_free(out);
 | --- | --- |
 | `int naiad_render(const char *source, const char *options_json, char **out)` | Renders `source`; `options_json` may be `NULL`. `*out` is the SVG or the error as JSON; free it with `naiad_string_free`. |
 | `int naiad_render_with_warnings(const char *source, const char *options_json, char **out, char **warnings_out)` | `naiad_render`, plus the warnings (refused links, ignored config, unknown option keys, …) as a JSON array in `*warnings_out` on `NAIAD_OK`; free it with `naiad_string_free`. |
+| `int naiad_render_ascii(const char *source, const char *options_json, char **out, char **warnings_out)` | Draws flowcharts as text in character cells, as Mermaid's `format: 'ascii'`; `warnings_out` may be `NULL`. The `ascii` options pick plain ASCII (`{"ascii":{"charset":"ascii"}}`), more room (`"padding":"roomy"`) and a width in columns (`"maxWidth":80`). Other types fail with kind `unsupported_format`. |
 | `const char *naiad_detect(const char *source)` | The diagram type (`"pie"`, …) or `NULL`. Static. |
 | `const char *naiad_upstream_mermaid_version(void)` | The Mermaid release naiad reproduces. Static. |
 | `const char *naiad_version(void)` | The naiad version. Static. |
 | `void naiad_string_free(char *s)` | Frees a string from `naiad_render`. |
 
 Return codes: `NAIAD_OK`, `NAIAD_RENDER_ERROR` (`{"kind":"parse","diagnostics":[…]}`,
-`{"kind":"unknown_diagram"}`, `{"kind":"unsupported_diagram","diagram":"…"}` or
+`{"kind":"unknown_diagram"}`, `{"kind":"unsupported_diagram","diagram":"…"}`,
+`{"kind":"unsupported_format","diagram":"…","format":"ascii"}` or
 `{"kind":"internal","message":"…"}`),
 `NAIAD_INVALID_ARGUMENT` (a null source or invalid UTF-8, kind `invalid_argument`, or invalid options, kind `invalid_options`) and
 `NAIAD_INTERNAL_ERROR` (a bug). Strings are NUL-terminated UTF-8; diagnostic ranges are byte

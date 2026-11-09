@@ -120,7 +120,7 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
 - The parser keeps v12's grammar (`sequenceDiagram.jison`) as a hand-written lexer with the
   same start conditions and a recursive-descent parser. Participant types other than `actor`
   are written as data (`participant Q@{ "type": "queue" }`); `queue Q` is a parse error.
-- The layout has two profiles, px for SVG and cells for ASCII; naiad ports px only. Rows are
+- The layout has two profiles, px for SVG and cells for ASCII; naiad ports px only so far. Rows are
   laid out top to bottom with a bounds stack per open frame (loops, alt, rect, boxes).
 - The default theme carries `actorGlyphBand` and a 12-colour `borderColorArray`, so every
   participant gets a tint (`data-color-id="color-N"`) and actors use the "neo" band layout.
@@ -305,3 +305,26 @@ AGENTS.md, "Experimental diagrams").
 - Text classes and positions follow `ganttRenderer.js`: a label wider than its bar goes right
   of it, or left when it would pass the chart's right edge; `vert` markers are thin bars over
   all rows with their label below the rows.
+
+## Text output
+
+- `renderAscii` (core `ascii/`, plus `ascii.js` in the flowchart, sequence and ER plugins)
+  draws in character cells. Other v13 types fail with `UNSUPPORTED_FORMAT`; types v13 does
+  not have fail with `UNSUPPORTED_DIAGRAM`, as for SVG.
+- Flowcharts lay out with the same layered engine on the cell profile (grid 1, stepped
+  routes), boxes sized in cells (label width + 2·(padding + 1)). Routes are snapped to cells,
+  then `repairRoutes` re-routes colliding edges with an A* search in growing windows (4, 16,
+  64 cells, turn penalty 3, 400,000 steps at most); an edge it cannot place warns
+  `ASCII_ROUTE`. Upstream has no limit on the steps of a whole drawing; naiad stops repairing
+  after 20 million (a 300-node, 600-edge flowchart takes about 7 million) and keeps the
+  snapped routes left, so a hostile input cannot search for long.
+- `ascii.maxWidth` becomes the layout's available width (it tightens spacing and may switch
+  LR to TB); the drawing is never cropped. `mermaid`'s `api.js` (not the plugins) adds
+  `ASCII_TOO_WIDE` after the other warnings when it still does not fit; naiad's facade does
+  the same.
+- Text output always uses the built-in layout: any other `layout` (including
+  `flowchart-elk`) warns `ASCII_DROPPED`, without the SVG path's `ELK_NOT_INSTALLED`.
+- Cell widths: a grapheme cluster is 0 cells if every code point is a mark, control or format
+  character, 2 if any is emoji presentation, a regional indicator or U+FE0F, or East Asian
+  wide/fullwidth, else 1. The Unicode property tables come from Node's regular expressions
+  (`ascii.mjs`).

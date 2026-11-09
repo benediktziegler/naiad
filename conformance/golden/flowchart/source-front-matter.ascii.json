@@ -1,0 +1,14 @@
+{
+  "columns": 15,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "CONFIG_REMOVED_KEY",
+      "message": "Config key \"flowchart.htmlLabels\" was removed in 13.0.0 and has no effect. Labels are SVG text only; there is no HTML label mode (D5). Replacement: none; labels support a markdown subset rendered as SVG text."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"elk\" is not used."
+    }
+  ]
+}

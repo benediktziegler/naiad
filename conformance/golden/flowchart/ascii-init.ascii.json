@@ -1,0 +1,10 @@
+{
+  "columns": 44,
+  "rows": 5,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"elk\" is not used."
+    }
+  ]
+}

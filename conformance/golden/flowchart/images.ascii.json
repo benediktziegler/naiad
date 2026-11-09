@@ -1,0 +1,10 @@
+{
+  "columns": 9,
+  "rows": 9,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no images and icons (labels kept); dropped."
+    }
+  ]
+}

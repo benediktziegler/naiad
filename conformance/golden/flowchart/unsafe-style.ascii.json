@@ -1,0 +1,14 @@
+{
+  "columns": 5,
+  "rows": 9,
+  "warnings": [
+    {
+      "code": "STYLE_PROPERTY_DROPPED",
+      "message": "Style property \"behavior\" is not supported and was dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
+    }
+  ]
+}

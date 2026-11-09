@@ -82,6 +82,24 @@ int naiad_render_with_warnings(const char *source,
                                char **warnings_out);
 
 /*
+ Draws a Mermaid diagram as text in character cells, as Mermaid's `format: 'ascii'` does:
+ flowcharts so far. Arguments and results are those of
+ [`naiad_render_with_warnings`], with the text (`\n` line ends, no trailing spaces) in
+ `*out` on `NAIAD_OK`. The `ascii` options section picks the glyphs
+ (`{"ascii":{"charset":"ascii"}}` for plain ASCII), the spacing (`"padding":"roomy"`) and a
+ width budget in columns (`"maxWidth":80`). A diagram type without a text form fails with
+ `NAIAD_RENDER_ERROR` and an error of kind `"unsupported_format"`.
+
+ # Safety
+
+ As [`naiad_render_with_warnings`].
+ */
+int naiad_render_ascii(const char *source,
+                       const char *options_json,
+                       char **out,
+                       char **warnings_out);
+
+/*
  The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or null when there
  is none or `source` is null or not UTF-8. The string is static: do not free it.
 

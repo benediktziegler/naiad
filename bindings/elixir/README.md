@@ -19,6 +19,9 @@ svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
 
 {:ok, svg, warnings} = Naiad.render_with_warnings(source)   # refused links, ignored config, …
 
+{:ok, text} = Naiad.render_ascii(source)                     # a flowchart drawn as text
+{:ok, text} = Naiad.render_ascii(source, ascii: [charset: :ascii, max_width: 80])
+
 Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
 Naiad.upstream_mermaid_version()   # "13.0.0-alpha.1"
 ```
@@ -40,7 +43,8 @@ end
 ```
 
 `kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` (see `diagram`),
-`:invalid_options` or `:internal`. Ranges are UTF-8 byte offsets.
+`:unsupported_format` (no text form, from `render_ascii/2`), `:invalid_options` or
+`:internal`. Ranges are UTF-8 byte offsets.
 
 Rendering runs on a dirty CPU scheduler, so it does not block the normal schedulers.
 

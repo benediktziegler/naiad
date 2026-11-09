@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
 use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint, layout};
 use naiad_core::svg::{
     Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
@@ -25,8 +26,8 @@ use serde_json::Value as Json;
 
 use crate::model::{FlowModel, Vertex};
 use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
-pub use prepare::Prepared;
-use prepare::{EdgeView, prepare};
+use prepare::prepare;
+pub use prepare::{EdgeView, Prepared};
 use shapes::{Pads, draw_shape, shape_filled, shape_inset, uses_plain};
 
 /// The `flowchart` config section, read as upstream reads it. Lengths may be written as
@@ -172,7 +173,26 @@ pub fn layout_flowchart<'a>(
     measurer: &dyn Measurer,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<FlowLayout<'a>, LayoutError> {
-    let flow = prepare(model, config, theme, measurer, warnings);
+    layout_flowchart_in(model, config, theme, measurer, &PX_PROFILE, None, warnings)
+}
+
+/// [`layout_flowchart`] in the lengths of a unit profile (the cell profile lays out in
+/// character cells for text output), fitting `available_width` when given.
+///
+/// # Errors
+///
+/// When the layout engine refuses the graph.
+pub fn layout_flowchart_in<'a>(
+    model: &'a FlowModel,
+    config: &FlowchartConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    units: &UnitProfile,
+    available_width: Option<f64>,
+    warnings: &mut Vec<Diagnostic>,
+) -> Result<FlowLayout<'a>, LayoutError> {
+    let mut flow = prepare(model, config, theme, measurer, units, warnings);
+    flow.graph.available_width = available_width;
     let laid = layout(&flow.graph)?;
     Ok(FlowLayout { model: laid, flow })
 }

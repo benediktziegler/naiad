@@ -1,0 +1,5 @@
+flowchart LR
+  A[Client] -->|request| B(Server)
+  B --> C[(Database)]
+  B <--> D>Cache]
+  C -.-> A

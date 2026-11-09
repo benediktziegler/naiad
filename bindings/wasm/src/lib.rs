@@ -1,7 +1,8 @@
 //! WebAssembly bindings for naiad, published to npm as `@naiad/web`.
 //!
 //! The JavaScript API mirrors the Rust facade: `render(source, options?)` returns an SVG
-//! string and throws a `NaiadError`, and `detect(source)` returns the diagram type. Options
+//! string and throws a `NaiadError`, `renderAscii(source, options?)` draws text, and
+//! `detect(source)` returns the diagram type. Options
 //! take the serde form of [`naiad::Options`] (camelCase keys, as in Mermaid's config) and
 //! errors carry the serde form of [`naiad::Error`], so nothing is converted by hand.
 
@@ -42,6 +43,18 @@ export interface Options {
   layout?: string | null;
   /** Mermaid's root `wrap`: `true` wraps sequence diagram labels. */
   wrap?: boolean | null;
+  /** The `ascii` config section, read by `renderAscii`. */
+  ascii?: {
+    /** `unicode` box drawing (default) or pure `ascii`. */
+    charset?: "unicode" | "ascii" | null;
+    /** `compact` (default) or `roomy`: more room in and between boxes. */
+    padding?: "compact" | "roomy" | null;
+    /**
+     * Columns the drawing should fit: the layout tightens and may turn LR drawings top-down.
+     * Never cropped; a wider drawing warns `ASCII_TOO_WIDE`.
+     */
+    maxWidth?: number | null;
+  } | null;
   /** The `pie` config section. */
   pie?: {
     textPosition?: number;
@@ -252,14 +265,22 @@ export interface Diagnostic {
 /**
  * The error `render` throws: an `Error` whose `name` is `"NaiadError"`.
  * `kind` is `"parse"` (see `diagnostics`), `"unknown_diagram"`, `"unsupported_diagram"`
- * (see `diagram`), `"invalid_options"` or `"internal"` (the diagram cannot be drawn for a
- * reason outside the source, such as options that move a coordinate to infinity).
+ * (see `diagram`), `"unsupported_format"` (`renderAscii` on a type without a text form; see
+ * `diagram` and `format`), `"invalid_options"` or `"internal"` (the diagram cannot be drawn
+ * for a reason outside the source, such as options that move a coordinate to infinity).
  */
 export interface NaiadError extends Error {
   name: "NaiadError";
-  kind: "parse" | "unknown_diagram" | "unsupported_diagram" | "invalid_options" | "internal";
+  kind:
+    | "parse"
+    | "unknown_diagram"
+    | "unsupported_diagram"
+    | "unsupported_format"
+    | "invalid_options"
+    | "internal";
   diagnostics?: Diagnostic[];
   diagram?: string;
+  format?: string;
 }
 
 /**
@@ -283,6 +304,33 @@ export interface Rendered {
 
 /** `render`, returning the warnings with the SVG. Throws as `render` does. */
 export function renderWithWarnings(source: string, options?: Options | null): Rendered;
+
+/**
+ * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
+ * flowcharts so far. `\n` line ends, no trailing spaces. The `ascii`
+ * options pick the glyphs, spacing and width.
+ *
+ * Throws a `NaiadError` as `render` does, with kind `"unsupported_format"` for a type
+ * without a text form.
+ */
+export function renderAscii(source: string, options?: Options | null): string;
+
+/** What `renderAsciiWithWarnings` returns. */
+export interface TextRendered {
+  text: string;
+  /** The widest line in cells (a wide character takes 2). */
+  columns: number;
+  /** The number of lines. */
+  rows: number;
+  /**
+   * What text output dropped (`ASCII_DROPPED`, `ASCII_SHAPE`, `ASCII_ROUTE`,
+   * `ASCII_TOO_WIDE`) and the warnings `renderWithWarnings` gives.
+   */
+  warnings: Diagnostic[];
+}
+
+/** `renderAscii`, returning the size and warnings with the text. Throws as it does. */
+export function renderAsciiWithWarnings(source: string, options?: Options | null): TextRendered;
 "#;
 
 /// Renders a Mermaid diagram to an SVG document.
@@ -305,38 +353,73 @@ pub fn render_with_warnings(source: &str, options: Option<JsValue>) -> Result<Js
         .map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))
 }
 
+/// Draws a Mermaid diagram as text. Its TypeScript signature is in `TS_TYPES`.
+#[wasm_bindgen(js_name = renderAscii, skip_typescript)]
+pub fn render_ascii(source: &str, options: Option<JsValue>) -> Result<String, JsValue> {
+    render_ascii_inner(source, options).map(|r| r.text)
+}
+
+/// [`render_ascii`], returning `{ text, columns, rows, warnings }`.
+#[wasm_bindgen(js_name = renderAsciiWithWarnings, skip_typescript)]
+pub fn render_ascii_with_warnings(
+    source: &str,
+    options: Option<JsValue>,
+) -> Result<JsValue, JsValue> {
+    let rendered = render_ascii_inner(source, options)?;
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    rendered
+        .serialize(&serializer)
+        .map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))
+}
+
+fn render_ascii_inner(
+    source: &str,
+    options: Option<JsValue>,
+) -> Result<naiad::TextRendered, JsValue> {
+    let options = read_options(options)?;
+    let mut result = naiad::render_ascii_with_warnings(source, &options);
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Utf16);
+    result.map_err(|e| naiad_error(&e.to_string(), &e))
+}
+
 fn render_inner(source: &str, options: Option<JsValue>) -> Result<naiad::Rendered, JsValue> {
-    let options = match options.filter(|o| !o.is_null() && !o.is_undefined()) {
-        None => naiad::Options::default(),
-        // Straight from the JS value, so `Infinity` and `NaN` reach the config as numbers
-        // (JSON has neither). That reads only known keys, so the unknown ones come from a
-        // JSON copy.
-        Some(options) => {
-            let unknown = serde_wasm_bindgen::from_value::<serde_json::Value>(options.clone())
-                .ok()
-                .and_then(|json| naiad::Options::from_json_value(json).ok())
-                .map(|o| o.unknown_keys().to_vec())
-                .unwrap_or_default();
-            naiad::Options::from_deserializer(serde_wasm_bindgen::Deserializer::from(options))
-                .map(|mut o| {
-                    o.set_unknown_keys(unknown);
-                    o
-                })
-                .map_err(|e| {
-                    let message = format!("invalid naiad options: {e}");
-                    naiad_error(
-                        &message,
-                        &InvalidOptions {
-                            kind: "invalid_options",
-                            message: &message,
-                        },
-                    )
-                })?
-        }
-    };
+    let options = read_options(options)?;
     let mut result = naiad::render_with_warnings(source, &options);
     naiad::convert_result_ranges(source, &mut result, OffsetUnit::Utf16);
     result.map_err(|e| naiad_error(&e.to_string(), &e))
+}
+
+fn read_options(options: Option<JsValue>) -> Result<naiad::Options, JsValue> {
+    Ok(
+        match options.filter(|o| !o.is_null() && !o.is_undefined()) {
+            None => naiad::Options::default(),
+            // Straight from the JS value, so `Infinity` and `NaN` reach the config as numbers
+            // (JSON has neither). That reads only known keys, so the unknown ones come from a
+            // JSON copy.
+            Some(options) => {
+                let unknown = serde_wasm_bindgen::from_value::<serde_json::Value>(options.clone())
+                    .ok()
+                    .and_then(|json| naiad::Options::from_json_value(json).ok())
+                    .map(|o| o.unknown_keys().to_vec())
+                    .unwrap_or_default();
+                naiad::Options::from_deserializer(serde_wasm_bindgen::Deserializer::from(options))
+                    .map(|mut o| {
+                        o.set_unknown_keys(unknown);
+                        o
+                    })
+                    .map_err(|e| {
+                        let message = format!("invalid naiad options: {e}");
+                        naiad_error(
+                            &message,
+                            &InvalidOptions {
+                                kind: "invalid_options",
+                                message: &message,
+                            },
+                        )
+                    })?
+            }
+        },
+    )
 }
 
 /// The diagram type `source` is written in (`"pie"`, `"flowchart"`, …), or `undefined`.
@@ -365,7 +448,7 @@ fn naiad_error(message: &str, data: &impl Serialize) -> JsValue {
     error.set_name("NaiadError");
     let serializer = serde_wasm_bindgen::Serializer::json_compatible();
     if let Ok(fields) = data.serialize(&serializer) {
-        // Copies `kind`, `diagnostics` and `diagram` onto the error object.
+        // Copies `kind`, `diagnostics`, `diagram` and `format` onto the error object.
         let _ = js_sys::Object::assign(error.as_ref(), &fields.unchecked_into());
     }
     error.into()

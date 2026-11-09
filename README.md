@@ -2,7 +2,7 @@
 
 Render [Mermaid](https://mermaid.js.org) diagrams in pure Rust: no browser, no DOM, no
 JavaScript. naiad is a port of **Mermaid v13** (currently `13.0.0-alpha.1`), aiming for
-byte-identical SVG output, for use from Rust backends, the browser (WebAssembly), the terminal
+byte-identical SVG and text output, for use from Rust backends, the browser (WebAssembly), the terminal
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
@@ -804,6 +804,7 @@ cargo install --path bindings/cli          # installs the `naiad` binary
 naiad render diagram.mmd -o diagram.svg
 cat diagram.mmd | naiad render > diagram.svg
 naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
+naiad render diagram.mmd -f ascii          # draws it as text (see below)
 naiad detect diagram.mmd                   # prints the diagram type
 ```
 
@@ -811,6 +812,40 @@ Errors print as `file:line:column: error[CODE]: message` (or JSON with
 `--error-format json`) and exit with 1; usage errors exit with 2. Warnings (refused links,
 config in the source that does not apply, unknown option keys) print the same way on standard
 error; `--quiet` hides them.
+
+## Text output
+
+Mermaid v13 can also draw a diagram as text in character cells, for terminals, logs and code
+comments, and so can naiad, with the same output: `render_ascii` in Rust, `render_ascii` in
+Python and Elixir, `renderAscii` in JavaScript, `naiad_render_ascii` in C, and `naiad render -f
+ascii` on the command line. Flowcharts have a text form so far.
+
+```
+flowchart LR
+  A[Start] --> B{Ready?}
+  B -->|yes| C[Ship it]
+  B -->|no| D[Fix] --> B
+```
+
+```text
+                                     ┌─────────┐
+                           ┌─ yes ──►│ Ship it │
+                           │         └─────────┘
+               ┌───◇────┐  │
+               │        │  │
+┌───────┐      │        ├──┘
+│ Start ├─────►◇ Ready? ◇            ┌─────┐
+└───────┘      │        ├──── no ───►│     │
+               │        │◄─┐         │ Fix │
+               └───◇────┘  └─────────┤     │
+                                     └─────┘
+```
+
+The `ascii` options pick the characters (`"charset": "ascii"` for plain ASCII, `--charset ascii`
+on the command line), the spacing (`"padding": "roomy"`) and a width to fit (`"maxWidth"`,
+`--width`): the layout tightens and may turn a left-to-right drawing top-down, and a drawing
+that is still wider warns `ASCII_TOO_WIDE`. Features text cannot show, such as styles and
+links, are dropped with an `ASCII_DROPPED` warning.
 
 ## Themes
 
@@ -865,7 +900,7 @@ warning (`CONFIG_SECURE_KEY`, `CONFIG_UNKNOWN_KEY`, `CONFIG_UNSAFE_VALUE`, …).
 | gantt      | Experimental (feature `gantt`); parse model and geometry match Mermaid 12.3.0 on the cases and on thousands of generated charts |
 
 Not ported yet in the core: icon packs (icon nodes draw their frame and a
-warning), and the ASCII renderer. Each ported file's header lists what it leaves out.
+warning). Each ported file's header lists what it leaves out.
 
 ### Experimental diagrams
 

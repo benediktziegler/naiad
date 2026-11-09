@@ -1,0 +1,8 @@
+flowchart TD
+  accTitle: Styled
+  A:::hot --> B["**bold** and *italic*"]
+  B --> C@{ shape: doc, label: "Document" }
+  C --> D@{ shape: bolt }
+  click A "https://example.com"
+  classDef hot fill:#f96
+  linkStyle 0 stroke:red

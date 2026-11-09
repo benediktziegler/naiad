@@ -21,6 +21,8 @@ pub(crate) struct Resolved {
     pub warnings: Vec<Diagnostic>,
     /// Warnings about the layout, which upstream reports just before the theme's.
     pub layout_warnings: Vec<Diagnostic>,
+    /// The layout asked for (`layered` when nothing asks for one).
+    pub layout: String,
 }
 
 /// Merges the config in `pre` over `options` for a diagram of type `id` (its config section);
@@ -97,6 +99,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         } else {
             Vec::new()
         },
+        layout: layout.to_owned(),
     }
 }
 

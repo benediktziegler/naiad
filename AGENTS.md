@@ -180,12 +180,17 @@ never written by hand.
   `naiad-core`'s config tests. `config.mjs` also writes the schema's key tree
   (`crates/naiad-core/src/config/keys.rs`). Corpus cases `source-*` carry config in the
   diagram text.
+- Text output: for a diagram with a text form (`ASCII` in `generate.mjs`), every case also
+  gets upstream's `renderAscii` output, `<case>.txt` with `<case>.ascii.json` (size and
+  warnings) or `<case>.ascii-error.json`, which the harness and the bindings compare.
+  `ascii.mjs` writes the measurer's code point tables (`crates/naiad-core/src/ascii/tables.rs`)
+  and `conformance/text/cells.json` (grapheme widths and junction merges).
 - Theme cases: `configured/<diagram>/theme-<name>` renders a small diagram in every theme,
   plus `themeVariables` cases. A new diagram adds the same set.
 - Regenerate everything with
   ```sh
   cd conformance/tools && npm ci && npm run generate && node engine.mjs && node engine-graph.mjs \
-    && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs
+    && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs
   ```
   CI reruns this and fails if the committed fixtures differ, so always commit regenerated
   fixtures. Renders use `deterministic: true` and the render id `naiad`.
