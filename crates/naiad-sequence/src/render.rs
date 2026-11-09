@@ -7,12 +7,10 @@
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
-use naiad_core::svg::{
-    Attr, PathBuilder, SvgWriter, Value, check_color, check_style, px, style_text,
-};
+use naiad_core::svg::{Attr, PathBuilder, SvgWriter, Value, check_color, check_style};
 use naiad_core::text::{Font, LabelBox};
 use naiad_core::theme::Theme;
-use naiad_core::{Diagnostic, Range, UPSTREAM_MERMAID_VERSION, jsnum};
+use naiad_core::{Diagnostic, Range, jsnum};
 
 use crate::config::SequenceConfig;
 use crate::layout::{
@@ -293,56 +291,25 @@ pub fn render_sequence(
 
 fn open_root(sc: &mut Scene<'_>) {
     let theme = sc.ctx.theme;
-    let prefix = sc.ctx.id;
     let b = sc.layout.bounds;
-    let width = b.width.ceil().max(1.0);
-    let height = b.height.ceil().max(1.0);
-    let max_width = sc.ctx.config.use_max_width;
-    let title = naiad_core::preprocess::js_trim(&sc.model.acc_title).to_owned();
-    let desc = naiad_core::preprocess::js_trim(&sc.model.acc_descr).to_owned();
     let font = theme.font();
     let font_size = theme.length("fontSize");
-    let size: Vec<(&str, String)> = if max_width {
-        vec![("max-width", px(width))]
-    } else {
-        vec![]
-    };
-    sc.w.open(
-        "svg",
-        &[
-            ("xmlns", s("http://www.w3.org/2000/svg")),
-            ("class", s("mermaid mermaid-sequence")),
-            ("viewBox", Some(Value::Nums(vec![b.x, b.y, width, height]))),
-            ("width", if max_width { s("100%") } else { n(width) }),
-            ("height", if max_width { None } else { n(height) }),
-            ("role", s("img")),
-            ("aria-roledescription", s("sequence")),
-            (
-                "aria-labelledby",
-                (!title.is_empty()).then(|| Value::Str(format!("{prefix}-title"))),
-            ),
-            (
-                "aria-describedby",
-                (!desc.is_empty()).then(|| Value::Str(format!("{prefix}-desc"))),
-            ),
-            ("data-mermaid-version", s(UPSTREAM_MERMAID_VERSION)),
-            ("style", s(style_text(&size, &theme.root_style_text()))),
-            ("font-family", s(font)),
-            ("font-size", s(font_size)),
-        ],
+    let root_style = theme.root_style_text();
+    naiad_core::svg::open_root(
+        &mut sc.w,
+        &naiad_core::svg::Root {
+            class: "mermaid-sequence",
+            roledescription: "sequence",
+            view_box: [b.x, b.y, b.width.ceil().max(1.0), b.height.ceil().max(1.0)],
+            use_max_width: sc.ctx.config.use_max_width,
+            id: sc.ctx.id,
+            title: naiad_core::preprocess::js_trim(&sc.model.acc_title),
+            desc: naiad_core::preprocess::js_trim(&sc.model.acc_descr),
+            root_style: &root_style,
+            font_family: &font,
+            font_size: Some(&font_size),
+        },
     );
-    if !title.is_empty() {
-        text_element(&mut sc.w, "title", &title, format!("{prefix}-title"));
-    }
-    if !desc.is_empty() {
-        text_element(&mut sc.w, "desc", &desc, format!("{prefix}-desc"));
-    }
-}
-
-fn text_element(w: &mut SvgWriter, tag: &'static str, text: &str, id: String) {
-    w.open(tag, &[("id", s(id))]);
-    w.text(text);
-    w.close();
 }
 
 /// An author colour (`rect`, `box`), checked; a refused one warns and takes `fallback`.

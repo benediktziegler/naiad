@@ -48,6 +48,12 @@ neo-dark, redux(-color) and redux-dark(-color).
 - Third-party code in core: Pele (layout, labels, escaping, YAML), @braintree/sanitize-url
   (URL sanitising) and mermaid-ascii (the ASCII canvas). All MIT.
 - Output numbers are rounded to two decimals (`svg/escape.ts` `num`).
+- Render-time warnings (`URL_REFUSED`, `LINK_TARGET_DROPPED` from `svg/url.js`) carry no
+  source range: the renderer's `warn` callback gets only a code and a message. naiad keeps
+  them rangeless (`Range::default()`) to match.
+- Every diagram plugin writes the same root `<svg>` (xmlns, class, viewBox, width/height or
+  `max-width`, role, aria attributes, `data-mermaid-version`, style, fonts, then `<title>` and
+  `<desc>`); naiad shares it as `naiad_core::svg::open_root`.
 
 ## Sequence diagrams
 

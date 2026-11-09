@@ -13,14 +13,13 @@ mod shapes;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use naiad_core::Diagnostic;
 use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint, layout};
 use naiad_core::svg::{
-    Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, px,
-    style_text, translate,
+    Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
 };
 use naiad_core::text::{LabelBox, Measurer};
 use naiad_core::theme::Theme;
-use naiad_core::{Diagnostic, UPSTREAM_MERMAID_VERSION};
 use serde::{Deserialize, Serialize};
 
 use crate::model::{FlowModel, Vertex};
@@ -391,45 +390,29 @@ pub fn render_flowchart(
 }
 
 fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
-    let theme = sc.ctx.theme;
-    let prefix = sc.ctx.id;
-    let width = sc.layout.width.ceil().max(1.0);
-    let height = sc.layout.height.ceil().max(1.0);
-    let max_width = sc.ctx.config.use_max_width;
-    let title = naiad_core::preprocess::js_trim(&model.acc_title).to_owned();
-    let desc = naiad_core::preprocess::js_trim(&model.acc_descr).to_owned();
-    let size: Vec<(&str, String)> = if max_width {
-        vec![("max-width", px(width))]
-    } else {
-        vec![]
-    };
-    let attrs = Attrs::new()
-        .with("xmlns", s("http://www.w3.org/2000/svg"))
-        .with("class", s("mermaid mermaid-flowchart"))
-        .with("viewBox", Value::Nums(vec![0.0, 0.0, width, height]))
-        .with("width", if max_width { s("100%") } else { n(width) })
-        .with("height", (!max_width).then_some(n(height)))
-        .with("role", s("img"))
-        .with("aria-roledescription", s("flowchart"))
-        .with(
-            "aria-labelledby",
-            (!title.is_empty()).then(|| s(format!("{prefix}-title"))),
-        )
-        .with(
-            "aria-describedby",
-            (!desc.is_empty()).then(|| s(format!("{prefix}-desc"))),
-        )
-        .with("data-mermaid-version", s(UPSTREAM_MERMAID_VERSION))
-        .with("style", s(style_text(&size, &theme.root_style_text())))
-        .with("font-family", s(sc.paint.node.font.clone()))
-        .with("font-size", s(sc.paint.node.font_size.clone()));
-    sc.w.open("svg", &attrs);
-    if !title.is_empty() {
-        text_element(&mut sc.w, "title", &title, Some(format!("{prefix}-title")));
-    }
-    if !desc.is_empty() {
-        text_element(&mut sc.w, "desc", &desc, Some(format!("{prefix}-desc")));
-    }
+    let root_style = sc.ctx.theme.root_style_text();
+    let font = sc.paint.node.font.clone();
+    let font_size = sc.paint.node.font_size.clone();
+    naiad_core::svg::open_root(
+        &mut sc.w,
+        &naiad_core::svg::Root {
+            class: "mermaid-flowchart",
+            roledescription: "flowchart",
+            view_box: [
+                0.0,
+                0.0,
+                sc.layout.width.ceil().max(1.0),
+                sc.layout.height.ceil().max(1.0),
+            ],
+            use_max_width: sc.ctx.config.use_max_width,
+            id: sc.ctx.id,
+            title: naiad_core::preprocess::js_trim(&model.acc_title),
+            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
+            root_style: &root_style,
+            font_family: &font,
+            font_size: Some(&font_size),
+        },
+    );
 }
 
 fn text_element(w: &mut SvgWriter, tag: &'static str, text: &str, id: Option<String>) {

@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use naiad_core::svg::{Attr, SvgWriter, Value, px, scale, style_text, translate};
+use naiad_core::svg::{Attr, SvgWriter, Value, scale, translate};
 use naiad_core::theme::Theme;
 
 use crate::arc::slice_path;
@@ -199,56 +199,22 @@ fn open_root(
     w: &mut SvgWriter,
 ) {
     let b = layout.bounds;
-    let width = b.width.ceil().max(1.0);
-    let height = b.height.ceil().max(1.0);
-    let max_width = config.use_max_width;
-    let title = model.acc_title.trim();
-    let desc = model.acc_descr.trim();
     // Read before the root style is written, so it declares its alias.
     let font = theme.font();
-    let size = if max_width {
-        vec![("max-width", px(width))]
-    } else {
-        vec![]
-    };
-    w.open(
-        "svg",
-        &[
-            a("xmlns", "http://www.w3.org/2000/svg"),
-            a("class", "mermaid mermaid-pie"),
-            ("viewBox", Some(Value::Nums(vec![b.x, b.y, width, height]))),
-            a(
-                "width",
-                if max_width {
-                    Value::from("100%")
-                } else {
-                    Value::Num(width)
-                },
-            ),
-            ("height", (!max_width).then_some(Value::Num(height))),
-            a("role", "img"),
-            a("aria-roledescription", "pie"),
-            (
-                "aria-labelledby",
-                (!title.is_empty()).then(|| format!("{id}-title").into()),
-            ),
-            (
-                "aria-describedby",
-                (!desc.is_empty()).then(|| format!("{id}-desc").into()),
-            ),
-            a("data-mermaid-version", naiad_core::UPSTREAM_MERMAID_VERSION),
-            a("style", style_text(&size, &theme.root_style_text())),
-            a("font-family", font),
-        ],
+    let root_style = theme.root_style_text();
+    naiad_core::svg::open_root(
+        w,
+        &naiad_core::svg::Root {
+            class: "mermaid-pie",
+            roledescription: "pie",
+            view_box: [b.x, b.y, b.width.ceil().max(1.0), b.height.ceil().max(1.0)],
+            use_max_width: config.use_max_width,
+            id,
+            title: model.acc_title.trim(),
+            desc: model.acc_descr.trim(),
+            root_style: &root_style,
+            font_family: &font,
+            font_size: None,
+        },
     );
-    if !title.is_empty() {
-        w.open("title", &[a("id", format!("{id}-title"))]);
-        w.text(title);
-        w.close();
-    }
-    if !desc.is_empty() {
-        w.open("desc", &[a("id", format!("{id}-desc"))]);
-        w.text(desc);
-        w.close();
-    }
 }

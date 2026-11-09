@@ -6,12 +6,14 @@
 
 mod escape;
 mod path;
+mod root;
 mod style;
 mod url;
 mod writer;
 
 pub use escape::{esc, esc_attr, non_finite_error, num};
 pub use path::{PathBuilder, scale, transforms, translate};
+pub use root::{Root, open_root};
 pub use style::{
     CheckedStyle, check_color, check_length, check_style, is_unsafe_style, split_top_level,
     style_scope,

@@ -89,6 +89,8 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    - a `<Name>Config` (serde, `rename_all = "camelCase"`, defaults = upstream's
      `configDefaults`, read leniently as upstream does: `null` means default, out-of-range
      numbers clamped or ignored, never a panic on any finite or non-finite number),
+   - the root `<svg>` written with `naiad_core::svg::open_root` (class, roledescription,
+     viewBox, `useMaxWidth`, accessible title and desc), as the other diagrams do,
    - `render_svg(src, &config, &dyn Measurer, id) -> Result<String, Error>` and
      `render_preprocessed(src, &Preprocessed, &config, &dyn Measurer, id) -> Result<Rendered, Error>`.
      `render_preprocessed` puts `pre.diagnostics` first, fails with `Error::Parse` when any
