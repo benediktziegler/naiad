@@ -11,5 +11,6 @@ mod measurer;
 mod metrics;
 
 pub use fonts::{DEFAULT_FONT_FAMILY, family_names, font_size_px};
+pub(crate) use label::entity_at;
 pub use label::{LabelBox, LabelOptions, Run, layout_label, layout_label_with};
 pub use measurer::{Font, Measurer, SMALLER, Style, TableMeasurer, VerticalMetrics};

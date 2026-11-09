@@ -401,7 +401,7 @@ const NAMED_ENTITIES: &[(&str, &str)] = &[
 ];
 
 /// Decodes the character reference at `at`: (text, length replaced).
-fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
+pub(crate) fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
     let rest = &s[at + 1..];
     let semi = rest.find(';')?;
     let body = &rest[..semi];

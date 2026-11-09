@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0, `src/preprocess.ts` (`cleanupText`, `cleanupComments`),
-// `src/diagram-api/regexes.ts` (`removeDirectives`) and `src/diagrams/common/common.ts`
+// `src/diagram-api/regexes.ts` (`removeDirectives`), `src/utils.ts` (`encodeEntities`,
+// `decodeEntities`) and `src/diagrams/common/common.ts`
 // (`sanitizeText`, `sanitizeMore`, `breakToPlaceholder`, `placeholderToBreak`), and the
 // effect (not the code) of DOMPurify on the text `sanitizeText` hands it.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -12,6 +13,7 @@
 use crate::preprocess::{Preprocessed, is_space};
 
 pub mod d3;
+pub mod format;
 pub mod jison;
 pub mod langium;
 
@@ -42,6 +44,13 @@ impl Cleaned {
             s
         };
         crate::Range::new(s, e.max(s))
+    }
+
+    /// Pushes a character that stands for the one source character at `from`, so every one of
+    /// its bytes maps there and ranges never end inside a source character.
+    fn push_for(&mut self, c: char, from: usize) {
+        self.origin.extend(std::iter::repeat_n(from, c.len_utf8()));
+        self.text.push(c);
     }
 
     fn push(&mut self, c: char, from: usize) {
@@ -101,6 +110,183 @@ pub fn clean(src: &str, pre: &Preprocessed) -> Cleaned {
     }
     out.origin
         .push(kept.last().map_or(src.len(), |&(c, at)| at + c.len_utf8()));
+    out
+}
+
+/// `encodeEntities`, which v12 runs on the cleaned text before Langium diagrams parse it: on a
+/// line matching `style.*:\S*#.*;`, then on one matching `classDef.*:\S*#.*;`, the line's last
+/// `;` is dropped; then every `#\w+;` becomes `ﬂ°name¶ß` (`ﬂ°°n¶ß` for a number). Placeholder
+/// characters map to the source offset of the `#` and the `;` they stand for.
+pub fn encode_entities(cleaned: &Cleaned) -> Cleaned {
+    let mut chars: Vec<(char, usize)> = cleaned
+        .text
+        .char_indices()
+        .map(|(i, c)| (c, cleaned.at(i)))
+        .collect();
+    for keyword in ["style", "classDef"] {
+        drop_style_semicolons(&mut chars, keyword);
+    }
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut out = Cleaned::default();
+    let mut i = 0;
+    while i < chars.len() {
+        let (c, at) = chars[i];
+        if c == '#' {
+            let mut j = i + 1;
+            while j < chars.len() && word(chars[j].0) {
+                j += 1;
+            }
+            if j > i + 1 && chars.get(j).is_some_and(|&(c, _)| c == ';') {
+                let inner = &chars[i + 1..j];
+                let start = usize::from(inner[0].0 == '+');
+                let numeric =
+                    inner.len() > start && inner[start..].iter().all(|(c, _)| c.is_ascii_digit());
+                out.push_for('\u{fb02}', at);
+                out.push_for('°', at);
+                if numeric {
+                    out.push_for('°', at);
+                }
+                for &(c, a) in inner {
+                    out.push(c, a);
+                }
+                out.push_for('¶', chars[j].1);
+                out.push_for('ß', chars[j].1);
+                i = j + 1;
+                continue;
+            }
+        }
+        out.push(c, at);
+        i += 1;
+    }
+    out.origin.push(cleaned.at(usize::MAX));
+    out
+}
+
+/// `txt.replace(/<keyword>.*:\S*#.*;/g, s => s.slice(0, -1))`: on each line with such a match
+/// the last `;` goes.
+fn drop_style_semicolons(chars: &mut Vec<(char, usize)>, keyword: &str) {
+    let key: Vec<char> = keyword.chars().collect();
+    // `.` stops at these.
+    let line_end = |c: char| matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}');
+    let mut drop = Vec::new();
+    let mut start = 0;
+    while start < chars.len() {
+        let mut end = start;
+        while end < chars.len() && !line_end(chars[end].0) {
+            end += 1;
+        }
+        let line: Vec<char> = chars[start..end].iter().map(|&(c, _)| c).collect();
+        // The first keyword leaves the most room for the rest.
+        if let Some(p) = (0..line.len()).find(|&p| line[p..].starts_with(&key))
+            && let Some(last) = line.iter().rposition(|&c| c == ';')
+        {
+            // `:\S*#` with the `#` before the last `;`. `hash` is the first `#` from the
+            // current position on before any white space, scanning backwards (linear).
+            let mut hash = None;
+            let mut found = false;
+            for q in (p + key.len()..line.len()).rev() {
+                if line[q] == ':' && hash.is_some_and(|r| r < last) {
+                    found = true;
+                    break;
+                }
+                if is_space(line[q]) {
+                    hash = None;
+                } else if line[q] == '#' {
+                    hash = Some(q);
+                }
+            }
+            if found {
+                drop.push(start + last);
+            }
+        }
+        start = end + 1;
+    }
+    let mut drop = drop.into_iter().peekable();
+    let mut k = 0;
+    chars.retain(|_| {
+        let keep = drop.peek() != Some(&k);
+        if !keep {
+            drop.next();
+        }
+        k += 1;
+        keep
+    });
+}
+
+/// `decodeEntities`, which v12 runs on the finished SVG: `ﬂ°°` → `&#`, `ﬂ°` → `&`, `¶ß` → `;`.
+pub fn decode_entities(text: &str) -> String {
+    text.replace("\u{fb02}°°", "&#")
+        .replace("\u{fb02}°", "&")
+        .replace("¶ß", ";")
+}
+
+/// What HTML reads from `&#digits` or `&name` without a `;` at the start of `rest`, and the
+/// bytes of `rest` it used.
+fn unterminated_reference(prefix: &str, rest: &str) -> (String, usize) {
+    if prefix == "&#" {
+        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 {
+            let code: u32 = rest[..digits].parse().unwrap_or(u32::MAX);
+            let ch = char::from_u32(code)
+                .filter(|_| code > 0)
+                .unwrap_or('\u{fffd}');
+            return (ch.to_string(), digits);
+        }
+        return (prefix.to_owned(), 0);
+    }
+    const LEGACY: [(&str, char); 7] = [
+        ("amp", '&'),
+        ("lt", '<'),
+        ("gt", '>'),
+        ("quot", '"'),
+        ("nbsp", '\u{a0}'),
+        ("copy", '©'),
+        ("reg", '®'),
+    ];
+    match LEGACY.iter().find(|(name, _)| rest.starts_with(name)) {
+        Some((name, ch)) => (ch.to_string(), name.len()),
+        None => (prefix.to_owned(), 0),
+    }
+}
+
+/// The text a browser shows for a v12 label after `decodeEntities`: each `ﬂ°name¶ß` or
+/// `ﬂ°°n¶ß` placeholder becomes the character its reference `&name;` or `&#n;` names (the
+/// common named references; others stay as written), and stray placeholder characters become
+/// `&`, `&#` and `;`. Text the user wrote stays as it is, as d3 escapes it.
+pub fn display_entities(text: &str) -> String {
+    const OPEN: &str = "\u{fb02}°";
+    const CLOSE: &str = "¶ß";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(OPEN) {
+        out.push_str(&rest[..i].replace(CLOSE, ";"));
+        let after = &rest[i + OPEN.len()..];
+        let (prefix, body_start) = match after.strip_prefix('°') {
+            Some(b) => ("&#", b),
+            None => ("&", after),
+        };
+        let body_end = body_start
+            .find(CLOSE)
+            .filter(|&e| !body_start[..e].contains(OPEN));
+        match body_end {
+            Some(e) => {
+                let reference = format!("{prefix}{};", &body_start[..e]);
+                match crate::text::entity_at(&reference, 0) {
+                    Some((t, len)) if len == reference.len() => out.push_str(&t),
+                    _ => out.push_str(&reference),
+                }
+                rest = &body_start[e + CLOSE.len()..];
+            }
+            None => {
+                // A placeholder cut by a label's truncation: HTML still reads a numeric
+                // reference, and the legacy named ones, without their `;`.
+                let (text, used) = unterminated_reference(prefix, body_start);
+                out.push_str(&text);
+                rest = &body_start[used..];
+            }
+        }
+    }
+    out.push_str(&rest.replace(CLOSE, ";"));
     out
 }
 
@@ -375,6 +561,39 @@ mod tests {
 
     fn cleaned(src: &str) -> String {
         clean(src, &preprocess(src)).text
+    }
+
+    #[test]
+    fn encodes_entities_as_v12_does() {
+        let enc = |src: &str| {
+            let mut c = Cleaned::default();
+            for (i, ch) in src.char_indices() {
+                c.push(ch, i);
+            }
+            c.origin.push(src.len());
+            let e = encode_entities(&c);
+            assert_eq!(e.origin.len(), e.text.len() + 1);
+            e.text
+        };
+        assert_eq!(enc("classDef a fill:#f96; \nx"), "classDef a fill:#f96 \nx");
+        assert_eq!(
+            enc("classDef a fill:#f96;color:red;"),
+            "classDef a fill:\u{fb02}°f96¶ßcolor:red"
+        );
+        assert_eq!(enc("classDef a color:red;"), "classDef a color:red;");
+        assert_eq!(
+            enc("classDef a fill: #f96;"),
+            "classDef a fill: \u{fb02}°f96¶ß"
+        );
+        assert_eq!(
+            enc("a #amp; #35; #+1; # ;"),
+            "a \u{fb02}°amp¶ß \u{fb02}°°35¶ß #+1; # ;"
+        );
+        assert_eq!(enc("style:#a;\nstyle:x;"), "style:#a\nstyle:x;");
+        assert_eq!(
+            decode_entities("\u{fb02}°°35¶ß \u{fb02}°amp¶ß"),
+            "&#35; &amp;"
+        );
     }
 
     #[test]
