@@ -1,369 +1,520 @@
-// Ported from mermaid 12.3.0, `src/diagrams/kanban/kanbanRenderer.ts` (its geometry), and
-// from what it calls: `src/rendering-util/rendering-elements/shapes/kanbanItem.ts`,
-// `clusters.js` (`kanbanSection`), `shapes/util.ts` (`labelHelper`, `insertLabel`),
-// `src/rendering-util/createText.ts` (`addHtmlSpan`) and `setupGraphViewbox`.
+// Ported from @mermaid-js/diagram-kanban 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/metrics.ts`, `src/layout/extent.ts` and `src/layout/adapter.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The layout: sections side by side, items stacked in them, as v12 places them.
-//!
-//! v12 draws labels as HTML and sizes them with the browser. The fixtures' generator stands in
-//! for the browser with @mermaid-js/core's `layoutLabel` (see
-//! `conformance/experimental/tools/geometry/kanban.mjs`), which naiad ports as
-//! [`layout_label_with`]: a label is laid out unwrapped, and when that is at least as wide as
-//! its maximum width (where v12 switches the label to wrapping), wrapped at that width, which
-//! is then its width.
+//! The kanban layout: columns side by side, each a stack of cards under its title, in v12's
+//! geometry. It lays out in px for SVG, or in text cells with lengths of its own.
 
+use naiad_core::jsnum;
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
-use naiad_core::{Diagnostic, Range};
 
-use crate::config::KanbanConfig;
-use crate::markdown;
-use crate::model::KanbanModel;
-use crate::parser::{DRAW_LIMIT, NODE_LIMIT, draw_limit};
-use naiad_marked::Marked;
-use std::collections::HashMap;
+use crate::config::{KanbanConfig, MIN_WRAP, WRAP_INSET};
+use crate::model::{KanbanModel, PriorityKind, is_bar_priority};
 
-/// The padding v12's renderer uses between sections and items.
-const PADDING: f64 = 10.0;
+/// The layout's lengths, in its units.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Lengths {
+    title_inset: f64,
+    column_gap: f64,
+    title_row: f64,
+    card_inset: f64,
+    card_gap: f64,
+    wrap_inset: f64,
+    min_wrap: f64,
+    label_inset: f64,
+    card_pad_y: f64,
+    stack_end: f64,
+    stack_min: f64,
+    radius: f64,
+    bar_inset_x: f64,
+    bar_inset_y: f64,
+    bar_width: f64,
+    stroke: f64,
+}
 
-/// The viewBox padding: v12 reads `mindmap.padding` (10 by default) for kanban diagrams.
-const VIEW_PADDING: f64 = 10.0;
+/// v12's px lengths (`KANBAN_METRICS`).
+const PX: Lengths = Lengths {
+    title_inset: 0.0,
+    column_gap: 5.0,
+    title_row: 25.0,
+    card_inset: 15.0,
+    card_gap: 5.0,
+    wrap_inset: WRAP_INSET,
+    min_wrap: MIN_WRAP,
+    label_inset: 10.0,
+    card_pad_y: 10.0,
+    stack_end: 30.0,
+    stack_min: 50.0,
+    radius: 5.0,
+    bar_inset_x: 2.0,
+    bar_inset_y: 2.0,
+    bar_width: 4.0,
+    stroke: 1.0,
+};
 
-/// A label as drawn: its box's top left corner, relative to its parent, and its lines.
-#[derive(Debug, Clone, PartialEq)]
-pub struct LabelDraw {
-    /// Left.
+/// The lengths in cells, for the text output (`KANBAN_CELL_METRICS`).
+const CELLS: Lengths = Lengths {
+    title_inset: 6.0,
+    column_gap: 1.0,
+    title_row: 1.0,
+    card_inset: 4.0,
+    card_gap: 0.0,
+    wrap_inset: 8.0,
+    min_wrap: 1.0,
+    label_inset: 2.0,
+    card_pad_y: 1.0,
+    stack_end: 2.0,
+    stack_min: 3.0,
+    radius: 0.0,
+    bar_inset_x: 0.0,
+    bar_inset_y: 0.0,
+    bar_width: 1.0,
+    stroke: 0.0,
+};
+
+/// How the ticket row adds to a card.
+#[derive(Debug, Clone, Copy)]
+struct MetaRow {
+    grow: f64,
+    lift: f64,
+    stack: bool,
+}
+
+const PX_META_ROW: MetaRow = MetaRow {
+    grow: 0.5,
+    lift: 0.25,
+    stack: false,
+};
+
+const CELL_META_ROW: MetaRow = MetaRow {
+    grow: 1.0,
+    lift: 0.0,
+    stack: true,
+};
+
+/// v12 places every column's top at `−COLUMN_TOP × W`.
+const COLUMN_TOP: f64 = 1.5;
+
+/// Labels are drawn in the theme font at normal weight.
+pub const FONT_WEIGHT: u16 = 400;
+
+/// Px per text cell, across and down (core's cell profile).
+const CELL_PX: (f64, f64) = (8.0, 16.0);
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[allow(missing_docs)]
+pub struct Rect {
     pub x: f64,
-    /// Top.
     pub y: f64,
-    /// The box's width (the wrapping width when the label wraps).
     pub width: f64,
-    /// The box's height.
     pub height: f64,
-    /// The label in naiad's label syntax (`<b>`, `<i>`, `<br>`), as laid out.
-    pub text: String,
-    /// The laid-out lines.
-    pub lines: LabelBox,
 }
 
-/// A section (a column) as drawn.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SectionDraw {
-    /// The node, an index into [`KanbanModel::nodes`].
-    pub node: usize,
-    /// The section's number, from 1.
-    pub number: usize,
-    /// The rectangle: left, top, width, height.
-    pub rect: [f64; 4],
-    /// The label, relative to the diagram.
-    pub label: LabelDraw,
+impl Rect {
+    fn inflate(self, by: f64) -> Self {
+        Self {
+            x: self.x - by,
+            y: self.y - by,
+            width: self.width + 2.0 * by,
+            height: self.height + 2.0 * by,
+        }
+    }
 }
 
-/// An item (a card) as drawn.
+/// A laid-out label and its box's top left corner.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ItemDraw {
-    /// The node, an index into [`KanbanModel::nodes`].
-    pub node: usize,
-    /// The section's index in [`KanbanLayout::sections`].
-    pub section: usize,
-    /// The item's centre (its group's `translate`).
+pub struct Placed {
+    /// The box.
+    pub rect: Rect,
+    /// The label.
+    pub text: LabelBox,
+}
+
+/// A laid-out column.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColumnLayout {
+    /// The column's item, an index into the model's items.
+    pub item: usize,
+    /// Its place from 1, left to right.
+    pub ordinal: usize,
+    /// The column's box.
+    pub rect: Rect,
+    /// Its title.
+    pub title: Option<Placed>,
+}
+
+/// A card's priority bar: a vertical line.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bar {
+    /// Its x.
     pub x: f64,
-    /// The item's centre.
-    pub y: f64,
-    /// The rectangle relative to the centre: left, top, width, height.
-    pub rect: [f64; 4],
-    /// The title, relative to the centre.
-    pub title: LabelDraw,
-    /// The ticket, relative to the centre.
-    pub ticket: LabelDraw,
-    /// The assignee, relative to the centre.
-    pub assigned: LabelDraw,
-    /// The ticket link (`ticketBaseUrl` with `#TICKET#` replaced), when there is one.
-    pub link: Option<String>,
-    /// The priority bar, relative to the centre: `x1`, `y1`, `x2`, `y2`, and its colour
-    /// (`None` for none, as for `Medium`).
-    pub priority: Option<([f64; 4], Option<&'static str>)>,
+    /// Its top.
+    pub y1: f64,
+    /// Its bottom.
+    pub y2: f64,
+    /// Its stroke width.
+    pub width: f64,
+    /// The priority.
+    pub priority: String,
 }
 
-/// A laid-out kanban diagram.
+/// A laid-out card.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CardLayout {
+    /// The card's item, an index into the model's items.
+    pub item: usize,
+    /// Its column, from 0.
+    pub column: usize,
+    /// Its place in the column, from 0.
+    pub index: usize,
+    /// The card's box.
+    pub rect: Rect,
+    /// Its title.
+    pub title: Option<Placed>,
+    /// Its ticket.
+    pub ticket: Option<Placed>,
+    /// Its assignee, right-aligned.
+    pub assignee: Option<Placed>,
+    /// Its priority bar.
+    pub bar: Option<Bar>,
+}
+
+/// A laid-out board.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KanbanLayout {
-    /// The sections, in order.
-    pub sections: Vec<SectionDraw>,
-    /// The items, section by section.
-    pub items: Vec<ItemDraw>,
-    /// `x`, `y`, width, height.
-    pub view_box: [f64; 4],
+    /// Laid out in text cells rather than px.
+    pub cells: bool,
+    /// The font labels were measured in.
+    pub font: Font,
+    /// A column's width.
+    pub section_width: f64,
+    /// The title row every column shares.
+    pub title_row: f64,
+    /// The corner radius.
+    pub radius: f64,
+    /// The outline width.
+    pub stroke: f64,
+    /// The columns, left to right.
+    pub columns: Vec<ColumnLayout>,
+    /// The cards, column by column.
+    pub cards: Vec<CardLayout>,
+    /// Everything drawn, padded.
+    pub bounds: Rect,
 }
 
-/// `colorFromPriority`.
-fn priority_color(p: &str) -> Option<&'static str> {
-    match p {
-        "Very High" => Some("red"),
-        "High" => Some("orange"),
-        "Low" => Some("blue"),
-        "Very Low" => Some("lightblue"),
-        _ => None,
+impl KanbanLayout {
+    /// The first number the SVG would write that is not finite, in writing order.
+    pub fn first_non_finite(&self) -> Option<f64> {
+        let b = &self.bounds;
+        let view = [b.x, b.y, b.width.ceil(), b.height.ceil()];
+        let rect = |r: &Rect| [r.x, r.y, r.width, r.height];
+        let columns = self.columns.iter().flat_map(|c| rect(&c.rect));
+        let cards = self.cards.iter().flat_map(|c| rect(&c.rect));
+        view.into_iter()
+            .chain(columns)
+            .chain(cards)
+            .find(|v| !v.is_finite())
     }
 }
 
-/// A box: left, top, right, bottom.
-type Bounds = [f64; 4];
-
-fn union(a: Option<Bounds>, b: Bounds) -> Option<Bounds> {
-    Some(match a {
-        None => b,
-        Some(a) => [
-            a[0].min(b[0]),
-            a[1].min(b[1]),
-            a[2].max(b[2]),
-            a[3].max(b[3]),
-        ],
-    })
+struct Env<'a> {
+    lengths: Lengths,
+    meta: MetaRow,
+    section_width: f64,
+    padding: f64,
+    font: Font,
+    cells: bool,
+    measurer: &'a dyn Measurer,
 }
 
-fn label_bounds(l: &LabelDraw, dx: f64, dy: f64) -> Bounds {
-    [l.x + dx, l.y + dy, l.x + dx + l.width, l.y + dy + l.height]
+impl Env<'_> {
+    fn measure(&self, text: Option<&str>, wrap: f64) -> Option<LabelBox> {
+        let label = layout_label_with(
+            text?,
+            &self.font,
+            wrap,
+            self.measurer,
+            LabelOptions {
+                markdown: true,
+                keep_words: !self.cells,
+                ..LabelOptions::default()
+            },
+        );
+        (!label.lines.is_empty()).then_some(label)
+    }
 }
 
-/// Measures one label the way the fixtures' browser does. `label` is v12's label text (before
-/// its `decodeEntities`), `section` whether it is a section's title, `max` the label's maximum
-/// width.
-fn measure(
-    label: &str,
-    section: bool,
-    max: f64,
-    font: &Font,
-    measurer: &dyn Measurer,
-    marked: &mut Marked,
-) -> LabelDraw {
-    let text = markdown::to_label(label, section, marked);
-    let lay = |w: f64| layout_label_with(&text, font, w, measurer, LabelOptions::default());
-    let (width, lines) = if text.is_empty() {
-        (0.0, lay(f64::INFINITY))
-    } else {
-        let natural = lay(f64::INFINITY);
-        if natural.width >= max {
-            (max, lay(max))
-        } else {
-            (natural.width, natural)
-        }
-    };
-    let height = if text.is_empty() { 0.0 } else { lines.height };
-    LabelDraw {
-        x: 0.0,
-        y: 0.0,
-        width,
-        height,
+fn height_of(label: Option<&LabelBox>) -> f64 {
+    label.map_or(0.0, |l| l.height)
+}
+
+fn placed(text: LabelBox, x: f64, y: f64) -> Placed {
+    Placed {
+        rect: Rect {
+            x,
+            y,
+            width: text.width,
+            height: text.height,
+        },
         text,
-        lines,
     }
 }
 
-/// `base.replace("#TICKET#", ticket)` in JavaScript: the first `#TICKET#` is replaced, and
-/// `$$`, `$&`, `` $` `` and `$'` in the ticket are expanded (the pattern has no groups, so
-/// other `$`s stay).
-fn ticket_url(base: &str, ticket: &str) -> String {
-    const PATTERN: &str = "#TICKET#";
-    let Some(at) = base.find(PATTERN) else {
-        return base.to_owned();
-    };
-    let (before, after) = (&base[..at], &base[at + PATTERN.len()..]);
-    let mut out = String::with_capacity(base.len() + ticket.len());
-    out.push_str(before);
-    let mut rest = ticket;
-    while let Some(i) = rest.find('$') {
-        out.push_str(&rest[..i]);
-        let tail = &rest[i + 1..];
-        match tail.chars().next() {
-            Some('$') => out.push('$'),
-            Some('&') => out.push_str(PATTERN),
-            Some('`') => out.push_str(before),
-            Some('\'') => out.push_str(after),
-            _ => {
-                out.push('$');
-                rest = tail;
-                continue;
-            }
-        }
-        rest = &tail[1..];
-    }
-    out.push_str(rest);
-    out.push_str(after);
-    out
+/// A card's input: its item and what the layout draws of it.
+struct CardInput<'m> {
+    item: usize,
+    title: &'m str,
+    ticket: Option<&'m str>,
+    assigned: Option<&'m str>,
+    priority: Option<&'m str>,
 }
 
-/// Lays out `model` as v12 does, with labels in `font`.
-///
-/// # Errors
-///
-/// `NODE_LIMIT` when sections that share an id list more than [`NODE_LIMIT`] items in all
-/// (each such section lists the items of all of them, as in Mermaid 12).
+/// Lays out `model` in px (`cells` false) or in text cells, with `font` and `measurer`.
+/// Returns the layout and the `KANBAN_CONFIG_IGNORED` warnings (path, message), in
+/// upstream's order.
 pub fn layout_kanban(
     model: &KanbanModel,
     config: &KanbanConfig,
-    font: &Font,
+    font: Font,
     measurer: &dyn Measurer,
-) -> Result<KanbanLayout, Diagnostic> {
-    let mut marked = Marked::default();
-    // Each item's measured title, ticket and assignee, by their text: sections that share an
-    // id list the same items, and the model lists them once per such section already.
-    let mut measured: HashMap<[&str; 3], [LabelDraw; 3]> = HashMap::new();
-    let mut bytes = 0;
-    let mut heights = vec![0.0_f64; model.nodes.len()];
-    let w = config.section_width;
-    let mut sections = Vec::new();
-    let mut max_label_height: f64 = 25.0;
-    for (i, n) in model.nodes.iter().enumerate().filter(|(_, n)| n.section) {
-        let number = sections.len() + 1;
-        let x = w * number as f64 + (number as f64 - 1.0) * PADDING / 2.0;
-        let mut label = measure(&n.label, true, w, font, measurer, &mut marked);
-        label.x = x - label.width / 2.0;
-        label.y = -w * 3.0 / 2.0;
-        max_label_height = max_label_height.max(label.height);
-        sections.push(SectionDraw {
-            node: i,
-            number,
-            rect: [x - w / 2.0, -w * 3.0 / 2.0, w, w * 3.0],
-            label,
-        });
-    }
-    let mut items = Vec::new();
-    for (s, section) in sections.iter_mut().enumerate() {
-        let id = &model.nodes[section.node].id;
-        let center = section.rect[0] + w / 2.0;
-        let top = -w * 3.0 / 2.0 + max_label_height;
-        let mut y = top;
-        for (i, n) in model.nodes.iter().enumerate() {
-            if n.section || n.parent.as_deref() != Some(id.as_str()) {
-                continue;
-            }
-            if items.len() >= NODE_LIMIT {
-                return Err(Diagnostic::error(
-                    "NODE_LIMIT",
-                    format!("A kanban diagram draws at most {NODE_LIMIT} items."),
-                    Range::default(),
-                ));
-            }
-            let total_width = w - 1.5 * PADDING;
-            let inner = total_width - 10.0;
-            let key = [
-                n.label.as_str(),
-                n.ticket.as_deref().unwrap_or(""),
-                n.assigned.as_deref().unwrap_or(""),
-            ];
-            bytes += key.iter().map(|t| t.len()).sum::<usize>();
-            if bytes > DRAW_LIMIT {
-                return Err(draw_limit(Range::default()));
-            }
-            let [mut title, mut ticket, mut assigned] = measured
-                .entry(key)
-                .or_insert_with(|| {
-                    key.map(|l| measure(l, false, inner, font, measurer, &mut marked))
-                })
-                .clone();
-            let height_adj = ticket.height.max(assigned.height) / 2.0;
-            // v12 keeps the height on the node and takes the larger one when it draws the
-            // node again (an item listed by several sections that share an id).
-            let total_height = (title.height + PADDING * 2.0).max(heights[i]) + height_adj;
-            heights[i] = total_height;
-            let (rx, ry) = (-total_width / 2.0, -total_height / 2.0);
-            title.x = PADDING - total_width / 2.0;
-            title.y = -height_adj - title.height / 2.0;
-            ticket.x = PADDING - total_width / 2.0;
-            ticket.y = -height_adj + title.height / 2.0;
-            assigned.x = PADDING + total_width / 2.0 - assigned.width - 2.0 * PADDING;
-            assigned.y = -height_adj + title.height / 2.0;
-            let link = match (&n.ticket, config.ticket_base_url.as_str()) {
-                (Some(t), base) if !base.is_empty() && !t.is_empty() => Some(ticket_url(base, t)),
-                _ => None,
-            };
-            let priority = n.priority.as_deref().map(|p| {
-                let x = rx + 2.0;
-                // `Math.floor(rx / 2)` with the corner radius 5.
-                ([x, ry + 2.0, x, ry + total_height - 2.0], priority_color(p))
-            });
-            let mut b = union(None, [rx, ry, rx + total_width, ry + total_height]);
-            for l in [&title, &ticket, &assigned] {
-                b = union(b, label_bounds(l, 0.0, 0.0));
-            }
-            if let Some((l, _)) = priority {
-                b = union(b, [l[0], l[1], l[2], l[3]]);
-            }
-            let b = b.expect("a rect");
-            let height = b[3] - b[1];
-            let cy = y + height / 2.0;
-            y = cy + height / 2.0 + PADDING / 2.0;
-            items.push(ItemDraw {
-                node: i,
-                section: s,
-                x: center,
-                y: cy,
-                rect: [rx, ry, total_width, total_height],
-                title,
-                ticket,
-                assigned,
-                link,
-                priority,
-            });
+    cells: bool,
+) -> (KanbanLayout, Vec<(String, String)>) {
+    let (asked, padding_px, ignored) = config.lengths();
+    let mut warnings: Vec<(String, String)> =
+        ignored.into_iter().map(|w| (w.path, w.message)).collect();
+    let (lengths, meta) = if cells {
+        (CELLS, CELL_META_ROW)
+    } else {
+        (PX, PX_META_ROW)
+    };
+    let from_px = |px: f64, scale: f64| {
+        if cells {
+            jsnum::max(0.0, jsnum::round(px / scale))
+        } else {
+            jsnum::max(0.0, px)
         }
-        section.rect[3] = (y - top + 3.0 * PADDING).max(50.0) + (max_label_height - 25.0);
-    }
-    let mut b: Option<Bounds> = None;
-    for s in &sections {
-        let r = s.rect;
-        b = union(b, [r[0], r[1], r[0] + r[2], r[1] + r[3]]);
-        b = union(b, label_bounds(&s.label, 0.0, 0.0));
-    }
-    for it in &items {
-        let r = it.rect;
-        b = union(
-            b,
-            [
-                it.x + r[0],
-                it.y + r[1],
-                it.x + r[0] + r[2],
-                it.y + r[1] + r[3],
-            ],
+    };
+    // `W`: the config's, at least what leaves card labels `minWrap` to wrap at.
+    let mut section_width = from_px(asked, CELL_PX.0);
+    let least = lengths.wrap_inset + lengths.min_wrap;
+    if section_width < least {
+        let px = least * if cells { CELL_PX.0 } else { 1.0 };
+        let message = format!(
+            "Ignored kanban.sectionWidth: a column narrower than {} {} ({} px) leaves its cards no width; using {}",
+            jsnum::to_string(least),
+            if cells { "cells" } else { "px" },
+            jsnum::to_string(px),
+            jsnum::to_string(least)
         );
-        for l in [&it.title, &it.ticket, &it.assigned] {
-            b = union(b, label_bounds(l, it.x, it.y));
+        let path = "kanban.sectionWidth".to_owned();
+        match warnings.iter().position(|(p, _)| *p == path) {
+            Some(at) => warnings[at].1 = message,
+            None => warnings.insert(0, (path, message)),
         }
-        if let Some((l, _)) = it.priority {
-            b = union(b, [it.x + l[0], it.y + l[1], it.x + l[2], it.y + l[3]]);
-        }
+        section_width = least;
     }
-    let [l, t, r, btm] = b.unwrap_or([0.0; 4]);
-    let view_box = [
-        l - VIEW_PADDING,
-        t - VIEW_PADDING,
-        r - l + 2.0 * VIEW_PADDING,
-        btm - t + 2.0 * VIEW_PADDING,
-    ];
-    Ok(KanbanLayout {
-        sections,
-        items,
-        view_box,
-    })
+    let env = Env {
+        lengths,
+        meta,
+        section_width,
+        padding: from_px(padding_px, CELL_PX.0),
+        font,
+        cells,
+        measurer,
+    };
+    (lay_out(&env, model), warnings)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::ticket_url;
+fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
+    let l = env.lengths;
+    let w = env.section_width;
+    let top = -COLUMN_TOP * w;
+    let columns_in: Vec<(usize, Vec<CardInput<'_>>)> = model
+        .columns
+        .iter()
+        .filter(|c| c.item < model.items.len())
+        .map(|c| {
+            let cards = c
+                .cards
+                .iter()
+                .filter_map(|&k| {
+                    let card = model.items.get(k)?;
+                    Some(CardInput {
+                        item: k,
+                        title: &card.label,
+                        ticket: card.ticket.as_deref(),
+                        assigned: card.assigned.as_deref(),
+                        priority: card
+                            .priority
+                            .as_deref()
+                            .filter(|_| card.priority_kind != Some(PriorityKind::Other)),
+                    })
+                })
+                .collect();
+            (c.item, cards)
+        })
+        .collect();
+    // Titles first: the tallest sets the row every column shares.
+    let titles: Vec<Option<LabelBox>> = columns_in
+        .iter()
+        .map(|(item, _)| env.measure(Some(&model.items[*item].label), w - l.title_inset))
+        .collect();
+    let title_row = titles
+        .iter()
+        .map(|t| height_of(t.as_ref()))
+        .fold(l.title_row, jsnum::max);
+    let mut columns = Vec::with_capacity(columns_in.len());
+    let mut cards = Vec::new();
+    for (k, ((item, sources), title)) in columns_in.iter().zip(titles).enumerate() {
+        // v12 centres column k (from 1) at `W·k + 5(k − 1)`.
+        let left = w / 2.0 + k as f64 * (w + l.column_gap);
+        let centre = left + w / 2.0;
+        let stack_top = top + title_row;
+        let mut y = stack_top;
+        for (i, source) in sources.iter().enumerate() {
+            let laid = card_of(env, source, k, i, centre, y);
+            y += laid.rect.height + l.card_gap;
+            cards.push(laid);
+        }
+        let height = jsnum::max(y - stack_top + l.stack_end, l.stack_min) + title_row - l.title_row;
+        columns.push(ColumnLayout {
+            item: *item,
+            ordinal: k + 1,
+            rect: Rect {
+                x: left,
+                y: top,
+                width: w,
+                height,
+            },
+            title: title.map(|t| {
+                let x = centre - t.width / 2.0;
+                placed(t, x, top)
+            }),
+        });
+    }
+    let mut laid = KanbanLayout {
+        cells: env.cells,
+        font: env.font.clone(),
+        section_width: w,
+        title_row,
+        radius: l.radius,
+        stroke: l.stroke,
+        columns,
+        cards,
+        bounds: Rect::default(),
+    };
+    laid.bounds = union(&drawn_rects(&laid)).inflate(env.padding);
+    laid
+}
 
-    #[test]
-    fn ticket_urls_replace_as_javascript_does() {
-        let base = "https://t/#TICKET#?x";
-        assert_eq!(ticket_url(base, "NA-1"), "https://t/NA-1?x");
-        assert_eq!(ticket_url(base, "a$&b"), "https://t/a#TICKET#b?x");
-        assert_eq!(ticket_url(base, "$$"), "https://t/$?x");
-        assert_eq!(ticket_url(base, "$`|$'"), "https://t/https://t/|?x?x");
-        assert_eq!(ticket_url(base, "$1$"), "https://t/$1$?x");
-        assert_eq!(ticket_url("https://t/", "1"), "https://t/");
-        assert_eq!(
-            ticket_url("#TICKET##TICKET#", "1"),
-            "1#TICKET#",
-            "only the first is replaced"
-        );
+/// One card, its top at `top`, centred on `centre`.
+fn card_of(
+    env: &Env<'_>,
+    source: &CardInput<'_>,
+    column: usize,
+    index: usize,
+    centre: f64,
+    top: f64,
+) -> CardLayout {
+    let l = env.lengths;
+    let meta = env.meta;
+    let wrap = env.section_width - l.wrap_inset;
+    let title = env.measure(Some(source.title), wrap);
+    let ticket = env.measure(source.ticket, wrap);
+    let assignee = env.measure(source.assigned, wrap);
+    let width = env.section_width - l.card_inset;
+    let left = centre - width / 2.0;
+    let stacked = meta.stack
+        && match (&ticket, &assignee) {
+            (Some(t), Some(a)) => t.width + a.width >= width - 2.0 * l.label_inset,
+            _ => false,
+        };
+    let meta_row = if stacked {
+        height_of(ticket.as_ref()) + height_of(assignee.as_ref())
+    } else {
+        jsnum::max(height_of(ticket.as_ref()), height_of(assignee.as_ref()))
+    };
+    let height = height_of(title.as_ref()) + 2.0 * l.card_pad_y + meta_row * meta.grow;
+    let title_top = top + l.card_pad_y - meta_row * meta.lift;
+    let meta_top = title_top + height_of(title.as_ref());
+    let bar = source.priority.filter(|p| is_bar_priority(p)).map(|p| Bar {
+        x: left + l.bar_inset_x,
+        y1: top + l.bar_inset_y,
+        y2: top + height - l.bar_inset_y,
+        width: l.bar_width,
+        priority: p.to_owned(),
+    });
+    let ticket_height = height_of(ticket.as_ref());
+    CardLayout {
+        item: source.item,
+        column,
+        index,
+        rect: Rect {
+            x: left,
+            y: top,
+            width,
+            height,
+        },
+        title: title.map(|t| placed(t, left + l.label_inset, title_top)),
+        ticket: ticket.map(|t| placed(t, left + l.label_inset, meta_top)),
+        assignee: assignee.map(|a| {
+            let x = left + width - l.label_inset - a.width;
+            let y = if stacked {
+                meta_top + ticket_height
+            } else {
+                meta_top
+            };
+            placed(a, x, y)
+        }),
+        bar,
+    }
+}
+
+/// Every drawn part's box, outlines included.
+fn drawn_rects(layout: &KanbanLayout) -> Vec<Rect> {
+    let half = layout.stroke / 2.0;
+    let mut out = Vec::new();
+    for c in &layout.columns {
+        out.push(c.rect.inflate(half));
+        if let Some(t) = &c.title {
+            out.push(t.rect);
+        }
+    }
+    for c in &layout.cards {
+        out.push(c.rect.inflate(half));
+        for label in [&c.title, &c.ticket, &c.assignee].into_iter().flatten() {
+            out.push(label.rect);
+        }
+        if let Some(b) = &c.bar {
+            out.push(Rect {
+                x: b.x - b.width / 2.0,
+                y: b.y1,
+                width: b.width,
+                height: b.y2 - b.y1,
+            });
+        }
+    }
+    out
+}
+
+/// The smallest rectangle holding every one of `rects`; a zero box at the origin for none.
+fn union(rects: &[Rect]) -> Rect {
+    if rects.is_empty() {
+        return Rect::default();
+    }
+    let (mut x1, mut y1) = (f64::INFINITY, f64::INFINITY);
+    let (mut x2, mut y2) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for r in rects {
+        x1 = jsnum::min(x1, r.x);
+        y1 = jsnum::min(y1, r.y);
+        x2 = jsnum::max(x2, r.x + r.width);
+        y2 = jsnum::max(y2, r.y + r.height);
+    }
+    Rect {
+        x: x1,
+        y: y1,
+        width: x2 - x1,
+        height: y2 - y1,
     }
 }

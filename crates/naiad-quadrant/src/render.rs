@@ -146,6 +146,7 @@ fn measure_all(layout: &QuadrantLayout, family: &str, measurer: &dyn Measurer) -
                 LabelOptions {
                     markdown: at.label.markdown,
                     style: Style::NONE,
+                    keep_words: false,
                 },
             )
         })

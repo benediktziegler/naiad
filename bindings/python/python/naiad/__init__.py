@@ -116,7 +116,7 @@ class UnsupportedDiagramError(NaiadError):
 
 class UnsupportedFormatError(NaiadError):
     """The diagram type has no text form (:func:`render_ascii` covers flowcharts,
-    sequence diagrams, ER, info and packet diagrams). See ``diagram`` and ``format``."""
+    sequence diagrams, ER, info, packet and kanban diagrams). See ``diagram`` and ``format``."""
 
     diagram: str
     format: str
@@ -251,9 +251,8 @@ def render(
     ``randomize`` (naiad lays out from a fixed start and warns), ``nodeSeparation``,
     ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``; ``block``,
     read only by builds with the experimental ``block`` feature, takes Mermaid 12's keys
-    ``useMaxWidth`` and ``padding``; ``kanban``, read only by builds with the experimental
-    ``kanban`` feature, takes Mermaid 12's keys ``sectionWidth`` and ``ticketBaseUrl``, and
-    accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``
+    ``useMaxWidth`` and ``padding``; ``kanban`` takes ``useMaxWidth``, ``padding``,
+    ``sectionWidth`` and ``ticketBaseUrl``; ``mindmap``
     takes ``useMaxWidth``, ``padding``, ``maxNodeWidth``, ``colorBy`` (``"branch"`` or
     ``"depth"``) and ``layoutAlgorithm`` (Mermaid 12's, unused: the root ``layout`` picks the
     engine); ``cynefin``
@@ -329,7 +328,7 @@ def render_with_warnings(
 def render_ascii(source: str, options: Optional[Mapping[str, Any]] = None) -> str:
     """Draw a Mermaid diagram as text in character cells (Mermaid's ``format: 'ascii'``).
 
-    Flowcharts, sequence diagrams, ER, info and packet diagrams have a text form. ``options``
+    Flowcharts, sequence diagrams, ER, info, packet and kanban diagrams have a text form. ``options``
     takes the same keys as :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
     ASCII, Unicode box drawing by default), the spacing (``{"padding": "roomy"}``) and a width
     budget in columns (``{"maxWidth": 80}``: the layout tightens and may turn left-to-right

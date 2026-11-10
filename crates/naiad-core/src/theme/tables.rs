@@ -524,6 +524,32 @@ pub static TREEMAP: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-kanban` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static KANBAN: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "kanbanColumn0", alias: "kbc0", kind: Kind::Color },
+        Def { name: "kanbanColumn1", alias: "kbc1", kind: Kind::Color },
+        Def { name: "kanbanColumn10", alias: "kbc10", kind: Kind::Color },
+        Def { name: "kanbanColumn11", alias: "kbc11", kind: Kind::Color },
+        Def { name: "kanbanColumn2", alias: "kbc2", kind: Kind::Color },
+        Def { name: "kanbanColumn3", alias: "kbc3", kind: Kind::Color },
+        Def { name: "kanbanColumn4", alias: "kbc4", kind: Kind::Color },
+        Def { name: "kanbanColumn5", alias: "kbc5", kind: Kind::Color },
+        Def { name: "kanbanColumn6", alias: "kbc6", kind: Kind::Color },
+        Def { name: "kanbanColumn7", alias: "kbc7", kind: Kind::Color },
+        Def { name: "kanbanColumn8", alias: "kbc8", kind: Kind::Color },
+        Def { name: "kanbanColumn9", alias: "kbc9", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("kanbanColumn0", "lightenHsl(cScale0, 10%)"), ("kanbanColumn1", "lightenHsl(cScale1, 10%)"), ("kanbanColumn2", "lightenHsl(cScale2, 10%)"), ("kanbanColumn3", "lightenHsl(cScale3, 10%)"), ("kanbanColumn4", "lightenHsl(cScale4, 10%)"), ("kanbanColumn5", "lightenHsl(cScale5, 10%)"), ("kanbanColumn6", "lightenHsl(cScale6, 10%)"), ("kanbanColumn7", "lightenHsl(cScale7, 10%)"), ("kanbanColumn8", "lightenHsl(cScale8, 10%)"), ("kanbanColumn9", "lightenHsl(cScale9, 10%)"), ("kanbanColumn10", "lightenHsl(cScale10, 10%)"), ("kanbanColumn11", "lightenHsl(cScale11, 10%)")],
+    dark: &[("kanbanColumn0", "darkenHsl(cScale0, 10%)"), ("kanbanColumn1", "darkenHsl(cScale1, 10%)"), ("kanbanColumn2", "darkenHsl(cScale2, 10%)"), ("kanbanColumn3", "darkenHsl(cScale3, 10%)"), ("kanbanColumn4", "darkenHsl(cScale4, 10%)"), ("kanbanColumn5", "darkenHsl(cScale5, 10%)"), ("kanbanColumn6", "darkenHsl(cScale6, 10%)"), ("kanbanColumn7", "darkenHsl(cScale7, 10%)"), ("kanbanColumn8", "darkenHsl(cScale8, 10%)"), ("kanbanColumn9", "darkenHsl(cScale9, 10%)"), ("kanbanColumn10", "darkenHsl(cScale10, 10%)"), ("kanbanColumn11", "darkenHsl(cScale11, 10%)")],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -540,6 +566,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "radar" => &RADAR,
         "mindmap" => &MINDMAP,
         "treemap" => &TREEMAP,
+        "kanban" => &KANBAN,
         _ => return None,
     })
 }

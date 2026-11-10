@@ -265,6 +265,7 @@ impl Measure<'_> {
             LabelOptions {
                 markdown: true,
                 style: bits,
+                keep_words: false,
             },
         )
     }

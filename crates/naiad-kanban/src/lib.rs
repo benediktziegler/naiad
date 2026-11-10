@@ -1,48 +1,53 @@
-//! Kanban diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! Kanban boards for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-kanban`): columns of cards, each card with an optional ticket,
+//! assignee and priority.
 //!
-//! **Experimental.** Mermaid 13 ships a kanban diagram of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-kanban`), a rewrite that draws differently. Until naiad ports it, this
-//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's kanban diagram (its jison grammar, run from its own LALR tables, the DB,
-//! the markdown labels through [`naiad_marked`], and the renderer's geometry) and draws it in
-//! Mermaid 13's SVG style. The tests check the parse model and the geometry against Mermaid 12; the
-//! SVG itself is naiad's own.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. jison: Copyright (c)
-//! 2009-2014 Zachary Carter, MIT License. marked: Copyright (c) 2018+, MarkedJS; Copyright (c)
-//! 2011-2018, Christopher Jeffrey, MIT License. See `THIRD_PARTY_NOTICES` at the repository
-//! root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
+//! at the repository root.
 
+mod ascii;
 mod config;
 mod layout;
 mod lexer;
-mod markdown;
 mod model;
 mod parser;
 mod render;
-mod tables;
+mod tokens;
 
-pub use config::{KanbanConfig, MAX_SECTION_WIDTH};
-pub use layout::{ItemDraw, KanbanLayout, LabelDraw, SectionDraw, layout_kanban};
-pub use model::{KanbanModel, KanbanNode};
-pub use parser::{DRAW_LIMIT, NODE_LIMIT, TEXT_LIMIT, detect, parse};
-pub use render::render_kanban;
+pub use ascii::TooLarge;
+pub use config::{
+    Ignored, KANBAN_CONFIG_IGNORED, KanbanConfig, MAX_LENGTH, MIN_SECTION_WIDTH, PADDING,
+    SECTION_WIDTH,
+};
+pub use layout::{
+    Bar, CardLayout, ColumnLayout, FONT_WEIGHT, KanbanLayout, Placed, Rect, layout_kanban,
+};
+pub use model::{
+    BAR_PRIORITIES, Column, Item, KanbanModel, NO_BAR_PRIORITY, PriorityKind, is_bar_priority,
+    is_known_priority,
+};
+pub use parser::{
+    KANBAN_DATA_EMPTY, KANBAN_DECORATION_BEFORE_ITEM, KANBAN_ITEM_WITHOUT_COLUMN, KANBAN_SHAPE,
+    ParseOptions, detect, parse, parse_with,
+};
+pub use render::{KANBAN_PRIORITY, render_kanban};
 
+use naiad_core::ascii::{AsciiOptions, CellMeasurer, TextRendered};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::{Font, Measurer};
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "kanban";
 
-/// Parses, lays out and renders a kanban diagram with the default theme.
+/// Parses, lays out and renders a kanban board with the default theme.
 ///
 /// ```
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_kanban::render_svg(
-///     "kanban\n  todo[To do]\n    a[Write the docs]\n  done[Done]\n    b[Ship it]",
+///     "kanban\n  todo[Todo]\n    t1[Write the docs]@{ assigned: knsv, priority: High }",
 ///     &naiad_kanban::KanbanConfig::default(),
 ///     &TableMeasurer,
 ///     "board",
@@ -71,13 +76,51 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// Parses `src` and builds the render's theme; the warnings so far.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(KanbanModel, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse_with(src, Some(pre), &ParseOptions::default());
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::KANBAN], id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// Lays `model` out in px or in cells, adding the config warnings.
+fn laid_out(
+    model: &KanbanModel,
+    config: &KanbanConfig,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+    cells: bool,
+    warnings: &mut Vec<Diagnostic>,
+) -> KanbanLayout {
+    let font = Font {
+        family: theme.value("fontFamily"),
+        size: theme.number("fontSize"),
+        weight: FONT_WEIGHT,
+    };
+    let (laid, ignored) = layout_kanban(model, config, font, measurer, cells);
+    warnings.extend(
+        ignored
+            .into_iter()
+            .map(|(_, m)| Diagnostic::warning(KANBAN_CONFIG_IGNORED, m, Range::default())),
+    );
+    laid
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, or when Mermaid 12 could
-/// not draw the diagram either.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -86,44 +129,36 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Kanban diagrams are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "KANBAN_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let laid = laid_out(&model, config, &theme, measurer, false, &mut warnings);
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
     }
-    let font = Font {
-        family: theme.value("fontFamily"),
-        size: theme.number("fontSize"),
-        weight: 400,
-    };
-    let laid = match layout_kanban(&model, config, &font, measurer) {
-        Ok(l) => l,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
-        }
-    };
-    let svg = render_kanban(&laid, &theme, id, &mut warnings);
+    let svg = render_kanban(&model, &laid, &theme, config, id, &mut warnings);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a kanban board and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &KanbanConfig,
+    theme: &ThemeConfig,
+    ascii: &AsciiOptions,
+    id: &str,
+) -> Result<TextRendered, Error> {
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let laid = laid_out(&model, config, &theme, &CellMeasurer, true, &mut warnings);
+    let (text, dropped) =
+        ascii::ascii(&model, &laid, config, ascii).map_err(|_| Error::Internal {
+            message: "the drawing is too large to draw as text".into(),
+        })?;
+    warnings.extend(dropped);
+    Ok(TextRendered::new(text, warnings))
 }

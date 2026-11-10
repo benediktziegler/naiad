@@ -1,9 +1,9 @@
 //! Golden-file conformance: every `conformance/corpus/<diagram>/<case>.mmd` must render to
 //! exactly `conformance/golden/<diagram>/<case>.svg`, or fail with the diagnostic codes in
 //! `<case>.error.json`, as the pinned upstream Mermaid does. Upstream's error `code` picks the
-//! error: `SYNTAX` is [`naiad::Error::Parse`] with the same error codes, `INTERNAL` is
-//! [`naiad::Error::Internal`], and `UNSUPPORTED_DIAGRAM` is [`naiad::Error::UnsupportedDiagram`]
-//! or, when no type matched, [`naiad::Error::UnknownDiagram`]. `corpus/detect/` holds the
+//! error: `SYNTAX` and `SEMANTIC` are [`naiad::Error::Parse`] with the same error codes,
+//! `INTERNAL` is [`naiad::Error::Internal`], and `UNSUPPORTED_DIAGRAM` is
+//! [`naiad::Error::UnsupportedDiagram`] or, when no type matched, [`naiad::Error::UnknownDiagram`]. `corpus/detect/` holds the
 //! cases about detection and front matter rather than one diagram. Cases under
 //! `conformance/configured/<diagram>/` carry a `<case>.json` with the render options (upstream's
 //! config, such as `{"flowchart": {…}}`) and share the goldens folder.
@@ -104,7 +104,10 @@ fn corpus_matches_goldens() {
                     Err(naiad::Error::Internal { .. }) if expected["code"] == "INTERNAL" => {}
                     Err(naiad::Error::UnsupportedDiagram { .. } | naiad::Error::UnknownDiagram)
                         if expected["code"] == "UNSUPPORTED_DIAGRAM" => {}
-                    Err(naiad::Error::Parse { diagnostics }) if expected["code"] == "SYNTAX" => {
+                    // `SEMANTIC` is upstream's class for some parser codes (`SHAPE_DATA`, …).
+                    Err(naiad::Error::Parse { diagnostics })
+                        if expected["code"] == "SYNTAX" || expected["code"] == "SEMANTIC" =>
+                    {
                         let got: Vec<&str> = diagnostics
                             .iter()
                             .filter(|d| d.severity == naiad::Severity::Error)
@@ -234,7 +237,7 @@ fn check_ascii(
                 Some("UNSUPPORTED_DIAGRAM"),
                 Err(naiad::Error::UnsupportedDiagram { .. } | naiad::Error::UnknownDiagram),
             ) => None,
-            (Some("SYNTAX" | "LIMIT"), Err(naiad::Error::Parse { diagnostics })) => {
+            (Some("SYNTAX" | "SEMANTIC" | "LIMIT"), Err(naiad::Error::Parse { diagnostics })) => {
                 let got: Vec<&str> = diagnostics
                     .iter()
                     .filter(|d| d.severity == naiad::Severity::Error)

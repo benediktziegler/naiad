@@ -6,7 +6,7 @@ of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v
 for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps and treemaps. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps and kanban boards. Mermaid v13 itself is an alpha.
 
 ```sh
 npm install @naiad/web
@@ -24,7 +24,7 @@ const text = renderAscii("flowchart LR\n  A --> B", { ascii: { charset: "ascii" 
 detect(source); // "pie", "flowchart", "gantt", … or undefined
 ```
 
-`renderAscii` draws flowcharts, sequence diagrams, ER, info and packet diagrams as text in character cells, as
+`renderAscii` draws flowcharts, sequence diagrams, ER, info, packet and kanban diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "ascii"` for
 plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
 `renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.

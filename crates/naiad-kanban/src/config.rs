@@ -1,134 +1,191 @@
-// Ported from mermaid 12.3.0, the `kanban` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/kanban/kanbanRenderer.ts` and
-// `src/rendering-util/rendering-elements/shapes/kanbanItem.ts` read it.
+// Ported from @mermaid-js/diagram-kanban 13.0.0-alpha.1, `src/generated/config-defaults.ts` and
+// `configLengths` in `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `kanban` config section.
+//! The `kanban` config section. It keeps the values as given (so front matter and
+//! `%%{init}%%` round-trip), and [`KanbanConfig::lengths`] reads them as upstream's
+//! `configLengths` does.
 
+use naiad_core::jsnum;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The widest section naiad draws (Mermaid 12 has no limit).
-pub const MAX_SECTION_WIDTH: f64 = 100_000.0;
+/// A `kanban` config value the layout can't honour: it lays out with another.
+pub const KANBAN_CONFIG_IGNORED: &str = "KANBAN_CONFIG_IGNORED";
 
-/// The `kanban` config section, with Mermaid 12's defaults. Read leniently: `null` or a value
-/// of the wrong type means the default (with a `KANBAN_CONFIG_IGNORED` warning for a wrong
-/// type).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct KanbanConfig {
-    /// Kept for the schema (true); Mermaid 12 sizes the SVG by `mindmap.useMaxWidth` instead,
-    /// so naiad always scales the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// Kept for the schema (8); Mermaid 12 pads the drawing by `mindmap.padding` (10) instead.
-    pub padding: f64,
-    /// A section's width (200; 0 also means 200, as in Mermaid 12). At most
-    /// [`MAX_SECTION_WIDTH`].
-    pub section_width: f64,
-    /// The link of a ticket: `#TICKET#` is replaced by the item's ticket (none when empty).
-    pub ticket_base_url: String,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
+/// The default `sectionWidth`, px.
+pub const SECTION_WIDTH: f64 = 200.0;
+/// The default `padding`, px.
+pub const PADDING: f64 = 8.0;
+/// The largest length the config may set, px.
+pub const MAX_LENGTH: f64 = 10_000.0;
+/// The space a card's label wraps inside its column (`wrapInset`), px.
+pub const WRAP_INSET: f64 = 25.0;
+/// The least wrap width (`minWrap`), px.
+pub const MIN_WRAP: f64 = 1.0;
+/// The least `sectionWidth`, px: card labels still wrap at `minWrap`.
+pub const MIN_SECTION_WIDTH: f64 = WRAP_INSET + MIN_WRAP;
 
-impl Default for KanbanConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
-
-/// [`KanbanConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `kanban` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    padding: Option<Value>,
-    section_width: Option<Value>,
-    ticket_base_url: Option<Value>,
+pub struct KanbanConfig {
+    /// Scale the SVG to its container (true); only `false` turns it off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The space around the board (8 px), a number or numeric string from 0 to 10,000.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
+    /// A column's width (200 px; 0 is the default), from 26 to 10,000.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub section_width: Option<Value>,
+    /// The link of a ticket: its first `#TICKET#` is replaced by the card's ticket.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ticket_base_url: Option<Value>,
 }
 
-struct Reader(Vec<String>);
+/// One config warning: its message and path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ignored {
+    /// The message.
+    pub message: String,
+    /// `kanban.<key>`.
+    pub path: String,
+}
 
-impl Reader {
-    fn number(&mut self, key: &str, v: Option<Value>, default: f64, max: f64) -> f64 {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && (0.0..=max).contains(&x) => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
+/// A value upstream sees: the core drops a `null` before the plugin reads the section.
+fn given(v: &Option<Value>) -> Option<&Value> {
+    v.as_ref().filter(|v| !v.is_null())
+}
+
+/// `/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i`.
+fn numeric(s: &str) -> bool {
+    let t = naiad_core::preprocess::js_trim(s).as_bytes();
+    let mut i = 0;
+    if matches!(t.first(), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    let digits = |i: &mut usize| {
+        let from = *i;
+        while *i < t.len() && t[*i].is_ascii_digit() {
+            *i += 1;
+        }
+        *i > from
+    };
+    if digits(&mut i) {
+        if t.get(i) == Some(&b'.') {
+            i += 1;
+            digits(&mut i);
+        }
+    } else if t.get(i) == Some(&b'.') {
+        i += 1;
+        if !digits(&mut i) {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    if matches!(t.get(i), Some(b'e' | b'E')) {
+        i += 1;
+        if matches!(t.get(i), Some(b'+' | b'-')) {
+            i += 1;
+        }
+        if !digits(&mut i) {
+            return false;
+        }
+    }
+    i == t.len()
+}
+
+impl KanbanConfig {
+    /// Whether the SVG scales to its container: only `false` turns it off.
+    pub fn use_max_width(&self) -> bool {
+        given(&self.use_max_width) != Some(&Value::Bool(false))
+    }
+
+    /// The ticket base URL, when it is a non-empty string.
+    pub fn ticket_base_url(&self) -> Option<&str> {
+        match given(&self.ticket_base_url) {
+            Some(Value::String(s)) if !s.is_empty() => Some(s),
+            _ => None,
         }
     }
 
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("kanban.{key}"));
-        default
-    }
-}
-
-impl From<RawConfig> for KanbanConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        let use_max_width = match r.use_max_width {
-            None | Some(Value::Null) => true,
-            Some(Value::Bool(b)) => b,
-            Some(_) => rd.refuse("useMaxWidth", true),
-        };
-        let padding = rd.number("padding", r.padding, 8.0, f64::MAX);
-        // `conf.kanban.sectionWidth || 200`.
-        let section_width =
-            match rd.number("sectionWidth", r.section_width, 200.0, MAX_SECTION_WIDTH) {
-                0.0 => 200.0,
-                w => w,
+    /// `sectionWidth` and `padding` in px, with a warning for each value it could not use.
+    pub fn lengths(&self) -> (f64, f64, Vec<Ignored>) {
+        let mut warnings = Vec::new();
+        let mut read = |key: &str, value: &Option<Value>, fallback: f64| -> f64 {
+            let Some(v) = given(value) else {
+                return fallback;
             };
-        let ticket_base_url = match r.ticket_base_url {
-            None | Some(Value::Null) => String::new(),
-            Some(Value::String(s)) => s,
-            Some(_) => rd.refuse("ticketBaseUrl", String::new()),
+            let n = match v {
+                Value::Number(n) => n.as_f64(),
+                Value::String(s) if numeric(s) => Some(jsnum::parse_number(s)),
+                _ => None,
+            };
+            if let Some(n) = n.filter(|n| n.is_finite() && (0.0..=MAX_LENGTH).contains(n)) {
+                if key != "sectionWidth" {
+                    return n;
+                }
+                if n == 0.0 {
+                    return fallback;
+                }
+                if n >= MIN_SECTION_WIDTH {
+                    return n;
+                }
+                warnings.push(Ignored {
+                    message: format!(
+                        "Ignored kanban.{key}: a column narrower than {} px leaves its cards no width; using {}",
+                        jsnum::to_string(MIN_SECTION_WIDTH),
+                        jsnum::to_string(MIN_SECTION_WIDTH)
+                    ),
+                    path: format!("kanban.{key}"),
+                });
+                return MIN_SECTION_WIDTH;
+            }
+            warnings.push(Ignored {
+                message: format!(
+                    "Ignored kanban.{key}: it is not a number from 0 to {}; using {}",
+                    jsnum::to_string(MAX_LENGTH),
+                    jsnum::to_string(fallback)
+                ),
+                path: format!("kanban.{key}"),
+            });
+            fallback
         };
-        Self {
-            use_max_width,
-            padding,
-            section_width,
-            ticket_base_url,
-            refused: rd.0,
-        }
+        let section_width = read("sectionWidth", &self.section_width, SECTION_WIDTH);
+        let padding = read("padding", &self.padding, PADDING);
+        (section_width, padding, warnings)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
-    fn reads_leniently() {
-        let c: KanbanConfig = serde_json::from_value(serde_json::json!({
-            "sectionWidth": 0,
-            "padding": -1,
-            "ticketBaseUrl": 3,
-            "useMaxWidth": null,
-        }))
-        .unwrap();
-        assert_eq!(c.section_width, 200.0);
-        assert_eq!(c.ticket_base_url, "");
-        assert!(c.use_max_width);
-        assert_eq!(c.refused, ["kanban.padding", "kanban.ticketBaseUrl"]);
-        let c: KanbanConfig =
-            serde_json::from_value(serde_json::json!({"sectionWidth": 1e9})).unwrap();
-        assert_eq!(c.section_width, 200.0);
-        assert_eq!(c.refused, ["kanban.sectionWidth"]);
+    fn numeric_strings() {
+        for s in ["300", " 300 ", "+1.5", ".5", "1e3", "2.", "-0"] {
+            assert!(numeric(s), "{s}");
+        }
+        for s in ["300px", "", ".", "e3", "1e", "0x10", "Infinity"] {
+            assert!(!numeric(s), "{s}");
+        }
     }
 
     #[test]
-    fn round_trips() {
-        let c = KanbanConfig {
-            section_width: 150.0,
-            ticket_base_url: "https://x/#TICKET#".into(),
-            ..KanbanConfig::default()
-        };
-        let back: KanbanConfig = serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+    fn reads_leniently() {
+        let c: KanbanConfig = serde_json::from_value(json!({
+            "sectionWidth": "10", "padding": -1, "useMaxWidth": null
+        }))
+        .unwrap();
+        let (w, p, warnings) = c.lengths();
+        assert_eq!((w, p), (MIN_SECTION_WIDTH, PADDING));
+        assert_eq!(warnings.len(), 2);
+        assert!(c.use_max_width());
+        let c: KanbanConfig = serde_json::from_value(json!({"sectionWidth": 0})).unwrap();
+        assert_eq!(c.lengths().0, SECTION_WIDTH);
+        assert!(c.lengths().2.is_empty());
     }
 }

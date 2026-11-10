@@ -48,6 +48,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-treemap (13.0.0-alpha.1, as info) the lexer, tokens, parser, convert,
                              normalise, model, config, value format, tiles (after
                              d3-hierarchy), text fitting, layout and renderer
+  @mermaid-js/diagram-kanban (13.0.0-alpha.1, as info) the lexer, tokens, parser (shape
+                             data), model, config, layout, renderer (paint, priority,
+                             links, classes, column colours) and text renderer
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -242,9 +245,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          requirementDb.ts, requirementRenderer.ts, styles.js), the
                          requirementBox shape, edges.js, intersect-rect.js, the dagre layout
                          adapter's self loops and the label sizing of createText.ts
-  crates/naiad-kanban    src/diagrams/kanban (the jison grammar's tables, kanbanDb.ts,
-                         kanbanRenderer.ts geometry, styles.ts), shapes/kanbanItem.ts and
-                         the HTML labels of createText.ts
   crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
                          ishikawaRenderer.ts geometry, ishikawaStyles.ts)
   crates/naiad-venn      src/diagrams/venn (the jison grammar's tables, vennDB.ts,

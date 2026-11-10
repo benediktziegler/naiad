@@ -27,6 +27,7 @@ const { parseCynefin } = await mod('diagram-cynefin/dist/parser/index.js');
 const { parseRadar } = await mod('diagram-radar/dist/parser/index.js');
 const { parseMindmap } = await mod('diagram-mindmap/dist/parser/index.js');
 const { parseTreemap } = await mod('diagram-treemap/dist/parser/index.js');
+const { parseKanban } = await mod('diagram-kanban/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1933,6 +1934,152 @@ for (const src of treemapSources) {
   });
 }
 
+// ---- kanban ------------------------------------------------------------------------------
+
+const KANBAN_CURATED = [
+  'kanban',
+  'kanban\n',
+  'kanbanx\n  a',
+  'kanban todo',
+  '%% c\n\nkanban\n  todo',
+  'kanban\n  todo[Todo]\n    t1[Write]\n    t2[Test]\n  done[Done]\n    t3[Ship]',
+  'kanban\n  a\n    b\n  c\n    d\n      e',
+  'kanban\n    a\n  b\n    c',
+  'kanban\n    a\n  b',
+  'kanban\n  a\n\n\n    b',
+  'kanban\n  a\n    %% c\n    %% d\n    b',
+  'kanban\n  a %% trailing\n    b',
+  'kanban\n  a[Square]\n    b(Round)\n    c((Circle))\n    d)Cloud(\n    e))Bang((\n    f{{Hex}}\n    g-)x(-',
+  'kanban\n  [no id]\n    (x)',
+  'kanban\n  id["quoted (text)"]\n    b["`**md** _x_`"]\n    c("a\nb")',
+  'kanban\n  a[Unclosed',
+  'kanban\n  a[',
+  'kanban\n  a[]',
+  'kanban\n  a(x]',
+  'kanban\n  a["never',
+  'kanban\n  a\n    b[x}y]\n    c\n    d]',
+  'kanban\n  a\n    b[x}y\n    c\n  d',
+  'kanban\n  a\n    b{x}',
+  'kanban\n  a\n    {',
+  'kanban\n  a\n    }',
+  'kanban\n  a\n    @',
+  'kanban\n  a\n    b@c',
+  'kanban\n  a\n    b[B] c[C]',
+  'kanban\n  a\n    ::icon(fa fa-book)\n    b\n    :::urgent big',
+  'kanban\n  ::icon(x)\n  a',
+  'kanban\n  :::c\n  a',
+  'kanban\n  a\n    :::\n    b',
+  'kanban\n  a :::x',
+  'kanban\n  a\n    b@{ ticket: T-1, assigned: knsv, priority: High }',
+  'kanban\n  a\n    b[Card]@{ ticket: 42, assigned: "x y", priority: "Very High" }',
+  'kanban\n  a\n    b@{ priority: Low }\n    c@{ priority: Very Low }\n    d@{ priority: Medium }\n    e@{ priority: high }',
+  'kanban\n  a\n    b@{ priority: 1 }\n    c@{ priority: true }\n    d@{ priority: [1, 2] }\n    e@{ priority: {x: 1} }',
+  'kanban\n  a\n    b@{\n      priority:\n        - x\n        - y\n    }',
+  'kanban\n  a\n    b@{\n      ticket: T-9\n      assigned: me\n    }',
+  'kanban\n  a\n    b@{ label: "From data" }',
+  'kanban\n  a@{ label: Column label }\n    b',
+  'kanban\n  a\n    b@{ }',
+  'kanban\n  a\n    b@{ null }',
+  'kanban\n  a\n    b@{ [1, 2] }',
+  'kanban\n  a\n    b@{ shape: Rect }',
+  'kanban\n  a\n    b@{ shape: round_rect }',
+  'kanban\n  a\n    b@{ shape: rect }',
+  'kanban\n  a\n    b@{ shape: [A] }',
+  'kanban\n  a\n    b@{ ticket: [ }',
+  'kanban\n  a\n    b@{ ticket: x',
+  'kanban\n  a\n    b@{ ticket: "x',
+  'kanban\n  a\n    b@{ label: "a\n   b" }',
+  'kanban\n  a\n    b@{ x: 1 }@{ y: 2 }',
+  'kanban\n  a\n    b@{ x: 1 } c',
+  'kanban\n  a\n    b@{ x: ^ }',
+  'kanban\n  a\n    b@{ label: "x #35; y" }',
+  'kanban\n  a\n    b@{ label: Fish #amp; chips }',
+  'kanban\n  a\n    b@{ label: x # comment }',
+  'kanban\n  a\n    b@{ __proto__: 1, ticket: T }',
+  'kanban\n  a\n    b@{ x: 1, x: 2 }',
+  'kanban\n  a\n  @{ x: 1 }',
+  'kanban\n  a\n    b\n    @{ ticket: T }',
+  'kanban\n\ta\n\t\tb',
+  'kanban\r\n  a\r\n    b\r\n',
+  'kanban\r  a\r    b',
+  'kanban\n  a[Fish #amp; chips #35;]\n    é😀',
+  'kanban\n  a\n    b c',
+  '%%{init: {"theme": "dark"}}%%\nkanban\n  a\n%%{wrap}%%\n    b',
+  'kanban\n  a%%{init: {}}%%b\n    c',
+  '---\ntitle: T\n---\nkanban\n  a',
+  'kanban\n  a;\n    b;c',
+  'kanban\n  ' + 'x'.repeat(40) + '\n    ' + 'y'.repeat(40) + ' ' + 'z'.repeat(10) + '[a]',
+  'kanban\n  a\n  a\n    b\n  b',
+];
+const KANBAN_WORDS = ['a', 'B c', '[', ']', '(', ')', '((', '))', '{{', '}}', '"q"', '"`m`"', '::icon(x)', ':::c', ':::', '%%', '%% c', '{', '}', '@', '@{', '@{ ticket: T }', '@{ priority: High }', '@{ x', '"', '^', 'kanban', '', '¤', ';'];
+const KANBAN_DATA = ['ticket: T-1', 'assigned: knsv', 'priority: High', 'priority: Very Low', 'priority: Medium', 'priority: urgent', 'priority: 2', 'label: "L"', 'label: x', 'icon: i', 'shape: rect', 'shape: Rect', 'x: [1, 2]', ''];
+function randomKanban(valid) {
+  const lines = pick(0.95) ? ['kanban'] : [];
+  const n = int(0, 10);
+  let depth = 1;
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      depth = i === 0 ? 1 : pick(0.3) ? 1 : 2;
+      const ind = '  '.repeat(depth);
+      const r = rand();
+      if (r < 0.75 || i === 0) {
+        const t = any(['a', 'Long text', 'é', '**b**', 'x y']);
+        const [o, c] = any([['', ''], ['[', ']'], ['(', ')'], ['((', '))'], ['{{', '}}']]);
+        let line = `${ind}${o === '' ? 'id' + i : `${pick(0.5) ? 'id' + i : ''}${o}${pick(0.2) ? `"${t}"` : t}${c}`}`;
+        if (pick(0.5)) {
+          const pairs = [];
+          for (let j = int(1, 3); j > 0; j--) pairs.push(any(KANBAN_DATA));
+          line += pick(0.8) ? `@{ ${pairs.join(', ')} }` : `@{\n${pairs.map((p) => ind + '  ' + p).join('\n')}\n${ind}}`;
+        }
+        lines.push(line);
+      } else if (r < 0.85) lines.push(`${ind}::icon(${any(['fa fa-book', 'x'])})`);
+      else if (r < 0.95) lines.push(`${ind}:::${any(['k', 'a b'])}`);
+      else lines.push(`${ind}%% c`);
+    } else {
+      const w = [];
+      for (let j = int(1, 4); j > 0; j--) w.push(any(KANBAN_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.7) ? '' : ' '));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const kanbanCases = [];
+const kanbanSources = [...KANBAN_CURATED];
+for (let c = 0; c < 300; c++) kanbanSources.push(randomKanban(c % 2 === 0));
+for (const [k, src] of kanbanSources.entries()) {
+  const maxNodes = k % 7 === 6 ? 3 : undefined;
+  const r = parseKanban(src, maxNodes === undefined ? {} : { maxNodes });
+  const m = r.model;
+  kanbanCases.push({
+    src,
+    maxNodes: maxNodes ?? null,
+    model: {
+      items: m.items.map((i) => ({
+        ast: i.ast,
+        id: i.id,
+        label: i.label,
+        level: i.level,
+        isColumn: i.isColumn,
+        column: i.column,
+        classes: i.classes,
+        icon: i.icon ?? null,
+        assigned: i.assigned ?? null,
+        ticket: i.ticket ?? null,
+        priority: i.priority ?? null,
+        priorityKind: i.priorityKind ?? null,
+        parentId: i.parentId ?? null,
+      })),
+      columns: m.columns,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1951,6 +2098,7 @@ writeFileSync(join(out, 'cynefin.json'), JSON.stringify(cynefinCases, null, 1) +
 writeFileSync(join(out, 'radar.json'), JSON.stringify(radarCases, null, 1) + '\n');
 writeFileSync(join(out, 'mindmap.json'), JSON.stringify(mindmapCases, null, 1) + '\n');
 writeFileSync(join(out, 'treemap.json'), JSON.stringify(treemapCases, null, 1) + '\n');
+writeFileSync(join(out, 'kanban.json'), JSON.stringify(kanbanCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban and ${yamlCases.length} YAML cases`,
 );

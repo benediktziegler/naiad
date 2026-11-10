@@ -612,6 +612,12 @@ struct Reader<'a> {
     at: Vec<usize>,
     raw: Vec<usize>,
     i: usize,
+    /// The range of the last value read (upstream's tree mode node range).
+    span: (usize, usize),
+    /// The offset of a root flow collection, whose pairs go to `pairs`.
+    root_flow: Option<usize>,
+    /// The root mapping's keys and the ranges of their values, when asked for.
+    pairs: Option<Vec<(String, Range)>>,
 }
 
 impl<'a> Reader<'a> {
@@ -645,6 +651,9 @@ impl<'a> Reader<'a> {
             at,
             raw,
             i: 0,
+            span: (start, start),
+            root_flow: None,
+            pairs: None,
         }
     }
 
@@ -847,6 +856,7 @@ impl<'a> Reader<'a> {
             let mut list = Vec::new();
             pos += 1;
             let mut separated = true;
+            let root = self.root_flow == Some(open) && is_map;
             loop {
                 pos = self.skip(pos, limit);
                 if pos >= limit {
@@ -860,6 +870,7 @@ impl<'a> Reader<'a> {
                     );
                 }
                 if byte(s, pos) == Some(close) {
+                    self.span = (open, pos + 1);
                     let v = if is_map {
                         YamlValue::Map(map)
                     } else {
@@ -876,12 +887,16 @@ impl<'a> Reader<'a> {
                     let name = key.to_js_string();
                     pos = self.skip(pos, limit);
                     let mut value = YamlValue::Null;
+                    self.span = (pos, pos);
                     if byte(s, pos) == Some(b':') {
                         let (v, p) = self.flow(pos + 1, limit, ",}", depth + 1)?;
                         value = v;
                         pos = p;
                     }
-                    self.assign(&mut map, name, value, key_at, key_end)?;
+                    let span = self.span;
+                    if self.assign(&mut map, name.clone(), value, key_at, key_end)? && root {
+                        self.record(name, span);
+                    }
                 } else {
                     let (value, p) = self.flow(pos, limit, ",]", depth + 1)?;
                     list.push(value);
@@ -904,6 +919,7 @@ impl<'a> Reader<'a> {
             }
             self.printable_quoted(pos + 1, end)?;
             let value = unescape_double(&s[pos + 1..end], open)?;
+            self.span = (open, end + 1);
             return Ok((YamlValue::String(value), end + 1));
         }
         if ch == Some(b'\'') {
@@ -922,6 +938,7 @@ impl<'a> Reader<'a> {
             }
             self.printable_quoted(pos + 1, end)?;
             let value = fold(&s[pos + 1..end]).replace("''", "'");
+            self.span = (open, end + 1);
             return Ok((YamlValue::String(value), end + 1));
         }
         let mut end = pos;
@@ -958,6 +975,7 @@ impl<'a> Reader<'a> {
             if c == Some(b'#') && end > pos && space_before(s, end) {
                 self.printable(pos, end)?;
                 let value = self.scalar(&fold(js_trim(&s[pos..end])), pos)?;
+                self.plain_span(pos, end);
                 return Ok((value, line_end(s, end).min(limit)));
             }
             end += 1;
@@ -965,7 +983,23 @@ impl<'a> Reader<'a> {
         let end = floor_char(s, end);
         self.printable(pos, end)?;
         let value = self.scalar(&fold(js_trim(&s[pos..end])), pos)?;
+        self.plain_span(pos, end);
         Ok((value, end))
+    }
+
+    /// The span of a plain flow scalar in `[start, end)`, without the blanks after it.
+    fn plain_span(&mut self, start: usize, mut end: usize) {
+        while end > start && is_space_or_break(byte(self.src, end - 1)) {
+            end -= 1;
+        }
+        self.span = (start, end);
+    }
+
+    /// Records a root mapping pair, when pairs are asked for.
+    fn record(&mut self, key: String, (start, end): (usize, usize)) {
+        if let Some(pairs) = &mut self.pairs {
+            pairs.push((key, Range::new(start, end)));
+        }
     }
 
     fn block_scalar(&mut self, header: &str, parent_indent: isize) -> R<String> {
@@ -1057,7 +1091,20 @@ impl<'a> Reader<'a> {
     ) -> R<YamlValue> {
         let first = rest.as_bytes().first().copied();
         if matches!(first, Some(b'|' | b'>')) && is_block_header(rest) {
-            return Ok(YamlValue::String(self.block_scalar(rest, indent)?));
+            let header = self.i - 1;
+            let value = self.block_scalar(rest, indent)?;
+            // The range runs to the end of the last line with text (or of the header).
+            let mut last = self.i - 1;
+            while last > header && js_trim(self.line(last)).is_empty() {
+                last -= 1;
+            }
+            let end = if last > header {
+                self.at[last] + js_trim_end(self.line(last)).len()
+            } else {
+                at + js_trim_end(strip_comment(rest)).len()
+            };
+            self.span = (at, end);
+            return Ok(YamlValue::String(value));
         }
         if matches!(first, Some(b'{' | b'[' | b'"' | b'\'')) {
             let (value, end) = self.flow(at, self.end, "", depth)?;
@@ -1079,6 +1126,7 @@ impl<'a> Reader<'a> {
         let mut text = js_trim(body).to_owned();
         // Upstream adds lengths in the trimmed text to `at`, the untrimmed start, in code units.
         let text_end = self.shift(at, &text);
+        let mut last_end = text_end;
         self.printable(at, text_end)?;
         self.plain_start(&text, at, slot)?;
         if let Some(ind) = mapping_indicator(&text, true) {
@@ -1138,11 +1186,14 @@ impl<'a> Reader<'a> {
             }
             text.push_str(more);
             broken = false;
+            last_end = from + more.len();
             self.i += 1;
         }
         let cut = text.trim_end_matches('\n').len();
         text.truncate(cut);
-        self.scalar(&text, at)
+        let value = self.scalar(&text, at)?;
+        self.span = (at, last_end);
+        Ok(value)
     }
 
     fn block(&mut self, min_indent: usize, depth: usize) -> R<YamlValue> {
@@ -1159,6 +1210,7 @@ impl<'a> Reader<'a> {
         let line = self.line(self.i).get(indent..).unwrap_or("").to_owned();
         if is_seq_item(&line) {
             let mut out = Vec::new();
+            let mut seq_end = line_at + 1;
             while self.i < self.lines.len() {
                 self.skip_blank();
                 if self.i >= self.lines.len() {
@@ -1174,6 +1226,8 @@ impl<'a> Reader<'a> {
                 let rest = &cur[1..];
                 let pad = leading_units(rest) + 1;
                 let rest_at = self.at[self.i] + indent + leading(rest) + 1;
+                let dash_end = self.at[self.i] + indent + 1;
+                self.span = (dash_end, dash_end);
                 let body = js_trim(strip_comment(rest));
                 if body.is_empty() {
                     self.i += 1;
@@ -1195,7 +1249,9 @@ impl<'a> Reader<'a> {
                         Slot::AfterDash,
                     )?);
                 }
+                seq_end = seq_end.max(dash_end).max(self.span.1);
             }
+            self.span = (line_at, seq_end);
             return Ok(YamlValue::Seq(out));
         }
         if split_key(&line).is_none() {
@@ -1209,6 +1265,7 @@ impl<'a> Reader<'a> {
             );
         }
         let mut out = YamlMap::new();
+        let mut map_end = line_at;
         while self.i < self.lines.len() {
             self.skip_blank();
             if self.i >= self.lines.len() {
@@ -1234,6 +1291,7 @@ impl<'a> Reader<'a> {
             let rest_at = key_at + length;
             self.i += 1;
             let mut value = YamlValue::Null;
+            self.span = (rest_at, rest_at);
             if js_trim(strip_comment(&rest)).is_empty() {
                 self.skip_blank();
                 if self.i < self.lines.len() {
@@ -1252,18 +1310,29 @@ impl<'a> Reader<'a> {
                     Slot::AfterKey,
                 )?;
             }
-            self.assign(&mut out, key, value, key_at, key_end)?;
+            let span = self.span;
+            if self.assign(&mut out, key.clone(), value, key_at, key_end)? && depth == 0 {
+                self.record(key, span);
+            }
+            map_end = map_end.max(key_end + 1).max(span.1);
         }
+        self.span = (line_at, map_end);
         Ok(YamlValue::Map(out))
     }
 
     fn read(&mut self) -> R<YamlValue> {
         let from = self.skip(self.start, self.end);
         if from < self.end && matches!(byte(self.src, from), Some(b'{' | b'[')) {
+            self.root_flow = Some(from);
             let (value, end) = self.flow(from, self.end, "", 0)?;
+            self.root_flow = None;
             let rest = self.skip(end, self.end);
             if rest >= self.end {
                 return Ok(value);
+            }
+            // Read again as a block: the pairs come from that read.
+            if let Some(pairs) = &mut self.pairs {
+                pairs.clear();
             }
         }
         let value = self.block(0, 0)?;
@@ -1306,24 +1375,49 @@ fn is_block_header(rest: &str) -> bool {
 
 /// Reads the YAML in `src[start..end]` (lines with `indent` removed from their starts).
 pub fn parse_yaml_range(src: &str, start: usize, end: usize, indent: &str) -> YamlResult {
+    read_range(src, start, end, indent, false).0
+}
+
+/// [`parse_yaml_range`], also returning the root mapping's keys with the byte ranges of their
+/// values, as upstream's tree mode gives them for a valid document (a plain scalar without
+/// the blanks after it, a quoted one with its quotes, a collection from its first character to
+/// its last). Empty when the root is no mapping or the read failed.
+pub fn parse_yaml_spans(src: &str, start: usize, end: usize) -> (YamlResult, Vec<(String, Range)>) {
+    read_range(src, start, end, "", true)
+}
+
+fn read_range(
+    src: &str,
+    start: usize,
+    end: usize,
+    indent: &str,
+    spans: bool,
+) -> (YamlResult, Vec<(String, Range)>) {
     let mut reader = Reader::new(src, start, end, indent);
+    if spans {
+        reader.pairs = Some(Vec::new());
+    }
     let result = match src[start..end].find('\0') {
         Some(i) => fail1("null byte is not allowed in input", start + i),
         None => reader.read(),
     };
     let mut diagnostics = reader.warnings;
+    let pairs = reader.pairs.unwrap_or_default();
     match result {
-        Ok(value) => YamlResult { value, diagnostics },
+        Ok(value) => (YamlResult { value, diagnostics }, pairs),
         Err(e) => {
             diagnostics.push(Diagnostic::error(
                 e.code,
                 format!("Invalid YAML: {}.", e.message),
                 Range::new(floor_char(src, e.start), ceil_char(src, e.end)),
             ));
-            YamlResult {
-                value: YamlValue::Null,
-                diagnostics,
-            }
+            (
+                YamlResult {
+                    value: YamlValue::Null,
+                    diagnostics,
+                },
+                Vec::new(),
+            )
         }
     }
 }

@@ -34,6 +34,7 @@ fn matches_upstream() {
         let options = LabelOptions {
             markdown: case["markdown"].as_bool().unwrap(),
             style: Style(case["style"].as_u64().unwrap() as u8),
+            keep_words: false,
         };
         let b = layout_label_with(text, &font, max, &TableMeasurer, options);
         let want = &case["box"];

@@ -84,8 +84,8 @@ pub unsafe extern "C" fn naiad_render_with_warnings(
 }
 
 /// Draws a Mermaid diagram as text in character cells, as Mermaid's `format: 'ascii'` does:
-/// flowcharts, sequence diagrams, ER, info and packet diagrams. Arguments and results are those of
-/// [`naiad_render_with_warnings`], with the text (`\n` line ends, no trailing spaces) in
+/// flowcharts, sequence diagrams, ER, info, packet and kanban diagrams. Arguments and results are
+/// those of [`naiad_render_with_warnings`], with the text (`\n` line ends, no trailing spaces) in
 /// `*out` on `NAIAD_OK`. The `ascii` options section picks the glyphs
 /// (`{"ascii":{"charset":"ascii"}}` for plain ASCII), the spacing (`"padding":"roomy"`) and a
 /// width budget in columns (`"maxWidth":80`). A diagram type without a text form fails with

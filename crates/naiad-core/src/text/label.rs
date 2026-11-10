@@ -50,6 +50,8 @@ pub struct LabelOptions {
     pub markdown: bool,
     /// Style flags every run starts with.
     pub style: Style,
+    /// A word wider than the line keeps a line of its own rather than being split.
+    pub keep_words: bool,
 }
 
 /// [`layout_label_with`] with default options.
@@ -126,7 +128,13 @@ pub fn layout_label_with(
             };
             hang = measurer.width(BULLETS[b], font, base);
         }
-        let mut wrapped = wrap(pieces, font, measurer, max_width - indent - hang);
+        let mut wrapped = wrap(
+            pieces,
+            font,
+            measurer,
+            max_width - indent - hang,
+            options.keep_words,
+        );
         let n = wrapped.len();
         for (i, mut line) in wrapped.drain(..).enumerate() {
             if let (Some(b), 0) = (bullet, i) {
@@ -672,7 +680,13 @@ fn word_pieces(text: &str) -> Vec<&str> {
 }
 
 /// Greedy word wrap: lines of pieces whose trimmed width fits `max` where possible.
-fn wrap(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer, max: f64) -> Vec<Vec<Piece>> {
+fn wrap(
+    pieces: Vec<Piece>,
+    font: &Font,
+    measurer: &dyn Measurer,
+    max: f64,
+    keep: bool,
+) -> Vec<Vec<Piece>> {
     let mut out: Vec<Vec<Piece>> = Vec::new();
     let mut current: Vec<Piece> = Vec::new();
     let mut width = 0.0;
@@ -728,7 +742,7 @@ fn wrap(pieces: Vec<Piece>, font: &Font, measurer: &dyn Measurer, max: f64) -> V
                 part = &part[lead_len..];
                 lead = 0.0;
             }
-            if width == 0.0 && lead + core_width > max {
+            if !keep && width == 0.0 && lead + core_width > max {
                 let rest = split(part, style, &measure, max, &mut out);
                 width += measure(&rest, style);
                 current.push(Piece { text: rest, style });

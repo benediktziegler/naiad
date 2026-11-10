@@ -1,4 +1,4 @@
-# kanban (experimental)
+# kanban
 "kanban"
 "\x0a"
 "  "
@@ -60,3 +60,10 @@
 "[x](y)"
 "!["
 "<https://a>"
+"Medium"
+"&#35;"
+"&amp;"
+"\"label\": "
+"shape: "
+"<br/>"
+"**"

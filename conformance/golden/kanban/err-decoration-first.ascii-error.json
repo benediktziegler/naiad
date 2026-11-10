@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "KANBAN_DECORATION_BEFORE_ITEM"
+  ]
+}

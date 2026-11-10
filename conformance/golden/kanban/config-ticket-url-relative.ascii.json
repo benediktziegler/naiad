@@ -1,0 +1,10 @@
+{
+  "columns": 51,
+  "rows": 8,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no ticket links (kanban.ticketBaseUrl); dropped."
+    }
+  ]
+}

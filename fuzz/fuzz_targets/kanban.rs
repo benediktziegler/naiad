@@ -1,4 +1,4 @@
-//! The kanban diagram: lexer, parser, markdown labels, layout and renderer (see
+//! The kanban diagram: lexer, parser, shape data, layout and renderer (see
 //! `naiad_fuzz::diagram_target`).
 #![no_main]
 

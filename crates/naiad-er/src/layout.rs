@@ -310,6 +310,7 @@ impl Measure<'_> {
             LabelOptions {
                 markdown: false,
                 style: bits,
+                keep_words: false,
             },
         )
     }

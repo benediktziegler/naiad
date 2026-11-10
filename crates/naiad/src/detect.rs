@@ -84,7 +84,7 @@ pub const DIAGRAMS: &[Diagram] = &[
                 .iter()
                 .any(|w| b.contains(w))
     }),
-    other("kanban", |b| starts(b, "kanban")),
+    v13("kanban", |b| starts(b, "kanban")),
     v13("class", |b| starts(b, "classDiagram")),
     v13("er", |b| starts(b, "erDiagram")),
     other("gantt", |b| starts(b, "gantt")),
@@ -184,6 +184,7 @@ mod tests {
             "radar",
             "mindmap",
             "treemap",
+            "kanban",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

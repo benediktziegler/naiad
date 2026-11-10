@@ -1,0 +1,10 @@
+{
+  "columns": 19,
+  "rows": 40,
+  "warnings": [
+    {
+      "code": "KANBAN_CONFIG_IGNORED",
+      "message": "Ignored kanban.sectionWidth: a column narrower than 9 cells (72 px) leaves its cards no width; using 9"
+    }
+  ]
+}

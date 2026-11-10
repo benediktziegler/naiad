@@ -429,16 +429,17 @@ export interface Options {
     padding?: number | null;
   } | null;
   /**
-   * The `kanban` config section, read only by builds with the experimental `kanban` feature
-   * (not in the npm package's default build). Mermaid 12's keys and defaults: `sectionWidth`
-   * (200) and `ticketBaseUrl` (`#TICKET#` is replaced by the item's ticket); `useMaxWidth` and
-   * `padding` are accepted and unused, as in Mermaid 12. A value of the wrong type falls back to the default
-   * with a `KANBAN_CONFIG_IGNORED` warning.
+   * The `kanban` config section, with its defaults: `useMaxWidth` (true), `padding` (8, from
+   * 0 to 10,000), `sectionWidth` (200, a column's width up to 10,000; 0 is the default) and
+   * `ticketBaseUrl` (its first `#TICKET#` is replaced by the card's ticket, and the card's
+   * ticket links there). Numbers may be written as strings. A length that is not a number or
+   * is out of range falls back to the default, and a `sectionWidth` under 26 is raised to 26,
+   * each with a `KANBAN_CONFIG_IGNORED` warning.
    */
   kanban?: {
     useMaxWidth?: boolean | null;
-    padding?: number | null;
-    sectionWidth?: number | null;
+    padding?: number | string | null;
+    sectionWidth?: number | string | null;
     ticketBaseUrl?: string | null;
   } | null;
   /**
@@ -718,7 +719,7 @@ export function renderWithWarnings(source: string, options?: Options | null): Re
 
 /**
  * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
- * flowcharts, sequence diagrams, ER, info and packet diagrams. `\n` line ends, no trailing
+ * flowcharts, sequence diagrams, ER, info, packet and kanban diagrams. `\n` line ends, no trailing
  * spaces. The `ascii` options pick the glyphs, spacing and width.
  *
  * Throws a `NaiadError` as `render` does, with kind `"unsupported_format"` for a type

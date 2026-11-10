@@ -1,0 +1,10 @@
+{
+  "columns": 25,
+  "rows": 23,
+  "warnings": [
+    {
+      "code": "KANBAN_PRIORITY",
+      "message": "Kanban priority \"high\", \"3\" is not drawn: use Very High, High, Medium, Low or Very Low (case-sensitive)."
+    }
+  ]
+}

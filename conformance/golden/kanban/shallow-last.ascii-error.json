@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "KANBAN_ITEM_WITHOUT_COLUMN"
+  ]
+}

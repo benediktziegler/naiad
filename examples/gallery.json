@@ -118,6 +118,13 @@
     ]
   },
   {
+    "heading": "Kanban boards",
+    "examples": [
+      { "file": "kanban/release", "title": "Sections, tickets, assignees and priorities", "alt": "Kanban board of a release with to do, in progress and done columns; cards show tickets, assignees and coloured priority bars" },
+      { "file": "kanban/links", "title": "Markdown labels, ticket links and wider sections", "alt": "Kanban board of a bug triage with bold and italic card titles and ticket numbers linked to an issue tracker" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -164,13 +171,6 @@
     "examples": [
       { "file": "requirement/safety", "title": "Requirements, elements and their relationships", "alt": "Requirement diagram of a braking requirement containing a response-time requirement and a no-lock constraint, satisfied by a brake controller and verified by a track test" },
       { "file": "requirement/styled", "title": "Left to right, with a title, markdown and styles", "alt": "Requirement diagram of a login requirement refined by a single sign-on requirement, both satisfied or traced by an auth service, with custom fills" }
-    ]
-  },
-  {
-    "heading": "Kanban boards (experimental)",
-    "examples": [
-      { "file": "kanban/release", "title": "Sections, tickets, assignees and priorities", "alt": "Kanban board of a release with to do, in progress and done columns; cards show tickets, assignees and coloured priority bars" },
-      { "file": "kanban/links", "title": "Markdown labels, ticket links and wider sections", "alt": "Kanban board of a bug triage with bold and italic card titles and ticket numbers linked to an issue tracker" }
     ]
   },
   {
@@ -228,7 +228,8 @@
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },
       { "file": "text/login", "title": "A sequence diagram" },
       { "file": "text/orders", "title": "An ER diagram in plain ASCII" },
-      { "file": "text/header", "title": "A packet diagram" }
+      { "file": "text/header", "title": "A packet diagram" },
+      { "file": "text/sprint", "title": "A kanban board" }
     ]
   },
   {

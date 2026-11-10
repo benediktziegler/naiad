@@ -172,7 +172,7 @@ pub struct Options {
     #[cfg(feature = "block")]
     #[serde(deserialize_with = "null_is_default")]
     pub block: naiad_block::BlockConfig,
-    /// The `kanban` config section (experimental).
+    /// The `kanban` config section.
     #[cfg(feature = "kanban")]
     #[serde(deserialize_with = "null_is_default")]
     pub kanban: naiad_kanban::KanbanConfig,
@@ -976,6 +976,17 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "kanban")]
+        naiad_kanban::ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_kanban::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.kanban,
+                &o.theme_config(),
+                ascii,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -1047,7 +1058,7 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info and packet
+/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet and kanban
 /// diagrams have a text form, as in Mermaid.
 ///
 /// ```
@@ -2278,18 +2289,18 @@ mod tests {
 
     #[cfg(feature = "kanban")]
     #[test]
-    fn kanbans_are_experimental() {
+    fn kanbans_render_as_in_mermaid_v13() {
         let src = "kanban\n  todo[To do]\n    a[Write docs]@{ ticket: 7 }\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "kanban" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "kanban" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"kanban":{"sectionWidth":300,"nope":1}}"#).unwrap();
-        assert_eq!(o.kanban.section_width, 300.0);
+        assert_eq!(o.kanban.section_width, Some(serde_json::json!(300)));
         assert_eq!(o.unknown_keys(), ["kanban.nope"]);
         let o = Options::from_json(r#"{"kanban":{"sectionWidth":"wide"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
@@ -2298,24 +2309,10 @@ mod tests {
             "---\nconfig:\n  kanban:\n    ticketBaseUrl: \"https://t.example/#TICKET#\"\n---\n{src}"
         );
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert!(r.svg.contains("href=\"https://t.example/7\""), "{}", r.svg);
-        // Every config key is in the key tree.
-        let keys = serde_json::to_value(naiad_kanban::KanbanConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  kanban:\n{yaml}---\nkanban\n  a[A]\n");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert_eq!(keys.len(), 4);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        let text = render_ascii(&src, &Options::default()).unwrap();
+        assert!(text.contains("To do"), "{text}");
     }
 
     #[test]

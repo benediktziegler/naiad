@@ -645,6 +645,7 @@ impl Env<'_> {
         LabelOptions {
             markdown,
             style: if f.italic { Style::ITALIC } else { Style::NONE },
+            keep_words: false,
         }
     }
 

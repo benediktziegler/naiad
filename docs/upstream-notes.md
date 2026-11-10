@@ -108,11 +108,11 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap and treemap are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap and kanban are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
-  mindmap and kanban), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
+  mindmap), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
   limit (1.5M steps, `LAYOUT_LIMIT`), `keepWords` in label wrapping, `RenderOptions.now` and the
   icon state `'pending'`.
 
@@ -785,38 +785,46 @@ rectangle, cylinder, horizontal cylinder, framed rectangle).
   (`EDGE_LIMIT`), texts of 2,000 bytes (`TEXT_LIMIT`), sizes in the config at most 10,000 and
   font sizes at most 1,000.
 
-## Kanban boards (experimental, from Mermaid 12)
+## Kanban boards
 
-Mermaid v13 has no kanban diagram, so `crates/naiad-kanban` ports `mermaid@12.3.0`
-(`src/diagrams/kanban/`: the jison grammar, run from its own tables, `kanbanDb.ts`,
-`kanbanRenderer.ts`, `styles.ts`, and `shapes/kanbanItem.ts`).
+`crates/naiad-kanban` ports `@mermaid-js/diagram-kanban` 13.0.0-alpha.1 (the version
+mermaid 13.0.0-alpha.2 bundles), which keeps v12's grammar and geometry and draws them in
+v13's style, as SVG and as text.
 
-- The detector is `/^\s*kanban/`. The lexer reads `kanban` anywhere as the keyword, so a
-  node id `kanban` is a syntax error. Nodes are indented: the least indented ones are
-  sections, the others items of the section above. The node shapes (`(…)`, `((…))`, …) are
-  read and ignored: every node is drawn as a section or a card. A `shape` in shape data that
-  is not lowercase, or has `_`, makes v12 throw (`KANBAN_SHAPE` in naiad). `::icon(…)` and
-  `:::class` decorations are read but not drawn, as in v12.
-- `@{ … }` shape data is YAML: `ticket`, `assigned`, `priority`, `label` and `icon` are
-  read; the priority bar is red, orange, blue or light blue for `Very High`, `High`, `Low`
-  and `Very Low`, and absent otherwise.
-- `getData` lists each section followed by every item whose parent has the section's id, so
-  sections that share an id each list the items of all of them, and the renderer does it
-  again; naiad stops at 5,000 nodes or items, or 4 MB of item text listed or drawn in all
-  (`NODE_LIMIT`), and sanitizes and measures each distinct label once.
-- Labels are markdown, through `markdownToHTML` (see below) and the label sanitizing around
-  it; an empty label is a 0×0 box. Item titles are at most `sectionWidth - 1.5 * padding -
-  10` wide and wrap; the ticket sits under the title at the left, the assignee at the right.
-- `ticketBaseUrl` with `#TICKET#` replaced (once, by JavaScript's `replace`, so `$&` and the
-  like in a ticket expand) links a non-empty ticket. v12's DOMPurify strips the
-  link's `xlink:href` and `target`, so its links do nothing; naiad draws a working link,
-  checked like other links (`URL_REFUSED`). `sectionWidth` 0 means 200, and `padding` is
-  read but unused (v12 pads with `mindmap.padding`).
-- Drawn in v13's style: section fills from the theme's `cScale` (`cScale{k+1}`, 10 points
-  lighter, darker in dark themes) with `cScaleLabel` titles, cards in `background` with the
-  `nodeBorder` stroke, labels as SVG text rather than v12's HTML. v12's styles have
-  `.section-N` rules up to the theme's colour limit only, so it draws later sections
-  without a section fill; naiad starts the palette over.
+- The lexer is upstream's copy of the mindmap lexer plus shape data: `@{` is tried first,
+  so an id stops at `@`; inside, quoted runs are tokens of their own. The parser is
+  recursive descent over v12's `kanban.jison` and recovers at the next line instead of
+  stopping. The DB's errors are upstream's codes `KANBAN_ITEM_WITHOUT_COLUMN`,
+  `KANBAN_DECORATION_BEFORE_ITEM`, `KANBAN_DATA_EMPTY` and `KANBAN_SHAPE`; upstream reports
+  them, and YAML errors in shape data, as error class `SEMANTIC` (the conformance harness
+  treats it as `SYNTAX`).
+- Shape data is read as YAML in place (`naiad_core::yaml::parse_yaml_spans`, so a
+  diagnostic points into the source) or wrapped in `{ }` when it is not a flow mapping. HTML
+  entities in it survive through upstream's placeholders (`ﬂ°°`, `ﬂ°`, `¶ß`); a quoted value
+  with line breaks gets `<br/>` between its lines. `ticket`, `assigned`, `priority`, `label`
+  and `icon` are read; a non-string `priority` or one that is none of the five
+  (case-sensitive) draws no bar and warns once per render (`KANBAN_PRIORITY`, the names as
+  JSON strings cut to 60 UTF-16 units).
+- `NODE_LIMIT` fires once, at the first item over `maxNodes` (10,000).
+- Config: `padding` and `sectionWidth` are `configLengths`, numbers or numeric strings up to
+  10,000; `sectionWidth` 0 is the default 200, and a width that leaves card labels less than
+  1 to wrap in (under 26 px, or under 26 cells in text output) is raised to that with
+  `KANBAN_CONFIG_IGNORED`. Only `useMaxWidth: false` turns scaling off.
+- Layout: v12's geometry, with card labels wrapped at `sectionWidth - 25` with core's
+  `keepWords` (a word longer than the line is not split; px only). Text output lays out
+  again in cells, with lengths of its own and `sectionWidth` divided by 8 px a cell.
+- Render: `g.sections` then `g.items`, each column and card a group with `data-id` and
+  `data-ast`. Column `k` (from 1) is filled with `kanbanColumn{(k + 1) % 12}` from the
+  plugin's theme table (`cScale` lightened, darkened in dark themes). Priority bars are
+  red, orange, blue and light blue lines on the card's left edge. `ticketBaseUrl` with its
+  first `#TICKET#` replaced links a non-empty ticket through core's URL check. A plain
+  assignee is one `<text text-anchor="end">` at the right inset; a styled one is a
+  left-aligned label.
+- Text output: each column a box with its title on the top border (`┌─ Todo ─┐`), cards as
+  boxes inside, labels last. A card's left edge shows its priority: heavy for Very High and
+  High, dashed for Low and Very Low, and in the `ascii` charset a tag on the top border
+  (`[!!]`, `[!]`, `[-]`, `[--]`). Classes, bold and italic text and ticket links are
+  dropped with one `ASCII_DROPPED` warning each.
 
 ## Info diagrams
 

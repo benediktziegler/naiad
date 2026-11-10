@@ -1,116 +1,149 @@
-//! naiad's own limits, which Mermaid 12 does not have: every input renders or fails quickly.
+//! Behaviour upstream does not define: large inputs parse and render quickly, the node limit
+//! fires once, and no config value panics, as SVG or as text.
 
-use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
+use naiad_core::ascii::AsciiOptions;
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_kanban::{DRAW_LIMIT, KanbanConfig, NODE_LIMIT, TEXT_LIMIT, render_svg};
+use naiad_core::theme::ThemeConfig;
+use naiad_kanban::{KanbanConfig, parse, render_ascii_preprocessed, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
-
-fn render(src: &str) -> Result<String, Error> {
-    let start = Instant::now();
-    let r = render_svg(src, &KanbanConfig::default(), &TableMeasurer, "naiad");
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
-    r
+fn render(src: &str, config: &KanbanConfig) -> Result<String, naiad_core::Error> {
+    render_svg(src, config, &TableMeasurer, "limits")
 }
 
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        Err(e) => vec![format!("{e:?}")],
-        Ok(_) => Vec::new(),
-    }
+fn text(src: &str, config: &KanbanConfig) -> Result<String, naiad_core::Error> {
+    render_ascii_preprocessed(
+        src,
+        &preprocess(src),
+        config,
+        &ThemeConfig::default(),
+        &AsciiOptions::default(),
+        "limits",
+    )
+    .map(|r| r.text)
 }
 
-#[test]
-fn too_many_nodes() {
-    let mut src = String::from("kanban\n  s[S]\n");
-    for i in 0..NODE_LIMIT {
-        let _ = writeln!(src, "    n{i}[Item {i}]");
-    }
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
+fn quick(start: Instant, limit: u64) {
+    assert!(
+        start.elapsed() < Duration::from_secs(limit),
+        "{:?}",
+        start.elapsed()
+    );
 }
 
 #[test]
-fn many_nodes_render() {
+fn large_boards_render_quickly() {
+    // 50 columns of 100 cards, each with shape data.
     let mut src = String::from("kanban\n");
-    for s in 0..20 {
-        let _ = writeln!(src, "  s{s}[Section **{s}**]");
+    for c in 0..50 {
+        src.push_str(&format!("  c{c}[Column {c}]\n"));
         for i in 0..100 {
-            let _ = writeln!(
-                src,
-                "    n{s}_{i}[\"`Item *{i}* with a longer title that wraps`\"]@{{ ticket: T-{i}, assigned: x, priority: High }}"
-            );
+            src.push_str(&format!(
+                "    t{c}-{i}[Card {i} with a longer title that wraps]@{{ ticket: T-{i}, assigned: a{i}, priority: High }}\n"
+            ));
         }
     }
-    let r = render(&src);
-    assert!(r.is_ok(), "{:?}", error_codes(r));
+    let start = Instant::now();
+    let svg = render(&src, &KanbanConfig::default()).unwrap();
+    assert!(svg.contains("t49-99"));
+    quick(start, 20);
+    let start = Instant::now();
+    let _ = text(&src, &KanbanConfig::default());
+    quick(start, 20);
 }
 
 #[test]
-fn shared_section_ids_stop() {
-    // Every section named `s` lists the items of all of them, in the DB and again when drawn
-    // (as in Mermaid 12): cubic, so naiad stops.
-    let mut src = String::from("kanban\n");
-    for _ in 0..1_000 {
-        src.push_str("  s[S]\n    i[Item]\n");
-    }
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
-    // Fewer render, each item measured once.
-    let mut src = String::from("kanban\n");
-    for _ in 0..15 {
-        src.push_str("  s[S]\n    i[Item]\n");
-    }
-    let r = render(&src);
-    assert!(r.is_ok(), "{:?}", error_codes(r));
+fn the_node_limit_fires_once() {
+    let src: String = std::iter::once("kanban\n  todo\n".to_owned())
+        .chain((0..10_001).map(|i| format!("    n{i}\n")))
+        .collect();
+    let (_, diagnostics) = parse(&src, None);
+    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+    assert_eq!(diagnostics[0].code, "NODE_LIMIT");
 }
 
 #[test]
-fn too_much_text() {
-    let label = "a".repeat(TEXT_LIMIT / 4);
-    let mut src = String::from("kanban\n  s[S]\n");
-    for i in 0..5 {
-        let _ = writeln!(src, "    n{i}[{label}]");
+fn long_lines_and_open_shapes_lex_linearly() {
+    let long = "x".repeat(200_000);
+    let start = Instant::now();
+    for src in [
+        format!("kanban\n  todo[{long}"),
+        format!("kanban\n  todo\n    ::icon({long}"),
+        format!("kanban\n  todo[\"{long}"),
+        format!("kanban\n  todo[\"`{long}"),
+        format!("kanban\n  todo\n    :::{long}"),
+        format!("kanban\n  todo\n    t@{{ label: \"{long}"),
+        format!("kanban\n  todo\n    t@{{ {long}"),
+        format!("kanban\n  {}", "@{".repeat(50_000)),
+        format!("kanban\n  {}", "{".repeat(50_000)),
+        format!("kanban\n{}", " \n".repeat(50_000)),
+        format!("kanban\n{}", "  %% c\n".repeat(50_000)),
+    ] {
+        let _ = parse(&src, None);
     }
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
+    quick(start, 10);
 }
 
 #[test]
-fn repeated_long_labels_stop_quickly() {
-    // Sections that share an id list every item once per such section, in the model and
-    // again when drawn: 8 sections with one 112 KB label each draw 512 items.
-    let label = "a".repeat(112_000);
-    let mut src = String::from("kanban\n");
-    for i in 0..8 {
-        let _ = writeln!(src, "  s[S]\n    i{i}[{label}]");
-    }
-    let start = std::time::Instant::now();
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
-    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
-    // 70 sections with one 14 KB label each list 4,900 items, past `DRAW_LIMIT`.
-    let label = "a".repeat(14_000);
-    let mut src = String::from("kanban\n");
-    for i in 0..70 {
-        let _ = writeln!(src, "  s[S]\n    i{i}[{label}]");
-    }
-    const { assert!(70 * 70 * 14_000 > DRAW_LIMIT) };
-    let start = std::time::Instant::now();
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
-    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
+fn deep_shape_data_does_not_overflow() {
+    let deep = format!(
+        "kanban\n  todo\n    t@{{ label: {}x{} }}\n",
+        "[".repeat(10_000),
+        "]".repeat(10_000)
+    );
+    let _ = parse(&deep, None);
+    let _ = render(&deep, &KanbanConfig::default());
 }
 
 #[test]
-fn long_markdown_labels_render() {
-    // Past marked's limits a label is drawn as plain text.
-    let nested = format!("{}x{}", "*".repeat(5_000), "*".repeat(5_000));
-    let long = "**a** ".repeat(5_000);
-    let src = format!("kanban\n  s[S]\n    a[\"`{nested}`\"]\n    b[\"`{long}`\"]\n");
-    let r = render(&src);
-    assert!(r.is_ok(), "{:?}", error_codes(r));
+fn no_config_value_panics() {
+    let src = "kanban\n  todo[Todo]\n    a[Write **docs**]@{ ticket: 1, assigned: x, priority: High }\n    b[B]@{ priority: Very Low }\n  done[Done]\n    c[C]\n";
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(0.5),
+        json!(25),
+        json!(1e15),
+        json!(1e154),
+        json!(1e300),
+        json!(f64::MAX),
+        json!(-f64::MAX),
+        json!("12"),
+        json!(" "),
+        json!("1e400"),
+        json!("https://x.test/#TICKET#"),
+        json!("javascript:alert(1)#TICKET#"),
+        json!([]),
+        json!({}),
+    ];
+    for key in ["useMaxWidth", "padding", "sectionWidth", "ticketBaseUrl"] {
+        for v in &values {
+            let mut section = serde_json::Map::new();
+            section.insert(key.to_owned(), v.clone());
+            let config: KanbanConfig = serde_json::from_value(Value::Object(section)).unwrap();
+            match render(src, &config) {
+                Ok(svg) => assert!(!svg.contains("NaN"), "{key} = {v}: {svg}"),
+                Err(naiad_core::Error::Internal { message }) => {
+                    assert!(
+                        message.starts_with("Cannot write"),
+                        "{key} = {v}: {message}"
+                    );
+                }
+                Err(e) => panic!("{key} = {v}: {e:?}"),
+            }
+            match text(src, &config) {
+                Ok(_) => {}
+                Err(naiad_core::Error::Internal { message }) => {
+                    assert!(message.contains("too large"), "{key} = {v}: {message}");
+                }
+                Err(e) => panic!("{key} = {v}: {e:?}"),
+            }
+        }
+    }
 }
