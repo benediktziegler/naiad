@@ -80,8 +80,8 @@ impl From<RawConfig> for BlockConfig {
 
 impl BlockConfig {
     /// The edge curve, as v12's `insertEdge` picks it from `flowchart.curve`.
-    pub fn curve(&self) -> crate::curve::Curve {
-        crate::curve::Curve::from_name(self.curve.as_deref())
+    pub fn curve(&self) -> naiad_core::v12::curve::Curve {
+        naiad_core::v12::curve::Curve::from_name(self.curve.as_deref())
     }
 }
 

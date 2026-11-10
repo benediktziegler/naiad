@@ -1,7 +1,8 @@
 // Ported from d3-shape 3.2.1 (`src/curve/basis.js`, `bump.js`, `cardinal.js`, `catmullRom.js`,
 // `linear.js`, `monotone.js`, `natural.js`, `step.js`), the curves Mermaid 12's `insertEdge`
 // (`src/rendering-util/rendering-elements/edges.js`) draws edges with, and that file's
-// `generateRoundedPath` and `applyMarkerOffsetsToPoints`.
+// `generateRoundedPath`, `applyMarkerOffsetsToPoints`, `extractCornerPoints` and `fixCorners`, and
+// `src/utils/lineWithOffset.ts` (`getLineFunctionsWithOffset`).
 // d3: Copyright 2010-2026 Mike Bostock. ISC License (see THIRD_PARTY_NOTICES).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -545,6 +546,152 @@ pub fn rounded(points: &[(f64, f64)], radius: f64) -> Vec<Seg> {
         out.push(Seg::Q([x, y, x + nx2 * cut, y + ny2 * cut]));
     }
     out
+}
+
+/// `extractCornerPoints` and `fixCorners`.
+pub fn fix_corners(points: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let mut corners = Vec::new();
+    for i in 1..points.len().saturating_sub(1) {
+        let (prev, curr, next) = (points[i - 1], points[i], points[i + 1]);
+        if (prev.0 == curr.0
+            && curr.1 == next.1
+            && (curr.0 - next.0).abs() > 5.0
+            && (curr.1 - prev.1).abs() > 5.0)
+            || (prev.1 == curr.1
+                && curr.0 == next.0
+                && (curr.0 - prev.0).abs() > 5.0
+                && (curr.1 - next.1).abs() > 5.0)
+        {
+            corners.push(i);
+        }
+    }
+    let adjacent = |a: (f64, f64), b: (f64, f64), distance: f64| {
+        let dx = b.0 - a.0;
+        let dy = b.1 - a.1;
+        let length = (dx * dx + dy * dy).sqrt();
+        let ratio = distance / length;
+        (b.0 - ratio * dx, b.1 - ratio * dy)
+    };
+    let mut out = Vec::new();
+    for i in 0..points.len() {
+        if !corners.contains(&i) {
+            out.push(points[i]);
+            continue;
+        }
+        let (prev, next, corner) = (points[i - 1], points[i + 1], points[i]);
+        let new_prev = adjacent(prev, corner, 5.0);
+        let new_next = adjacent(next, corner, 5.0);
+        let x_diff = new_next.0 - new_prev.0;
+        let y_diff = new_next.1 - new_prev.1;
+        out.push(new_prev);
+        let a = 2.0f64.sqrt() * 2.0;
+        let mut new_corner = corner;
+        if (next.0 - prev.0).abs() > 10.0 && (next.1 - prev.1).abs() >= 10.0 {
+            let r = 5.0;
+            new_corner = if corner.0 == new_prev.0 {
+                (
+                    if x_diff < 0.0 {
+                        new_prev.0 - r + a
+                    } else {
+                        new_prev.0 + r - a
+                    },
+                    if y_diff < 0.0 {
+                        new_prev.1 - a
+                    } else {
+                        new_prev.1 + a
+                    },
+                )
+            } else {
+                (
+                    if x_diff < 0.0 {
+                        new_prev.0 - a
+                    } else {
+                        new_prev.0 + a
+                    },
+                    if y_diff < 0.0 {
+                        new_prev.1 - r + a
+                    } else {
+                        new_prev.1 + r - a
+                    },
+                )
+            };
+        }
+        out.push(new_corner);
+        out.push(new_next);
+    }
+    out
+}
+
+/// `getLineFunctionsWithOffset` (`src/utils/lineWithOffset.ts`): the coordinates d3's line
+/// reads from each point, with the ends' marker offsets (`markerOffsets` of the arrow types).
+pub fn offset_points(
+    data: &[(f64, f64)],
+    start_h: Option<f64>,
+    end_h: Option<f64>,
+) -> Vec<(f64, f64)> {
+    let n = data.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let delta = |a: Option<&(f64, f64)>, b: Option<&(f64, f64)>| match (a, b) {
+        (Some(a), Some(b)) => {
+            let dx = b.0 - a.0;
+            let dy = b.1 - a.1;
+            ((dy / dx).atan(), dx, dy)
+        }
+        _ => (0.0, 0.0, 0.0),
+    };
+    // A comparison with JavaScript's `undefined` is false.
+    let lt = |a: f64, b: Option<f64>| b.is_some_and(|b| a < b);
+    let first = data[0];
+    let last = data[n - 1];
+    let right = first.0.partial_cmp(&last.0) != Some(std::cmp::Ordering::Less);
+    let up = first.1.partial_cmp(&last.1) != Some(std::cmp::Ordering::Less);
+    data.iter()
+        .enumerate()
+        .map(|(i, &d)| {
+            let (mut ox, mut oy) = (0.0, 0.0);
+            if i == 0 && start_h.is_some() {
+                let (angle, dx, dy) = delta(data.first(), data.get(1));
+                let h = start_h.unwrap_or(0.0);
+                ox = h * angle.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+                oy = h * angle.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            } else if i == n - 1 && end_h.is_some() {
+                let (angle, dx, dy) =
+                    delta(data.get(n - 1), n.checked_sub(2).and_then(|j| data.get(j)));
+                let h = end_h.unwrap_or(0.0);
+                ox = h * angle.cos() * if dx >= 0.0 { 1.0 } else { -1.0 };
+                oy = h * angle.sin().abs() * if dy >= 0.0 { 1.0 } else { -1.0 };
+            }
+            // x
+            let to_end = (d.0 - last.0).abs();
+            let y_end = (d.1 - last.1).abs();
+            let to_start = (d.0 - first.0).abs();
+            let y_start = (d.1 - first.1).abs();
+            if lt(to_end, end_h) && to_end > 0.0 && lt(y_end, end_h) {
+                let adj = end_h.unwrap_or(0.0) + 1.0 - to_end;
+                ox -= if right { -adj } else { adj };
+            }
+            if lt(to_start, start_h) && to_start > 0.0 && lt(y_start, start_h) {
+                let adj = start_h.unwrap_or(0.0) + 1.0 - to_start;
+                ox += if right { -adj } else { adj };
+            }
+            // y
+            let to_end = (d.1 - last.1).abs();
+            let x_end = (d.0 - last.0).abs();
+            let to_start = (d.1 - first.1).abs();
+            let x_start = (d.0 - first.0).abs();
+            if lt(to_end, end_h) && to_end > 0.0 && lt(x_end, end_h) {
+                let adj = end_h.unwrap_or(0.0) + 1.0 - to_end;
+                oy -= if up { -adj } else { adj };
+            }
+            if lt(to_start, start_h) && to_start > 0.0 && lt(x_start, start_h) {
+                let adj = start_h.unwrap_or(0.0) + 1.0 - to_start;
+                oy += if up { -adj } else { adj };
+            }
+            (d.0 + ox, d.1 + oy)
+        })
+        .collect()
 }
 
 #[cfg(test)]

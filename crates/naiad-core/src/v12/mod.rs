@@ -12,6 +12,7 @@
 
 use crate::preprocess::{Preprocessed, is_space};
 
+pub mod curve;
 pub mod d3;
 pub mod dagre;
 pub mod format;

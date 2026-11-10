@@ -12,7 +12,6 @@
 //! `THIRD_PARTY_NOTICES` at the repository root.
 
 mod config;
-mod curve;
 mod label;
 mod layout;
 mod lexer;
@@ -23,11 +22,11 @@ mod shapes;
 mod tables;
 
 pub use config::{BlockConfig, MAX_PADDING};
-pub use curve::Curve;
 pub use layout::{
     BlockLayout, EdgeDraw, EdgeLabel, LAYOUT_LIMIT, NodeDraw, Seg, Size, layout_block,
 };
 pub use model::{Block, BlockModel, Class, Edge};
+pub use naiad_core::v12::curve::Curve;
 pub use parser::{DEPTH_LIMIT, EDGE_LIMIT, NODE_LIMIT, detect, display_id, parse};
 pub use render::render_block;
 pub use shapes::{BBox, Draw, Shape};
