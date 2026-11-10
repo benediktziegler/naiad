@@ -1,4 +1,4 @@
-# mindmap (experimental)
+# mindmap
 "mindmap"
 "root"
 "\x0a"
@@ -30,3 +30,7 @@
 "`"
 "\""
 "id"
+"(-"
+"-)"
+"\"`"
+"`\""

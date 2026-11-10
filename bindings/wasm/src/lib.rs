@@ -36,9 +36,10 @@ export interface Options {
   /** Mermaid's root `fontFamily`: sets `themeVariables.fontFamily` unless that is set. */
   fontFamily?: string | null;
   /**
-   * Mermaid's `layout` for flowcharts, class, state and ER diagrams. naiad has the built-in
-   * `layered` (or `dagre`) engine; other names lay out with it and warn `ELK_NOT_INSTALLED`
-   * (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
+   * Mermaid's `layout` for flowcharts, class, state and ER diagrams and mindmaps. naiad has
+   * the built-in `layered` (or `dagre`) engine and the `tree` mindmaps use by default (or
+   * `cose-bilkent`, `tidy-tree`); other names lay out with the diagram's default and warn
+   * `ELK_NOT_INSTALLED` (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
    */
   layout?: string | null;
   /** Mermaid's root `wrap`: `true` wraps sequence diagram labels. */
@@ -440,17 +441,19 @@ export interface Options {
     ticketBaseUrl?: string | null;
   } | null;
   /**
-   * The `mindmap` config section, read only by builds with the experimental `mindmap`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
-   * `padding` 10, `maxNodeWidth` 200 (where circles, clouds and bangs wrap their labels),
-   * `colorBy` `"branch"` or `"depth"`. A value of the wrong type falls back to the default
-   * with a `MINDMAP_CONFIG_IGNORED` warning.
+   * The `mindmap` config section, with its defaults: `useMaxWidth` (true), `padding` (10, a
+   * number of 0 or more), `maxNodeWidth` (200, where labels wrap; above 0) and `colorBy`
+   * (`"branch"`, or `"depth"`). Numbers may be written as strings. A length out of range or
+   * not a number falls back to the default with a `MINDMAP_CONFIG_IGNORED` warning.
+   * `layoutAlgorithm` is Mermaid 12's and unused: the root `layout` picks the engine (the
+   * tree by default, `layered` on request).
    */
   mindmap?: {
     useMaxWidth?: boolean | null;
-    padding?: number | null;
-    maxNodeWidth?: number | null;
+    padding?: number | string | null;
+    maxNodeWidth?: number | string | null;
     colorBy?: "branch" | "depth" | null;
+    layoutAlgorithm?: string | null;
   } | null;
   /**
    * The `cynefin` config section, with its defaults: `useMaxWidth` (true), `width` (800),

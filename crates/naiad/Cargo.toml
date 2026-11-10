@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -81,7 +81,7 @@ swimlane = ["dep:naiad-swimlane"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "mindmap", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane"]
+experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane"]
 
 [dependencies]
 naiad-core.workspace = true

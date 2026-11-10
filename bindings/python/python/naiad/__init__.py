@@ -254,9 +254,10 @@ def render(
     read only by builds with the experimental ``block`` feature, takes Mermaid 12's keys
     ``useMaxWidth`` and ``padding``; ``kanban``, read only by builds with the experimental
     ``kanban`` feature, takes Mermaid 12's keys ``sectionWidth`` and ``ticketBaseUrl``, and
-    accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``, read only by builds
-    with the experimental ``mindmap`` feature, takes Mermaid 12's keys ``useMaxWidth``,
-    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``); ``cynefin``
+    accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``
+    takes ``useMaxWidth``, ``padding``, ``maxNodeWidth``, ``colorBy`` (``"branch"`` or
+    ``"depth"``) and ``layoutAlgorithm`` (Mermaid 12's, unused: the root ``layout`` picks the
+    engine); ``cynefin``
     takes ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
     ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
     experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
@@ -286,8 +287,9 @@ def render(
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,
     …), ``themeVariables`` overrides its values (``{"primaryColor": "#ffd6a5"}``), and
     ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``layout`` names the
-    layout of flowcharts, class, state and ER diagrams (only ``"layered"``, alias ``"dagre"``,
-    is built in; others warn and use it), and ``wrap`` (``True``) wraps sequence diagram
+    layout of flowcharts, class, state and ER diagrams and mindmaps (``"layered"``, alias
+    ``"dagre"``, is built in, and mindmaps' default ``"tree"``; others warn and use the
+    diagram's default), and ``wrap`` (``True``) wraps sequence diagram
     labels. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
     merged over ``options``, as Mermaid merges it. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides

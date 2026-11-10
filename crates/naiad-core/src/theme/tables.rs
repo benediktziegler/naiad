@@ -445,6 +445,40 @@ pub static RADAR: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-mindmap` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static MINDMAP: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "mindmapBorderEdges", alias: "mme", kind: Kind::Flag },
+        Def { name: "mindmapOutlinedNodes", alias: "mmo", kind: Kind::Flag },
+        Def { name: "mindmapRoundedNodes", alias: "mmr", kind: Kind::Flag },
+    ],
+    section: None,
+    nested: &[],
+    light: &[],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("mindmapRoundedNodes", "false"), ("mindmapOutlinedNodes", "false"), ("mindmapBorderEdges", "false")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("mindmapRoundedNodes", "true"), ("mindmapOutlinedNodes", "true"), ("mindmapBorderEdges", "true")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("mindmapRoundedNodes", "false"), ("mindmapOutlinedNodes", "true"), ("mindmapBorderEdges", "false")] },
+            dark: Level { rules: &[], values: &[], tokens: &[("mindmapBorderEdges", "true")] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -459,6 +493,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "packet" => &PACKET,
         "cynefin" => &CYNEFIN,
         "radar" => &RADAR,
+        "mindmap" => &MINDMAP,
         _ => return None,
     })
 }

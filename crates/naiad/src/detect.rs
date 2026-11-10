@@ -75,7 +75,7 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
 /// `C4Context` is anchored, so `C4Container` and the others match anywhere in the source.
 pub const DIAGRAMS: &[Diagram] = &[
     v13("flowchart", |b| starts(b, "flowchart-elk")),
-    other("mindmap", |b| starts(b, "mindmap")),
+    v13("mindmap", |b| starts(b, "mindmap")),
     other("architecture", |b| starts(b, "architecture")),
     other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
     other("c4", |b| {
@@ -182,6 +182,7 @@ mod tests {
             "sankey",
             "cynefin",
             "radar",
+            "mindmap",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

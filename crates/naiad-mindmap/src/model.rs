@@ -1,86 +1,130 @@
-// Ported from mermaid 12.3.0, `src/diagrams/mindmap/mindmapDb.ts` (the node model and
-// `getType`) and `src/diagrams/mindmap/mindmapTypes.ts`.
+// Ported from @mermaid-js/diagram-mindmap 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! A parsed mindmap: a tree of nodes, as v12's DB holds it.
+//! The mindmap model: the nodes in source order, each with its parent, children, shape and
+//! decorations.
 
-use serde::Serialize;
+use naiad_core::Range;
 
-/// A node's shape, as written (v12's `nodeType`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum NodeType {
-    /// No brackets, or `(-…-)`: v12's `DEFAULT` (and `NO_BORDER`, the same number).
+/// The number of non-root sections; v12's `MAX_SECTIONS - 1`.
+pub const MINDMAP_SECTIONS: usize = 11;
+
+/// How nodes get their colour section (`mindmap.colorBy`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ColorBy {
+    /// Each branch of the root has its own colour.
+    #[default]
+    Branch,
+    /// Each depth has its own colour.
+    Depth,
+}
+
+impl ColorBy {
+    /// The name upstream uses.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Branch => "branch",
+            Self::Depth => "depth",
+        }
+    }
+}
+
+/// A node's shape (v12 `getType`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    /// No brackets: a plain node with a rule under it.
     Default,
-    /// `(…)`.
-    RoundedRect,
-    /// `[…]`.
+    /// `(text)`.
+    Rounded,
+    /// `[text]`.
     Rect,
-    /// `((…))`.
+    /// `((text))`.
     Circle,
-    /// `)…(`, or `(…` closed by anything but `)`.
+    /// `)text(`.
     Cloud,
-    /// `))…((`.
+    /// `))text((`.
     Bang,
-    /// `{{…}}`.
+    /// `{{text}}`.
     Hexagon,
 }
 
-impl NodeType {
-    /// v12's number for the type.
-    pub fn number(self) -> u8 {
+impl Shape {
+    /// The name upstream uses.
+    pub fn as_str(self) -> &'static str {
         match self {
-            Self::Default => 0,
-            Self::RoundedRect => 1,
-            Self::Rect => 2,
-            Self::Circle => 3,
-            Self::Cloud => 4,
-            Self::Bang => 5,
-            Self::Hexagon => 6,
-        }
-    }
-
-    /// `getType(startStr, endStr)`: the type the brackets give.
-    pub fn from_brackets(start: &str, end: &str) -> Self {
-        match start {
-            "[" => Self::Rect,
-            "(" if end == ")" => Self::RoundedRect,
-            "(" | ")" => Self::Cloud,
-            "((" => Self::Circle,
-            "))" => Self::Bang,
-            "{{" => Self::Hexagon,
-            _ => Self::Default,
+            Self::Default => "default",
+            Self::Rounded => "rounded",
+            Self::Rect => "rect",
+            Self::Circle => "circle",
+            Self::Cloud => "cloud",
+            Self::Bang => "bang",
+            Self::Hexagon => "hexagon",
         }
     }
 }
 
-/// A node.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct MindmapNode {
-    /// Its id, numbered from 0 in source order.
-    pub id: usize,
-    /// The id written in the source, sanitized.
-    pub node_id: String,
-    /// Its indentation relative to the root's (the root is 0; may be negative for a node that
-    /// is then rejected).
-    pub level: i64,
-    /// Its text, sanitized.
-    pub descr: String,
-    /// Its shape.
-    #[serde(rename = "type")]
-    pub kind: NodeType,
-    /// Its children, by id, in source order.
+/// A node's `::icon(…)`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Icon {
+    /// The reference as written.
+    pub text: String,
+    /// Its range in the source (UTF-8 bytes).
+    pub range: Range,
+}
+
+/// One node.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    /// The AST id (`n:<id>`).
+    pub ast: String,
+    /// The id as written (the label when the node has none).
+    pub id: String,
+    /// The text drawn.
+    pub label: String,
+    /// The shape.
+    pub shape: Shape,
+    /// The indent less the root's (v12's `level`).
+    pub level: usize,
+    /// The depth in the tree: 0 for the root.
+    pub depth: usize,
+    /// The index of the parent; `None` for the root.
+    pub parent: Option<usize>,
+    /// The children's indices, in source order.
     pub children: Vec<usize>,
-    /// `::icon(...)`'s text, sanitized.
-    pub icon: Option<String>,
-    /// `:::`'s class names, sanitized.
-    pub class: Option<String>,
+    /// The `:::` classes.
+    pub classes: Vec<String>,
+    /// The `::icon(…)`.
+    pub icon: Option<Icon>,
+    /// The colour section; `None` for the root.
+    pub section: Option<usize>,
 }
 
-/// A parsed mindmap: its nodes in source order; the first one is the root.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+/// A parsed mindmap.
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct MindmapModel {
-    /// The nodes, by id.
-    pub nodes: Vec<MindmapNode>,
+    /// The nodes in source order; the first is the root.
+    pub nodes: Vec<Node>,
+    /// How sections were assigned.
+    pub color_by: ColorBy,
+}
+
+/// Each node's section for `colorBy` (v12 `assignSections`), for nodes in source order:
+/// `None` for the root; per top-level branch, the branch's index among the root's children
+/// modulo [`MINDMAP_SECTIONS`]; per depth, `(depth - 1)` modulo it.
+pub fn mindmap_sections(nodes: &[Node], color_by: ColorBy) -> Vec<Option<usize>> {
+    let mut out: Vec<Option<usize>> = Vec::with_capacity(nodes.len());
+    let mut branch = 0usize;
+    for node in nodes {
+        let s = match node.parent {
+            None => None,
+            Some(_) if color_by == ColorBy::Depth => Some((node.depth - 1) % MINDMAP_SECTIONS),
+            Some(_) if node.depth == 1 => {
+                branch += 1;
+                Some((branch - 1) % MINDMAP_SECTIONS)
+            }
+            Some(p) => out[p],
+        };
+        out.push(s);
+    }
+    out
 }

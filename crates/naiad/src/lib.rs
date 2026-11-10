@@ -61,10 +61,12 @@ pub struct Options {
     /// set, as upstream reads it. Text is still measured with the embedded font tables.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<serde_json::Value>,
-    /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er).
-    /// naiad has upstream's built-in one, `layered` (also called `dagre`); any other name lays
-    /// out with it too, with an `ELK_NOT_INSTALLED` warning for `elk` and `elk.*`, as Mermaid
-    /// without `@mermaid-js/layout-elk`, or `LAYOUT_UNKNOWN`. `flowchart-elk` asks for `elk`.
+    /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er,
+    /// mindmap). naiad has upstream's built-in one, `layered` (also called `dagre`), and the
+    /// `tree` mindmaps lay out with by default (also called `cose-bilkent` and `tidy-tree`);
+    /// any other name lays out with the diagram's default, with an `ELK_NOT_INSTALLED`
+    /// warning for `elk` and `elk.*`, as Mermaid without `@mermaid-js/layout-elk`, or
+    /// `LAYOUT_UNKNOWN`. `flowchart-elk` asks for `elk`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub layout: Option<serde_json::Value>,
     /// Mermaid's root `wrap`: `true` wraps sequence diagram labels, as `sequence.wrap` does.
@@ -133,6 +135,10 @@ pub struct Options {
     #[cfg(feature = "radar")]
     #[serde(deserialize_with = "null_is_default")]
     pub radar: naiad_radar::RadarConfig,
+    /// The `mindmap` config section.
+    #[cfg(feature = "mindmap")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub mindmap: naiad_mindmap::MindmapConfig,
     /// The `gantt` config section (experimental).
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
@@ -149,10 +155,6 @@ pub struct Options {
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
-    /// The `mindmap` config section (experimental).
-    #[cfg(feature = "mindmap")]
-    #[serde(deserialize_with = "null_is_default")]
-    pub mindmap: naiad_mindmap::MindmapConfig,
     /// The `c4` config section (experimental).
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
@@ -653,6 +655,19 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "mindmap")]
+        naiad_mindmap::ID => Some(|src, pre, o, theme| {
+            let layout = o.layout.as_ref().and_then(serde_json::Value::as_str);
+            naiad_mindmap::render_with_engine(
+                src,
+                pre,
+                &o.mindmap,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+                naiad_mindmap::engine_for(layout),
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -837,17 +852,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &swimlane_config(o),
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
-        #[cfg(feature = "mindmap")]
-        naiad_mindmap::ID => Some(|src, pre, o, theme| {
-            naiad_mindmap::render_preprocessed(
-                src,
-                pre,
-                &o.mindmap,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1795,18 +1799,18 @@ mod tests {
 
     #[cfg(feature = "mindmap")]
     #[test]
-    fn mindmaps_are_experimental() {
+    fn mindmaps_render_as_in_mermaid_v13() {
         let src = "mindmap\n  root((Root))\n    A[One]\n    B(Two)\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "mindmap" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "mindmap" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains("mermaid-mindmap"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"mindmap":{"padding":20,"nope":1}}"#).unwrap();
-        assert_eq!(o.mindmap.padding, 20.0);
+        assert_eq!(o.mindmap.padding, Some(serde_json::json!(20)));
         assert_eq!(o.unknown_keys(), ["mindmap.nope"]);
         let o = Options::from_json(r#"{"mindmap":{"padding":"no"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
@@ -1816,20 +1820,38 @@ mod tests {
                 .any(|w| w.code == "MINDMAP_CONFIG_IGNORED")
         );
         // Front matter sets the section, and every key of it is in the key tree.
-        let keys = serde_json::to_value(naiad_mindmap::MindmapConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let yaml: String = [
+            "useMaxWidth",
+            "colorBy",
+            "padding",
+            "maxNodeWidth",
+            "layoutAlgorithm",
+        ]
+        .iter()
+        .map(|k| format!("    {k}: null\n"))
+        .collect();
         let with = format!("---\nconfig:\n  mindmap:\n{yaml}---\n{src}");
         let r = render_with_warnings(&with, &Options::default()).unwrap();
-        assert!(keys.len() >= 4);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let wide = format!("---\nconfig:\n  mindmap:\n    useMaxWidth: false\n---\n{src}");
         let r = render_with_warnings(&wide, &Options::default()).unwrap();
         assert!(!r.svg.contains("max-width"), "{}", r.svg);
+        // The tree by default and for its aliases; the layered engine when asked for.
+        let tree = render(src, &Options::default()).unwrap();
+        for name in ["tree", "cose-bilkent", "tidy-tree", "elk", "x"] {
+            let o = Options::from_json(&format!(r#"{{"layout":"{name}"}}"#)).unwrap();
+            assert_eq!(render(src, &o).unwrap(), tree, "{name}");
+        }
+        let o = Options::from_json(r#"{"layout":"layered"}"#).unwrap();
+        assert_ne!(render(src, &o).unwrap(), tree);
+        let o = Options::from_json(r#"{"layout":"elk"}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert_eq!(r.warnings[0].code, "ELK_NOT_INSTALLED");
+        assert!(
+            r.warnings[0]
+                .message
+                .ends_with("using the built-in tree engine.")
+        );
     }
 
     #[cfg(feature = "sankey")]

@@ -659,6 +659,34 @@ rewrite of v12's radar chart with a custom layout (`layoutKind: 'custom'`), SVG 
 - Upstream sets no node or entry limits. naiad resolves named entries with a map, so a large
   chart stays linear.
 
+## Mindmaps
+
+`@mermaid-js/diagram-mindmap` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles)
+replaces v12's mindmap: v12's grammar and DB rules, a new layout and a new renderer, SVG only.
+
+- The lexer mirrors the start conditions and rule order of v12's `mindmap.jison` on the text
+  v12 lexed (comments and directives cut out, CR and CRLF as LF), and maps each token back to
+  the source. The parser is recursive descent over the jison rules; unlike jison it reports an
+  error and carries on at the next line. Errors: `UNEXPECTED`, `UNCLOSED_SHAPE`,
+  `UNCLOSED_ICON`, `UNCLOSED_STRING`, and v12's DB errors as `MINDMAP_SECOND_ROOT` and
+  `MINDMAP_DECORATION_BEFORE_NODE`. `NODE_LIMIT` (10,000 nodes) and `DEPTH_LIMIT` (100 levels)
+  are errors too, so upstream fails with `SYNTAX`.
+- Sections: `colorBy: "depth"` gives a node the section of its tree depth, anything else the
+  section of its root branch (v12's), both modulo 11; the root has none.
+- Layout: labels are measured as markdown, wrapped at `maxNodeWidth`, and each shape adds its
+  own padding (`padding`, read with `config-length.js`; a value it cannot use is the default,
+  with `MINDMAP_CONFIG_IGNORED`). Clouds and bangs are arc outlines whose box comes from the
+  SVG arc maths. The graph (node spacing 20, rank 40, edge 20, diagram padding `padding`) goes
+  to the `tree` engine, core's two-sided tidy tree, by default; the plugin's config layer sets
+  `layout: tree`, `cose-bilkent` and `tidy-tree` are aliases of it, `layered` and `dagre` use
+  the layered engine, and ELK or unknown names warn and use the tree.
+- Render: no transforms, edges under nodes, edge classes `edge-depth-<parent level + 1>` (the
+  raw indent, not the depth) with v12's widths, paints read in upstream's order so the root
+  style declares the aliases in that order. Icons are written as text with an
+  `ICON_NOT_RENDERED` warning when no icons extension is registered (naiad has none). A canvas
+  past a double fails with `Cannot write the number Infinity into SVG` (`INTERNAL`), and a size
+  the engine overflows with its `layout: ` message.
+
 ## Treemaps (experimental, from Mermaid 12)
 
 Mermaid v13 has no treemap, so `crates/naiad-treemap` ports `mermaid@12.3.0`

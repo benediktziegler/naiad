@@ -10,8 +10,18 @@ use naiad_core::config::{Object, merge, resolve_appearance, resolve_text, text_c
 use naiad_core::preprocess::Preprocessed;
 use serde_json::Value;
 
-/// The diagrams laid out by a graph layout engine, which read `layout`.
-const GRAPH_DIAGRAMS: [&str; 4] = ["flowchart", "class", "state", "er"];
+/// A diagram's own default layout engine and the names that alias it.
+type OwnEngine = Option<(&'static str, &'static [&'static str])>;
+
+/// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
+/// default engine (the layered one when `None`) and the names that alias it.
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 5] = [
+    ("flowchart", None),
+    ("class", None),
+    ("state", None),
+    ("er", None),
+    ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
+];
 
 /// What [`resolve`] found.
 pub(crate) struct Resolved {
@@ -21,7 +31,8 @@ pub(crate) struct Resolved {
     pub warnings: Vec<Diagnostic>,
     /// Warnings about the layout, which upstream reports just before the theme's.
     pub layout_warnings: Vec<Diagnostic>,
-    /// The layout asked for (`layered` when nothing asks for one).
+    /// The layout asked for, else the diagram's own default (`tree` for mindmaps, else
+    /// `layered`).
     pub layout: String,
 }
 
@@ -65,7 +76,15 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             }
         }
     }
+    let own = GRAPH_DIAGRAMS
+        .iter()
+        .find(|(d, _)| *d == id)
+        .map(|(_, own)| *own);
     let mut plugin = Object::new();
+    // The plugin's engine sits below the author's config.
+    if let Some(Some((engine, _))) = own {
+        plugin.insert("layout".into(), engine.into());
+    }
     if elk {
         plugin.insert("layout".into(), "elk".into());
     }
@@ -107,32 +126,41 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     Resolved {
         options,
         warnings,
-        layout_warnings: if GRAPH_DIAGRAMS.contains(&id) {
-            layout_warning(layout).into_iter().collect()
-        } else {
-            Vec::new()
+        layout_warnings: match own {
+            Some(own) => layout_warning(layout, own).into_iter().collect(),
+            None => Vec::new(),
         },
         layout: layout.to_owned(),
     }
 }
 
-/// The warning for a layout naiad does not have: it lays out with the built-in engine.
-fn layout_warning(name: &str) -> Option<Diagnostic> {
+/// The warning for a layout naiad does not have: it lays out with the diagram's own engine
+/// (`own`, with its aliases) or the built-in layered one.
+fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
     if matches!(name, "layered" | "dagre") {
         return None;
     }
+    let engine = match own {
+        Some((engine, aliases)) => {
+            if name == engine || aliases.contains(&name) {
+                return None;
+            }
+            engine
+        }
+        None => "layered",
+    };
     Some(if name == "elk" || name.starts_with("elk.") {
         Diagnostic::warning(
             "ELK_NOT_INSTALLED",
             format!(
-                "Layout \"{name}\" needs @mermaid-js/layout-elk, which is not registered; using the built-in layered engine."
+                "Layout \"{name}\" needs @mermaid-js/layout-elk, which is not registered; using the built-in {engine} engine."
             ),
             Range::default(),
         )
     } else {
         Diagnostic::warning(
             "LAYOUT_UNKNOWN",
-            format!("Unknown layout \"{name}\"; using the built-in layered engine."),
+            format!("Unknown layout \"{name}\"; using the built-in {engine} engine."),
             Range::default(),
         )
     })

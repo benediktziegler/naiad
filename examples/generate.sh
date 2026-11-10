@@ -6,7 +6,7 @@
 # is built with the experimental diagram types (examples/gantt, examples/gitgraph,
 # examples/xychart, examples/treemap,
 # examples/c4, examples/architecture, examples/block,
-# examples/requirement, examples/kanban, examples/mindmap,
+# examples/requirement, examples/kanban,
 # examples/ishikawa, examples/venn, examples/wardley,
 # examples/railroad, examples/usecase, examples/swimlane).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)

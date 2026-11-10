@@ -25,6 +25,7 @@ const { parsePacket } = await mod('diagram-packet/dist/parser/index.js');
 const { parseSankey } = await mod('diagram-sankey/dist/parser/index.js');
 const { parseCynefin } = await mod('diagram-cynefin/dist/parser/index.js');
 const { parseRadar } = await mod('diagram-radar/dist/parser/index.js');
+const { parseMindmap } = await mod('diagram-mindmap/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1707,6 +1708,124 @@ for (const src of radarSources) {
   });
 }
 
+// ---- mindmaps ----------------------------------------------------------------------------
+
+const MINDMAP_CURATED = [
+  'mindmap\n  root((Root))\n    A[One]\n    B(Two)',
+  'mindmap\n  root\n    a\n      a1\n    b\n  c',
+  'mindmap\n  root\n    a\n   b\n     c',
+  'mindmap\n    root\n  a',
+  'mindmap',
+  'mindmap\n',
+  '',
+  'root',
+  '%% c\n\nmindmap\n  root',
+  '\n\n  mindmap\n  root',
+  'mindmapx\n  root',
+  'MindMap\n  root',
+  'mindmap root',
+  'mindmap\n  root\n  mindmap',
+  'mindmap\n\n\n  root',
+  'mindmap\n  root\n\n\n    a',
+  'mindmap\n  root\n    %% c\n    %% d\n    a',
+  'mindmap\n  root\n    a %% trailing\n    b',
+  'mindmap\n  root[Square]\n    a(Round)\n    b((Circle))\n    c)Cloud(\n    d))Bang((\n    e{{Hex}}\n    f(cloud(\n    g-)x(-',
+  'mindmap\n  [no id]\n    (x)\n    ((y))',
+  'mindmap\n  id["quoted (text)"]\n    b["`**md** _x_`"]\n    c("a\nb")',
+  'mindmap\n  root[Unclosed',
+  'mindmap\n  root[',
+  'mindmap\n  root[]',
+  'mindmap\n  root(x]',
+  'mindmap\n  root["never',
+  'mindmap\n  root["`never',
+  'mindmap\n  root["`a"`"]',
+  'mindmap\n  root["`a`b`"]',
+  'mindmap\n  root\n    ::icon(fa fa-book)\n    a\n    ::icon(mdi mdi-fire)\n    :::urgent big',
+  'mindmap\n  root\n    ::icon(never closed',
+  'mindmap\n  ::icon(x)\n  root',
+  'mindmap\n  :::c\n  root',
+  'mindmap\n  root\n    :::\n    a',
+  'mindmap\n  root\n    :::\na',
+  'mindmap\n  root :::x',
+  'mindmap\n  root ::icon(x)',
+  'mindmap\n  root\n    a{b}',
+  'mindmap\n  root\n    {',
+  'mindmap\n  root\n    }',
+  'mindmap\n  root\n    a[A] b[B]',
+  'mindmap\n  root\n    a[A] ::icon(x)',
+  'mindmap\n  root\n  b\n    ::icon(x)\n    :::y',
+  'mindmap\n\troot\n\t\ta\n\t\t\tb',
+  'mindmap\r\n  root\r\n    a\r\n      b\r\n',
+  'mindmap\r  root\r    a',
+  'mindmap\n  root[Fish #amp; chips #35;]\n    é😀',
+  'mindmap\n  root\n    a\u2028b',
+  'mindmap\n  root\n    :::\u2028',
+  '%%{init: {"theme": "dark"}}%%\nmindmap\n  root\n%%{wrap}%%\n    a',
+  'mindmap\n  ro%%{init: {}}%%ot\n    a',
+  '---\ntitle: T\n---\nmindmap\n  root',
+  'mindmap\n  root;\n    a;b',
+  'mindmap\n  ' + 'x'.repeat(40) + '\n    ' + 'y'.repeat(40) + ' ' + 'z'.repeat(10) + '[a]',
+  'mindmap\n' + Array.from({ length: 103 }, (_, i) => ' '.repeat(i + 1) + 'n' + i).join('\n'),
+];
+const MINDMAP_WORDS = ['root', 'a', 'B c', '[', ']', '(', ')', '((', '))', '{{', '}}', '-)', '(-', '"q"', '"`m`"', '::icon(x)', '::icon(', ':::c', ':::', '%%', '%% c', '{', '}', 'mindmap', '', '¤', ';'];
+function randomMindmap(valid) {
+  const lines = pick(0.95) ? ['mindmap'] : [];
+  const n = int(0, 10);
+  let depth = 1;
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      depth = i === 0 ? 1 : Math.max(2, Math.min(depth + int(-2, 1), 7));
+      const ind = '  '.repeat(depth);
+      const r = rand();
+      if (r < 0.7 || i === 0) {
+        const t = any(['a', 'Long text', 'é', '**b**', 'x y']);
+        const [o, c] = any([['', ''], ['[', ']'], ['(', ')'], ['((', '))'], [')', '('], ['))', '(('], ['{{', '}}']]);
+        lines.push(`${ind}${o === '' ? t : `${pick(0.5) ? 'id' + i : ''}${o}${pick(0.2) ? `"${t}"` : t}${c}`}`);
+      } else if (r < 0.85) lines.push(`${ind}::icon(${any(['fa fa-book', 'x'])})`);
+      else if (r < 0.95) lines.push(`${ind}:::${any(['k', 'a b'])}`);
+      else lines.push(`${ind}%% c`);
+    } else {
+      const w = [];
+      for (let j = int(1, 4); j > 0; j--) w.push(any(MINDMAP_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.7) ? '' : ' '));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const mindmapCases = [];
+const mindmapSources = [...MINDMAP_CURATED];
+for (let c = 0; c < 300; c++) mindmapSources.push(randomMindmap(c % 2 === 0));
+for (const [k, src] of mindmapSources.entries()) {
+  const colorBy = k % 5 === 4 ? 'depth' : 'branch';
+  const r = parseMindmap(src, { colorBy });
+  const m = r.model;
+  mindmapCases.push({
+    src,
+    colorBy,
+    model: {
+      nodes: m.nodes.map((n) => ({
+        ast: n.ast,
+        id: n.id,
+        label: n.label,
+        shape: n.shape,
+        level: n.level,
+        depth: n.depth,
+        parent: n.parent ?? null,
+        children: n.children,
+        classes: n.classes,
+        icon: n.icon ? { text: n.icon.text, range: [n.icon.range.start, n.icon.range.end] } : null,
+        section: n.section ?? null,
+      })),
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1723,6 +1842,7 @@ writeFileSync(join(out, 'packet.json'), JSON.stringify(packetCases, null, 1) + '
 writeFileSync(join(out, 'sankey.json'), JSON.stringify(sankeyCases, null, 1) + '\n');
 writeFileSync(join(out, 'cynefin.json'), JSON.stringify(cynefinCases, null, 1) + '\n');
 writeFileSync(join(out, 'radar.json'), JSON.stringify(radarCases, null, 1) + '\n');
+writeFileSync(join(out, 'mindmap.json'), JSON.stringify(mindmapCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap and ${yamlCases.length} YAML cases`,
 );

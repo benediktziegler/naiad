@@ -1,48 +1,45 @@
-//! Mindmaps for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! Mindmaps for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-mindmap`): a tree of nodes round a root, laid out on both sides of it.
 //!
-//! **Experimental.** Mermaid 13 ships a mindmap of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-mindmap`), a rewrite that draws differently. Until naiad ports it, this
-//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's mindmap (its jison grammar, run from its own LALR tables, the DB, the
-//! node shapes and labels, read as markdown with `naiad_marked`, and the cose-bilkent layout v12
-//! runs through cytoscape) and draws it in Mermaid 13's SVG style. The tests check the parse model
-//! and the geometry against Mermaid 12; the SVG itself is naiad's own.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. cytoscape and
-//! cytoscape-cose-bilkent: Copyright (c) 2016 - present, The Cytoscape Consortium, MIT
-//! License. cose-base and layout-base: Copyright (c) 2019 - present, iVis@Bilkent, MIT
-//! License. d3: Copyright 2010-2026 Mike Bostock, ISC License. jison: Copyright (c) 2009-2014
-//! Zachary Carter, MIT License. ts-dedent: Copyright (c) 2018 Tamino Martinius, MIT License.
-//! See `THIRD_PARTY_NOTICES` at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
+//! at the repository root.
 
 mod config;
-mod cose;
-mod geometry;
-mod label;
 mod layout;
 mod lexer;
 mod model;
+mod outline;
 mod parser;
 mod render;
-mod tables;
+mod tokens;
 
-pub use config::{ColorBy, MAX_SIZE, MindmapConfig};
-pub use geometry::BBox;
-pub use label::{Run, TextBlock};
-pub use layout::{
-    EdgeLayout, Fonts, MAX_SECTIONS, MindmapLayout, NodeLayout, Shape, layout_mindmap,
-};
-pub use model::{MindmapModel, MindmapNode, NodeType};
-pub use parser::{DEPTH_LIMIT, NODE_LIMIT, detect, parse};
-pub use render::render_mindmap;
+pub use config::{MAX_NODE_WIDTH, MindmapConfig, PADDING};
+pub use layout::{EdgeView, Engine, Frame, IconView, MindmapLayout, NodeView, layout_mindmap};
+pub use model::{ColorBy, Icon, MINDMAP_SECTIONS, MindmapModel, Node, Shape, mindmap_sections};
+pub use outline::{Arc, Bounds, Outline, arc_box, bang_outline, cloud_outline, outline_box};
+pub use parser::{ParseOptions, detect, parse, parse_with};
+pub use render::{ICON_NOT_RENDERED, render_mindmap};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "mindmap";
+
+/// A config value the layout could not use.
+pub const MINDMAP_CONFIG_IGNORED: &str = "MINDMAP_CONFIG_IGNORED";
+
+/// The engine a `layout` name lays a mindmap out with: the layered engine for `layered` and
+/// `dagre`, else the tree (the default, its aliases `cose-bilkent` and `tidy-tree`, and the
+/// stand-in for ELK and unknown names).
+pub fn engine_for(layout: Option<&str>) -> Engine {
+    match layout {
+        Some("layered" | "dagre") => Engine::Layered,
+        _ => Engine::Tree,
+    }
+}
 
 /// Parses, lays out and renders a mindmap with the default theme.
 ///
@@ -50,10 +47,10 @@ pub const ID: &str = "mindmap";
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_mindmap::render_svg(
-///     "mindmap\n  root((Plans))\n    Garden\n    Kitchen",
+///     "mindmap\n  root((Root))\n    A[One]\n    B(Two)",
 ///     &naiad_mindmap::MindmapConfig::default(),
 ///     &TableMeasurer,
-///     "plans",
+///     "ideas",
 /// )
 /// .unwrap();
 /// assert!(svg.starts_with("<svg"));
@@ -79,12 +76,13 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings, laid out
+/// with the tree engine.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -93,39 +91,80 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
+    render_with_engine(src, pre, config, theme, measurer, id, Engine::Tree)
+}
+
+/// [`render_preprocessed`] with the layout engine `layout` asks for ([`engine_for`]).
+///
+/// # Errors
+///
+/// As [`render_preprocessed`].
+pub fn render_with_engine(
+    src: &str,
+    pre: &Preprocessed,
+    config: &MindmapConfig,
+    theme: &ThemeConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+    engine: Engine,
+) -> Result<Rendered, Error> {
+    let options = ParseOptions {
+        color_by: config.color_by(),
+        ..ParseOptions::default()
     };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Mindmaps are experimental: naiad has not ported Mermaid 13's yet, so it draws Mermaid \
-             12's mindmap in its own style, which may change.",
-            Range::default(),
-        ),
+    let (model, mut diagnostics) = parse_with(src, Some(pre), &options);
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::MINDMAP], id, &mut diagnostics);
+    let (padding, max_width, problems) = config.lengths();
+    diagnostics.extend(
+        problems
+            .into_iter()
+            .map(|m| Diagnostic::warning(MINDMAP_CONFIG_IGNORED, m, Range::default())),
     );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "MINDMAP_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
+    let laid =
+        layout_mindmap(&model, padding, max_width, engine, &theme, measurer).map_err(|e| {
+            Error::Internal {
+                message: e.to_string(),
+            }
+        })?;
+    if let Some(bad) = first_non_finite(&laid) {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let (svg, icons) = render_mindmap(&model, &laid, &theme, config.use_max_width(), id);
+    if let Some(message) = icons {
+        diagnostics.push(Diagnostic::warning(
+            ICON_NOT_RENDERED,
+            message,
             Range::default(),
         ));
     }
-    let family = theme.value("fontFamily");
-    let fonts = Fonts {
-        measurer,
-        family: &family,
-        size: theme.number("fontSize"),
-        radius: theme.number("radius"),
-        redux: theme.name().contains("redux"),
-    };
-    let laid = layout_mindmap(&model, config, &fonts);
-    let svg = render_mindmap(&model, &laid, config, &theme, id);
-    Ok(Rendered { svg, warnings })
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
+}
+
+/// The first number the SVG would write that is not finite, in writing order: the canvas,
+/// then the edges, then the nodes.
+fn first_non_finite(laid: &MindmapLayout) -> Option<f64> {
+    let m = &laid.laid;
+    let canvas = [m.width.ceil(), m.height.ceil()];
+    let edges = m
+        .edges
+        .iter()
+        .flat_map(|e| e.points.iter().flat_map(|p| [p.x, p.y]));
+    let nodes = m.nodes.iter().flat_map(|n| [n.x, n.y]);
+    let frames = laid
+        .nodes
+        .iter()
+        .flat_map(|v| [v.frame.dx, v.frame.dy, v.frame.width, v.frame.height]);
+    canvas
+        .into_iter()
+        .chain(edges)
+        .chain(nodes)
+        .chain(frames)
+        .find(|v| !v.is_finite())
 }
