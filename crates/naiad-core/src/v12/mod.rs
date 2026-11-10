@@ -67,6 +67,35 @@ impl Cleaned {
 /// `cleanupText` (line breaks, quoted tag attributes), the front matter and directives removed,
 /// then `cleanupComments`.
 pub fn clean(src: &str, pre: &Preprocessed) -> Cleaned {
+    let kept = drop_comment_lines(&body_chars(src, pre));
+    let start = kept
+        .iter()
+        .position(|(c, _)| !is_space(*c))
+        .unwrap_or(kept.len());
+    to_cleaned(src, &kept, start)
+}
+
+/// The text v12 parses for a diagram whose DB sets `preserveCommentsWhenParsing`
+/// (agentflow): as [`clean`], with the `%%` comment lines and the white space before the
+/// diagram kept (v12's `withComments`).
+pub fn clean_keeping_comments(src: &str, pre: &Preprocessed) -> Cleaned {
+    to_cleaned(src, &body_chars(src, pre), 0)
+}
+
+/// `kept[start..]`, ending where `kept` ends.
+fn to_cleaned(src: &str, kept: &[(char, usize)], start: usize) -> Cleaned {
+    let mut out = Cleaned::default();
+    for &(c, at) in &kept[start..] {
+        out.push(c, at);
+    }
+    out.origin
+        .push(kept.last().map_or(src.len(), |&(c, at)| at + c.len_utf8()));
+    out
+}
+
+/// The body's characters with their source offsets: directives removed, CR and CRLF read as
+/// a line break, tag attributes quoted as `cleanupText` quotes them.
+fn body_chars(src: &str, pre: &Preprocessed) -> Vec<(char, usize)> {
     // Characters of the body that survive: not in a directive, CR of CRLF dropped.
     let mut kept: Vec<(char, usize)> = Vec::new();
     let mut i = pre.body_start;
@@ -102,18 +131,7 @@ pub fn clean(src: &str, pre: &Preprocessed) -> Cleaned {
         i += c.len_utf8();
     }
     quote_attributes(&mut kept);
-    let kept = drop_comment_lines(&kept);
-    let start = kept
-        .iter()
-        .position(|(c, _)| !is_space(*c))
-        .unwrap_or(kept.len());
-    let mut out = Cleaned::default();
-    for &(c, at) in &kept[start..] {
-        out.push(c, at);
-    }
-    out.origin
-        .push(kept.last().map_or(src.len(), |&(c, at)| at + c.len_utf8()));
-    out
+    kept
 }
 
 /// `encodeEntities`, which v12 runs on the cleaned text before Langium diagrams parse it: on a

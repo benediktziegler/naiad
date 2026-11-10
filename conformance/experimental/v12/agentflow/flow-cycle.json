@@ -1,0 +1,66 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "b",
+     "label": "",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "flowGroup",
+     "isGroup": true,
+     "cssStyles": [],
+     "colorIndex": 7
+    },
+    {
+     "id": "a",
+     "label": "",
+     "labelStyle": "",
+     "labelType": "text",
+     "parentId": "b",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "flowGroup",
+     "isGroup": true,
+     "cssStyles": [],
+     "colorIndex": 8
+    },
+    {
+     "id": "x",
+     "label": "x",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "a",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-x-0",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [
+   {
+    "id": "CONTAINMENT_VIOLATION",
+    "severity": "warning",
+    "message": "Container \"a\" cannot contain \"b\" because \"b\" already contains it. The nesting that would close the loop is dropped."
+   }
+  ],
+  "title": ""
+ },
+ "layout": {}
+}

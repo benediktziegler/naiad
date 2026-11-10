@@ -1,0 +1,244 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "a",
+     "label": "stadium",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-a-0",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "b",
+     "label": "circle",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-b-1",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "c",
+     "label": "cylinder",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-c-2",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "d",
+     "label": "odd",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-d-3",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "e",
+     "label": "trap",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-e-4",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "f",
+     "label": "inv",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-f-5",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "g",
+     "label": "left",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-g-6",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "h",
+     "label": "double",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-h-7",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "i",
+     "label": "ellipse",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-i-8",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "j",
+     "label": "j",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-j-9",
+     "metadata": {
+      "shape": "doc"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "k",
+     "label": "k",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-k-11",
+     "metadata": {
+      "shape": "delay"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"stadium\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"circle\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"cylinder\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"odd\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"trapezoid\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"inv_trapezoid\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"lean_left\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"doublecircle\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"ellipse\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"doc\" was removed in v0.8.1, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_REMOVED",
+    "severity": "error",
+    "message": "shape \"delay\" was removed in v0.8.1, using \"roundedRect\""
+   }
+  ],
+  "title": ""
+ },
+ "layout": {}
+}

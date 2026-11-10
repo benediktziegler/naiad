@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "No such shape: lean_right. Shape names should be lowercase."
+ }
+}

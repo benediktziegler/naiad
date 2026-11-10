@@ -1,0 +1,69 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "a",
+     "label": "a",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 4,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-a-0",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 200,
+     "minWidth": 80
+    },
+    {
+     "id": "b",
+     "label": "b",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 4,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-b-1",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 200,
+     "minWidth": 80
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_a_b_0",
+     "isUserDefinedId": false,
+     "start": "a",
+     "end": "b",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "linear"
+    }
+   ],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": "Agent workflow"
+ },
+ "layout": {}
+}

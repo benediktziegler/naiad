@@ -1,0 +1,87 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "a",
+     "label": "a",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-a-0",
+     "metadata": {
+      "shape": "cloud"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "b",
+     "label": "b",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-b-2",
+     "metadata": {
+      "shape": "bang"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "c",
+     "label": "c",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-c-4",
+     "metadata": {
+      "shape": "notch-rect"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [
+   {
+    "id": "SHAPE_UNSUPPORTED",
+    "severity": "warning",
+    "message": "shape \"cloud\" is not supported, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_UNSUPPORTED",
+    "severity": "warning",
+    "message": "shape \"bang\" is not supported, using \"roundedRect\""
+   },
+   {
+    "id": "SHAPE_UNSUPPORTED",
+    "severity": "warning",
+    "message": "shape \"notch-rect\" is not supported, using \"roundedRect\""
+   }
+  ],
+  "title": ""
+ },
+ "layout": {}
+}

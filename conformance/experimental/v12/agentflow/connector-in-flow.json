@@ -1,0 +1,94 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "main",
+     "label": "",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "flowGroup",
+     "isGroup": true,
+     "colorIndex": 7
+    },
+    {
+     "id": "gh",
+     "label": "GitHub",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "main",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-connector",
+     "domId": "agentflow-gh-0",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "a",
+     "label": "a",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "main",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-a-1",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_a_gh_0",
+     "isUserDefinedId": false,
+     "start": "a",
+     "end": "gh",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    }
+   ],
+   "other": {},
+   "connectors": [
+    {
+     "id": "gh",
+     "labelType": "text",
+     "domId": "agentflow-gh-0",
+     "styles": [],
+     "classes": [],
+     "isConnector": true,
+     "text": "GitHub",
+     "props": {}
+    }
+   ]
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": ""
+ },
+ "layout": {}
+}

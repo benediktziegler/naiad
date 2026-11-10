@@ -1,0 +1,59 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "a",
+     "label": "Search, then read",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-tool",
+     "domId": "agentflow-a-0",
+     "metadata": {
+      "shape": "subroutine",
+      "label": "Search, then read",
+      "params": [
+       "q",
+       "n"
+      ]
+     },
+     "isGroup": false,
+     "shape": "subroutine",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "b",
+     "label": "Ask",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-input",
+     "domId": "agentflow-b-2",
+     "metadata": {
+      "shape": "lean-right",
+      "label": "Ask"
+     },
+     "isGroup": false,
+     "shape": "lean-right",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": ""
+ },
+ "layout": {}
+}

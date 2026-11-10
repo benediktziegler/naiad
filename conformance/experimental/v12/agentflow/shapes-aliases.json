@@ -1,0 +1,197 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "t",
+     "label": "t",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-t-0",
+     "metadata": {
+      "shape": "roundedRect"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "tl",
+     "label": "tl",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-tool",
+     "domId": "agentflow-tl-2",
+     "metadata": {
+      "shape": "subroutine"
+     },
+     "isGroup": false,
+     "shape": "subroutine",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "i",
+     "label": "i",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-input",
+     "domId": "agentflow-i-4",
+     "metadata": {
+      "shape": "lean-right"
+     },
+     "isGroup": false,
+     "shape": "lean-right",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "d",
+     "label": "d",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-decision",
+     "domId": "agentflow-d-6",
+     "metadata": {
+      "shape": "diamond"
+     },
+     "isGroup": false,
+     "shape": "diamond",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "r",
+     "label": "r",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-refdoc",
+     "domId": "agentflow-r-8",
+     "metadata": {
+      "shape": "lin-doc"
+     },
+     "isGroup": false,
+     "shape": "lin-doc",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "ac",
+     "label": "ac",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-action",
+     "domId": "agentflow-ac-10",
+     "metadata": {
+      "shape": "hexagon"
+     },
+     "isGroup": false,
+     "shape": "hexagon",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "ro",
+     "label": "ro",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-ro-12",
+     "metadata": {
+      "shape": "rect"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "sub",
+     "label": "sub",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-tool",
+     "domId": "agentflow-sub-14",
+     "metadata": {
+      "shape": "subprocess"
+     },
+     "isGroup": false,
+     "shape": "subprocess",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "hx",
+     "label": "hx",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-action",
+     "domId": "agentflow-hx-16",
+     "metadata": {
+      "shape": "hex"
+     },
+     "isGroup": false,
+     "shape": "hex",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "ld",
+     "label": "ld",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-refdoc",
+     "domId": "agentflow-ld-18",
+     "metadata": {
+      "shape": "lined-document"
+     },
+     "isGroup": false,
+     "shape": "lined-document",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": ""
+ },
+ "layout": {}
+}

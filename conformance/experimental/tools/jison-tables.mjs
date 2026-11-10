@@ -3,7 +3,8 @@
 //
 //   node jison-tables.mjs <diagram> <out.rs>
 //
-// `<diagram>` names the chunk (`xychartDiagram`); the chunk's `diagram.parser` holds the tables.
+// `<diagram>` names the chunk (`xychartDiagram`, or a whole file name without `.mjs`, such as
+// agentflow's `diagram-3B7GL73J`); the chunk's `diagram.parser` holds the tables.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
@@ -20,7 +21,9 @@ for (const k of Object.getOwnPropertyNames(dom.window)) {
 }
 const [name, out] = process.argv.slice(2);
 const dir = new URL('./node_modules/mermaid/dist/chunks/mermaid.core/', import.meta.url);
-const file = readdirSync(dir).find((f) => f.startsWith(`${name}-`) && f.endsWith('.mjs'));
+const file = readdirSync(dir).find(
+  (f) => f === `${name}.mjs` || (f.startsWith(`${name}-`) && f.endsWith('.mjs')),
+);
 const { diagram } = await import(new URL(file, dir));
 const p = diagram.parser.parser ?? diagram.parser;
 

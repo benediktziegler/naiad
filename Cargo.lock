@@ -470,6 +470,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-agentflow"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "naiad-architecture"
 version = "0.0.0"
 dependencies = [

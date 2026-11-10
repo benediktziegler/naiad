@@ -1,0 +1,81 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "gh",
+     "label": "GitHub",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-connector",
+     "domId": "agentflow-gh-0",
+     "metadata": {
+      "protocol": "mcp",
+      "scope": "repo"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "db",
+     "label": "db",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-connector",
+     "domId": "agentflow-db-1",
+     "metadata": {
+      "url": "x"
+     },
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": [
+    {
+     "id": "gh",
+     "labelType": "text",
+     "domId": "agentflow-gh-0",
+     "styles": [],
+     "classes": [],
+     "isConnector": true,
+     "text": "GitHub",
+     "metadata": {
+      "protocol": "mcp",
+      "scope": "repo"
+     },
+     "props": {}
+    },
+    {
+     "id": "db",
+     "labelType": "text",
+     "domId": "agentflow-db-1",
+     "styles": [],
+     "classes": [],
+     "isConnector": true,
+     "text": "db",
+     "metadata": {
+      "url": "x"
+     }
+    }
+   ]
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": ""
+ },
+ "layout": {}
+}

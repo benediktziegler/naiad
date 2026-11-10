@@ -1,0 +1,107 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "a",
+     "label": "square",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-a-0",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "b",
+     "label": "round",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-task",
+     "domId": "agentflow-b-1",
+     "isGroup": false,
+     "shape": "roundedRect",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "c",
+     "label": "diamond",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-decision",
+     "domId": "agentflow-c-2",
+     "isGroup": false,
+     "shape": "diamond",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "d",
+     "label": "hexagon",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-action",
+     "domId": "agentflow-d-3",
+     "isGroup": false,
+     "shape": "hexagon",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "e",
+     "label": "subroutine",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-tool",
+     "domId": "agentflow-e-4",
+     "isGroup": false,
+     "shape": "subroutine",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "f",
+     "label": "lean right",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default af-kind-input",
+     "domId": "agentflow-f-5",
+     "isGroup": false,
+     "shape": "lean-right",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {},
+   "connectors": []
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "diagnostics": [],
+  "title": ""
+ },
+ "layout": {}
+}
