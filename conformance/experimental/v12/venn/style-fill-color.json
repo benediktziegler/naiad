@@ -1,0 +1,60 @@
+{
+ "parse": {
+  "title": "",
+  "subsets": [
+   {
+    "sets": [
+     "A"
+    ],
+    "size": 10,
+    "label": null
+   }
+  ],
+  "textNodes": [],
+  "styles": [
+   {
+    "targets": [
+     "A"
+    ],
+    "styles": [
+     [
+      "fill",
+      "notacolour"
+     ],
+     [
+      "color",
+      "black"
+     ]
+    ]
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 800 450",
+  "maxWidth": "800",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "offset": "translate(0, 0)",
+  "areas": [
+   {
+    "sets": "A",
+    "kind": "circle",
+    "d": "M 400 225 \nm -210 0 \na 210 210 0 1 0 420 0 \na 210 210 0 1 0 -420 0",
+    "label": {
+     "x": 400,
+     "y": 225,
+     "lines": [
+      {
+       "text": "A",
+       "x": 400,
+       "y": 225,
+       "dy": "0.35em"
+      }
+     ]
+    }
+   }
+  ],
+  "textAreas": []
+ }
+}

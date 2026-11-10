@@ -1,0 +1,31 @@
+{
+ "parse": {
+  "title": "",
+  "subsets": [
+   {
+    "sets": [
+     "A"
+    ],
+    "size": 10,
+    "label": null
+   }
+  ],
+  "textNodes": [],
+  "styles": [
+   {
+    "targets": [
+     "A"
+    ],
+    "styles": [
+     [
+      "fill",
+      "notacolour"
+     ]
+    ]
+   }
+  ]
+ },
+ "layout": {
+  "error": "Unsupported color format: \"notacolour\""
+ }
+}

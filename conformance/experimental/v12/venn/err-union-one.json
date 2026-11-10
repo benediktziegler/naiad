@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "union requires multiple identifiers"
+ }
+}

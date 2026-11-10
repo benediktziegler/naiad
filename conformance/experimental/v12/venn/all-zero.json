@@ -1,0 +1,33 @@
+{
+ "parse": {
+  "title": "",
+  "subsets": [
+   {
+    "sets": [
+     "A"
+    ],
+    "size": 0,
+    "label": null
+   },
+   {
+    "sets": [
+     "B"
+    ],
+    "size": 0,
+    "label": null
+   }
+  ],
+  "textNodes": [],
+  "styles": []
+ },
+ "layout": {
+  "viewBox": "0 0 800 450",
+  "maxWidth": "800",
+  "width": "100%",
+  "height": null,
+  "title": null,
+  "offset": "translate(0, 0)",
+  "areas": [],
+  "textAreas": []
+ }
+}

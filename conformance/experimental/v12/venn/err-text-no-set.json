@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\nvenn-beta  text x\n-----------------^\nExpecting 'NUMERIC', 'IDENTIFIER', 'STRING', 'COMMA', got 'NEWLINE'"
+ }
+}

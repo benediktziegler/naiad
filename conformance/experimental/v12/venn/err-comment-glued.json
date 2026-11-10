@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 4:\n...t Bunion A,B%%glued\n----------------------^\nExpecting 'IDENTIFIER', 'STRING', got 'NEWLINE'"
+ }
+}

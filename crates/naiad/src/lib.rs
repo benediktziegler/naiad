@@ -174,6 +174,10 @@ pub struct Options {
     #[cfg(feature = "ishikawa")]
     #[serde(deserialize_with = "null_is_default")]
     pub ishikawa: naiad_ishikawa::IshikawaConfig,
+    /// The `venn` config section (experimental).
+    #[cfg(feature = "venn")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub venn: naiad_venn::VennConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -345,6 +349,8 @@ impl Default for Options {
             cynefin: naiad_cynefin::CynefinConfig::default(),
             #[cfg(feature = "ishikawa")]
             ishikawa: naiad_ishikawa::IshikawaConfig::default(),
+            #[cfg(feature = "venn")]
+            venn: naiad_venn::VennConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -736,6 +742,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &config,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "venn")]
+        naiad_venn::ID => Some(|src, pre, o, theme| {
+            naiad_venn::render_preprocessed(
+                src,
+                pre,
+                &o.venn,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1134,9 +1151,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("venn-beta\n  title T", &o),
+            render("wardley-beta\n  title T", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "venn".into()
+                diagram: "wardley".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -1146,9 +1163,9 @@ mod tests {
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
         assert_eq!(
-            render("venn-beta", &Options::default()),
+            render("wardley-beta", &Options::default()),
             Err(Error::UnsupportedDiagram {
-                diagram: "venn".into()
+                diagram: "wardley".into()
             })
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
@@ -1858,6 +1875,27 @@ mod tests {
         let padded = format!("---\nconfig:\n  ishikawa:\n    diagramPadding: 0\n---\n{src}");
         let r = render_with_warnings(&padded, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"-1"), "{}", r.svg);
+    }
+
+    #[cfg(feature = "venn")]
+    #[test]
+    fn venns_are_experimental() {
+        let src = "venn-beta\n  set A[\"Apples\"]:10\n  set B:8\n  union A,B[\"Both\"]:3\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "venn" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains(">Both</text>"), "{}", r.svg);
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"venn":{"width":400,"nope":1}}"#).unwrap();
+        assert_eq!(o.venn.width, 400.0);
+        assert_eq!(o.unknown_keys(), ["venn.nope"]);
+        // Front matter sets the size.
+        let sized = format!("---\nconfig:\n  venn:\n    width: 400\n    height: 300\n---\n{src}");
+        let r = render_with_warnings(&sized, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
     }
 
     #[cfg(feature = "info")]

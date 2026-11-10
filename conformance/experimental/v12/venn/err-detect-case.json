@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "No diagram type detected matching given configuration for text: VENN-BETA\nSET A\nSet B\nUNION A,B\nTitle Upper\n"
+ }
+}

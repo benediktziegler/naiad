@@ -471,6 +471,20 @@ export interface Options {
     useMaxWidth?: boolean | null;
     diagramPadding?: number | null;
   } | null;
+  /**
+   * The `venn` config section, read only by builds with the experimental `venn` feature
+   * (not in the npm package's default build). Mermaid 12's keys and defaults: `useMaxWidth`
+   * (true), `width` (800), `height` (450), `padding` (8, around the text nodes' layout) and
+   * `useDebugLayout` (false). A value of the wrong type or out of range falls back to the
+   * default with a `VENN_CONFIG_IGNORED` warning.
+   */
+  venn?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    padding?: number | null;
+    useDebugLayout?: boolean | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

@@ -332,6 +332,7 @@ dependencies = [
  "naiad-state",
  "naiad-timeline",
  "naiad-treemap",
+ "naiad-venn",
  "naiad-xychart",
  "serde",
  "serde_ignored",
@@ -589,6 +590,16 @@ name = "naiad-treemap"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-venn"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
  "serde",
  "serde_json",
 ]

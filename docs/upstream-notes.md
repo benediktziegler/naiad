@@ -786,6 +786,44 @@ Mermaid v13 has no ishikawa (fishbone) diagram, so `crates/naiad-ishikawa` ports
 - naiad's own limits: 10,000 nodes (`NODE_LIMIT`), causes nested at most 100 deep
   (`DEPTH_LIMIT`), a padding of at most 10,000 and a root `fontSize` of at most 1,000.
 
+## Venn diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no venn diagram, so `crates/naiad-venn` ports `mermaid@12.3.0`
+(`src/diagrams/venn/`), with its jison grammar run from v12's tables, and the layout library
+it draws with, @upsetjs/venn.js 2.0.0 and the fmin optimizers it bundles.
+
+- The detector is case-sensitive (`venn-beta` at the start); the lexer is not (`SET`,
+  `Union`). Statements are `title`, `set A["Label"]:size`, `union A,B["Label"]:size`, `text
+  A,B id["Label"]` and `style A,B key: value, ...`; a line indented under a `set` or `union`
+  is a text node of that area. `%%` comments must follow whitespace: `x%%` is a lexing error.
+  A union needs two sets that were declared before (`VENN_UNION`, `VENN_UNKNOWN_SET`), and so
+  does a text node's area. Sets and unions keep every declaration in order (a set declared
+  twice is two subsets); the default size is 10 / n² for n sets (10 for a set, 2.5 for a
+  pair).
+- The renderer adds the missing pairwise unions, then lays out twice: venn.js's
+  `VennDiagram` (padding 15) on the subsets without any set of size 0 for the circles and
+  labels, and `venn.layout` on all of them with `venn.padding` (8) for the text nodes, which
+  sit in a grid inside the circle venn.js finds for their area's label. Both layouts draw
+  from `Math.random`; the fixture generator seeds it with mulberry32(1), and naiad uses the
+  same generator and seed.
+- Label positions are `Math.floor`ed, so a last-bit difference in `atan2` or `acos` moves a
+  label by a pixel: `naiad_core::jsmath` ports V8's `atan`, `atan2`, `acos` and `hypot`
+  (Rust's differ from V8's on about 17% and 8% of inputs).
+- venn.js wraps labels with `getComputedTextLength`, which is 0 for the detached nodes it
+  measures, so labels never wrap: their words are joined by single spaces.
+- JavaScript object key order drives the layout's iteration (integer-like keys first), and
+  set names that are members of `Object.prototype` answer `in` before they are set:
+  `JsMap` and `PROTO_KEYS` reproduce both. A set named like one (`toString`) without a label
+  throws in v12 (`label.split is not a function`); naiad fails with `VENN_LAYOUT`, as for
+  `__proto__` and a diagram without sets.
+- A negative size draws `NaN`s in v12 where it reaches a layout (a set later redeclared with
+  size 0 is left out of the chart and does not); naiad fails with `VENN_SIZE` when anything
+  it would draw is not a number. A custom `fill` that is not a colour, without a `color`,
+  throws in v12's khroma; naiad fails with `VENN_COLOR`.
+- naiad's own limits: 1,000 statements and 100 sets per statement (`NODE_LIMIT`), a
+  width, height and padding of at most 10,000, and a work budget for the layouts
+  (`LAYOUT_LIMIT`).
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

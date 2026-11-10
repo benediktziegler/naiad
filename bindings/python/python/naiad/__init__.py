@@ -264,7 +264,9 @@ def render(
     ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
     ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
     experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
-    ``diagramPadding``).
+    ``diagramPadding``; ``venn``, read only by builds with the experimental ``venn`` feature,
+    takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``, ``padding`` and
+    ``useDebugLayout``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

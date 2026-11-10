@@ -41,6 +41,7 @@ naiad-info = { path = "../crates/naiad-info" }
 naiad-mindmap = { path = "../crates/naiad-mindmap" }
 naiad-cynefin = { path = "../crates/naiad-cynefin" }
 naiad-ishikawa = { path = "../crates/naiad-ishikawa" }
+naiad-venn = { path = "../crates/naiad-venn" }
 
 # Its own workspace, so that `cargo test --workspace` and the wasm32 build leave it out.
 [workspace]
@@ -256,6 +257,13 @@ bench = false
 [[bin]]
 name = "ishikawa"
 path = "fuzz_targets/ishikawa.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "venn"
+path = "fuzz_targets/venn.rs"
 test = false
 doc = false
 bench = false

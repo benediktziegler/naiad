@@ -1,0 +1,34 @@
+{
+ "parse": {
+  "title": "",
+  "subsets": [
+   {
+    "sets": [
+     "__proto__"
+    ],
+    "size": 10,
+    "label": null
+   },
+   {
+    "sets": [
+     "B"
+    ],
+    "size": 10,
+    "label": null
+   },
+   {
+    "sets": [
+     "B",
+     "__proto__"
+    ],
+    "size": 2.5,
+    "label": null
+   }
+  ],
+  "textNodes": [],
+  "styles": []
+ },
+ "layout": {
+  "error": "Cannot read properties of undefined (reading 'radius')"
+ }
+}

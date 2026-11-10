@@ -283,6 +283,8 @@
 "\"showDomainDescriptions\""
 "\"boundaryAmplitude\""
 "\"ishikawa\""
+"\"venn\""
+"\"useDebugLayout\""
 "\"https://t.example/#TICKET#\""
 "\"mindmap\""
 "\"maxNodeWidth\""
