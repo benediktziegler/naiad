@@ -129,9 +129,14 @@ def test_conformance_corpus(case: pathlib.Path) -> None:
     golden = ROOT / "golden" / case.parent.name
     svg = golden / f"{case.stem}.svg"
     if not svg.exists():
-        assert (golden / f"{case.stem}.error.json").exists()
-        with pytest.raises(naiad.NaiadError):
-            naiad.render(case.read_text(encoding="utf-8"))
+        error = json.loads((golden / f"{case.stem}.error.json").read_text(encoding="utf-8"))
+        try:
+            _, warnings = naiad.render_with_warnings(case.read_text(encoding="utf-8"))
+        except naiad.NaiadError:
+            return
+        # Mermaid 13 has no renderer for an experimental type this package draws.
+        assert error["code"] == "UNSUPPORTED_DIAGRAM"
+        assert "EXPERIMENTAL_DIAGRAM" in [w["code"] for w in warnings]
         return
     expected = svg.read_text(encoding="utf-8").rstrip("\n")
     assert naiad.render(case.read_text(encoding="utf-8")) == expected

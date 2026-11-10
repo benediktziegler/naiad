@@ -17,7 +17,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "experimental"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -36,7 +36,7 @@ journey = ["naiad/journey"]
 timeline = ["naiad/timeline"]
 ## Quadrant charts.
 quadrant = ["naiad/quadrant"]
-## Gantt charts (experimental, not in `default`).
+## Gantt charts (experimental, from Mermaid 12; all experimental types are in `default`).
 gantt = ["naiad/gantt"]
 gitgraph = ["naiad/gitgraph"]
 xychart = ["naiad/xychart"]
@@ -46,7 +46,7 @@ treemap = ["naiad/treemap"]
 sankey = ["naiad/sankey"]
 c4 = ["naiad/c4"]
 architecture = ["naiad/architecture"]
-## Block diagrams (experimental, not in `default`).
+## Block diagrams (experimental).
 block = ["naiad/block"]
 requirement = ["naiad/requirement"]
 kanban = ["naiad/kanban"]
@@ -56,7 +56,7 @@ cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
-## Every experimental diagram type.
+## Every experimental diagram type (in `default`: this package ships them all).
 experimental = ["naiad/experimental"]
 
 [dependencies]

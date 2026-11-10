@@ -6,6 +6,8 @@ port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
 
 > [!WARNING]
 > Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines and quadrant charts. Mermaid v13 itself is an alpha.
+>
+> The package also draws the types Mermaid v13 does not have yet (gantt charts, git graphs, mindmaps, C4, architecture, block and requirement diagrams, and more), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
 
 ```elixir
 def deps do

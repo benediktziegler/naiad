@@ -144,8 +144,17 @@ defmodule NaiadTest do
           expected = (@golden <> ".svg") |> File.read!() |> String.trim_trailing("\n")
           assert Naiad.render(source) == {:ok, expected}
         else
-          assert File.exists?(@golden <> ".error.json")
-          assert {:error, %Naiad.Error{}} = Naiad.render(source)
+          error = File.read!(@golden <> ".error.json")
+
+          case Naiad.render_with_warnings(source) do
+            {:error, %Naiad.Error{}} ->
+              :ok
+
+            # Mermaid 13 has no renderer for an experimental type this package draws.
+            {:ok, _svg, warnings} ->
+              assert error =~ ~r/"code":\s*"UNSUPPORTED_DIAGRAM"/
+              assert "EXPERIMENTAL_DIAGRAM" in Enum.map(warnings, & &1.code)
+          end
         end
 
         if File.exists?(@golden <> ".txt") do

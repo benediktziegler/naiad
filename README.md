@@ -1919,7 +1919,8 @@ from Mermaid 12 behind cargo features that are not in `default` (`gantt`, `gitgr
 - every render warns with `EXPERIMENTAL_DIAGRAM`.
 
 Builds without the feature fail on these types with `UnsupportedDiagram`, as before. The
-published bindings do not include them yet.
+command line, the Python package and the Elixir package include all of them by default; the
+npm package and the C library do not, to stay small.
 
 ## Performance
 
