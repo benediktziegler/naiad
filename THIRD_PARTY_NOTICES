@@ -32,6 +32,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              symbols, render)
   @mermaid-js/diagram-class  the lexer, parser, model, members, layout (box, prepare)
                              and renderer (markers, route, render)
+  @mermaid-js/diagram-info   (13.0.0-alpha.1, the version mermaid 13.0.0-alpha.2 bundles)
+                             the lexer, tokens, parser, layout, renderer and text renderer
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -235,9 +237,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-kanban    src/diagrams/kanban (the jison grammar's tables, kanbanDb.ts,
                          kanbanRenderer.ts geometry, styles.ts), shapes/kanbanItem.ts and
                          the HTML labels of createText.ts
-  crates/naiad-info      src/diagrams/info (infoParser.ts, infoDb.ts, infoDetector.ts,
-                         infoRenderer.ts geometry) and, from @mermaid-js/parser 2.0.1,
-                         src/language/info (info.langium, tokenBuilder.ts)
   crates/naiad-mindmap   src/diagrams/mindmap (the jison grammar's tables, mindmapDb.ts,
                          mindmapRenderer.ts, styles.ts colours), the node shapes, labelHelper
                          and insertEdge of src/rendering-util, createFormattedText of

@@ -1,34 +1,33 @@
-//! Info diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 ships an info diagram of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-info`), a rewrite that draws differently. Until naiad ports it, this crate
-//! draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's info diagram (its Langium grammar from `@mermaid-js/parser` 2.0.1, and the
-//! renderer, which draws Mermaid's version) and draws it in Mermaid 13's SVG style. The tests check
-//! the parse and the geometry against Mermaid 12; the SVG itself is naiad's own.
+//! Info diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-info`): a diagram that prints the version of Mermaid that renders it.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod ascii;
+mod convert;
+mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
+mod tokens;
 
-pub use model::{InfoModel, VERSION};
+pub use layout::{Bounds, InfoLayout, layout_info};
+pub use model::InfoModel;
 pub use parser::{detect, parse};
-pub use render::{SIZE, VERSION_AT, VERSION_FONT_SIZE, render_info};
+pub use render::render_info;
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Error, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "info";
 
-/// The info diagram's config. Mermaid 12 has no `info` config section, so this is empty; it
-/// keeps the signature of [`render_preprocessed`] the same as the other diagrams'.
+/// The info diagram's config. Upstream has no `info` config section (v12 read none), so this
+/// is empty; it keeps the signature of [`render_preprocessed`] the same as the other diagrams'.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct InfoConfig {}
 
@@ -38,7 +37,7 @@ pub struct InfoConfig {}
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_info::render_svg("info", &Default::default(), &TableMeasurer, "about").unwrap();
-/// assert!(svg.contains(">v12.3.0<"));
+/// assert!(svg.contains(&format!(">v{}<", naiad_core::UPSTREAM_MERMAID_VERSION)));
 /// ```
 ///
 /// # Errors
@@ -61,9 +60,23 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`. The info diagram measures no text, so the measurer
-/// is unused.
+/// Parses `src` and builds the theme, as both outputs start.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(InfoModel, Theme, Vec<naiad_core::Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre));
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::new(theme, id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
@@ -73,26 +86,32 @@ pub fn render_preprocessed(
     pre: &Preprocessed,
     _config: &InfoConfig,
     theme: &ThemeConfig,
-    _measurer: &dyn Measurer,
+    measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Info diagrams are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    let svg = render_info(&model, &theme, id);
+    let (model, theme, warnings) = prepare(src, pre, theme, id)?;
+    let laid = layout_info(&theme, measurer, UPSTREAM_MERMAID_VERSION);
+    let svg = render_info(&model, &laid, &theme, id);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses an info diagram and draws it as text (upstream's `format: 'ascii'`): `v<version>`.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    _config: &InfoConfig,
+    theme: &ThemeConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (_, theme, warnings) = prepare(src, pre, theme, id)?;
+    let laid = layout_info(&theme, measurer, UPSTREAM_MERMAID_VERSION);
+    Ok(naiad_core::ascii::TextRendered::new(
+        ascii::ascii(&laid),
+        warnings,
+    ))
 }

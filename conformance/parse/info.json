@@ -1,0 +1,3845 @@
+[
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "\n\ninfo\n\nshowInfo\n\ntitle T\n",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle  a   b  \naccTitle :  t  \naccDescr: d",
+  "model": {
+   "showInfo": false,
+   "title": "a b",
+   "accTitle": "t",
+   "accDescr": "d"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  one\n\n   two  three\n}\ntitle x",
+  "model": {
+   "showInfo": false,
+   "title": "x",
+   "accTitle": "",
+   "accDescr": "one\ntwo three"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  never closed",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `never`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     18,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccTitle no colon",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     5,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "src": "information",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `information`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     0,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "src": "infox",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `infox`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     0,
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     14,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\nshowInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ninfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     5,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info title x",
+  "model": {
+   "showInfo": false,
+   "title": "x",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle a title b",
+  "model": {
+   "showInfo": false,
+   "title": "a title b",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nnope",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `nope`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info %% c\n%% line\ntitle t %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "t",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "%%{init: {\"theme\": \"dark\"}}%%\ninfo\n%%{wrap}%%\ntitle t",
+  "model": {
+   "showInfo": false,
+   "title": "t",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n---\nyaml: 1\n---\ntitle t",
+  "model": {
+   "showInfo": false,
+   "title": "t",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n---\nunclosed",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `---`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     8
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `unclosed`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     9,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "src": "---\ntitle: Front\n---\ninfo",
+  "model": {
+   "showInfo": false,
+   "title": "Front",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "---\ntitle: Front\n---\ninfo\ntitle",
+  "model": {
+   "showInfo": false,
+   "title": "Front",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle <a href=\"x\">q</a> #amp; é😀",
+  "model": {
+   "showInfo": false,
+   "title": "<a href='x'>q</a> &amp; é😀",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\ntitle crlf\r\naccTitle: x\r",
+  "model": {
+   "showInfo": false,
+   "title": "crlf",
+   "accTitle": "x",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\taccTitle: tab",
+  "model": {
+   "showInfo": false,
+   "accTitle": "tab",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\ntitle yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy z",
+  "model": {
+   "showInfo": false,
+   "title": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy z",
+   "accTitle": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `wwwwwwwwwwwwwwwwwwwwwwww…`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr: D\n\taccDescr {\n  accDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     18,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  accTitle: A %% tail\n  %% c\n  title %% tail\n\taccDescr {\naccTitle A",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     60,
+     68
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     71,
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n\taccDescr {\n x\n}\naccDescr {\n x\n}\n\taccDescr: D\n  title T\n  accDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 11 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     74,
+     82
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\t%% c\n\tinfo\n  accDescr: D\n",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     12,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\naccDescr { %% tail\n  title T\n  title T\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "%% tail\ntitle T\ntitle T\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nshowInfo\naccDescr: D",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\n  accDescr {\n  accDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccTitle A %% tail\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     6,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\ttitle T\n  accDescr: D %% tail\n\taccDescr: D\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle T\n\taccDescr {\n x\n} %% tail\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle T %% tail\ntitle T %% tail\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  title T %% tail\n\tx",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     24,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle: A\n\taccDescr {\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n x\n}\n\ttitle T\n  accDescr: D\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n%% c",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\naccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     22,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  %% c\ninfo\n\taccTitle: A\n\taccDescr {\n x\n}\nx\naccTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     12,
+     16
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     47,
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  title T\n  accDescr {\n x\n} %% tail\n  accDescr {\n x\n}",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\t\n  title\n  accTitle A",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     26,
+     34
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {\n x\n}\n  accDescr: D\n  accDescr {\n  accDescr {\n x\n}\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  ",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\ttitle T\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle A\n%% c %% tail\n  accDescr: D\ninfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     43,
+     47
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\ttitle T\n  title T\naccDescr {\n x\n}\n\taccDescr: D",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accTitle: A\n\taccDescr: D %% tail",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\naccTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  accDescr: D\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\nshowInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n  accDescr {\n x\n} %% tail\n\taccDescr { %% tail\n\taccDescr { %% tail",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     44,
+     52
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     64,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\taccDescr: D\n  showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     29,
+     37
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\t\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\ttitle T\n  accDescr { %% tail\n  accDescr {\n x\n}\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\ttitle T\ntitle",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\ttitle T\n  title T\n  accDescr {\n x\n}\n  accDescr {\n x\n} %% tail\naccDescr: D\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr: D\ninfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     17,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\r\n\taccDescr {\r\naccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     19,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccTitle: A\naccDescr {\n  accTitle A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     17,
+     25
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     30,
+     38
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  accDescr {\n x\n}\naccDescr {\n x\n}\naccDescr {\n x\n}\n\ttitle T",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\nx\r\n\ttitle T %% tail\r\n\tx",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     6,
+     7
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     28,
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     6,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  showInfo\ntitle %% tail\n\taccDescr: D\n\taccDescr {\n\ttitle T\n\taccDescr: D",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     44,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr: D\n  accDescr {\n x\n}\n  accDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\n  accTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr {\n\taccDescr {\n\ttitle T\n  title T\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr {\ntitle T\ntitle T\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr: D\n  title T\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\t%% c",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle T\n  title T\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     24,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr: D\n\t\n  accDescr {\n\taccDescr: D %% tail\n\ttitle T\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     23,
+     31
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     65,
+     73
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D\n  title T\n\ttitle T\naccDescr { %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     37,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\tinfo\n  \n  info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     6,
+     10
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     16,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\n  accDescr {\n  title T\naccDescr {\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     24,
+     32
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     45,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\tshowInfo\naccTitle A\n\t%% c\n\taccTitle A\n\taccTitle A\ninfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     15,
+     23
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     33,
+     41
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     45,
+     53
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     56,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\ntitle T\n  accDescr {\n  accDescr {\n x\n}\n  accDescr {\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     46,
+     54
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 8 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     58,
+     66
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\n%% c\naccDescr {\n\t%% c",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     11,
+     19
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nx\ninfo\n%% c\n%% c\n  info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     6
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     7,
+     11
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     24,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {\n  accDescr {\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     20,
+     28
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     32,
+     40
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\taccDescr {\naccTitle: A\n  %% c",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     15,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\ttitle T\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     15,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\r\n  info %% tail\r\n  %% c\r\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     8,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\tshowInfo\naccTitle: A\n  accDescr {\n  showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     29,
+     37
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     42,
+     50
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\ntitle T\n\taccDescr {\n x\n}\n  accDescr: D\naccDescr {\n x\n}\n  title T %% tail\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\ttitle T\n\ttitle T\n\taccDescr: D\nshowInfo %% tail\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     36,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n x\n}\n  accDescr {\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     23,
+     31
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     35,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  x",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     7,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr { %% tail\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {\ninfo\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     18,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  \n  accDescr {\n x\n}\n\taccTitle A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     27,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\taccTitle: A",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr: D\naccDescr: D\ntitle T\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr {\naccTitle A\n  ",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     18,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  title T\n\taccDescr {\n\taccDescr: D %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     16,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\tx %% tail\naccTitle: A\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     6,
+     7
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  accDescr: D\n\taccDescr {\n  accDescr { %% tail\n\taccDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     29,
+     37
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     42,
+     50
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     62,
+     70
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\tx\nx\n\ttitle T\n\ttitle T\n  accTitle A %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     6,
+     7
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     8,
+     9
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     30,
+     38
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\ttitle T %% tail\n  title T\n  title T\ntitle T\n  title T\n  accDescr {",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     71,
+     79
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr: D\n\taccTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\ttitle T\n  accDescr {\n  accDescr {\n x\n}\n\taccDescr {\n x\n}\n\taccDescr {",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 10 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     72,
+     80
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\naccDescr: D\ninfo\n\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     26,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\ntitle T\n  accDescr: D\naccDescr: D\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\ttitle T %% tail\naccDescr: D\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle A %% tail\naccTitle A\n\tshowInfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     24,
+     32
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     36,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  %% c\n  %% c\n  accDescr {\n x\n}\n\t\n  accDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 9 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     52,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D\naccDescr: D %% tail\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nshowInfo\ninfo\n  x\nx\n\tx",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     14,
+     18
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     21,
+     22
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     23,
+     24
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     26,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\ntitle T\n  accDescr {\n  accDescr {\n x\n}\naccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     44,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\ninfo\ntitle T\n\n\ttitle",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     5,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {\naccDescr {\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr {\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr { %% tail\n\taccTitle A\n %% tail\naccDescr {\n x\n}\n\t",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "%% tail\naccTitle A\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\taccDescr {\n x\n}\n  accDescr: D\ntitle T\n  accDescr {\n x\n}\n\taccDescr: D",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\naccDescr: D\n  accDescr {\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     36,
+     44
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\r\naccTitle A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     6,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr: D\n  accDescr {\n  accDescr: D\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     19,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\nx\n  title\nx\ntitle T\n  showInfo\n  accTitle: A %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     6
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     15,
+     16
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     27,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\taccDescr {\n\taccDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     15,
+     23
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     27,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n  info\naccTitle A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     18,
+     22
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     23,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr: D\n\taccTitle: A %% tail\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr { %% tail\n  accDescr {\n  accDescr: D\n  accDescr {\n\taccDescr {\n x\n}\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "%% tail\naccDescr {\naccDescr: D\naccDescr {\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\n\tinfo %% tail\r\ninfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     7,
+     11
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     21,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D\naccDescr {\naccDescr {\n x\n}\naccDescr: D\n  accDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\nx %% tail\n\tinfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     5,
+     6
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     16,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  title T\n\ttitle T\naccDescr {\n x\n} %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\tx\n\t\nx\ntitle T %% tail",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     15,
+     16
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     19,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\r\n  accDescr: D\r\n\taccDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     31,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\nx\n\tx\n\ttitle\n\tinfo\naccDescr: D\n\taccTitle: A",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     14,
+     15
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     17,
+     18
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     27,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\r\naccDescr {\n x\n}\r\n  title T\r\naccDescr: D\r\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr: D %% tail",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\ttitle T\ntitle T\n  accDescr: D\n\taccDescr { %% tail\n  accDescr: D\n\ttitle T",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     46,
+     54
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\ttitle T\n\ntitle",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     6,
+     14
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     18,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccTitle: A %% tail\n  ",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\naccDescr {\n x\n}\ntitle T\n  accDescr {",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     40,
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {\naccTitle: A\n\taccTitle: A\ninfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     6,
+     14
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     42,
+     46
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D\n\taccDescr {\n x\n}\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\tinfo\n  accTitle A\ntitle",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     6,
+     10
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     13,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n\taccDescr: D\n  title T %% tail\n  accDescr: D\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "accDescr: D\ntitle T %% tail\naccDescr: D\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\taccDescr {\n\taccDescr {\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "accDescr {\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\t\n  x\n\tinfo\n  showInfo\n  accDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     9,
+     10
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     12,
+     16
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     19,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\naccDescr: D\n  accDescr: D\n  accDescr {\n x\n}\n\taccDescr {\n x\n}\n  accDescr: D\n  accDescr {\n x\n} %% tail",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  info\n  \n\tx\n  showInfo",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     7,
+     11
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     16,
+     17
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     20,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  accDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     16,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\naccDescr: D %% tail\n\tinfo\n\ttitle",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     35,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\r\n\ttitle T\r\n  accDescr: D\r\n\taccDescr {\r\n  accDescr: D\r\naccDescr {\r\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "accDescr: D\naccDescr {\naccDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\n\taccDescr {\n x\n}\r\n\t",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr {\n\taccDescr {\n x\n} %% tail\ntitle T\n\taccDescr: D\n\taccDescr {\n x\n} %% tail\n  accDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n x\n}\naccDescr {\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     21,
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n\ttitle\n\tshowInfo\nshowInfo\n  accTitle: A %% tail",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     22,
+     30
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     31,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr: D\naccDescr {\n  title T\n\ttitle T\n\taccDescr { %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     19,
+     27
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     50,
+     58
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  %% c\nshowInfo\n  accDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     23,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccDescr {\n x\n}\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle: A\ntitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr: D\naccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     19,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  showInfo\n  accDescr: D\n\tshowInfo\nshowInfo %% tail",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     16,
+     24
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     40,
+     48
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     49,
+     57
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {\naccDescr: D\n  accDescr {\n x\n}\n  accDescr {\n x\n}\n\ttitle T\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n\t\naccDescr: D\naccDescr {\n  accTitle: A\naccTitle: A",
+  "model": {
+   "showInfo": true,
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     28,
+     36
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\ntitle\n\taccDescr {\n\taccTitle A\n  \n\ttitle",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     12,
+     20
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     24,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\tshowInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\n%% c %% tail\n\taccDescr {\n x\n}\n\ttitle T %% tail",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr {\n\ttitle\n  accDescr: D\n\taccDescr {\n  accDescr: D %% tail\naccTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     6,
+     14
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     39,
+     47
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr: D\n\ttitle T\n\taccDescr {\n x\n}\n  accDescr {\n x\n} %% tail\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\tshowInfo\nshowInfo\n\t",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     15,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\naccDescr {\n x\n} %% tail\naccDescr {",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     38,
+     46
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\r\ntitle T\r\naccDescr {\n x\n} %% tail\r\n  accDescr {\n x\n}\r\n\taccDescr {\r\n\taccDescr {\n x\n} %% tail\r\ntitle T",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\ttitle T\n\taccDescr {\ntitle T\ntitle T\n  title T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     15,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\naccTitle A\naccTitle A\n\ttitle",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     16,
+     24
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\naccTitle: A",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  title T\n  title T\naccDescr: D\n  title T\n  accDescr {\n x\n} %% tail",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\r\n\taccDescr {\n x\n}\r\n\t\r\n  accDescr {\n x\n}\r\n  title",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo\naccDescr {\n x\n}\n  accDescr: D\n  title T\n\ttitle T\n\taccDescr {\naccDescr: D",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 8 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     64,
+     72
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n  accDescr {\n x\n}\naccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     23,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n%% c\nshowInfo\ninfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     19,
+     27
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     28,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  title T\naccDescr {\n x\n}\naccDescr {\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     31,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  \n%% c",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccDescr {\n  accDescr: D\naccDescr: D\n  accDescr {\naccDescr: D\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     44,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n\taccDescr: D\n  accDescr: D\naccDescr: D",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "D"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\n %% tail\r\n\ttitle T %% tail\r\nx\r\n\tinfo\r\n  title T %% tail\r\n  info",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     34,
+     35
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     38,
+     42
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     65,
+     69
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr: D\naccDescr {\n x\n}\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     35,
+     43
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\naccDescr {\n  accTitle A\naccDescr {\n  info\n\ttitle T\n  %% c",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     14,
+     22
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     27,
+     35
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     38,
+     46
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     51,
+     55
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\ttitle T\n  title T\n\taccDescr: D\n\taccDescr {\naccDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "accDescr {\nx"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\naccTitle A\naccTitle: A\n\tx",
+  "model": {
+   "showInfo": false,
+   "accTitle": "A",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     5,
+     13
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     29,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info showInfo\n  title T\n  title T\n\taccDescr {\n x\n}\n  accDescr: D\n\ttitle T %% tail\n\taccDescr {\n x\n}",
+  "model": {
+   "showInfo": true,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\r\n\taccDescr {\n x\n}\r\n  showInfo\r\n\taccDescr {\n x\n}\r\n  info\r\n\ttitle T",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     26,
+     34
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     56,
+     60
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n\taccDescr {\n x\n}\ntitle T %% tail\n\taccDescr {",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     39,
+     47
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     7,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "info\n  accDescr {\n\taccDescr {\n x\n}\n  title T\n  accDescr {\n x\n}\n  accDescr {\n x\n}",
+  "model": {
+   "showInfo": false,
+   "title": "T",
+   "accTitle": "",
+   "accDescr": "x"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info showInfo",
+  "model": {
+   "showInfo": true,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "info\n%% c\n\taccTitle A %% tail\n\taccDescr {\n\tx\n  showInfo\n  info",
+  "model": {
+   "showInfo": false,
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Expected `:` after `accTitle`; write it as `accTitle: …`.",
+    "range": [
+     11,
+     19
+    ]
+   },
+   {
+    "code": "UNCLOSED_ACC_DESCR",
+    "severity": "error",
+    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "range": [
+     31,
+     39
+    ]
+   },
+   {
+    "code": "UNEXPECTED_CHARACTER",
+    "severity": "error",
+    "message": "Unexpected text `x`; an info diagram holds `info`, an optional `showInfo`, and `title`, `accTitle:` or `accDescr` statements.",
+    "range": [
+     43,
+     44
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `showInfo`; `showInfo` goes once, after `info` and before any other statement.",
+    "range": [
+     47,
+     55
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `info`; a diagram has one `info`, at its start.",
+    "range": [
+     58,
+     62
+    ]
+   }
+  ]
+ }
+]

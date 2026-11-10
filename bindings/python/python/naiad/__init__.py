@@ -116,7 +116,7 @@ class UnsupportedDiagramError(NaiadError):
 
 class UnsupportedFormatError(NaiadError):
     """The diagram type has no text form (:func:`render_ascii` covers flowcharts,
-    sequence diagrams and ER diagrams). See ``diagram`` and ``format``."""
+    sequence diagrams, ER diagrams and info diagrams). See ``diagram`` and ``format``."""
 
     diagram: str
     format: str
@@ -324,8 +324,8 @@ def render_with_warnings(
 def render_ascii(source: str, options: Optional[Mapping[str, Any]] = None) -> str:
     """Draw a Mermaid diagram as text in character cells (Mermaid's ``format: 'ascii'``).
 
-    Flowcharts, sequence diagrams and ER diagrams have a text form. ``options`` takes the same keys as
-    :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
+    Flowcharts, sequence diagrams, ER diagrams and info diagrams have a text form. ``options``
+    takes the same keys as :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
     ASCII, Unicode box drawing by default), the spacing (``{"padding": "roomy"}``) and a width
     budget in columns (``{"maxWidth": 80}``: the layout tightens and may turn left-to-right
     drawings top-down; it is never cropped). The text has ``\\n`` line ends and no trailing

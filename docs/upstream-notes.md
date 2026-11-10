@@ -108,8 +108,9 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13. The corpus case `detect/info` is now a v13 syntax error; a build without the `info`
-  feature still fails it with `UnsupportedDiagram`, which the harness accepts.
+  v13, one PR each (info is done, see "Info diagrams"). The corpus case `detect/info` is now a
+  v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
+  which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
   mindmap and kanban), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
   limit (1.5M steps, `LAYOUT_LIMIT`), `keepWords` in label wrapping, `RenderOptions.now` and the
@@ -747,23 +748,25 @@ Mermaid v13 has no kanban diagram, so `crates/naiad-kanban` ports `mermaid@12.3.
   `.section-N` rules up to the theme's colour limit only, so it draws later sections
   without a section fill; naiad starts the palette over.
 
-## Info diagrams (experimental, from Mermaid 12)
+## Info diagrams
 
-Mermaid v13 has no info diagram, so `crates/naiad-info` ports `mermaid@12.3.0`
-(`src/diagrams/info/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1
-(`src/language/info/`).
+`@mermaid-js/diagram-info` (ported in `crates/naiad-info`) prints the version of the `mermaid`
+package that renders it. Note that `mermaid@13.0.0-alpha.2` ships `diagram-info` 13.0.0-alpha.1;
+the drawn version is `mermaid`'s, `v13.0.0-alpha.2`.
 
-- The detector is `/^\s*info/`, so `information` is detected as info and then fails to lex:
-  the keywords `info` and `showInfo` must be followed by `%%`, white space or the end. The
-  grammar is `NEWLINE* info NEWLINE* (showInfo NEWLINE*)? ((accDescr | accTitle | title)
-  EOL)*`; anything else is a syntax error.
-- The DB keeps nothing from the source: `showInfo`, the title and the accessibility texts are
-  read and dropped, and the diagram always draws its version, `v` + the release's version
-  (naiad draws `v12.3.0`, the release it ports), centred at (100, 40) in 32px type, in an SVG
-  400 wide and 100 high with no viewBox (naiad gives it `0 0 400 100`).
-- The info cases found that naiad's port of the comment-line cleanup (`cleanupComments`, in
-  `naiad_core::v12`) was quadratic in the blank lines before a `%%` line; it is linear now,
-  with the same result.
+- The detector is v12's `/^\s*info/`, so `information` is detected as info and then fails to
+  lex (`UNEXPECTED_CHARACTER`): the keywords `info` and `showInfo` must be followed by `%%`,
+  white space or the end. The grammar is v12's `NEWLINE* info NEWLINE* (showInfo NEWLINE*)?
+  ((accDescr | accTitle | title) EOL)*`; anything else is a syntax error, reported per line.
+- The lexer is pie's with pie's own rules (`:`, numbers, strings) taken out, run on v12's
+  source view. `accDescr {` without its `}` is `UNCLOSED_ACC_DESCR`.
+- The model keeps `showInfo`, the title (the in-text one, else the front matter's; drawn
+  nowhere) and the accessibility texts, which become the root's `<title>` and `<desc>`.
+- Layout: `v<version>` centred at (100, 40) in 32px type on v12's 400 × 100 canvas, which grows
+  to hold the text's measured width, ascent and descent; the viewBox is that box, with its
+  width and height rounded up. The info diagram has no config section and no theme table: it
+  reads `textColor` and `fontFamily`.
+- Text output (`format: 'ascii'`) is the version line alone.
 
 ## Cynefin diagrams (experimental, from Mermaid 12)
 

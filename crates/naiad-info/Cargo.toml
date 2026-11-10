@@ -1,6 +1,6 @@
 [package]
 name = "naiad-info"
-description = "Info diagrams for naiad (experimental: a port of Mermaid 12, which v13 does not have yet)."
+description = "Info diagrams for naiad (Mermaid v13's info diagram: the version of Mermaid)."
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
@@ -14,6 +14,7 @@ keywords.workspace = true
 
 [dependencies]
 naiad-core.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

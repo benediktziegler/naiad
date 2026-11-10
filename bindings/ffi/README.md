@@ -5,7 +5,7 @@ a C FFI. This is the C interface of [naiad](https://github.com/benediktziegler/n
 port of Mermaid that aims for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines and quadrant charts. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts and info diagrams. Mermaid v13 itself is an alpha.
 
 The header is [`include/naiad.h`](include/naiad.h). Prebuilt libraries for Linux, macOS and
 Windows are attached to each GitHub release, or build them yourself:
@@ -32,7 +32,7 @@ naiad_string_free(out);
 | --- | --- |
 | `int naiad_render(const char *source, const char *options_json, char **out)` | Renders `source`; `options_json` may be `NULL`. `*out` is the SVG or the error as JSON; free it with `naiad_string_free`. |
 | `int naiad_render_with_warnings(const char *source, const char *options_json, char **out, char **warnings_out)` | `naiad_render`, plus the warnings (refused links, ignored config, unknown option keys, …) as a JSON array in `*warnings_out` on `NAIAD_OK`; free it with `naiad_string_free`. |
-| `int naiad_render_ascii(const char *source, const char *options_json, char **out, char **warnings_out)` | Draws flowcharts, sequence diagrams and ER diagrams as text in character cells, as Mermaid's `format: 'ascii'`; `warnings_out` may be `NULL`. The `ascii` options pick plain ASCII (`{"ascii":{"charset":"ascii"}}`), more room (`"padding":"roomy"`) and a width in columns (`"maxWidth":80`). Other types fail with kind `unsupported_format`. |
+| `int naiad_render_ascii(const char *source, const char *options_json, char **out, char **warnings_out)` | Draws flowcharts, sequence diagrams, ER diagrams and info diagrams as text in character cells, as Mermaid's `format: 'ascii'`; `warnings_out` may be `NULL`. The `ascii` options pick plain ASCII (`{"ascii":{"charset":"ascii"}}`), more room (`"padding":"roomy"`) and a width in columns (`"maxWidth":80`). Other types fail with kind `unsupported_format`. |
 | `int naiad_render_image(const char *source, const char *format, const char *options_json, uint8_t **data_out, size_t *len_out, uint32_t *width_out, uint32_t *height_out, char **error_out, char **warnings_out)` | Draws the diagram as a `"png"` or `"jpeg"` image. On `NAIAD_OK`, `*data_out`/`*len_out` hold the file (free it with `naiad_bytes_free`) and the size and warnings go to the other out pointers (each may be `NULL`); otherwise `*error_out` holds the error as JSON. The `raster` options set `scale`, `width`, `background` and `quality` (`{"raster":{"scale":2}}`). |
 | `int naiad_render_image_with_fonts(const char *source, const char *format, const char *options_json, const uint8_t *const *fonts, const size_t *font_lens, size_t font_count, uint8_t **data_out, size_t *len_out, uint32_t *width_out, uint32_t *height_out, char **error_out, char **warnings_out)` | `naiad_render_image` with `font_count` more font files (TrueType or OpenType, `fonts[i]` with `font_lens[i]` bytes) for families other than the built-in Liberation Sans. naiad copies them. |
 | `void naiad_bytes_free(uint8_t *data, size_t len)` | Frees an image from `naiad_render_image`. |

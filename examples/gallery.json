@@ -69,6 +69,13 @@
     ]
   },
   {
+    "heading": "Info diagrams",
+    "examples": [
+      { "file": "info/version", "title": "The version of Mermaid it matches", "alt": "Info diagram showing the text v13.0.0-alpha.2" },
+      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v13.0.0-alpha.2 in teal" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -150,13 +157,6 @@
     "examples": [
       { "file": "kanban/release", "title": "Sections, tickets, assignees and priorities", "alt": "Kanban board of a release with to do, in progress and done columns; cards show tickets, assignees and coloured priority bars" },
       { "file": "kanban/links", "title": "Markdown labels, ticket links and wider sections", "alt": "Kanban board of a bug triage with bold and italic card titles and ticket numbers linked to an issue tracker" }
-    ]
-  },
-  {
-    "heading": "Info diagrams (experimental)",
-    "examples": [
-      { "file": "info/version", "title": "The version of Mermaid it was ported from", "alt": "Info diagram showing the text v12.3.0" },
-      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v12.3.0 in teal" }
     ]
   },
   {

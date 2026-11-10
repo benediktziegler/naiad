@@ -591,6 +591,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "info")]
+        naiad_info::ID => Some(|src, pre, o, theme| {
+            naiad_info::render_preprocessed(
+                src,
+                pre,
+                &naiad_info::InfoConfig::default(),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -813,17 +824,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
-        #[cfg(feature = "info")]
-        naiad_info::ID => Some(|src, pre, o, theme| {
-            naiad_info::render_preprocessed(
-                src,
-                pre,
-                &naiad_info::InfoConfig::default(),
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
         #[cfg(feature = "mindmap")]
         naiad_mindmap::ID => Some(|src, pre, o, theme| {
             naiad_mindmap::render_preprocessed(
@@ -901,6 +901,17 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.theme_config(),
                 ascii,
                 layout,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "info")]
+        naiad_info::ID => Some(|src, pre, o, _ascii, _layout| {
+            naiad_info::render_ascii_preprocessed(
+                src,
+                pre,
+                &naiad_info::InfoConfig::default(),
+                &o.theme_config(),
+                &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
@@ -2103,15 +2114,16 @@ mod tests {
 
     #[cfg(feature = "info")]
     #[test]
-    fn infos_are_experimental() {
+    fn infos_print_the_mermaid_version() {
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "info" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "info" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings("info showInfo\n", &Options::default()).unwrap();
-        assert!(r.svg.contains(">v12.3.0</text>"), "{}", r.svg);
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let version = format!(">v{UPSTREAM_MERMAID_VERSION}</text>");
+        assert!(r.svg.contains(&version), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert!(matches!(
             render("info\nnope", &Options::default()),
             Err(Error::Parse { .. })

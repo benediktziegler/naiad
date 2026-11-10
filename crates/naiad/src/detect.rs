@@ -88,7 +88,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("class", |b| starts(b, "classDiagram")),
     v13("er", |b| starts(b, "erDiagram")),
     other("gantt", |b| starts(b, "gantt")),
-    other("info", |b| starts(b, "info")),
+    v13("info", |b| starts(b, "info")),
     v13("pie", |b| starts(b, "pie")),
     other("requirement", |b| starts(b, "requirement")),
     v13("sequence", |b| starts(b, "sequenceDiagram")),
@@ -177,6 +177,7 @@ mod tests {
             "timeline",
             "quadrantChart",
             "pie",
+            "info",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

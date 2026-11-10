@@ -1,68 +1,52 @@
-// Draws what mermaid 12.3.0's `src/diagrams/info/infoRenderer.ts` draws, in Mermaid 13's SVG
-// style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-info 13.0.0-alpha.1, `src/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for an info diagram. Mermaid 13 has no info diagram yet, so this
-//! output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document for an info diagram.
 
+use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Root, SvgWriter, Value, open_root};
 use naiad_core::theme::Theme;
 
+use crate::layout::InfoLayout;
 use crate::model::InfoModel;
 
-/// The diagram's size: v12 sizes the SVG 400 wide and 100 high (`configureSvgSize(svg, 100,
-/// 400, true)`), with no viewBox; naiad gives it that viewBox.
-pub const SIZE: [f64; 2] = [400.0, 100.0];
-
-/// Where v12 draws the version: centred on this point (`x`, `y`).
-pub const VERSION_AT: [f64; 2] = [100.0, 40.0];
-
-/// The version's font size.
-pub const VERSION_FONT_SIZE: f64 = 32.0;
-
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
-}
-
-fn n(v: f64) -> Option<Value> {
-    Some(Value::Num(v))
-}
-
 /// Writes the info diagram as an SVG document: `v<version>`.
-pub fn render_info(model: &InfoModel, theme: &Theme, id: &str) -> String {
-    let font = theme.font();
-    // Asked for before `open_root`, which defines the aliases the diagram has used.
+pub fn render_info(model: &InfoModel, layout: &InfoLayout, theme: &Theme, id: &str) -> String {
+    // Read before the root style is written, so it declares its alias.
     let fill = theme.color("textColor");
+    let font = theme.font();
+    let b = layout.bounds;
     let mut w = SvgWriter::new();
+    // v12's `configureSvgSize(svg, 100, 400, true)`: always the full width, up to the canvas.
     open_root(
         &mut w,
         &Root {
             class: "mermaid-info",
             roledescription: "info",
-            view_box: [0.0, 0.0, SIZE[0], SIZE[1]],
+            view_box: [b.x, b.y, b.width.ceil(), b.height.ceil()],
             use_max_width: true,
             id,
-            title: "",
-            desc: "",
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
             font_family: &font,
             font_size: None,
         },
     );
-    w.open("g", &[]);
+    let s = |v: &str| Some(Value::Str(v.to_owned()));
     w.open(
         "text",
         &[
-            ("x", n(VERSION_AT[0])),
-            ("y", n(VERSION_AT[1])),
             ("class", s("version")),
-            ("font-size", n(VERSION_FONT_SIZE)),
+            ("data-ast", s("info")),
+            ("x", Some(Value::Num(layout.x))),
+            ("y", Some(Value::Num(layout.y))),
+            ("font-size", Some(Value::Num(layout.font_size))),
             ("text-anchor", s("middle")),
-            ("fill", s(fill)),
+            ("fill", s(&fill)),
         ],
     );
-    w.text(&format!("v{}", model.version()));
-    w.close();
+    w.text(&layout.text);
     w.close();
     w.close();
     w.finish()

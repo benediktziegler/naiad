@@ -17,7 +17,7 @@ name = "naiad"
 path = "src/main.rs"
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "experimental"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "experimental"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.

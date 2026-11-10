@@ -590,6 +590,7 @@ name = "naiad-info"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
+ "serde",
  "serde_json",
 ]
 

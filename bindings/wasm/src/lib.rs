@@ -659,8 +659,8 @@ export function renderWithWarnings(source: string, options?: Options | null): Re
 
 /**
  * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
- * flowcharts, sequence diagrams and ER diagrams. `\n` line ends, no trailing spaces. The `ascii`
- * options pick the glyphs, spacing and width.
+ * flowcharts, sequence diagrams, ER diagrams and info diagrams. `\n` line ends, no trailing
+ * spaces. The `ascii` options pick the glyphs, spacing and width.
  *
  * Throws a `NaiadError` as `render` does, with kind `"unsupported_format"` for a type
  * without a text form.

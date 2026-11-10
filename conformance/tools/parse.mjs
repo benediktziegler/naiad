@@ -1,4 +1,4 @@
-// Regenerates conformance/parse/{flowchart,yaml,sequence,class,state}.json: hand-written and
+// Regenerates conformance/parse/*.json: hand-written and
 // random flowchart, sequence, class and state sources parsed by upstream's `parseFlowchart`,
 // `parseSequence`, `parseClass` and `parseState`, and
 // YAML documents read by `parseYaml`, so the Rust parsers can be checked against them (models,
@@ -20,6 +20,7 @@ const { parseEr } = await mod('diagram-er/dist/parser/index.js');
 const { parseJourney } = await mod('diagram-journey/dist/parser/index.js');
 const { parseTimeline } = await mod('diagram-timeline/dist/parser/index.js');
 const { parseQuadrant } = await mod('diagram-quadrant/dist/parser/index.js');
+const { parseInfo } = await mod('diagram-info/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1160,6 +1161,64 @@ for (const src of quadrantSources) {
   });
 }
 
+// ---- info diagrams ---------------------------------------------------------------------
+const INFO_CURATED = [
+  'info',
+  'info showInfo',
+  'info\n  showInfo',
+  '\n\ninfo\n\nshowInfo\n\ntitle T\n',
+  'info\ntitle  a   b  \naccTitle :  t  \naccDescr: d',
+  'info\naccDescr {\n  one\n\n   two  three\n}\ntitle x',
+  'info\naccDescr {\n  never closed',
+  'info\naccTitle no colon',
+  'information',
+  'infox',
+  'info showInfo showInfo',
+  'info\nshowInfo',
+  'info\ninfo',
+  'info title x',
+  'info\ntitle a title b',
+  'info\nnope',
+  'info %% c\n%% line\ntitle t %% tail',
+  '%%{init: {"theme": "dark"}}%%\ninfo\n%%{wrap}%%\ntitle t',
+  'info\n---\nyaml: 1\n---\ntitle t',
+  'info\n---\nunclosed',
+  '---\ntitle: Front\n---\ninfo',
+  '---\ntitle: Front\n---\ninfo\ntitle',
+  'info\ntitle <a href="x">q</a> #amp; é😀',
+  'info\r\ntitle crlf\r\naccTitle: x\r',
+  'info\taccTitle: tab',
+  'info\naccTitle: ' + 'x'.repeat(40) + '\ntitle ' + 'y'.repeat(40) + ' z',
+  'info\n' + 'w'.repeat(30),
+];
+const INFO_LINES = ['title T', 'title', 'accTitle: A', 'accTitle A', 'accDescr: D', 'accDescr {\n x\n}', 'accDescr {', 'showInfo', 'info', '%% c', 'x', ''];
+function randomInfo(valid) {
+  const lines = [pick(0.2) ? 'info showInfo' : 'info'];
+  const n = int(0, 6);
+  for (let i = 0; i < n; i++) {
+    const line = valid ? any(INFO_LINES.slice(0, 7).filter((l) => !/A$|^title$/.test(l))) : any(INFO_LINES);
+    lines.push(`${any(['', '  ', '\t'])}${line}${pick(0.1) ? ' %% tail' : ''}`);
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+const infoCases = [];
+const infoSources = [...INFO_CURATED];
+for (let c = 0; c < 200; c++) infoSources.push(randomInfo(c % 2 === 0));
+for (const src of infoSources) {
+  const r = parseInfo(src);
+  const { warnings, ...model } = r.model;
+  infoCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1171,6 +1230,7 @@ writeFileSync(join(out, 'er.json'), JSON.stringify(erCases, null, 1) + '\n');
 writeFileSync(join(out, 'journey.json'), JSON.stringify(journeyCases, null, 1) + '\n');
 writeFileSync(join(out, 'timeline.json'), JSON.stringify(timelineCases, null, 1) + '\n');
 writeFileSync(join(out, 'quadrant.json'), JSON.stringify(quadrantCases, null, 1) + '\n');
+writeFileSync(join(out, 'info.json'), JSON.stringify(infoCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info and ${yamlCases.length} YAML cases`,
 );

@@ -1,4 +1,4 @@
-//! naiad's own guarantees, which Mermaid 12 does not define: long inputs render quickly and
+//! naiad's own guarantees, which Mermaid does not define: long inputs render quickly and
 //! never panic.
 
 use naiad_core::text::TableMeasurer;

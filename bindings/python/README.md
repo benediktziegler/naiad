@@ -5,7 +5,7 @@ Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/ben
 a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines and quadrant charts. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts and info diagrams. Mermaid v13 itself is an alpha.
 >
 > The package also draws the types Mermaid v13 does not have yet (gantt charts, git graphs, mindmaps, C4, architecture, block and requirement diagrams, and more), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
 
@@ -52,7 +52,7 @@ naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.2"
 `options` takes the same keys as naiad's JSON options, which follow Mermaid's config in
 camelCase. `id` is the render id, the prefix of element ids inside the SVG.
 
-`render_ascii` draws flowcharts, sequence diagrams and ER diagrams as text in character cells, as
+`render_ascii` draws flowcharts, sequence diagrams, ER diagrams and info diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
 or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
 in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.

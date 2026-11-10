@@ -1,23 +1,22 @@
-// Ported from mermaid 12.3.0, `src/diagrams/info/infoDb.ts`.
+// Ported from @mermaid-js/diagram-info 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The parse model of an info diagram.
 
-/// The version Mermaid 12's info diagram draws (`DEFAULT_INFO_DB.version`): naiad ports
-/// Mermaid 12.3.0's diagram, so it draws that release's version.
-pub const VERSION: &str = "12.3.0";
+use serde::Serialize;
 
-/// An info diagram. Mermaid 12 keeps nothing from the source: `showInfo`, titles and
-/// accessibility texts are read and dropped.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// An info diagram. v12's DB read none of the values; v13 keeps the accessibility texts for
+/// the SVG's title and description.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct InfoModel {
-    /// Whether the source says `showInfo` (read, not used, as in Mermaid 12).
+    /// Whether the source says `showInfo` (read, not drawn).
     pub show_info: bool,
-}
-
-impl InfoModel {
-    /// The version the diagram draws (`getVersion`).
-    pub fn version(&self) -> &'static str {
-        VERSION
-    }
+    /// The in-text `title` if non-empty, else the front matter's (drawn nowhere).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The `accTitle`, or empty.
+    pub acc_title: String,
+    /// The `accDescr`, or empty.
+    pub acc_descr: String,
 }
