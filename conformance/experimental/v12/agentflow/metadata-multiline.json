@@ -55,5 +55,68 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 419 76",
+  "maxWidth": "419",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-tool",
+    "color": null,
+    "at": [
+     90,
+     38
+    ],
+    "box": [
+     -82,
+     -30,
+     164,
+     60
+    ],
+    "labels": [
+     {
+      "at": [
+       30,
+       14
+      ],
+      "width": 120,
+      "height": 48,
+      "html": "<p>Search, then read</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-b-2",
+    "class": "node default af-kind-input",
+    "color": null,
+    "at": [
+     316.5,
+     38
+    ],
+    "box": [
+     -94.5,
+     -19.5,
+     189,
+     39
+    ],
+    "labels": [
+     {
+      "at": [
+       256.5,
+       26
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>Ask</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [],
+  "edgeLabels": []
+ }
 }

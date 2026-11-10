@@ -14,14 +14,20 @@
 
 mod config;
 mod db;
+mod edges;
+mod label;
+mod layout;
 mod lexer;
 mod model;
 mod parser;
+mod scene;
+mod shapes;
 mod tables;
 mod url;
 
 pub use config::{AgentflowConfig, AgentflowSection};
 pub use db::{EDGE_LIMIT, NODE_LIMIT, SUBGRAPH_LIMIT};
+pub use layout::{AgentflowLayout, DRAW_LIMIT, layout};
 pub use model::{
     AgentflowData, AgentflowDiagnostic, AgentflowModel, Connector, EdgeData, LabelType, NodeData,
     Other,

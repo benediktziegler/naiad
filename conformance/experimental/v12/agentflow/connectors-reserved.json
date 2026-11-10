@@ -50,6 +50,6 @@
   "diagnostics": []
  },
  "layout": {
-  "error": "org.eclipse.elk.graph.json.JsonImportException: Referenced shape does not exist: connectors"
+  "error": "Cannot read properties of undefined (reading 'shape')"
  }
 }

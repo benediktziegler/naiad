@@ -1160,6 +1160,37 @@ Mermaid v13 has no tree view, so `crates/naiad-treeview` ports `treeView-beta` f
 - On 3,000 generated trees (plain and box-drawn, with annotations and config), naiad matched
   v12's model and geometry on every one.
 
+## Agentflow diagrams (experimental, from Mermaid 12)
+
+Mermaid 12's `agentflow-beta` is a fork of flowcharts for agent workflows; naiad ports its
+jison grammar (dumped tables), its DB and the layout its renderer asks for.
+
+- The DB keeps comments while cleaning the text and turns `}` followed by blanks and a
+  newline into `}\n` before parsing. A flow's colour slot is `(7 + n % 5) % 12`, `n` counting
+  the flows.
+- The renderer hands the DB's data to the unified renderer with `layout` from the config:
+  ELK by default in 12.3.0. naiad has no ELK, so it draws with dagre (the fixtures render
+  with `layout: 'dagre'`). `render` prefixes every node's DOM id with the diagram id first.
+- The dagre wrapper (`dagre/index.js`, `mermaid-graphlib.js`) splits each self loop into two
+  `labelRect` helpers and three edges, records every flow with children in `clusterDb`, moves
+  edges that end at a flow to a node inside it (`findNonClusterChild`, with
+  `findSafeAnchorNode` avoiding flows that will be extracted) and marks them `fromCluster` or
+  `toCluster`, then extracts each flow without edges to the outside into a graph of its own,
+  laid out across the parent's direction (TB becomes LR, everything else TB) unless the flow
+  sets `direction`, with `ranksep` 25 larger per level. `copy` reads `graph.edges(node)`,
+  which is every edge of the graph, so the first leaf it copies brings all the flow's edges
+  and their ends along, in edge order.
+- At the top level edges are painted between their data ends (`edge.start`, `edge.end`), so
+  an edge moved to a node inside a flow meets the flow's frame and is then cut where it
+  enters (`cutPathAtIntersect` on the routed points, not the met ones); inside an extracted
+  graph they are painted between the graph's ends. `cutPathAtIntersect` gives up the
+  crossing for a line straight through the centre (`r === 0` takes the last point outside).
+- A flow without children reaches `insertNode` with shape `flowGroup` and fails (`No such
+  shape`); an edge to a name without a node (a connector) fails reading its shape.
+- On the 53 drawable cases and about 1,500 generated diagrams, naiad's layout matched v12's
+  geometry (every node box, flow frame, edge point, path and label position, and the view
+  box).
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

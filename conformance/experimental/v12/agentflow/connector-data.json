@@ -77,5 +77,68 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 366 70",
+  "maxWidth": "366",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-gh-0",
+    "class": "node default af-kind-connector",
+    "color": null,
+    "at": [
+     83,
+     35
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       23,
+       23
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>GitHub</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-db-1",
+    "class": "node default af-kind-connector",
+    "color": null,
+    "at": [
+     283,
+     35
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       223,
+       23
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>db</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [],
+  "edgeLabels": []
+ }
 }

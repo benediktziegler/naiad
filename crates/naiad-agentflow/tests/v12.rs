@@ -3,7 +3,8 @@
 //! (`conformance/experimental/v12/agentflow/<case>.json`, written by
 //! `conformance/experimental/tools/generate.mjs`): the data v12's agentflow DB hands its
 //! renderer, the direction, the accessibility texts and the diagnostics the DB recorded
-//! (`tools/models/agentflow.mjs`). Numbers compare with a tolerance.
+//! (`tools/models/agentflow.mjs`), and the geometry of the SVG v12 draws from it
+//! (`tools/geometry/agentflow.mjs`). Numbers compare with a tolerance.
 //!
 //! v12 reports errors by throwing, with messages naiad does not copy, so an error matches an
 //! error.
@@ -13,9 +14,10 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use naiad_agentflow::{AgentflowConfig, parse};
+use naiad_agentflow::{AgentflowConfig, layout, parse};
 use naiad_core::config::{merge, resolve_text, text_config};
 use naiad_core::preprocess::preprocess;
+use naiad_core::text::TableMeasurer;
 use serde_json::{Map, Value};
 
 fn root() -> PathBuf {
@@ -23,6 +25,24 @@ fn root() -> PathBuf {
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/experimental"),
         PathBuf::from,
     )
+}
+
+/// The font family of the default theme, which the generator measures with.
+const FAMILY: &str = "\"Recursive Variable\", arial, sans-serif";
+
+/// The geometry with the view box and width as numbers.
+fn numeric(v: &Value) -> Value {
+    let mut v = v.clone();
+    for key in ["viewBox", "maxWidth"] {
+        if let Some(Value::String(s)) = v.get(key).cloned() {
+            let nums: Vec<Value> = s
+                .split_ascii_whitespace()
+                .map(|t| serde_json::json!(t.parse::<f64>().unwrap_or(f64::NAN)))
+                .collect();
+            v[key] = Value::Array(nums);
+        }
+    }
+    v
 }
 
 const TOLERANCE: f64 = 1e-6;
@@ -101,6 +121,7 @@ fn cases() -> Vec<PathBuf> {
 fn matches_mermaid_12() {
     let mut failures = String::new();
     let mut count = 0;
+    let mut laid = 0;
     for case in cases() {
         let name = case.file_stem().unwrap().to_string_lossy().into_owned();
         let src = std::fs::read_to_string(&case).unwrap();
@@ -129,6 +150,23 @@ fn matches_mermaid_12() {
                     got.as_object_mut().unwrap().remove("title");
                 }
                 diff("parse", &fixture["parse"], &got, &mut out);
+                let want = &fixture["layout"];
+                match (
+                    want.get("error"),
+                    layout(&m, &cfg, &TableMeasurer, FAMILY, "neo", "naiad"),
+                ) {
+                    (Some(_), Err(_)) => {}
+                    (Some(e), Ok(_)) => {
+                        let _ = writeln!(out, "v12 cannot draw it ({e}), naiad does");
+                    }
+                    (None, Err(e)) => {
+                        let _ = writeln!(out, "naiad cannot draw it: {e:?}");
+                    }
+                    (None, Ok(l)) => {
+                        laid += 1;
+                        diff("layout", &numeric(want), &numeric(&l.geometry()), &mut out);
+                    }
+                }
             }
             (None, _) => {
                 let _ = writeln!(out, "naiad fails: {diagnostics:?}");
@@ -140,6 +178,6 @@ fn matches_mermaid_12() {
         }
     }
     assert!(count > 0);
-    eprintln!("{count} cases");
+    eprintln!("{count} cases, {laid} laid out");
     assert!(failures.is_empty(), "{failures}");
 }

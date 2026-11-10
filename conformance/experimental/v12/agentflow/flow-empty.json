@@ -37,8 +37,9 @@
   "direction": "TB",
   "accTitle": "",
   "accDescr": "",
-  "diagnostics": [],
-  "title": ""
+  "diagnostics": []
  },
- "layout": {}
+ "layout": {
+  "error": "No such shape: flowGroup. Please check your syntax."
+ }
 }

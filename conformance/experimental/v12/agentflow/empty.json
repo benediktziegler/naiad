@@ -12,5 +12,13 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "-8 -8 16 16",
+  "maxWidth": "16",
+  "title": null,
+  "nodes": [],
+  "clusters": [],
+  "edges": [],
+  "edgeLabels": []
+ }
 }

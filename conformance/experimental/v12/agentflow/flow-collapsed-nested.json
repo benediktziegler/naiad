@@ -80,5 +80,154 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 396 140",
+  "maxWidth": "396",
+  "title": null,
+  "nodes": [
+   {
+    "id": "inner",
+    "class": "node",
+    "color": "color-8",
+    "at": [
+     310.5,
+     70
+    ],
+    "box": [
+     -40,
+     -22,
+     80,
+     44
+    ],
+    "labels": [
+     {
+      "at": [
+       310.5,
+       56
+      ],
+      "width": 0,
+      "height": 0,
+      "html": "",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-c-2",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     120.5,
+     70
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       60.5,
+       58
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>c</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "outer",
+    "class": "cluster flow-cluster",
+    "color": "color-7",
+    "at": [
+     0,
+     0
+    ],
+    "rects": [
+     [
+      8,
+      8,
+      380,
+      124
+     ]
+    ],
+    "title": {
+     "at": [
+      0,
+      0
+     ],
+     "width": null,
+     "height": null,
+     "html": null,
+     "class": "cluster-label"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "L_c_a_0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 195.5,
+      "y": 70
+     },
+     {
+      "x": 233,
+      "y": 70
+     },
+     {
+      "x": 270.5,
+      "y": 70
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     195.5,
+     70,
+     201.75,
+     70,
+     208,
+     70,
+     220.5,
+     70,
+     232.333,
+     70,
+     244.167,
+     70,
+     255.333,
+     70,
+     260.917,
+     70,
+     266.5,
+     70
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_agentflow-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "L_c_a_0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
 }

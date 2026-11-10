@@ -73,5 +73,122 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 766 94",
+  "maxWidth": "766",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     83,
+     47
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       23,
+       35
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p><strong>bold</strong> text</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-b-1",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     283,
+     47
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       223,
+       35
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p><b>html</b> </p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-c-2",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     483,
+     47
+    ],
+    "box": [
+     -75,
+     -39,
+     150,
+     78
+    ],
+    "labels": [
+     {
+      "at": [
+       423,
+       23
+      ],
+      "width": 120,
+      "height": 48,
+      "html": "<p>line<br>break</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-d-3",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     683,
+     47
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       623,
+       35
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>plain text &amp;</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [],
+  "edgeLabels": []
+ }
 }

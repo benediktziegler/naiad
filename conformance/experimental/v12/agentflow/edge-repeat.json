@@ -107,5 +107,238 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 166 174",
+  "maxWidth": "166",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     83,
+     35
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       23,
+       23
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>a</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-b-1",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     83,
+     139
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       23,
+       127
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>b</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 72.61538461538461,
+      "y": 62
+     },
+     {
+      "x": 63,
+      "y": 87
+     },
+     {
+      "x": 72.61538461538461,
+      "y": 112
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     72.615,
+     62,
+     71.013,
+     66.167,
+     69.41,
+     70.333,
+     66.205,
+     78.667,
+     65.966,
+     86.378,
+     65.726,
+     94.089,
+     68.453,
+     101.178,
+     69.816,
+     104.722,
+     71.179,
+     108.267
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_agentflow-pointEnd-margin)"
+   },
+   {
+    "id": "L_a_b_2",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 83,
+      "y": 62
+     },
+     {
+      "x": 83,
+      "y": 87
+     },
+     {
+      "x": 83,
+      "y": 112
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     83,
+     62,
+     83,
+     66.167,
+     83,
+     70.333,
+     83,
+     78.667,
+     83,
+     86.333,
+     83,
+     94,
+     83,
+     101,
+     83,
+     104.5,
+     83,
+     108
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_agentflow-pointEnd-margin)"
+   },
+   {
+    "id": "L_a_b_3",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 93.38461538461539,
+      "y": 62
+     },
+     {
+      "x": 103,
+      "y": 87
+     },
+     {
+      "x": 93.38461538461539,
+      "y": 112
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     93.385,
+     62,
+     94.987,
+     66.167,
+     96.59,
+     70.333,
+     99.795,
+     78.667,
+     100.034,
+     86.378,
+     100.274,
+     94.089,
+     97.547,
+     101.178,
+     96.184,
+     104.722,
+     94.821,
+     108.267
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_agentflow-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "L_a_b_0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "L_a_b_2",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "L_a_b_3",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
 }

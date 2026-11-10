@@ -65,5 +65,118 @@
   "diagnostics": [],
   "title": "Agent workflow"
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 104 130",
+  "maxWidth": "104",
+  "title": {
+   "x": 52,
+   "y": -25,
+   "text": "Agent workflow"
+  },
+  "nodes": [
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     52,
+     24
+    ],
+    "box": [
+     -44,
+     -16,
+     88,
+     32
+    ],
+    "labels": [
+     {
+      "at": [
+       12,
+       12
+      ],
+      "width": 80,
+      "height": 24,
+      "html": "<p>a</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-b-1",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     52,
+     106
+    ],
+    "box": [
+     -44,
+     -16,
+     88,
+     32
+    ],
+    "labels": [
+     {
+      "at": [
+       12,
+       94
+      ],
+      "width": 80,
+      "height": 24,
+      "html": "<p>b</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 52,
+      "y": 40
+     },
+     {
+      "x": 52,
+      "y": 65
+     },
+     {
+      "x": 52,
+      "y": 90
+     }
+    ],
+    "commands": "MLL",
+    "d": [
+     52,
+     40,
+     52,
+     65,
+     52,
+     86
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_agentflow-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "L_a_b_0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
 }

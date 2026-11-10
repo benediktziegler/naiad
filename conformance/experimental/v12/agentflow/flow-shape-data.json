@@ -76,5 +76,123 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 516 140",
+  "maxWidth": "516",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-b-1",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     120.5,
+     70
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       60.5,
+       58
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>b</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     395.5,
+     70
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       335.5,
+       58
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>a</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "side",
+    "class": "cluster flow-cluster",
+    "color": "color-8",
+    "at": [
+     0,
+     0
+    ],
+    "rects": [
+     [
+      8,
+      8,
+      225,
+      124
+     ]
+    ],
+    "title": {
+     "at": [
+      0,
+      0
+     ],
+     "width": null,
+     "height": null,
+     "html": null,
+     "class": "cluster-label"
+    }
+   },
+   {
+    "id": "main",
+    "class": "cluster flow-cluster",
+    "color": "color-7",
+    "at": [
+     275,
+     0
+    ],
+    "rects": [
+     [
+      8,
+      8,
+      225,
+      124
+     ]
+    ],
+    "title": {
+     "at": [
+      378.164,
+      8
+     ],
+     "width": 34.672,
+     "height": 24,
+     "html": "<p>Main</p>",
+     "class": "cluster-label"
+    }
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
 }

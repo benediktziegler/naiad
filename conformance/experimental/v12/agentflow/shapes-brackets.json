@@ -103,5 +103,176 @@
   "diagnostics": [],
   "title": ""
  },
- "layout": {}
+ "layout": {
+  "viewBox": "0 0 1298.7142857142858 190",
+  "maxWidth": "1298.7142857142858",
+  "title": null,
+  "nodes": [
+   {
+    "id": "agentflow-a-0",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     83,
+     95
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       23,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>square</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-b-1",
+    "class": "node default af-kind-task",
+    "color": null,
+    "at": [
+     283,
+     95
+    ],
+    "box": [
+     -75,
+     -27,
+     150,
+     54
+    ],
+    "labels": [
+     {
+      "at": [
+       223,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>round</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-c-2",
+    "class": "node default af-kind-decision",
+    "color": null,
+    "at": [
+     495,
+     95
+    ],
+    "box": [
+     -86.5,
+     -87,
+     174,
+     174
+    ],
+    "labels": [
+     {
+      "at": [
+       435,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>diamond</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-d-3",
+    "class": "node default af-kind-action",
+    "color": null,
+    "at": [
+     734.857143,
+     95
+    ],
+    "box": [
+     -102.857143,
+     -47,
+     205.714286,
+     94
+    ],
+    "labels": [
+     {
+      "at": [
+       674.857143,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>hexagon</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-e-4",
+    "class": "node default af-kind-tool",
+    "color": null,
+    "at": [
+     969.714286,
+     95
+    ],
+    "box": [
+     -82,
+     -18,
+     164,
+     36
+    ],
+    "labels": [
+     {
+      "at": [
+       909.714286,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>subroutine</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "agentflow-f-5",
+    "class": "node default af-kind-input",
+    "color": null,
+    "at": [
+     1196.214286,
+     95
+    ],
+    "box": [
+     -94.5,
+     -19.5,
+     189,
+     39
+    ],
+    "labels": [
+     {
+      "at": [
+       1136.214286,
+       83
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>lean right</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [],
+  "edgeLabels": []
+ }
 }
