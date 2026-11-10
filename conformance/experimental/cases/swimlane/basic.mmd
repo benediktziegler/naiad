@@ -1,0 +1,8 @@
+swimlane-beta LR
+  subgraph Customer
+    A[Order] --> B(Pay)
+  end
+  subgraph Shop
+    C{Stock?} -->|yes| D[Ship]
+  end
+  B --> C

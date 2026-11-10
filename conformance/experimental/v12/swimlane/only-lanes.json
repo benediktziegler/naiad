@@ -1,0 +1,41 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "B",
+     "label": "B",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 1
+    },
+    {
+     "id": "A",
+     "label": "A",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-12 -20 24 40"
+ }
+}

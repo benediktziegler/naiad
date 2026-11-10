@@ -38,6 +38,7 @@ naiad-venn = { path = "crates/naiad-venn", version = "0.0.0" }
 naiad-wardley = { path = "crates/naiad-wardley", version = "0.0.0" }
 naiad-railroad = { path = "crates/naiad-railroad", version = "0.0.0" }
 naiad-usecase = { path = "crates/naiad-usecase", version = "0.0.0" }
+naiad-swimlane = { path = "crates/naiad-swimlane", version = "0.0.0" }
 naiad-marked = { path = "crates/naiad-marked", version = "0.0.0" }
 fancy-regex = { version = "0.20", default-features = false, features = ["std", "unicode", "perf"] }
 naiad-architecture = { path = "crates/naiad-architecture", version = "0.0.0" }

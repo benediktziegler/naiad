@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 2:\n...ane-beta LRA -->|\"\"| BC[\"\"] --> D\n----------------------^\nExpecting 'TAGEND', 'STR', 'MD_STR', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got 'PIPE'"
+ }
+}

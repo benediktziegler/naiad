@@ -1,0 +1,86 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "M",
+     "label": "M",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 1
+    },
+    {
+     "id": "L",
+     "label": "L",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0
+    },
+    {
+     "id": "a",
+     "label": "a",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a-0",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "b",
+     "label": "b",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "M",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b-1",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "c",
+     "label": "c",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c-2",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-94 -68 705.3333333333333 388"
+ }
+}

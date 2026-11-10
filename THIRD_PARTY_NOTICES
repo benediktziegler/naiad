@@ -130,6 +130,8 @@ SOFTWARE.
 The control-character, entity and escape stripping in crates/naiad-core/src/svg/url.rs
 (upstream src/svg/url.ts) is a port of @braintree/sanitize-url
 (https://github.com/braintree/sanitize-url), by way of Pele's reimplementation.
+crates/naiad-swimlane/src/url.rs ports @braintree/sanitize-url 7.1.2 directly, as
+Mermaid 12's `formatUrl` calls it.
 @braintree/sanitize-url is used under the MIT License:
 
 MIT License

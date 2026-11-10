@@ -1,0 +1,8 @@
+swimlane-beta TD
+  subgraph Sales
+    lead([Lead]) --> deal[[Deal]]
+  end
+  subgraph Legal
+    contract[(Contract)]
+  end
+  deal --> contract

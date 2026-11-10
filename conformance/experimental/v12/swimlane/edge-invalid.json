@@ -1,0 +1,137 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "A",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-A-0",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-B-1",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-C-3",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-D-5",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_A_B_0",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "B",
+     "type": "double_arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "dotted",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "arrow_point",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "dotted",
+     "curve": "basis"
+    },
+    {
+     "id": "L_A_C_0",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "C",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 2,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    },
+    {
+     "id": "L_A_D_0",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "D",
+     "type": "double_arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "thick",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "arrow_point",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "thick",
+     "curve": "basis"
+    }
+   ],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-104 -84 1688 168"
+ }
+}

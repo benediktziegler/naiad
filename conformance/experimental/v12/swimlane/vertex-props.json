@@ -1,0 +1,31 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "Label",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-A-0",
+     "isGroup": false,
+     "shape": "rect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-104 -68 244 136"
+ }
+}

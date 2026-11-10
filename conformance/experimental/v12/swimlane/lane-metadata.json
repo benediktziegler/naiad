@@ -1,0 +1,48 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "L",
+     "label": "L",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0,
+     "metadata": {
+      "color": "red"
+     },
+     "cssStyles": []
+    },
+    {
+     "id": "a",
+     "label": "a",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a-0",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-94 -68 224 136"
+ }
+}

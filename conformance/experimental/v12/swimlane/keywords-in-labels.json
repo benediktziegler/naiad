@@ -1,0 +1,116 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "end of subgraph",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-A-0",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "style class",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-B-1",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-C-2",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-D-3",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_A_B_0",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "B",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    },
+    {
+     "id": "L_C_D_0",
+     "isUserDefinedId": false,
+     "start": "C",
+     "end": "D",
+     "type": "arrow_point",
+     "label": "graph",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    }
+   ],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-104 -68 1760.9119999999998 136"
+ }
+}

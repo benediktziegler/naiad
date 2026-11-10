@@ -969,6 +969,31 @@ visitor and model builder, the DB's `getData`, the unified renderer's use case s
   values nested at most 500 deep (`DEPTH_LIMIT`), 20,000 drawn nodes and edges with helpers
   (`NODE_LIMIT`/`EDGE_LIMIT` at layout), and config lengths within 0 to 10,000.
 
+## Swimlane diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no swimlane diagrams, so `crates/naiad-swimlane` ports `swimlane-beta` from
+`mermaid@12.3.0`. v12 builds it with `createFlowDiagram`: the flowchart jison grammar
+(`src/diagrams/flowchart/parser/flow.jison`, dumped with `jison-tables.mjs swimlanesDiagram`),
+`FlowDB` and its `getData`, and the swimlane layout and renderer
+(`rendering-util/layout-algorithms/swimlanes`). The first PR ports the parser and the DB.
+
+- The text is parsed as `encodeEntities(cleaned) + "\n"`, after `flowParser` replaces
+  `/}\s*\n/g` with `"}\n"`; naiad keeps the origins of joined bytes for diagnostics.
+- The compiled lexer differs from `flow.jison`: `(?!\n||)`, `=(?!)` and `\.(?!)` match nothing,
+  `NODE_STRING` excludes `=`, and the ellipse text is `[^()[\]{}]|!\)+`. The `LINK` rule comes
+  before `NODE_STRING`, so `x-->y` lexes as the link `x-->`: nodes named `x` or `o` followed
+  by a link fail to parse, as in v12. Only the first `graph` keyword enters the direction state.
+- An anonymous `subgraph` (no id) is an error in v12's DB (`SUBGRAPH_ID` in naiad). Link
+  styles must name existing edges by canonical index (`LINK_STYLE_INDEX`).
+- `click` URLs go through `formatUrl`, i.e. @braintree/sanitize-url 7.1.2 with the WHATWG URL
+  serialization for `http(s)` (`https://example.com` becomes `https://example.com/`); naiad
+  implements the serialization only as far as these URLs need it. Labels, titles and
+  accessibility texts are sanitized with DOMPurify twice (`naiad_marked::html::purify`).
+- v12 stops at `maxEdges` (500) with an error (`EDGE_LIMIT`); naiad also limits vertices
+  (10,000, `NODE_LIMIT`) and subgraphs (2,000, `NODE_LIMIT`).
+- The lexer's direction and `LINK_ID` rules are lookaheads over the rest of the line; naiad
+  caches them per line so long lines stay linear.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

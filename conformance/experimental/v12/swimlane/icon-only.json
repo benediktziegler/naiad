@@ -1,0 +1,62 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-A-0",
+     "icon": "fa:car",
+     "isGroup": false,
+     "shape": "icon",
+     "minWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-B-2",
+     "icon": "fa:car",
+     "isGroup": false,
+     "shape": "iconSquare",
+     "minWidth": 120
+    },
+    {
+     "id": "C",
+     "label": "",
+     "labelType": "text",
+     "labelStyle": "",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-C-4",
+     "icon": "fa:car",
+     "isGroup": false,
+     "shape": "iconRounded",
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "LR",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-68 -84 432 168"
+ }
+}

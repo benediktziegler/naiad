@@ -1,0 +1,129 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Legal",
+     "label": "Legal",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 1
+    },
+    {
+     "id": "Sales",
+     "label": "Sales",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0
+    },
+    {
+     "id": "lead",
+     "label": "Lead",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "Sales",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-lead-0",
+     "isGroup": false,
+     "shape": "stadium",
+     "minWidth": 120
+    },
+    {
+     "id": "deal",
+     "label": "Deal",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "Sales",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-deal-1",
+     "isGroup": false,
+     "shape": "subroutine",
+     "minWidth": 120
+    },
+    {
+     "id": "contract",
+     "label": "Contract",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "Legal",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-contract-2",
+     "isGroup": false,
+     "shape": "cylinder",
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_lead_deal_0",
+     "isUserDefinedId": false,
+     "start": "lead",
+     "end": "deal",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    },
+    {
+     "id": "L_deal_contract_0",
+     "isUserDefinedId": false,
+     "start": "deal",
+     "end": "contract",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "curve": "basis"
+    }
+   ],
+   "other": {}
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-265.98766918881654 -44 531.9753383776331 274.14869888475835"
+ }
+}
