@@ -33,7 +33,7 @@ pub mod steps;
 mod tables;
 mod url;
 
-pub use config::{LineHops, SwimlaneConfig};
+pub use config::{LineHops, SwimlaneConfig, SwimlaneSection};
 pub use db::{EDGE_LIMIT, NODE_LIMIT, SUBGRAPH_LIMIT};
 pub use model::{DroppedMember, EdgeData, LabelType, NodeData, Other, SwimlaneData, SwimlaneModel};
 pub use parser::{detect, parse};
@@ -112,7 +112,7 @@ pub fn render_preprocessed(
             diagnostics: warnings,
         })
     };
-    let mut layout = layout::build::from_model(&model, layout::LayoutConfig::default());
+    let mut layout = layout::build::from_model(&model, config.layout.clone());
     layout.look.clone_from(&config.look);
     layout::helpers::prepare(&mut layout);
     if let Err(d) = layout::check_size(&layout) {

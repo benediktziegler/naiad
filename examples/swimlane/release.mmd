@@ -1,0 +1,22 @@
+---
+config:
+  flowchart:
+    stepNumbers: true
+---
+swimlane-beta TB
+  subgraph Dev[Developers]
+    code[Write the change] e1@--> review[Review]
+  end
+  subgraph CI[CI]
+    test[Run the tests] e3@--> build[Build packages]
+  end
+  subgraph Ops[Operations]
+    deploy[(Deploy)]
+  end
+  review e2@--> test
+  build e4@--> deploy
+  deploy -.->|rollback| code
+  e1@{ step: 1 }
+  e2@{ step: 2 }
+  e3@{ step: 3 }
+  e4@{ step: 4 }

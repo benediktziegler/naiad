@@ -275,7 +275,12 @@ def render(
     experimental ``usecase`` feature, takes Mermaid 12's keys ``useMaxWidth``,
     ``wrappingWidth``, ``minNodeWidth``, ``actorFontSize``, ``actorFontWeight``,
     ``usecaseFontSize``, ``usecaseFontWeight``, ``nodeSpacing``, ``rankSpacing``,
-    ``diagramPadding`` and ``colorScheme`` (``"role"`` or ``"rotate"``)).
+    ``diagramPadding`` and ``colorScheme`` (``"role"`` or ``"rotate"``); ``swimlane``, read
+    only by builds with the experimental ``swimlane`` feature, takes Mermaid 12's keys
+    ``lineHops`` (``"arc"``, ``"gap"`` or ``False``), ``ignoreCrossLaneEdges``,
+    ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``, and swimlane diagrams read
+    the ``flowchart`` section as Mermaid 12 does, including ``titleTopMargin``,
+    ``stepNumbers`` and ``stepDuration``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

@@ -1,0 +1,53 @@
+swimlane-beta TD
+  subgraph L0[Lane 0]
+    n2[/Ship it/]
+    n3[[ok]]
+    n6[(Long label here)]
+    n10[/Done/]
+    n11[A]
+    n15((Review the request))
+  end
+  subgraph L1[Lane 1 with a long title]
+    n13((Check stock))
+    n14[/A/]
+  end
+  subgraph L2[Lane 2]
+    n4>Ship it]
+    n5{{Order}}
+    n8(Ship it)
+  end
+  subgraph L3[Lane 3]
+    n0{{A}}
+    n1((Order))
+    n7[(ok)]
+    n12[/Done/]
+    n16{Check stock}
+    n17[[Pay]]
+    n19((Long label here))
+  end
+  n9[[Long label here]]
+  n18{{ok}}
+  n1 --x n4
+  n16 ==> n3
+  n11 --o n6
+  n12 ==> n17
+  n14 <-->|ok| n3
+  n3 -.-> n18
+  n11 <--> n6
+  n18 ==> n14
+  n5 --o|Ship it| n10
+  n12 -.-> n3
+  n4 --o|Pay| n11
+  n17 <--> n10
+  n1 -->|Done| n16
+  n2 --> n12
+  n10 --o|A| n5
+  n5 ==> n19
+  n2 --x n18
+  n5 ==>|ok| n15
+  n14 <-->|A| n19
+  n14 ==> n16
+  n11 --> n16
+  n1 --> n8
+  n13 --> n5
+  n16 --o n13

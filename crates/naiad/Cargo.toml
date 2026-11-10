@@ -75,11 +75,13 @@ wardley = ["dep:naiad-wardley"]
 railroad = ["dep:naiad-railroad"]
 ## Use case diagrams (experimental, `usecase-beta` from Mermaid 12, not in `default`).
 usecase = ["dep:naiad-usecase"]
+## Swimlane diagrams (experimental, `swimlane-beta` from Mermaid 12, not in `default`).
+swimlane = ["dep:naiad-swimlane"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "mindmap", "ishikawa", "venn", "wardley", "railroad", "usecase"]
+experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "mindmap", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -111,6 +113,7 @@ naiad-venn = { workspace = true, optional = true }
 naiad-wardley = { workspace = true, optional = true }
 naiad-railroad = { workspace = true, optional = true }
 naiad-usecase = { workspace = true, optional = true }
+naiad-swimlane = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true

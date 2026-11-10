@@ -8,7 +8,7 @@
 # examples/c4, examples/architecture, examples/block,
 # examples/requirement, examples/kanban, examples/mindmap,
 # examples/ishikawa, examples/venn, examples/wardley,
-# examples/railroad, examples/usecase).
+# examples/railroad, examples/usecase, examples/swimlane).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail

@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_swimlane::layout::{LayoutConfig, build, helpers};
+use naiad_swimlane::layout::{build, helpers};
 use naiad_swimlane::measure::measure;
 use naiad_swimlane::paint::paint;
 use naiad_swimlane::scene::{El, Kind};
@@ -79,36 +79,11 @@ fn diff(path: &str, want: &Value, got: &Value, out: &mut String) {
 
 /// The case's `flowchart` config section.
 fn config(case: &Path) -> SwimlaneConfig {
-    let mut c = SwimlaneConfig::default();
     let Ok(text) = std::fs::read_to_string(case.with_extension("json")) else {
-        return c;
+        return SwimlaneConfig::default();
     };
     let v: Value = serde_json::from_str(&text).expect("config");
-    let f = &v["flowchart"];
-    if let Some(n) = f["padding"].as_f64() {
-        c.padding = n;
-    }
-    if let Some(n) = f["minNodeWidth"].as_f64() {
-        c.min_node_width = n;
-    }
-    if let Some(s) = f["curve"].as_str() {
-        c.curve = s.to_owned();
-    }
-    if let Some(b) = f["inheritDir"].as_bool() {
-        c.inherit_dir = b;
-    }
-    if let Some(n) = f["stepDuration"].as_f64() {
-        c.step_duration = n;
-    }
-    if let Some(b) = f["stepNumbers"].as_bool() {
-        c.step_numbers = b;
-    }
-    match &v["swimlane"]["lineHops"] {
-        Value::Bool(false) => c.line_hops = naiad_swimlane::LineHops::Off,
-        Value::String(s) if s == "gap" => c.line_hops = naiad_swimlane::LineHops::Gap,
-        _ => {}
-    }
-    c
+    SwimlaneConfig::from_json(&v["flowchart"], &v["swimlane"])
 }
 
 fn cases() -> Vec<PathBuf> {
@@ -136,7 +111,7 @@ fn check_layout(
     out: &mut String,
 ) {
     use naiad_swimlane::layout::run_core;
-    let mut layout = build::from_model(model, LayoutConfig::default());
+    let mut layout = build::from_model(model, config.layout.clone());
     helpers::prepare(&mut layout);
     let Some(want) = want else {
         if let Err(e) = measure(&mut layout, model, config, &TableMeasurer, FAMILY) {
@@ -504,7 +479,7 @@ fn matches_mermaid_12() {
                     .as_str()
                     .filter(|e| e.starts_with("No such shape"))
                 {
-                    let mut layout = build::from_model(&m, LayoutConfig::default());
+                    let mut layout = build::from_model(&m, cfg.layout.clone());
                     helpers::prepare(&mut layout);
                     if measure(&mut layout, &m, &cfg, &TableMeasurer, FAMILY).is_ok() {
                         let _ = writeln!(out, "v12 fails ({e}), naiad draws every node");

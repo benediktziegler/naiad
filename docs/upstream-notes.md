@@ -1084,6 +1084,17 @@ The fourth PR draws the diagram (`swimlanes/render.ts`, `rendering-elements/edge
   viewBox, which is the root box grown by `diagramPadding` (8).
 - Icon nodes draw nothing (no icon pack is registered).
 
+The fifth PR adds the facade feature. v12 reads the `flowchart` section (`padding`,
+`minNodeWidth`, `wrappingWidth`, `nodeSpacing`, `rankSpacing`, `diagramPadding`,
+`titleTopMargin`, `curve`, `inheritDir`, `useMaxWidth`, `stepNumbers`, `stepDuration`) and
+the `swimlane` section (`lineHops`, `ignoreCrossLaneEdges`, `optimizeRanksByCrossings`,
+`automaticLaneOrdering`), with `??` defaults and JavaScript truthiness. naiad reads the same
+keys from `Options.flowchart` (which keeps `titleTopMargin`, `stepNumbers` and `stepDuration`
+as written for this) and `Options.swimlane`; a length that is not a number from 0 below
+10000 keeps its default instead of drawing `NaN`. `flowchart.curve` defaults to v13's
+`rounded` in naiad's options, so a facade render without a curve draws rounded edges where
+v12 draws `basis`.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

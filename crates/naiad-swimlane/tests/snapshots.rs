@@ -20,36 +20,11 @@ fn root() -> PathBuf {
 
 /// The case's `flowchart` and `swimlane` config sections.
 fn config(case: &Path) -> SwimlaneConfig {
-    let mut c = SwimlaneConfig::default();
     let Ok(text) = std::fs::read_to_string(case.with_extension("json")) else {
-        return c;
+        return SwimlaneConfig::default();
     };
     let v: Value = serde_json::from_str(&text).expect("config");
-    let f = &v["flowchart"];
-    if let Some(n) = f["padding"].as_f64() {
-        c.padding = n;
-    }
-    if let Some(n) = f["minNodeWidth"].as_f64() {
-        c.min_node_width = n;
-    }
-    if let Some(s) = f["curve"].as_str() {
-        c.curve = s.to_owned();
-    }
-    if let Some(b) = f["inheritDir"].as_bool() {
-        c.inherit_dir = b;
-    }
-    if let Some(n) = f["stepDuration"].as_f64() {
-        c.step_duration = n;
-    }
-    if let Some(b) = f["stepNumbers"].as_bool() {
-        c.step_numbers = b;
-    }
-    match &v["swimlane"]["lineHops"] {
-        Value::Bool(false) => c.line_hops = naiad_swimlane::LineHops::Off,
-        Value::String(s) if s == "gap" => c.line_hops = naiad_swimlane::LineHops::Gap,
-        _ => {}
-    }
-    c
+    SwimlaneConfig::from_json(&v["flowchart"], &v["swimlane"])
 }
 
 #[test]

@@ -191,6 +191,11 @@ pub struct Options {
     #[cfg(feature = "usecase")]
     #[serde(deserialize_with = "null_is_default")]
     pub usecase: naiad_usecase::UsecaseConfig,
+    /// The `swimlane` config section (experimental). Swimlane diagrams also read the
+    /// `flowchart` section, as Mermaid 12 does.
+    #[cfg(feature = "swimlane")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub swimlane: naiad_swimlane::SwimlaneSection,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -370,6 +375,8 @@ impl Default for Options {
             railroad: naiad_railroad::RailroadConfig::default(),
             #[cfg(feature = "usecase")]
             usecase: naiad_usecase::UsecaseConfig::default(),
+            #[cfg(feature = "swimlane")]
+            swimlane: naiad_swimlane::SwimlaneSection::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -824,6 +831,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "swimlane")]
+        naiad_swimlane::ID => Some(|src, pre, o, theme| {
+            naiad_swimlane::render_preprocessed(
+                src,
+                pre,
+                &swimlane_config(o),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "mindmap")]
         naiad_mindmap::ID => Some(|src, pre, o, theme| {
             naiad_mindmap::render_preprocessed(
@@ -837,6 +855,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         _ => None,
     }
+}
+
+/// The swimlane diagram's settings: Mermaid 12 reads the `flowchart` and `swimlane` sections.
+#[cfg(feature = "swimlane")]
+fn swimlane_config(o: &Options) -> naiad_swimlane::SwimlaneConfig {
+    #[cfg(feature = "flowchart")]
+    let flowchart = serde_json::to_value(&o.flowchart).unwrap_or_default();
+    #[cfg(not(feature = "flowchart"))]
+    let flowchart = serde_json::Value::Null;
+    let swimlane = serde_json::to_value(&o.swimlane).unwrap_or_default();
+    naiad_swimlane::SwimlaneConfig::from_json(&flowchart, &swimlane)
 }
 
 /// The requirement diagram's settings: Mermaid 12 reads them from the `state` section.
@@ -1228,9 +1257,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("swimlane-beta\n  title T", &o),
+            render("eventmodeling\n  title T", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "swimlane".into()
+                diagram: "eventmodeling".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -1240,9 +1269,9 @@ mod tests {
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
         assert_eq!(
-            render("swimlane-beta", &Options::default()),
+            render("eventmodeling", &Options::default()),
             Err(Error::UnsupportedDiagram {
-                diagram: "swimlane".into()
+                diagram: "eventmodeling".into()
             })
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
@@ -2125,6 +2154,43 @@ mod tests {
         let wide = render_with_warnings("usecase-beta\nactor A\n", &Options::default()).unwrap();
         let tight = render_with_warnings(src, &Options::default()).unwrap();
         assert_ne!(wide.svg, tight.svg);
+    }
+
+    #[cfg(feature = "swimlane")]
+    #[test]
+    fn swimlanes_are_experimental() {
+        let src = "swimlane-beta LR\n  subgraph A[Sales]\n    a --> b\n  end\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "swimlane" && !d.in_mermaid_v13 && d.supported())
+        );
+        assert_eq!(detect(src).unwrap(), "swimlane");
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(
+            r.svg.contains("aria-roledescription=\"swimlane\""),
+            "{}",
+            r.svg
+        );
+        assert!(r.svg.contains(">Sales<"), "{}", r.svg);
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(
+            r#"{"swimlane":{"lineHops":"gap","nope":1},"flowchart":{"stepNumbers":true}}"#,
+        )
+        .unwrap();
+        assert_eq!(o.unknown_keys()[0], "swimlane.nope");
+        #[cfg(feature = "flowchart")]
+        assert_eq!(o.unknown_keys().len(), 1);
+        let c = swimlane_config(&o);
+        assert_eq!(c.line_hops, naiad_swimlane::LineHops::Gap);
+        #[cfg(feature = "flowchart")]
+        assert!(c.step_numbers);
+        // Front matter sets the sections too.
+        let padded = format!("---\nconfig:\n  flowchart:\n    diagramPadding: 40\n---\n{src}");
+        let wide = render_with_warnings(&padded, &Options::default()).unwrap();
+        #[cfg(feature = "flowchart")]
+        assert_ne!(wide.svg, r.svg);
+        let _ = wide;
     }
 
     #[cfg(feature = "info")]

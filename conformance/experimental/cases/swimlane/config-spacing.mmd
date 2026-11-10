@@ -1,0 +1,12 @@
+---
+title: Spacing
+---
+swimlane-beta LR
+  subgraph A[Sales]
+    a1[Take order] --> a2[Confirm]
+  end
+  subgraph B[Warehouse]
+    b1[Pick] --> b2[Pack]
+  end
+  a2 --> b1
+  b2 -->|ship| a1

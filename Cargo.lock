@@ -455,6 +455,7 @@ dependencies = [
  "naiad-sankey",
  "naiad-sequence",
  "naiad-state",
+ "naiad-swimlane",
  "naiad-timeline",
  "naiad-treemap",
  "naiad-usecase",

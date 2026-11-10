@@ -73,8 +73,8 @@ defmodule NaiadTest do
   end
 
   test "returns errors for unsupported and unknown diagrams" do
-    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "swimlane"}} =
-             Naiad.render("swimlane-beta\n  title T")
+    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "eventmodeling"}} =
+             Naiad.render("eventmodeling\n  title T")
 
     assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render("nope")
   end

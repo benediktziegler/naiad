@@ -58,6 +58,16 @@ pub struct FlowchartConfig {
     pub min_node_width: ConfigLength,
     /// Subgraphs inherit their parent's direction.
     pub inherit_dir: bool,
+    /// `titleTopMargin`, as written. Flowcharts do not read it; Mermaid 12's swimlane
+    /// diagrams (naiad's experimental `swimlane` feature) do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_top_margin: Option<Json>,
+    /// `stepNumbers`, as written, read only by swimlane diagrams (see `title_top_margin`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step_numbers: Option<Json>,
+    /// `stepDuration`, as written, read only by swimlane diagrams (see `title_top_margin`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step_duration: Option<Json>,
 }
 
 /// [`FlowchartConfig`] as written: every key optional, `null` the same as missing.
@@ -73,6 +83,9 @@ struct RawConfig {
     wrapping_width: Option<Json>,
     min_node_width: Option<Json>,
     inherit_dir: Option<Json>,
+    title_top_margin: Option<Json>,
+    step_numbers: Option<Json>,
+    step_duration: Option<Json>,
 }
 
 /// JavaScript truthiness.
@@ -114,6 +127,9 @@ impl From<RawConfig> for FlowchartConfig {
             wrapping_width: ConfigLength::from_value(raw.wrapping_width),
             min_node_width: ConfigLength::from_value(raw.min_node_width),
             inherit_dir: raw.inherit_dir.as_ref().is_some_and(truthy),
+            title_top_margin: raw.title_top_margin.filter(|v| !v.is_null()),
+            step_numbers: raw.step_numbers.filter(|v| !v.is_null()),
+            step_duration: raw.step_duration.filter(|v| !v.is_null()),
         }
     }
 }
@@ -130,6 +146,9 @@ impl Default for FlowchartConfig {
             wrapping_width: ConfigLength::Unset,
             min_node_width: ConfigLength::Unset,
             inherit_dir: false,
+            title_top_margin: None,
+            step_numbers: None,
+            step_duration: None,
         }
     }
 }

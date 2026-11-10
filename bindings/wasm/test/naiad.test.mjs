@@ -112,9 +112,9 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
     });
 
     it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("swimlane-beta\n  title T"));
+      const unsupported = thrown(() => naiad.render("eventmodeling\n  title T"));
       assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "swimlane");
+      assert.equal(unsupported.diagram, "eventmodeling");
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

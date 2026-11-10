@@ -1,0 +1,17 @@
+swimlane-beta LR
+  subgraph C[Customer]
+    order([Place order]) --> pay[Pay]
+    receive([Receive parcel])
+  end
+  subgraph S[Shop]
+    check{In stock?}
+    refund[Refund]
+  end
+  subgraph W[Warehouse]
+    pick[Pick] --> pack[Pack] --> ship[Ship]
+  end
+  pay --> check
+  check -->|yes| pick
+  check -->|no| refund
+  refund --> receive
+  ship --> receive
