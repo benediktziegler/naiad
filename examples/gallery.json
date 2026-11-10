@@ -188,6 +188,13 @@
     ]
   },
   {
+    "heading": "Wardley maps (experimental)",
+    "examples": [
+      { "file": "wardley/tea", "title": "A value chain with trends, sourcing and inertia", "alt": "Wardley map of a tea shop: anchors for business and public at the top, components linked down the value chain from cup of tea to power, red dashed evolution arrows, and sourcing circles around two components" },
+      { "file": "wardley/platform", "title": "Custom stages, a pipeline, flows and annotations, with a grid", "alt": "Wardley map of an online shop with four custom stages, a pipeline box for hosting options, labelled flow arrows and numbered annotations listed in a box" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

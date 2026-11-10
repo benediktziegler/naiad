@@ -1,0 +1,435 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "id": "User",
+    "label": "User",
+    "x": 50,
+    "y": 90,
+    "className": "anchor",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Other",
+    "label": "Other",
+    "x": 80,
+    "y": 90,
+    "className": "anchor",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "A",
+    "label": "A",
+    "x": 20,
+    "y": 50,
+    "className": "component",
+    "labelOffsetX": -30,
+    "labelOffsetY": 12,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "B",
+    "label": "B",
+    "x": 40,
+    "y": 40,
+    "className": "component",
+    "labelOffsetX": 0,
+    "labelOffsetY": 0,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "C",
+    "label": "C",
+    "x": 60,
+    "y": 30,
+    "className": "component",
+    "labelOffsetX": -5,
+    "labelOffsetY": -5,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "buy"
+   },
+   {
+    "id": "D",
+    "label": "D",
+    "x": 80,
+    "y": 20,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "buy"
+   }
+  ],
+  "links": [],
+  "trends": [],
+  "pipelines": [],
+  "annotations": [],
+  "notes": [],
+  "accelerators": [],
+  "deaccelerators": [],
+  "annotationsBox": null,
+  "stages": null,
+  "stageBoundaries": null,
+  "size": null
+ },
+ "layout": {
+  "viewBox": "0 0 900 600",
+  "maxWidth": "900",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "wardley-map",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "wardley-background",
+      "width": "900",
+      "height": "600"
+     },
+     {
+      "tag": "g",
+      "class": "wardley-axes",
+      "children": [
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "552",
+        "x2": "852",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "48",
+        "x2": "48",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-x",
+        "x": "450",
+        "y": "588",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Evolution"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-y",
+        "x": "16",
+        "y": "300",
+        "transform": "rotate(-90 16 300)",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Visibility"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-stages",
+      "children": [
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "148.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Genesis"
+       },
+       {
+        "tag": "line",
+        "x1": "249",
+        "y1": "48",
+        "x2": "249",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "349.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Custom Built"
+       },
+       {
+        "tag": "line",
+        "x1": "450",
+        "y1": "48",
+        "x2": "450",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "550.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Product"
+       },
+       {
+        "tag": "line",
+        "x1": "651",
+        "y1": "48",
+        "x2": "651",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "751.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Commodity"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-nodes",
+      "children": [
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--anchor",
+        "children": [
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "450",
+          "y": "95.39999999999998",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-size": "10",
+          "font-weight": "bold",
+          "text": "User"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--anchor",
+        "children": [
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "691.2",
+          "y": "95.39999999999998",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-size": "10",
+          "font-weight": "bold",
+          "text": "Other"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "208.8",
+          "cy": "300",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "178.8",
+          "y": "312",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "A"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "369.6",
+          "cy": "350.4",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "369.6",
+          "y": "350.4",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "B"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-buy-overlay",
+          "cx": "530.4",
+          "cy": "400.8",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "cx": "530.4",
+          "cy": "400.8",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "525.4",
+          "y": "395.8",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "C"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-buy-overlay",
+          "cx": "691.2",
+          "cy": "451.2",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "cx": "691.2",
+          "cy": "451.2",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "709.2",
+          "y": "433.2",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "D"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "defs",
+    "children": [
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "6",
+      "markerHeight": "6",
+      "orient": "auto-start-reverse",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "1",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 10 0 L 0 5 L 10 10 z"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

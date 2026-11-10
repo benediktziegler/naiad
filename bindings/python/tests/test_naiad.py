@@ -89,8 +89,8 @@ def test_unrenderable_options_raise_internal_error() -> None:
 
 def test_unsupported_and_unknown() -> None:
     with pytest.raises(naiad.UnsupportedDiagramError) as info:
-        naiad.render("wardley-beta\n  title T")
-    assert info.value.diagram == "wardley"
+        naiad.render("swimlane-beta\n  title T")
+    assert info.value.diagram == "swimlane"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

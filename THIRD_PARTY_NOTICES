@@ -251,6 +251,10 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          ishikawaRenderer.ts geometry, ishikawaStyles.ts)
   crates/naiad-venn      src/diagrams/venn (the jison grammar's tables, vennDB.ts,
                          vennRenderer.ts geometry, styles.ts colours)
+  crates/naiad-wardley   src/diagrams/wardley (wardleyParser.ts, wardleyBuilder.ts,
+                         wardleyDb.ts, wardleyRenderer.ts geometry, styles.ts colours) and,
+                         from @mermaid-js/parser 2.0.1, src/language/wardley (the grammar,
+                         valueConverter.ts)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

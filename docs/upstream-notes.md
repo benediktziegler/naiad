@@ -824,6 +824,39 @@ it draws with, @upsetjs/venn.js 2.0.0 and the fmin optimizers it bundles.
   width, height and padding of at most 10,000, and a work budget for the layouts
   (`LAYOUT_LIMIT`).
 
+## Wardley maps (experimental, from Mermaid 12)
+
+Mermaid v13 has no wardley map, so `crates/naiad-wardley` ports `mermaid@12.3.0`
+(`src/diagrams/wardley/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1.
+
+- The detector ignores case (`/^\s*wardley-beta/i`), the grammar does not: `WARDLEY-BETA`
+  is detected and then fails to parse. Statements may follow the header on its line.
+- Chevrotain takes the first token type that matches, not the longest, and the `KW_*`
+  words and `STRATEGY` are plain prefixes: `components` lexes as `component` and the name
+  `s`, `buyer` as the strategy `buy`. A name (`NAME_WITH_SPACES`) runs over blanks into the
+  next word (`Cup of Tea`), so a link without an arrow needs quoted names, and `A (build)`
+  is one name: a decorator only follows the coordinates. Entity placeholders
+  (`#35;`) are lexing errors in a bare name, fine in strings, titles and link labels.
+- Coordinates are `[visibility, evolution]`; `toPercent` reads a value up to 1 as a
+  fraction and anything else as a percentage, and throws outside 0 to 100
+  (`WARDLEY_COORDINATE`). An anchor takes no `label [x, y]`. A pipeline's parent must be
+  declared (`WARDLEY_PIPELINE_PARENT`); its components get the ids `<parent>_<name>` and
+  the parent's visibility. Links resolve names by id, then by the first node with that
+  label (so a pipeline component can be linked by name); `evolve` looks up the id only.
+  Statements apply kind by kind (anchors, components, notes, pipelines, links, trends,
+  annotations, accelerators), so order in the source does not matter.
+- v12's config schema has no `wardley-beta` section, so `sanitizeDirective` deletes it
+  from front matter and `%%{init}%%`: v12 only honours it from `mermaid.initialize`. v13's
+  schema has the section, and naiad's facade applies source config to it.
+- The renderer writes `NaN` for a link between two nodes at the same place (and its label);
+  naiad leaves them out. v12's style sheet overrides some of the renderer's attributes:
+  every circle in a node takes the component fill (strategy overlays and market dots
+  included), node labels take the label colour, and dashed links are `4 4` rather than the
+  `6 6` the renderer writes; naiad draws what the style sheet shows. The annotations box
+  is sized with `getComputedTextLength` of the text before entities are decoded.
+- naiad's own limits: a `size` and label offsets of at most 10,000 (`WARDLEY_SIZE` warns),
+  config numbers within 0 to 10,000.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

@@ -291,3 +291,8 @@
 "\"colorBy\""
 "\"branch\""
 "\"depth\""
+"\"wardley-beta\""
+"\"nodeRadius\""
+"\"nodeLabelOffset\""
+"\"axisFontSize\""
+"\"showGrid\""

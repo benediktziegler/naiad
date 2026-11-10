@@ -1,0 +1,11 @@
+wardley-beta
+component Kettle [0.45, 0.57]
+component Power [0.1, 0.7]
+pipeline Kettle {
+  component Campfire Kettle [0.35] label [-60, 35]
+  component Electric Kettle [0.53] label [-60, 35]
+}
+Kettle -> Power
+Campfire Kettle -> Kettle
+Power -> Electric Kettle
+evolve Kettle 0.8

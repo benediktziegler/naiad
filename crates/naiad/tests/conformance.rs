@@ -293,6 +293,7 @@ fn enabled(diagram: &str) -> bool {
         "cynefin" => cfg!(feature = "cynefin"),
         "ishikawa" => cfg!(feature = "ishikawa"),
         "venn" => cfg!(feature = "venn"),
+        "wardley" => cfg!(feature = "wardley"),
         _ => true,
     }
 }

@@ -1,0 +1,736 @@
+{
+ "parse": {
+  "title": "Tea shop",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "id": "Business",
+    "label": "Business",
+    "x": 63,
+    "y": 95,
+    "className": "anchor",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Public",
+    "label": "Public",
+    "x": 78,
+    "y": 95,
+    "className": "anchor",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Cup of Tea",
+    "label": "Cup of Tea",
+    "x": 61,
+    "y": 79,
+    "className": "component",
+    "labelOffsetX": 19,
+    "labelOffsetY": -4,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Cup",
+    "label": "Cup",
+    "x": 78,
+    "y": 73,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Tea",
+    "label": "Tea",
+    "x": 81,
+    "y": 63,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Hot Water",
+    "label": "Hot Water",
+    "x": 80,
+    "y": 52,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Water",
+    "label": "Water",
+    "x": 82,
+    "y": 38,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Kettle",
+    "label": "Kettle",
+    "x": 35,
+    "y": 43,
+    "className": "component",
+    "labelOffsetX": -57,
+    "labelOffsetY": 4,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   },
+   {
+    "id": "Power",
+    "label": "Power",
+    "x": 70,
+    "y": 10,
+    "className": "component",
+    "labelOffsetX": -27,
+    "labelOffsetY": 20,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   }
+  ],
+  "links": [
+   {
+    "source": "Business",
+    "target": "Cup of Tea",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Public",
+    "target": "Cup of Tea",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Cup of Tea",
+    "target": "Cup",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Cup of Tea",
+    "target": "Tea",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Cup of Tea",
+    "target": "Hot Water",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Hot Water",
+    "target": "Water",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Hot Water",
+    "target": "Kettle",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   },
+   {
+    "source": "Kettle",
+    "target": "Power",
+    "dashed": false,
+    "label": null,
+    "flow": null
+   }
+  ],
+  "trends": [
+   {
+    "nodeId": "Kettle",
+    "targetX": 62,
+    "targetY": 43
+   },
+   {
+    "nodeId": "Power",
+    "targetX": 89,
+    "targetY": 10
+   }
+  ],
+  "pipelines": [],
+  "annotations": [],
+  "notes": [
+   {
+    "text": "Standardising power allows Kettles to evolve faster",
+    "x": 49,
+    "y": 30
+   }
+  ],
+  "accelerators": [],
+  "deaccelerators": [],
+  "annotationsBox": null,
+  "stages": null,
+  "stageBoundaries": null,
+  "size": null
+ },
+ "layout": {
+  "viewBox": "0 0 900 600",
+  "maxWidth": "900",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "wardley-map",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "wardley-background",
+      "width": "900",
+      "height": "600"
+     },
+     {
+      "tag": "text",
+      "class": "wardley-title",
+      "x": "450",
+      "y": "24",
+      "text-anchor": "middle",
+      "dominant-baseline": "middle",
+      "font-size": "12.600000000000001",
+      "font-weight": "bold",
+      "text": "Tea shop"
+     },
+     {
+      "tag": "g",
+      "class": "wardley-axes",
+      "children": [
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "552",
+        "x2": "852",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "48",
+        "x2": "48",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-x",
+        "x": "450",
+        "y": "588",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Evolution"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-y",
+        "x": "16",
+        "y": "300",
+        "transform": "rotate(-90 16 300)",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Visibility"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-stages",
+      "children": [
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "148.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Genesis"
+       },
+       {
+        "tag": "line",
+        "x1": "249",
+        "y1": "48",
+        "x2": "249",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "349.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Custom Built"
+       },
+       {
+        "tag": "line",
+        "x1": "450",
+        "y1": "48",
+        "x2": "450",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "550.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Product"
+       },
+       {
+        "tag": "line",
+        "x1": "651",
+        "y1": "48",
+        "x2": "651",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "751.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Commodity"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-links",
+      "children": [
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "553.3466711455914",
+        "y1": "79.08415664300439",
+        "x2": "539.6133288544087",
+        "y2": "147.95584335699562",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "669.9523645982806",
+        "y1": "76.2488595170812",
+        "x2": "543.6076354017194",
+        "y2": "150.79114048291882",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "544.2983300405176",
+        "y1": "155.1361362337229",
+        "x2": "669.2616699594824",
+        "y2": "182.78386376627705",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "543.8033573206228",
+        "y1": "156.52968367123765",
+        "x2": "693.8766426793773",
+        "y2": "231.79031632876234",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "542.920181527573",
+        "y1": "157.83098652966828",
+        "x2": "686.719818472427",
+        "y2": "285.9290134703317",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "692.5331665187556",
+        "y1": "295.7700142763304",
+        "x2": "705.9468334812444",
+        "y2": "354.6299857236696",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "685.2466065464694",
+        "y1": "290.66639559715907",
+        "x2": "335.3533934535306",
+        "y2": "334.5336044028409",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-link",
+        "x1": "334.565252186624",
+        "y1": "338.3328953222434",
+        "x2": "605.634747813376",
+        "y2": "498.5471046777566",
+        "stroke-width": "1"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-trends",
+      "children": [
+       {
+        "tag": "line",
+        "class": "wardley-trend",
+        "x1": "329.4",
+        "y1": "335.28",
+        "x2": "538.48",
+        "y2": "335.28",
+        "stroke-width": "1",
+        "stroke-dasharray": "4 4",
+        "marker-end": "url(#arrow-naiad)"
+       },
+       {
+        "tag": "line",
+        "class": "wardley-trend",
+        "x1": "610.8",
+        "y1": "501.6",
+        "x2": "755.5600000000001",
+        "y2": "501.6",
+        "stroke-width": "1",
+        "stroke-dasharray": "4 4",
+        "marker-end": "url(#arrow-naiad)"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-nodes",
+      "children": [
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--anchor",
+        "children": [
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "554.52",
+          "y": "70.20000000000005",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-size": "10",
+          "font-weight": "bold",
+          "text": "Business"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--anchor",
+        "children": [
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "675.12",
+          "y": "70.20000000000005",
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-size": "10",
+          "font-weight": "bold",
+          "text": "Public"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "538.44",
+          "cy": "153.83999999999997",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "557.44",
+          "y": "149.83999999999997",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Cup of Tea"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "675.12",
+          "cy": "184.07999999999998",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "683.12",
+          "y": "176.07999999999998",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Cup"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "699.24",
+          "cy": "234.48000000000002",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "707.24",
+          "y": "226.48000000000002",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Tea"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "691.2",
+          "cy": "289.92",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "699.2",
+          "y": "281.92",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Hot Water"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "707.28",
+          "cy": "360.48",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "715.28",
+          "y": "352.48",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Water"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "329.4",
+          "cy": "335.28",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "272.4",
+          "y": "339.28",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Kettle"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "610.8",
+          "cy": "501.6",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "583.8",
+          "y": "521.6",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Power"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-notes",
+      "children": [
+       {
+        "tag": "text",
+        "x": "441.96",
+        "y": "400.8",
+        "text-anchor": "start",
+        "font-size": "11",
+        "font-weight": "bold",
+        "text": "Standardising power allows Kettles to evolve faster"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "defs",
+    "children": [
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "6",
+      "markerHeight": "6",
+      "orient": "auto-start-reverse",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "1",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 10 0 L 0 5 L 10 10 z"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

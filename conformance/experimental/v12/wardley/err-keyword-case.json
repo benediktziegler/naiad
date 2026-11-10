@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed:  Parse error on line 1, column 1: Expecting token of type 'KW_WARDLEY' but found `WARDLEY-BETA`.\nParse error on line 1, column 13: Expecting: one of these possible Token sequences:\n  1. [STRING]\n  2. [ID]\n  3. [NAME_WITH_SPACES]\nbut found: '\n'"
+ }
+}

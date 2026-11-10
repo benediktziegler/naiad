@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed: Lexer error on line 3, column 13: unexpected character: ->ﬂ<- at offset: 48, skipped 3 characters.\nLexer error on line 3, column 20: unexpected character: ->¶<- at offset: 55, skipped 2 characters. Parse error on line 3, column 16: Expecting token of type '[' but found `9829`.\nParse error on line 3, column 25: Expecting: one of these possible Token sequences:\n  1. [STRING]\n  2. [ID]\n  3. [NAME_WITH_SPACES]\nbut found: '['"
+ }
+}

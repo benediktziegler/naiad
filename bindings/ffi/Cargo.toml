@@ -58,6 +58,7 @@ mindmap = ["naiad/mindmap"]
 cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
+wardley = ["naiad/wardley"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

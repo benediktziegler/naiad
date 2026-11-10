@@ -1,0 +1,251 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "id": "A",
+    "label": "A",
+    "x": 50,
+    "y": 50,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   }
+  ],
+  "links": [],
+  "trends": [],
+  "pipelines": [],
+  "annotations": [],
+  "notes": [],
+  "accelerators": [],
+  "deaccelerators": [],
+  "annotationsBox": null,
+  "stages": null,
+  "stageBoundaries": null,
+  "size": {
+   "width": 1200,
+   "height": 800
+  }
+ },
+ "layout": {
+  "viewBox": "0 0 1200 800",
+  "maxWidth": "1200",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "wardley-map",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "wardley-background",
+      "width": "1200",
+      "height": "800"
+     },
+     {
+      "tag": "g",
+      "class": "wardley-axes",
+      "children": [
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "752",
+        "x2": "1152",
+        "y2": "752",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "48",
+        "x2": "48",
+        "y2": "752",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-x",
+        "x": "600",
+        "y": "788",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Evolution"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-y",
+        "x": "16",
+        "y": "400",
+        "transform": "rotate(-90 16 400)",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Visibility"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-stages",
+      "children": [
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "186",
+        "y": "768",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Genesis"
+       },
+       {
+        "tag": "line",
+        "x1": "324",
+        "y1": "48",
+        "x2": "324",
+        "y2": "752",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "462",
+        "y": "768",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Custom Built"
+       },
+       {
+        "tag": "line",
+        "x1": "600",
+        "y1": "48",
+        "x2": "600",
+        "y2": "752",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "738",
+        "y": "768",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Product"
+       },
+       {
+        "tag": "line",
+        "x1": "876",
+        "y1": "48",
+        "x2": "876",
+        "y2": "752",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "1014",
+        "y": "768",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Commodity"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-nodes",
+      "children": [
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "600",
+          "cy": "400",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "608",
+          "y": "392",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "A"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "defs",
+    "children": [
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "6",
+      "markerHeight": "6",
+      "orient": "auto-start-reverse",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "1",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 10 0 L 0 5 L 10 10 z"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

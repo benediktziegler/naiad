@@ -178,6 +178,10 @@ pub struct Options {
     #[cfg(feature = "venn")]
     #[serde(deserialize_with = "null_is_default")]
     pub venn: naiad_venn::VennConfig,
+    /// The `wardley-beta` config section (experimental).
+    #[cfg(feature = "wardley")]
+    #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
+    pub wardley: naiad_wardley::WardleyConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -351,6 +355,8 @@ impl Default for Options {
             ishikawa: naiad_ishikawa::IshikawaConfig::default(),
             #[cfg(feature = "venn")]
             venn: naiad_venn::VennConfig::default(),
+            #[cfg(feature = "wardley")]
+            wardley: naiad_wardley::WardleyConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -758,6 +764,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "wardley")]
+        naiad_wardley::ID => Some(|src, pre, o, theme| {
+            naiad_wardley::render_preprocessed(
+                src,
+                pre,
+                &o.wardley,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "info")]
         naiad_info::ID => Some(|src, pre, o, theme| {
             naiad_info::render_preprocessed(
@@ -1151,9 +1168,9 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         assert_eq!(
-            render("wardley-beta\n  title T", &o),
+            render("swimlane-beta\n  title T", &o),
             Err(Error::UnsupportedDiagram {
-                diagram: "wardley".into()
+                diagram: "swimlane".into()
             })
         );
         assert_eq!(render("nope", &o), Err(Error::UnknownDiagram));
@@ -1163,9 +1180,9 @@ mod tests {
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
         assert_eq!(
-            render("wardley-beta", &Options::default()),
+            render("swimlane-beta", &Options::default()),
             Err(Error::UnsupportedDiagram {
-                diagram: "wardley".into()
+                diagram: "swimlane".into()
             })
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
@@ -1894,6 +1911,29 @@ mod tests {
         assert_eq!(o.unknown_keys(), ["venn.nope"]);
         // Front matter sets the size.
         let sized = format!("---\nconfig:\n  venn:\n    width: 400\n    height: 300\n---\n{src}");
+        let r = render_with_warnings(&sized, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
+    }
+
+    #[cfg(feature = "wardley")]
+    #[test]
+    fn wardleys_are_experimental() {
+        let src =
+            "wardley-beta\n  anchor User [0.95, 0.6]\n  component Tea [0.6, 0.8]\n  User -> Tea\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "wardley" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains(">Tea</text>"), "{}", r.svg);
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"wardley-beta":{"width":400,"nope":1}}"#).unwrap();
+        assert_eq!(o.wardley.width, 400.0);
+        assert_eq!(o.unknown_keys(), ["wardley-beta.nope"]);
+        // Front matter sets the size.
+        let sized =
+            format!("---\nconfig:\n  wardley-beta:\n    width: 400\n    height: 300\n---\n{src}");
         let r = render_with_warnings(&sized, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
     }

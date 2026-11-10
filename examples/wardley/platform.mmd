@@ -1,0 +1,22 @@
+wardley-beta
+  title Online shop
+  evolution Explore @ 0.2 -> Expand @ 0.5 -> Exploit @ 0.8 -> Utility @ 1.0
+  anchor Customer [0.96, 0.55]
+  component Storefront [0.82, 0.45] (build)
+  component Payments [0.62, 0.78] (market)
+  component Search [0.58, 0.3]
+  component Hosting [0.3, 0.72]
+  pipeline Hosting {
+    component Servers [0.55]
+    component Containers [0.7]
+    component Serverless [0.85]
+  }
+  Customer -> Storefront
+  Storefront +'checkout'> Payments
+  Storefront -> Search
+  Search -.-> Containers
+  Storefront -> Hosting
+  annotation 1, [0.48, 0.22] "Search is a differentiator"
+  annotation 2, [0.72, 0.9] "Buy payments, never build"
+  annotations [0.12, 0.02]
+  accelerator Open source [0.45, 0.1]

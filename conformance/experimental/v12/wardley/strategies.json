@@ -1,0 +1,472 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "nodes": [
+   {
+    "id": "Build it",
+    "label": "Build it",
+    "x": 20,
+    "y": 80,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "build"
+   },
+   {
+    "id": "Buy it",
+    "label": "Buy it",
+    "x": 40,
+    "y": 60,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "buy"
+   },
+   {
+    "id": "Outsource it",
+    "label": "Outsource it",
+    "x": 60,
+    "y": 40,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "outsource"
+   },
+   {
+    "id": "Market",
+    "label": "Market",
+    "x": 80,
+    "y": 20,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": "market"
+   },
+   {
+    "id": "Plain",
+    "label": "Plain",
+    "x": 30,
+    "y": 30,
+    "className": "component",
+    "labelOffsetX": null,
+    "labelOffsetY": null,
+    "inPipeline": false,
+    "isPipelineParent": false,
+    "inertia": false,
+    "sourceStrategy": null
+   }
+  ],
+  "links": [],
+  "trends": [],
+  "pipelines": [],
+  "annotations": [],
+  "notes": [],
+  "accelerators": [],
+  "deaccelerators": [],
+  "annotationsBox": null,
+  "stages": null,
+  "stageBoundaries": null,
+  "size": null
+ },
+ "layout": {
+  "viewBox": "0 0 900 600",
+  "maxWidth": "900",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "wardley-map",
+    "children": [
+     {
+      "tag": "rect",
+      "class": "wardley-background",
+      "width": "900",
+      "height": "600"
+     },
+     {
+      "tag": "g",
+      "class": "wardley-axes",
+      "children": [
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "552",
+        "x2": "852",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "line",
+        "x1": "48",
+        "y1": "48",
+        "x2": "48",
+        "y2": "552",
+        "stroke-width": "1"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-x",
+        "x": "450",
+        "y": "588",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Evolution"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-axis-label wardley-axis-label-y",
+        "x": "16",
+        "y": "300",
+        "transform": "rotate(-90 16 300)",
+        "text-anchor": "middle",
+        "font-size": "12",
+        "font-weight": "bold",
+        "text": "Visibility"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-stages",
+      "children": [
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "148.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Genesis"
+       },
+       {
+        "tag": "line",
+        "x1": "249",
+        "y1": "48",
+        "x2": "249",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "349.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Custom Built"
+       },
+       {
+        "tag": "line",
+        "x1": "450",
+        "y1": "48",
+        "x2": "450",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "550.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Product"
+       },
+       {
+        "tag": "line",
+        "x1": "651",
+        "y1": "48",
+        "x2": "651",
+        "y2": "552",
+        "stroke-width": "1",
+        "stroke-dasharray": "5 5",
+        "opacity": "0.8"
+       },
+       {
+        "tag": "text",
+        "class": "wardley-stage-label",
+        "x": "751.5",
+        "y": "568",
+        "text-anchor": "middle",
+        "font-size": "10",
+        "text": "Commodity"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "wardley-nodes",
+      "children": [
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-build-overlay",
+          "cx": "208.8",
+          "cy": "148.79999999999995",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "cx": "208.8",
+          "cy": "148.79999999999995",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "226.8",
+          "y": "130.79999999999995",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Build it"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-buy-overlay",
+          "cx": "369.6",
+          "cy": "249.60000000000002",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "cx": "369.6",
+          "cy": "249.60000000000002",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "387.6",
+          "y": "231.60000000000002",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Buy it"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-outsource-overlay",
+          "cx": "530.4",
+          "cy": "350.4",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "cx": "530.4",
+          "cy": "350.4",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "548.4",
+          "y": "332.4",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Outsource it"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "class": "wardley-market-overlay",
+          "cx": "691.2",
+          "cy": "451.2",
+          "r": "12",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "line",
+          "class": "wardley-market-line",
+          "x1": "691.2",
+          "y1": "444",
+          "x2": "684.9646170927521",
+          "y2": "454.8",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "line",
+          "class": "wardley-market-line",
+          "x1": "684.9646170927521",
+          "y1": "454.8",
+          "x2": "697.435382907248",
+          "y2": "454.8",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "line",
+          "class": "wardley-market-line",
+          "x1": "697.435382907248",
+          "y1": "454.8",
+          "x2": "691.2",
+          "y2": "444",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "circle",
+          "class": "wardley-market-dot",
+          "cx": "691.2",
+          "cy": "444",
+          "r": "4.199999999999999",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "circle",
+          "class": "wardley-market-dot",
+          "cx": "684.9646170927521",
+          "cy": "454.8",
+          "r": "4.199999999999999",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "circle",
+          "class": "wardley-market-dot",
+          "cx": "697.435382907248",
+          "cy": "454.8",
+          "r": "4.199999999999999",
+          "stroke-width": "2"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "709.2",
+          "y": "433.2",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Market"
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "wardley-node wardley-node--component",
+        "children": [
+         {
+          "tag": "circle",
+          "cx": "289.2",
+          "cy": "400.8",
+          "r": "6",
+          "stroke-width": "1"
+         },
+         {
+          "tag": "text",
+          "class": "wardley-node-label",
+          "x": "297.2",
+          "y": "392.8",
+          "text-anchor": "start",
+          "dominant-baseline": "auto",
+          "font-size": "10",
+          "font-weight": "normal",
+          "text": "Plain"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "tag": "defs",
+    "children": [
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "6",
+      "markerHeight": "6",
+      "orient": "auto-start-reverse",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "9",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 0 0 L 10 5 L 0 10 z"
+       }
+      ]
+     },
+     {
+      "tag": "marker",
+      "viewBox": "0 0 10 10",
+      "refX": "1",
+      "refY": "5",
+      "markerWidth": "5",
+      "markerHeight": "5",
+      "orient": "auto",
+      "children": [
+       {
+        "tag": "path",
+        "d": "M 10 0 L 0 5 L 10 10 z"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

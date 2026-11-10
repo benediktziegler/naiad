@@ -485,6 +485,25 @@ export interface Options {
     padding?: number | null;
     useDebugLayout?: boolean | null;
   } | null;
+  /**
+   * The `wardley-beta` config section, read only by builds with the experimental `wardley`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
+   * `useMaxWidth` (true), `width` (900), `height` (600; a `size [w, h]` in the source wins),
+   * `padding` (48), `nodeRadius` (6), `nodeLabelOffset` (8), `axisFontSize` (12),
+   * `labelFontSize` (10) and `showGrid` (false). A value of the wrong type or out of range
+   * falls back to the default with a `WARDLEY_CONFIG_IGNORED` warning.
+   */
+  "wardley-beta"?: {
+    useMaxWidth?: boolean | null;
+    width?: number | null;
+    height?: number | null;
+    padding?: number | null;
+    nodeRadius?: number | null;
+    nodeLabelOffset?: number | null;
+    axisFontSize?: number | null;
+    labelFontSize?: number | null;
+    showGrid?: boolean | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

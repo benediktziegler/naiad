@@ -68,11 +68,13 @@ cynefin = ["dep:naiad-cynefin"]
 ishikawa = ["dep:naiad-ishikawa"]
 ## Venn diagrams (experimental, `venn-beta` from Mermaid 12, not in `default`).
 venn = ["dep:naiad-venn"]
+## Wardley maps (experimental, `wardley-beta` from Mermaid 12, not in `default`).
+wardley = ["dep:naiad-wardley"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin", "ishikawa", "venn"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin", "ishikawa", "venn", "wardley"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -101,6 +103,7 @@ naiad-info = { workspace = true, optional = true }
 naiad-cynefin = { workspace = true, optional = true }
 naiad-ishikawa = { workspace = true, optional = true }
 naiad-venn = { workspace = true, optional = true }
+naiad-wardley = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true
