@@ -1,163 +1,174 @@
-// Ported from mermaid 12.3.0, the `treemap` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/treemap/renderer.ts` reads it.
+// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/config.ts`, `src/options.ts`
+// and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `treemap` config section.
+//! The `treemap` config section. It keeps the values as given (so front matter and
+//! `%%{init}%%` round-trip), and [`TreemapConfig::checked`] reads them as upstream's
+//! `treemapLayoutConfig` does: a value it cannot use is the default, with a
+//! `TREEMAP_CONFIG_INVALID` warning.
 
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest padding naiad draws; `nodeWidth` and `nodeHeight`, which v12 multiplies by
-/// 10, may be a tenth of it. Mermaid 12 has no limit.
-pub const MAX_SIZE: f64 = 10_000.0;
+/// A config value the layout could not use.
+pub const TREEMAP_CONFIG_INVALID: &str = "TREEMAP_CONFIG_INVALID";
 
-/// The `treemap` config section, with Mermaid 12's defaults. Read leniently: `null` or a
-/// value of the wrong type means the default (with a `TREEMAP_CONFIG_IGNORED` warning for a
-/// wrong type); sizes must be finite, at least 0 and at most [`MAX_SIZE`] (`nodeWidth` and
-/// `nodeHeight` a tenth of it).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct TreemapConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The space between sibling nodes (10).
-    pub padding: f64,
-    /// The space around the drawing (8).
-    pub diagram_padding: f64,
-    /// Write the values (true).
-    pub show_values: bool,
-    /// A tenth of the drawing's width (100; 0 means a width of 960, as in v12).
-    pub node_width: f64,
-    /// A tenth of the drawing's height (40; 0 means a height of 500, as in v12).
-    pub node_height: f64,
-    /// In v12's schema, unused by its renderer (1).
-    pub border_width: f64,
-    /// In v12's schema, unused by its renderer (12).
-    pub value_font_size: f64,
-    /// In v12's schema, unused by its renderer (14).
-    pub label_font_size: f64,
-    /// The d3-format specifier for values (`,`), with v12's `$` forms.
-    pub value_format: String,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
-
-impl Default for TreemapConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
-
-/// [`TreemapConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `treemap` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    padding: Option<Value>,
-    diagram_padding: Option<Value>,
-    show_values: Option<Value>,
-    node_width: Option<Value>,
-    node_height: Option<Value>,
-    border_width: Option<Value>,
-    value_font_size: Option<Value>,
-    label_font_size: Option<Value>,
-    value_format: Option<Value>,
+pub struct TreemapConfig {
+    /// Scale the SVG to its container (`width="100%"` and a `max-width`); a falsy value turns
+    /// it off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The space between a section's rows (10), a number of 0 or more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
+    /// The space around the drawing (8), a number of 0 or more.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagram_padding: Option<Value>,
+    /// Print the values (true); only `false` turns it off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_values: Option<Value>,
+    /// A tenth of the canvas width (100), a number of 0 or more; 0 is a 960 px canvas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_width: Option<Value>,
+    /// A tenth of the canvas height (40), a number of 0 or more; 0 is a 500 px canvas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_height: Option<Value>,
+    /// Read but unused, as upstream (1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub border_width: Option<Value>,
+    /// Read but unused, as upstream (12).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_font_size: Option<Value>,
+    /// Read but unused, as upstream (14).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_font_size: Option<Value>,
+    /// The d3-format specifier of the values (`,`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_format: Option<Value>,
 }
 
-struct Reader(Vec<String>);
+/// The options a treemap layout uses, each checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreemapOptions {
+    /// A tenth of the canvas width.
+    pub node_width: f64,
+    /// A tenth of the canvas height.
+    pub node_height: f64,
+    /// The space between a section's rows.
+    pub padding: f64,
+    /// The space around the drawing.
+    pub diagram_padding: f64,
+    /// Whether values are printed.
+    pub show_values: bool,
+    /// The d3-format specifier of the values.
+    pub value_format: String,
+}
 
-impl Reader {
-    fn number(&mut self, key: &str, v: Option<Value>, default: f64, max: f64) -> f64 {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && (0.0..=max).contains(&x) => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
-        }
-    }
+/// Upstream's defaults for the lengths.
+pub const NODE_WIDTH: f64 = 100.0;
+/// The default `nodeHeight`.
+pub const NODE_HEIGHT: f64 = 40.0;
+/// The default `padding`.
+pub const PADDING: f64 = 10.0;
+/// The default `diagramPadding`.
+pub const DIAGRAM_PADDING: f64 = 8.0;
+/// The default `valueFormat`.
+pub const VALUE_FORMAT: &str = ",";
 
-    fn flag(&mut self, key: &str, v: Option<Value>, default: bool) -> bool {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Bool(b)) => b,
-            Some(_) => self.refuse(key, default),
-        }
-    }
-
-    fn text(&mut self, key: &str, v: Option<Value>, default: &str) -> String {
-        match v {
-            None | Some(Value::Null) => default.to_owned(),
-            Some(Value::String(s)) => s,
-            Some(_) => self.refuse(key, default.to_owned()),
-        }
-    }
-
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("treemap.{key}"));
-        default
+/// A value as upstream's message shows it: a string quoted, else `JSON.stringify`.
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => format!("\"{s}\""),
+        Value::Number(n) => jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
+        _ => jsnum::json_stringify(v),
     }
 }
 
-impl From<RawConfig> for TreemapConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        Self {
-            use_max_width: rd.flag("useMaxWidth", r.use_max_width, true),
-            padding: rd.number("padding", r.padding, 10.0, MAX_SIZE),
-            diagram_padding: rd.number("diagramPadding", r.diagram_padding, 8.0, MAX_SIZE),
-            show_values: rd.flag("showValues", r.show_values, true),
-            node_width: rd.number("nodeWidth", r.node_width, 100.0, MAX_SIZE / 10.0),
-            node_height: rd.number("nodeHeight", r.node_height, 40.0, MAX_SIZE / 10.0),
-            border_width: rd.number("borderWidth", r.border_width, 1.0, MAX_SIZE),
-            value_font_size: rd.number("valueFontSize", r.value_font_size, 12.0, MAX_SIZE),
-            label_font_size: rd.number("labelFontSize", r.label_font_size, 14.0, MAX_SIZE),
-            value_format: rd.text("valueFormat", r.value_format, ","),
-            refused: rd.0,
-        }
+/// Upstream's `configNumber`: a number, or a non-blank string that reads as one; else NaN.
+fn config_number(v: &Value) -> f64 {
+    match v {
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) if !js_trim(s).is_empty() => jsnum::parse_number(s),
+        _ => f64::NAN,
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// JavaScript `Boolean(value)`.
+fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0 && !f.is_nan()),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(_) | Value::Object(_) => true,
+    }
+}
 
-    #[test]
-    fn reads_leniently() {
-        let c: TreemapConfig = serde_json::from_value(serde_json::json!({
-            "padding": -1,
-            "nodeWidth": null,
-            "showValues": false,
-            "valueFormat": 3,
-            "useMaxWidth": "no",
-        }))
-        .unwrap();
-        assert_eq!(c.padding, 10.0);
-        assert_eq!(c.node_width, 100.0);
-        assert!(!c.show_values);
-        assert_eq!(c.value_format, ",");
-        assert!(c.use_max_width);
-        assert_eq!(
-            c.refused,
-            [
-                "treemap.useMaxWidth",
-                "treemap.padding",
-                "treemap.valueFormat"
-            ]
-        );
+/// A value upstream sees: the core drops a `null` before the plugin reads the section.
+fn given(v: &Option<Value>) -> Option<&Value> {
+    v.as_ref().filter(|v| !v.is_null())
+}
+
+impl TreemapConfig {
+    /// Whether the SVG scales to its container (v12's `useMaxWidth`: only a falsy value turns
+    /// it off).
+    pub fn use_max_width(&self) -> bool {
+        given(&self.use_max_width).is_none_or(truthy)
     }
 
-    #[test]
-    fn round_trips() {
-        let c = TreemapConfig {
-            padding: 4.0,
-            value_format: "$,.2f".into(),
-            ..TreemapConfig::default()
+    /// The checked options and the messages of the values that could not be used, in
+    /// upstream's order.
+    pub fn checked(&self) -> (TreemapOptions, Vec<String>) {
+        let mut problems = Vec::new();
+        let mut length = |key: &str, value: &Option<Value>, default: f64| -> f64 {
+            let Some(v) = given(value) else {
+                return default;
+            };
+            let n = config_number(v);
+            if n.is_finite() && n >= 0.0 {
+                n
+            } else {
+                problems.push(format!(
+                    "treemap.{key} is {}, not a number of 0 or more; using the default {}",
+                    shown(v),
+                    jsnum::to_string(default)
+                ));
+                default
+            }
         };
-        let back: TreemapConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        let node_width = length("nodeWidth", &self.node_width, NODE_WIDTH);
+        let node_height = length("nodeHeight", &self.node_height, NODE_HEIGHT);
+        let padding = length("padding", &self.padding, PADDING);
+        let diagram_padding = length("diagramPadding", &self.diagram_padding, DIAGRAM_PADDING);
+        let value_format = match given(&self.value_format) {
+            None => VALUE_FORMAT.to_owned(),
+            Some(Value::String(s)) if s.is_empty() => VALUE_FORMAT.to_owned(),
+            Some(Value::String(s)) => s.clone(),
+            Some(v) => {
+                problems.push(format!(
+                    "treemap.valueFormat is {}, not a d3-format specifier; using the default \
+                     \"{VALUE_FORMAT}\"",
+                    shown(v)
+                ));
+                VALUE_FORMAT.to_owned()
+            }
+        };
+        let show_values = given(&self.show_values) != Some(&Value::Bool(false));
+        (
+            TreemapOptions {
+                node_width,
+                node_height,
+                padding,
+                diagram_padding,
+                show_values,
+                value_format,
+            },
+            problems,
+        )
     }
 }

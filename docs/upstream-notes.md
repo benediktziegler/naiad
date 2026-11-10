@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin and radar are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap and treemap are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -687,58 +687,47 @@ replaces v12's mindmap: v12's grammar and DB rules, a new layout and a new rende
   past a double fails with `Cannot write the number Infinity into SVG` (`INTERNAL`), and a size
   the engine overflows with its `layout: ` message.
 
-## Treemaps (experimental, from Mermaid 12)
+## Treemaps
 
-Mermaid v13 has no treemap, so `crates/naiad-treemap` ports `mermaid@12.3.0`
-(`src/diagrams/treemap/`: `parser.ts`, `db.ts`, `utils.ts`, `renderer.ts`, `styles.ts`), the
-treemap grammar of `@mermaid-js/parser` 2.0.1, and the parts of d3 it uses (d3-hierarchy's
-`hierarchy`, `sum`, `sort` and `treemapSquarify`, d3-scale's `scaleOrdinal`, and d3-format,
-the 3.1.0 that mermaid bundles, not the newer one npm installs next to it; it is shared as
-`naiad_core::v12::format`).
+`@mermaid-js/diagram-treemap` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles)
+replaces v12's treemap: v12's grammar (Langium) with recovery, v12's DB rules, a custom layout
+that re-implements the d3-hierarchy pieces v12 used, and a new renderer, SVG only.
 
-- v12 parses `encodeEntities(cleaned) + "\n"`, and naiad does too
-  (`naiad_core::v12::encode_entities`): on a line with `style…:…#…;` or `classDef…:…#…;` the
-  last `;` goes (so `classDef hot fill:#f96; ` with a trailing space parses, where any other
-  trailing space before the end is an error), then each `#name;` becomes `ﬂ°name¶ß`
-  (`ﬂ°°n¶ß` for a number). Names, titles and styles keep the placeholders, so labels are
-  measured and cut with them as in v12; v12 then turns them back into `&name;` and `&#n;` in
-  the SVG, which the browser resolves, and naiad draws the character the reference names
-  (`naiad_core::v12::display_entities`, the common named references; others stay written
-  out). `classDef c fill:#f96;stroke:#333;` therefore keeps a broken `fill`, as in v12.
-- The grammar is Langium. The header is `treemap` or `treemap-beta`, with no word boundary
-  after it. Each row is an optional `INDENTATION` (`[ \t]+`, not hidden) then an item or a
-  `classDef`, so spaces at the end of a line followed by an indented row are an error. A
-  section is a quoted name with an optional `:::class`; a leaf adds `:` or `,` and a
-  `NUMBER2` (`[0-9_.,]+`, read with `parseFloat` after removing commas). `ID2` is tried before
-  `NUMBER2`, so `_1` is a name. Titles and accessibility statements take the whitespace before
-  them. `classDef` is one terminal whose `\s+` crosses lines: `classDef bare` followed by a
-  leaf on the next line takes that leaf as its styles. Its name needs two characters. The
-  validator does not run, so several top-level items are fine.
-- The DB builds the tree with a stack keyed by indentation; `level` is the depth. `classDef`
-  styles turn `,` into `;` except `\,`, and declarations that are label styles (`color`,
-  `font-*`, …) go to the labels.
-- The renderer: width `nodeWidth * 10`, height `nodeHeight * 10` (0 means 960 and 500), a
-  title row of 30, section headers of 25 and `padding` inside. Sections and leaves are coloured
-  by ordinal scales keyed by name in v12's call order; the root is transparent, and so are
-  top-level leaves. Section labels are cut with an ellipsis to fit the header (naiad cuts at
-  characters, v12 can split a surrogate pair), leaf labels shrink from `labelFontSize` to fit,
-  and values follow `valueFormat` (a bad one falls back to `,`). Formats starting with `$`
-  have their own branches: `$0,0` is `,`, one with a comma keeps only its first `.<digits>`
-  (so `$,.2f` becomes `,.2`, with no type, and prints `$1.2e+3`), others drop the `$`; all
-  print a `$` prefix, and a bad one fails only when a value is drawn (`TREEMAP_VALUE_FORMAT`).
-- Gaps: classDef `font-size` is honoured only in `px`, and `display:none` from a classDef is
-  ignored. v12's leaf class ends in a stray `x` (`treemapLeafx`); naiad writes `treemapLeaf`.
-  v13 has no `cScalePeer` variables, so section borders use
-  `var(--mermaid-cScalePeer<i>,<colour>)` with the colour v12's themes derive: `cScale<i>`
-  10 points darker (lighter in dark themes). A sum that is not finite is an error
-  (`TREEMAP_VALUE`) where v12 draws `NaN`. `borderWidth`, `valueFontSize` and
-  `labelFontSize` are in v12's schema but unused, in naiad too.
-- naiad's own limits: 50,000 items and 4,000,000 bytes of names and styles (`NODE_LIMIT`);
-  `valueFormat` widths over 100 are refused; a class `font-size` over 100,000px counts as
-  100,000px (v12 shrinks leaf labels 1px at a time from it, forever for an infinite one;
-  naiad bisects to the same size). The config key tree (`conformance/tools/config.mjs`)
-  gains a `treemap` section so front matter can configure it, in every build (v13 would warn
-  `CONFIG_UNKNOWN_KEY` for it).
+- The lexer follows v12's Chevrotain rule order (accessibility and title statements, the
+  keyword, `classDef`, `:::`, `:`, `,`, indentation, `%%` comments, names, numbers, strings);
+  newlines are tokens the parser drops after noting where each line starts. Errors:
+  `UNEXPECTED`, `UNCLOSED_STRING`, `UNEXPECTED_CHARACTER`, `UNCLOSED_ACC_DESCR` and
+  `STRAY_BLANK`; warnings `TREEMAP_ROWS_ON_ONE_LINE`, `TREEMAP_TRAILING_BLANK`,
+  `TREEMAP_CLASSDEF_NEXT_LINE` and `TREEMAP_INVALID_VALUE` (one per parse, at the first value
+  that is not a plain number). A class name needs two characters. There is no node or depth
+  limit upstream. Every AST id repeats its ancestors' names and is written three or four
+  times, so naiad stops with `NODE_LIMIT` past 4,000,000 bytes of ids (deep trees of long
+  names); its tree drops without recursion, and classes are looked up by name in a map.
+- The tree: a section holds the rows after it up to the first one indented no more than it.
+  AST ids are `node:` and the name path, `%`, `/` and `@` percent-encoded, `@n` for a repeat.
+  `classDef`s of one name merge, the first one's id kept.
+- Config: the lengths (`nodeWidth`, `nodeHeight`, `padding`, `diagramPadding`) must be finite
+  numbers of 0 or more (a non-blank string that reads as one counts), else the default with
+  `TREEMAP_CONFIG_INVALID`; so must `valueFormat` be a string. `useMaxWidth` is off only when
+  falsy, `showValues` only when `false`. `borderWidth`, `valueFontSize` and `labelFontSize`
+  are read but unused. A `nodeWidth` past a tenth of the largest double fails with `Cannot
+  write the number Infinity into SVG` (`INTERNAL`).
+- Layout: the canvas is ten times `nodeWidth` × `nodeHeight` (0 means 960 × 500), a 30 px
+  band above it with a title. Sum (weights scaled down past 2^500), a stable sort by value,
+  then the golden-ratio squarify with v12's paddings, rounded. Past 20 leaves the complex
+  metrics apply. Section labels are bold 12 px, cut with `...` by a binary search over code
+  points; leaf labels shrink 1 px at a time from 38 (16) px or the class `font-size`. naiad
+  searches long runs by halves to the same size, and hides a label whose class size is
+  infinite (upstream never finishes). Labels and values are dropped when they do not fit.
+  The bounds are everything drawn, grown by `diagramPadding`.
+- Colours: fills come from an ordinal over `transparent` and `cScale0…11` keyed by section
+  name (branches first, the hidden root's `''` included), label colours from `cScaleLabel`;
+  leaves take their parent's fill. The plugin's theme table adds `cScalePeer0…11`
+  (`darkenHsl`/`lightenHsl` of `cScale<i>` by 10%) for section strokes, `treemapTitleColor`
+  and `treemapTitleFontSize` (14). Class styles are checked once per class per render.
+- `valueFormat`: the `$` forms of v12 (`$0,0`, a `$` specifier with a comma keeping only its
+  first `.digits`, other `$x`) over core's d3-format port; a specifier d3 rejects falls back
+  to `,`. naiad refuses widths over 100 like a rejected specifier.
 
 ## C4 diagrams (experimental, from Mermaid 12)
 

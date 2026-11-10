@@ -329,18 +329,19 @@ export interface Options {
     curveTension?: number | string | null;
   } | null;
   /**
-   * The `treemap` config section, read only by builds with the experimental `treemap`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults;
-   * `valueFormat` is a d3-format specifier (`","` by default, with Mermaid 12's `$` forms). A
-   * value of the wrong type falls back to the default with a `TREEMAP_CONFIG_IGNORED` warning.
+   * The `treemap` config section. `valueFormat` is a d3-format specifier (`","` by default,
+   * with Mermaid 12's `$` forms). A length that is not a number of 0 or more, or a
+   * `valueFormat` that is not a string, falls back to the default with a
+   * `TREEMAP_CONFIG_INVALID` warning; `borderWidth`, `valueFontSize` and `labelFontSize` are
+   * read but unused, as in Mermaid.
    */
   treemap?: {
     useMaxWidth?: boolean | null;
-    padding?: number | null;
-    diagramPadding?: number | null;
+    padding?: number | string | null;
+    diagramPadding?: number | string | null;
     showValues?: boolean | null;
-    nodeWidth?: number | null;
-    nodeHeight?: number | null;
+    nodeWidth?: number | string | null;
+    nodeHeight?: number | string | null;
     borderWidth?: number | null;
     valueFontSize?: number | null;
     labelFontSize?: number | null;

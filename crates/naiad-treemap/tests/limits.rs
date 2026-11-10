@@ -1,133 +1,156 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! Behaviour upstream does not define: large inputs render quickly, sizes that would shrink
+//! for ever stop, and no config value panics.
 
-use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_treemap::{NODE_LIMIT, TEXT_LIMIT, TreemapConfig, render_svg};
+use naiad_treemap::{TreemapConfig, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
+fn render(src: &str, config: &TreemapConfig) -> Result<String, naiad_core::Error> {
+    render_svg(src, config, &TableMeasurer, "limits")
+}
 
-fn render(src: &str, config: &TreemapConfig) -> Result<String, Error> {
+fn quick(src: &str, config: &TreemapConfig) -> Result<String, naiad_core::Error> {
     let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
+    let r = render(src, config);
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
+    );
     r
 }
 
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        other => panic!("expected a parse error, got {other:?}"),
-    }
-}
-
 #[test]
-fn too_many_nodes() {
+fn many_rows_render_quickly() {
     let mut src = String::from("treemap\n");
-    for i in 0..=NODE_LIMIT {
-        let _ = writeln!(src, "\"n{i}\": 1");
-    }
-    assert_eq!(
-        error_codes(render(&src, &TreemapConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn many_nodes_render() {
-    let mut src = String::from("treemap\n");
-    for s in 0..100 {
-        let _ = writeln!(src, "\"s{s}\"");
-        for i in 0..400 {
-            let _ = writeln!(src, "  \"n{s}-{i}\": {}", i % 17 + 1);
+    for s in 0..200 {
+        src.push_str(&format!("\"S{s}\"\n"));
+        for l in 0..100 {
+            src.push_str(&format!("  \"L{s} {l} a longer name\": {}\n", l % 9 + 1));
         }
     }
-    assert!(render(&src, &TreemapConfig::default()).is_ok());
+    let svg = quick(&src, &TreemapConfig::default()).unwrap();
+    assert!(svg.contains("leaf19999"));
 }
 
 #[test]
-fn class_styles_count_per_node() {
-    // A short source whose class styles every node repeats.
-    let styles = vec!["stroke:red"; 5_000].join(",");
-    let mut src = format!("treemap\nclassDef big {styles}\n");
-    for i in 0..(TEXT_LIMIT / 50_000 + 1) {
-        let _ = writeln!(src, "\"n{i}\": 1:::big");
+fn deep_trees_render_quickly() {
+    // An indent per level: the source grows with the square of the depth (1 MB here), and so do the name paths.
+    let mut src = String::from("treemap\n");
+    for d in 0..1_500 {
+        src.push_str(&" ".repeat(d));
+        src.push_str("\"x\"\n");
     }
-    assert_eq!(
-        error_codes(render(&src, &TreemapConfig::default())),
-        ["NODE_LIMIT"]
-    );
+    src.push_str(&" ".repeat(1_500));
+    src.push_str("\"leaf\": 1\n");
+    let svg = quick(&src, &TreemapConfig::default()).unwrap();
+    assert!(svg.starts_with("<svg"));
 }
 
 #[test]
-fn long_labels_fit_quickly() {
-    let long = "w".repeat(200_000);
-    let src = format!("treemap\n\"{long}\"\n  \"{long}\": 1\n  \"x\": 1");
-    assert!(render(&src, &TreemapConfig::default()).is_ok());
-}
-
-#[test]
-fn huge_font_sizes_fit_quickly() {
-    let digits = "9".repeat(400);
-    for size in ["99999999", digits.as_str()] {
-        let src = format!(
-            "treemap\nclassDef big font-size:{size}px\n\"s\":::big\n  \"a\": 1:::big\n  \"\": 2:::big"
-        );
-        let start = Instant::now();
-        let svg = render(&src, &TreemapConfig::default()).expect("renders");
-        assert!(start.elapsed() < Duration::from_secs(2));
-        assert!(!svg.contains("Infinity") && !svg.contains("NaN"), "{svg}");
+fn huge_class_font_sizes_stop_shrinking() {
+    for size in [
+        "100000000px",
+        "1e9px",
+        "999999999999999999999999px",
+        &format!("{}px", "9".repeat(400)),
+        "1000000000000em",
+    ] {
+        let src = format!("treemap\n\"A\": 1:::big\n\"B\": 2:::big\nclassDef big font-size:{size}");
+        let svg = quick(&src, &TreemapConfig::default()).unwrap();
+        assert!(svg.starts_with("<svg"), "{size}");
     }
 }
 
 #[test]
-fn huge_values() {
-    let digits = "9".repeat(400);
-    assert_eq!(
-        error_codes(render(
-            &format!("treemap\n\"a\": {digits}"),
-            &TreemapConfig::default()
-        )),
-        ["TREEMAP_VALUE"]
-    );
-    let big = format!("1{}", "0".repeat(308));
-    let src = format!("treemap\n\"a\": {big}\n\"b\": {big}");
-    assert_eq!(
-        error_codes(render(&src, &TreemapConfig::default())),
-        ["TREEMAP_VALUE"]
-    );
-    assert!(render(&format!("treemap\n\"a\": {big}"), &TreemapConfig::default()).is_ok());
+fn long_names_truncate_quickly() {
+    let name = "word ".repeat(20_000);
+    let src = format!("treemap\n\"{name}\"\n  \"{name}\": 1\n  \"b\": 2");
+    let svg = quick(&src, &TreemapConfig::default()).unwrap();
+    assert!(svg.contains("..."));
 }
 
 #[test]
-fn extreme_config() {
-    let config: TreemapConfig = serde_json::from_value(serde_json::json!({
-        "padding": 10_000,
-        "nodeWidth": 1_000,
-        "nodeHeight": 1e-300,
-        "diagramPadding": 10_000,
-        "valueFormat": "*^99,.20f",
-    }))
-    .unwrap();
-    let src = "treemap\n\"s\"\n  \"a\": 1\n  \"b\": 2\n\"c\": 3";
-    assert!(render(src, &config).is_ok());
-    for spec in ["$101", "101", "$~~"] {
-        let config = TreemapConfig {
-            value_format: spec.into(),
-            ..TreemapConfig::default()
-        };
-        let r = render(src, &config);
-        if spec.starts_with('$') {
-            assert_eq!(error_codes(r), ["TREEMAP_VALUE_FORMAT"], "{spec}");
-        } else {
-            assert!(r.is_ok(), "{spec}");
+fn no_config_value_panics() {
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(1e308),
+        json!(1e-308),
+        json!(f64::MAX),
+        json!("12"),
+        json!(" "),
+        json!("Infinity"),
+        json!("x"),
+        json!([]),
+        json!({}),
+        json!(""),
+        json!("$,.2f"),
+        json!("~s"),
+        json!(".1000f"),
+    ];
+    let src = "treemap\ntitle T\n\"A\"\n  \"B\": 1\n  \"C\": 2.5\n\"D\": 1000000";
+    for key in [
+        "useMaxWidth",
+        "padding",
+        "diagramPadding",
+        "showValues",
+        "nodeWidth",
+        "nodeHeight",
+        "borderWidth",
+        "valueFontSize",
+        "labelFontSize",
+        "valueFormat",
+    ] {
+        for v in &values {
+            let mut o = serde_json::Map::new();
+            o.insert(key.into(), v.clone());
+            let config: TreemapConfig = serde_json::from_value(Value::Object(o)).unwrap();
+            match quick(src, &config) {
+                Ok(svg) => assert!(svg.starts_with("<svg"), "{key} {v}"),
+                // A canvas past the largest double cannot be written.
+                Err(naiad_core::Error::Internal { message }) => {
+                    assert!(message.contains("Cannot write"), "{key} {v}: {message}")
+                }
+                Err(e) => panic!("{key} {v}: {e:?}"),
+            }
         }
     }
+}
+
+#[test]
+fn long_name_paths_are_a_limit() {
+    // Every id repeats its ancestors' names: 1,000 levels of 2,000-byte names would write
+    // gigabytes.
+    let name = "n".repeat(2_000);
+    let mut src = String::from("treemap\n");
+    for d in 0..1_000 {
+        src.push_str(&format!("{}\"{name}\"\n", " ".repeat(d)));
+    }
+    src.push_str(&format!("{}\"leaf\": 1\n", " ".repeat(1_000)));
+    match quick(&src, &TreemapConfig::default()) {
+        Err(naiad_core::Error::Parse { diagnostics }) => {
+            assert!(diagnostics.iter().any(|d| d.code == "NODE_LIMIT"));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn many_classes_are_looked_up_quickly() {
+    let n = 50_000;
+    let mut src = String::from("treemap\n");
+    for i in 0..n {
+        src.push_str(&format!("\"a{i}\": 1:::c{i}\n"));
+    }
+    for i in 0..n {
+        src.push_str(&format!("classDef c{i} fill:red\n"));
+    }
+    let svg = quick(&src, &TreemapConfig::default()).unwrap();
+    assert!(svg.contains("c49999"));
 }

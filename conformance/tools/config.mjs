@@ -43,12 +43,7 @@ const notes = Object.keys(KEY_NOTES)
 const secure = [...new Set([...INTEGRATOR_ONLY_KEYS, ...CORE_DEFAULTS.secure])].sort(byName);
 // Sections of experimental diagrams (ported from mermaid 12.3.0) that v13's schema lacks: the
 // keys naiad reads, from v12's schema.
-const EXPERIMENTAL_SECTIONS = {
-  treemap: [
-    'borderWidth', 'diagramPadding', 'labelFontSize', 'nodeHeight', 'nodeWidth', 'padding', 'showValues',
-    'useMaxWidth', 'valueFontSize', 'valueFormat',
-  ],
-};
+const EXPERIMENTAL_SECTIONS = {};
 // A copy: upstream's own checks (and so resolve.json) keep v13's tree.
 const keyTree = { ...KEY_TREE };
 for (const [section, keys] of Object.entries(EXPERIMENTAL_SECTIONS)) {

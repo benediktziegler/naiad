@@ -479,6 +479,51 @@ pub static MINDMAP: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-treemap` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static TREEMAP: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "cScalePeer0", alias: "tmp0", kind: Kind::Color },
+        Def { name: "cScalePeer1", alias: "tmp1", kind: Kind::Color },
+        Def { name: "cScalePeer10", alias: "tmp10", kind: Kind::Color },
+        Def { name: "cScalePeer11", alias: "tmp11", kind: Kind::Color },
+        Def { name: "cScalePeer2", alias: "tmp2", kind: Kind::Color },
+        Def { name: "cScalePeer3", alias: "tmp3", kind: Kind::Color },
+        Def { name: "cScalePeer4", alias: "tmp4", kind: Kind::Color },
+        Def { name: "cScalePeer5", alias: "tmp5", kind: Kind::Color },
+        Def { name: "cScalePeer6", alias: "tmp6", kind: Kind::Color },
+        Def { name: "cScalePeer7", alias: "tmp7", kind: Kind::Color },
+        Def { name: "cScalePeer8", alias: "tmp8", kind: Kind::Color },
+        Def { name: "cScalePeer9", alias: "tmp9", kind: Kind::Color },
+        Def { name: "treemapTitleColor", alias: "tmc", kind: Kind::Color },
+        Def { name: "treemapTitleFontSize", alias: "tms", kind: Kind::Length },
+    ],
+    section: Some("treemap"),
+    nested: &[("treemapTitleColor", "titleColor"), ("treemapTitleFontSize", "titleFontSize")],
+    light: &[("cScalePeer0", "darkenHsl(cScale0, 10%)"), ("cScalePeer1", "darkenHsl(cScale1, 10%)"), ("cScalePeer2", "darkenHsl(cScale2, 10%)"), ("cScalePeer3", "darkenHsl(cScale3, 10%)"), ("cScalePeer4", "darkenHsl(cScale4, 10%)"), ("cScalePeer5", "darkenHsl(cScale5, 10%)"), ("cScalePeer6", "darkenHsl(cScale6, 10%)"), ("cScalePeer7", "darkenHsl(cScale7, 10%)"), ("cScalePeer8", "darkenHsl(cScale8, 10%)"), ("cScalePeer9", "darkenHsl(cScale9, 10%)"), ("cScalePeer10", "darkenHsl(cScale10, 10%)"), ("cScalePeer11", "darkenHsl(cScale11, 10%)"), ("treemapTitleColor", "titleColor")],
+    dark: &[("cScalePeer0", "lightenHsl(cScale0, 10%)"), ("cScalePeer1", "lightenHsl(cScale1, 10%)"), ("cScalePeer2", "lightenHsl(cScale2, 10%)"), ("cScalePeer3", "lightenHsl(cScale3, 10%)"), ("cScalePeer4", "lightenHsl(cScale4, 10%)"), ("cScalePeer5", "lightenHsl(cScale5, 10%)"), ("cScalePeer6", "lightenHsl(cScale6, 10%)"), ("cScalePeer7", "lightenHsl(cScale7, 10%)"), ("cScalePeer8", "lightenHsl(cScale8, 10%)"), ("cScalePeer9", "lightenHsl(cScale9, 10%)"), ("cScalePeer10", "lightenHsl(cScale10, 10%)"), ("cScalePeer11", "lightenHsl(cScale11, 10%)")],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("treemapTitleFontSize", "14")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("treemapTitleFontSize", "14")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -494,6 +539,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "cynefin" => &CYNEFIN,
         "radar" => &RADAR,
         "mindmap" => &MINDMAP,
+        "treemap" => &TREEMAP,
         _ => return None,
     })
 }

@@ -111,7 +111,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("ishikawa", |b| {
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
     }),
-    other("treemap", |b| starts(b, "treemap")),
+    v13("treemap", |b| starts(b, "treemap")),
     other("railroad", |b| starts_ci(b, "railroad-beta")),
     other("railroadEbnf", |b| starts_ci(b, "railroad-ebnf-beta")),
     other("railroadAbnf", |b| starts_ci(b, "railroad-abnf-beta")),
@@ -183,6 +183,7 @@ mod tests {
             "cynefin",
             "radar",
             "mindmap",
+            "treemap",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

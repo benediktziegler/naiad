@@ -1,270 +1,474 @@
-// Ported from @mermaid-js/parser 2.0.1 (the parser mermaid 12.3.0 uses),
-// `src/language/treemap/treemap.langium` and `src/language/common/common.langium`, with the
-// token order Langium 4 and Chevrotain give them.
+// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The treemap lexer. Mermaid 12 lexes with Chevrotain: at each position the first token
-//! type whose pattern matches wins, in this order: `ACC_DESCR`, `ACC_TITLE` and `TITLE`
-//! (which take the white space before them), `treemap-beta` or `treemap` (no word boundary
-//! after it), `CLASS_DEF`, `:::`, `:`, `,`, `INDENTATION` (`[ \t]+`, which is not hidden, so
-//! every run of spaces or tabs is a token), the hidden comments (`%%` to the end of the line)
-//! and line breaks, `ID2`, `NUMBER2` (`[0-9_.,]+`) and `STRING2` (quoted, no escapes).
+//! Treemap lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
+//! from `treemap.langium`), in its order:
+//!
+//!   ACC_DESCR, ACC_TITLE, TITLE, TREEMAP_KEYWORD, CLASS_DEF, `:::`, `:`, `,`, INDENTATION,
+//!   WS (skipped, never reached), ML_COMMENT (hidden), NL (skipped), ID2, NUMBER2, STRING2.
+//!
+//! The first rule in order wins, and no rule has a longer alternative, so `treemapx` is the
+//! keyword then the name `x` and `titleX` is a title then `X`. Every blank run is an
+//! INDENTATION token, unless one of the three accessibility rules (which start `[\t ]*`) takes
+//! it. Line breaks are `NEWLINE` tokens for the parser's diagnostics. `\s` is JavaScript's;
+//! `[^\n\r]` stops at LF and CR only. Where no rule matches it writes one `Error` token over the
+//! characters up to the next offset where one does. It lexes the text v12 lexed (the source
+//! view cuts the comment lines, directives and dropped `;` v12 removed, and tag quotes read as
+//! `'`); every token maps back to its range in the source, and each removed span is a trivia
+//! token in source order. A CRLF is one line break and a lone CR is one. Offsets are UTF-16.
+//!
+//! Every scan is linear in the text: one `}` search serves every `accDescr {` before what it
+//! found, and a string scan that failed is not repeated for its kind.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::langium::{acc_descr, acc_title, hspace, title};
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cu,
+    first_hole, is_digit, is_space, is_word, kind, local_offset, starts_with,
+};
 
-/// A token's type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// `accDescr: …` or `accDescr { … }`.
-    AccDescr,
-    /// `accTitle: …`.
-    AccTitle,
-    /// `title …`.
-    Title,
-    /// `treemap` or `treemap-beta`.
-    Header,
-    /// `classDef name styles;`.
-    ClassDef,
-    /// `:::`.
-    StyleSeparator,
-    /// `:`.
-    Colon,
-    /// `,`.
-    Comma,
-    /// Spaces and tabs.
-    Indentation,
-    /// A name: `[a-zA-Z_][a-zA-Z0-9_]*`.
-    Id,
-    /// A number: `[0-9_.,]+`.
-    Number,
-    /// A quoted string.
-    Str,
-    /// The end of the text.
-    Eof,
+use crate::tokens as t;
+
+const LF: u32 = 10;
+const CR: u32 = 13;
+const COLON: u32 = b':' as u32;
+const COMMA: u32 = b',' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LBRACE: u32 = b'{' as u32;
+const SEMI: u32 = b';' as u32;
+const DOT: u32 = b'.' as u32;
+const UNDERSCORE: u32 = b'_' as u32;
+const DQUOTE: u32 = b'"' as u32;
+const APOSTROPHE: u32 = b'\'' as u32;
+
+const HEADER: &str = "treemap";
+const HEADER_BETA: &str = "treemap-beta";
+const CLASS_DEF: &str = "classDef";
+
+/// The `kind` of a rule that matched and writes no token.
+const SKIP: u16 = u16::MAX;
+
+fn is_break(c: u32) -> bool {
+    c == LF || c == CR
 }
 
-/// A token: its type and its byte span in the lexed text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Token {
-    /// The type.
-    pub kind: Kind,
-    /// Start and end, in bytes.
-    pub span: (usize, usize),
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-/// A character no token starts with: Chevrotain reports it and the parse fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// Where the unexpected character is.
-    pub at: usize,
+/// `[a-zA-Z_]`.
+fn is_id_start(c: u32) -> bool {
+    char::from_u32(c).is_some_and(|c| c.is_ascii_alphabetic()) || c == UNDERSCORE
 }
 
-fn word(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
+/// `[0-9_.,]`.
+fn is_number_char(c: u32) -> bool {
+    is_digit(c) || c == UNDERSCORE || c == DOT || c == COMMA
 }
 
-/// The end of a run of JavaScript `\s` from `i`.
-fn spaces(text: &str, i: usize) -> usize {
-    let mut j = i;
-    for c in text[i..].chars() {
-        if !is_space(c) {
-            break;
+/// The length of the line break at `p`: 2 for CRLF, 1 for LF or CR, else 0.
+fn newline_at(s: &[u16], p: usize) -> usize {
+    match cu(s, p) {
+        LF => 1,
+        CR if cu(s, p + 1) == LF => 2,
+        CR => 1,
+        _ => 0,
+    }
+}
+
+/// Lexes the treemap body `src[from…]`; `view` is its source view.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    TreemapLexer::new(src, from, view).run()
+}
+
+struct TreemapLexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed (tag quotes as `'`), plus the line break v12 appended.
+    text: Vec<u16>,
+    /// Length of `text` without the appended line break.
+    len: usize,
+    n: usize,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    w: TokenWriter,
+    p: usize,
+    /// The kind of the last match of `scan`.
+    kind: u16,
+    /// Where the last `}` search started and what it found.
+    brace: Option<(usize, Option<usize>)>,
+    /// A `"` (`[0]`) or `'` (`[1]`) string starting at or after this fails.
+    string_fails: [usize; 2],
+}
+
+impl<'a> TreemapLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let mut text = tag_quotes(view);
+        let len = text.len();
+        text.push(10);
+        let n = text.len();
+        let p = local_offset(view, from);
+        Self {
+            src,
+            text,
+            len,
+            n,
+            offsets: view.runs.as_deref().map(|r| SourceOffsets::new(r, 0)),
+            view,
+            hole: first_hole(view, from),
+            w: TokenWriter::new((len.saturating_sub(p) >> 2) + 8),
+            p,
+            kind: SKIP,
+            brace: None,
+            string_fails: [usize::MAX, usize::MAX],
         }
-        j += c.len_utf8();
     }
-    j
-}
 
-/// A byte span `(start, end)`.
-pub type Span = (usize, usize);
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
 
-/// `CLASS_DEF`: `/classDef\s+([a-zA-Z_][a-zA-Z0-9_]+)(?:\s+([^;\r\n]*))?(?:;)?/`. Returns the
-/// end, the name's span and the styles' span.
-pub fn class_def(text: &str, i: usize) -> Option<(usize, Span, Option<Span>)> {
-    let s = text.as_bytes();
-    if !s[i..].starts_with(b"classDef") {
-        return None;
+    fn run(mut self) -> TokenStream {
+        // v12 trimmed leading blanks (after removing comment lines) before lexing.
+        while self.p < self.len && is_space(self.ch(self.p)) {
+            self.p += 1;
+        }
+        let mut error: Option<usize> = None;
+        while self.p < self.n {
+            let p = self.p;
+            match self.scan(p) {
+                None => {
+                    // No rule matches: skip to the next offset where one does.
+                    error.get_or_insert(p);
+                    self.p = code_point_end(&self.text, p);
+                }
+                Some(end) => {
+                    if let Some(e) = error.take() {
+                        self.emit(kind::ERROR, e, p);
+                    }
+                    if self.kind != SKIP {
+                        self.emit(self.kind, p, end);
+                    }
+                    self.p = end;
+                }
+            }
+        }
+        self.trivia(self.src.len() + 1);
+        self.w.finish(self.src.len())
     }
-    let name_start = spaces(text, i + 8);
-    if name_start == i + 8 {
-        return None;
+
+    fn matched(&mut self, k: u16, end: usize) -> Option<usize> {
+        self.kind = k;
+        Some(end)
     }
-    let first = *s.get(name_start)?;
-    if !(first.is_ascii_alphabetic() || first == b'_') {
-        return None;
+
+    /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
+    fn scan(&mut self, p: usize) -> Option<usize> {
+        let c = self.ch(p);
+        let mut e = self.accessibility(p);
+        if e.is_none() && starts_with(&self.text, p, HEADER) {
+            let beta = starts_with(&self.text, p, HEADER_BETA);
+            let len = if beta {
+                HEADER_BETA.len()
+            } else {
+                HEADER.len()
+            };
+            e = self.matched(t::TREEMAP_KEYWORD, p + len);
+        }
+        if e.is_none() && starts_with(&self.text, p, CLASS_DEF) {
+            e = self.class_def(p + CLASS_DEF.len());
+        }
+        if e.is_none() {
+            e = self.punctuation(p, c);
+        }
+        if e.is_none() && is_blank(c) {
+            let end = self.blanks(p);
+            e = self.matched(t::INDENTATION, end);
+        }
+        if e.is_none() && c == PERCENT && self.ch(p + 1) == PERCENT {
+            let end = self.line_end(p + 2);
+            e = self.matched(kind::COMMENT, end);
+        }
+        if e.is_none() && is_break(c) {
+            let end = p + newline_at(&self.text, p);
+            e = self.matched(kind::NEWLINE, end);
+        }
+        if e.is_none() && is_id_start(c) {
+            let end = self.id(p);
+            e = self.matched(t::ID, end);
+        }
+        if e.is_none() && is_number_char(c) {
+            let end = self.number(p);
+            e = self.matched(t::NUMBER, end);
+        }
+        if e.is_none() && (c == DQUOTE || c == APOSTROPHE) {
+            e = self.string(p, c);
+        }
+        e
     }
-    let mut j = name_start + 1;
-    while j < s.len() && word(s[j]) {
-        j += 1;
+
+    // --- rules ------------------------------------------------------------------------------
+
+    /// `:::`, `:` and `,`, in that order.
+    fn punctuation(&mut self, p: usize, c: u32) -> Option<usize> {
+        if c == COMMA {
+            return self.matched(t::COMMA, p + 1);
+        }
+        if c != COLON {
+            return None;
+        }
+        if self.ch(p + 1) == COLON && self.ch(p + 2) == COLON {
+            self.matched(t::STYLE_SEPARATOR, p + 3)
+        } else {
+            self.matched(t::SEPARATOR, p + 1)
+        }
     }
-    // At least two characters.
-    if j < name_start + 2 {
-        return None;
+
+    /// ACC_DESCR, ACC_TITLE and TITLE, which all start `[\t ]*` and a keyword.
+    fn accessibility(&mut self, p: usize) -> Option<usize> {
+        let q = if is_blank(self.ch(p)) {
+            self.blanks(p)
+        } else {
+            p
+        };
+        if starts_with(&self.text, q, "accDescr")
+            && let Some(e) = self.acc_descr(q + 8)
+        {
+            return self.matched(t::ACC_DESCR, e);
+        }
+        if starts_with(&self.text, q, "accTitle") {
+            let r = self.blanks(q + 8);
+            if self.ch(r) == COLON {
+                let e = self.line_tail(r + 1);
+                return self.matched(t::ACC_TITLE, e);
+            }
+        }
+        if starts_with(&self.text, q, "title") {
+            let r = q + 5;
+            let e = if is_blank(self.ch(r)) {
+                self.line_tail(r + 1)
+            } else {
+                r
+            };
+            return self.matched(t::TITLE, e);
+        }
+        None
     }
-    let name = (name_start, j);
-    let mut end = j;
-    let mut styles = None;
-    let after = spaces(text, j);
-    if after > j {
-        let mut k = after;
-        while k < s.len() && !matches!(s[k], b';' | b'\r' | b'\n') {
+
+    /// After `accDescr`: `[\t ]*:` and a line tail, or `\s*{[^}]*}`.
+    fn acc_descr(&mut self, r: usize) -> Option<usize> {
+        let colon = self.blanks(r);
+        if self.ch(colon) == COLON {
+            return Some(self.line_tail(colon + 1));
+        }
+        let b = self.spaces(r);
+        if self.ch(b) != LBRACE {
+            return None;
+        }
+        self.close_brace(b + 1).map(|c| c + 1)
+    }
+
+    /// After `classDef`: `\s+([a-zA-Z_][a-zA-Z0-9_]+)(?:\s+([^;\r\n]*))?(?:;)?`.
+    fn class_def(&mut self, r: usize) -> Option<usize> {
+        let name = self.spaces(r);
+        if name == r || !is_id_start(self.ch(name)) || !is_word(self.ch(name + 1)) {
+            return None;
+        }
+        let mut e = name + 2;
+        while is_word(self.ch(e)) {
+            e += 1;
+        }
+        let styles = self.spaces(e);
+        if styles > e {
+            e = styles;
+            while e < self.n {
+                let c = self.ch(e);
+                if c == SEMI || is_break(c) {
+                    break;
+                }
+                e += 1;
+            }
+        }
+        if self.ch(e) == SEMI {
+            e += 1;
+        }
+        self.matched(t::CLASS_DEF, e)
+    }
+
+    /// ID2: `[a-zA-Z_][a-zA-Z0-9_]*` from `p`.
+    fn id(&self, p: usize) -> usize {
+        let mut j = p + 1;
+        while is_word(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// NUMBER2: `[0-9_.,]+` from `p`.
+    fn number(&self, p: usize) -> usize {
+        let mut j = p + 1;
+        while is_number_char(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// STRING2: `"[^"]*"` or `'[^']*'`. A scan that fails found no quote of its kind to the
+    /// end, so every later start of that kind fails too.
+    fn string(&mut self, p: usize, quote: u32) -> Option<usize> {
+        let slot = usize::from(quote == APOSTROPHE);
+        if p >= self.string_fails[slot] {
+            return None;
+        }
+        let close = self.text[p + 1..]
+            .iter()
+            .position(|&c| u32::from(c) == quote)
+            .map(|k| p + 1 + k);
+        match close {
+            Some(c) => self.matched(t::STRING, c + 1),
+            None => {
+                self.string_fails[slot] = p;
+                None
+            }
+        }
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The end of the run of `[\t ]` from `q`.
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_blank(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `\s` from `q`.
+    fn spaces(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `[^\n\r]` from `q`.
+    fn line_end(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && !is_break(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// `[^\n\r]*?(?=%%)|[^\n\r]*` from `q`: the first `%%` on the line, else the line end.
+    fn line_tail(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n {
+            let c = self.ch(j);
+            if is_break(c) || (c == PERCENT && self.ch(j + 1) == PERCENT) {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// The first `}` at or after `q`; one search serves every start before what it found.
+    fn close_brace(&mut self, q: usize) -> Option<usize> {
+        if let Some((from, at)) = self.brace
+            && q >= from
+            && at.is_none_or(|a| q <= a)
+        {
+            return at;
+        }
+        let at = self.text[q.min(self.n)..]
+            .iter()
+            .position(|&c| c == u16::from(b'}'))
+            .map(|k| q + k);
+        self.brace = Some((q, at));
+        at
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    /// Source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        match self.offsets.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        }
+    }
+
+    /// Writes the removed spans that start before `at` (a source offset) as trivia.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {}
+            }
+            self.hole += 1;
+        }
+    }
+
+    /// Writes the token `text[s, e)` with its source range.
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.source(s);
+        let last = e.min(self.len);
+        let mut b = if last > s {
+            self.source(last - 1) + 1
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
             k += 1;
         }
-        styles = Some((after, k));
-        end = k;
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
     }
-    if s.get(end) == Some(&b';') {
-        end += 1;
-    }
-    Some((end, name, styles))
 }
 
-/// `STRING2`: `/"[^"]*"|'[^']*'/` (across lines).
-fn string(s: &[u8], i: usize) -> Option<usize> {
-    let quote = *s.get(i)?;
-    if quote != b'"' && quote != b'\'' {
-        return None;
-    }
-    s[i + 1..]
-        .iter()
-        .position(|&c| c == quote)
-        .map(|p| i + 1 + p + 1)
-}
-
-/// What matches at `i`: the token (`None` for hidden text) and its end.
-fn next(text: &str, i: usize) -> Option<(Option<Kind>, usize)> {
-    let s = text.as_bytes();
-    if let Some(e) = acc_descr(text, i) {
-        return Some((Some(Kind::AccDescr), e));
-    }
-    if let Some(e) = acc_title(s, i) {
-        return Some((Some(Kind::AccTitle), e));
-    }
-    if let Some(e) = title(s, i) {
-        return Some((Some(Kind::Title), e));
-    }
-    let rest = &s[i..];
-    if rest.starts_with(b"treemap-beta") {
-        return Some((Some(Kind::Header), i + 12));
-    }
-    if rest.starts_with(b"treemap") {
-        return Some((Some(Kind::Header), i + 7));
-    }
-    if let Some((e, _, _)) = class_def(text, i) {
-        return Some((Some(Kind::ClassDef), e));
-    }
-    if rest.starts_with(b":::") {
-        return Some((Some(Kind::StyleSeparator), i + 3));
-    }
-    match s[i] {
-        b':' => return Some((Some(Kind::Colon), i + 1)),
-        b',' => return Some((Some(Kind::Comma), i + 1)),
-        b' ' | b'\t' => return Some((Some(Kind::Indentation), hspace(s, i))),
-        b'%' if s.get(i + 1) == Some(&b'%') => {
-            let end = s[i..]
-                .iter()
-                .position(|&c| c == b'\n')
-                .map_or(s.len(), |p| i + p);
-            return Some((None, end));
+/// The view's text with the tag-attribute quotes v12 turned into `'` turned so too.
+fn tag_quotes(view: &SourceView) -> Vec<u16> {
+    let mut text = view.text.clone();
+    let Some(mask) = &view.mask else {
+        return text;
+    };
+    let mut at = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+    for (i, c) in text.iter_mut().enumerate() {
+        if *c != u16::from(b'"') {
+            continue;
         }
-        b'\n' => return Some((None, i + 1)),
-        b'\r' if s.get(i + 1) == Some(&b'\n') => return Some((None, i + 2)),
-        c if c.is_ascii_alphabetic() || c == b'_' => {
-            let mut j = i + 1;
-            while j < s.len() && word(s[j]) {
-                j += 1;
-            }
-            return Some((Some(Kind::Id), j));
+        let s = match at.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        };
+        if mask.get(s).is_some_and(|&m| m & QUOTE != 0) {
+            *c = u16::from(b'\'');
         }
-        c if c.is_ascii_digit() || c == b'.' => {
-            let mut j = i + 1;
-            while j < s.len() && (s[j].is_ascii_digit() || matches!(s[j], b'_' | b'.' | b',')) {
-                j += 1;
-            }
-            return Some((Some(Kind::Number), j));
-        }
-        _ => {}
     }
-    string(s, i).map(|e| (Some(Kind::Str), e))
-}
-
-/// Lexes `text`, ending with [`Kind::Eof`]. Fails at the first character no token matches.
-pub fn lex(text: &str) -> Result<Vec<Token>, LexError> {
-    let mut tokens = Vec::new();
-    let mut i = 0;
-    while i < text.len() {
-        let (kind, end) = next(text, i).ok_or(LexError { at: i })?;
-        if let Some(kind) = kind {
-            tokens.push(Token {
-                kind,
-                span: (i, end),
-            });
-        }
-        i = end;
-    }
-    tokens.push(Token {
-        kind: Kind::Eof,
-        span: (text.len(), text.len()),
-    });
-    Ok(tokens)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn images(text: &str) -> Vec<(Kind, &str)> {
-        lex(text)
-            .unwrap()
-            .into_iter()
-            .map(|t| (t.kind, &text[t.span.0..t.span.1]))
-            .collect()
-    }
-
-    #[test]
-    fn lexes_as_chevrotain_does() {
-        use Kind::*;
-        assert_eq!(
-            images("treemapX \"a b\": 1,000.5:::hot_1 %% c\n  title t\n\t'x',_1"),
-            [
-                (Header, "treemap"),
-                (Id, "X"),
-                (Indentation, " "),
-                (Str, "\"a b\""),
-                (Colon, ":"),
-                (Indentation, " "),
-                (Number, "1,000.5"),
-                (StyleSeparator, ":::"),
-                (Id, "hot_1"),
-                (Indentation, " "),
-                (Title, "  title t"),
-                (Indentation, "\t"),
-                (Str, "'x'"),
-                (Comma, ","),
-                (Id, "_1"),
-                (Eof, ""),
-            ]
-        );
-    }
-
-    #[test]
-    fn class_defs_cross_lines() {
-        let t = "classDef\n  cc fill:#abc;x";
-        let (end, name, styles) = class_def(t, 0).unwrap();
-        assert_eq!(&t[name.0..name.1], "cc");
-        assert_eq!(&t[styles.unwrap().0..styles.unwrap().1], "fill:#abc");
-        assert_eq!(&t[end..], "x");
-        assert_eq!(class_def("classDef c fill", 0), None);
-        let t = "classDef bare\n\"A\": 1";
-        let (_, _, styles) = class_def(t, 0).unwrap();
-        assert_eq!(&t[styles.unwrap().0..styles.unwrap().1], "\"A\": 1");
-    }
-
-    #[test]
-    fn stray_characters_fail() {
-        assert_eq!(lex("treemap\n#"), Err(LexError { at: 8 }));
-        assert_eq!(lex("\"open"), Err(LexError { at: 0 }));
-        assert_eq!(lex("a\rb"), Err(LexError { at: 1 }));
-    }
+    text
 }

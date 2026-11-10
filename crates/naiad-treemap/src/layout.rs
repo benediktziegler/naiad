@@ -1,171 +1,129 @@
-// Ported from mermaid 12.3.0, `src/diagrams/treemap/renderer.ts` (sizes, label fitting and
-// the viewBox of `setupViewPortForSVG`), from d3-hierarchy 3.1.2, `src/hierarchy/index.js`,
-// `src/hierarchy/sum.js`, `src/hierarchy/sort.js`, `src/hierarchy/iterator.js`,
-// `src/treemap/index.js`, `src/treemap/squarify.js`, `src/treemap/dice.js`,
-// `src/treemap/slice.js` and `src/treemap/round.js`, and from d3-scale 4.0.2, `src/ordinal.js`.
+// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/text.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
-// d3: Copyright 2010-2026 Mike Bostock. ISC License (see THIRD_PARTY_NOTICES).
 
-//! Lays a treemap out as Mermaid 12 does: d3's squarified treemap of the summed values, with
-//! labels fitted to their boxes by measured width, and the viewBox around what is drawn.
-//!
-//! v12 measures with the browser (`getComputedTextLength`, `getBBox`); naiad measures a text
-//! with the [`Measurer`] at the font size its style ends up with, bold where it asks for it,
-//! and bounds it by its advance width (placed by its anchor) and its ascent plus descent
-//! (placed by its baseline). The conformance generator gives v12 the same measurer.
+//! The treemap layout in px: v12's canvas tiled by [`crate::tiles`], each section's header
+//! label and value, each leaf's label fitted as v12 fitted it, the title, and the bounds of
+//! everything drawn.
 
 use std::collections::HashMap;
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, Measurer, Style};
-use naiad_core::v12::format::{Format, InvalidFormat};
-use naiad_core::{Diagnostic, Range};
+use naiad_core::preprocess::js_trim;
+use naiad_core::text::{Font, Measurer, Style, entity_at, font_size_px};
+use naiad_core::theme::Theme;
 
-use crate::config::TreemapConfig;
-use crate::model::TreemapModel;
+use crate::config::TreemapOptions;
+use crate::format::ValueFormat;
+use crate::model::{Node, TreemapModel};
+use crate::tiles::{Tile, tile_treemap};
 
-/// A section's header height.
-pub const SECTION_HEADER_HEIGHT: f64 = 25.0;
-/// The padding inside a section, left, right and below.
-pub const SECTION_INNER_PADDING: f64 = 10.0;
-/// The title row's height.
-pub const TITLE_HEIGHT: f64 = 30.0;
-/// The section labels' font size.
-pub const SECTION_LABEL_SIZE: f64 = 12.0;
-/// The section values' font size.
-pub const SECTION_VALUE_SIZE: f64 = 10.0;
-/// The title's font size (`.treemapTitle`).
-pub const TITLE_SIZE: f64 = 14.0;
-/// More leaves than this make a "complex" treemap with smaller labels.
-pub const COMPLEX_LEAVES: usize = 20;
-
-/// d3-hierarchy's golden ratio, the squarified treemap's target aspect ratio.
-fn phi() -> f64 {
-    f64::midpoint(1.0, 5f64.sqrt())
+/// v12's fixed lengths, font sizes and fitting thresholds.
+pub mod metrics {
+    /// The canvas is ten times `nodeWidth` × `nodeHeight`.
+    pub const CANVAS_SCALE: f64 = 10.0;
+    /// The canvas width when `nodeWidth` is 0.
+    pub const FALLBACK_WIDTH: f64 = 960.0;
+    /// The canvas height when `nodeHeight` is 0.
+    pub const FALLBACK_HEIGHT: f64 = 500.0;
+    /// The band above the canvas when there is a title.
+    pub const TITLE_BAND: f64 = 30.0;
+    /// A section's header height.
+    pub const SECTION_HEADER: f64 = 25.0;
+    /// The left of a section's label.
+    pub const SECTION_LABEL_X: f64 = 6.0;
+    /// A section label's size.
+    pub const SECTION_LABEL_SIZE: f64 = 12.0;
+    /// How far left of a section's right edge its value ends.
+    pub const SECTION_VALUE_INSET: f64 = 10.0;
+    /// A section value's size.
+    pub const SECTION_VALUE_SIZE: f64 = 10.0;
+    /// The width v12 kept for a section's value.
+    pub const SECTION_VALUE_ESTIMATE: f64 = 30.0;
+    /// The gap between a section's label and its value.
+    pub const SECTION_LABEL_GAP: f64 = 10.0;
+    /// The space right of a section's label without a value.
+    pub const SECTION_LABEL_RIGHT_PAD: f64 = 6.0;
+    /// The least width a section label is truncated to.
+    pub const SECTION_LABEL_MIN_WIDTH: f64 = 15.0;
+    /// The space under a leaf's value.
+    pub const LEAF_VALUE_BOTTOM_PAD: f64 = 4.0;
+    /// A leaf value's size, in label sizes.
+    pub const VALUE_SCALE: f64 = 0.6;
+    /// More leaves than this make a complex treemap.
+    pub const COMPLEX_LEAVES: usize = 20;
+    /// A section rect's stroke width.
+    pub const SECTION_STROKE: f64 = 2.0;
+    /// A leaf rect's stroke width.
+    pub const LEAF_STROKE: f64 = 3.0;
+    /// A section rect's fill opacity.
+    pub const SECTION_FILL_OPACITY: f64 = 0.6;
+    /// A section rect's stroke opacity.
+    pub const SECTION_STROKE_OPACITY: f64 = 0.4;
+    /// A leaf rect's fill opacity.
+    pub const LEAF_FILL_OPACITY: f64 = 0.3;
+    /// A section header's fill opacity.
+    pub const HEADER_FILL_OPACITY: f64 = 0.6;
+    /// A section header's stroke width.
+    pub const HEADER_STROKE: f64 = 0.6;
+    /// CSS bold.
+    pub const BOLD_WEIGHT: u16 = 700;
+    /// CSS normal.
+    pub const NORMAL_WEIGHT: u16 = 400;
+    /// The largest CSS weight.
+    pub const MAX_WEIGHT: f64 = 1000.0;
+    /// v12's fills: `transparent`, then `cScale0…11`.
+    pub const FILL_SLOTS: usize = 13;
+    /// v12's label colours: `cScaleLabel0…11`.
+    pub const LABEL_SLOTS: usize = 12;
 }
 
-/// v12's value formatter, built from `valueFormat` with its `$` forms.
-#[derive(Debug, Clone)]
-pub enum ValueFormat {
-    /// `format(spec)`, or `format(",")` when `spec` does not read.
-    Plain(Format),
-    /// `"$" + format(spec)`; an error when `spec` does not read (v12 fails the render the
-    /// first time it formats a value).
-    Dollar(Result<Format, InvalidFormat>),
-}
+use metrics as m;
 
-impl ValueFormat {
-    /// The formatter for `valueFormat` (empty means `,`).
-    pub fn new(spec: &str) -> Self {
-        let spec = if spec.is_empty() { "," } else { spec };
-        let comma = || Format::new(",").expect("`,` reads");
-        if spec == "$0,0" {
-            return ValueFormat::Dollar(Ok(comma()));
-        }
-        if let Some(rest) = spec.strip_prefix('$') {
-            if spec.contains(',') {
-                // `/\.\d+/`: the first dot with digits after it.
-                let b = spec.as_bytes();
-                let precision = (0..b.len())
-                    .find(|&i| b[i] == b'.' && b.get(i + 1).is_some_and(u8::is_ascii_digit))
-                    .map(|i| {
-                        let end = (i + 1..b.len())
-                            .find(|&j| !b[j].is_ascii_digit())
-                            .unwrap_or(b.len());
-                        &spec[i..end]
-                    })
-                    .unwrap_or("");
-                return ValueFormat::Dollar(Format::new(&format!(",{precision}")));
-            }
-            return ValueFormat::Dollar(Format::new(rest));
-        }
-        ValueFormat::Plain(Format::new(spec).unwrap_or_else(|_| comma()))
-    }
-
-    /// Formats `value`, keeping d3's `prefixExponent` in `state`.
-    ///
-    /// # Errors
-    ///
-    /// For a `$` format that does not read.
-    pub fn format(&self, value: f64, state: &mut Option<i32>) -> Result<String, InvalidFormat> {
-        match self {
-            ValueFormat::Plain(f) => Ok(f.format(value, state)),
-            ValueFormat::Dollar(Ok(f)) => Ok(format!("${}", f.format(value, state))),
-            ValueFormat::Dollar(Err(e)) => Err(e.clone()),
-        }
-    }
-}
-
-/// A node of d3's hierarchy.
-#[derive(Debug, Clone)]
-struct HNode {
-    /// The model node (`None`: the unnamed root v12 adds).
-    node: Option<usize>,
-    depth: usize,
-    value: f64,
-    children: Vec<usize>,
-    parent: Option<usize>,
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-}
-
-/// A box: left, top, right, bottom.
-pub type Bounds = [f64; 4];
-
-fn union(acc: Option<Bounds>, b: Bounds) -> Bounds {
-    match acc {
-        None => b,
-        Some(a) => [
-            jsnum::min(a[0], b[0]),
-            jsnum::min(a[1], b[1]),
-            jsnum::max(a[2], b[2]),
-            jsnum::max(a[3], b[3]),
-        ],
-    }
-}
-
-fn shift(b: Bounds, x: f64, y: f64) -> Bounds {
-    [b[0] + x, b[1] + y, b[2] + x, b[3] + y]
-}
-
-/// A section: a node with children (the root among them).
-#[derive(Debug, Clone, PartialEq)]
-pub struct SectionDraw {
-    /// The model node (`None`: the root, which is not drawn).
-    pub node: Option<usize>,
-    /// Its depth (0: the root).
-    pub depth: usize,
-    /// Left and top.
-    pub x: f64,
-    /// Top.
-    pub y: f64,
-    /// Width.
-    pub width: f64,
-    /// Height.
-    pub height: f64,
-    /// The label, shortened with `...` to fit.
-    pub label: String,
-    /// The formatted value (empty for 0).
-    pub value: String,
-    /// The fill's index in `["transparent", cScale0, …, cScale11]`.
-    pub fill: usize,
-    /// The stroke's index in the same list (the `cScalePeer` colours in v12).
-    pub peer: usize,
-    /// The label colour's index in `cScaleLabel0` to `cScaleLabel11`.
-    pub label_colour: usize,
-    /// The label's font size (12, or its class's).
+/// A leaf's fitting thresholds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fit {
+    /// The label's starting size.
     pub label_size: f64,
-    /// The value's font size (10, or its class's).
+    /// The value's largest size.
     pub value_size: f64,
+    /// The least label size.
+    pub min_label_size: f64,
+    /// The least value size.
+    pub min_value_size: f64,
+    /// The space inside the leaf.
+    pub padding: f64,
+    /// The least room for a label.
+    pub min_box: f64,
+    /// The gap between label and value.
+    pub gap: f64,
 }
 
-/// A leaf: a node without children.
-#[derive(Debug, Clone, PartialEq)]
-pub struct LeafDraw {
-    /// The model node (`None`: the root of an empty treemap).
-    pub node: Option<usize>,
+/// Up to 20 leaves.
+pub const SIMPLE: Fit = Fit {
+    label_size: 38.0,
+    value_size: 28.0,
+    min_label_size: 8.0,
+    min_value_size: 6.0,
+    padding: 4.0,
+    min_box: 10.0,
+    gap: 2.0,
+};
+
+/// More than 20 leaves.
+pub const COMPLEX: Fit = Fit {
+    label_size: 16.0,
+    value_size: 14.0,
+    min_label_size: 4.0,
+    min_value_size: 4.0,
+    padding: 2.0,
+    min_box: 8.0,
+    gap: 1.0,
+};
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
     /// Left.
     pub x: f64,
     /// Top.
@@ -174,781 +132,745 @@ pub struct LeafDraw {
     pub width: f64,
     /// Height.
     pub height: f64,
-    /// The name.
-    pub label: String,
-    /// The formatted value (empty for 0).
-    pub value: String,
-    /// The fill's (and stroke's) index in `["transparent", cScale0, …]`, by the parent's name.
+}
+
+impl Rect {
+    /// Grown by `by` on every side.
+    pub fn grow(self, by: f64) -> Rect {
+        Rect {
+            x: self.x - by,
+            y: self.y - by,
+            width: self.width + 2.0 * by,
+            height: self.height + 2.0 * by,
+        }
+    }
+
+    fn contains(&self, inner: &Rect) -> bool {
+        inner.x >= self.x
+            && inner.y >= self.y
+            && inner.x + inner.width <= self.x + self.width
+            && inner.y + inner.height <= self.y + self.height
+    }
+}
+
+/// A text's anchor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anchor {
+    /// `start`.
+    Start,
+    /// `middle`.
+    Middle,
+    /// `end`.
+    End,
+}
+
+impl Anchor {
+    /// The attribute value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Anchor::Start => "start",
+            Anchor::Middle => "middle",
+            Anchor::End => "end",
+        }
+    }
+
+    fn shift(self) -> f64 {
+        match self {
+            Anchor::Start => 0.0,
+            Anchor::Middle => 0.5,
+            Anchor::End => 1.0,
+        }
+    }
+}
+
+/// A text's baseline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Baseline {
+    /// `middle`.
+    Middle,
+    /// `hanging`.
+    Hanging,
+}
+
+impl Baseline {
+    /// The attribute value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Baseline::Middle => "middle",
+            Baseline::Hanging => "hanging",
+        }
+    }
+}
+
+/// One line of text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    /// The text.
+    pub text: String,
+    /// The font it is measured in.
+    pub font: Font,
+    /// The anchor point.
+    pub x: f64,
+    /// The anchor point.
+    pub y: f64,
+    /// `text-anchor`.
+    pub anchor: Anchor,
+    /// `dominant-baseline`.
+    pub baseline: Baseline,
+    /// Its box.
+    pub rect: Rect,
+}
+
+/// A section: a row with rows under it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Section<'m> {
+    /// Its index among the tiles with children (the hidden root is 0).
+    pub index: usize,
+    /// The row.
+    pub node: &'m Node,
+    /// Its value, d3's sum.
+    pub value: f64,
+    /// Its rectangle.
+    pub rect: Rect,
+    /// Its header band.
+    pub header: Rect,
+    /// Its fill slot.
     pub fill: usize,
-    /// The label colour's index in `cScaleLabel0` to `cScaleLabel11`.
-    pub label_colour: usize,
-    /// The label's final font size.
-    pub label_size: f64,
-    /// Whether the label is drawn.
-    pub label_shown: bool,
-    /// The value's final font size.
-    pub value_size: f64,
-    /// The value's baseline (hanging) position in the leaf.
-    pub value_y: f64,
-    /// Whether the value is drawn.
-    pub value_shown: bool,
+    /// Its label colour slot.
+    pub label_color: usize,
+    /// Its label, when it fits.
+    pub label: Option<Placed>,
+    /// Its value, when shown and it fits.
+    pub value_text: Option<Placed>,
+}
+
+/// A leaf: a row with nothing under it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Leaf<'m> {
+    /// Its index among the tiles without children.
+    pub index: usize,
+    /// The row.
+    pub node: &'m Node,
+    /// Its value.
+    pub value: f64,
+    /// Its rectangle.
+    pub rect: Rect,
+    /// Its fill slot (its parent's name).
+    pub fill: usize,
+    /// Its label colour slot.
+    pub label_color: usize,
+    /// Its label, when it fits.
+    pub label: Option<Placed>,
+    /// Its value, when shown and it fits.
+    pub value_text: Option<Placed>,
 }
 
 /// A laid-out treemap.
 #[derive(Debug, Clone, PartialEq)]
-pub struct TreemapLayout {
-    /// The treemap's width.
+pub struct TreemapLayout<'m> {
+    /// The canvas width.
     pub width: f64,
-    /// The treemap's height, the title row included.
+    /// The canvas height.
     pub height: f64,
-    /// The title row's height (0 without a title).
-    pub title_height: f64,
-    /// The sections, in breadth-first order (the root first).
-    pub sections: Vec<SectionDraw>,
-    /// The leaves, in depth-first order.
-    pub leaves: Vec<LeafDraw>,
-    /// More than [`COMPLEX_LEAVES`] leaves.
+    /// More than 20 leaves.
     pub complex: bool,
-    /// The viewBox: what is drawn, with `diagramPadding` around it.
-    pub view_box: [f64; 4],
+    /// The sections, breadth first.
+    pub sections: Vec<Section<'m>>,
+    /// The leaves, depth first.
+    pub leaves: Vec<Leaf<'m>>,
+    /// The title.
+    pub title: Option<Placed>,
+    /// Everything drawn, grown by `diagramPadding`.
+    pub bounds: Rect,
 }
 
-/// d3-scale's `ordinal()`: each new key takes the next slot, cycling through `len`.
-struct Ordinal {
-    seen: HashMap<String, usize>,
-    len: usize,
-}
-
-impl Ordinal {
-    fn new(len: usize) -> Self {
-        Self {
-            seen: HashMap::new(),
-            len,
+impl TreemapLayout<'_> {
+    /// The first number the SVG would carry that is not finite (upstream throws on it).
+    pub fn first_non_finite(&self, use_max_width: bool) -> Option<f64> {
+        let b = self.bounds;
+        let width = jsnum::max(1.0, b.width.ceil());
+        let height = jsnum::max(1.0, b.height.ceil());
+        // The `max-width` style is formatted while the root's attributes are built, before
+        // the `viewBox` is written.
+        let mut nums: Vec<f64> = Vec::new();
+        if use_max_width {
+            nums.push(width);
         }
-    }
-
-    fn get(&mut self, key: &str) -> usize {
-        let n = self.seen.len();
-        *self.seen.entry(key.to_owned()).or_insert(n) % self.len
+        nums.extend([b.x, b.y, width, height]);
+        let text = |nums: &mut Vec<f64>, p: &Option<Placed>| {
+            if let Some(p) = p {
+                nums.extend([p.x, p.y, p.font.size]);
+            }
+        };
+        text(&mut nums, &self.title);
+        for s in &self.sections {
+            for r in [s.header, s.rect] {
+                nums.extend([r.x, r.y, r.width, r.height]);
+            }
+            text(&mut nums, &s.label);
+            text(&mut nums, &s.value_text);
+        }
+        for l in &self.leaves {
+            let r = l.rect;
+            nums.extend([r.x, r.y, r.width, r.height]);
+            text(&mut nums, &l.label);
+            text(&mut nums, &l.value_text);
+        }
+        nums.into_iter().find(|v| !v.is_finite())
     }
 }
 
-/// The largest class `font-size` naiad honours, in px (larger ones are cut to it).
-pub const MAX_FONT_SIZE: f64 = 100_000.0;
-
-/// JavaScript's `a > b`, false when either is NaN (so `!gt` is v12's `!(a > b)`).
-fn gt(a: f64, b: f64) -> bool {
-    a > b
+/// A name as drawn: character references decoded, tags left as text.
+pub fn plain_text(text: &str) -> String {
+    if !text.contains('&') {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        if text.as_bytes()[i] == b'&'
+            && let Some((decoded, len)) = entity_at(text, i)
+        {
+            out.push_str(&decoded);
+            i += len;
+            continue;
+        }
+        let c = text[i..].chars().next().expect("in bounds");
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
 }
 
-/// `while (!fits(fs) && fs > min) fs -= 1`, after a first failed check, by bisection: the
-/// smallest step down that fits or reaches `min` (`fits` holds for all smaller sizes once it
-/// holds for one).
-fn step_down(fs: f64, min: f64, fits: impl Fn(f64) -> bool) -> f64 {
-    if !gt(fs, min) {
-        return fs;
+/// CSS weights for a `font-weight` value.
+fn weight_of(value: Option<&str>) -> Option<u16> {
+    let v = value?.to_lowercase();
+    match v.as_str() {
+        "bold" | "bolder" => return Some(m::BOLD_WEIGHT),
+        "normal" | "lighter" => return Some(m::NORMAL_WEIGHT),
+        _ => {}
     }
-    let done = |k: f64| fs - k <= min || fits(fs - k);
-    // `done(hi)` holds; find the smallest `k` in `1..=hi` for which it does.
-    let (mut lo, mut hi) = (0.0, (fs - min).ceil());
-    while hi - lo > 1.0 {
-        let mid = ((lo + hi) / 2.0).floor();
-        if done(mid) {
-            hi = mid;
-        } else {
+    if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n: f64 = v.parse().ok()?;
+    // In 1..=1000, so an integer that fits.
+    (1.0..=m::MAX_WEIGHT).contains(&n).then_some(n as u16)
+}
+
+/// The font a class's styles draw text in, from `base`: a class `font-size`, `font-weight` or
+/// `font-family` wins; the last of a key counts.
+pub fn class_font(styles: &[String], base: &Font) -> Font {
+    let mut map: HashMap<&str, Option<&str>> = HashMap::new();
+    for style in styles {
+        let mut parts = style.split(':');
+        let key = js_trim(parts.next().unwrap_or(""));
+        let value = parts.next().map(js_trim);
+        map.insert(key, value);
+    }
+    let get = |k: &str| map.get(k).copied().flatten();
+    let size = get("font-size").and_then(|v| font_size_px(v, base.size));
+    let family = get("font-family").filter(|f| !f.is_empty());
+    Font {
+        family: family.map_or_else(|| base.family.clone(), str::to_owned),
+        size: match size {
+            Some(s) if s > 0.0 => s,
+            _ => base.size,
+        },
+        weight: weight_of(get("font-weight")).unwrap_or(base.weight),
+    }
+}
+
+/// Width of `text` in `font`.
+pub fn text_width(measurer: &dyn Measurer, text: &str, font: &Font) -> f64 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    let style = if font.weight >= m::BOLD_WEIGHT {
+        Style::BOLD
+    } else {
+        Style::NONE
+    };
+    measurer.width(text, font, style)
+}
+
+const ELLIPSIS: &str = "...";
+
+/// v12's header truncation: the whole text if it fits; else the longest start of it that fits
+/// with `...` after it; else `...` alone; else nothing. Characters are code points.
+pub fn truncate(measurer: &dyn Measurer, text: &str, font: &Font, space: f64) -> String {
+    if text_width(measurer, text, font) <= space {
+        return text.to_owned();
+    }
+    let ends: Vec<usize> = text.char_indices().map(|(i, _)| i).skip(1).collect();
+    let cut = |n: usize| format!("{}{ELLIPSIS}", &text[..ends[n - 1]]);
+    // The longest n in [1, length) whose cut fits, or 0.
+    let mut lo = 0;
+    let mut hi = ends.len();
+    while lo < hi {
+        let mid = (lo + hi).div_ceil(2);
+        if text_width(measurer, &cut(mid), font) <= space {
             lo = mid;
+        } else {
+            hi = mid - 1;
         }
     }
-    fs - hi
+    if lo > 0 {
+        return cut(lo);
+    }
+    if text_width(measurer, ELLIPSIS, font) <= space {
+        ELLIPSIS.to_owned()
+    } else {
+        String::new()
+    }
 }
 
-/// What a node's class does to its labels: a `font-size` in px and a bold `font-weight`
-/// (`styles2String`'s label styles, as the browser reads them).
-#[derive(Debug, Clone, Copy, Default)]
-struct LabelStyle {
-    size: Option<f64>,
-    bold: bool,
+/// d3's `scaleOrdinal` with an implicit domain: a key's slot is its first-lookup index mod n.
+struct Ordinal<'k> {
+    n: usize,
+    index: HashMap<&'k str, usize>,
 }
 
-fn label_style(styles: &[String]) -> LabelStyle {
-    // `styles2Map`: the key before the first colon, the text up to the second, last one wins.
-    let mut size = None;
-    let mut weight = None;
-    for s in styles {
-        let mut parts = s.split(':');
-        let key = naiad_core::preprocess::js_trim(parts.next().unwrap_or(""));
-        let value = parts.next().map(naiad_core::preprocess::js_trim);
-        match key {
-            "font-size" => size = Some(value),
-            "font-weight" => weight = Some(value),
-            _ => {}
+impl<'k> Ordinal<'k> {
+    fn new(n: usize) -> Self {
+        Self {
+            n,
+            index: HashMap::new(),
         }
     }
-    let px = |v: &str| -> Option<f64> {
-        let n = v.strip_suffix("px")?;
-        let ok = !n.is_empty()
-            && n.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-            && n.bytes().filter(|b| *b == b'.').count() <= 1
-            && !n.ends_with('.');
-        // naiad's own bound: v12 steps a leaf's size down 1px at a time from this size, which
-        // never ends for an infinite one.
-        ok.then(|| jsnum::parse_float(n).min(MAX_FONT_SIZE))
-    };
-    LabelStyle {
-        size: size.flatten().and_then(px),
-        bold: weight
-            .flatten()
-            .is_some_and(|w| w == "bold" || w == "bolder" || jsnum::parse_number(w) >= 600.0),
+
+    fn slot(&mut self, key: &'k str) -> usize {
+        let size = self.index.len();
+        *self.index.entry(key).or_insert(size) % self.n
     }
 }
 
-struct Measure<'a> {
+/// The union of what is drawn.
+struct Bounds {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Bounds {
+    fn new() -> Self {
+        Self {
+            x0: f64::INFINITY,
+            y0: f64::INFINITY,
+            x1: f64::NEG_INFINITY,
+            y1: f64::NEG_INFINITY,
+        }
+    }
+
+    fn add(&mut self, r: &Rect) {
+        self.x0 = jsnum::min(self.x0, r.x);
+        self.y0 = jsnum::min(self.y0, r.y);
+        self.x1 = jsnum::max(self.x1, r.x + r.width);
+        self.y1 = jsnum::max(self.y1, r.y + r.height);
+    }
+
+    fn rect(&self) -> Rect {
+        Rect {
+            x: self.x0,
+            y: self.y0,
+            width: self.x1 - self.x0,
+            height: self.y1 - self.y0,
+        }
+    }
+}
+
+/// What every part of the layout reads.
+struct Frame<'a> {
     measurer: &'a dyn Measurer,
-    family: &'a str,
+    family: String,
+    options: &'a TreemapOptions,
+    format: ValueFormat,
+    model: &'a TreemapModel,
+    band: f64,
 }
 
-impl Measure<'_> {
-    fn font(&self, size: f64, bold: bool) -> Font {
+impl Frame<'_> {
+    /// Whether a value is printed: under `showValues`, and not when 0, NaN or not finite.
+    fn shows(&self, value: f64) -> bool {
+        self.options.show_values && value != 0.0 && value.is_finite()
+    }
+
+    fn font(&self, size: f64, weight: u16) -> Font {
         Font {
-            family: self.family.to_owned(),
+            family: self.family.clone(),
             size,
-            weight: if bold { 700 } else { 400 },
+            weight,
         }
-    }
-
-    fn width(&self, text: &str, size: f64, bold: bool) -> f64 {
-        self.measurer
-            .width(text, &self.font(size, bold), Style::NONE)
-    }
-
-    /// A `<text>`'s box, or `None` when it is empty.
-    #[allow(clippy::too_many_arguments)]
-    fn text_box(
-        &self,
-        text: &str,
-        x: f64,
-        y: f64,
-        size: f64,
-        bold: bool,
-        anchor: &str,
-        baseline: &str,
-    ) -> Option<Bounds> {
-        if text.is_empty() {
-            return None;
-        }
-        let f = self.font(size, bold);
-        let w = self.measurer.width(text, &f, Style::NONE);
-        let m = self.measurer.metrics(&f);
-        let left = match anchor {
-            "middle" => x - w / 2.0,
-            "end" => x - w,
-            _ => x,
-        };
-        let top = match baseline {
-            "middle" => y - (m.ascent + m.descent) / 2.0,
-            "hanging" => y,
-            _ => y - m.ascent,
-        };
-        Some([left, top, left + w, top + m.ascent + m.descent])
     }
 }
 
-/// d3's `squarifyRatio(phi, …)` with `dice` and `slice`: tiles `children` of a node of
-/// `value` into the box.
-#[allow(clippy::too_many_arguments)]
-fn squarify(nodes: &mut [HNode], children: &[usize], value: f64, b: Bounds) {
-    let [mut x0, mut y0, x1, y1] = b;
-    let ratio = phi();
-    let mut value = value;
-    let n = children.len();
-    let (mut i0, mut i1) = (0, 0);
-    let truthy = |v: f64| v != 0.0 && !v.is_nan();
-    while i0 < n {
-        let dx = x1 - x0;
-        let dy = y1 - y0;
-        let mut sum_value;
-        loop {
-            sum_value = nodes[children[i1]].value;
-            i1 += 1;
-            if truthy(sum_value) || i1 >= n {
-                break;
-            }
-        }
-        let mut min_value = sum_value;
-        let mut max_value = sum_value;
-        let alpha = jsnum::max(dy / dx, dx / dy) / (value * ratio);
-        let mut beta = sum_value * sum_value * alpha;
-        let mut min_ratio = jsnum::max(max_value / beta, beta / min_value);
-        while i1 < n {
-            let node_value = nodes[children[i1]].value;
-            sum_value += node_value;
-            if node_value < min_value {
-                min_value = node_value;
-            }
-            if node_value > max_value {
-                max_value = node_value;
-            }
-            beta = sum_value * sum_value * alpha;
-            let new_ratio = jsnum::max(max_value / beta, beta / min_value);
-            if new_ratio > min_ratio {
-                sum_value -= node_value;
-                break;
-            }
-            min_ratio = new_ratio;
-            i1 += 1;
-        }
-        let row = &children[i0..i1];
-        // `k = parent.value && (extent) / parent.value`: 0 or NaN stays as it is.
-        let k = |extent: f64| {
-            if truthy(sum_value) {
-                extent / sum_value
-            } else {
-                sum_value
-            }
-        };
-        if dx < dy {
-            let top = y0;
-            let bottom = if truthy(value) {
-                y0 += dy * sum_value / value;
-                y0
-            } else {
-                y1
-            };
-            // dice
-            let k = k(x1 - x0);
-            let mut x = x0;
-            for &c in row {
-                let node = &mut nodes[c];
-                node.y0 = top;
-                node.y1 = bottom;
-                node.x0 = x;
-                x += node.value * k;
-                node.x1 = x;
-            }
-        } else {
-            let left = x0;
-            let right = if truthy(value) {
-                x0 += dx * sum_value / value;
-                x0
-            } else {
-                x1
-            };
-            // slice
-            let k = k(y1 - y0);
-            let mut y = y0;
-            for &c in row {
-                let node = &mut nodes[c];
-                node.x0 = left;
-                node.x1 = right;
-                node.y0 = y;
-                y += node.value * k;
-                node.y1 = y;
-            }
-        }
-        value -= sum_value;
-        i0 = i1;
-    }
-}
-
-/// Builds d3's hierarchy of the model (under an unnamed root), sums and sorts it, and tiles
-/// it into `width` by `height` with v12's paddings, rounded.
-fn hierarchy(model: &TreemapModel, width: f64, height: f64, padding: f64) -> Vec<HNode> {
-    let mut nodes = vec![HNode {
-        node: None,
-        depth: 0,
-        value: 0.0,
-        children: Vec::new(),
-        parent: None,
-        x0: 0.0,
-        y0: 0.0,
-        x1: width,
-        y1: height,
-    }];
-    // Children in the model's order; a section without children is a leaf.
-    let mut stack = vec![0usize];
-    while let Some(h) = stack.pop() {
-        let kids: Vec<usize> = match nodes[h].node {
-            None => model.roots.clone(),
-            Some(i) => model.nodes[i].children.clone(),
-        };
-        for k in kids {
-            let id = nodes.len();
-            nodes.push(HNode {
-                node: Some(k),
-                depth: nodes[h].depth + 1,
-                value: 0.0,
-                children: Vec::new(),
-                parent: Some(h),
-                x0: 0.0,
-                y0: 0.0,
-                x1: 0.0,
-                y1: 0.0,
-            });
-            nodes[h].children.push(id);
-            stack.push(id);
-        }
-    }
-    // `sum(d => d.value ?? 0)`, children added from the last.
-    for h in (0..nodes.len()).rev() {
-        let own = nodes[h]
-            .node
-            .and_then(|i| model.nodes[i].value)
-            .filter(|v| !v.is_nan())
-            .unwrap_or(0.0);
-        let mut sum = own;
-        for &c in nodes[h].children.iter().rev() {
-            sum += nodes[c].value;
-        }
-        nodes[h].value = sum;
-    }
-    // `sort((a, b) => b.value - a.value)`, stable.
-    for h in 0..nodes.len() {
-        let mut kids = std::mem::take(&mut nodes[h].children);
-        jsnum::sort_by(&mut kids, |&a, &b| {
-            jsnum::cmp(nodes[b].value - nodes[a].value)
-        });
-        nodes[h].children = kids;
-    }
-    // `treemap()`: each node before its children, paddings by depth.
-    let inner = padding / 2.0;
-    let mut order = vec![0usize];
-    while let Some(h) = order.pop() {
-        let p = if nodes[h].depth == 0 { 0.0 } else { inner };
-        let (mut x0, mut y0, mut x1, mut y1) = (
-            nodes[h].x0 + p,
-            nodes[h].y0 + p,
-            nodes[h].x1 - p,
-            nodes[h].y1 - p,
-        );
-        if x1 < x0 {
-            x0 = f64::midpoint(x0, x1);
-            x1 = x0;
-        }
-        if y1 < y0 {
-            y0 = f64::midpoint(y0, y1);
-            y1 = y0;
-        }
-        let n = &mut nodes[h];
-        n.x0 = x0;
-        n.y0 = y0;
-        n.x1 = x1;
-        n.y1 = y1;
-        if !n.children.is_empty() {
-            let p = inner;
-            x0 += SECTION_INNER_PADDING - p;
-            y0 += SECTION_HEADER_HEIGHT + SECTION_INNER_PADDING - p;
-            x1 -= SECTION_INNER_PADDING - p;
-            y1 -= SECTION_INNER_PADDING - p;
-            if x1 < x0 {
-                x0 = f64::midpoint(x0, x1);
-                x1 = x0;
-            }
-            if y1 < y0 {
-                y0 = f64::midpoint(y0, y1);
-                y1 = y0;
-            }
-            let kids = n.children.clone();
-            let value = n.value;
-            squarify(&mut nodes, &kids, value, [x0, y0, x1, y1]);
-            for &c in kids.iter().rev() {
-                order.push(c);
-            }
-        }
-    }
-    for n in &mut nodes {
-        n.x0 = jsnum::round(n.x0);
-        n.y0 = jsnum::round(n.y0);
-        n.x1 = jsnum::round(n.x1);
-        n.y1 = jsnum::round(n.y1);
-    }
-    nodes
-}
-
-/// Lays out `model`. `family` is the font family text is measured in.
-///
-/// # Errors
-///
-/// `TREEMAP_VALUE_FORMAT` when a value must be formatted with a `$` format that does not
-/// read (v12's render fails then), and `TREEMAP_VALUE` when the values add up to more than a
-/// JavaScript number holds (v12 draws `NaN` coordinates).
-pub fn layout_treemap(
-    model: &TreemapModel,
-    config: &TreemapConfig,
+/// One line at (`x`, `y`): its box from the anchor, the baseline and the font size.
+fn placed(
+    text: String,
+    font: Font,
     measurer: &dyn Measurer,
-    family: &str,
-) -> Result<TreemapLayout, Diagnostic> {
-    let m = Measure { measurer, family };
-    let width = if config.node_width != 0.0 {
-        config.node_width * SECTION_INNER_PADDING
+    x: f64,
+    y: f64,
+    anchor: Anchor,
+    baseline: Baseline,
+) -> Placed {
+    let width = text_width(measurer, &text, &font);
+    let shift = anchor.shift() * width;
+    let top = if baseline == Baseline::Middle {
+        y - font.size / 2.0
     } else {
-        960.0
+        y
     };
-    let height = if config.node_height != 0.0 {
-        config.node_height * SECTION_INNER_PADDING
+    let rect = Rect {
+        x: x - shift,
+        y: top,
+        width,
+        height: font.size,
+    };
+    Placed {
+        text,
+        font,
+        x,
+        y,
+        anchor,
+        baseline,
+        rect,
+    }
+}
+
+/// d3's rectangle of `t`, moved down by the title band.
+fn rect_of(t: &Tile<'_>, band: f64) -> Rect {
+    Rect {
+        x: t.x0,
+        y: t.y0 + band,
+        width: t.x1 - t.x0,
+        height: t.y1 - t.y0,
+    }
+}
+
+/// Lays out a treemap in px.
+pub fn layout_treemap<'m>(
+    model: &'m TreemapModel,
+    options: &TreemapOptions,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+) -> TreemapLayout<'m> {
+    let width = if options.node_width != 0.0 {
+        options.node_width * m::CANVAS_SCALE
     } else {
-        500.0
+        m::FALLBACK_WIDTH
     };
-    let title_height = if model.title.is_empty() {
+    let height = if options.node_height != 0.0 {
+        options.node_height * m::CANVAS_SCALE
+    } else {
+        m::FALLBACK_HEIGHT
+    };
+    let band = if model.title.is_some() {
+        m::TITLE_BAND
+    } else {
         0.0
-    } else {
-        TITLE_HEIGHT
     };
-    let format = ValueFormat::new(&config.value_format);
-    let mut format_state = None;
-    let nodes = hierarchy(model, width, height, config.padding);
-    if !nodes[0].value.is_finite() {
-        return Err(Diagnostic::error(
-            "TREEMAP_VALUE",
-            "The treemap's values add up to more than a JavaScript number holds.",
-            Range::default(),
-        ));
+    let frame = Frame {
+        measurer,
+        family: theme.value("fontFamily"),
+        options,
+        format: ValueFormat::new(&options.value_format),
+        model,
+        band,
+    };
+    let tree = tile_treemap(&model.roots, width, height, options.padding);
+    let complex = tree.leaves.len() > m::COMPLEX_LEAVES;
+    let fit = if complex { COMPLEX } else { SIMPLE };
+    let name = |t: usize| tree.tiles[t].node.map_or("", |n| n.name.as_str());
+    let mut fills = Ordinal::new(m::FILL_SLOTS);
+    let mut labels = Ordinal::new(m::LABEL_SLOTS);
+    for &t in &tree.branches {
+        fills.slot(name(t));
     }
-    let format_error = |e: InvalidFormat| {
-        Diagnostic::error(
-            "TREEMAP_VALUE_FORMAT",
-            format!("The valueFormat does not read: {e}."),
-            Range::default(),
+    for &t in tree.branches.iter().chain(&tree.leaves) {
+        if tree.tiles[t].node.is_some() {
+            labels.slot(name(t));
+        }
+    }
+    let mut sections = Vec::new();
+    for (index, &t) in tree.branches.iter().enumerate() {
+        if let Some(node) = tree.tiles[t].node {
+            let fill = fills.slot(&node.name);
+            let label_color = labels.slot(&node.name);
+            sections.push(section_of(
+                &tree.tiles[t],
+                node,
+                index,
+                &frame,
+                fill,
+                label_color,
+            ));
+        }
+    }
+    let mut leaves = Vec::new();
+    for (index, &t) in tree.leaves.iter().enumerate() {
+        let tile = &tree.tiles[t];
+        if let Some(node) = tile.node {
+            let key = tile.parent.map_or("", name);
+            let rect = rect_of(tile, band);
+            let (label, value_text) = fit_leaf(tile, node, rect, &frame, &fit, complex);
+            leaves.push(Leaf {
+                index,
+                node,
+                value: tile.value,
+                rect,
+                fill: fills.slot(key),
+                label_color: labels.slot(&node.name),
+                label,
+                value_text,
+            });
+        }
+    }
+    let title = model.title.as_deref().map(|t| {
+        placed(
+            plain_text(t),
+            frame.font(theme.number("treemapTitleFontSize"), m::NORMAL_WEIGHT),
+            measurer,
+            width / 2.0,
+            band / 2.0,
+            Anchor::Middle,
+            Baseline::Middle,
         )
-    };
-    let name = |h: &HNode| h.node.map_or("", |i| model.nodes[i].name.as_str());
-    let styles = |h: &HNode| -> &[String] { h.node.map_or(&[], |i| &model.nodes[i].styles) };
-
-    // descendants(): breadth first.
-    let mut bfs = Vec::with_capacity(nodes.len());
-    let mut level = vec![0usize];
-    while !level.is_empty() {
-        let mut next = Vec::new();
-        for &h in &level {
-            bfs.push(h);
-            next.extend(nodes[h].children.iter().copied());
-        }
-        level = next;
-    }
-    // leaves(): depth first.
-    let mut leaves_order = Vec::new();
-    let mut stack = vec![0usize];
-    while let Some(h) = stack.pop() {
-        if nodes[h].children.is_empty() {
-            leaves_order.push(h);
-        }
-        stack.extend(nodes[h].children.iter().rev().copied());
-    }
-    let branches: Vec<usize> = bfs
-        .into_iter()
-        .filter(|&h| !nodes[h].children.is_empty())
-        .collect();
-
-    // The colour scales, keyed by name in the order v12 asks them.
-    let mut fill = Ordinal::new(13);
-    let mut peer = Ordinal::new(13);
-    let mut label_scale = Ordinal::new(12);
-    let section_fill: Vec<usize> = branches
-        .iter()
-        .map(|&h| fill.get(name(&nodes[h])))
-        .collect();
-    let section_peer: Vec<usize> = branches
-        .iter()
-        .map(|&h| peer.get(name(&nodes[h])))
-        .collect();
-    let section_label: Vec<usize> = branches
-        .iter()
-        .map(|&h| {
-            if nodes[h].depth == 0 {
-                0
-            } else {
-                label_scale.get(name(&nodes[h]))
-            }
-        })
-        .collect();
-
-    let truthy = |v: f64| v != 0.0 && !v.is_nan();
-    let mut sections = Vec::with_capacity(branches.len());
-    for (i, &h) in branches.iter().enumerate() {
-        let n = &nodes[h];
-        let w = n.x1 - n.x0;
-        let style = label_style(styles(n));
-        let label_size = style.size.unwrap_or(SECTION_LABEL_SIZE);
-        let value = if config.show_values && truthy(n.value) {
-            format
-                .format(n.value, &mut format_state)
-                .map_err(format_error)?
-        } else {
-            String::new()
-        };
-        let mut label = String::new();
-        if n.depth > 0 {
-            label = fit_section_label(
-                &m,
-                name(n),
-                w,
-                label_size,
-                config.show_values && truthy(n.value),
-            );
-        }
-        sections.push(SectionDraw {
-            node: n.node,
-            depth: n.depth,
-            x: n.x0,
-            y: n.y0,
-            width: w,
-            height: n.y1 - n.y0,
-            label,
-            value,
-            fill: section_fill[i],
-            peer: section_peer[i],
-            label_colour: section_label[i],
-            label_size,
-            value_size: style.size.unwrap_or(SECTION_VALUE_SIZE),
-        });
-    }
-
-    let complex = leaves_order.len() > COMPLEX_LEAVES;
-    let (base_label, base_value, min_label, min_value, label_padding, min_display, spacing) =
-        if complex {
-            (16.0, 14.0, 4.0, 4.0, 2.0, 8.0, 1.0)
-        } else {
-            (38.0, 28.0, 8.0, 6.0, 4.0, 10.0, 2.0)
-        };
-    let leaf_fill: Vec<usize> = leaves_order
-        .iter()
-        .map(|&h| {
-            let n = &nodes[h];
-            match n.parent {
-                Some(p) => fill.get(name(&nodes[p])),
-                None => fill.get(name(n)),
-            }
-        })
-        .collect();
-    let leaf_label: Vec<usize> = leaves_order
-        .iter()
-        .map(|&h| label_scale.get(name(&nodes[h])))
-        .collect();
-    let value_size_of =
-        |label: f64| jsnum::max(min_value, jsnum::min(base_value, jsnum::round(label * 0.6)));
-    let mut leaves = Vec::with_capacity(leaves_order.len());
-    for (i, &h) in leaves_order.iter().enumerate() {
-        let n = &nodes[h];
-        let w = n.x1 - n.x0;
-        let ht = n.y1 - n.y0;
-        let style = label_style(styles(n));
-        let text = name(n);
-        let available_width = w - 2.0 * label_padding;
-        let available_height = ht - 2.0 * label_padding;
-        let mut label_size = style.size.unwrap_or(base_label);
-        let label_shown;
-        if available_width < min_display || available_height < min_display {
-            label_shown = false;
-        } else {
-            // `parseInt` of the style's size; the first measure is at the style's size.
-            let fits = |size: f64| !gt(m.width(text, size, style.bold), available_width);
-            let mut fs = label_size.trunc();
-            if !fits(label_size) {
-                fs = step_down(fs, min_label, fits);
-            }
-            // v12 also stops when the value size drops below its minimum at `min_label`,
-            // which `value_size_of` never lets happen.
-            let fits_height =
-                |size: f64| !gt(size + spacing + value_size_of(size), available_height);
-            if !fits_height(fs) {
-                fs = step_down(fs, min_label, fits_height);
-            }
-            label_size = fs;
-            label_shown = if complex {
-                !(fs < min_label || available_height < min_label)
-            } else {
-                !(m.width(text, fs, style.bold) > available_width
-                    || fs < min_label
-                    || available_height < fs)
-            };
-        }
-        let value = if config.show_values && truthy(n.value) {
-            format
-                .format(n.value, &mut format_state)
-                .map_err(format_error)?
-        } else {
-            String::new()
-        };
-        let mut value_size = style.size.unwrap_or(base_value);
-        let mut value_y = ht / 2.0;
-        let mut value_shown = false;
-        if config.show_values && label_shown {
-            value_size = value_size_of(label_size);
-            value_y = ht / 2.0 + label_size / 2.0 + spacing;
-            value_shown = !(m.width(&value, value_size, style.bold) > available_width
-                || value_y + value_size > ht - 4.0
-                || value_size < min_value);
-        }
-        leaves.push(LeafDraw {
-            node: n.node,
-            x: n.x0,
-            y: n.y0,
-            width: w,
-            height: ht,
-            label: text.to_owned(),
-            value,
-            fill: leaf_fill[i],
-            label_colour: leaf_label[i],
-            label_size,
-            label_shown,
-            value_size,
-            value_y,
-            value_shown,
-        });
-    }
-
-    // `setupViewPortForSVG`: the box of everything drawn, then the padding.
-    let mut inner: Option<Bounds> = None;
+    });
+    let mut bounds = Bounds::new();
     for s in &sections {
-        let mut b: Option<Bounds> = None;
-        if s.depth > 0 {
-            b = Some(union(b, [0.0, 0.0, s.width, SECTION_HEADER_HEIGHT]));
-            b = Some(union(b, [0.0, 0.0, s.width, s.height]));
-            let style = s
-                .node
-                .map(|i| label_style(&model.nodes[i].styles))
-                .unwrap_or_default();
-            if let Some(t) = m.text_box(&s.label, 6.0, 12.5, s.label_size, true, "", "middle") {
-                b = Some(union(b, t));
-            }
-            if config.show_values
-                && let Some(t) = m.text_box(
-                    &s.value,
-                    s.width - 10.0,
-                    12.5,
-                    s.value_size,
-                    style.bold,
-                    "end",
-                    "middle",
-                )
-            {
-                b = Some(union(b, t));
-            }
-        }
-        if let Some(b) = b {
-            inner = Some(union(inner, shift(b, s.x, s.y)));
+        bounds.add(&s.rect.grow(m::SECTION_STROKE / 2.0));
+        bounds.add(&s.header);
+        for p in [&s.label, &s.value_text].into_iter().flatten() {
+            bounds.add(&p.rect);
         }
     }
     for l in &leaves {
-        let style = l
-            .node
-            .map(|i| label_style(&model.nodes[i].styles))
-            .unwrap_or_default();
-        let mut b = [0.0, 0.0, l.width, l.height];
-        if l.label_shown
-            && let Some(t) = m.text_box(
-                &l.label,
-                l.width / 2.0,
-                l.height / 2.0,
-                l.label_size,
-                style.bold,
-                "middle",
-                "middle",
-            )
-        {
-            b = union(Some(b), t);
+        bounds.add(&l.rect.grow(m::LEAF_STROKE / 2.0));
+        for p in [&l.label, &l.value_text].into_iter().flatten() {
+            bounds.add(&p.rect);
         }
-        if l.value_shown
-            && let Some(t) = m.text_box(
-                &l.value,
-                l.width / 2.0,
-                l.value_y,
-                l.value_size,
-                style.bold,
-                "middle",
-                "hanging",
-            )
-        {
-            b = union(Some(b), t);
-        }
-        inner = Some(union(inner, shift(b, l.x, l.y)));
     }
-    let mut all: Option<Bounds> = None;
-    if title_height > 0.0
-        && let Some(t) = m.text_box(
-            &model.title,
-            width / 2.0,
-            title_height / 2.0,
-            TITLE_SIZE,
-            false,
-            "middle",
-            "middle",
-        )
-    {
-        all = Some(t);
+    // With no rows v12 drew the hidden root as one transparent leaf over the canvas.
+    if sections.is_empty() && leaves.is_empty() {
+        bounds.add(&Rect {
+            x: 0.0,
+            y: 0.0,
+            width,
+            height: height + band,
+        });
     }
-    if let Some(b) = inner {
-        all = Some(union(all, shift(b, 0.0, title_height)));
+    if let Some(t) = &title {
+        bounds.add(&t.rect);
     }
-    let b = all.unwrap_or([0.0; 4]);
-    let pad = config.diagram_padding;
-    let view_box = [
-        b[0] - pad,
-        b[1] - pad,
-        (b[2] - b[0]) + pad * 2.0,
-        (b[3] - b[1]) + pad * 2.0,
-    ];
-    Ok(TreemapLayout {
+    TreemapLayout {
         width,
-        height: height + title_height,
-        title_height,
+        height,
+        complex,
         sections,
         leaves,
-        complex,
-        view_box,
-    })
+        title,
+        bounds: bounds.rect().grow(options.diagram_padding),
+    }
 }
 
-/// v12's section label fitting: the name, or its longest prefix (in UTF-16 units) that fits
-/// with `...`, or `...`, or nothing.
-fn fit_section_label(
-    m: &Measure<'_>,
-    name: &str,
-    width: f64,
-    size: f64,
-    with_value: bool,
-) -> String {
-    let space = if with_value {
-        (width - 10.0) - 30.0 - 10.0 - 6.0
+/// A section: its header label at `(6, 12.5)`, bold 12 px, truncated with `...`; its value
+/// right-aligned at `w − 10`, 10 px. Either is hidden when it does not fit inside the section.
+fn section_of<'m>(
+    t: &Tile<'m>,
+    node: &'m Node,
+    index: usize,
+    frame: &Frame<'_>,
+    fill: usize,
+    label_color: usize,
+) -> Section<'m> {
+    let rect = rect_of(t, frame.band);
+    let styles = frame.model.class_styles(node.class_selector.as_deref());
+    let header_y = rect.y + m::SECTION_HEADER / 2.0;
+    let show_value = frame.shows(t.value);
+    let label_font = class_font(styles, &frame.font(m::SECTION_LABEL_SIZE, m::BOLD_WEIGHT));
+    let space = if show_value {
+        rect.width
+            - m::SECTION_VALUE_INSET
+            - m::SECTION_VALUE_ESTIMATE
+            - m::SECTION_LABEL_GAP
+            - m::SECTION_LABEL_X
     } else {
-        width - 6.0 - 6.0
+        rect.width - m::SECTION_LABEL_X - m::SECTION_LABEL_RIGHT_PAD
     };
-    let available = jsnum::max(15.0, space);
-    // Not `<=`: a NaN width keeps the name, as in v12.
-    if m.width(name, size, true).partial_cmp(&available) != Some(std::cmp::Ordering::Greater) {
-        return name.to_owned();
+    let text = truncate(
+        frame.measurer,
+        &plain_text(&node.name),
+        &label_font,
+        jsnum::max(m::SECTION_LABEL_MIN_WIDTH, space),
+    );
+    let label = (!text.is_empty())
+        .then(|| {
+            placed(
+                text,
+                label_font,
+                frame.measurer,
+                rect.x + m::SECTION_LABEL_X,
+                header_y,
+                Anchor::Start,
+                Baseline::Middle,
+            )
+        })
+        .filter(|p| rect.contains(&p.rect));
+    let value_text = show_value
+        .then(|| {
+            placed(
+                frame.format.format(t.value),
+                class_font(styles, &frame.font(m::SECTION_VALUE_SIZE, m::NORMAL_WEIGHT)),
+                frame.measurer,
+                rect.x + rect.width - m::SECTION_VALUE_INSET,
+                header_y,
+                Anchor::End,
+                Baseline::Middle,
+            )
+        })
+        .filter(|p| rect.contains(&p.rect));
+    Section {
+        index,
+        node,
+        value: t.value,
+        rect,
+        header: Rect {
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: m::SECTION_HEADER,
+        },
+        fill,
+        label_color,
+        label,
+        value_text,
     }
-    // Prefix ends at char boundaries. A prefix that ends inside a surrogate pair measures as
-    // the whole character (its high surrogate is one em, its low one nothing), so it is that
-    // character here.
-    let mut cuts: Vec<usize> = Vec::new();
-    for (i, c) in name.char_indices() {
-        let end = i + c.len_utf8();
-        cuts.push(end);
-        if c.len_utf16() == 2 {
-            cuts.push(end);
-        }
-    }
-    // `cuts[k - 1]` ends the prefix of k units; v12 tries k = len - 1 down to 1 and keeps the
-    // first that fits, the longest (widths only grow with k).
-    let fits = |k: usize| m.width(&format!("{}...", &name[..cuts[k - 1]]), size, true) <= available;
-    let units = cuts.len();
-    let (mut lo, mut hi) = (1usize, units.saturating_sub(1));
-    if hi >= 1 && fits(lo) {
-        while lo < hi {
-            let mid = lo + (hi - lo).div_ceil(2);
-            if fits(mid) {
-                lo = mid;
-            } else {
-                hi = mid - 1;
+}
+
+/// The largest size in `[low, high]` (whole numbers from `high` down) for which `fits` holds,
+/// or `low` when none does above it: v12 shrank 1 px at a time while it did not fit. `fits`
+/// grows false as the size grows, so long runs are searched by halves.
+fn shrink(high: f64, low: f64, fits: impl Fn(f64) -> bool) -> f64 {
+    let mut size = high;
+    // Halve the run while it is long; then step as v12 did.
+    while size - low > 64.0 && !fits(size) {
+        let steps = ((size - low) / 2.0).floor();
+        let mid = size - steps;
+        if fits(mid) {
+            // The answer lies in (mid, size): search above mid.
+            let mut lo = mid; // fits
+            let mut hi = size; // does not fit
+            while hi - lo > 1.0 {
+                let mid = lo + ((hi - lo) / 2.0).floor();
+                if fits(mid) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
             }
+            return lo;
         }
-        return format!("{}...", &name[..cuts[lo - 1]]);
+        size = mid;
     }
-    if m.width("...", size, true) > available {
-        String::new()
-    } else {
-        "...".to_owned()
+    while !fits(size) && size > low {
+        size -= 1.0;
     }
+    size
+}
+
+/// v12's leaf label fitting and value placement, or nothing when the label is hidden.
+fn fit_leaf(
+    t: &Tile<'_>,
+    node: &Node,
+    rect: Rect,
+    frame: &Frame<'_>,
+    fit: &Fit,
+    complex: bool,
+) -> (Option<Placed>, Option<Placed>) {
+    let measurer = frame.measurer;
+    let available_width = rect.width - 2.0 * fit.padding;
+    let available_height = rect.height - 2.0 * fit.padding;
+    if available_width < fit.min_box || available_height < fit.min_box {
+        return (None, None);
+    }
+    let start = class_font(
+        frame.model.class_styles(node.class_selector.as_deref()),
+        &frame.font(fit.label_size, m::NORMAL_WEIGHT),
+    );
+    let font = |size: f64| Font {
+        size,
+        ..start.clone()
+    };
+    let name = plain_text(&node.name);
+    let value_size = |size: f64| {
+        jsnum::max(
+            fit.min_value_size,
+            jsnum::min(fit.value_size, jsnum::round(size * m::VALUE_SCALE)),
+        )
+    };
+    // v12 read the size back with `parseInt`. A size past any canvas would shrink for ever
+    // (upstream does not finish): it is hidden.
+    let first = start.size.trunc();
+    if !first.is_finite() {
+        return (None, None);
+    }
+    // 1. Shrink to the width.
+    let size = shrink(first, fit.min_label_size, |s| {
+        text_width(measurer, &name, &font(s)) <= available_width
+    });
+    // 2. Shrink until the label, the gap and the value fit the height.
+    let size = shrink(size, fit.min_label_size, |s| {
+        s + fit.gap + value_size(s) <= available_height
+    });
+    // 3. Hide what still does not fit; a complex treemap kept a too-wide label.
+    if size < fit.min_label_size {
+        return (None, None);
+    }
+    let mut text = name;
+    if complex {
+        if available_height < fit.min_label_size {
+            return (None, None);
+        }
+        text = truncate(measurer, &text, &font(size), available_width);
+        if text.is_empty() {
+            return (None, None);
+        }
+    } else if text_width(measurer, &text, &font(size)) > available_width || available_height < size
+    {
+        return (None, None);
+    }
+    let cx = rect.x + rect.width / 2.0;
+    let cy = rect.y + rect.height / 2.0;
+    let label = placed(
+        text,
+        font(size),
+        measurer,
+        cx,
+        cy,
+        Anchor::Middle,
+        Baseline::Middle,
+    );
+    if !frame.shows(t.value) {
+        return (Some(label), None);
+    }
+    let value_font = font(value_size(size));
+    let top = rect.height / 2.0 + size / 2.0 + fit.gap;
+    let value_font_size = value_font.size;
+    let value_text = placed(
+        frame.format.format(t.value),
+        value_font,
+        measurer,
+        cx,
+        rect.y + top,
+        Anchor::Middle,
+        Baseline::Hanging,
+    );
+    let fits = value_text.rect.width <= available_width
+        && top + value_font_size <= rect.height - m::LEAF_VALUE_BOTTOM_PAD
+        && value_font_size >= fit.min_value_size;
+    (Some(label), fits.then_some(value_text))
 }
 
 #[cfg(test)]
@@ -956,27 +878,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn value_formats_follow_v12() {
-        let f = |spec: &str, v: f64| ValueFormat::new(spec).format(v, &mut None);
-        assert_eq!(f("$0,0", 1234.5).unwrap(), "$1,234.5");
-        // v12 drops the type: `,.2` is two significant digits.
-        assert_eq!(f("$,.2f", 1234.5).unwrap(), "$1.2e+3");
-        assert_eq!(f("$.1f", 2.25).unwrap(), "$2.3");
-        assert_eq!(f("", 1234.0).unwrap(), "1,234");
-        assert_eq!(f("nope", 1234.0).unwrap(), "1,234");
-        assert!(f("$zz", 1.0).is_err());
-        assert_eq!(f("$", 0.5).unwrap(), "$0.5");
+    fn shrinks_as_v12() {
+        for high in [5.0, 38.0, 100.0, 1000.0, 12345.0] {
+            for limit in [0.0, 3.0, 8.0, 20.0, 37.0, 38.0, 500.0, 2000.0] {
+                let fits = |s: f64| s <= limit;
+                let mut want = high;
+                while !fits(want) && want > 8.0 {
+                    want -= 1.0;
+                }
+                assert_eq!(shrink(high, 8.0, fits), want, "{high} {limit}");
+            }
+        }
     }
 
     #[test]
-    fn label_styles_read_px_sizes_and_bold() {
-        let s = label_style(&[
-            "fill:red".into(),
-            " font-size: 20px".into(),
-            "font-weight:bold".into(),
-        ]);
-        assert_eq!(s.size, Some(20.0));
-        assert!(s.bold);
-        assert_eq!(label_style(&["font-size:2em".into()]).size, None);
+    fn weights() {
+        assert_eq!(weight_of(Some("Bold")), Some(700));
+        assert_eq!(weight_of(Some("0")), None);
+        assert_eq!(weight_of(Some("1000")), Some(1000));
+        assert_eq!(weight_of(Some("300")), Some(300));
+        assert_eq!(weight_of(Some("3e2")), None);
     }
 }

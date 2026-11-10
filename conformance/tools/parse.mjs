@@ -26,6 +26,7 @@ const { parseSankey } = await mod('diagram-sankey/dist/parser/index.js');
 const { parseCynefin } = await mod('diagram-cynefin/dist/parser/index.js');
 const { parseRadar } = await mod('diagram-radar/dist/parser/index.js');
 const { parseMindmap } = await mod('diagram-mindmap/dist/parser/index.js');
+const { parseTreemap } = await mod('diagram-treemap/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1826,6 +1827,112 @@ for (const [k, src] of mindmapSources.entries()) {
   });
 }
 
+// ---- treemaps ----------------------------------------------------------------------------
+
+const TREEMAP_CURATED = [
+  'treemap',
+  'treemap-beta',
+  'treemap\n',
+  'treemap "A": 1',
+  'treemapx\n"A": 1',
+  '  \n treemap\n"A": 1',
+  'treemap\n"A": 1\n"B": 2',
+  'treemap\n"A"\n  "B": 1\n  "C": 2\n"D"\n  "E": 3',
+  'treemap\n"A"\n    "B": 1\n  "C": 2\n      "D": 3',
+  'treemap\n  "A": 1\n"B": 2',
+  'treemap\n"A": 1 "B": 2',
+  'treemap\n"A": 1\n"A": 2\n"A"\n  "A": 3',
+  'treemap\n"a/b%c@d": 1',
+  "treemap\n'single': 1",
+  'treemap\n"A", 1\n"B" , 2\n"C" :3',
+  'treemap\n"A": 1,000\n"B": 1,2,3\n"C": 1.2.3\n"D": 1_000\n"E": -3\n"F": .5\n"G": 1e3',
+  'treemap\n"A": 1\n"B": x\n"C": \n"D"',
+  'treemap\n"A": 1:::hot\nclassDef hot fill:#f00,stroke:blue;color:white',
+  'treemap\nclassDef a\nclassDef a fill:red\nclassDef a color:blue\n"A": 1:::a',
+  'treemap\nclassDef\n"A": 1',
+  'treemap\nclassDef x fill:rgb(1\\,2\\,3)',
+  'treemap\nclassDef x\n  fill:red',
+  'treemap\n"A": 1:::',
+  'treemap\n"A":::b\n  "B": 1',
+  'treemap\ntitle Budget\naccTitle: T\naccDescr: D\n"A": 1',
+  'treemap\naccDescr {\n  multi\n  line\n}\n"A": 1',
+  'treemap\naccDescr {\n"A": 1',
+  'treemap\ntitle\n"A": 1',
+  'treemap\n%% a comment\n"A": 1 %% trailing\n  %% indented',
+  'treemap\n"open',
+  'treemap\n"A": 1\n¤',
+  'treemap\nA: 1',
+  'treemap\n"A": 1   ',
+  'treemap\n"A": 1\n   ',
+  'treemap\n\t"A"\n\t\t"B": 1',
+  'treemap\n"&amp; &lt;b&gt;": 1',
+  'treemap\n"Ünï 😀": 2',
+  'treemap\r\n"A"\r\n  "B": 1\r\n',
+  '---\ntitle: From front matter\n---\ntreemap\n"A": 1',
+  '---\ntitle: Front\n---\ntreemap\ntitle Own\n"A": 1',
+  '%%{init: {"treemap": {"padding": 2}}}%%\ntreemap\n"A": 1',
+  'treemap\n"A": 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999',
+];
+const TREEMAP_WORDS = ['"A"', '"B c"', "'s'", ':', ',', '1', '2.5', '1,000', '-1', 'x', ':::', ':::k', 'classDef', 'classDef k fill:red', 'title T', 'accTitle: a', 'accDescr: d', 'accDescr {', '}', '%% c', '"', 'treemap', '', '¤', ';', '\t'];
+function randomTreemap(valid) {
+  const lines = pick(0.95) ? [pick(0.9) ? 'treemap' : 'treemap-beta'] : [];
+  const n = int(0, 12);
+  let depth = 0;
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      depth = Math.max(0, Math.min(depth + int(-2, 1), 5));
+      const ind = (pick(0.9) ? '  ' : '\t').repeat(depth);
+      const r = rand();
+      const name = `"${any(['A', 'Long name here', 'é', 'x/y', '', 'B'])}"`;
+      if (r < 0.55) {
+        const v = any(['1', '2', '10', '0', '3.5', '1,000', '100', '7']);
+        lines.push(`${ind}${name}${any([': ', ':', ' , ', ','])}${v}${pick(0.15) ? ':::k' : ''}`);
+      } else if (r < 0.8) lines.push(`${ind}${name}${pick(0.15) ? ':::k' : ''}`);
+      else if (r < 0.88) lines.push(`classDef k ${any(['fill:red', 'fill:#f00,stroke:blue', 'color:white;font-weight:bold', 'font-size:20px'])}`);
+      else if (r < 0.93) lines.push(any(['title T', 'accTitle: a', 'accDescr: d']));
+      else lines.push(`${ind}%% c`);
+    } else {
+      const w = [];
+      for (let j = int(1, 4); j > 0; j--) w.push(any(TREEMAP_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.6) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const treemapNode = (n) => ({
+  type: n.type,
+  name: n.name,
+  depth: n.depth,
+  ast: n.astId,
+  value: n.value === undefined ? null : Number.isFinite(n.value) ? n.value : String(n.value),
+  classSelector: n.classSelector ?? null,
+  children: n.children.map(treemapNode),
+});
+const treemapCases = [];
+const treemapSources = [...TREEMAP_CURATED];
+for (let c = 0; c < 300; c++) treemapSources.push(randomTreemap(c % 2 === 0));
+for (const src of treemapSources) {
+  const r = parseTreemap(src);
+  const m = r.model;
+  treemapCases.push({
+    src,
+    model: {
+      roots: m.roots.map(treemapNode),
+      classes: m.classes.map((c) => ({ name: c.name, styles: c.styles, textStyles: c.textStyles, ast: c.astId })),
+      title: m.title ?? null,
+      titleAst: m.titleAstId ?? null,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1843,6 +1950,7 @@ writeFileSync(join(out, 'sankey.json'), JSON.stringify(sankeyCases, null, 1) + '
 writeFileSync(join(out, 'cynefin.json'), JSON.stringify(cynefinCases, null, 1) + '\n');
 writeFileSync(join(out, 'radar.json'), JSON.stringify(radarCases, null, 1) + '\n');
 writeFileSync(join(out, 'mindmap.json'), JSON.stringify(mindmapCases, null, 1) + '\n');
+writeFileSync(join(out, 'treemap.json'), JSON.stringify(treemapCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap and ${yamlCases.length} YAML cases`,
 );

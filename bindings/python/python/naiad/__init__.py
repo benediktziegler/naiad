@@ -238,10 +238,9 @@ def render(
     ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar`` takes
     ``useMaxWidth``, ``width``, ``height``, ``marginTop``, ``marginRight``, ``marginBottom``,
     ``marginLeft``, ``axisScaleFactor``, ``axisLabelFactor`` and ``curveTension``;
-    ``treemap``, read only by builds with the experimental ``treemap`` feature, takes Mermaid
-    12's keys ``useMaxWidth``, ``padding``, ``diagramPadding``, ``showValues``,
+    ``treemap`` takes ``useMaxWidth``, ``padding``, ``diagramPadding``, ``showValues``,
     ``nodeWidth``, ``nodeHeight`` and ``valueFormat`` (a d3-format specifier); like
-    Mermaid 12 it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
+    Mermaid it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
     not use them; ``sankey`` takes ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
     ``nodeAlignment``, ``showValues``, ``prefix``, ``suffix``, ``nodeWidth``,
     ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with

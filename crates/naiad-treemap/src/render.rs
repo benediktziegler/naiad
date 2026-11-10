@@ -1,326 +1,322 @@
-// Draws what mermaid 12.3.0's `src/diagrams/treemap/renderer.ts` draws, with the colours of
-// `src/diagrams/treemap/styles.ts` and the themes' `cScale` variables, in Mermaid 13's SVG
-// style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out treemap. Mermaid 13 has no treemap yet, so this
-//! output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's. What v12
-//! hides (the root section, labels that do not fit) is left out.
+//! Writes the `<svg>` document for a laid-out treemap.
 
 use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
-use naiad_core::jsnum::to_string as js;
-use naiad_core::svg::{
-    Attr, Attrs, CheckedStyle, Root, SvgWriter, Value, check_style, open_root, style_scope,
-};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{Attrs, CheckedStyle, Root, SvgWriter, Value, check_style, open_root};
 use naiad_core::theme::Theme;
-use naiad_core::theme::color::{format_color, hsl_to_rgb, rgb_to_hsl, shift_hsl};
-use naiad_core::v12::{decode_entities, display_entities};
 
-use crate::config::TreemapConfig;
-use crate::layout::{SECTION_HEADER_HEIGHT, TITLE_SIZE, TreemapLayout};
+use crate::layout::{Leaf, Placed, Section, TreemapLayout, metrics as m};
 use crate::model::TreemapModel;
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
+/// `currentColor`: past the end of a palette.
+const CURRENT_COLOR: &str = "currentColor";
+
+/// v12's first fill and stroke colour, which the hidden root's `''` takes.
+const TRANSPARENT: &str = "transparent";
+
+/// Every paint the treemap uses, read before the root is written so that it declares them.
+struct Paints {
+    scale: Vec<String>,
+    labels: Vec<String>,
+    peers: HashMap<usize, String>,
+    title: String,
+}
+
+impl Paints {
+    fn read(theme: &Theme, layout: &TreemapLayout<'_>) -> Self {
+        let scale = theme.palette("cScale");
+        let labels = theme.palette("cScaleLabel");
+        let mut peers = HashMap::new();
+        for s in &layout.sections {
+            if s.fill > 0 && !peers.contains_key(&s.fill) {
+                peers.insert(s.fill, theme.color(&format!("cScalePeer{}", s.fill - 1)));
+            }
+        }
+        Self {
+            scale,
+            labels,
+            peers,
+            title: if layout.title.is_some() {
+                theme.color("treemapTitleColor")
+            } else {
+                CURRENT_COLOR.into()
+            },
+        }
+    }
+
+    fn fill(&self, slot: usize) -> &str {
+        if slot == 0 {
+            return TRANSPARENT;
+        }
+        self.scale
+            .get(slot - 1)
+            .map_or(CURRENT_COLOR, String::as_str)
+    }
+
+    fn peer(&self, slot: usize) -> &str {
+        if slot == 0 {
+            return TRANSPARENT;
+        }
+        self.peers.get(&slot).map_or(CURRENT_COLOR, String::as_str)
+    }
+
+    fn label(&self, slot: usize) -> &str {
+        self.labels.get(slot).map_or(CURRENT_COLOR, String::as_str)
+    }
+}
+
+/// A class's checked styles, once per class and render (so a dropped style warns once).
+struct StyleCache<'a> {
+    model: &'a TreemapModel,
+    cache: HashMap<String, CheckedStyle>,
+}
+
+impl StyleCache<'_> {
+    fn get(&mut self, name: Option<&str>, warnings: &mut Vec<Diagnostic>) -> CheckedStyle {
+        let key = name.unwrap_or("");
+        if let Some(c) = self.cache.get(key) {
+            return c.clone();
+        }
+        let checked = check_style(self.model.class_styles(name), warnings);
+        self.cache.insert(key.to_owned(), checked.clone());
+        checked
+    }
+}
+
+fn s(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
 }
 
 fn n(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-fn px(v: f64) -> Option<Value> {
-    s(format!("{}px", js(v)))
+/// A class's text styles as v12 wrote them on labels: not `opacity` nor `font-size`.
+fn text_styles(checked: &CheckedStyle) -> Attrs {
+    Attrs(
+        checked
+            .text
+            .0
+            .iter()
+            .filter(|(k, _)| *k != "opacity" && *k != "font-size")
+            .cloned()
+            .collect(),
+    )
 }
 
-/// `attrs` with the class's declarations spread over them (the font size stays naiad's,
-/// which already reads the class's).
-fn with_class(attrs: Vec<Attr>, class: &Attrs) -> Attrs {
-    let mut a = Attrs(attrs);
-    for (name, value) in class.iter() {
-        if *name != "font-size" {
-            a.set(name, value.clone());
-        }
-    }
-    a
+/// One line of text at the layout's point, anchor, baseline and size.
+fn text(w: &mut SvgWriter, t: &Placed, attrs: Attrs) {
+    let attrs = attrs
+        .with("x", Value::from(t.x))
+        .with("y", Value::from(t.y))
+        .with("text-anchor", Value::from(t.anchor.as_str()))
+        .with("dominant-baseline", Value::from(t.baseline.as_str()))
+        .with("font-size", Value::from(t.font.size));
+    w.open("text", &attrs);
+    w.text(&t.text);
+    w.close();
 }
 
-/// Writes the treemap as an SVG document. Unsupported class styles are dropped with a
-/// warning in `warnings`.
+/// Writes the treemap as an SVG document; dropped class styles warn into `warnings`.
 pub fn render_treemap(
     model: &TreemapModel,
-    layout: &TreemapLayout,
-    config: &TreemapConfig,
+    layout: &TreemapLayout<'_>,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
     warnings: &mut Vec<Diagnostic>,
 ) -> String {
-    let scale = theme.palette("cScale");
-    let labels = theme.palette("cScaleLabel");
-    // v13 has no `cScalePeer`; v12's themes derive it from `cScale`, 10 points darker (lighter
-    // in dark themes).
-    let peers: Vec<String> = theme
-        .palette_rgba("cScale")
-        .into_iter()
-        .zip(&scale)
-        .map(|(rgba, written)| match rgba {
-            Some(c) => {
-                let dl = if theme.dark() { 10.0 } else { -10.0 };
-                format_color(hsl_to_rgb(shift_hsl(rgb_to_hsl(c), 0.0, dl), c[3]))
-            }
-            None => written.clone(),
-        })
-        .collect();
-    let pick = |list: &[String], i: usize| {
-        list.get(i % list.len().max(1))
-            .cloned()
-            .unwrap_or_else(|| "currentColor".to_owned())
+    let paint = Paints::read(theme, layout);
+    let mut styles = StyleCache {
+        model,
+        cache: HashMap::new(),
     };
-    let fill = |k: usize| {
-        if k == 0 {
-            "transparent".to_owned()
-        } else {
-            pick(&scale, k - 1)
-        }
-    };
-    let peer = |k: usize| {
-        if k == 0 {
-            "transparent".to_owned()
-        } else {
-            format!("var(--mermaid-cScalePeer{},{})", k - 1, pick(&peers, k - 1))
-        }
-    };
-    let title_colour = theme.color("titleColor");
+    let b = layout.bounds;
+    let width = jsnum::max(1.0, b.width.ceil());
+    let height = jsnum::max(1.0, b.height.ceil());
+    // Read before the root style is written, so it declares its alias.
     let font = theme.font();
-    // Each class's declarations, checked once.
-    let mut classes: HashMap<&str, CheckedStyle> = HashMap::new();
-    let mut class_of = |node: Option<usize>| -> CheckedStyle {
-        let Some(node) = node.map(|i| &model.nodes[i]) else {
-            return CheckedStyle::default();
-        };
-        let Some(name) = node.class_selector.as_deref() else {
-            return CheckedStyle::default();
-        };
-        classes
-            .entry(name)
-            .or_insert_with(|| {
-                let styles: Vec<String> = node.styles.iter().map(|s| decode_entities(s)).collect();
-                check_style(&styles, warnings)
-            })
-            .clone()
-    };
-    let scope = style_scope(id);
-    // Every theme variable is referenced before the root writes their declarations.
     let mut w = SvgWriter::new();
     open_root(
         &mut w,
         &Root {
             class: "mermaid-treemap",
             roledescription: "treemap",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
             id,
-            title: &display_entities(naiad_core::preprocess::js_trim(&model.acc_title)),
-            desc: &display_entities(naiad_core::preprocess::js_trim(&model.acc_descr)),
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
             font_family: &font,
             font_size: None,
         },
     );
-    if layout.title_height > 0.0 {
-        w.open(
-            "text",
-            &[
-                ("x", n(layout.width / 2.0)),
-                ("y", n(layout.title_height / 2.0)),
-                ("class", s("treemapTitle")),
-                ("text-anchor", s("middle")),
-                ("dominant-baseline", s("middle")),
-                ("fill", s(&title_colour)),
-                ("font-size", px(TITLE_SIZE)),
-            ],
+    if let Some(t) = &layout.title {
+        let ast = model.title_ast_id.as_deref();
+        text(
+            &mut w,
+            t,
+            Attrs::new()
+                .with("class", Value::from("treemapTitle"))
+                .with("data-id", ast.and_then(s))
+                .with("data-ast", ast.and_then(s))
+                .with("fill", Value::from(paint.title.as_str())),
         );
-        w.text(&display_entities(&model.title));
+    }
+    if !layout.sections.is_empty() || !layout.leaves.is_empty() {
+        w.open("g", &[("class", s("treemapContainer"))]);
+        for sec in &layout.sections {
+            let checked = styles.get(sec.node.class_selector.as_deref(), warnings);
+            draw_section(&mut w, sec, &paint, &checked);
+        }
+        for leaf in &layout.leaves {
+            let checked = styles.get(leaf.node.class_selector.as_deref(), warnings);
+            draw_leaf(&mut w, leaf, &paint, &checked);
+        }
         w.close();
     }
+    w.close();
+    w.finish()
+}
+
+/// A section: the header band, the rect with the class's shape styles, the bold label and
+/// the italic value.
+fn draw_section(w: &mut SvgWriter, sec: &Section<'_>, paint: &Paints, checked: &CheckedStyle) {
+    let id = sec.node.ast_id.as_str();
     w.open(
         "g",
         &[
-            (
-                "transform",
-                s(format!("translate(0, {})", js(layout.title_height))),
-            ),
-            ("class", s("treemapContainer")),
+            ("class", s("treemapSection")),
+            ("data-id", s(id)),
+            ("data-ast", s(id)),
         ],
     );
-    for (i, sec) in layout.sections.iter().enumerate() {
-        if sec.depth == 0 {
-            continue;
-        }
-        let class = class_of(sec.node);
-        let clip = format!("{scope}-clip-section-{i}");
-        w.open(
-            "g",
-            &[
-                ("class", s("treemapSection")),
-                (
-                    "transform",
-                    s(format!("translate({},{})", js(sec.x), js(sec.y))),
-                ),
-            ],
-        );
-        w.leaf(
-            "rect",
-            &[
-                ("width", n(sec.width)),
-                ("height", n(SECTION_HEADER_HEIGHT)),
-                ("class", s("treemapSectionHeader")),
-                ("fill", s("none")),
-            ],
-        );
-        w.open("clipPath", &[("id", s(&clip))]);
-        w.leaf(
-            "rect",
-            &[
-                ("width", n(f64::max(0.0, sec.width - 12.0))),
-                ("height", n(SECTION_HEADER_HEIGHT)),
-            ],
-        );
-        w.close();
-        let rect = with_class(
-            vec![
-                ("width", n(sec.width)),
-                ("height", n(sec.height)),
-                ("class", s(format!("treemapSection section{i}"))),
-                ("fill", s(fill(sec.fill))),
-                ("fill-opacity", n(0.6)),
-                ("stroke", s(peer(sec.peer))),
-                ("stroke-width", n(2.0)),
-                ("stroke-opacity", n(0.4)),
-            ],
-            &class.shape,
-        );
-        w.leaf("rect", &rect);
-        let label = with_class(
-            vec![
-                ("class", s("treemapSectionLabel")),
-                ("x", n(6.0)),
-                ("y", n(SECTION_HEADER_HEIGHT / 2.0)),
-                ("dominant-baseline", s("middle")),
-                ("font-weight", s("bold")),
-                ("font-size", px(sec.label_size)),
-                ("fill", s(pick(&labels, sec.label_colour))),
-                ("clip-path", s(format!("url(#{clip})"))),
-            ],
-            &class.text,
-        );
-        w.open("text", &label);
-        w.text(&display_entities(&sec.label));
-        w.close();
-        if config.show_values && !sec.value.is_empty() {
-            let value = with_class(
-                vec![
-                    ("class", s("treemapSectionValue")),
-                    ("x", n(sec.width - 10.0)),
-                    ("y", n(SECTION_HEADER_HEIGHT / 2.0)),
-                    ("text-anchor", s("end")),
-                    ("dominant-baseline", s("middle")),
-                    ("font-style", s("italic")),
-                    ("font-size", px(sec.value_size)),
-                    ("fill", s(pick(&labels, sec.label_colour))),
-                ],
-                &class.text,
-            );
-            w.open("text", &value);
-            w.text(&sec.value);
-            w.close();
-        }
-        w.close();
+    let h = sec.header;
+    w.leaf(
+        "rect",
+        &[
+            ("class", s("treemapSectionHeader")),
+            ("data-id", s(id)),
+            ("x", n(h.x)),
+            ("y", n(h.y)),
+            ("width", n(h.width)),
+            ("height", n(h.height)),
+            ("fill", s("none")),
+            ("fill-opacity", n(m::HEADER_FILL_OPACITY)),
+            ("stroke-width", n(m::HEADER_STROKE)),
+        ],
+    );
+    let r = sec.rect;
+    let rect = Attrs::new()
+        .with(
+            "class",
+            Value::from(format!("treemapSection section{}", sec.index)),
+        )
+        .with("data-id", Value::from(id))
+        .with("x", Value::from(r.x))
+        .with("y", Value::from(r.y))
+        .with("width", Value::from(r.width))
+        .with("height", Value::from(r.height))
+        .with("fill", Value::from(paint.fill(sec.fill)))
+        .with("fill-opacity", Value::from(m::SECTION_FILL_OPACITY))
+        .with("stroke", Value::from(paint.peer(sec.fill)))
+        .with("stroke-width", Value::from(m::SECTION_STROKE))
+        .with("stroke-opacity", Value::from(m::SECTION_STROKE_OPACITY))
+        .spread(&checked.shape);
+    w.leaf("rect", &rect);
+    let ink = Attrs::new()
+        .with("data-id", Value::from(id))
+        .with("fill", Value::from(paint.label(sec.label_color)))
+        .spread(&text_styles(checked));
+    if let Some(l) = &sec.label {
+        let weight = checked
+            .text
+            .get("font-weight")
+            .cloned()
+            .unwrap_or_else(|| Value::Str("bold".into()));
+        let attrs = Attrs::new()
+            .with("class", Value::from("treemapSectionLabel"))
+            .spread(&ink)
+            .with("font-weight", weight);
+        text(w, l, attrs);
     }
-    for (i, leaf) in layout.leaves.iter().enumerate() {
-        let class = class_of(leaf.node);
-        let selector = leaf
-            .node
-            .and_then(|k| model.nodes[k].class_selector.as_deref())
-            .map(|c| format!(" {c}"))
-            .unwrap_or_default();
-        let clip = format!("{scope}-clip-{i}");
-        w.open(
-            "g",
-            &[
-                (
-                    "class",
-                    s(format!("treemapNode treemapLeafGroup leaf{i}{selector}")),
-                ),
-                (
-                    "transform",
-                    s(format!("translate({},{})", js(leaf.x), js(leaf.y))),
-                ),
-            ],
-        );
-        let colour = fill(leaf.fill);
-        let rect = with_class(
-            vec![
-                ("width", n(leaf.width)),
-                ("height", n(leaf.height)),
-                ("class", s("treemapLeaf")),
-                ("fill", s(&colour)),
-                ("fill-opacity", n(0.3)),
-                ("stroke", s(&colour)),
-                ("stroke-width", n(3.0)),
-            ],
-            &class.shape,
-        );
-        w.leaf("rect", &rect);
-        if leaf.label_shown {
-            w.open("clipPath", &[("id", s(&clip))]);
-            w.leaf(
-                "rect",
-                &[
-                    ("width", n(f64::max(0.0, leaf.width - 4.0))),
-                    ("height", n(f64::max(0.0, leaf.height - 4.0))),
-                ],
-            );
-            w.close();
-            let label = with_class(
-                vec![
-                    ("class", s("treemapLabel")),
-                    ("x", n(leaf.width / 2.0)),
-                    ("y", n(leaf.height / 2.0)),
-                    ("text-anchor", s("middle")),
-                    ("dominant-baseline", s("middle")),
-                    ("font-size", px(leaf.label_size)),
-                    ("fill", s(pick(&labels, leaf.label_colour))),
-                    ("clip-path", s(format!("url(#{clip})"))),
-                ],
-                &class.text,
-            );
-            w.open("text", &label);
-            w.text(&display_entities(&leaf.label));
-            w.close();
-            if leaf.value_shown {
-                let value = with_class(
-                    vec![
-                        ("class", s("treemapValue")),
-                        ("x", n(leaf.width / 2.0)),
-                        ("y", n(leaf.value_y)),
-                        ("text-anchor", s("middle")),
-                        ("dominant-baseline", s("hanging")),
-                        ("font-size", px(leaf.value_size)),
-                        ("fill", s(pick(&labels, leaf.label_colour))),
-                        ("clip-path", s(format!("url(#{clip})"))),
-                    ],
-                    &class.text,
-                );
-                w.open("text", &value);
-                w.text(&leaf.value);
-                w.close();
-            }
-        }
-        w.close();
+    if let Some(v) = &sec.value_text {
+        let style = checked
+            .text
+            .get("font-style")
+            .cloned()
+            .unwrap_or_else(|| Value::Str("italic".into()));
+        let attrs = Attrs::new()
+            .with("class", Value::from("treemapSectionValue"))
+            .spread(&ink)
+            .with("font-style", style);
+        text(w, v, attrs);
     }
     w.close();
+}
+
+/// A leaf: the rect filled and stroked with its parent's colour and the class's shape styles,
+/// the label and the value.
+fn draw_leaf(w: &mut SvgWriter, leaf: &Leaf<'_>, paint: &Paints, checked: &CheckedStyle) {
+    let id = leaf.node.ast_id.as_str();
+    let class = match &leaf.node.class_selector {
+        Some(c) if !c.is_empty() => {
+            format!("treemapNode treemapLeafGroup leaf{} {c}", leaf.index)
+        }
+        _ => format!("treemapNode treemapLeafGroup leaf{}", leaf.index),
+    };
+    w.open(
+        "g",
+        &[
+            ("class", s(&class)),
+            ("data-id", s(id)),
+            ("data-ast", s(id)),
+        ],
+    );
+    let colour = paint.fill(leaf.fill);
+    let r = leaf.rect;
+    let rect = Attrs::new()
+        .with("class", Value::from("treemapLeaf"))
+        .with("data-id", Value::from(id))
+        .with("x", Value::from(r.x))
+        .with("y", Value::from(r.y))
+        .with("width", Value::from(r.width))
+        .with("height", Value::from(r.height))
+        .with("fill", Value::from(colour))
+        .with("fill-opacity", Value::from(m::LEAF_FILL_OPACITY))
+        .with("stroke", Value::from(colour))
+        .with("stroke-width", Value::from(m::LEAF_STROKE))
+        .spread(&checked.shape);
+    w.leaf("rect", &rect);
+    let ink = Attrs::new()
+        .with("data-id", Value::from(id))
+        .with("fill", Value::from(paint.label(leaf.label_color)))
+        .spread(&text_styles(checked));
+    if let Some(l) = &leaf.label {
+        text(
+            w,
+            l,
+            Attrs::new()
+                .with("class", Value::from("treemapLabel"))
+                .spread(&ink),
+        );
+    }
+    if let Some(v) = &leaf.value_text {
+        text(
+            w,
+            v,
+            Attrs::new()
+                .with("class", Value::from("treemapValue"))
+                .spread(&ink),
+        );
+    }
     w.close();
-    w.finish()
 }

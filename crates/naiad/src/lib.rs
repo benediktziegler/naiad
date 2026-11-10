@@ -151,7 +151,7 @@ pub struct Options {
     #[cfg(feature = "xychart")]
     #[serde(rename = "xyChart", deserialize_with = "null_is_default")]
     pub xy_chart: naiad_xychart::XyChartConfig,
-    /// The `treemap` config section (experimental).
+    /// The `treemap` config section.
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
@@ -1724,50 +1724,30 @@ mod tests {
 
     #[cfg(feature = "treemap")]
     #[test]
-    fn treemaps_are_experimental() {
+    fn treemaps_render_as_in_mermaid_v13() {
         let src = "treemap\n\"Fruit\"\n  \"Apples\": 3\n  \"Pears\": 2";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "treemap" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "treemap" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.starts_with("<svg"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"treemap":{"padding":4,"nope":1}}"#).unwrap();
-        assert_eq!(o.treemap.padding, 4.0);
+        assert_eq!(o.treemap.padding, Some(serde_json::json!(4)));
         assert_eq!(o.unknown_keys(), ["treemap.nope"]);
-        let o = Options::from_json(r#"{"treemap":{"showValues":"no"}}"#).unwrap();
+        let o = Options::from_json(r#"{"treemap":{"padding":"wide"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
         assert!(
             r.warnings
                 .iter()
-                .any(|w| w.code == "TREEMAP_CONFIG_IGNORED")
+                .any(|w| w.code == "TREEMAP_CONFIG_INVALID")
         );
         let src = format!("---\nconfig:\n  treemap:\n    nodeWidth: 30\n---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
-        assert!(
-            r.svg.contains("translate(10,35)") && r.svg.contains("width=\"280\""),
-            "{}",
-            r.svg
-        );
-        // Every config key is in the key tree (`EXPERIMENTAL_SECTIONS` in config.mjs).
-        let keys = serde_json::to_value(naiad_treemap::TreemapConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  treemap:\n{yaml}---\ntreemap\n\"A\": 1");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(keys.len() >= 10);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert!(r.svg.contains("max-width:298px"), "{}", r.svg);
     }
 
     #[cfg(feature = "treeview")]
