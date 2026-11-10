@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parse error on line 2:\nsankey-betaA,B,\n---------------^\nExpecting 'DQUOTE', 'NON_ESCAPED_TEXT', got 'EOF'"
- }
-}

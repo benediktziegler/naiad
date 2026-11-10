@@ -1,257 +1,311 @@
-// Ported from mermaid 12.3.0, the `sankey` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/sankey/sankeyRenderer.ts` reads it.
+// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `sankey` config section.
+//! The `sankey` config section. It keeps the values as given (so front matter and `%%{init}%%`
+//! round-trip), and [`SankeyConfig::checked`] reads them as upstream's `sankeyLayoutConfig`
+//! does: a value it cannot use is the default, with one `SANKEY_CONFIG_INVALID` warning per key,
+//! and every colour that fails core's colour check is named in one `SANKEY_COLOR_INVALID`.
 
+use std::collections::HashMap;
+
+use naiad_core::jsnum;
+use naiad_core::svg::check_color;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-/// The largest width, height, node width and node padding naiad draws (Mermaid 12 has no
-/// limit).
-pub const MAX_SIZE: f64 = 100_000.0;
+/// The `sankey` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SankeyConfig {
+    /// Scale the SVG to its container (`width="100%"` and a `max-width`) (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The layout's width (600).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<Value>,
+    /// The layout's height (400).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<Value>,
+    /// `gradient` (the default), `source`, `target`, or one colour for every link.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link_color: Option<Value>,
+    /// `justify` (the default), `left`, `right` or `center`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_alignment: Option<Value>,
+    /// Write each node's value after its name (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_values: Option<Value>,
+    /// Text before a value ("").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<Value>,
+    /// Text after a value ("").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<Value>,
+    /// A node's width (10).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_width: Option<Value>,
+    /// The gap between nodes in a column (12).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_padding: Option<Value>,
+    /// `legacy` (the default) or `outlined` (labels with a halo, placed by layer).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_style: Option<Value>,
+    /// Colours by node name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_colors: Option<Value>,
+}
 
-/// Which column a node goes into (`nodeAlignment`, d3-sankey's `align` functions).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// How nodes are placed in columns (d3-sankey's aligns).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Alignment {
-    /// Its depth from the sources.
+    /// `sankeyLeft`: by depth.
     Left,
-    /// Its height from the sinks, from the right.
+    /// `sankeyRight`: by height from the right.
     Right,
-    /// Next to its targets, sources at their depth.
+    /// `sankeyCenter`.
     Center,
-    /// Its depth, with sinks in the last column.
-    #[default]
+    /// `sankeyJustify`: sinks in the last column.
     Justify,
 }
 
-/// How labels are drawn (`labelStyle`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// How labels are drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LabelStyle {
-    /// Next to the node, on the side away from the middle of the drawing.
-    #[default]
+    /// Plain text, left or right of the node by its side of the diagram.
     Legacy,
-    /// Outside the drawing's central column, with a halo behind the text.
+    /// Text with a halo, left of nodes before the central layer.
     Outlined,
 }
 
-/// The `sankey` config section, with Mermaid 12's defaults. Read leniently: `null` or a value
-/// of the wrong type means the default (with a `SANKEY_CONFIG_IGNORED` warning for a wrong
-/// type); sizes must be finite, at least 0 and at most [`MAX_SIZE`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct SankeyConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The layout's width (600).
+/// How links are painted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinkColor {
+    /// A gradient from the source's colour to the target's.
+    Gradient,
+    /// The source's colour.
+    Source,
+    /// The target's colour.
+    Target,
+    /// One colour for every link.
+    Color(String),
+}
+
+/// The options a sankey render uses, each checked.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SankeyOptions {
+    /// The layout's width.
     pub width: f64,
-    /// The layout's height (400).
+    /// The layout's height.
     pub height: f64,
-    /// How links are coloured: `gradient` (from the source's colour to the target's),
-    /// `source`, `target`, or a colour.
-    pub link_color: String,
-    /// Which column a node goes into.
-    pub node_alignment: Alignment,
-    /// Write each node's value under its name (true).
-    pub show_values: bool,
-    /// Written before values.
-    pub prefix: String,
-    /// Written after values.
-    pub suffix: String,
-    /// The nodes' width (10).
+    /// A node's width.
     pub node_width: f64,
-    /// The space between nodes of a column (12; 15 more with `showValues`).
+    /// The gap between nodes in a column.
     pub node_padding: f64,
+    /// How nodes are placed in columns.
+    pub alignment: Alignment,
+    /// Whether values follow names.
+    pub show_values: bool,
+    /// Text before a value.
+    pub prefix: String,
+    /// Text after a value.
+    pub suffix: String,
     /// How labels are drawn.
     pub label_style: LabelStyle,
-    /// Colours for nodes, by id; the others take Tableau10 colours in turn.
-    pub node_colors: Map<String, Value>,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
+    /// Whether the SVG scales to its container.
+    pub use_max_width: bool,
+    /// Colours by node name, each checked.
+    pub node_colors: HashMap<String, String>,
+    /// How links are painted.
+    pub link_color: LinkColor,
 }
 
-impl Default for SankeyConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
+/// A config value upstream could not use: the warning's code and message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    /// `SANKEY_CONFIG_INVALID` or `SANKEY_COLOR_INVALID`.
+    pub code: &'static str,
+    /// The message.
+    pub message: String,
+}
+
+/// How a message shows a value: a string in quotes, else its JSON.
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => format!("\"{s}\""),
+        other => jsnum::json_stringify(other),
     }
 }
 
-/// [`SankeyConfig`] as written.
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    width: Option<Value>,
-    height: Option<Value>,
-    link_color: Option<Value>,
-    node_alignment: Option<Value>,
-    show_values: Option<Value>,
-    prefix: Option<Value>,
-    suffix: Option<Value>,
-    node_width: Option<Value>,
-    node_padding: Option<Value>,
-    label_style: Option<Value>,
-    node_colors: Option<Value>,
+/// A finite number of 0 or more, or a string that reads as one.
+fn length(v: &Value) -> Option<f64> {
+    let n = match v {
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) if !naiad_core::preprocess::js_trim(s).is_empty() => {
+            jsnum::parse_number(s)
+        }
+        _ => f64::NAN,
+    };
+    (n.is_finite() && n >= 0.0).then_some(n)
 }
 
-struct Reader(Vec<String>);
+/// Reads config values as upstream's readers do, collecting one problem per bad key.
+#[derive(Default)]
+struct Reader {
+    problems: Vec<Problem>,
+}
 
 impl Reader {
-    fn number(&mut self, key: &str, v: Option<Value>, default: f64) -> f64 {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && (0.0..=MAX_SIZE).contains(&x) => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
+    fn invalid(&mut self, key: &str, value: &Value, wants: &str, using: &str) {
+        self.problems.push(Problem {
+            code: "SANKEY_CONFIG_INVALID",
+            message: format!(
+                "sankey.{key} is {}, not {wants}; using {using}",
+                shown(value)
+            ),
+        });
+    }
+
+    fn length(&mut self, key: &str, value: &Option<Value>, default: f64) -> f64 {
+        let Some(v) = value else { return default };
+        length(v).unwrap_or_else(|| {
+            let using = format!("the default {}", jsnum::to_string(default));
+            self.invalid(key, v, "a number of 0 or more", &using);
+            default
+        })
+    }
+
+    fn boolean(&mut self, key: &str, value: &Option<Value>, default: bool) -> bool {
+        match value {
+            None => default,
+            Some(Value::Bool(b)) => *b,
+            Some(v) => {
+                self.invalid(key, v, "true or false", &format!("the default {default}"));
+                default
+            }
         }
     }
 
-    fn flag(&mut self, key: &str, v: Option<Value>, default: bool) -> bool {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Bool(b)) => b,
-            Some(_) => self.refuse(key, default),
+    fn string(&mut self, key: &str, value: &Option<Value>) -> String {
+        match value {
+            None => String::new(),
+            Some(Value::String(s)) => s.clone(),
+            Some(v) => {
+                self.invalid(key, v, "a string", "the default \"\"");
+                String::new()
+            }
         }
     }
 
-    fn text(&mut self, key: &str, v: Option<Value>, default: &str) -> String {
-        match v {
-            None | Some(Value::Null) => default.to_owned(),
-            Some(Value::String(s)) => s,
-            Some(_) => self.refuse(key, default.to_owned()),
+    /// The value of the name in `choices` (listed in upstream's order) that `value` is, else
+    /// that of `choices[default]`.
+    fn one_of<T: Copy>(
+        &mut self,
+        key: &str,
+        value: &Option<Value>,
+        choices: &[(&str, T)],
+        default: usize,
+    ) -> T {
+        let (name, fallback) = choices[default];
+        let Some(v) = value else { return fallback };
+        if let Some(&(_, c)) = choices.iter().find(|(n, _)| v.as_str() == Some(n)) {
+            return c;
         }
-    }
-
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("sankey.{key}"));
-        default
-    }
-}
-
-impl From<RawConfig> for SankeyConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        let node_alignment = match r.node_alignment {
-            None | Some(Value::Null) => Alignment::Justify,
-            // v12 fails to render with any other name.
-            Some(v) => match v.as_str() {
-                Some("left") => Alignment::Left,
-                Some("right") => Alignment::Right,
-                Some("center") => Alignment::Center,
-                Some("justify") => Alignment::Justify,
-                _ => rd.refuse("nodeAlignment", Alignment::Justify),
-            },
-        };
-        let label_style = match r.label_style {
-            None | Some(Value::Null) => LabelStyle::Legacy,
-            Some(Value::String(s)) if s == "outlined" => LabelStyle::Outlined,
-            // v12 draws any other name as `legacy`.
-            Some(Value::String(_)) => LabelStyle::Legacy,
-            Some(_) => rd.refuse("labelStyle", LabelStyle::Legacy),
-        };
-        let node_colors = match r.node_colors {
-            None | Some(Value::Null) => Map::new(),
-            Some(Value::Object(m)) => m,
-            Some(_) => rd.refuse("nodeColors", Map::new()),
-        };
-        Self {
-            use_max_width: rd.flag("useMaxWidth", r.use_max_width, true),
-            width: rd.number("width", r.width, 600.0),
-            height: rd.number("height", r.height, 400.0),
-            link_color: rd.text("linkColor", r.link_color, "gradient"),
-            node_alignment,
-            show_values: rd.flag("showValues", r.show_values, true),
-            prefix: rd.text("prefix", r.prefix, ""),
-            suffix: rd.text("suffix", r.suffix, ""),
-            node_width: rd.number("nodeWidth", r.node_width, 10.0),
-            node_padding: rd.number("nodePadding", r.node_padding, 12.0),
-            label_style,
-            node_colors,
-            refused: rd.0,
-        }
+        let names: Vec<&str> = choices.iter().map(|(n, _)| *n).collect();
+        let wants = format!("one of {}", names.join(", "));
+        self.invalid(key, v, &wants, &format!("the default \"{name}\""));
+        fallback
     }
 }
 
 impl SankeyConfig {
-    /// The colour `nodeColors` gives node `id` (v12's `nodeColors[id] ?? colour`): any value
-    /// but `null`, as JavaScript's `String` writes it.
-    pub fn node_color(&self, id: &str) -> Option<String> {
-        match self.node_colors.get(id) {
-            None | Some(Value::Null) => None,
-            Some(v) => Some(js_string(v)),
-        }
-    }
-}
-
-/// JavaScript's `String(v)` for a JSON value.
-fn js_string(v: &Value) -> String {
-    match v {
-        Value::Null => "null".to_owned(),
-        Value::Bool(b) => b.to_string(),
-        Value::Number(n) => naiad_core::jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
-        Value::String(s) => s.clone(),
-        // `Array.prototype.join`: `null` items are empty.
-        Value::Array(a) => a
-            .iter()
-            .map(|v| match v {
-                Value::Null => String::new(),
-                v => js_string(v),
-            })
-            .collect::<Vec<_>>()
-            .join(","),
-        Value::Object(_) => "[object Object]".to_owned(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_leniently() {
-        let c: SankeyConfig = serde_json::from_value(serde_json::json!({
-            "width": -1,
-            "height": null,
-            "showValues": false,
-            "prefix": 3,
-            "nodeAlignment": "middle",
-            "labelStyle": "fancy",
-            "nodeColors": {"A": "red", "B": 3, "C": null, "D": [1, null, "x"], "E": {}},
-        }))
-        .unwrap();
-        assert_eq!(c.width, 600.0);
-        assert_eq!(c.height, 400.0);
-        assert!(!c.show_values);
-        assert_eq!(c.prefix, "");
-        assert_eq!(c.node_alignment, Alignment::Justify);
-        assert_eq!(c.label_style, LabelStyle::Legacy);
-        assert_eq!(c.node_color("A").as_deref(), Some("red"));
-        assert_eq!(c.node_color("B").as_deref(), Some("3"));
-        assert_eq!(c.node_color("C"), None);
-        assert_eq!(c.node_color("D").as_deref(), Some("1,,x"));
-        assert_eq!(c.node_color("E").as_deref(), Some("[object Object]"));
-        assert_eq!(c.node_color("F"), None);
-        assert_eq!(
-            c.refused,
-            ["sankey.nodeAlignment", "sankey.width", "sankey.prefix"]
+    /// The checked options and the values that could not be used, as upstream warns them.
+    pub fn checked(&self) -> (SankeyOptions, Vec<Problem>) {
+        let mut r = Reader::default();
+        let width = r.length("width", &self.width, 600.0);
+        let height = r.length("height", &self.height, 400.0);
+        let node_width = r.length("nodeWidth", &self.node_width, 10.0);
+        let node_padding = r.length("nodePadding", &self.node_padding, 12.0);
+        let alignment = r.one_of(
+            "nodeAlignment",
+            &self.node_alignment,
+            &[
+                ("left", Alignment::Left),
+                ("right", Alignment::Right),
+                ("center", Alignment::Center),
+                ("justify", Alignment::Justify),
+            ],
+            3,
         );
-    }
-
-    #[test]
-    fn round_trips() {
-        let c = SankeyConfig {
-            width: 800.0,
-            node_alignment: Alignment::Center,
-            label_style: LabelStyle::Outlined,
-            link_color: "source".into(),
-            ..SankeyConfig::default()
+        let show_values = r.boolean("showValues", &self.show_values, true);
+        let prefix = r.string("prefix", &self.prefix);
+        let suffix = r.string("suffix", &self.suffix);
+        let label_style = r.one_of(
+            "labelStyle",
+            &self.label_style,
+            &[
+                ("legacy", LabelStyle::Legacy),
+                ("outlined", LabelStyle::Outlined),
+            ],
+            0,
+        );
+        let use_max_width = r.boolean("useMaxWidth", &self.use_max_width, true);
+        let mut dropped: Vec<(String, String)> = Vec::new();
+        let link_color = match &self.link_color {
+            None => LinkColor::Gradient,
+            Some(Value::String(s)) if s == "gradient" => LinkColor::Gradient,
+            Some(Value::String(s)) if s == "source" => LinkColor::Source,
+            Some(Value::String(s)) if s == "target" => LinkColor::Target,
+            Some(v) => match v.as_str().and_then(check_color) {
+                Some(c) => LinkColor::Color(c),
+                None => {
+                    dropped.push(("linkColor".into(), shown(v)));
+                    LinkColor::Gradient
+                }
+            },
         };
-        let back: SankeyConfig = serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        let mut node_colors = HashMap::new();
+        match &self.node_colors {
+            None => {}
+            Some(Value::Object(map)) => {
+                for (id, value) in jsnum::js_entries(map) {
+                    match value.as_str().and_then(check_color) {
+                        Some(c) => {
+                            node_colors.insert(id.clone(), c);
+                        }
+                        None => dropped.push((format!("nodeColors.{id}"), shown(value))),
+                    }
+                }
+            }
+            Some(v) => r.invalid("nodeColors", v, "an object of node colours", "none"),
+        }
+        if !dropped.is_empty() {
+            let list: Vec<String> = dropped
+                .iter()
+                .map(|(k, v)| format!("sankey.{k} {v}"))
+                .collect();
+            r.problems.push(Problem {
+                code: "SANKEY_COLOR_INVALID",
+                message: format!(
+                    "Not a colour, so the default is drawn instead: {}",
+                    list.join(", ")
+                ),
+            });
+        }
+        let options = SankeyOptions {
+            width,
+            height,
+            node_width,
+            node_padding,
+            alignment,
+            show_values,
+            prefix,
+            suffix,
+            label_style,
+            use_max_width,
+            node_colors,
+            link_color,
+        };
+        (options, r.problems)
     }
 }

@@ -27,6 +27,8 @@ pub(crate) struct Flattened {
     pub images: usize,
     /// `<foreignObject>` elements (HTML labels), which resvg does not draw.
     pub foreign: usize,
+    /// The root's `viewBox` when its size is infinite or too large for resvg's 32-bit floats.
+    pub oversized: Option<String>,
 }
 
 /// Substitutes every `var()` in attributes and `style` declarations with the root's custom
@@ -76,7 +78,13 @@ pub(crate) fn flatten(svg: &str) -> Flattened {
                     }
                 }
             }
-            out.size = tag.attr("viewBox").and_then(|v| view_box_size(&v));
+            if let Some(v) = tag.attr("viewBox") {
+                out.size = view_box_size(&v);
+                if too_large(&v) {
+                    out.size = None;
+                    out.oversized = Some(v);
+                }
+            }
         }
         write_tag(&mut out, &tag, &vars);
     }
@@ -384,9 +392,24 @@ fn view_box_size(v: &str) -> Option<(f64, f64)> {
         .collect::<Result<_, _>>()
         .ok()?;
     match nums.as_slice() {
-        [_, _, w, h] if w.is_finite() && h.is_finite() && *w > 0.0 && *h > 0.0 => Some((*w, *h)),
+        [_, _, w, h]
+            if w.abs() <= f64::from(f32::MAX)
+                && h.abs() <= f64::from(f32::MAX)
+                && *w > 0.0
+                && *h > 0.0 =>
+        {
+            Some((*w, *h))
+        }
         _ => None,
     }
+}
+
+/// Whether a `viewBox` has a number that is infinite or past `f32::MAX`.
+fn too_large(v: &str) -> bool {
+    v.split(|c: char| c.is_ascii_whitespace() || c == ',')
+        .filter(|p| !p.is_empty())
+        .filter_map(|p| p.parse::<f64>().ok())
+        .any(|n| !n.is_nan() && n.abs() > f64::from(f32::MAX))
 }
 
 #[cfg(test)]
@@ -425,6 +448,22 @@ mod tests {
     }
 
     #[test]
+    fn oversized_view_boxes() {
+        for v in [
+            "0 0 Infinity 400",
+            "0 -12.67 600 1e+300",
+            "0 0 -inf 1",
+            "-1e300 0 10 10",
+        ] {
+            let f = flatten(&format!("<svg viewBox=\"{v}\"/>"));
+            assert_eq!((f.size, f.oversized.as_deref()), (None, Some(v)));
+        }
+        for v in ["0 0 0 10", "0 0 NaN 1", "x"] {
+            assert_eq!(flatten(&format!("<svg viewBox=\"{v}\"/>")).oversized, None);
+        }
+    }
+
+    #[test]
     fn flattens_a_document() {
         let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 10\" width=\"100%\" \
                    style=\"max-width:20px;--_f:var(--mermaid-f,&quot;A B&quot;, sans-serif);--_c:#ff000080\" \
@@ -433,6 +472,7 @@ mod tests {
                    <svg width=\"5\" height=\"6\" style=\"fill:var(--_c)\"/><foreignObject/></svg>";
         let f = flatten(svg);
         assert_eq!(f.size, Some((20.0, 10.0)));
+        assert_eq!(f.oversized, None);
         assert_eq!((f.images, f.foreign), (1, 1));
         assert_eq!(
             f.svg,

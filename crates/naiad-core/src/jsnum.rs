@@ -301,8 +301,67 @@ pub fn json_string(s: &str) -> String {
     out
 }
 
+/// JavaScript's `JSON.stringify(v)` of a JSON value: numbers as JavaScript writes them (`2`,
+/// not `2.0`), objects in their key order.
+pub fn json_stringify(v: &serde_json::Value) -> String {
+    use serde_json::Value;
+    match v {
+        Value::Number(n) => to_string(n.as_f64().unwrap_or(f64::NAN)),
+        Value::Array(items) => {
+            let items: Vec<String> = items.iter().map(json_stringify).collect();
+            format!("[{}]", items.join(","))
+        }
+        Value::Object(map) => {
+            let entries: Vec<String> = js_entries(map)
+                .into_iter()
+                .map(|(k, v)| {
+                    let key = serde_json::to_string(k).unwrap_or_default();
+                    format!("{key}:{}", json_stringify(v))
+                })
+                .collect();
+            format!("{{{}}}", entries.join(","))
+        }
+        other => serde_json::to_string(other).unwrap_or_default(),
+    }
+}
+
+/// An object's entries in JavaScript's `Object.entries` order: keys that are array indexes
+/// (`"0"`, `"12"`, not `"01"`) first, ascending, then the others in insertion order.
+pub fn js_entries(
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Vec<(&String, &serde_json::Value)> {
+    let mut indexes: Vec<(u32, &String, &serde_json::Value)> = Vec::new();
+    let mut rest = Vec::new();
+    for (k, v) in map {
+        let index = k
+            .parse::<u32>()
+            .ok()
+            .filter(|n| *n != u32::MAX && n.to_string() == *k);
+        match index {
+            Some(n) => indexes.push((n, k, v)),
+            None => rest.push((k, v)),
+        }
+    }
+    indexes.sort_by_key(|(n, _, _)| *n);
+    indexes
+        .into_iter()
+        .map(|(_, k, v)| (k, v))
+        .chain(rest)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn stringifies_as_javascript() {
+        let v: serde_json::Value =
+            serde_json::from_str(r#"{"z":1.0,"10":[2.5,null,"a"],"2":true,"01":{}}"#).unwrap();
+        assert_eq!(
+            super::json_stringify(&v),
+            r#"{"2":true,"10":[2.5,null,"a"],"z":1,"01":{}}"#
+        );
+    }
+
     use super::*;
 
     #[test]

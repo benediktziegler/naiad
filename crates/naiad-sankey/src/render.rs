@@ -1,21 +1,21 @@
-// Draws what mermaid 12.3.0's `src/diagrams/sankey/sankeyRenderer.ts` draws, with the look of
-// `src/diagrams/sankey/styles.js`, in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out sankey diagram. Mermaid 13 has no sankey
-//! diagram yet, so this output is naiad's own: the geometry is Mermaid 12's, the look is
-//! Mermaid 13's.
+//! Writes the `<svg>` document for a laid-out sankey diagram.
 
-use naiad_core::svg::{Root, SvgWriter, Value, num, open_root, style_scope};
+use naiad_core::jsnum;
+use naiad_core::svg::{
+    LinearGradient, PathBuilder, Root, SvgWriter, Value, open_root, style_text, translate,
+};
 use naiad_core::theme::Theme;
-use naiad_core::v12::display_entities;
 
-use crate::config::{LabelStyle, SankeyConfig};
-use crate::layout::{LABEL_SIZE, SankeyLayout};
+use crate::config::{LabelStyle, LinkColor};
+use crate::layout::{LINK_OPACITY, Label, LinkLayout, OUTLINE_WIDTH, SankeyLayout};
+use crate::model::SankeyModel;
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
+fn s(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
 }
 
 fn n(v: f64) -> Option<Value> {
@@ -24,153 +24,173 @@ fn n(v: f64) -> Option<Value> {
 
 /// Writes the sankey diagram as an SVG document.
 pub fn render_sankey(
+    model: &SankeyModel,
     layout: &SankeyLayout,
-    config: &SankeyConfig,
     theme: &Theme,
     id: &str,
 ) -> String {
-    let text_color = theme.color("textColor");
-    let halo = theme.color("mainBkg");
+    // Every theme variable is read before the root, so its style declares them.
+    let text = theme.color("textColor");
+    let halo = (layout.label_style == LabelStyle::Outlined).then(|| theme.color("mainBkg"));
     let font = theme.font();
-    let scope = style_scope(id);
+    let b = layout.bounds;
+    let width = jsnum::max(1.0, b.width.ceil());
+    let height = jsnum::max(1.0, b.height.ceil());
+    let title = model
+        .title
+        .as_deref()
+        .map(naiad_core::preprocess::js_trim)
+        .unwrap_or("");
     let mut w = SvgWriter::new();
+    // Sankey has no `accTitle`/`accDescr` syntax: the front matter's title is the accessible
+    // name, as a `<title>`; it is never drawn.
     open_root(
         &mut w,
         &Root {
             class: "mermaid-sankey",
             roledescription: "sankey",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width: layout.use_max_width,
             id,
-            title: "",
+            title,
             desc: "",
             theme,
             font_family: &font,
             font_size: None,
         },
     );
-
+    // v12 L154–172: one `g.node` per node at its corner, holding its rect.
     w.open("g", &[("class", s("nodes"))]);
-    for d in &layout.nodes {
+    for node in &layout.nodes {
         w.open(
             "g",
             &[
                 ("class", s("node")),
-                (
-                    "transform",
-                    s(format!("translate({},{})", num(d.x0), num(d.y0))),
-                ),
+                ("data-id", s(&node.ast)),
+                ("data-ast", s(&node.ast)),
+                ("transform", s(&translate(node.x0, node.y0))),
             ],
         );
         w.leaf(
             "rect",
             &[
-                ("height", n(d.y1 - d.y0)),
-                ("width", n(d.x1 - d.x0)),
-                ("fill", s(&d.color)),
-                ("shape-rendering", s("crispEdges")),
+                ("width", n(node.x1 - node.x0)),
+                ("height", n(node.y1 - node.y0)),
+                ("fill", s(&node.fill)),
             ],
         );
         w.close();
     }
     w.close();
-
+    // v12 L206–225: `g.node-labels` in `textColor`, one `text` per node (`legacy`), or every
+    // `sankey-label-bg` then every `sankey-label-fg` (`outlined`).
     w.open(
         "g",
         &[
             ("class", s("node-labels")),
-            ("font-size", n(LABEL_SIZE)),
-            ("fill", s(&text_color)),
+            ("font-size", n(layout.font.size)),
+            ("fill", s(&text)),
         ],
     );
-    let dy = format!("{}em", layout.label_dy);
-    let mut labels = |class: Option<&'static str>, outline: bool| {
-        for d in &layout.nodes {
-            let mut a = vec![
-                ("x", n(d.label_x)),
-                ("y", n(d.label_y)),
-                ("dy", s(&dy)),
-                ("text-anchor", s(d.label_anchor)),
+    match &halo {
+        Some(halo) => {
+            let bg = [
+                ("class", s("sankey-label-bg")),
+                ("stroke", s(halo)),
+                ("stroke-width", n(OUTLINE_WIDTH)),
+                ("stroke-linejoin", s("round")),
             ];
-            if let Some(c) = class {
-                a.insert(0, ("class", s(c)));
+            for node in &layout.nodes {
+                label(&mut w, &node.ast, &node.label, &bg);
             }
-            if outline {
-                a.extend([
-                    ("stroke", s(&halo)),
-                    ("stroke-width", n(4.0)),
-                    ("stroke-linejoin", s("round")),
-                    ("paint-order", s("stroke")),
-                ]);
+            for node in &layout.nodes {
+                label(
+                    &mut w,
+                    &node.ast,
+                    &node.label,
+                    &[("class", s("sankey-label-fg"))],
+                );
             }
-            w.open("text", &a);
-            w.text(&display_entities(&d.label));
-            w.close();
         }
-    };
-    if config.label_style == LabelStyle::Outlined {
-        labels(Some("sankey-label-bg"), true);
-        labels(Some("sankey-label-fg"), false);
-    } else {
-        labels(None, false);
+        None => {
+            for node in &layout.nodes {
+                label(&mut w, &node.ast, &node.label, &[]);
+            }
+        }
     }
     w.close();
-
+    // v12 L228–279: `g.links` holding one blended `g.link` per link, each with its path.
     w.open(
         "g",
         &[
             ("class", s("links")),
             ("fill", s("none")),
-            ("stroke-opacity", n(0.5)),
+            ("stroke-opacity", n(LINK_OPACITY)),
         ],
     );
-    for (i, l) in layout.links.iter().enumerate() {
+    let blend = style_text(&[("mix-blend-mode", "multiply".to_owned())], "");
+    for link in &layout.links {
         w.open(
             "g",
             &[
                 ("class", s("link")),
-                ("style", s("mix-blend-mode:multiply")),
+                ("data-id", s(&link.ast)),
+                ("data-ast", s(&link.ast)),
+                ("style", s(&blend)),
             ],
         );
-        let stroke = match config.link_color.as_str() {
-            "gradient" => {
-                let gid = format!("{scope}-gradient-{i}");
-                w.open(
-                    "linearGradient",
-                    &[
-                        ("id", s(&gid)),
-                        ("gradientUnits", s("userSpaceOnUse")),
-                        ("x1", n(l.x0)),
-                        ("x2", n(l.x1)),
-                    ],
-                );
-                w.leaf(
-                    "stop",
-                    &[("offset", s("0%")), ("stop-color", s(&l.source_color))],
-                );
-                w.leaf(
-                    "stop",
-                    &[("offset", s("100%")), ("stop-color", s(&l.target_color))],
-                );
-                w.close();
-                format!("url(#{gid})")
-            }
-            "source" => l.source_color.clone(),
-            "target" => l.target_color.clone(),
-            other => other.to_owned(),
-        };
+        let [from, c1, c2, to] = link.path;
+        let d = PathBuilder::new()
+            .move_to(from.x, from.y)
+            .curve_to(c1.x, c1.y, c2.x, c2.y, to.x, to.y)
+            .done();
+        let stroke = stroke(&mut w, layout, link, theme.scope());
         w.leaf(
             "path",
             &[
-                ("d", s(l.path())),
-                ("stroke", s(stroke)),
-                ("stroke-width", n(l.width)),
+                ("d", s(&d)),
+                ("stroke", s(&stroke)),
+                ("stroke-width", n(link.stroke_width)),
             ],
         );
         w.close();
     }
     w.close();
-    // The root.
     w.close();
     w.finish()
+}
+
+/// One line of plain text at the label's anchor, `dy` below the node's centre.
+fn label(w: &mut SvgWriter, ast: &str, label: &Label, attrs: &[(&'static str, Option<Value>)]) {
+    let mut all = attrs.to_vec();
+    all.extend([
+        ("data-id", s(ast)),
+        ("x", n(label.x)),
+        ("y", n(label.y)),
+        ("dy", n(label.dy)),
+        ("text-anchor", s(if label.end { "end" } else { "start" })),
+    ]);
+    w.open("text", &all);
+    w.text(&label.text);
+    w.close();
+}
+
+/// A link's stroke by `linkColor`: its source's or target's fill, one colour for all, or a
+/// user-space gradient from the source's colour at its start to the target's at its end.
+fn stroke(w: &mut SvgWriter, layout: &SankeyLayout, link: &LinkLayout, scope: &str) -> String {
+    match &layout.link_color {
+        LinkColor::Source => link.source_fill.clone(),
+        LinkColor::Target => link.target_fill.clone(),
+        LinkColor::Color(c) => c.clone(),
+        LinkColor::Gradient => w.linear_gradient(
+            scope,
+            &LinearGradient {
+                x1: link.path[0].x,
+                x2: link.path[3].x,
+                y: 0.0,
+                from: &link.source_fill,
+                to: &link.target_fill,
+            },
+        ),
+    }
 }

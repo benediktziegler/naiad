@@ -108,7 +108,8 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info and packet are done, see "Info diagrams" and "Packet diagrams"). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet and sankey are done, see "Info diagrams", "Packet diagrams" and
+  "Sankey diagrams"). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -535,6 +536,48 @@ it as 13.0.0-alpha.1) rewrites v12's packet diagram with v12's grammar and row s
   of labels (a long field repeats its label on every row) fails with `NODE_LIMIT`, and text
   output refuses a drawing of more than 16 million cells.
 
+## Sankey diagrams
+
+`@mermaid-js/diagram-sankey` (ported in `crates/naiad-sankey`; `mermaid@13.0.0-alpha.2` ships
+it as 13.0.0-alpha.1) rewrites v12's sankey with a hand-written lexer and parser, its own
+copy of d3-sankey and v12's look. It has no theme table and no text form.
+
+- Detection is v12's `/^\s*sankey(-beta)?/` with no word boundary, so `sankeyx` is detected
+  and then fails to parse. The lexer reproduces v12's text rewrites before lexing: line ends
+  become `\n`, quotes in tags become `'`, entities `#\w+;` become a stall character (a run of
+  them is one error token), and the whole text is trimmed with runs of line breaks collapsed
+  (so blank lines are fine and indentation belongs to the first field). States are v12's
+  (CSV, quoted text); comments, directives and a dropped `;` are trivia.
+- Rows are RFC 4180 CSV with three fields; errors are reported per row with v12's messages
+  and hints, and the parse goes on at the next line. Values are `parseFloat` of the trimmed
+  third field: text after the number warns `SANKEY_VALUE_TRAILING_TEXT`, and values that are
+  `NaN`, negative or infinite warn once (`SANKEY_INVALID_VALUE`) and count as a flow of 0. A
+  cycle is an error, `SANKEY_CYCLE`, one per strongly connected component (Tarjan's
+  algorithm). Diagnostics are sorted by their start. The integrator's limits (`maxNodes`
+  10,000, `maxEdges` 5,000) fire once each, at the first node or link past them; a raw parse
+  has none.
+- Config: one `SANKEY_CONFIG_INVALID` warning per bad key, in upstream's reader order, with
+  the message `sankey.K is V, not W; using the default D` (V as `JSON.stringify` writes it,
+  `naiad_core::jsnum::json_stringify`). Lengths are numbers or numeric strings. Colours
+  `nodeColors` drops (not strings, or too long) are listed in one `SANKEY_COLOR_INVALID`
+  warning. Object entries are read in JavaScript's order (integer keys first).
+- Layout: upstream's d3-sankey scales the flows by a power of two that brings the largest
+  into [1, 2), finds the longest paths in one pass in topological order, and sorts stably
+  (`sort_links` is an insertion sort with a move budget, then a merge sort). Six iterations,
+  decay 0.99. Labels are `id prefix round(value*100)/100 suffix` at 14 px, 6 px from the node;
+  `nodePadding` gains 15 with values shown. Nodes take Tableau10 colours in order, skipping
+  the ones `nodeColors` names. The viewBox is the union of everything drawn. A length that
+  overflows to infinity inside the drawing fails with `INTERNAL` (`Cannot write the number
+  Infinity into SVG`), but one that only reaches the root's size is written there
+  (`viewBox="0 0 Infinity 400"`); naiad's image output refuses such an SVG.
+- Render: `g.nodes` (one `g.node` with its rect each), then `g.node-labels` (with
+  `labelStyle: outlined`, every halo label, then every label), then `g.links`, each link in
+  a `g.link` blended with `mix-blend-mode:multiply`. Gradient links use user-space
+  `linearGradient`s in the root's `<defs>`, after the theme's gradient, named
+  `${scope}-g-${hash36(key)}` and shared by links with the same ends and colours
+  (`SvgWriter::linear_gradient` in naiad-core). The front matter's title is the root's
+  `<title>`; there is no `accTitle` syntax.
+
 ## Radar charts (experimental, from Mermaid 12)
 
 Mermaid v13 has no radar chart, so `crates/naiad-radar` ports `mermaid@12.3.0`
@@ -625,53 +668,6 @@ the 3.1.0 that mermaid bundles, not the newer one npm installs next to it; it is
   naiad bisects to the same size). The config key tree (`conformance/tools/config.mjs`)
   gains a `treemap` section so front matter can configure it, in every build (v13 would warn
   `CONFIG_UNKNOWN_KEY` for it).
-
-## Sankey diagrams (experimental, from Mermaid 12)
-
-Mermaid v13 has no sankey diagram, so `crates/naiad-sankey` ports `mermaid@12.3.0`
-(`src/diagrams/sankey/`: the jison grammar, run from its own tables, `sankeyDB.ts`,
-`sankeyUtils.ts`, `sankeyRenderer.ts`, `styles.js`) and d3-sankey 0.12.3, with the d3-array 2
-and d3-shape 1 it bundles (BSD 3-Clause, not ISC like the rest of d3).
-
-- The detector is `/^\s*sankey(-beta)?/`, case-sensitive, so `sankeys` is detected and then
-  fails to parse. The lexer is case-insensitive and tries its rules in order: `sankey-beta\b`
-  before `sankey\b` (so `sankey-betas` lexes `sankey`, then the field `-betas`).
-- The text parsed is `prepareTextForParsing(encodeEntities(cleaned) + "\n")`: white space but
-  line breaks is cut from the start and end of the whole text (the regex has no `m` flag, so
-  not per line), runs of `\r` and `\n` become one `\n`, then the text is trimmed. So blank
-  lines are fine, but indentation is part of the first field and a space before a quoted
-  field is an error.
-- The body is RFC 4180 CSV: three fields per record. An unquoted field is printable ASCII but
-  `"` and `,` (its rule matches the empty text, so any other character, non-ASCII included,
-  is an error); a quoted field also takes `,`, line breaks and `""`. Fields are trimmed, `""`
-  becomes `"`, and the value is `parseFloat` of the trimmed third field (`abc` is `NaN`).
-- Node ids go through `sanitizeText` (DOMPurify). Text without `<` comes back as it is; naiad
-  keeps every id as written and draws it as text, so ids with HTML tags differ (a known gap).
-- d3-sankey: node values are the larger of the sums of incoming and outgoing link values
-  (d3's `sum` skips `NaN`); depths and heights are breadth-first over insertion-ordered sets,
-  and a cycle is an error (`circular link`, `SANKEY_CYCLE` in naiad). Columns follow
-  `nodeAlignment` (`justify` by default; `left`, `right`, `center`; any other name makes v12
-  fail, naiad refuses it with `SANKEY_CONFIG_IGNORED` and uses `justify`). `ky` comes from the
-  fullest column, then six rounds of relaxation and collision resolution with stable sorts.
-  An empty column (a gap in the depths with `center`, say) or values that give positions that
-  are not finite are errors in naiad (`SANKEY_LAYOUT`, `SANKEY_VALUE`) where v12 draws `NaN`.
-- The renderer: `nodePadding` gains 15 when `showValues` is on. Nodes are coloured from
-  Tableau10 in order, skipping nodes `nodeColors` colours (v12 looks the name up on a plain
-  object, so `constructor` and other `Object.prototype` names are found there; naiad does not).
-  Labels are `id\n` plus `prefix`, the value rounded to two decimals and `suffix` (one line in
-  SVG), at `dy` `0em`, or `0.35em` without values. `legacy` labels go right of nodes left of
-  the middle and left of the others; `outlined` (any other name draws as `legacy`) put
-  labels left of columns before the central one (the column of the node with the largest
-  value, the first of equals) and right of the others, and add a halo copy. Links are cubic paths
-  `M x0,y0 C m,y0 m,y1 x1,y1` with stroke width `max(1, width)`, coloured by `linkColor`
-  (`gradient`, `source`, `target` or a colour). The viewBox is the drawing's bounding box with
-  no padding.
-- Drawn in v13's style: labels in the theme's `textColor` with the halo in `mainBkg`, and
-  gradient ids scoped by the render id. v12 has no title or accessibility statements in its
-  grammar; front matter's `title` is read but not drawn, as in v12.
-- naiad's own limits: 20,000 links (`EDGE_LIMIT`), and a budget of 10,000,000 steps of
-  column, relaxation and sorting work, past which the layout stops with `NODE_LIMIT`. Sizes in the config
-  are at most 100,000.
 
 ## C4 diagrams (experimental, from Mermaid 12)
 

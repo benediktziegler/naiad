@@ -121,6 +121,10 @@ pub struct Options {
     #[cfg(feature = "packet")]
     #[serde(deserialize_with = "null_is_default")]
     pub packet: naiad_packet::PacketConfig,
+    /// The `sankey` config section.
+    #[cfg(feature = "sankey")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub sankey: naiad_sankey::SankeyConfig,
     /// The `gantt` config section (experimental).
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
@@ -141,10 +145,6 @@ pub struct Options {
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
-    /// The `sankey` config section (experimental).
-    #[cfg(feature = "sankey")]
-    #[serde(deserialize_with = "null_is_default")]
-    pub sankey: naiad_sankey::SankeyConfig,
     /// The `mindmap` config section (experimental).
     #[cfg(feature = "mindmap")]
     #[serde(deserialize_with = "null_is_default")]
@@ -613,6 +613,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "sankey")]
+        naiad_sankey::ID => Some(|src, pre, o, theme| {
+            naiad_sankey::render_preprocessed(
+                src,
+                pre,
+                &o.sankey,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -663,17 +674,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.treemap,
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
-        #[cfg(feature = "sankey")]
-        naiad_sankey::ID => Some(|src, pre, o, theme| {
-            naiad_sankey::render_preprocessed(
-                src,
-                pre,
-                &o.sankey,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1804,22 +1804,22 @@ mod tests {
 
     #[cfg(feature = "sankey")]
     #[test]
-    fn sankeys_are_experimental() {
-        let src = "sankey-beta\nA,B,10\nB,C,4\n";
+    fn sankeys_render_as_in_mermaid_v13() {
+        let src = "sankey\nA,B,10\nB,C,4\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "sankey" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "sankey" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains("mermaid-sankey"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"sankey":{"width":800,"nope":1}}"#).unwrap();
-        assert_eq!(o.sankey.width, 800.0);
+        assert_eq!(o.sankey.width, Some(serde_json::json!(800)));
         assert_eq!(o.unknown_keys(), ["sankey.nope"]);
         let o = Options::from_json(r#"{"sankey":{"showValues":"no"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
-        assert!(r.warnings.iter().any(|w| w.code == "SANKEY_CONFIG_IGNORED"));
+        assert!(r.warnings.iter().any(|w| w.code == "SANKEY_CONFIG_INVALID"));
         let src = format!("---\nconfig:\n  sankey:\n    linkColor: \"#123456\"\n---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(
@@ -1828,18 +1828,11 @@ mod tests {
             r.warnings
         );
         assert!(r.svg.contains("stroke=\"#123456\""), "{}", r.svg);
-        // Every config key is in the key tree.
-        let keys = serde_json::to_value(naiad_sankey::SankeyConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  sankey:\n{yaml}---\nsankey-beta\nA,B,1\n");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(keys.len() >= 10);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        // A cycle is an error, as upstream decided.
+        assert!(matches!(
+            render("sankey\nA,B,1\nB,A,1\n", &Options::default()),
+            Err(Error::Parse { .. })
+        ));
     }
 
     #[cfg(feature = "block")]

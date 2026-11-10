@@ -243,8 +243,7 @@ def render(
     12's keys ``useMaxWidth``, ``padding``, ``diagramPadding``, ``showValues``,
     ``nodeWidth``, ``nodeHeight`` and ``valueFormat`` (a d3-format specifier); like
     Mermaid 12 it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
-    not use them; ``sankey``, read only by builds with the experimental ``sankey`` feature,
-    takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
+    not use them; ``sankey`` takes ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
     ``nodeAlignment``, ``showValues``, ``prefix``, ``suffix``, ``nodeWidth``,
     ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with
     the experimental ``c4`` feature, takes Mermaid 12's keys such as ``c4ShapeMargin``,

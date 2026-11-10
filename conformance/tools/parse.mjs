@@ -22,6 +22,7 @@ const { parseTimeline } = await mod('diagram-timeline/dist/parser/index.js');
 const { parseQuadrant } = await mod('diagram-quadrant/dist/parser/index.js');
 const { parseInfo } = await mod('diagram-info/dist/parser/index.js');
 const { parsePacket } = await mod('diagram-packet/dist/parser/index.js');
+const { parseSankey } = await mod('diagram-sankey/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1322,6 +1323,117 @@ for (const [src, config] of packetSources) {
   });
 }
 
+// ---- sankey diagrams -------------------------------------------------------------------
+const SANKEY_CURATED = [
+  'sankey',
+  'sankey\n',
+  'sankey\nA,B,1',
+  'sankey-beta\n\n\nA,B,1\n\n',
+  'sankey-betax\nA,B,1',
+  'sankeyx\nA,B,1',
+  'SANKEY\nA,B,1',
+  'sankey A,B,1',
+  'sankey   \nA,B,1',
+  '  \n sankey\n  A , B , 12.5  \n',
+  'A,B,1\nsankey\nB,C,2',
+  'sankey\nsankey\nA,B,1',
+  'sankey\ntitle T\nA,B,1',
+  'sankey\naccTitle: x\nA,B,1',
+  'sankey\nA,B',
+  'sankey\nA,',
+  'sankey\nA',
+  'sankey\n,B,1',
+  'sankey\nA,,1',
+  'sankey\nA,B,',
+  'sankey\nA,B,1,2',
+  'sankey\nA,B,1\n   \nB,C,2',
+  'sankey\n"A"x,B,1',
+  'sankey\nA"B,C,1',
+  'sankey\n"",B,1',
+  'sankey\n"A,B,1',
+  'sankey\n"A\nB",C,1',
+  'sankey\n"A ""q""",B,1',
+  'sankey\n"A, Inc.",B,"2"',
+  'sankey\n"A",B,"1 x"',
+  'sankey\nA,B,1;',
+  'sankey\nA,B,1 2',
+  'sankey\nA,B,1e3x',
+  'sankey\nA,B,.5',
+  'sankey\nA,B,-1\nB,C,x\nC,D,Infinity\nD,E,-Infinity',
+  'sankey\nA,B,NaN',
+  'sankey\nA,A,1',
+  'sankey\nA,B,1\nB,A,1',
+  'sankey\nA,B,1\nB,C,1\nC,A,1\nD,E,1\nE,D,1',
+  'sankey\nA,B,1\nA,B,2\nA,B,3',
+  'sankey\nA%@#>,B,1',
+  'sankey\nA\tB,C,1',
+  'sankey\nAé,B,1',
+  'sankey\n"Aé",B,1',
+  'sankey\nA😀,B,1',
+  'sankey\nA #amp; B,C,1',
+  'sankey\n"A #amp; B",C,1',
+  'sankey\nA\u0001B,C,1',
+  'sankey\nA\u00a0B,C,1',
+  'sankey\nA\u200bB,C,1',
+  'sankey\n"<b class="x">A</b>",B,1',
+  'sankey\nA,B,1 %% c\n%% line\nB,C,2',
+  '%%{init: {"theme": "dark"}}%%\nsankey\nA,B,1\n%%{wrap}%%\nB,C,1',
+  '---\ntitle: Energy\n---\nsankey\nA,B,1',
+  '---\ntitle: Energy\n---\nsankey\nA,B,1\nB,C,x',
+  'sankey\r\nA,B,1\r\nB,C,2\r\n',
+  'sankey\rA,B,1\rB,C,2',
+  'sankey\nstyle a fill:#f00;\nA,B,1',
+  'sankey\n' + 'x'.repeat(30) + ',' + 'y'.repeat(30),
+  'sankey\n"' + 'q'.repeat(30) + '\nmore"',
+];
+const SANKEY_FIELDS = ['A', 'B', 'C', 'D', ' E ', '"F"', '"G, H"', '"I ""J"""', '', '"', 'é', '1', 'sankey', 'title x'];
+const SANKEY_VALUES = ['1', '2.5', '0', '-1', 'x', '1;', '3 4', '"5"', '1e2', '', 'Infinity'];
+function randomSankey(valid) {
+  const lines = [pick(0.1) ? 'sankey-beta' : 'sankey'];
+  const n = int(0, 7);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const a = int(0, 4);
+      const b = a + int(1, 3);
+      lines.push(`N${a},N${b},${any(['1', '2', '3.5', '10', '0.25'])}`);
+    } else {
+      const f = [any(SANKEY_FIELDS), any(SANKEY_FIELDS), any(SANKEY_VALUES)];
+      lines.push(pick(0.1) ? f.slice(0, int(1, 2)).join(',') : f.join(','));
+      if (pick(0.05)) lines.push(any(['', '  ', '%% c']));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+const sankeyNumber = (v) => (Number.isFinite(v) ? v : String(v));
+const sankeyCases = [];
+const sankeySources = [...SANKEY_CURATED];
+for (let c = 0; c < 200; c++) sankeySources.push(randomSankey(c % 2 === 0));
+for (const src of sankeySources) {
+  const r = parseSankey(src);
+  const { nodes, links, title } = r.model;
+  sankeyCases.push({
+    src,
+    model: {
+      nodes: nodes.map((n) => ({ id: n.id, ast: n.ast, range: [n.range.start, n.range.end] })),
+      links: links.map((l) => ({
+        source: l.source,
+        target: l.target,
+        value: sankeyNumber(l.value),
+        flow: sankeyNumber(l.flow),
+        ast: l.ast,
+        range: [l.range.start, l.range.end],
+      })),
+      title: title ?? null,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1335,6 +1447,7 @@ writeFileSync(join(out, 'timeline.json'), JSON.stringify(timelineCases, null, 1)
 writeFileSync(join(out, 'quadrant.json'), JSON.stringify(quadrantCases, null, 1) + '\n');
 writeFileSync(join(out, 'info.json'), JSON.stringify(infoCases, null, 1) + '\n');
 writeFileSync(join(out, 'packet.json'), JSON.stringify(packetCases, null, 1) + '\n');
+writeFileSync(join(out, 'sankey.json'), JSON.stringify(sankeyCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey and ${yamlCases.length} YAML cases`,
 );

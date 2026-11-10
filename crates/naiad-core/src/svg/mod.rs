@@ -15,8 +15,8 @@ pub use escape::{esc, esc_attr, non_finite_error, num};
 pub use path::{PathBuilder, rotate, scale, transforms, translate};
 pub use root::{Root, open_root, open_root_with};
 pub use style::{
-    CheckedStyle, check_color, check_filter, check_length, check_style, is_unsafe_style,
+    CheckedStyle, check_color, check_filter, check_length, check_style, hash36, is_unsafe_style,
     split_top_level, style_scope, theme_style_sheet,
 };
 pub use url::{SecurityLevel, check_image_url, check_link_target, check_url};
-pub use writer::{Attr, Attrs, SvgWriter, Value, px, style_text};
+pub use writer::{Attr, Attrs, LinearGradient, SvgWriter, Value, px, style_text};

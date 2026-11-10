@@ -36,6 +36,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              the lexer, tokens, parser, layout, renderer and text renderer
   @mermaid-js/diagram-packet (13.0.0-alpha.1, as info) the lexer, tokens, parser, config,
                              row splitting, layout, renderer and text renderer
+  @mermaid-js/diagram-sankey (13.0.0-alpha.1, as info) the lexer, tokens, parser, values,
+                             cycles, config, d3-sankey layout, layout and renderer
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -216,8 +218,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-treemap   src/diagrams/treemap (parser.ts, utils.ts, db.ts, renderer.ts
                          geometry and label fitting, styles.ts) and the treemap grammar and
                          value converter of @mermaid-js/parser 2.0.1
-  crates/naiad-sankey    src/diagrams/sankey (the jison grammar's tables, sankeyDB.ts,
-                         sankeyUtils.ts, sankeyRenderer.ts geometry, styles.js)
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
                          c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
                          and the shapes of src/rendering-util/rendering-elements/shapes
@@ -319,8 +319,8 @@ and d3-shape 3.2 (line) that Mermaid 12's XY charts use, and crates/naiad-core/s
 the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/layout.rs ports the
 hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1 and the ordinal scale of
 d3-scale 4.0, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
-default locale. crates/naiad-sankey/src/layout.rs uses the ordinal scale of d3-scale 4.0 and
-the Tableau10 scheme of d3-scale-chromatic 3.1. crates/naiad-block/src/curve.rs ports the
+default locale. crates/naiad-sankey/src/layout.rs uses the Tableau10 scheme of
+d3-scale-chromatic 3.1, as Mermaid v13's sankey does. crates/naiad-block/src/curve.rs ports the
 line curves of d3-shape 3.2 (basis, bump, cardinal, catmullRom, linear, monotone, natural,
 step) and crates/naiad-block/src/layout.rs the path rounding of d3-path 3.1, and
 crates/naiad-core/src/v12/d3.rs d3-shape 3.2's basis curve and d3-path 3.1's number output for
@@ -345,10 +345,10 @@ THIS SOFTWARE.
 d3-sankey
 ---------
 
-crates/naiad-sankey/src/layout.rs ports d3-sankey 0.12.3 (https://github.com/d3/d3-sankey),
-which Mermaid 12's sankey diagram lays out with, and the parts of the versions of d3-array
-(2.12: min, max, sum) and d3-shape (1.3: linkHorizontal) that it uses. They are used under
-the BSD 3-Clause License:
+crates/naiad-sankey/src/d3_sankey.rs ports Mermaid v13's re-implementation of d3-sankey
+0.12.3 (https://github.com/d3/d3-sankey), and crates/naiad-sankey/src/layout.rs the link
+shape of d3-shape (1.3: linkHorizontal) that the re-implementation keeps, with the parts of
+d3-array (2.12: min, max, sum) it uses. They are used under the BSD 3-Clause License:
 
 Copyright 2015, Mike Bostock (d3-sankey)
 Copyright 2010-2020 Mike Bostock (d3-array 2)

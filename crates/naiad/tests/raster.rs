@@ -107,6 +107,16 @@ fn every_case_draws_as_the_svg_does() {
                     checked += 1;
                 }
                 (Err(a), Err(b)) if a == b => {}
+                // A config that overflows can write an infinite or huge viewBox, as upstream
+                // does; the image refuses it.
+                (Ok(svg), Err(naiad::Error::Internal { message }))
+                    if message.starts_with("the SVG's viewBox is too large to draw") =>
+                {
+                    let (w, h) = view_box(&svg);
+                    if w <= f64::from(f32::MAX) && h <= f64::from(f32::MAX) {
+                        failures.push(format!("{label}: {message}"));
+                    }
+                }
                 (a, b) => failures.push(format!(
                     "{label}: SVG {:?}, image {:?}",
                     a.map(|_| ()),

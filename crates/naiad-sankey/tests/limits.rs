@@ -1,140 +1,126 @@
-//! naiad's own limits, which Mermaid 12 does not have: every input renders or fails quickly.
+//! Behaviour upstream's fixtures do not cover: the integrator's node and link limits, large
+//! inputs that must stay fast, and configs that must not panic.
 
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
+use naiad_core::Error;
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_sankey::{EDGE_LIMIT, SankeyConfig, render_svg};
+use naiad_sankey::{SankeyConfig, render_svg};
 
-const QUICK: Duration = Duration::from_secs(5);
-
-fn render(src: &str, config: &SankeyConfig) -> Result<String, Error> {
-    let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
-    r
+fn config(v: serde_json::Value) -> SankeyConfig {
+    serde_json::from_value(v).expect("config")
 }
 
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        Err(e) => vec![format!("{e:?}")],
-        Ok(_) => Vec::new(),
+fn render(src: &str, c: &SankeyConfig) -> Result<String, Error> {
+    render_svg(src, c, &TableMeasurer, "t")
+}
+
+fn codes(e: &Error) -> Vec<String> {
+    match e {
+        Error::Parse { diagnostics } => diagnostics.iter().map(|d| d.code.clone()).collect(),
+        other => panic!("{other:?}"),
     }
 }
 
 #[test]
-fn too_many_links() {
-    let mut src = String::from("sankey-beta\n");
-    for i in 0..=EDGE_LIMIT {
-        let _ = writeln!(src, "a{},b{},1", i % 100, i % 77);
+fn link_and_node_limits() {
+    let mut src = String::from("sankey\n");
+    for i in 0..5_001 {
+        let _ = writeln!(src, "A,B{i},1");
     }
-    assert_eq!(
-        error_codes(render(&src, &SankeyConfig::default())),
-        ["EDGE_LIMIT"]
-    );
-    // The error points at the record past the limit.
-    let Err(Error::Parse { diagnostics: d }) = render(&src, &SankeyConfig::default()) else {
-        panic!("not a parse error");
-    };
-    let at = d.last().unwrap().range.start;
-    assert!(src[..at].lines().count() > EDGE_LIMIT, "{at}");
+    let e = render(&src, &SankeyConfig::default()).unwrap_err();
+    assert_eq!(codes(&e), ["EDGE_LIMIT"]);
+    let mut src = String::from("sankey\n");
+    for i in 0..5_001 {
+        let _ = writeln!(src, "S{i},T{i},1");
+    }
+    let c = codes(&render(&src, &SankeyConfig::default()).unwrap_err());
+    // 10,002 nodes and 5,001 links: one error for each limit, at the first over it.
+    assert_eq!(c, ["NODE_LIMIT", "EDGE_LIMIT"]);
 }
 
 #[test]
-fn many_links_render() {
-    // A long chain (d3's depth search revisits it quadratically) and a fan.
-    let mut src = String::from("sankey-beta\n");
-    for i in 0..1_000 {
-        let _ = writeln!(src, "n{i},n{},1", i + 1);
-    }
-    for i in 0..200 {
-        let _ = writeln!(src, "hub,m{i},1");
-    }
-    let r = render(&src, &SankeyConfig::default());
-    assert!(r.is_ok(), "{:?}", error_codes(r));
-}
-
-#[test]
-fn fans_without_flow_stop() {
-    // No sorts run when no link carries flow, but finding each link's place in the hub's
-    // links still is quadratic.
-    for value in ["-1", "0"] {
-        let mut src = String::from("sankey-beta\n");
-        for i in 0..EDGE_LIMIT {
-            let _ = writeln!(src, "hub,m{i},{value}");
-        }
-        let codes = error_codes(render(&src, &SankeyConfig::default()));
-        assert!(codes.len() <= 1, "{codes:?}");
-    }
-}
-
-#[test]
-fn wide_fans_stop() {
-    // Moving each target re-sorts the hub's links: quadratic, so naiad stops.
-    let mut src = String::from("sankey-beta\n");
+fn a_wide_hub_is_fast() {
+    let mut src = String::from("sankey\n");
     for i in 0..5_000 {
-        let _ = writeln!(src, "hub,m{i},1");
+        let _ = writeln!(src, "Hub,T{i},{}", i % 7 + 1);
     }
-    assert_eq!(
-        error_codes(render(&src, &SankeyConfig::default())),
-        ["NODE_LIMIT"]
+    let start = Instant::now();
+    let svg = render(&src, &SankeyConfig::default()).expect("renders");
+    assert!(svg.contains("T4999"));
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
     );
 }
 
 #[test]
-fn deep_graphs_stop() {
-    // Every node links to every later one: the levels revisit nodes quadratically.
-    let mut src = String::from("sankey-beta\n");
-    let n = 140;
-    for i in 0..n {
-        for k in i + 1..n {
-            let _ = writeln!(src, "n{i},n{k},1");
-        }
+fn a_long_chain_is_fast() {
+    let mut src = String::from("sankey\n");
+    for i in 0..5_000 {
+        let _ = writeln!(src, "N{i},N{},1", i + 1);
     }
-    let codes = error_codes(render(&src, &SankeyConfig::default()));
-    assert!(codes.is_empty() || codes == ["NODE_LIMIT"], "{codes:?}");
-}
-
-#[test]
-fn odd_values() {
-    for (src, want) in [
-        ("sankey-beta\nA,B,abc\n", "SANKEY_VALUE"),
-        ("sankey-beta\nA,B,0\n", "SANKEY_VALUE"),
-        ("sankey-beta\nA,B,1e308\nA,C,1e308\n", ""),
-        ("sankey-beta\nA,B,-5\nA,C,1\n", ""),
-        ("sankey-beta\nA,B,1\nB,A,1\n", "SANKEY_CYCLE"),
-    ] {
-        let codes = error_codes(render(src, &SankeyConfig::default()));
-        if want.is_empty() {
-            assert!(
-                codes.is_empty() || codes == ["SANKEY_VALUE"],
-                "{src}: {codes:?}"
-            );
-        } else {
-            assert_eq!(codes, [want], "{src}");
-        }
-    }
+    let start = Instant::now();
+    render(&src, &SankeyConfig::default()).expect("renders");
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
+    );
 }
 
 #[test]
 fn extreme_config() {
-    let src = "sankey-beta\nA,B,1\nB,C,2\n";
-    for json in [
-        r#"{"width": 0, "height": 0, "nodeWidth": 0, "nodePadding": 0}"#,
-        r#"{"width": 100000, "height": 100000, "nodeWidth": 100000}"#,
-        r#"{"width": 1e300, "nodePadding": -5, "nodeAlignment": 3}"#,
-        r#"{"linkColor": "<script>", "prefix": "<&>", "nodeColors": {"A": "\"x"}}"#,
+    let src = "sankey\nA,B,10\nB,C,4\nA,C,1e300\nC,D,5e-324\nD,E,0\n";
+    for c in [
+        serde_json::json!({"width": 0, "height": 0, "nodeWidth": 0, "nodePadding": 0}),
+        serde_json::json!({"width": 1e308, "height": 1e308}),
+        serde_json::json!({"nodePadding": 1e308, "showValues": false}),
+        serde_json::json!({"nodeWidth": 1e308, "labelStyle": "outlined"}),
+        serde_json::json!({"width": "1e999", "height": "-0", "nodeAlignment": "center"}),
+        serde_json::json!({"nodeColors": {"A": "red", "B": "x".repeat(300)}}),
     ] {
-        let config: SankeyConfig = serde_json::from_str(json).unwrap();
-        let r = render(src, &config);
-        if let Ok(svg) = r {
-            assert!(!svg.contains("<script>"), "{svg}");
+        // A size that overflows to infinity fails as upstream does (INTERNAL); the rest draw.
+        match render(src, &config(c)) {
+            Ok(svg) => assert!(svg.starts_with("<svg")),
+            Err(Error::Internal { message }) => {
+                assert!(message.starts_with("Cannot write the number"), "{message}");
+            }
+            Err(e) => panic!("{e:?}"),
         }
     }
+}
+
+#[test]
+fn crowded_zero_values_do_not_panic() {
+    // Every value 0 in a column too tall for the padding: d3 scales by -Infinity and the
+    // positions are NaN, which upstream refuses to write.
+    let mut src = String::from("sankey\n");
+    for i in 0..40 {
+        let _ = writeln!(src, "S,T{i},0");
+    }
+    match render(&src, &SankeyConfig::default()) {
+        Ok(_) | Err(Error::Internal { .. }) => {}
+        Err(e) => panic!("{e:?}"),
+    }
+}
+
+#[test]
+fn the_parse_stops_at_a_limit() {
+    // Rows past the limit are not read: no later syntax error, and no time spent on them.
+    let mut src = String::from("sankey\n");
+    for i in 0..200_000 {
+        let _ = writeln!(src, "A,B{i},1");
+    }
+    src.push_str("not a row\n");
+    let start = Instant::now();
+    let e = render(&src, &SankeyConfig::default()).unwrap_err();
+    assert_eq!(codes(&e), ["EDGE_LIMIT"]);
+    assert!(
+        start.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        start.elapsed()
+    );
 }

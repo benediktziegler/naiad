@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parse error on line 2:\nsankey-betaA,B,5,6\n----------------^\nExpecting 'NEWLINE', 'EOF', got 'COMMA'"
- }
-}

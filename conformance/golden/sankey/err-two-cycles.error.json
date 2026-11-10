@@ -1,0 +1,7 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "SANKEY_CYCLE",
+    "SANKEY_CYCLE"
+  ]
+}

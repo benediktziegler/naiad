@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -45,7 +45,7 @@ packet = ["dep:naiad-packet"]
 radar = ["dep:naiad-radar"]
 ## Treemaps (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 treemap = ["dep:naiad-treemap"]
-## Sankey diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Sankey diagrams (`sankey`, flows between nodes laid out with d3-sankey).
 sankey = ["dep:naiad-sankey"]
 ## C4 diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 c4 = ["dep:naiad-c4"]
@@ -79,7 +79,7 @@ usecase = ["dep:naiad-usecase"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "mindmap", "cynefin", "ishikawa", "venn", "wardley", "railroad", "usecase"]
+experimental = ["gantt", "gitgraph", "xychart", "radar", "treemap", "c4", "architecture", "block", "requirement", "kanban", "mindmap", "cynefin", "ishikawa", "venn", "wardley", "railroad", "usecase"]
 
 [dependencies]
 naiad-core.workspace = true

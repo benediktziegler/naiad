@@ -97,26 +97,7 @@ fn shown(v: &Value) -> String {
     match v {
         Value::String(s) => format!("\"{s}\""),
         Value::Number(n) => jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
-        other => js_json(other),
-    }
-}
-
-/// JavaScript's `JSON.stringify(v)`: numbers as JavaScript writes them (`2`, not `2.0`).
-fn js_json(v: &Value) -> String {
-    match v {
-        Value::Number(n) => jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
-        Value::Array(items) => {
-            let items: Vec<String> = items.iter().map(js_json).collect();
-            format!("[{}]", items.join(","))
-        }
-        Value::Object(map) => {
-            let entries: Vec<String> = map
-                .iter()
-                .map(|(k, v)| format!("{}:{}", js_json(&Value::String(k.clone())), js_json(v)))
-                .collect();
-            format!("{{{}}}", entries.join(","))
-        }
-        other => serde_json::to_string(other).unwrap_or_default(),
+        other => jsnum::json_stringify(other),
     }
 }
 

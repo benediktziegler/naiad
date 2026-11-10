@@ -1,26 +1,49 @@
-// Ported from mermaid 12.3.0, `src/diagrams/sankey/sankeyDB.ts`.
+// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parse model: v12's sankey DB.
+//! The parsed sankey diagram.
 
-/// A flow between two nodes.
+use naiad_core::Range;
+
+/// A node, in order of first occurrence.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Link {
-    /// The source node's index in [`SankeyModel::nodes`].
-    pub source: usize,
-    /// The target node's index.
-    pub target: usize,
-    /// The value, `parseFloat` of the field (`NaN` when it is not a number).
-    pub value: f64,
+pub struct Node {
+    /// Its name, as v12 read it (trimmed, `""` as `"`).
+    pub id: String,
+    /// Its AST id, `node:<name>`.
+    pub ast: String,
+    /// Its first occurrence.
+    pub range: Range,
 }
 
-/// A parsed sankey diagram.
+/// A link, one per row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Link {
+    /// The source node's name.
+    pub source: String,
+    /// The target node's name.
+    pub target: String,
+    /// `parseFloat` of the value field (NaN, negative or infinite included).
+    pub value: f64,
+    /// The value drawn: `value`, or 0 when it is not a finite number of 0 or more.
+    pub flow: f64,
+    /// Its AST id, `link:<source>-><target>` (then `@2`, … for repeated rows).
+    pub ast: String,
+    /// The row, from the source field to the value field.
+    pub range: Range,
+    /// The source node's index.
+    pub from: usize,
+    /// The target node's index.
+    pub to: usize,
+}
+
+/// A sankey diagram.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SankeyModel {
-    /// The front matter's title (v12 does not draw it).
-    pub title: String,
-    /// The node ids (sanitized, as v12 keys them), in order of first use.
-    pub nodes: Vec<String>,
-    /// The links, in source order.
+    /// The nodes, in order of first occurrence.
+    pub nodes: Vec<Node>,
+    /// The links, in row order.
     pub links: Vec<Link>,
+    /// The front matter's title: the accessible name, never drawn.
+    pub title: Option<String>,
 }

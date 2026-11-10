@@ -83,6 +83,13 @@
     ]
   },
   {
+    "heading": "Sankey diagrams",
+    "examples": [
+      { "file": "sankey/energy", "title": "Flows between three columns", "alt": "Sankey diagram of energy flowing from solar, wind, hydro and gas through electricity and heating to homes, industry and losses" },
+      { "file": "sankey/budget", "title": "Outlined labels, source-coloured links and a prefix", "alt": "Sankey diagram of a monthly budget in dollars, from salary and freelance income to spending categories and savings" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -115,13 +122,6 @@
     "examples": [
       { "file": "treemap/budget", "title": "Sections and leaves sized by value", "alt": "Treemap of a household budget: housing, food and transport sections with their items, and savings" },
       { "file": "treemap/products", "title": "Dollar values and a class style", "alt": "Treemap of revenue by product line in dollars, the two largest items highlighted in yellow" }
-    ]
-  },
-  {
-    "heading": "Sankey diagrams (experimental)",
-    "examples": [
-      { "file": "sankey/energy", "title": "Flows between three columns", "alt": "Sankey diagram of energy flowing from solar, wind, hydro and gas through electricity and heating to homes, industry and losses" },
-      { "file": "sankey/budget", "title": "Outlined labels, source-coloured links and a prefix", "alt": "Sankey diagram of a monthly budget in dollars, from salary and freelance income to spending categories and savings" }
     ]
   },
   {

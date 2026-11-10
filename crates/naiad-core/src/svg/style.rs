@@ -498,12 +498,18 @@ pub fn style_scope(id: &str) -> String {
     if ok {
         return id.to_owned();
     }
+    format!("p-{}", hash36(id))
+}
+
+/// FNV-1a (32-bit) of `text`'s UTF-16 units, in base 36: a short, stable id part, not a
+/// secure hash (upstream's `hash36`).
+pub fn hash36(text: &str) -> String {
     let mut h: u32 = 0x811c_9dc5;
-    for u in id.encode_utf16() {
+    for u in text.encode_utf16() {
         h ^= u32::from(u);
         h = h.wrapping_mul(0x0100_0193);
     }
-    format!("p-{}", to_base36(h))
+    to_base36(h)
 }
 
 fn to_base36(mut n: u32) -> String {

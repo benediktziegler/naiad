@@ -129,6 +129,41 @@ pub struct SvgWriter {
     /// The theme's gradient, and `url(#id)`, the value of an outline that refers to it.
     gradient: Option<(crate::theme::Gradient, String)>,
     referred: bool,
+    /// The render's user-space gradients, made on the first [`linear_gradient`](Self::linear_gradient).
+    user: Option<UserGradients>,
+}
+
+/// A user-space `<linearGradient>` along y = `y`, from `from` at `x1` to `to` at `x2`.
+#[derive(Debug, Clone, Copy)]
+pub struct LinearGradient<'a> {
+    /// Where the gradient starts.
+    pub x1: f64,
+    /// Where it ends.
+    pub x2: f64,
+    /// Its height.
+    pub y: f64,
+    /// The colour at `x1`: a colour that passes [`check_color`](super::check_color).
+    pub from: &'a str,
+    /// The colour at `x2`.
+    pub to: &'a str,
+}
+
+/// The render's user-space gradients, keyed by their written ends and stops, so equal ones
+/// share an id. A hash that two different gradients share is hashed again, so ids stay unique.
+#[derive(Debug, Default)]
+struct UserGradients {
+    ids: std::collections::HashMap<String, String>,
+    taken: std::collections::HashSet<String>,
+    markup: String,
+}
+
+/// A `<linearGradient>`'s two stops, `from` at 0 and `to` at 1, and its end tag.
+fn stops_and_end(out: &mut String, from: &str, to: &str) {
+    out.push_str("<stop offset=\"0\" stop-color=\"");
+    esc_attr_into(out, from);
+    out.push_str("\"/><stop offset=\"1\" stop-color=\"");
+    esc_attr_into(out, to);
+    out.push_str("\"/></linearGradient>");
 }
 
 impl SvgWriter {
@@ -144,6 +179,47 @@ impl SvgWriter {
             let r = format!("url(#{})", g.id);
             (g, r)
         });
+    }
+
+    /// `url(#id)` of a user-space gradient (upstream's `linearGradient`), declared in the
+    /// root's `<defs>` by [`finish`](Self::finish). `scope` is the render's style scope
+    /// ([`Theme::scope`](crate::theme::Theme::scope)), the ids' prefix. Upstream throws on a
+    /// stop colour that [`check_color`](super::check_color) would change, so callers pass only
+    /// checked colours (debug builds and the fuzz targets assert it).
+    pub fn linear_gradient(&mut self, scope: &str, g: &LinearGradient<'_>) -> String {
+        debug_assert!(
+            [g.from, g.to]
+                .iter()
+                .all(|c| super::check_color(c).as_deref() == Some(*c)),
+            "unchecked gradient colour: {} or {}",
+            g.from,
+            g.to
+        );
+        let user = self.user.get_or_insert_with(UserGradients::default);
+        let (mut x1, mut x2, mut y) = (String::new(), String::new(), String::new());
+        num_into(&mut x1, g.x1);
+        num_into(&mut x2, g.x2);
+        num_into(&mut y, g.y);
+        let ends = format!(" x1=\"{x1}\" y1=\"{y}\" x2=\"{x2}\" y2=\"{y}\"");
+        let key = format!("{ends}{} {}", g.from, g.to);
+        if let Some(id) = user.ids.get(&key) {
+            return format!("url(#{id})");
+        }
+        let mut k = key.clone();
+        let id = loop {
+            let id = format!("{scope}-g-{}", super::style::hash36(&k));
+            if !user.taken.contains(&id) {
+                break id;
+            }
+            k.push(' ');
+        };
+        user.ids.insert(key, id.clone());
+        user.taken.insert(id.clone());
+        user.markup.push_str(&format!(
+            "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{ends}>"
+        ));
+        stops_and_end(&mut user.markup, g.from, g.to);
+        format!("url(#{id})")
     }
 
     /// Writes the attributes into the markup.
@@ -332,29 +408,36 @@ impl SvgWriter {
             "finish() with <{}> still open",
             self.stack.last().unwrap_or(&"")
         );
-        match self.gradient {
-            Some((g, _)) if self.referred => with_gradient(&self.out, &g),
-            _ => self.out,
-        }
+        let theme = match self.gradient {
+            Some((g, _)) if self.referred => Some(g),
+            _ => None,
+        };
+        let user = self.user.map(|u| u.markup);
+        with_defs(self.out, theme.as_ref(), user.as_deref())
     }
 }
 
-/// `svg` with the gradient's `<defs>` as the root's first child.
-fn with_gradient(svg: &str, g: &crate::theme::Gradient) -> String {
+/// `svg` with the gradients' `<defs>` as the root's first child: the theme's gradient when an
+/// element refers to it, then the user-space ones. Attribute values escape `>`, so the first
+/// `>` ends the root's start tag.
+fn with_defs(svg: String, g: Option<&crate::theme::Gradient>, user: Option<&str>) -> String {
+    if g.is_none() && user.is_none() {
+        return svg;
+    }
     let end = svg
         .find('>')
         .expect("the gradient is referred to by an empty root");
-    let stop = |offset: u8, color: &str| {
-        format!("<stop offset=\"{offset}\" stop-color=\"{}\"/>", esc(color))
-    };
-    format!(
-        "{}<defs><linearGradient id=\"{}\" gradientUnits=\"objectBoundingBox\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">{}{}</linearGradient></defs>{}",
-        &svg[..=end],
-        esc(&g.id),
-        stop(0, &g.start),
-        stop(1, &g.stop),
-        &svg[end + 1..]
-    )
+    let mut defs = String::from("<defs>");
+    if let Some(g) = g {
+        defs.push_str(&format!(
+            "<linearGradient id=\"{}\" gradientUnits=\"objectBoundingBox\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">",
+            esc(&g.id)
+        ));
+        stops_and_end(&mut defs, &g.start, &g.stop);
+    }
+    defs.push_str(user.unwrap_or(""));
+    defs.push_str("</defs>");
+    format!("{}{defs}{}", &svg[..=end], &svg[end + 1..])
 }
 
 fn span_attrs(run: &Run, pos: Option<(f64, f64)>) -> Vec<Attr> {

@@ -141,7 +141,7 @@ fn diff(path: &str, want: &Value, got: &Value, out: &mut String) {
     }
 }
 
-/// A number as `tools/models/sankey.mjs` writes it: finite ones as numbers, others as text.
+/// A number as the v12 model readers write it: finite ones as numbers, others as text.
 fn num(v: f64) -> Value {
     if v.is_finite() {
         json!(v)

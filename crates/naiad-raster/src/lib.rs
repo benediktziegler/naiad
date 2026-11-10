@@ -35,6 +35,9 @@ const FALLBACK_FAMILY: &str = "Liberation Sans";
 
 /// The largest image side, in pixels.
 pub const MAX_SIDE: u32 = 16_384;
+
+/// The start of the [`Error::Internal`] message for an SVG whose `viewBox` is too large to draw.
+pub const OVERSIZED: &str = "the SVG's viewBox is too large to draw";
 /// The most pixels an image may have (128 MiB of RGBA).
 pub const MAX_PIXELS: u64 = 32 * 1024 * 1024;
 
@@ -203,7 +206,9 @@ pub struct Image {
 ///
 /// # Errors
 ///
-/// [`Error::Internal`] when the SVG does not parse or the image cannot be encoded.
+/// [`Error::Internal`] when the SVG does not parse, its `viewBox` is too large to draw (an
+/// infinite size, or one past 32-bit floats, as a diagram whose config overflows writes), or
+/// the image cannot be encoded.
 pub fn rasterize(
     svg: &str,
     format: ImageFormat,
@@ -212,6 +217,11 @@ pub fn rasterize(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<Image, Error> {
     let flat = flatten::flatten(svg);
+    if let Some(v) = &flat.oversized {
+        return Err(Error::Internal {
+            message: format!("{OVERSIZED} (viewBox {v})"),
+        });
+    }
     if flat.images > 0 {
         warnings.push(Diagnostic::warning(
             "RASTER_IMAGE_SKIPPED",
