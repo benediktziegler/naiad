@@ -1,0 +1,208 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 4,
+     "name": "a",
+     "nodeType": "directory",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": [
+      {
+       "level": 8,
+       "name": "b",
+       "nodeType": "directory",
+       "cssClass": null,
+       "icon": null,
+       "description": null,
+       "children": [
+        {
+         "level": 12,
+         "name": "c.txt",
+         "nodeType": "file",
+         "cssClass": null,
+         "icon": null,
+         "description": null,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "d.txt",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": [
+      {
+       "level": 8,
+       "name": "e.txt",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": null,
+       "description": null,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0.5 0 84.344 156",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 5,
+     "y": 13
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "a",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 20,
+     "y": 39
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "b",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 35,
+     "y": 65
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "c.txt",
+     "class": "treeView-node-label",
+     "x": 50,
+     "y": 91
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "d.txt",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 117
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "e.txt",
+     "class": "treeView-node-label",
+     "x": 35,
+     "y": 143
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   }
+  ],
+  "lines": [
+   [
+    -10,
+    13,
+    0,
+    13,
+    1
+   ],
+   [
+    5,
+    39,
+    15,
+    39,
+    1
+   ],
+   [
+    20,
+    65,
+    30,
+    65,
+    1
+   ],
+   [
+    35,
+    91,
+    45,
+    91,
+    1
+   ],
+   [
+    35,
+    78,
+    35,
+    91.5,
+    1
+   ],
+   [
+    20,
+    52,
+    20,
+    65.5,
+    1
+   ],
+   [
+    5,
+    117,
+    15,
+    117,
+    1
+   ],
+   [
+    20,
+    143,
+    30,
+    143,
+    1
+   ],
+   [
+    20,
+    130,
+    20,
+    143.5,
+    1
+   ],
+   [
+    5,
+    26,
+    5,
+    117.5,
+    1
+   ]
+  ]
+ }
+}

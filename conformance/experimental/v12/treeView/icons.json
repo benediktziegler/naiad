@@ -1,0 +1,192 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 2,
+     "name": "src",
+     "nodeType": "directory",
+     "cssClass": null,
+     "icon": "folder",
+     "description": null,
+     "children": [
+      {
+       "level": 4,
+       "name": "main.rs",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": "file",
+       "description": null,
+       "children": []
+      },
+      {
+       "level": 4,
+       "name": "a.rs",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": "logos:rust",
+       "description": null,
+       "children": []
+      },
+      {
+       "level": 4,
+       "name": "b.rs",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": "rust",
+       "description": null,
+       "children": []
+      },
+      {
+       "level": 4,
+       "name": "c.rs",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": "none",
+       "description": null,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0.5 0 110.44800000000001 156",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 5,
+     "y": 13
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "src",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 38,
+     "y": 39
+    },
+    "icon": "translate(20, 31)",
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "main.rs",
+     "class": "treeView-node-label",
+     "x": 53,
+     "y": 65
+    },
+    "icon": "translate(35, 57)",
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "a.rs",
+     "class": "treeView-node-label",
+     "x": 53,
+     "y": 91
+    },
+    "icon": "translate(35, 83)",
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "b.rs",
+     "class": "treeView-node-label",
+     "x": 53,
+     "y": 117
+    },
+    "icon": "translate(35, 109)",
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "c.rs",
+     "class": "treeView-node-label",
+     "x": 35,
+     "y": 143
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   }
+  ],
+  "lines": [
+   [
+    -10,
+    13,
+    0,
+    13,
+    1
+   ],
+   [
+    5,
+    39,
+    15,
+    39,
+    1
+   ],
+   [
+    20,
+    65,
+    30,
+    65,
+    1
+   ],
+   [
+    20,
+    91,
+    30,
+    91,
+    1
+   ],
+   [
+    20,
+    117,
+    30,
+    117,
+    1
+   ],
+   [
+    20,
+    143,
+    30,
+    143,
+    1
+   ],
+   [
+    20,
+    52,
+    20,
+    143.5,
+    1
+   ],
+   [
+    5,
+    26,
+    5,
+    39.5,
+    1
+   ]
+  ]
+ }
+}

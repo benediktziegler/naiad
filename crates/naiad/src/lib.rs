@@ -155,6 +155,10 @@ pub struct Options {
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
+    /// The `treeView` config section (experimental).
+    #[cfg(feature = "treeview")]
+    #[serde(rename = "treeView", deserialize_with = "null_is_default")]
+    pub tree_view: naiad_treeview::TreeViewConfig,
     /// The `c4` config section (experimental).
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
@@ -353,6 +357,8 @@ impl Default for Options {
             radar: naiad_radar::RadarConfig::default(),
             #[cfg(feature = "treemap")]
             treemap: naiad_treemap::TreemapConfig::default(),
+            #[cfg(feature = "treeview")]
+            tree_view: naiad_treeview::TreeViewConfig::default(),
             #[cfg(feature = "sankey")]
             sankey: naiad_sankey::SankeyConfig::default(),
             #[cfg(feature = "mindmap")]
@@ -707,6 +713,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.treemap,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "treeview")]
+        naiad_treeview::ID => Some(|src, pre, o, theme| {
+            naiad_treeview::render_preprocessed(
+                src,
+                pre,
+                &o.tree_view,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1746,6 +1763,52 @@ mod tests {
         let src = format!("---\nconfig:\n  treemap:\n{yaml}---\ntreemap\n\"A\": 1");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(keys.len() >= 10);
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+    }
+
+    #[cfg(feature = "treeview")]
+    #[test]
+    fn tree_views_are_experimental() {
+        let src = "treeView-beta\n  src/\n    main.rs\n  README.md";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "treeView" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.starts_with("<svg"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"treeView":{"rowIndent":4,"nope":1}}"#).unwrap();
+        assert_eq!(o.tree_view.row_indent, 4.0);
+        assert_eq!(o.unknown_keys(), ["treeView.nope"]);
+        let o = Options::from_json(r#"{"treeView":{"showIcons":"no"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(
+            r.warnings
+                .iter()
+                .any(|w| w.code == "TREEVIEW_CONFIG_IGNORED")
+        );
+        let src = format!(
+            "---\nconfig:\n  treeView:\n    showIcons: true\n    extensionIcons:\n      rs: rust\n---\n{src}"
+        );
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(
+            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
+            "{:?}",
+            r.warnings
+        );
+        assert!(r.svg.contains("viewBox=\"0 0 80 80\""), "{}", r.svg);
+        // Every config key is in the key tree.
+        let keys = serde_json::to_value(naiad_treeview::TreeViewConfig::default()).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\nconfig:\n  treeView:\n{yaml}---\ntreeView-beta\n  a");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(keys.len() >= 9);
         assert!(
             r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
             "{:?}",

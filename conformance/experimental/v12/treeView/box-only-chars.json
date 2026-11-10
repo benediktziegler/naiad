@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Line 2: Empty node — expected a filename or directory name after the box-drawing prefix"
+ }
+}

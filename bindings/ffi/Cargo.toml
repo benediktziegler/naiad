@@ -62,6 +62,7 @@ wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 swimlane = ["naiad/swimlane"]
+treeview = ["naiad/treeview"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

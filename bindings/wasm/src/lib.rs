@@ -608,6 +608,31 @@ export interface Options {
     layout?: unknown;
     useWidth?: unknown;
   } | null;
+  /**
+   * The `treeView` config section, read only by builds with the experimental `treeview`
+   * feature (not in the npm package's default build). Mermaid 12's keys: `rowIndent` (10),
+   * `paddingX` (5), `paddingY` (5) and `lineThickness` (1), lengths from 0 to 1000;
+   * `showIcons` (false) draws a folder or file icon before every name, `filenameIcons` and
+   * `extensionIcons` map file names and extensions (`".rs"` or `"rs"`) to icon names, and
+   * `defaultIconPack` is the pack of icon names without one. naiad draws only the built-in
+   * `folder` and `file` icons; others show Mermaid's unknown icon. `theme`, `look`, `layout`
+   * and `useWidth` are accepted and unused.
+   */
+  treeView?: {
+    useMaxWidth?: boolean | null;
+    rowIndent?: number | null;
+    paddingX?: number | null;
+    paddingY?: number | null;
+    lineThickness?: number | null;
+    showIcons?: boolean | null;
+    defaultIconPack?: string | null;
+    filenameIcons?: Record<string, string> | null;
+    extensionIcons?: Record<string, string> | null;
+    theme?: unknown;
+    look?: unknown;
+    layout?: unknown;
+    useWidth?: unknown;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

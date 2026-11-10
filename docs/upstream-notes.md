@@ -1123,6 +1123,46 @@ as written for this) and `Options.swimlane`; a length that is not a number from 
 `rounded` in naiad's options, so a facade render without a curve draws rounded edges where
 v12 draws `basis`.
 
+## Tree views (experimental, from Mermaid 12)
+
+Mermaid v13 has no tree view, so `crates/naiad-treeview` ports `treeView-beta` from
+`mermaid@12.3.0` (`src/diagrams/treeView/`) and its Langium grammar from `@mermaid-js/parser`
+2.0.1.
+
+- Before Langium, `boxDrawingPreprocessor.ts` rewrites trees drawn with `├──`, `└──` and
+  `│` (and the heavy `┣━━`, `┗━━`, `┃`) into indentation: the column of the first branch
+  character past column 0 is the segment width (4 without one), each branch line becomes
+  `round(column / width) + 1` times four spaces and its name, and lines of only `│` vanish.
+  It looks for the keyword line by `trim() === "treeView-beta"`, so a header with anything
+  after it on the line skips the rewrite. An indented line without a branch character, or a
+  branch with nothing after it, throws. Tabs count as four columns there, columns are UTF-16
+  units.
+- The grammar's tokens are `INDENTATION` (`[ \t]+`), the name (quoted, or bare up to an
+  annotation) and the annotations ` :::class`, ` icon(pack:name)` and ` ##description`, the
+  last of each kind winning. A node's `level` is the length of its indentation in
+  characters, and `addNode` pops the stack while the level is not deeper than the top's, so
+  uneven indentation nests by length alone. Lines of only spaces are an `INDENTATION`
+  followed by a line break, which the grammar rejects: a blank line with spaces fails.
+- `db.clear()` runs after the front matter set the title, so a tree view never has one (the
+  renderer draws no title anyway). `icon()` reads as `none`, which hides the icon even with
+  `showIcons`. Descriptions go through `sanitizeText` with Mermaid's own config (DOMPurify),
+  so `<b>` stays as text and a `<script>` description is empty and not drawn. naiad reads them with `naiad_marked::html::purify`, which drops attributes DOMPurify keeps
+  (`<img src="x">` becomes `<img>`; a known gap).
+- The renderer draws the root `/` as the first row, every row `labelHeight + 2 * paddingY`
+  high, labels at `depth * (rowIndent + paddingX) + paddingX` (plus 18 with an icon), a
+  horizontal line into each row (the root's runs left of the view box) and a vertical line per
+  directory down to its last child's middle. Descriptions all start 16 right of the widest
+  label; a `highlight` class draws a rounded box from the row to `totalWidth + 8`, and each box
+  grows `totalWidth` for the next, so later boxes are wider.
+- naiad measures labels at 16px, weight 400 and 16 high, as `getBBox` reads them in the jsdom
+  the fixtures come from (directory labels are bold in CSS, which jsdom does not apply).
+- Icons: `getNodeIcon` picks `icon(…)`, then `filenameIcons`, `extensionIcons` (lower-cased,
+  with or without the dot) and the built-in `folder` and `file`. naiad has no icon packs:
+  it draws the built-in two and Mermaid's unknown icon for every other name, which is what v12
+  draws for a pack that is not registered.
+- On 3,000 generated trees (plain and box-drawn, with annotations and config), naiad matched
+  v12's model and geometry on every one.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

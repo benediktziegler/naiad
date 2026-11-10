@@ -1,0 +1,111 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 2,
+     "name": "a",
+     "nodeType": "directory",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": [
+      {
+       "level": 4,
+       "name": "b",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": null,
+       "description": null,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0 0 8.896 48",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 0,
+     "y": 8
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "a",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 0,
+     "y": 24
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "b",
+     "class": "treeView-node-label",
+     "x": 0,
+     "y": 40
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   }
+  ],
+  "lines": [
+   [
+    0,
+    8,
+    0,
+    8,
+    0
+   ],
+   [
+    0,
+    24,
+    0,
+    24,
+    0
+   ],
+   [
+    0,
+    40,
+    0,
+    40,
+    0
+   ],
+   [
+    0,
+    32,
+    0,
+    40,
+    0
+   ],
+   [
+    0,
+    16,
+    0,
+    24,
+    0
+   ]
+  ]
+ }
+}

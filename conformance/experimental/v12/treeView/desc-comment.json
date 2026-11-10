@@ -1,0 +1,80 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 2,
+     "name": "a",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": "text %% comment",
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0.5 0 178.824 52",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 5,
+     "y": 13
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "a",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 39
+    },
+    "icon": null,
+    "highlight": null,
+    "description": {
+     "text": "text %% comment",
+     "x": 44.896,
+     "y": 39
+    }
+   }
+  ],
+  "lines": [
+   [
+    -10,
+    13,
+    0,
+    13,
+    1
+   ],
+   [
+    5,
+    39,
+    15,
+    39,
+    1
+   ],
+   [
+    5,
+    26,
+    5,
+    39.5,
+    1
+   ]
+  ]
+ }
+}

@@ -45,6 +45,7 @@ packet = ["dep:naiad-packet"]
 radar = ["dep:naiad-radar"]
 ## Treemaps (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 treemap = ["dep:naiad-treemap"]
+treeview = ["dep:naiad-treeview"]
 ## Sankey diagrams (`sankey`, flows between nodes laid out with d3-sankey).
 sankey = ["dep:naiad-sankey"]
 ## C4 diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
@@ -81,7 +82,7 @@ swimlane = ["dep:naiad-swimlane"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane"]
+experimental = ["gantt", "gitgraph", "xychart", "treemap", "c4", "architecture", "block", "requirement", "kanban", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane", "treeview"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -100,6 +101,7 @@ naiad-xychart = { workspace = true, optional = true }
 naiad-packet = { workspace = true, optional = true }
 naiad-radar = { workspace = true, optional = true }
 naiad-treemap = { workspace = true, optional = true }
+naiad-treeview = { workspace = true, optional = true }
 naiad-sankey = { workspace = true, optional = true }
 naiad-c4 = { workspace = true, optional = true }
 naiad-architecture = { workspace = true, optional = true }

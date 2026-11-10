@@ -281,7 +281,10 @@ def render(
     ``lineHops`` (``"arc"``, ``"gap"`` or ``False``), ``ignoreCrossLaneEdges``,
     ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``, and swimlane diagrams read
     the ``flowchart`` section as Mermaid 12 does, including ``titleTopMargin``,
-    ``stepNumbers`` and ``stepDuration``).
+    ``stepNumbers`` and ``stepDuration``; ``treeView``, read only by builds with the
+    experimental ``treeview`` feature, takes Mermaid 12's keys ``useMaxWidth``,
+    ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
+    ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

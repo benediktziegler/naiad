@@ -1,0 +1,227 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 4,
+     "name": "src",
+     "nodeType": "directory",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": [
+      {
+       "level": 8,
+       "name": "index.js",
+       "nodeType": "file",
+       "cssClass": null,
+       "icon": null,
+       "description": null,
+       "children": []
+      },
+      {
+       "level": 8,
+       "name": "utils",
+       "nodeType": "directory",
+       "cssClass": null,
+       "icon": null,
+       "description": null,
+       "children": [
+        {
+         "level": 12,
+         "name": "math.js",
+         "nodeType": "file",
+         "cssClass": null,
+         "icon": null,
+         "description": null,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "level": 4,
+     "name": "README.md",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": []
+    },
+    {
+     "level": 4,
+     "name": "package.json",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0.5 0 120.12 182",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 5,
+     "y": 13
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "src",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 20,
+     "y": 39
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "index.js",
+     "class": "treeView-node-label",
+     "x": 35,
+     "y": 65
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "utils",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 35,
+     "y": 91
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "math.js",
+     "class": "treeView-node-label",
+     "x": 50,
+     "y": 117
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "README.md",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 143
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "package.json",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 169
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   }
+  ],
+  "lines": [
+   [
+    -10,
+    13,
+    0,
+    13,
+    1
+   ],
+   [
+    5,
+    39,
+    15,
+    39,
+    1
+   ],
+   [
+    20,
+    65,
+    30,
+    65,
+    1
+   ],
+   [
+    20,
+    91,
+    30,
+    91,
+    1
+   ],
+   [
+    35,
+    117,
+    45,
+    117,
+    1
+   ],
+   [
+    35,
+    104,
+    35,
+    117.5,
+    1
+   ],
+   [
+    20,
+    52,
+    20,
+    91.5,
+    1
+   ],
+   [
+    5,
+    143,
+    15,
+    143,
+    1
+   ],
+   [
+    5,
+    169,
+    15,
+    169,
+    1
+   ],
+   [
+    5,
+    26,
+    5,
+    169.5,
+    1
+   ]
+  ]
+ }
+}

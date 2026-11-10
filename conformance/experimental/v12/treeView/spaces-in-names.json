@@ -1,0 +1,130 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "root": {
+   "level": -1,
+   "name": "/",
+   "nodeType": "directory",
+   "cssClass": null,
+   "icon": null,
+   "description": null,
+   "children": [
+    {
+     "level": 2,
+     "name": "my file.txt",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": []
+    },
+    {
+     "level": 2,
+     "name": "a  b   c",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": []
+    },
+    {
+     "level": 2,
+     "name": "trailing",
+     "nodeType": "file",
+     "cssClass": null,
+     "icon": null,
+     "description": null,
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-0.5 0 92.568 104",
+  "rows": [
+   {
+    "label": {
+     "text": "/",
+     "class": "treeView-node-label treeView-node-dir",
+     "x": 5,
+     "y": 13
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "my file.txt",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 39
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "a  b   c",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 65
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   },
+   {
+    "label": {
+     "text": "trailing",
+     "class": "treeView-node-label",
+     "x": 20,
+     "y": 91
+    },
+    "icon": null,
+    "highlight": null,
+    "description": null
+   }
+  ],
+  "lines": [
+   [
+    -10,
+    13,
+    0,
+    13,
+    1
+   ],
+   [
+    5,
+    39,
+    15,
+    39,
+    1
+   ],
+   [
+    5,
+    65,
+    15,
+    65,
+    1
+   ],
+   [
+    5,
+    91,
+    15,
+    91,
+    1
+   ],
+   [
+    5,
+    26,
+    5,
+    91.5,
+    1
+   ]
+  ]
+ }
+}

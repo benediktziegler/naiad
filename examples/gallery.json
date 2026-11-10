@@ -216,6 +216,13 @@
     ]
   },
   {
+    "heading": "Tree views (experimental)",
+    "examples": [
+      { "file": "treeview/project", "title": "Indentation, descriptions and a highlighted directory", "alt": "Tree view of the naiad repository: crates holding naiad-core and a highlighted naiad-treeview with its source files, bindings, README.md and Cargo.toml, with descriptions in a column to the right" },
+      { "file": "treeview/boxes", "title": "A box-drawn tree with icons", "alt": "Tree view of a web site drawn from box-drawing lines: public with index.html and favicon.svg, src with app.ts described as the entry point and styles.css, then package.json and README.md, each with a folder or file icon except README.md" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },
