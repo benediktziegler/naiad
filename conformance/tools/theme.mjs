@@ -37,7 +37,7 @@ const { version } = JSON.parse(
 
 // The diagram plugins with a theme table (`DiagramPlugin.theme`), by their Rust name.
 const TABLES = [];
-for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant', 'packet']) {
+for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant', 'packet', 'cynefin']) {
   const { theme } = await plugin(d, 'theme/table.js');
   TABLES.push([d, theme]);
 }

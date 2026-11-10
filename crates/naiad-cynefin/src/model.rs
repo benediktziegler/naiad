@@ -1,64 +1,85 @@
-// Ported from mermaid 12.3.0, `src/diagrams/cynefin/cynefinDb.ts` and `types.ts`.
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/model.ts` and `src/domains.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parse model of a cynefin diagram.
+//! The parsed cynefin diagram.
 
-/// One of the five Cynefin domains.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// One of the five fixed domains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum DomainName {
-    /// `complex`: top left.
+    /// Probe, sense, respond.
     Complex,
-    /// `complicated`: top right.
+    /// Sense, analyse, respond.
     Complicated,
-    /// `clear`: bottom right.
+    /// Sense, categorise, respond.
     Clear,
-    /// `chaotic`: bottom left.
+    /// Act, sense, respond.
     Chaotic,
-    /// `confusion`: the ellipse in the middle.
+    /// Disorder, in the middle.
     Confusion,
 }
 
-impl DomainName {
-    /// The domains in the order v12 draws their items.
-    pub const DRAW_ORDER: [DomainName; 5] = [
-        DomainName::Complex,
-        DomainName::Complicated,
-        DomainName::Chaotic,
-        DomainName::Clear,
-        DomainName::Confusion,
-    ];
+/// The domains in the order of v12's `DOMAIN_NAME` terminal (none is a prefix of another).
+pub const DOMAIN_NAMES: [DomainName; 5] = [
+    DomainName::Complex,
+    DomainName::Complicated,
+    DomainName::Clear,
+    DomainName::Chaotic,
+    DomainName::Confusion,
+];
 
-    /// The name as written in the source.
+impl DomainName {
+    /// The name as written: `complex`, …
     pub fn as_str(self) -> &'static str {
         match self {
-            DomainName::Complex => "complex",
-            DomainName::Complicated => "complicated",
-            DomainName::Clear => "clear",
-            DomainName::Chaotic => "chaotic",
-            DomainName::Confusion => "confusion",
+            Self::Complex => "complex",
+            Self::Complicated => "complicated",
+            Self::Clear => "clear",
+            Self::Chaotic => "chaotic",
+            Self::Confusion => "confusion",
         }
     }
 
-    /// The domain a `DOMAIN_NAME` token names.
-    pub fn parse(s: &str) -> Option<DomainName> {
-        Some(match s {
-            "complex" => DomainName::Complex,
-            "complicated" => DomainName::Complicated,
-            "clear" => DomainName::Clear,
-            "chaotic" => DomainName::Chaotic,
-            "confusion" => DomainName::Confusion,
-            _ => return None,
-        })
+    /// The drawn name: `Complex`, …
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Complex => "Complex",
+            Self::Complicated => "Complicated",
+            Self::Clear => "Clear",
+            Self::Chaotic => "Chaotic",
+            Self::Confusion => "Confusion",
+        }
+    }
+
+    /// The domain's decision model and practice, drawn under its name.
+    pub fn meta(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Complex => ("Probe → Sense → Respond", "Emergent Practices"),
+            Self::Complicated => ("Sense → Analyse → Respond", "Good Practices"),
+            Self::Clear => ("Sense → Categorise → Respond", "Best Practices"),
+            Self::Chaotic => ("Act → Sense → Respond", "Novel Practices"),
+            Self::Confusion => ("", "Disorder"),
+        }
     }
 }
 
-/// A domain block: the domain and the labels of its items.
+/// An item of a domain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Item {
+    /// The label, unquoted and unescaped.
+    pub label: String,
+    /// Its AST id: `i:complex/Probe`, then `@2`, … for a repeat.
+    pub ast: String,
+}
+
+/// A domain's last block, with its items.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Domain {
     /// The domain.
     pub name: DomainName,
-    /// The items' labels, in order.
-    pub items: Vec<String>,
+    /// The AST id of its last block: `d:complex`, `d:complex@2`, …
+    pub ast: String,
+    /// The last block's items.
+    pub items: Vec<Item>,
 }
 
 /// A transition between two different domains.
@@ -68,29 +89,23 @@ pub struct Transition {
     pub from: DomainName,
     /// Where it ends.
     pub to: DomainName,
-    /// Its label, if it has a non-empty one.
+    /// Its AST id: `t:complex>clear`, then `#2`, … for a parallel repeat.
+    pub ast: String,
+    /// Its label; an empty one is none.
     pub label: Option<String>,
 }
 
-/// A cynefin diagram, as v12's DB holds it.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// A parsed cynefin diagram.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CynefinModel {
-    /// The title (`title`, or the front matter's).
-    pub title: String,
-    /// The accessible title.
-    pub acc_title: String,
-    /// The accessible description.
-    pub acc_descr: String,
-    /// The domains, in the order the DB's map keeps them: a domain written again replaces
-    /// its items and keeps its place.
+    /// The declared domains, in the order of each one's first block.
     pub domains: Vec<Domain>,
-    /// The transitions, without self-loops (v12 drops them with a warning).
+    /// The transitions, without self-loops.
     pub transitions: Vec<Transition>,
-}
-
-impl CynefinModel {
-    /// The domain block of `name`, if the source has one.
-    pub fn domain(&self, name: DomainName) -> Option<&Domain> {
-        self.domains.iter().find(|d| d.name == name)
-    }
+    /// The in-text title if non-empty, else the front matter's.
+    pub title: Option<String>,
+    /// `accTitle`.
+    pub acc_title: String,
+    /// `accDescr`.
+    pub acc_descr: String,
 }

@@ -358,6 +358,52 @@ pub static PACKET: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-cynefin` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static CYNEFIN: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "cynefinArrowColor", alias: "cna", kind: Kind::Color },
+        Def { name: "cynefinArrowWidth", alias: "cnaw", kind: Kind::Length },
+        Def { name: "cynefinBoundaryColor", alias: "cnb", kind: Kind::Color },
+        Def { name: "cynefinBoundaryWidth", alias: "cnbw", kind: Kind::Length },
+        Def { name: "cynefinChaoticBg", alias: "cnh", kind: Kind::Color },
+        Def { name: "cynefinClearBg", alias: "cnc", kind: Kind::Color },
+        Def { name: "cynefinCliffColor", alias: "cnl", kind: Kind::Color },
+        Def { name: "cynefinCliffWidth", alias: "cnlw", kind: Kind::Length },
+        Def { name: "cynefinComplexBg", alias: "cnx", kind: Kind::Color },
+        Def { name: "cynefinComplicatedBg", alias: "cnp", kind: Kind::Color },
+        Def { name: "cynefinConfusionBg", alias: "cnf", kind: Kind::Color },
+        Def { name: "cynefinDomainFontSize", alias: "cnds", kind: Kind::Length },
+        Def { name: "cynefinItemFontSize", alias: "cnis", kind: Kind::Length },
+        Def { name: "cynefinLabelColor", alias: "cnn", kind: Kind::Color },
+        Def { name: "cynefinTextColor", alias: "cnt", kind: Kind::Color },
+    ],
+    section: Some("cynefin"),
+    nested: &[("cynefinComplexBg", "complexBg"), ("cynefinComplicatedBg", "complicatedBg"), ("cynefinChaoticBg", "chaoticBg"), ("cynefinClearBg", "clearBg"), ("cynefinConfusionBg", "confusionBg"), ("cynefinBoundaryColor", "boundaryColor"), ("cynefinCliffColor", "cliffColor"), ("cynefinArrowColor", "arrowColor"), ("cynefinTextColor", "textColor"), ("cynefinLabelColor", "labelColor"), ("cynefinDomainFontSize", "domainFontSize"), ("cynefinItemFontSize", "itemFontSize"), ("cynefinBoundaryWidth", "boundaryWidth"), ("cynefinCliffWidth", "cliffWidth"), ("cynefinArrowWidth", "arrowWidth")],
+    light: &[("cynefinComplexBg", "#E8F5E9"), ("cynefinComplicatedBg", "#E3F2FD"), ("cynefinChaoticBg", "#FBE9E7"), ("cynefinClearBg", "#FFF8E1"), ("cynefinConfusionBg", "#F3E5F5"), ("cynefinBoundaryColor", "lineColor"), ("cynefinCliffColor", "#8B0000"), ("cynefinArrowColor", "lineColor"), ("cynefinTextColor", "textColor"), ("cynefinLabelColor", "primaryTextColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("cynefinDomainFontSize", "16"), ("cynefinItemFontSize", "12"), ("cynefinBoundaryWidth", "2"), ("cynefinCliffWidth", "4"), ("cynefinArrowWidth", "2")] },
+            dark: Level { rules: &[], values: &[("cynefinComplexBg", "#1B5E20"), ("cynefinComplicatedBg", "#0D47A1"), ("cynefinChaoticBg", "#BF360C"), ("cynefinClearBg", "#F57F17"), ("cynefinConfusionBg", "#4A148C"), ("cynefinCliffColor", "#FF6B6B")], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -370,6 +416,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "timeline" => &TIMELINE,
         "quadrant" => &QUADRANT,
         "packet" => &PACKET,
+        "cynefin" => &CYNEFIN,
         _ => return None,
     })
 }

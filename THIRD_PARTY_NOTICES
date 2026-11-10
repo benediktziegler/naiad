@@ -38,6 +38,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              row splitting, layout, renderer and text renderer
   @mermaid-js/diagram-sankey (13.0.0-alpha.1, as info) the lexer, tokens, parser, values,
                              cycles, config, d3-sankey layout, layout and renderer
+  @mermaid-js/diagram-cynefin (13.0.0-alpha.2) the lexer, tokens, parser, config, seeded
+                             boundaries, layout and renderer
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -244,10 +246,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          and insertEdge of src/rendering-util, createFormattedText of
                          src/rendering-util/createText.ts, and the cose-bilkent layout
                          wrapper of src/rendering-util/layout-algorithms/cose-bilkent
-  crates/naiad-cynefin   src/diagrams/cynefin (cynefinDb.ts, cynefinParser.ts,
-                         cynefinBoundaries.ts, cynefinRenderer.ts geometry, styles.ts) and,
-                         from @mermaid-js/parser 2.0.1, src/language/cynefin (the grammar,
-                         tokenBuilder.ts)
   crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
                          ishikawaRenderer.ts geometry, ishikawaStyles.ts)
   crates/naiad-venn      src/diagrams/venn (the jison grammar's tables, vennDB.ts,

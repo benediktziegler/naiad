@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed: Lexer error on line 2, column 15: unexpected character: ->f<- at offset: 27, skipped 3 characters. Parse error on line 2, column 11: Expecting token of type 'EOF' but found `-->`."
- }
-}

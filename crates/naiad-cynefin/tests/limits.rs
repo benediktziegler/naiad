@@ -1,88 +1,87 @@
-//! naiad's own guarantees, which Mermaid 12 does not define: long inputs and extreme configs
-//! render quickly and never panic.
+//! Behaviour upstream does not define: large inputs render quickly, and no config value
+//! panics or writes a non-finite number.
 
 use std::time::{Duration, Instant};
 
-use naiad_core::Error;
 use naiad_core::text::TableMeasurer;
-use naiad_cynefin::{CynefinConfig, MAX_SIZE, render_svg};
+use naiad_cynefin::{CynefinConfig, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(10);
-
-fn render(src: &str, config: &CynefinConfig) -> Result<String, Error> {
-    let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
-    r
+fn render(src: &str, config: &CynefinConfig) -> Result<String, naiad_core::Error> {
+    render_svg(src, config, &TableMeasurer, "limits")
 }
 
 #[test]
-fn long_inputs_stay_fast() {
+fn large_diagrams_render_quickly() {
     let mut src = String::from("cynefin-beta\n");
-    for i in 0..20_000 {
-        src.push_str(&format!(
-            "complex \"item {i}\"\nchaotic --> clear : \"t{i}\"\ntitle t{i}\n\n%% c\n"
-        ));
+    for d in ["complex", "complicated", "clear", "chaotic", "confusion"] {
+        src.push_str(&format!("  {d}\n"));
+        for i in 0..4_000 {
+            src.push_str(&format!("    \"item {i}\"\n"));
+        }
     }
-    assert!(render(&src, &CynefinConfig::default()).is_ok());
-    let items = format!("cynefin-beta\nconfusion\n{}", "\"x\"\n".repeat(100_000));
-    let svg = render(&items, &CynefinConfig::default()).unwrap();
-    assert!(svg.contains("+99997 more"));
-    let blank = format!(
-        "{}cynefin-beta{}",
-        "\n".repeat(200_000),
-        " \n".repeat(200_000)
+    for i in 0..4_000 {
+        src.push_str(&format!("  complex --> clear : \"step {i}\"\n"));
+    }
+    let start = Instant::now();
+    let svg = render(&src, &CynefinConfig::default()).unwrap();
+    assert!(svg.contains("+3997 more"));
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
     );
-    assert!(render(&blank, &CynefinConfig::default()).is_ok());
-    let bad = format!("cynefin-beta\n{}x", "clear \"a\"\n".repeat(50_000));
-    assert!(render(&bad, &CynefinConfig::default()).is_err());
 }
 
 #[test]
-fn extreme_configs_render() {
-    let src = "cynefin-beta\ncomplex \"a\"\ncomplex --> clear : \"b\"\nconfusion --> chaotic\n";
-    for (w, h, p, a, seed) in [
-        (1.0, 1.0, 0.0, 0.0, f64::MAX),
-        (MAX_SIZE, MAX_SIZE, MAX_SIZE, MAX_SIZE, f64::MIN),
-        (1.0, MAX_SIZE, 0.5, 1e-9, -0.5),
-        (MAX_SIZE, 1.0, 0.0, MAX_SIZE, 4_294_967_296.0 * 3.0 + 1.0),
-    ] {
-        let config = CynefinConfig {
-            width: w,
-            height: h,
-            padding: p,
-            boundary_amplitude: a,
-            seed,
-            ..CynefinConfig::default()
-        };
-        let svg = render(src, &config).unwrap();
-        assert!(!svg.contains("NaN"), "{svg}");
-        assert!(!svg.contains("Infinity"), "{svg}");
+fn no_config_value_panics() {
+    let src = "cynefin-beta\n  title T\n  complex\n    \"a\"\n  confusion\n    \"b\"\n  complex --> clear : \"x\"\n";
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(0.5),
+        json!(1),
+        json!(50),
+        json!(1e15),
+        json!(1e154),
+        json!(1e300),
+        json!(f64::MAX),
+        json!(-f64::MAX),
+        json!("12"),
+        json!([]),
+        json!({}),
+    ];
+    let keys = [
+        "useMaxWidth",
+        "width",
+        "height",
+        "padding",
+        "showDomainDescriptions",
+        "boundaryAmplitude",
+        "seed",
+    ];
+    for key in keys {
+        for v in &values {
+            let mut section = serde_json::Map::new();
+            section.insert(key.to_owned(), v.clone());
+            let config: CynefinConfig = serde_json::from_value(Value::Object(section)).unwrap();
+            let svg = render(src, &config).unwrap_or_else(|e| panic!("{key} = {v}: {e:?}"));
+            assert!(
+                !svg.contains("NaN") && !svg.contains("Infinity"),
+                "{key} = {v}: {svg}"
+            );
+        }
     }
-}
-
-#[test]
-fn odd_text_does_not_panic() {
-    for src in [
-        "",
-        "cynefin-beta",
-        "cynefin-beta:",
-        "cynefin-beta\u{a0}",
-        "cynefin-beta\r\n",
-        "cynefin-beta\u{2028}",
-        "cynefin-beta %%",
-        "cynefin-beta\naccDescr {",
-        "cynefin-beta\naccDescr {\n}",
-        "cynefin-beta\ntitle",
-        "cynefin-beta\n---\n",
-        "cynefin-beta\ncomplex \"",
-        "cynefin-beta\ncomplex \"\\",
-        "cynefin-beta\ncomplex --> clear :",
-        "cynefin-beta\nclear \"😀\u{200b}\"",
-        "cynefin-beta\nclear \"\u{200b}\"",
-        "cynefin-beta\nclear \"#35;#9999999999;#x;\"",
-        "\u{feff}cynefin-beta",
-    ] {
-        let _ = render_svg(src, &CynefinConfig::default(), &TableMeasurer, "i");
-    }
+    // Sizes that pass the check but overflow when written with two decimals are written as
+    // `Infinity`, as upstream writes them (`configured/cynefin/config-huge`).
+    let config: CynefinConfig =
+        serde_json::from_value(json!({"width": 1e307, "height": 1e307, "padding": 1e306})).unwrap();
+    assert!(
+        render(src, &config)
+            .unwrap()
+            .contains("viewBox=\"0 0 Infinity Infinity\"")
+    );
 }

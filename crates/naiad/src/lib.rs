@@ -125,6 +125,10 @@ pub struct Options {
     #[cfg(feature = "sankey")]
     #[serde(deserialize_with = "null_is_default")]
     pub sankey: naiad_sankey::SankeyConfig,
+    /// The `cynefin` config section.
+    #[cfg(feature = "cynefin")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub cynefin: naiad_cynefin::CynefinConfig,
     /// The `gantt` config section (experimental).
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
@@ -166,10 +170,6 @@ pub struct Options {
     #[cfg(feature = "kanban")]
     #[serde(deserialize_with = "null_is_default")]
     pub kanban: naiad_kanban::KanbanConfig,
-    /// The `cynefin` config section (experimental).
-    #[cfg(feature = "cynefin")]
-    #[serde(deserialize_with = "null_is_default")]
-    pub cynefin: naiad_cynefin::CynefinConfig,
     /// The `ishikawa` config section (experimental).
     #[cfg(feature = "ishikawa")]
     #[serde(deserialize_with = "null_is_default")]
@@ -624,6 +624,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "cynefin")]
+        naiad_cynefin::ID => Some(|src, pre, o, theme| {
+            naiad_cynefin::render_preprocessed(
+                src,
+                pre,
+                &o.cynefin,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -745,17 +756,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.kanban,
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
-        #[cfg(feature = "cynefin")]
-        naiad_cynefin::ID => Some(|src, pre, o, theme| {
-            naiad_cynefin::render_preprocessed(
-                src,
-                pre,
-                &o.cynefin,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1975,22 +1975,30 @@ mod tests {
 
     #[cfg(feature = "cynefin")]
     #[test]
-    fn cynefins_are_experimental() {
+    fn cynefins_render_as_in_mermaid_v13() {
         let src = "cynefin-beta\n  complex\n    \"New market\"\n  chaotic --> complex\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "cynefin" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "cynefin" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.contains("New market"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains("New market"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"cynefin":{"width":500,"nope":1}}"#).unwrap();
-        assert_eq!(o.cynefin.width, 500.0);
+        assert_eq!(o.cynefin.width, Some(serde_json::json!(500)));
         assert_eq!(o.unknown_keys(), ["cynefin.nope"]);
+        let o = Options::from_json(r#"{"cynefin":{"width":"wide"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert!(
+            r.warnings
+                .iter()
+                .any(|w| w.code == "CYNEFIN_CONFIG_INVALID")
+        );
         let src = format!("---\nconfig:\n  cynefin:\n    seed: 7\n    width: 400\n---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(r.svg.contains("viewBox=\"0 0 480 680\""), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert!(r.svg.contains("max-width:480px"), "{}", r.svg);
     }
 
     #[cfg(feature = "ishikawa")]

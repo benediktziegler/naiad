@@ -257,9 +257,8 @@ def render(
     ``kanban`` feature, takes Mermaid 12's keys ``sectionWidth`` and ``ticketBaseUrl``, and
     accepts ``useMaxWidth`` and ``padding`` without using them, as Mermaid 12 does; ``mindmap``, read only by builds
     with the experimental ``mindmap`` feature, takes Mermaid 12's keys ``useMaxWidth``,
-    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``); ``cynefin``,
-    read only by builds with the experimental ``cynefin`` feature, takes Mermaid 12's keys
-    ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
+    ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``); ``cynefin``
+    takes ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
     ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
     experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
     ``diagramPadding``; ``venn``, read only by builds with the experimental ``venn`` feature,

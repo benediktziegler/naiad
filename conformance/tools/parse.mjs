@@ -23,6 +23,7 @@ const { parseQuadrant } = await mod('diagram-quadrant/dist/parser/index.js');
 const { parseInfo } = await mod('diagram-info/dist/parser/index.js');
 const { parsePacket } = await mod('diagram-packet/dist/parser/index.js');
 const { parseSankey } = await mod('diagram-sankey/dist/parser/index.js');
+const { parseCynefin } = await mod('diagram-cynefin/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1434,6 +1435,120 @@ for (const src of sankeySources) {
   });
 }
 
+// ---- cynefin diagrams ------------------------------------------------------------------
+const CYNEFIN_CURATED = [
+  'cynefin-beta',
+  'cynefin-beta\n',
+  'cynefin-beta:',
+  'cynefin-beta: complex',
+  'cynefin-beta complex',
+  'cynefin-betax',
+  'CYNEFIN-BETA\ncomplex',
+  'cynefin-beta%% c\ncomplex',
+  '  \n cynefin-beta\n  complex\n    "a"\n',
+  'cynefin-beta\ncynefin-beta',
+  'cynefin-beta\ncomplex\n"a"\n"b"\ncomplicated\n"c"',
+  'cynefin-beta\n  complex\n    "a"\n  complex\n    "b"',
+  'cynefin-beta\n  complex "inline"',
+  'cynefin-beta\n  complex : "x"',
+  'cynefin-beta\n  complexity\n',
+  'cynefin-beta\n  Complex\n',
+  'cynefin-beta\n  disorder\n',
+  'cynefin-beta\n  "orphan"',
+  'cynefin-beta\n  complex\n    unquoted',
+  'cynefin-beta\n  complex\n    "never',
+  "cynefin-beta\n  complex\n    'single'",
+  'cynefin-beta\n  complex\n    "esc \\"q\\" \\\\ \\n"',
+  'cynefin-beta\n  complex\n    ""',
+  'cynefin-beta\n  complex\n    "a" "b"',
+  'cynefin-beta\n  complex\n    "a"\n    "a"\n    "a"',
+  'cynefin-beta\n  complex --> clear',
+  'cynefin-beta\n  complex --> clear : "go"',
+  'cynefin-beta\n  complex --> clear : go',
+  'cynefin-beta\n  complex --> clear "go"',
+  'cynefin-beta\n  complex --> clear :',
+  'cynefin-beta\n  complex --> clear : ""',
+  'cynefin-beta\n  complex --> complex',
+  'cynefin-beta\n  complex --> complex : "loop"\n  clear --> clear',
+  'cynefin-beta\n  complex --> clear\n  complex --> clear\n  complex --> clear',
+  'cynefin-beta\n  complex -->',
+  'cynefin-beta\n  complex --> nowhere',
+  'cynefin-beta\n  complex -> clear',
+  'cynefin-beta\n  complex --> clear --> chaotic',
+  'cynefin-beta\n  --> clear',
+  'cynefin-beta\n  title My title',
+  'cynefin-beta\n  title',
+  'cynefin-beta\n  title   \n',
+  'cynefin-beta\n  title a\n  title b',
+  'cynefin-beta\n  accTitle: The title\n  accDescr: The description',
+  'cynefin-beta\n  accTitle The title',
+  'cynefin-beta\n  accDescr {\n    multi\n    line\n  }\n  complex',
+  'cynefin-beta\n  accDescr {\n    never closed',
+  'cynefin-beta\n  complex %% comment\n    "a" %% another\n%% line',
+  '%%{init: {"theme": "dark"}}%%\ncynefin-beta\n  complex\n%%{wrap}%%\n    "a"',
+  'cynefin-%%{init: {}}%%beta\n  complex',
+  '---\ntitle: Front\n---\ncynefin-beta\n  complex',
+  '---\ntitle: Front\n---\ncynefin-beta\n  title Text\n  complex',
+  '---\ntitle: Front\n---\ncynefin-beta\n  title\n  complex',
+  'cynefin-beta\r\n  complex\r\n    "a"\r\n  complex --> clear\r\n',
+  'cynefin-beta\r  complex\r    "a"',
+  'cynefin-beta\n\tcomplex\n\t\t"tab"',
+  'cynefin-beta\n  complex\n    "é😀 #amp; <b>x</b>"',
+  'cynefin-beta\n  complex\n    "a" ¤',
+  'cynefin-beta\n  ¤ complex',
+  'cynefin-beta\n  complex\n    "\u0001"\n    "\u00a0"\n    "\u200b"',
+  'cynefin-beta\n  complex\n    "`**md**`"',
+  'cynefin-beta\n  confusion\n    "1"\n    "2"\n    "3"\n    "4"\n  confusion --> complex',
+  'cynefin-beta\n  style complex fill:#f00',
+  'cynefin-beta\n  complex\n    "' + 'x'.repeat(40) + '"',
+];
+const CYNEFIN_WORDS = ['complex', 'complicated', 'clear', 'chaotic', 'confusion', 'disorder', 'title T', 'accTitle: a', 'accDescr: d', '-->', ':', '"q"', "'s'", '"', 'x', '%% c', '', '¤'];
+const CYNEFIN_DOMAINS = ['complex', 'complicated', 'clear', 'chaotic', 'confusion'];
+function randomCynefin(valid) {
+  const lines = ['cynefin-beta'];
+  const n = int(0, 8);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const d = any(CYNEFIN_DOMAINS);
+      if (pick(0.3)) {
+        const label = pick(0.5) ? ` : "${any(['go', 'Learn', 'é', ''])}"` : '';
+        lines.push(`  ${d} --> ${any(CYNEFIN_DOMAINS)}${label}`);
+      } else {
+        lines.push(`  ${d}`);
+        for (let j = int(0, 4); j > 0; j--) lines.push(`    "${any(['a', 'b c', 'Team culture', 'x"y', ''])}"`);
+      }
+    } else {
+      const w = [];
+      for (let j = int(1, 4); j > 0; j--) w.push(any(CYNEFIN_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+const cynefinCases = [];
+const cynefinSources = [...CYNEFIN_CURATED];
+for (let c = 0; c < 200; c++) cynefinSources.push(randomCynefin(c % 2 === 0));
+for (const src of cynefinSources) {
+  const r = parseCynefin(src);
+  const m = r.model;
+  cynefinCases.push({
+    src,
+    model: {
+      domains: m.domains.map((d) => ({ name: d.name, ast: d.ast, items: d.items.map((i) => ({ label: i.label, ast: i.ast })) })),
+      transitions: m.transitions.map((t) => ({ from: t.from, to: t.to, label: t.label ?? null, ast: t.ast })),
+      title: m.title ?? null,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1448,6 +1563,7 @@ writeFileSync(join(out, 'quadrant.json'), JSON.stringify(quadrantCases, null, 1)
 writeFileSync(join(out, 'info.json'), JSON.stringify(infoCases, null, 1) + '\n');
 writeFileSync(join(out, 'packet.json'), JSON.stringify(packetCases, null, 1) + '\n');
 writeFileSync(join(out, 'sankey.json'), JSON.stringify(sankeyCases, null, 1) + '\n');
+writeFileSync(join(out, 'cynefin.json'), JSON.stringify(cynefinCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin and ${yamlCases.length} YAML cases`,
 );

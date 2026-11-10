@@ -1,0 +1,9 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNCLOSED_ACC_DESCR",
+    "UNEXPECTED_CHARACTER",
+    "UNEXPECTED_CHARACTER",
+    "UNEXPECTED_CHARACTER"
+  ]
+}

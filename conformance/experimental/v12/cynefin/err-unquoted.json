@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed: Lexer error on line 3, column 5: unexpected character: ->i<- at offset: 27, skipped 4 characters. "
- }
-}

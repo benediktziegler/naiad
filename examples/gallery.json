@@ -90,6 +90,13 @@
     ]
   },
   {
+    "heading": "Cynefin diagrams",
+    "examples": [
+      { "file": "cynefin/strategy", "title": "Domains, items and transitions", "alt": "Cynefin diagram with four quadrants split by wavy boundaries and a confusion ellipse in the middle; items sit in each domain and arrows lead from chaotic to complex, complicated and clear" },
+      { "file": "cynefin/compact", "title": "Smaller, without descriptions, with a fixed seed", "alt": "Compact Cynefin diagram without the domain descriptions, with wider boundary waves and an arrow from clear to chaotic labelled complacency" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -164,13 +171,6 @@
     "examples": [
       { "file": "mindmap/trip", "title": "Node shapes around a circle", "alt": "Mindmap of a trip to Lisbon with square, rounded, bang, hexagon and cloud nodes in one colour per branch" },
       { "file": "mindmap/project", "title": "Colours by depth and markdown labels", "alt": "Mindmap of a software release, coloured by depth, with bold and italic labels" }
-    ]
-  },
-  {
-    "heading": "Cynefin diagrams (experimental)",
-    "examples": [
-      { "file": "cynefin/strategy", "title": "Domains, items and transitions", "alt": "Cynefin diagram with four quadrants split by wavy boundaries and a confusion ellipse in the middle; items sit in each domain and arrows lead from chaotic to complex, complicated and clear" },
-      { "file": "cynefin/compact", "title": "Smaller, without descriptions, with a fixed seed", "alt": "Compact Cynefin diagram without the domain descriptions, with wider boundary waves and an arrow from clear to chaotic labelled complacency" }
     ]
   },
   {

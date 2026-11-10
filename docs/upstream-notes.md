@@ -578,6 +578,45 @@ copy of d3-sankey and v12's look. It has no theme table and no text form.
   (`SvgWriter::linear_gradient` in naiad-core). The front matter's title is the root's
   `<title>`; there is no `accTitle` syntax.
 
+## Cynefin diagrams
+
+`@mermaid-js/diagram-cynefin` 13.0.0-alpha.2 (ported in `crates/naiad-cynefin`) rewrites v12's
+Langium-parsed Cynefin diagram with a hand-written lexer and parser and v12's fixed canvas. It
+has a theme table and no text form.
+
+- Detection is v12's `/^\s*cynefin-beta(?:[\s:]|$)/` on the text after the front matter, with
+  directives cut out of the header (`cynefin-%%{init: {}}%%beta` is detected) and
+  `cynefin-beta%% c` detected when a line break follows, as v12 removed comments.
+- The lexer has v12's Chevrotain token order (the header, `-->`, `:`, the five domain names as
+  prefixes, so `complexity` lexes `complex` then fails at `i`, accessibility statements and
+  the title, strings in `"` or `'` with `\` escapes, line breaks, blanks, YAML, directives and
+  comments). Errors are per line and the parse goes on (`UNEXPECTED`, `UNCLOSED_STRING`,
+  `UNCLOSED_ACC_DESCR`, `UNEXPECTED_CHARACTER` with v12's character explanations); the
+  diagnostics are sorted by start.
+- A domain written again replaces its items and keeps its first block's place, with a
+  `CYNEFIN_DUPLICATE_DOMAIN` warning; a transition from a domain to itself is dropped with
+  `CYNEFIN_SELF_LOOP`; an empty label is no label. AST ids: `d:<domain>`, `i:<domain>/<label>`
+  and `t:<from>><to>`, with `@n` (domains, items) or `#n` (transitions) for repeats, and the
+  label percent-encoded where it would break the id. The SVG writes them as `data-ast`.
+- Config (`cynefinOptions`): `width` and `height` must be numbers of 1 or more, `padding` of 0
+  or more, and each must keep the canvas finite times the layout's headroom (16), else the
+  default with a `CYNEFIN_CONFIG_INVALID` warning (`cynefin.width is "x", not a number of 1 or
+  more; using the default 800`). Strings are not numbers here. `boundaryAmplitude` is clamped
+  to [0, 50] (with a warning), `seed` must be finite, `showDomainDescriptions` is read for
+  truth, and only `useMaxWidth: false` turns max-width off. The warnings come after the theme's,
+  at layout. A size that passes the check can still overflow when written with two decimals:
+  upstream then writes `Infinity` into the SVG, and naiad does the same.
+- Layout: v12's canvas, boundaries (seven cubic segments jittered by mulberry32, `seed` 0
+  hashing the render id with Java's string hash), item badges, the confusion ellipse with
+  three items and a `+N more` badge, and quadratic transitions between domain centres. The
+  viewBox grows over everything drawn, strokes included. Labels are core labels: a label in
+  backticks is markdown.
+- Theme table: the domain backgrounds, boundary, cliff, arrow, text and label colours, the
+  font sizes and stroke widths (`cynefinDomainFontSize`, `cynefinBoundaryWidth`, …), with
+  classic light and dark values; redux and neo fall back to classic.
+- Core warns `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` for `$$…$$` and `fa:fa-…` in any
+  diagram's labels; naiad does not yet, in any diagram (the SVG is the same).
+
 ## Radar charts (experimental, from Mermaid 12)
 
 Mermaid v13 has no radar chart, so `crates/naiad-radar` ports `mermaid@12.3.0`
@@ -777,40 +816,6 @@ the drawn version is `mermaid`'s, `v13.0.0-alpha.2`.
   width and height rounded up. The info diagram has no config section and no theme table: it
   reads `textColor` and `fontFamily`.
 - Text output (`format: 'ascii'`) is the version line alone.
-
-## Cynefin diagrams (experimental, from Mermaid 12)
-
-Mermaid v13 has no Cynefin diagram, so `crates/naiad-cynefin` ports `mermaid@12.3.0`
-(`src/diagrams/cynefin/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1.
-
-- The detector is `/^\s*cynefin-beta(?:\s|:|$)/`; the header is `cynefin-beta` or
-  `cynefin-beta:`. The grammar has domain blocks (`complex`, `complicated`, `clear`,
-  `chaotic`, `confusion`, each followed by quoted item labels, on its line or the next ones),
-  transitions (`from --> to`, with `: "label"`), titles and accessibility texts. Only the
-  terminals the rules reach are tokens, so any other word is a lexer error, and a domain
-  name lexes as a prefix (`complexity` fails at `i`).
-- The DB keeps a map from domain to block: a domain written again replaces its items and
-  keeps its place. Transitions from a domain to itself are dropped with a log warning
-  (`CYNEFIN_SELF_LOOP` in naiad); an empty label is no label. The title and accessibility
-  texts go through `sanitizeText`, which keeps safe HTML (naiad uses `naiad_marked`'s
-  DOMPurify port); item labels are not sanitized. v12 parses the entity-encoded text, so
-  badges are measured on the encoded label and show the decoded one.
-- Layout: the four quadrants split `width` × `height` (800 × 600) inside `padding` (40); the
-  boundaries are seven cubic segments through points jittered by mulberry32
-  (`seededRandom(seed + i * 17)` vertically, `seed + 100` and `i * 23` horizontally) with
-  `boundaryAmplitude` (8); a `seed` of 0 hashes the SVG's id (Java's string hash), so the
-  waves depend on the render id. Item badges are 26 high, the text's `getBBox` width plus
-  20, stacked 30 apart under the domain's labels; the confusion ellipse shows three and a
-  `+N more` badge. Transitions are quadratic curves between domain centres, bowed by 15 % of
-  their length.
-- The colours come from the theme's `cynefin` block (forest has its own colours, dark
-  themes theme-dark's, the others theme-base's); naiad writes them as
-  `--mermaid-cynefin-<name>` variables with those values. The font sizes and stroke widths
-  are the same in every v12 theme and fixed in naiad, and like the other experimental
-  diagrams naiad does not read `themeVariables.cynefin`. A `null` `boundaryAmplitude` means
-  the default 8, where v12's renderer would fall back to 1.5 % of the width.
-- naiad's own limits: widths and heights at least 1 (v12 draws `NaN` arrows otherwise) and
-  every length at most 10,000.
 
 ## Ishikawa diagrams (experimental, from Mermaid 12)
 

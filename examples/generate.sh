@@ -7,7 +7,7 @@
 # examples/xychart, examples/radar, examples/treemap,
 # examples/c4, examples/architecture, examples/block,
 # examples/requirement, examples/kanban, examples/mindmap,
-# examples/cynefin, examples/ishikawa, examples/venn, examples/wardley,
+# examples/ishikawa, examples/venn, examples/wardley,
 # examples/railroad, examples/usecase).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only

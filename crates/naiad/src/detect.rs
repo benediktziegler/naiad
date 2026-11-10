@@ -118,7 +118,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("railroadPeg", |b| starts_ci(b, "railroad-peg-beta")),
     other("venn", |b| starts(b, "venn-beta")),
     other("wardley", |b| starts_ci(b, "wardley-beta")),
-    other("cynefin", |b| {
+    v13("cynefin", |b| {
         b.strip_prefix("cynefin-beta").is_some_and(|rest| {
             rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
         })
@@ -180,6 +180,7 @@ mod tests {
             "info",
             "packet",
             "sankey",
+            "cynefin",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

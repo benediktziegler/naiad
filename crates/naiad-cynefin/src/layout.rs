@@ -1,79 +1,91 @@
-// Ported from mermaid 12.3.0, `src/diagrams/cynefin/cynefinBoundaries.ts` and the geometry of
-// `src/diagrams/cynefin/cynefinRenderer.ts`.
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/layout/layout.ts`,
+// `src/layout/metrics.ts`, `src/layout/geometry.ts`, `src/layout/boundaries.ts`,
+// `src/layout/random.ts`, `src/theme/lengths.ts` and `src/labels.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Where v12 draws a cynefin diagram: the domains, the wavy boundaries (seeded mulberry32
-//! noise), the labels, the item badges and the transition arrows.
+//! Lays out a cynefin diagram in px on v12's fixed canvas: four quadrants of half the size,
+//! the confusion ellipse in the middle, the seeded fold and horizon, the cliff, the domain
+//! labels, item badges, transitions and the title. Each number is computed with v12's
+//! operations in v12's order, so the paths equal v12's after rounding.
 
-use naiad_core::jsnum::to_string as js;
-use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::theme::Theme;
 
-use crate::config::CynefinConfig;
-use crate::model::{CynefinModel, DomainName};
+use crate::config::CynefinOptions;
+use crate::model::{CynefinModel, Domain, DomainName, Item};
 
-/// The items the confusion ellipse shows before a `+N more` badge (`MAX_CONFUSION_ITEMS`).
-pub const MAX_CONFUSION_ITEMS: usize = 3;
+/// A canvas extent times this must be finite: the largest numbers the layout computes are
+/// sums of coordinates times Bézier coefficients (at most 8) and sums of two of those.
+pub const HEADROOM: f64 = 16.0;
+/// The ellipse's radii, of the width and the height.
+const ELLIPSE_RADIUS: f64 = 0.15;
+/// The confusion ellipse's outline.
+const ELLIPSE_STROKE_WIDTH: f64 = 1.5;
 
-/// An item badge's height.
-pub const ITEM_HEIGHT: f64 = 26.0;
+/// A quadrant label sits 30 above its centre with descriptions, on it without.
+const QUADRANT_LABEL_DY: f64 = -30.0;
+/// `Confusion` sits 10 above the centre with descriptions.
+const CONFUSION_LABEL_DY: f64 = -10.0;
+/// The decision model and the practice, under the quadrant label.
+const MODEL_DY: f64 = -10.0;
+const PRACTICE_DY: f64 = 5.0;
+/// `Disorder`, under `Confusion`.
+const DISORDER_DY: f64 = 8.0;
 
-/// The space left and right of a badge's text.
-pub const ITEM_PADDING_X: f64 = 10.0;
+/// A badge's height: a minimum that grows with the label's lines.
+const BADGE_HEIGHT: f64 = 26.0;
+/// Space each side of a badge's label.
+const BADGE_PADDING_X: f64 = 10.0;
+/// Space between two badges.
+const BADGE_GAP: f64 = 4.0;
+/// A badge's corner radius.
+pub const BADGE_RADIUS: f64 = 4.0;
+/// Confusion draws this many items, then a `+N more` badge.
+pub const MAX_CONFUSION: usize = 3;
+/// The badge outline.
+const BADGE_STROKE_WIDTH: f64 = 1.0;
 
-/// The items' font size (the theme's `cynefin.itemFontSize`).
-pub const ITEM_FONT_SIZE: f64 = 12.0;
+/// A transition's control point leaves the midpoint along the left normal by this share.
+const BEND: f64 = 0.15;
+/// A transition label's baseline is 6 above the control point.
+const ARROW_LABEL_DY: f64 = -6.0;
+/// v12's `<marker>`: viewBox `0 0 10 10`, `refX 9`, `refY 5`, `markerWidth 6` stroke widths.
+const MARKER_BOX: f64 = 10.0;
+const MARKER_REF_X: f64 = 9.0;
+const MARKER_REF_Y: f64 = 5.0;
+const MARKER_WIDTH: f64 = 6.0;
 
-/// The domain names' font size (`cynefin.domainFontSize`); the title is 2 larger. Subtitles
-/// and arrow labels are 1 smaller than the items ([`ITEM_FONT_SIZE`]).
-pub const DOMAIN_FONT_SIZE: f64 = 16.0;
+/// The title's last line is centred half the padding above the canvas.
+const TITLE_PADDING_SHARE: f64 = -0.5;
+/// The title is `domainFontSize + 2`.
+const TITLE_SIZE_DELTA: f64 = 2.0;
+/// Subtitles and transition labels are `itemFontSize - 1`.
+const SMALLER_DELTA: f64 = -1.0;
+/// CSS weights.
+pub const BOLD: u16 = 700;
+const NORMAL: u16 = 400;
 
-/// A domain's decision model and practice (`DOMAIN_META`).
-pub fn domain_meta(d: DomainName) -> (&'static str, &'static str) {
-    match d {
-        DomainName::Complex => (
-            "Probe \u{2192} Sense \u{2192} Respond",
-            "Emergent Practices",
-        ),
-        DomainName::Complicated => ("Sense \u{2192} Analyse \u{2192} Respond", "Good Practices"),
-        DomainName::Clear => (
-            "Sense \u{2192} Categorise \u{2192} Respond",
-            "Best Practices",
-        ),
-        DomainName::Chaotic => ("Act \u{2192} Sense \u{2192} Respond", "Novel Practices"),
-        DomainName::Confusion => ("", "Disorder"),
-    }
-}
+/// The fold and the horizon: seven segments each.
+const SEGMENTS: usize = 7;
 
-/// A domain's region: its centre and its box (`getDomainLayouts`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Region {
-    /// The centre.
-    pub cx: f64,
-    /// The centre.
-    pub cy: f64,
-    /// The box's left.
-    pub x: f64,
-    /// The box's top.
-    pub y: f64,
-    /// The box's width.
-    pub w: f64,
-    /// The box's height.
-    pub h: f64,
-}
+/// v12's drawing order of the quadrants, and of every domain's items.
+pub const QUADRANTS: [DomainName; 4] = [
+    DomainName::Complex,
+    DomainName::Complicated,
+    DomainName::Chaotic,
+    DomainName::Clear,
+];
+const DOMAINS: [DomainName; 5] = [
+    DomainName::Complex,
+    DomainName::Complicated,
+    DomainName::Chaotic,
+    DomainName::Clear,
+    DomainName::Confusion,
+];
 
-/// Where v12 places `d` in a `width` × `height` diagram.
-pub fn region(d: DomainName, width: f64, height: f64) -> Region {
-    let hw = width / 2.0;
-    let hh = height / 2.0;
-    let r = |cx, cy, x, y, w, h| Region { cx, cy, x, y, w, h };
-    match d {
-        DomainName::Complex => r(hw / 2.0, hh / 2.0, 0.0, 0.0, hw, hh),
-        DomainName::Complicated => r(hw + hw / 2.0, hh / 2.0, hw, 0.0, hw, hh),
-        DomainName::Chaotic => r(hw / 2.0, hh + hh / 2.0, 0.0, hh, hw, hh),
-        DomainName::Clear => r(hw + hw / 2.0, hh + hh / 2.0, hw, hh, hw, hh),
-        DomainName::Confusion => r(hw, hh, hw * 0.7, hh * 0.7, hw * 0.6, hh * 0.6),
-    }
-}
+// ---- random --------------------------------------------------------------------------------
 
 /// JavaScript's `ToInt32`.
 fn to_int32(v: f64) -> i32 {
@@ -85,7 +97,7 @@ fn to_int32(v: f64) -> i32 {
     m as i64 as u32 as i32
 }
 
-/// `seededRandom`: mulberry32 of `seed`, in [0, 1).
+/// One mulberry32 step used as a hash: a value in [0, 1) for `seed`.
 pub fn seeded_random(seed: f64) -> f64 {
     let mut t = to_int32(seed + f64::from(0x6d2b_79f5_u32));
     t = (t ^ ((t as u32 >> 15) as i32)).wrapping_mul(t | 1);
@@ -93,7 +105,7 @@ pub fn seeded_random(seed: f64) -> f64 {
     f64::from((t ^ ((t as u32 >> 14) as i32)) as u32) / 4_294_967_296.0
 }
 
-/// `hashString`: Java's string hash over UTF-16 units, in 32 bits.
+/// Java's `String.hashCode` over UTF-16 units (`h * 31 + c`, int32).
 pub fn hash_string(s: &str) -> i32 {
     let mut hash: i32 = 0;
     for ch in s.encode_utf16() {
@@ -105,361 +117,911 @@ pub fn hash_string(s: &str) -> i32 {
     hash
 }
 
-/// `resolveSeed`: a non-zero configured seed, or the hash of the SVG's id.
-pub fn resolve_seed(configured: f64, id: &str) -> f64 {
-    if configured.is_finite() && configured != 0.0 {
-        configured
+/// The seed the boundaries are drawn with: a finite non-zero `seed` as it is, else the hash
+/// of the render id.
+pub fn resolve_seed(seed: f64, id: &str) -> f64 {
+    if seed.is_finite() && seed != 0.0 {
+        seed
     } else {
         f64::from(hash_string(id))
     }
 }
 
-/// Seven cubic segments through jittered points: `generateFoldPath` (vertical, through the
-/// middle) or `generateHorizontalBoundary`.
-fn wave(width: f64, height: f64, seed: f64, amplitude: f64, vertical: bool) -> String {
-    const SEGMENTS: usize = 7;
-    let (jitter_step, offset_step, offset_add) = if vertical {
-        (17.0, 31.0, 7.0)
-    } else {
-        (23.0, 37.0, 11.0)
-    };
-    let points: Vec<(f64, f64)> = (0..=SEGMENTS)
+// ---- geometry ------------------------------------------------------------------------------
+
+/// A point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point {
+    /// x.
+    pub x: f64,
+    /// y.
+    pub y: f64,
+}
+
+const fn pt(x: f64, y: f64) -> Point {
+    Point { x, y }
+}
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    /// Left.
+    pub x: f64,
+    /// Top.
+    pub y: f64,
+    /// Width.
+    pub width: f64,
+    /// Height.
+    pub height: f64,
+}
+
+impl Rect {
+    fn grow(self, by: f64) -> Rect {
+        Rect {
+            x: self.x - by,
+            y: self.y - by,
+            width: self.width + 2.0 * by,
+            height: self.height + 2.0 * by,
+        }
+    }
+}
+
+/// One cubic segment of a curve.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Segment {
+    /// The first control point.
+    pub c1: Point,
+    /// The second control point.
+    pub c2: Point,
+    /// Where it ends.
+    pub to: Point,
+}
+
+/// A curve of cubic segments.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Curve {
+    /// Where it starts.
+    pub from: Point,
+    /// Its segments.
+    pub segments: Vec<Segment>,
+}
+
+/// The union of rectangles.
+struct Bounds {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Bounds {
+    fn new() -> Self {
+        Self {
+            x0: f64::INFINITY,
+            y0: f64::INFINITY,
+            x1: f64::NEG_INFINITY,
+            y1: f64::NEG_INFINITY,
+        }
+    }
+
+    fn add(&mut self, r: Rect) {
+        self.x0 = jsnum::min(self.x0, r.x);
+        self.y0 = jsnum::min(self.y0, r.y);
+        self.x1 = jsnum::max(self.x1, r.x + r.width);
+        self.y1 = jsnum::max(self.y1, r.y + r.height);
+    }
+
+    fn rect(&self) -> Rect {
+        Rect {
+            x: self.x0,
+            y: self.y0,
+            width: self.x1 - self.x0,
+            height: self.y1 - self.y0,
+        }
+    }
+}
+
+/// The [min, max] of one coordinate of a cubic Bézier with these four values.
+fn cubic_range(p0: f64, p1: f64, p2: f64, p3: f64) -> (f64, f64) {
+    let mut lo = jsnum::min(p0, p3);
+    let mut hi = jsnum::max(p0, p3);
+    // B'(t) / 3 = a t² + b t + c, scaled to its largest coefficient so the squares cannot
+    // overflow at a huge canvas.
+    let a0 = -p0 + 3.0 * p1 - 3.0 * p2 + p3;
+    let b0 = 2.0 * (p0 - 2.0 * p1 + p2);
+    let c0 = p1 - p0;
+    let scale = jsnum::max(jsnum::max(a0.abs(), b0.abs()), c0.abs());
+    let mut roots = Vec::new();
+    if scale > 0.0 {
+        let (a, b, c) = (a0 / scale, b0 / scale, c0 / scale);
+        if a == 0.0 {
+            roots.push(-c / b);
+        } else {
+            let disc = b * b - 4.0 * a * c;
+            if disc >= 0.0 {
+                let s = disc.sqrt();
+                roots.push((-b + s) / (2.0 * a));
+                roots.push((-b - s) / (2.0 * a));
+            }
+        }
+    }
+    for t in roots {
+        if !(t > 0.0 && t < 1.0) {
+            continue;
+        }
+        let u = 1.0 - t;
+        let v = u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3;
+        lo = jsnum::min(lo, v);
+        hi = jsnum::max(hi, v);
+    }
+    (lo, hi)
+}
+
+/// The [min, max] of one coordinate of a quadratic Bézier.
+fn quad_range(p0: f64, p1: f64, p2: f64) -> (f64, f64) {
+    let mut lo = jsnum::min(p0, p2);
+    let mut hi = jsnum::max(p0, p2);
+    let d = p0 - 2.0 * p1 + p2;
+    if d != 0.0 {
+        let t = (p0 - p1) / d;
+        if t > 0.0 && t < 1.0 {
+            let u = 1.0 - t;
+            let v = u * u * p0 + 2.0 * u * t * p1 + t * t * p2;
+            lo = jsnum::min(lo, v);
+            hi = jsnum::max(hi, v);
+        }
+    }
+    (lo, hi)
+}
+
+fn rect_of((x0, x1): (f64, f64), (y0, y1): (f64, f64)) -> Rect {
+    Rect {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
+    }
+}
+
+fn point_rect(p: Point) -> Rect {
+    Rect {
+        x: p.x,
+        y: p.y,
+        width: 0.0,
+        height: 0.0,
+    }
+}
+
+/// The box of a cubic curve.
+fn cubic_box(curve: &Curve) -> Rect {
+    let mut b = Bounds::new();
+    let mut p = curve.from;
+    for s in &curve.segments {
+        b.add(rect_of(
+            cubic_range(p.x, s.c1.x, s.c2.x, s.to.x),
+            cubic_range(p.y, s.c1.y, s.c2.y, s.to.y),
+        ));
+        p = s.to;
+    }
+    if curve.segments.is_empty() {
+        b.add(point_rect(p));
+    }
+    b.rect()
+}
+
+/// The box of a quadratic curve.
+fn quad_box(start: Point, control: Point, end: Point) -> Rect {
+    rect_of(
+        quad_range(start.x, control.x, end.x),
+        quad_range(start.y, control.y, end.y),
+    )
+}
+
+// ---- boundaries ----------------------------------------------------------------------------
+
+/// Alternating control directions: up (or right) on even segments.
+fn direction(i: usize) -> f64 {
+    if i.is_multiple_of(2) { 1.0 } else { -1.0 }
+}
+
+/// The fold: the vertical boundary at `width / 2`, top to bottom, in 7 cubic segments.
+pub fn fold_curve(width: f64, height: f64, seed: f64, amplitude: f64) -> Curve {
+    let cx = width / 2.0;
+    let step = height / SEGMENTS as f64;
+    let points: Vec<Point> = (0..=SEGMENTS)
         .map(|i| {
             let i = i as f64;
-            let jitter = seeded_random(seed + i * jitter_step) * amplitude * 2.0 - amplitude;
-            if vertical {
-                (width / 2.0 + jitter, i * (height / SEGMENTS as f64))
-            } else {
-                (i * (width / SEGMENTS as f64), height / 2.0 + jitter)
+            let jitter = seeded_random(seed + i * 17.0) * amplitude * 2.0 - amplitude;
+            pt(cx + jitter, i * step)
+        })
+        .collect();
+    let segments = (0..SEGMENTS)
+        .map(|i| {
+            let (p0, p1) = (points[i], points[i + 1]);
+            let mid_y = (p0.y + p1.y) / 2.0;
+            let offset =
+                amplitude * 1.5 * direction(i) * seeded_random(seed + i as f64 * 31.0 + 7.0);
+            Segment {
+                c1: pt(p0.x + offset, mid_y),
+                c2: pt(p1.x - offset, mid_y),
+                to: p1,
             }
         })
         .collect();
-    let mut d = format!("M{},{}", js(points[0].0), js(points[0].1));
-    for (i, pair) in points.windows(2).enumerate() {
-        let (p0, p1) = (pair[0], pair[1]);
-        let dir = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let offset =
-            amplitude * 1.5 * dir * seeded_random(seed + i as f64 * offset_step + offset_add);
-        let (c1, c2) = if vertical {
-            let mid = (p0.1 + p1.1) / 2.0;
-            ((p0.0 + offset, mid), (p1.0 - offset, mid))
-        } else {
-            let mid = (p0.0 + p1.0) / 2.0;
-            ((mid, p0.1 + offset), (mid, p1.1 - offset))
-        };
-        d.push_str(&format!(
-            " C{},{} {},{} {},{}",
-            js(c1.0),
-            js(c1.1),
-            js(c2.0),
-            js(c2.1),
-            js(p1.0),
-            js(p1.1)
-        ));
+    Curve {
+        from: points[0],
+        segments,
     }
-    d
 }
 
-/// `generateCliffPath`: the steep S-curve between Chaotic and Clear.
-fn cliff(width: f64, height: f64) -> String {
+/// The horizon: the horizontal boundary at `height / 2`, left to right, seeded `seed + 100`.
+pub fn horizon_curve(width: f64, height: f64, seed: f64, amplitude: f64) -> Curve {
+    let s = seed + 100.0;
+    let cy = height / 2.0;
+    let step = width / SEGMENTS as f64;
+    let points: Vec<Point> = (0..=SEGMENTS)
+        .map(|i| {
+            let i = i as f64;
+            let jitter = seeded_random(s + i * 23.0) * amplitude * 2.0 - amplitude;
+            pt(i * step, cy + jitter)
+        })
+        .collect();
+    let segments = (0..SEGMENTS)
+        .map(|i| {
+            let (p0, p1) = (points[i], points[i + 1]);
+            let mid_x = (p0.x + p1.x) / 2.0;
+            let offset = amplitude * 1.5 * direction(i) * seeded_random(s + i as f64 * 37.0 + 11.0);
+            Segment {
+                c1: pt(mid_x, p0.y + offset),
+                c2: pt(mid_x, p1.y - offset),
+                to: p1,
+            }
+        })
+        .collect();
+    Curve {
+        from: points[0],
+        segments,
+    }
+}
+
+/// The cliff: not seeded. An S from the centre to the bottom edge with amplitude
+/// `0.03·width`, in two cubic segments.
+pub fn cliff_curve(width: f64, height: f64) -> Curve {
     let cx = width / 2.0;
     let top = height * 0.5;
-    let bottom = height;
-    let a = width * 0.03;
-    let at = |f: f64| top + (bottom - top) * f;
-    format!(
-        "M{},{} C{},{} {},{} {},{} C{},{} {},{} {},{}",
-        js(cx),
-        js(top),
-        js(cx + a),
-        js(at(0.2)),
-        js(cx - a * 1.5),
-        js(at(0.55)),
-        js(cx + a * 0.5),
-        js(at(0.75)),
-        js(cx - a),
-        js(at(0.85)),
-        js(cx + a * 0.3),
-        js(at(0.95)),
-        js(cx),
-        js(bottom)
-    )
+    let amplitude = width * 0.03;
+    let at = |fx: f64, fy: f64| pt(cx + amplitude * fx, top + (height - top) * fy);
+    Curve {
+        from: pt(cx, top),
+        segments: vec![
+            Segment {
+                c1: at(1.0, 0.2),
+                c2: at(-1.5, 0.55),
+                to: at(0.5, 0.75),
+            },
+            Segment {
+                c1: at(-1.0, 0.85),
+                c2: at(0.3, 0.95),
+                to: at(0.0, 1.0),
+            },
+        ],
+    }
 }
 
-/// `generateConfusionPath`: an ellipse as two arcs.
-fn ellipse(cx: f64, cy: f64, rx: f64, ry: f64) -> String {
-    format!(
-        "M{},{} A{},{} 0 1,1 {},{} A{},{} 0 1,1 {},{} Z",
-        js(cx - rx),
-        js(cy),
-        js(rx),
-        js(ry),
-        js(cx + rx),
-        js(cy),
-        js(rx),
-        js(ry),
-        js(cx - rx),
-        js(cy)
-    )
-}
+// ---- layout --------------------------------------------------------------------------------
 
-/// A text v12 writes: where, and what.
+/// A font and whether it is italic.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Label {
-    /// Its anchor point.
-    pub x: f64,
-    /// Its anchor point.
-    pub y: f64,
-    /// The text.
-    pub text: String,
+pub struct TextFont {
+    /// The font measured.
+    pub font: Font,
+    /// Italic (subtitles).
+    pub italic: bool,
 }
 
-/// An item badge.
+/// The fonts of the diagram's texts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fonts {
+    /// Domain names, bold.
+    pub label: TextFont,
+    /// Decision models and practices, italic.
+    pub subtitle: TextFont,
+    /// Item badges.
+    pub item: TextFont,
+    /// Transition labels.
+    pub transition: TextFont,
+    /// The title, bold.
+    pub title: TextFont,
+}
+
+/// A label placed by its box.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    /// The box.
+    pub rect: Rect,
+    /// The laid-out text.
+    pub text: LabelBox,
+}
+
+impl Placed {
+    /// The box's centre, where the label is written.
+    pub fn centre(&self) -> (f64, f64) {
+        (
+            self.rect.x + self.rect.width / 2.0,
+            self.rect.y + self.rect.height / 2.0,
+        )
+    }
+}
+
+/// A domain label or subtitle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fixed {
+    /// Its domain.
+    pub domain: DomainName,
+    /// The placed text.
+    pub placed: Placed,
+}
+
+/// A quadrant of the canvas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Quadrant {
+    /// Its domain.
+    pub name: DomainName,
+    /// Its rectangle.
+    pub rect: Rect,
+    /// Its centre.
+    pub center: Point,
+    /// The AST id of its domain's block, when declared.
+    pub ast: Option<String>,
+}
+
+/// The confusion ellipse.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ellipse {
+    /// Its centre.
+    pub center: Point,
+    /// Its radii.
+    pub rx: f64,
+    /// Its radii.
+    pub ry: f64,
+    /// Its outline.
+    pub stroke_width: f64,
+    /// The AST id of confusion's block, when declared.
+    pub ast: Option<String>,
+}
+
+/// An item badge, or confusion's `+N more`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Badge {
-    /// The domain it sits in.
+    /// Its domain.
     pub domain: DomainName,
-    /// Its top left corner (the group's `translate`).
-    pub x: f64,
-    /// Its top left corner.
-    pub y: f64,
-    /// Its width: the text's plus padding.
-    pub width: f64,
-    /// The label, as the DB holds it.
-    pub text: String,
-    /// Whether it is the confusion domain's `+N more` badge.
-    pub overflow: bool,
+    /// Its box.
+    pub rect: Rect,
+    /// Its label, centred in it.
+    pub label: Placed,
+    /// The item's AST id and label (none for `+N more`).
+    pub item: Option<(String, String)>,
 }
 
-/// A transition arrow: a quadratic curve between domain centres.
+/// A transition: a quadratic curve centre to centre, its arrowhead and label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Arrow {
-    /// The path's `d`.
-    pub d: String,
-    /// The label at the curve's control point, if any.
-    pub label: Option<Label>,
+    /// Where it starts.
+    pub from: DomainName,
+    /// Where it ends.
+    pub to: DomainName,
+    /// Its AST id.
+    pub ast: String,
+    /// The curve's start, control point and end.
+    pub start: Point,
+    /// The control point.
+    pub control: Point,
+    /// The end.
+    pub end: Point,
+    /// The arrowhead's three points.
+    pub head: [Point; 3],
+    /// Its label.
+    pub label: Option<Placed>,
 }
 
-/// Where everything goes, in the coordinates of the padded root group.
+/// The stroke widths.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Strokes {
+    /// The fold and the horizon.
+    pub boundary: f64,
+    /// The cliff.
+    pub cliff: f64,
+    /// Transitions.
+    pub arrow: f64,
+    /// Item badges.
+    pub item: f64,
+}
+
+/// A laid-out cynefin diagram.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CynefinLayout {
-    /// The SVG's width (`width + 2 * padding`).
-    pub total_width: f64,
-    /// The SVG's height.
-    pub total_height: f64,
-    /// The root group's offset.
+    /// The canvas width.
+    pub width: f64,
+    /// The canvas height.
+    pub height: f64,
+    /// The padding, by which the drawing is translated.
     pub padding: f64,
-    /// The four quadrants' backgrounds.
-    pub quadrants: Vec<(DomainName, Region)>,
-    /// The vertical and horizontal wavy boundaries.
-    pub boundaries: [String; 2],
-    /// The cliff.
-    pub cliff: String,
+    /// Whether the descriptions are drawn.
+    pub show_domain_descriptions: bool,
+    /// The seed the boundaries were drawn with.
+    pub seed: f64,
+    /// The four quadrants, in drawing order.
+    pub quadrants: Vec<Quadrant>,
     /// The confusion ellipse.
-    pub confusion: String,
-    /// The domains' names (the quadrants', then Confusion).
-    pub names: Vec<Label>,
-    /// The subtitles (decision model and practice), when shown.
-    pub subtitles: Vec<Label>,
-    /// The item badges.
-    pub badges: Vec<Badge>,
-    /// The transition arrows.
-    pub arrows: Vec<Arrow>,
-    /// The title, when there is one.
-    pub title: Option<Label>,
+    pub confusion: Ellipse,
+    /// The fold.
+    pub fold: Curve,
+    /// The horizon.
+    pub horizon: Curve,
+    /// The cliff.
+    pub cliff: Curve,
+    /// The stroke widths.
+    pub strokes: Strokes,
+    /// Domain names.
+    pub labels: Vec<Fixed>,
+    /// Decision models and practices.
+    pub subtitles: Vec<Fixed>,
+    /// Item badges.
+    pub items: Vec<Badge>,
+    /// Confusion's `+N more`.
+    pub overflow: Option<Badge>,
+    /// Transitions.
+    pub transitions: Vec<Arrow>,
+    /// The title.
+    pub title: Option<Placed>,
+    /// The fonts.
+    pub fonts: Fonts,
+    /// Everything drawn, strokes included, in content space.
+    pub bounds: Rect,
+    /// The `viewBox`: the bounds moved by the padding.
+    pub view_box: Rect,
 }
 
-/// The domains with a quadrant, in v12's order.
-pub const QUADRANTS: [DomainName; 4] = [
-    DomainName::Complex,
-    DomainName::Complicated,
-    DomainName::Chaotic,
-    DomainName::Clear,
-];
+impl CynefinLayout {
+    /// The first number the SVG would write that is not finite (upstream throws on it).
+    pub fn first_non_finite(&self) -> Option<f64> {
+        let b = self.view_box;
+        let f = &self.fonts;
+        [
+            b.x,
+            b.y,
+            b.width,
+            b.height,
+            self.strokes.boundary,
+            self.strokes.cliff,
+            self.strokes.arrow,
+            f.label.font.size,
+            f.subtitle.font.size,
+            f.item.font.size,
+            f.transition.font.size,
+            f.title.font.size,
+        ]
+        .into_iter()
+        .find(|v| !v.is_finite())
+    }
+}
 
-/// Lays out `model`. `id` is the SVG's id (it seeds the boundaries when the config's seed is
-/// 0); text is measured in `family`.
+/// The items a domain draws a badge for: all of them, but only confusion's first three; a
+/// `+N more` badge stands for the rest.
+pub fn drawn_items(name: DomainName, items: &[Item]) -> &[Item] {
+    if name == DomainName::Confusion {
+        &items[..items.len().min(MAX_CONFUSION)]
+    } else {
+        items
+    }
+}
+
+/// How much taller than one line a label is: 0 for one line, or none.
+fn extra_lines(text: &LabelBox) -> f64 {
+    jsnum::max(0.0, text.height - text.line_height)
+}
+
+/// A label centred on (`cx`, `cy`).
+fn centered(text: LabelBox, cx: f64, cy: f64) -> Placed {
+    Placed {
+        rect: Rect {
+            x: cx - text.width / 2.0,
+            y: cy - text.height / 2.0,
+            width: text.width,
+            height: text.height,
+        },
+        text,
+    }
+}
+
+struct Env<'a> {
+    o: &'a CynefinOptions,
+    fonts: Fonts,
+    measurer: &'a dyn Measurer,
+}
+
+impl Env<'_> {
+    fn options(f: &TextFont, markdown: bool) -> LabelOptions {
+        LabelOptions {
+            markdown,
+            style: if f.italic { Style::ITALIC } else { Style::NONE },
+        }
+    }
+
+    fn plain(&self, text: &str, f: &TextFont) -> LabelBox {
+        layout_label_with(
+            text,
+            &f.font,
+            f64::INFINITY,
+            self.measurer,
+            Self::options(f, false),
+        )
+    }
+
+    /// A label that may be a markdown string: in backticks, as pie and flowchart read one.
+    fn rich(&self, text: &str, f: &TextFont) -> LabelBox {
+        let t = js_trim(text);
+        match t.strip_prefix('`').and_then(|r| r.strip_suffix('`')) {
+            Some(md) if t.len() >= 2 => layout_label_with(
+                md,
+                &f.font,
+                f64::INFINITY,
+                self.measurer,
+                Self::options(f, true),
+            ),
+            _ => self.plain(text, f),
+        }
+    }
+}
+
+/// Lays out a cynefin diagram in px.
 pub fn layout_cynefin(
     model: &CynefinModel,
-    config: &CynefinConfig,
-    measurer: &dyn Measurer,
-    family: &str,
+    o: &CynefinOptions,
+    theme: &Theme,
     id: &str,
+    measurer: &dyn Measurer,
 ) -> CynefinLayout {
-    let (width, height, padding) = (config.width, config.height, config.padding);
-    let desc = config.show_domain_descriptions;
-    let amplitude = config.boundary_amplitude;
-    let seed = resolve_seed(config.seed, id);
-    let at = |d| region(d, width, height);
-    let font = Font {
-        family: family.to_owned(),
-        size: ITEM_FONT_SIZE,
-        weight: 400,
+    let family = theme.value("fontFamily");
+    let domain_size = theme.number("cynefinDomainFontSize");
+    let item_size = theme.number("cynefinItemFontSize");
+    let strokes = Strokes {
+        boundary: theme.number("cynefinBoundaryWidth"),
+        cliff: theme.number("cynefinCliffWidth"),
+        arrow: theme.number("cynefinArrowWidth"),
+        item: BADGE_STROKE_WIDTH,
     };
-
-    let mut names: Vec<Label> = QUADRANTS
+    let font = |size: f64, weight: u16, italic: bool| TextFont {
+        font: Font {
+            family: family.clone(),
+            size,
+            weight,
+        },
+        italic,
+    };
+    let smaller = item_size + SMALLER_DELTA;
+    let env = Env {
+        o,
+        fonts: Fonts {
+            label: font(domain_size, BOLD, false),
+            subtitle: font(smaller, NORMAL, true),
+            item: font(item_size, NORMAL, false),
+            transition: font(smaller, NORMAL, false),
+            title: font(domain_size + TITLE_SIZE_DELTA, BOLD, false),
+        },
+        measurer,
+    };
+    let declared = |name: DomainName| model.domains.iter().find(|d| d.name == name);
+    let ast_of = |name: DomainName| declared(name).map(|d| d.ast.clone());
+    let (hw, hh) = (o.width / 2.0, o.height / 2.0);
+    let quadrants: Vec<Quadrant> = QUADRANTS
         .iter()
-        .map(|&d| {
-            let r = at(d);
-            let name = d.as_str();
-            Label {
-                x: r.cx,
-                y: if desc { r.cy - 30.0 } else { r.cy },
-                text: format!("{}{}", name[..1].to_uppercase(), &name[1..]),
+        .map(|&name| {
+            let (x, y) = match name {
+                DomainName::Complex => (0.0, 0.0),
+                DomainName::Complicated => (hw, 0.0),
+                DomainName::Chaotic => (0.0, hh),
+                _ => (hw, hh),
+            };
+            Quadrant {
+                name,
+                rect: Rect {
+                    x,
+                    y,
+                    width: hw,
+                    height: hh,
+                },
+                center: pt(x + hw / 2.0, y + hh / 2.0),
+                ast: ast_of(name),
             }
         })
         .collect();
-    names.push(Label {
-        x: width / 2.0,
-        y: if desc {
-            height / 2.0 - 10.0
-        } else {
-            height / 2.0
-        },
-        text: "Confusion".to_owned(),
-    });
-
-    let mut subtitles = Vec::new();
-    if desc {
-        for &d in &QUADRANTS {
-            let r = at(d);
-            let (model_text, practice) = domain_meta(d);
-            subtitles.push(Label {
-                x: r.cx,
-                y: r.cy - 10.0,
-                text: model_text.to_owned(),
-            });
-            subtitles.push(Label {
-                x: r.cx,
-                y: r.cy + 5.0,
-                text: practice.to_owned(),
-            });
-        }
-        subtitles.push(Label {
-            x: width / 2.0,
-            y: height / 2.0 + 8.0,
-            text: domain_meta(DomainName::Confusion).1.to_owned(),
-        });
-    }
-
-    let mut badges = Vec::new();
-    for name in DomainName::DRAW_ORDER {
-        let Some(domain) = model.domain(name).filter(|d| !d.items.is_empty()) else {
-            continue;
-        };
-        let r = at(name);
-        let confusion = name == DomainName::Confusion;
-        let (shown, overflow) = if confusion && domain.items.len() > MAX_CONFUSION_ITEMS {
-            (
-                &domain.items[..MAX_CONFUSION_ITEMS],
-                domain.items.len() - MAX_CONFUSION_ITEMS,
-            )
-        } else {
-            (&domain.items[..], 0)
-        };
-        let start = if confusion {
-            r.cy + if desc { 22.0 } else { 14.0 }
-        } else {
-            r.cy + if desc { 25.0 } else { 15.0 }
-        };
-        let mut badge = |text: String, y: f64, overflow: bool| {
-            // `getBBox().width`, or 7 a UTF-16 unit when the text measures nothing.
-            let mut w = measurer.width(&text, &font, Style::NONE);
-            if w.is_nan() || w <= 0.0 {
-                w = text.encode_utf16().count() as f64 * 7.0;
-            }
-            let bw = w + ITEM_PADDING_X * 2.0;
-            badges.push(Badge {
-                domain: name,
-                x: r.cx - bw / 2.0,
-                y,
-                width: bw,
-                text,
-                overflow,
-            });
-        };
-        for (i, item) in shown.iter().enumerate() {
-            badge(item.clone(), start + i as f64 * (ITEM_HEIGHT + 4.0), false);
-        }
-        if overflow > 0 {
-            badge(
-                format!("+{overflow} more"),
-                start + shown.len() as f64 * (ITEM_HEIGHT + 4.0),
-                true,
-            );
-        }
-    }
-
-    let arrows = model
+    let confusion = Ellipse {
+        center: pt(o.width / 2.0, o.height / 2.0),
+        rx: o.width * ELLIPSE_RADIUS,
+        ry: o.height * ELLIPSE_RADIUS,
+        stroke_width: ELLIPSE_STROKE_WIDTH,
+        ast: ast_of(DomainName::Confusion),
+    };
+    let center = |name: DomainName| match name {
+        DomainName::Confusion => confusion.center,
+        _ => quadrants
+            .iter()
+            .find(|q| q.name == name)
+            .map_or(confusion.center, |q| q.center),
+    };
+    let seed = resolve_seed(o.seed, id);
+    let (labels, subtitles) = fixed_texts(&env, &quadrants, &confusion);
+    let (items, overflow) = badges(&env, &declared, &center);
+    let transitions = model
         .transitions
         .iter()
+        .filter(|t| t.from != t.to)
         .map(|t| {
-            let (a, b) = (at(t.from), at(t.to));
-            let (x1, y1, x2, y2) = (a.cx, a.cy, b.cx, b.cy);
-            let mx = (x1 + x2) / 2.0;
-            let my = (y1 + y2) / 2.0;
-            let dx = x2 - x1;
-            let dy = y2 - y1;
-            let len = (dx * dx + dy * dy).sqrt();
-            let offset = len * 0.15;
-            let nx = -dy / len;
-            let ny = dx / len;
-            let cpx = mx + nx * offset;
-            let cpy = my + ny * offset;
+            let start = center(t.from);
+            let end = center(t.to);
+            let (dx, dy) = (end.x - start.x, end.y - start.y);
+            // v12's `sqrt(dx² + dy²)`, without the overflow of the squares at a huge canvas.
+            let len = jsnum::hypot(dx, dy);
+            let bend = len * BEND;
+            let nx = if len == 0.0 { 0.0 } else { -dy / len };
+            let ny = if len == 0.0 { 0.0 } else { dx / len };
+            let control = pt(
+                (start.x + end.x) / 2.0 + nx * bend,
+                (start.y + end.y) / 2.0 + ny * bend,
+            );
+            let head = arrowhead(control, end, strokes.arrow);
+            let label = t.label.as_deref().filter(|l| !l.is_empty()).map(|l| {
+                let text = env.rich(l, &env.fonts.transition);
+                // The last line's baseline 6 above the control point; more lines grow up.
+                let y = control.y + ARROW_LABEL_DY - text.baseline - extra_lines(&text);
+                Placed {
+                    rect: Rect {
+                        x: control.x - text.width / 2.0,
+                        y,
+                        width: text.width,
+                        height: text.height,
+                    },
+                    text,
+                }
+            });
             Arrow {
-                d: format!(
-                    "M{},{} Q{},{} {},{}",
-                    js(x1),
-                    js(y1),
-                    js(cpx),
-                    js(cpy),
-                    js(x2),
-                    js(y2)
-                ),
-                label: t.label.as_ref().map(|l| Label {
-                    x: cpx,
-                    y: cpy - 6.0,
-                    text: l.clone(),
-                }),
+                from: t.from,
+                to: t.to,
+                ast: t.ast.clone(),
+                start,
+                control,
+                end,
+                head,
+                label,
             }
         })
         .collect();
-
-    CynefinLayout {
-        total_width: width + padding * 2.0,
-        total_height: height + padding * 2.0,
-        padding,
-        quadrants: QUADRANTS.iter().map(|&d| (d, at(d))).collect(),
-        boundaries: [
-            wave(width, height, seed, amplitude, true),
-            wave(width, height, seed + 100.0, amplitude, false),
-        ],
-        cliff: cliff(width, height),
-        confusion: ellipse(width / 2.0, height / 2.0, width * 0.15, height * 0.15),
-        names,
+    let title = model.title.as_deref().filter(|t| !t.is_empty()).map(|t| {
+        let text = env.rich(t, &env.fonts.title);
+        let last_line = o.padding * TITLE_PADDING_SHARE;
+        let y = last_line + text.line_height / 2.0 - text.height;
+        let x = o.width / 2.0 - text.width / 2.0;
+        Placed {
+            rect: Rect {
+                x,
+                y,
+                width: text.width,
+                height: text.height,
+            },
+            text,
+        }
+    });
+    let mut l = CynefinLayout {
+        width: o.width,
+        height: o.height,
+        padding: o.padding,
+        show_domain_descriptions: o.show_domain_descriptions,
+        seed,
+        quadrants,
+        fold: fold_curve(o.width, o.height, seed, o.boundary_amplitude),
+        horizon: horizon_curve(o.width, o.height, seed, o.boundary_amplitude),
+        cliff: cliff_curve(o.width, o.height),
+        confusion,
+        strokes,
+        labels,
         subtitles,
-        badges,
-        arrows,
-        title: (!model.title.is_empty()).then(|| Label {
-            x: width / 2.0,
-            y: -padding / 2.0,
-            text: model.title.clone(),
-        }),
-    }
+        items,
+        overflow,
+        transitions,
+        title,
+        fonts: env.fonts,
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
+        },
+        view_box: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
+        },
+    };
+    let bounds = bounds_of(&l);
+    l.bounds = bounds;
+    l.view_box = Rect {
+        x: bounds.x + o.padding,
+        y: bounds.y + o.padding,
+        ..bounds
+    };
+    l
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn seeds_like_javascript() {
-        // `hashString("naiad")` in Node.
-        assert_eq!(hash_string("naiad"), 104_581_049);
-        assert_eq!(to_int32(4_294_967_296.0 + 5.0), 5);
-        assert_eq!(to_int32(-1.5), -1);
-        assert_eq!(to_int32(2_147_483_648.0), i32::MIN);
-        let r = seeded_random(42.0);
-        assert!((0.0..1.0).contains(&r));
+/// Domain names and subtitles, centred on their anchors.
+fn fixed_texts(env: &Env<'_>, quadrants: &[Quadrant], e: &Ellipse) -> (Vec<Fixed>, Vec<Fixed>) {
+    let desc = env.o.show_domain_descriptions;
+    let fixed = |domain: DomainName, text: LabelBox, x: f64, y: f64| Fixed {
+        domain,
+        placed: centered(text, x, y),
+    };
+    let name = |d: DomainName| env.plain(d.title(), &env.fonts.label);
+    let sub = |text: &str| env.plain(text, &env.fonts.subtitle);
+    let Point { x: ex, y: ey } = e.center;
+    let mut labels: Vec<Fixed> = quadrants
+        .iter()
+        .map(|q| {
+            let dy = if desc { QUADRANT_LABEL_DY } else { 0.0 };
+            fixed(q.name, name(q.name), q.center.x, q.center.y + dy)
+        })
+        .collect();
+    let dy = if desc { CONFUSION_LABEL_DY } else { 0.0 };
+    labels.push(fixed(
+        DomainName::Confusion,
+        name(DomainName::Confusion),
+        ex,
+        ey + dy,
+    ));
+    if !desc {
+        return (labels, Vec::new());
     }
+    let mut subtitles: Vec<Fixed> = quadrants
+        .iter()
+        .flat_map(|q| {
+            let (model, practice) = q.name.meta();
+            let Point { x, y } = q.center;
+            [
+                fixed(q.name, sub(model), x, y + MODEL_DY),
+                fixed(q.name, sub(practice), x, y + PRACTICE_DY),
+            ]
+        })
+        .collect();
+    subtitles.push(fixed(
+        DomainName::Confusion,
+        sub(DomainName::Confusion.meta().1),
+        ex,
+        ey + DISORDER_DY,
+    ));
+    (labels, subtitles)
+}
+
+/// Item badges: centred on the domain, stepping down; confusion shows three.
+fn badges<'m>(
+    env: &Env<'_>,
+    declared: &dyn Fn(DomainName) -> Option<&'m Domain>,
+    center: &dyn Fn(DomainName) -> Point,
+) -> (Vec<Badge>, Option<Badge>) {
+    let desc = env.o.show_domain_descriptions;
+    let mut items = Vec::new();
+    let mut overflow = None;
+    for name in DOMAINS {
+        let Some(domain) = declared(name).filter(|d| !d.items.is_empty()) else {
+            continue;
+        };
+        let c = center(name);
+        let shown = drawn_items(name, &domain.items);
+        let first = match (name == DomainName::Confusion, desc) {
+            (true, true) => 22.0,
+            (true, false) => 14.0,
+            (false, true) => 25.0,
+            (false, false) => 15.0,
+        };
+        let mut top = c.y + first;
+        let mut badge = |text: LabelBox, item: Option<(String, String)>| {
+            let width = text.width + BADGE_PADDING_X * 2.0;
+            // 26 px is a minimum that grows with the label's extra lines.
+            let height = BADGE_HEIGHT + extra_lines(&text);
+            let rect = Rect {
+                x: c.x - width / 2.0,
+                y: top,
+                width,
+                height,
+            };
+            top += height + BADGE_GAP;
+            Badge {
+                domain: name,
+                rect,
+                label: centered(text, c.x, rect.y + height / 2.0),
+                item,
+            }
+        };
+        for item in shown {
+            let text = env.rich(&item.label, &env.fonts.item);
+            items.push(badge(text, Some((item.ast.clone(), item.label.clone()))));
+        }
+        let count = domain.items.len() - shown.len();
+        if count > 0 {
+            let text = env.plain(&format!("+{count} more"), &env.fonts.item);
+            overflow = Some(badge(text, None));
+        }
+    }
+    (items, overflow)
+}
+
+/// v12's marker as a triangle: the `M 0 0 L 10 5 L 0 10 z` head in a 10 × 10 box,
+/// `markerWidth 6` stroke widths wide, its `refX 9, refY 5` point on the curve's end, oriented
+/// along the end tangent. The line is not shortened.
+fn arrowhead(control: Point, end: Point, stroke_width: f64) -> [Point; 3] {
+    let (dx, dy) = (end.x - control.x, end.y - control.y);
+    let len = jsnum::hypot(dx, dy);
+    let ux = if len == 0.0 { 1.0 } else { dx / len };
+    let uy = if len == 0.0 { 0.0 } else { dy / len };
+    let unit = (MARKER_WIDTH * stroke_width) / MARKER_BOX;
+    let at = |mx: f64, my: f64| {
+        let along = (mx - MARKER_REF_X) * unit;
+        let across = (my - MARKER_REF_Y) * unit;
+        pt(
+            end.x + along * ux - across * uy,
+            end.y + along * uy + across * ux,
+        )
+    };
+    [
+        at(0.0, 0.0),
+        at(MARKER_BOX, MARKER_REF_Y),
+        at(0.0, MARKER_BOX),
+    ]
+}
+
+/// v12's viewBox in content space, grown over everything drawn, strokes included.
+fn bounds_of(l: &CynefinLayout) -> Rect {
+    let p = l.padding;
+    let e = &l.confusion;
+    let mut b = Bounds::new();
+    b.add(Rect {
+        x: -p,
+        y: -p,
+        width: l.width + 2.0 * p,
+        height: l.height + 2.0 * p,
+    });
+    for q in &l.quadrants {
+        b.add(q.rect);
+    }
+    let ellipse = Rect {
+        x: e.center.x - e.rx,
+        y: e.center.y - e.ry,
+        width: 2.0 * e.rx,
+        height: 2.0 * e.ry,
+    };
+    b.add(ellipse.grow(e.stroke_width / 2.0));
+    b.add(cubic_box(&l.fold).grow(l.strokes.boundary / 2.0));
+    b.add(cubic_box(&l.horizon).grow(l.strokes.boundary / 2.0));
+    b.add(cubic_box(&l.cliff).grow(l.strokes.cliff / 2.0));
+    for t in l.labels.iter().chain(&l.subtitles) {
+        b.add(t.placed.rect);
+    }
+    for badge in l.items.iter().chain(&l.overflow) {
+        b.add(badge.rect.grow(l.strokes.item / 2.0));
+        b.add(badge.label.rect);
+    }
+    for t in &l.transitions {
+        b.add(quad_box(t.start, t.control, t.end).grow(l.strokes.arrow / 2.0));
+        let mut head = Bounds::new();
+        for p in t.head {
+            head.add(point_rect(p));
+        }
+        b.add(head.rect());
+        if let Some(label) = &t.label {
+            b.add(label.rect);
+        }
+    }
+    if let Some(title) = &l.title {
+        b.add(title.rect);
+    }
+    b.rect()
 }

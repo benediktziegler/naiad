@@ -1,4 +1,4 @@
-# cynefin (experimental)
+# cynefin
 "cynefin-beta"
 "cynefin-beta:"
 "complex"
@@ -22,3 +22,8 @@
 "%%"
 "#35;"
 "<br/>"
+"`"
+"$$"
+"fa:fa-"
+"#amp;"
+"\x0d\x0a"

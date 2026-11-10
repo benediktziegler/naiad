@@ -1,34 +1,39 @@
-// Draws what mermaid 12.3.0's `src/diagrams/cynefin/cynefinRenderer.ts` draws, with the
-// presentation of `src/diagrams/cynefin/styles.ts` and the theme's `cynefin` block
-// (`src/themes/theme-base.js`, `theme-dark.js`), in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/render/render.ts`,
+// `src/render/paint.ts` and `src/render/path.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a cynefin diagram. Mermaid 13 has no cynefin diagram yet,
-//! so this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document for a laid-out cynefin diagram.
 
-use naiad_core::jsnum::to_string as js;
-use naiad_core::svg::{Root, SvgWriter, Value, open_root};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root, translate};
 use naiad_core::theme::Theme;
-use naiad_core::v12::display_entities;
 
-use crate::config::CynefinConfig;
-use crate::layout::{CynefinLayout, DOMAIN_FONT_SIZE, ITEM_FONT_SIZE, ITEM_HEIGHT, Label};
+use crate::layout::{Arrow, BOLD, Badge, Curve, CynefinLayout, Ellipse, Placed, TextFont};
 use crate::model::{CynefinModel, DomainName};
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
-}
+/// Quadrant backgrounds' opacity.
+const QUADRANT_OPACITY: f64 = 0.4;
+/// The confusion ellipse's opacity.
+const ELLIPSE_OPACITY: f64 = 0.5;
+/// Item badges' opacity.
+const ITEM_OPACITY: f64 = 0.95;
+/// The `+N more` badge's opacity.
+const OVERFLOW_OPACITY: f64 = 0.6;
+/// The fold's and the horizon's dashes.
+const BOUNDARY_DASH: &str = "6 3";
+/// The ellipse's dashes.
+const ELLIPSE_DASH: &str = "4 2";
+/// The `+N more` badge's dashes.
+const OVERFLOW_DASH: &str = "3 2";
 
-fn n(v: f64) -> Option<Value> {
-    Some(Value::Num(v))
-}
-
-/// The colours, as CSS variables named after v12's theme variables (`cynefin.complexBg` is
-/// `--mermaid-cynefin-complexBg`) with the v12 theme's value as the fallback. The sizes and
-/// stroke widths are the themes' defaults (all v12 themes share them).
-struct Colours {
-    bg: [String; 5],
+/// Every paint the diagram uses, read before the root is written so that it declares them.
+struct Paints {
+    complex: String,
+    complicated: String,
+    chaotic: String,
+    clear: String,
+    confusion: String,
     boundary: String,
     cliff: String,
     arrow: String,
@@ -36,82 +41,54 @@ struct Colours {
     label: String,
 }
 
-impl Colours {
-    fn new(theme: &Theme) -> Self {
-        let var = |name: &str, fallback: &str| format!("var(--mermaid-cynefin-{name},{fallback})");
-        // v12's themes: forest has its own block, dark themes theme-dark's, the others
-        // theme-base's. Order: complex, complicated, clear, chaotic, confusion, cliff.
-        let block: [&str; 6] = if theme.name() == "forest" {
-            [
-                "#C8E6C9", "#DCEDC8", "#FFF9C4", "#FFE0B2", "#D7CCC8", "#8B4513",
-            ]
-        } else if theme.dark() {
-            [
-                "#1B5E20", "#0D47A1", "#F57F17", "#BF360C", "#4A148C", "#FF6B6B",
-            ]
-        } else {
-            [
-                "#E8F5E9", "#E3F2FD", "#FFF8E1", "#FBE9E7", "#F3E5F5", "#8B0000",
-            ]
-        };
-        let line = theme.color("lineColor");
+impl Paints {
+    fn read(theme: &Theme) -> Self {
         Self {
-            bg: [
-                var("complexBg", block[0]),
-                var("complicatedBg", block[1]),
-                var("clearBg", block[2]),
-                var("chaoticBg", block[3]),
-                var("confusionBg", block[4]),
-            ],
-            boundary: var("boundaryColor", &line),
-            cliff: var("cliffColor", block[5]),
-            arrow: var("arrowColor", &line),
-            text: var("textColor", &theme.color("textColor")),
-            label: var("labelColor", &theme.color("primaryTextColor")),
+            complex: theme.color("cynefinComplexBg"),
+            complicated: theme.color("cynefinComplicatedBg"),
+            chaotic: theme.color("cynefinChaoticBg"),
+            clear: theme.color("cynefinClearBg"),
+            confusion: theme.color("cynefinConfusionBg"),
+            boundary: theme.color("cynefinBoundaryColor"),
+            cliff: theme.color("cynefinCliffColor"),
+            arrow: theme.color("cynefinArrowColor"),
+            text: theme.color("cynefinTextColor"),
+            label: theme.color("cynefinLabelColor"),
         }
     }
 
-    fn bg(&self, d: DomainName) -> &str {
-        &self.bg[match d {
-            DomainName::Complex => 0,
-            DomainName::Complicated => 1,
-            DomainName::Clear => 2,
-            DomainName::Chaotic => 3,
-            DomainName::Confusion => 4,
-        }]
+    fn background(&self, d: DomainName) -> &str {
+        match d {
+            DomainName::Complex => &self.complex,
+            DomainName::Complicated => &self.complicated,
+            DomainName::Chaotic => &self.chaotic,
+            DomainName::Clear => &self.clear,
+            DomainName::Confusion => &self.confusion,
+        }
     }
 }
 
-fn text(
-    w: &mut SvgWriter,
-    l: &Label,
-    class: &str,
-    baseline: &str,
-    style: &[(&'static str, Option<Value>)],
-) {
-    let mut a = vec![
-        ("class", s(class)),
-        ("x", n(l.x)),
-        ("y", n(l.y)),
-        ("text-anchor", s("middle")),
-        ("dominant-baseline", s(baseline)),
-    ];
-    a.extend(style.iter().cloned());
-    w.open("text", &a);
-    w.text(&display_entities(&l.text));
-    w.close();
+fn s(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
+}
+
+fn n(v: f64) -> Option<Value> {
+    Some(Value::Num(v))
 }
 
 /// Writes the cynefin diagram as an SVG document.
 pub fn render_cynefin(
     model: &CynefinModel,
     layout: &CynefinLayout,
-    config: &CynefinConfig,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
 ) -> String {
-    // Every theme variable is referenced before the root writes their declarations.
-    let c = Colours::new(theme);
+    let paint = Paints::read(theme);
+    let vb = layout.view_box;
+    let width = jsnum::max(1.0, vb.width.ceil());
+    let height = jsnum::max(1.0, vb.height.ceil());
+    // Read before the root style is written, so it declares its alias.
     let font = theme.font();
     let mut w = SvgWriter::new();
     open_root(
@@ -119,11 +96,11 @@ pub fn render_cynefin(
         &Root {
             class: "mermaid-cynefin",
             roledescription: "cynefin",
-            view_box: [0.0, 0.0, layout.total_width, layout.total_height],
-            use_max_width: config.use_max_width,
+            view_box: [vb.x, vb.y, width, height],
+            use_max_width,
             id,
-            title: naiad_core::preprocess::js_trim(&model.acc_title),
-            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
             font_family: &font,
             font_size: None,
@@ -131,206 +108,311 @@ pub fn render_cynefin(
     );
     w.open(
         "g",
-        &[(
-            "transform",
-            s(format!(
-                "translate({}, {})",
-                js(layout.padding),
-                js(layout.padding)
-            )),
-        )],
+        &[("transform", s(&translate(layout.padding, layout.padding)))],
     );
+    draw_canvas(&mut w, layout, &paint);
+    draw_texts(&mut w, layout, &paint);
+    draw_items(&mut w, layout, &paint);
+    draw_transitions(&mut w, layout, &paint);
+    if let Some(t) = &layout.title {
+        label(
+            &mut w,
+            t,
+            &layout.fonts.title,
+            &[
+                ("class", s("cynefinTitle")),
+                ("data-id", s("title")),
+                ("fill", s(&paint.label)),
+            ],
+        );
+    }
+    w.close();
+    w.close();
+    w.finish()
+}
 
+/// `M from C c1 c2 to …`.
+fn curve_data(c: &Curve) -> String {
+    let mut b = PathBuilder::new().move_to(c.from.x, c.from.y);
+    for s in &c.segments {
+        b = b.curve_to(s.c1.x, s.c1.y, s.c2.x, s.c2.y, s.to.x, s.to.y);
+    }
+    b.done()
+}
+
+/// v12's ellipse: two `A rx,ry 0 1,1` half arcs from the left end, then `Z`.
+fn ellipse_data(e: &Ellipse) -> String {
+    let (x, y) = (e.center.x, e.center.y);
+    PathBuilder::new()
+        .move_to(x - e.rx, y)
+        .arc_to(e.rx, e.ry, 0.0, true, true, x + e.rx, y)
+        .arc_to(e.rx, e.ry, 0.0, true, true, x - e.rx, y)
+        .close()
+        .done()
+}
+
+/// A transition's line: `M start Q control end`.
+fn transition_data(t: &Arrow) -> String {
+    PathBuilder::new()
+        .move_to(t.start.x, t.start.y)
+        .quad_to(t.control.x, t.control.y, t.end.x, t.end.y)
+        .done()
+}
+
+/// A transition's arrowhead: the closed triangle.
+fn arrowhead_data(t: &Arrow) -> String {
+    let [a, tip, b] = t.head;
+    PathBuilder::new()
+        .move_to(a.x, a.y)
+        .line_to(tip.x, tip.y)
+        .line_to(b.x, b.y)
+        .close()
+        .done()
+}
+
+/// The quadrants, the three boundaries and the ellipse.
+fn draw_canvas(w: &mut SvgWriter, layout: &CynefinLayout, paint: &Paints) {
     w.open("g", &[("class", s("cynefin-backgrounds"))]);
-    for (d, r) in &layout.quadrants {
+    for q in &layout.quadrants {
         w.leaf(
             "rect",
             &[
                 ("class", s("cynefinDomain")),
-                ("x", n(r.x)),
-                ("y", n(r.y)),
-                ("width", n(r.w)),
-                ("height", n(r.h)),
-                ("fill", s(c.bg(*d))),
-                ("fill-opacity", n(0.4)),
+                ("data-id", s(q.name.as_str())),
+                ("data-ast", q.ast.as_deref().and_then(s)),
+                ("x", n(q.rect.x)),
+                ("y", n(q.rect.y)),
+                ("width", n(q.rect.width)),
+                ("height", n(q.rect.height)),
+                ("fill", s(paint.background(q.name))),
+                ("fill-opacity", n(QUADRANT_OPACITY)),
                 ("stroke", s("none")),
             ],
         );
     }
     w.close();
-
+    let boundary = |d: String| -> [Attr; 6] {
+        [
+            ("class", s("cynefinBoundary")),
+            ("fill", s("none")),
+            ("stroke", s(&paint.boundary)),
+            ("stroke-width", n(layout.strokes.boundary)),
+            ("stroke-dasharray", s(BOUNDARY_DASH)),
+            ("d", Some(Value::Str(d))),
+        ]
+    };
     w.open("g", &[("class", s("cynefin-boundaries"))]);
-    for d in &layout.boundaries {
-        w.leaf(
-            "path",
-            &[
-                ("class", s("cynefinBoundary")),
-                ("d", s(d)),
-                ("fill", s("none")),
-                ("stroke", s(&c.boundary)),
-                ("stroke-width", n(2.0)),
-                ("stroke-dasharray", s("6 3")),
-            ],
-        );
-    }
+    w.leaf("path", &boundary(curve_data(&layout.fold)));
+    w.leaf("path", &boundary(curve_data(&layout.horizon)));
     w.leaf(
         "path",
         &[
             ("class", s("cynefinCliff")),
-            ("d", s(&layout.cliff)),
+            ("d", Some(Value::Str(curve_data(&layout.cliff)))),
             ("fill", s("none")),
-            ("stroke", s(&c.cliff)),
-            ("stroke-width", n(4.0)),
+            ("stroke", s(&paint.cliff)),
+            ("stroke-width", n(layout.strokes.cliff)),
         ],
     );
     w.close();
-
+    let e = &layout.confusion;
     w.leaf(
         "path",
         &[
             ("class", s("cynefinConfusion")),
-            ("d", s(&layout.confusion)),
-            ("fill", s(c.bg(DomainName::Confusion))),
-            ("fill-opacity", n(0.5)),
-            ("stroke", s(&c.boundary)),
-            ("stroke-width", n(1.5)),
-            ("stroke-dasharray", s("4 2")),
+            ("data-id", s("confusion")),
+            ("data-ast", e.ast.as_deref().and_then(s)),
+            ("d", Some(Value::Str(ellipse_data(e)))),
+            ("fill", s(paint.background(DomainName::Confusion))),
+            ("fill-opacity", n(ELLIPSE_OPACITY)),
+            ("stroke", s(&paint.boundary)),
+            ("stroke-width", n(e.stroke_width)),
+            ("stroke-dasharray", s(ELLIPSE_DASH)),
         ],
     );
+}
 
-    let name_style = [
-        ("font-size", n(DOMAIN_FONT_SIZE)),
-        ("font-weight", s("bold")),
-        ("fill", s(&c.label)),
-    ];
+/// Domain labels, then the subtitles when descriptions are on.
+fn draw_texts(w: &mut SvgWriter, layout: &CynefinLayout, paint: &Paints) {
     w.open("g", &[("class", s("cynefin-labels"))]);
-    for l in &layout.names {
-        text(&mut w, l, "cynefinDomainLabel", "middle", &name_style);
-    }
-    w.close();
-
-    let small = [("font-size", n(ITEM_FONT_SIZE - 1.0)), ("fill", s(&c.text))];
-    if !layout.subtitles.is_empty() {
-        let mut style = small.to_vec();
-        style.push(("font-style", s("italic")));
-        w.open("g", &[("class", s("cynefin-subtitles"))]);
-        for l in &layout.subtitles {
-            text(&mut w, l, "cynefinSubtitle", "middle", &style);
-        }
-        w.close();
-    }
-
-    w.open("g", &[("class", s("cynefin-items"))]);
-    for b in &layout.badges {
-        w.open(
-            "g",
-            &[(
-                "transform",
-                s(format!("translate({}, {})", js(b.x), js(b.y))),
-            )],
-        );
-        let mut rect = vec![
-            (
-                "class",
-                s(if b.overflow {
-                    "cynefinItemOverflow"
-                } else {
-                    "cynefinItem"
-                }),
-            ),
-            ("x", n(0.0)),
-            ("y", n(0.0)),
-            ("width", n(b.width)),
-            ("height", n(ITEM_HEIGHT)),
-            ("rx", n(4.0)),
-            ("ry", n(4.0)),
-            ("fill", s(c.bg(b.domain))),
-            ("fill-opacity", n(if b.overflow { 0.6 } else { 0.95 })),
-            ("stroke", s(&c.boundary)),
-            ("stroke-width", n(1.0)),
-        ];
-        if b.overflow {
-            rect.push(("stroke-dasharray", s("3 2")));
-        }
-        w.leaf("rect", &rect);
-        text(
-            &mut w,
-            &Label {
-                x: b.width / 2.0,
-                y: ITEM_HEIGHT / 2.0,
-                text: b.text.clone(),
-            },
-            "cynefinItemText",
-            "central",
-            &[("font-size", n(ITEM_FONT_SIZE)), ("fill", s(&c.text))],
-        );
-        w.close();
-    }
-    w.close();
-
-    let marker = format!("cynefin-arrow-{id}");
-    if !layout.arrows.is_empty() {
-        w.open("g", &[("class", s("cynefin-arrows"))]);
-        for a in &layout.arrows {
-            w.leaf(
-                "path",
-                &[
-                    ("class", s("cynefinArrowLine")),
-                    ("d", s(&a.d)),
-                    ("fill", s("none")),
-                    ("marker-end", s(format!("url(#{marker})"))),
-                    ("stroke", s(&c.arrow)),
-                    ("stroke-width", n(2.0)),
-                ],
-            );
-            if let Some(l) = &a.label {
-                text(&mut w, l, "cynefinArrowLabel", "auto", &small);
-            }
-        }
-        w.close();
-    }
-
-    if let Some(t) = &layout.title {
-        text(
-            &mut w,
-            t,
-            "cynefinTitle",
-            "middle",
+    for t in &layout.labels {
+        label(
+            w,
+            &t.placed,
+            &layout.fonts.label,
             &[
-                ("font-size", n(DOMAIN_FONT_SIZE + 2.0)),
-                ("font-weight", s("bold")),
-                ("fill", s(&c.label)),
+                ("class", s("cynefinDomainLabel")),
+                ("data-id", s(t.domain.as_str())),
+                ("fill", s(&paint.label)),
             ],
         );
     }
     w.close();
-
-    if !layout.arrows.is_empty() {
-        w.open("defs", &[]);
-        w.open(
-            "marker",
+    if !layout.show_domain_descriptions {
+        return;
+    }
+    w.open("g", &[("class", s("cynefin-subtitles"))]);
+    for t in &layout.subtitles {
+        label(
+            w,
+            &t.placed,
+            &layout.fonts.subtitle,
             &[
-                ("id", s(&marker)),
-                ("viewBox", s("0 0 10 10")),
-                ("refX", n(9.0)),
-                ("refY", n(5.0)),
-                ("markerWidth", n(6.0)),
-                ("markerHeight", n(6.0)),
-                ("orient", s("auto-start-reverse")),
+                ("class", s("cynefinSubtitle")),
+                ("data-id", s(t.domain.as_str())),
+                ("fill", s(&paint.text)),
+            ],
+        );
+    }
+    w.close();
+}
+
+/// Item badges and confusion's `+N more`, each a translated `g`. The `+N more` badge carries
+/// neither `data-id` nor `data-ast`.
+fn draw_items(w: &mut SvgWriter, layout: &CynefinLayout, paint: &Paints) {
+    w.open("g", &[("class", s("cynefin-items"))]);
+    for item in &layout.items {
+        let (data_id, data_ast) = item
+            .item
+            .as_ref()
+            .map_or((None, None), |(ast, label)| (s(label), s(ast)));
+        w.open(
+            "g",
+            &[
+                ("data-id", data_id),
+                ("data-ast", data_ast),
+                ("transform", s(&translate(item.rect.x, item.rect.y))),
+            ],
+        );
+        badge(
+            w,
+            item,
+            layout,
+            paint,
+            &[
+                ("class", s("cynefinItem")),
+                ("fill-opacity", n(ITEM_OPACITY)),
+            ],
+        );
+        badge_label(w, item, &layout.fonts.item, paint);
+        w.close();
+    }
+    if let Some(more) = &layout.overflow {
+        w.open(
+            "g",
+            &[("transform", s(&translate(more.rect.x, more.rect.y)))],
+        );
+        badge(
+            w,
+            more,
+            layout,
+            paint,
+            &[
+                ("class", s("cynefinItemOverflow")),
+                ("fill-opacity", n(OVERFLOW_OPACITY)),
+                ("stroke-dasharray", s(OVERFLOW_DASH)),
+            ],
+        );
+        badge_label(w, more, &layout.fonts.item, paint);
+        w.close();
+    }
+    w.close();
+}
+
+/// A badge's rect at its group's origin, outlined 1 px.
+fn badge(w: &mut SvgWriter, b: &Badge, layout: &CynefinLayout, paint: &Paints, attrs: &[Attr]) {
+    let radius = crate::layout::BADGE_RADIUS;
+    let mut all = attrs.to_vec();
+    all.extend([
+        ("x", n(0.0)),
+        ("y", n(0.0)),
+        ("width", n(b.rect.width)),
+        ("height", n(b.rect.height)),
+        ("rx", n(radius)),
+        ("ry", n(radius)),
+        ("fill", s(paint.background(b.domain))),
+        ("stroke", s(&paint.boundary)),
+        ("stroke-width", n(layout.strokes.item)),
+    ]);
+    w.leaf("rect", &all);
+}
+
+/// A badge's text, centred in it, in its group's coordinates.
+fn badge_label(w: &mut SvgWriter, b: &Badge, font: &TextFont, paint: &Paints) {
+    let l = &b.label;
+    let mut attrs = vec![("class", s("cynefinItemText"))];
+    attrs.extend(font_attrs(font));
+    attrs.push(("fill", s(&paint.text)));
+    w.label(
+        &l.text,
+        l.rect.x + l.rect.width / 2.0 - b.rect.x,
+        l.rect.y + l.rect.height / 2.0 - b.rect.y,
+        &attrs,
+    );
+}
+
+/// Transitions: line, arrowhead, then the label.
+fn draw_transitions(w: &mut SvgWriter, layout: &CynefinLayout, paint: &Paints) {
+    if layout.transitions.is_empty() {
+        return;
+    }
+    w.open("g", &[("class", s("cynefin-arrows"))]);
+    for t in &layout.transitions {
+        let id = format!("{}-{}", t.from.as_str(), t.to.as_str());
+        w.leaf(
+            "path",
+            &[
+                ("class", s("cynefinArrowLine")),
+                ("data-id", s(&id)),
+                ("data-ast", s(&t.ast)),
+                ("d", Some(Value::Str(transition_data(t)))),
+                ("fill", s("none")),
+                ("stroke", s(&paint.arrow)),
+                ("stroke-width", n(layout.strokes.arrow)),
             ],
         );
         w.leaf(
             "path",
             &[
-                ("d", s("M 0 0 L 10 5 L 0 10 z")),
                 ("class", s("cynefinArrowHead")),
-                ("fill", s(&c.arrow)),
+                ("data-id", s(&id)),
+                ("d", Some(Value::Str(arrowhead_data(t)))),
+                ("fill", s(&paint.arrow)),
                 ("stroke", s("none")),
             ],
         );
-        w.close();
-        w.close();
+        if let Some(l) = &t.label {
+            label(
+                w,
+                l,
+                &layout.fonts.transition,
+                &[
+                    ("class", s("cynefinArrowLabel")),
+                    ("data-id", s(&id)),
+                    ("fill", s(&paint.text)),
+                ],
+            );
+        }
     }
     w.close();
-    w.finish()
+}
+
+/// A placed label, centred in its box, in its font.
+fn label(w: &mut SvgWriter, p: &Placed, font: &TextFont, attrs: &[Attr]) {
+    let (cx, cy) = p.centre();
+    let mut all = attrs.to_vec();
+    all.extend(font_attrs(font));
+    w.label(&p.text, cx, cy, &all);
+}
+
+/// The font a text was measured in, as attributes; the family is the root's.
+fn font_attrs(f: &TextFont) -> [Attr; 3] {
+    [
+        ("font-size", n(f.font.size)),
+        (
+            "font-weight",
+            (f.font.weight >= BOLD).then(|| Value::Str("bold".into())),
+        ),
+        ("font-style", f.italic.then(|| Value::Str("italic".into()))),
+    ]
 }
