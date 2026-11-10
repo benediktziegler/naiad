@@ -254,20 +254,23 @@ export interface Options {
     weekday?: string | null;
   } | null;
   /**
-   * The `gitGraph` config section, read only by builds with the experimental `gitgraph`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults; a value
-   * of the wrong type falls back to the default with a `GITGRAPH_CONFIG_IGNORED` warning.
+   * The `gitGraph` config section. `titleTopMargin` (25) and `diagramPadding` (8) must be
+   * numbers of at least 0, else the default with a `GIT_CONFIG_IGNORED` warning; a name or
+   * order of another type, and a flag that is not a boolean, keep the default.
    */
   gitGraph?: {
+    /** Scale the SVG to its container (true); only `false` turns it off. */
     useMaxWidth?: boolean | null;
     titleTopMargin?: number | null;
     diagramPadding?: number | null;
     /** The first branch's name (default `main`). */
     mainBranchName?: string | null;
+    /** The first branch's `order:` (0). */
     mainBranchOrder?: number | null;
     showCommitLabel?: boolean | null;
     showBranches?: boolean | null;
     rotateCommitLabel?: boolean | null;
+    /** Place each commit one step after its closest parent (false). */
     parallelCommits?: boolean | null;
   } | null;
   /**

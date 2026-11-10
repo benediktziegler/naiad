@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Incorrect usage of \"cherryPick\". Source commit id should exist and provided"
- }
-}

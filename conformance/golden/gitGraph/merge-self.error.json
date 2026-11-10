@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "GIT_MERGE_INTO_ITSELF"
+  ]
+}

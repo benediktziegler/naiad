@@ -1,159 +1,120 @@
-// Ported from mermaid 12.3.0, `src/diagrams/git/gitGraphTypes.ts` and the state of
-// `src/diagrams/git/gitGraphAst.ts`.
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parsed git graph.
+//! The git graph model: what v12's `gitGraphAst.ts` DB held after a parse. Text is kept as
+//! written: ids, messages, tags and branch names are the source values after string conversion
+//! (quotes off, `\x` unescaped).
 
-/// A commit's kind (`commitType`), with v12's numbers.
+/// The direction of the commit axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Direction {
+    /// Left to right (the default).
+    #[default]
+    LR,
+    /// Top to bottom.
+    TB,
+    /// Bottom to top.
+    BT,
+}
+
+impl Direction {
+    /// The direction as written.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::LR => "LR",
+            Self::TB => "TB",
+            Self::BT => "BT",
+        }
+    }
+}
+
+/// What a commit is drawn as (v12's `commitType`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommitType {
-    /// A plain commit (0).
+    /// A plain commit.
     Normal,
-    /// `type: REVERSE` (1): drawn crossed out.
+    /// A reverted commit: a cross.
     Reverse,
-    /// `type: HIGHLIGHT` (2): drawn as a square.
+    /// A highlighted commit: a square.
     Highlight,
-    /// A merge commit (3).
+    /// A merge.
     Merge,
-    /// A cherry-picked commit (4).
+    /// A cherry-pick.
     CherryPick,
 }
 
 impl CommitType {
-    /// v12's number for the kind.
-    pub fn number(self) -> u8 {
+    /// v12's name.
+    pub fn as_str(self) -> &'static str {
         match self {
-            Self::Normal => 0,
-            Self::Reverse => 1,
-            Self::Highlight => 2,
-            Self::Merge => 3,
-            Self::CherryPick => 4,
+            Self::Normal => "NORMAL",
+            Self::Reverse => "REVERSE",
+            Self::Highlight => "HIGHLIGHT",
+            Self::Merge => "MERGE",
+            Self::CherryPick => "CHERRY_PICK",
         }
-    }
-
-    /// The class v12 gives a commit of this kind (`getCommitClassType`).
-    pub fn class(self) -> &'static str {
-        match self {
-            Self::Normal => "commit-normal",
-            Self::Reverse => "commit-reverse",
-            Self::Highlight => "commit-highlight",
-            Self::Merge => "commit-merge",
-            Self::CherryPick => "commit-cherry-pick",
-        }
-    }
-}
-
-/// The direction the graph grows in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Direction {
-    /// Left to right (the default).
-    Lr,
-    /// Top to bottom.
-    Tb,
-    /// Bottom to top.
-    Bt,
-}
-
-impl Direction {
-    /// `LR`, `TB` or `BT`.
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Lr => "LR",
-            Self::Tb => "TB",
-            Self::Bt => "BT",
-        }
-    }
-
-    /// Whether branches run down the page.
-    pub fn vertical(self) -> bool {
-        self != Self::Lr
     }
 }
 
 /// A commit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Commit {
-    /// Its id: the author's, or `<seq>-<7 hex digits>`.
+    /// The `id:` value, or a derived `<seq>-<7 hex digits>`.
     pub id: String,
-    /// Its message.
-    pub message: String,
-    /// Its place in the order of commands (0, 1, …).
-    pub seq: usize,
-    /// Its kind.
-    pub kind: CommitType,
-    /// A merge's `type:`, which it is drawn as.
-    pub custom_type: Option<CommitType>,
-    /// Whether a merge has an author's id (only those get a label).
+    /// Whether `id:` gave the id (a non-empty one). v12 draws a merge's label only then.
     pub custom_id: bool,
-    /// Its tags, in source order.
+    /// `msg:` (or the bare string); for a merge `merged branch <b> into <c>`, for a cherry-pick
+    /// `cherry-picked <source message> into <c>`.
+    pub message: String,
+    /// Creation order, from 0.
+    pub seq: usize,
+    /// Its type.
+    pub kind: CommitType,
+    /// A merge's `type:`, which it is drawn as (v12 `customType`).
+    pub custom_type: Option<CommitType>,
+    /// Tags in source order.
     pub tags: Vec<String>,
-    /// Its parents' ids: none, one, or two for a merge or a cherry-pick.
+    /// Parent ids. A duplicate id can make a parent itself or a later commit: the parent graph
+    /// may have cycles.
     pub parents: Vec<String>,
-    /// The branch it is on.
+    /// The branch the commit was made on.
     pub branch: String,
+    /// The statement that made it: `c:<id>`, `c#<k>`, `m:<branch>#<k>` or `cp:<source>#<k>`.
+    pub ast: String,
 }
 
-impl Commit {
-    /// The kind it is drawn as: a merge's `type:`, else its own.
-    pub fn symbol(&self) -> CommitType {
-        self.custom_type.unwrap_or(self.kind)
-    }
-}
-
-/// A branch, as declared.
+/// A branch.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Branch {
     /// Its name.
     pub name: String,
-    /// Its `order:` (0 without one).
+    /// `order:`, 0 without one; the main branch's is `mainBranchOrder`.
     pub order: f64,
+    /// The id of its latest commit.
+    pub head: Option<String>,
+    /// `b:<name>`; `None` for the main branch, which no statement makes.
+    pub ast: Option<String>,
 }
 
 /// A parsed git graph.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct GitGraphModel {
-    /// The title.
-    pub title: String,
-    /// The accessible title.
-    pub acc_title: String,
-    /// The accessible description.
-    pub acc_descr: String,
-    /// The direction.
+    /// The header's direction.
     pub direction: Direction,
+    /// Commits by `seq`; a commit whose id a later commit reuses is gone.
+    pub commits: Vec<Commit>,
+    /// Branches in drawing order: by `order`, ties in creation order.
+    pub branches: Vec<Branch>,
+    /// `mainBranchName`.
+    pub main_branch: String,
     /// The branch checked out at the end.
     pub current_branch: String,
-    /// The branches in declaration order, the main branch first.
-    pub branches: Vec<Branch>,
-    /// Each branch's last commit, in declaration order.
-    pub heads: Vec<(String, Option<String>)>,
-    /// The commits, in the order v12's map keeps them: by first use of their id. A commit
-    /// that reuses an id replaces the earlier one in its place.
-    pub commits: Vec<Commit>,
-}
-
-impl GitGraphModel {
-    /// The branches in drawing order: sorted by `order:`, ties in declaration order
-    /// (`getBranchesAsObjArray`).
-    pub fn ordered_branches(&self) -> Vec<&Branch> {
-        let mut b: Vec<&Branch> = self.branches.iter().collect();
-        // `(a.order ?? 0) - (b.order ?? 0)`: NaN (∞ - ∞) compares equal.
-        b.sort_by(|x, y| {
-            let d = x.order - y.order;
-            if d < 0.0 {
-                std::cmp::Ordering::Less
-            } else if d > 0.0 {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        });
-        b
-    }
-
-    /// The commits by `seq`.
-    pub fn commits_by_seq(&self) -> Vec<&Commit> {
-        let mut c: Vec<&Commit> = self.commits.iter().collect();
-        c.sort_by_key(|c| c.seq);
-        c
-    }
+    /// The id of the commit checked out at the end.
+    pub head: Option<String>,
+    /// The in-text `title` if non-empty, else the front-matter `title`.
+    pub title: Option<String>,
+    /// `accTitle`.
+    pub acc_title: String,
+    /// `accDescr`.
+    pub acc_descr: String,
 }

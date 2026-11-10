@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Incorrect usage of \"merge\". Branch to be merged (nope) does not exist"
- }
-}

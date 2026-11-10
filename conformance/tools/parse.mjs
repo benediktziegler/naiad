@@ -28,6 +28,7 @@ const { parseRadar } = await mod('diagram-radar/dist/parser/index.js');
 const { parseMindmap } = await mod('diagram-mindmap/dist/parser/index.js');
 const { parseTreemap } = await mod('diagram-treemap/dist/parser/index.js');
 const { parseKanban } = await mod('diagram-kanban/dist/parser/index.js');
+const { parseGitGraph } = await mod('diagram-gitgraph/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2080,6 +2081,149 @@ for (const [k, src] of kanbanSources.entries()) {
   });
 }
 
+// ---- gitGraph ----------------------------------------------------------------------------
+
+const GIT_CURATED = [
+  'gitGraph',
+  'gitGraph\n',
+  'gitGraph:\n  commit',
+  'gitGraph LR:\n  commit',
+  'gitGraph TB:\n  commit\n  commit',
+  'gitGraph BT:\n  commit',
+  'gitGraph TB\n  commit',
+  'gitGraph RL:\n  commit',
+  'gitGraphx\n  commit',
+  'gitGraph commit',
+  '%% c\n\ngitGraph\n  commit',
+  'gitGraph\n  commit id: "A"\n  commit id: "B" msg: "second" tag: "v1"\n  commit "bare message"\n  commit type: REVERSE\n  commit type: HIGHLIGHT\n  commit type: NORMAL',
+  'gitGraph\n  commit msg: "m" msg: "n" id: "x" id: "y"',
+  'gitGraph\n  commit tag: "a" tag: "b" tag: ""',
+  'gitGraph\n  commit type: OTHER',
+  'gitGraph\n  commit id:',
+  'gitGraph\n  commit id: A',
+  'gitGraph\n  commit id: "A',
+  'gitGraph\n  commit id: "A\\"B" msg: \'single\'',
+  'gitGraph\n  commit id: ""\n  commit id: ""',
+  'gitGraph\n  commit id: "A"\n  commit id: "A"',
+  'gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  commit\n  merge develop',
+  'gitGraph\n  commit\n  branch develop order: 2\n  branch feature order: 1\n  branch hotfix\n  commit',
+  'gitGraph\n  branch develop order: x',
+  'gitGraph\n  branch develop order: 1.5',
+  'gitGraph\n  branch develop order: -1',
+  'gitGraph\n  branch "quoted name"\n  commit\n  checkout "quoted name"\n  switch main',
+  'gitGraph\n  branch feature/x-1.2\n  branch a.b.\n  branch -x',
+  'gitGraph\n  branch develop\n  branch develop',
+  'gitGraph\n  branch main',
+  'gitGraph\n  checkout nowhere',
+  'gitGraph\n  checkout',
+  'gitGraph\n  commit\n  merge main',
+  'gitGraph\n  merge develop',
+  'gitGraph\n  branch develop\n  checkout main\n  merge develop',
+  'gitGraph\n  commit\n  branch develop\n  checkout main\n  merge develop',
+  'gitGraph\n  commit\n  branch develop\n  merge main',
+  'gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop id: "M" tag: "t" type: REVERSE\n  commit',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  merge develop id: "A"',
+  'gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop\n  merge develop',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  cherry-pick id: "B"',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  cherry-pick id: "B" tag: ""\n  cherry-pick id: "B" tag: "picked"',
+  'gitGraph\n  commit id: "A"\n  cherry-pick id: "A"',
+  'gitGraph\n  cherry-pick id: "Z"',
+  'gitGraph\n  cherry-pick',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  commit id: "C"\n  merge develop id: "M"\n  branch other\n  cherry-pick id: "M" parent: "C"',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  merge develop id: "M"\n  branch other\n  cherry-pick id: "M"',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  merge develop id: "M"\n  branch other\n  cherry-pick id: "M" parent: "Q"',
+  'gitGraph\n  commit id: "A"\n  branch develop\n  commit id: "B"\n  checkout main\n  cherry-pick id: "B" parent: "A"',
+  'gitGraph\n  branch develop\n  commit id: "B"\n  checkout main\n  cherry-pick id: "B"',
+  'gitGraph\n  commit commit',
+  'gitGraph\n  commit; commit',
+  'gitGraph\n  commit\n  ¤',
+  'gitGraph\n  title My history\n  accTitle: Acc\n  accDescr: Desc\n  commit',
+  'gitGraph\n  accDescr {\n    multi\n    line\n  }\n  commit',
+  '---\ntitle: Front\n---\ngitGraph\n  commit',
+  '---\ntitle: Front\n---\ngitGraph\n  title Inline\n  commit',
+  '%%{init: {"gitGraph": {"mainBranchName": "trunk"}}}%%\ngitGraph\n  commit',
+  'gitGraph\n  commit %% trailing\n  %% line\n  commit',
+  'gitGraph\r\n  commit\r\n  branch b\r\n',
+  'gitGraph\n\tcommit\n\tbranch\tb',
+  'gitGraph\n  commit id: "é😀" tag: "x<y>z&"',
+  'gitGraph\n  COMMIT',
+  'gitGraph\n  commitx',
+  'gitGraph\n  branch commit\n  branch merge',
+  'gitGraph\n  commit\n  branch develop\n  commit\n  commit\n  checkout main\n  commit\n  checkout develop\n  merge main\n  checkout main\n  merge develop',
+];
+const GIT_WORDS = ['commit', 'branch', 'merge', 'checkout', 'switch', 'cherry-pick', 'id:', 'msg:', 'tag:', 'type:', 'order:', 'parent:', '"A"', '"B"', '"x', 'NORMAL', 'REVERSE', 'HIGHLIGHT', 'develop', 'main', '1', '-2', ':', '%%', '¤', 'é', 'title', 'accTitle:', ''];
+function randomGit(valid) {
+  const lines = pick(0.95) ? [`gitGraph${any(['', '', ' TB:', ' BT:', ':'])}`] : [];
+  const n = int(0, 14);
+  const branches = ['main'];
+  const ids = [];
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      if (r < 0.45) {
+        const o = [];
+        if (pick(0.4)) { const id = any(['A', 'B', 'C', 'x' + i]); o.push(`id: "${id}"`); ids.push(id); }
+        if (pick(0.2)) o.push(`msg: "m${i}"`);
+        if (pick(0.2)) o.push(`tag: "t${i}"`);
+        if (pick(0.2)) o.push(`type: ${any(['NORMAL', 'REVERSE', 'HIGHLIGHT'])}`);
+        lines.push(`  commit ${o.join(' ')}`);
+      } else if (r < 0.6) {
+        const b = any(['develop', 'feature', 'b' + i, '"q ' + i + '"']);
+        lines.push(`  branch ${b}${pick(0.2) ? ` order: ${int(0, 3)}` : ''}`);
+        branches.push(b);
+      } else if (r < 0.75) lines.push(`  ${any(['checkout', 'switch'])} ${any(branches)}`);
+      else if (r < 0.9) lines.push(`  merge ${any(branches)}${pick(0.3) ? ` id: "M${i}"` : ''}${pick(0.2) ? ' type: REVERSE' : ''}`);
+      else lines.push(`  cherry-pick id: "${ids.length ? any(ids) : 'A'}"${pick(0.3) ? ` parent: "${any(ids.length ? ids : ['A'])}"` : ''}`);
+    } else {
+      const w = [];
+      for (let j = int(1, 4); j > 0; j--) w.push(any(GIT_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const gitCases = [];
+const gitSources = [...GIT_CURATED];
+for (let c = 0; c < 300; c++) gitSources.push(randomGit(c % 3 !== 0));
+for (const [k, src] of gitSources.entries()) {
+  const options = k % 11 === 5 ? { mainBranchName: 'trunk', mainBranchOrder: 2 } : {};
+  const r = parseGitGraph(src, options);
+  const m = r.model;
+  gitCases.push({
+    src,
+    mainBranchName: options.mainBranchName ?? null,
+    mainBranchOrder: options.mainBranchOrder ?? null,
+    model: {
+      direction: m.direction,
+      commits: m.commits.map((c) => ({
+        id: c.id,
+        customId: c.customId,
+        message: c.message,
+        seq: c.seq,
+        type: c.type,
+        customType: c.customType ?? null,
+        tags: c.tags,
+        parents: c.parents,
+        branch: c.branch,
+        ast: c.astId,
+      })),
+      branches: m.branches.map((b) => ({ name: b.name, order: b.order, head: b.head, ast: b.astId ?? null })),
+      mainBranch: m.mainBranch,
+      currentBranch: m.currentBranch,
+      head: m.head,
+      title: m.title ?? null,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2099,6 +2243,7 @@ writeFileSync(join(out, 'radar.json'), JSON.stringify(radarCases, null, 1) + '\n
 writeFileSync(join(out, 'mindmap.json'), JSON.stringify(mindmapCases, null, 1) + '\n');
 writeFileSync(join(out, 'treemap.json'), JSON.stringify(treemapCases, null, 1) + '\n');
 writeFileSync(join(out, 'kanban.json'), JSON.stringify(kanbanCases, null, 1) + '\n');
+writeFileSync(join(out, 'gitgraph.json'), JSON.stringify(gitCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph and ${yamlCases.length} YAML cases`,
 );

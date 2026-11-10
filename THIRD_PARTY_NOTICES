@@ -51,6 +51,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-kanban (13.0.0-alpha.1, as info) the lexer, tokens, parser (shape
                              data), model, config, layout, renderer (paint, priority,
                              links, classes, column colours) and text renderer
+  @mermaid-js/diagram-gitgraph (13.0.0-alpha.1, as info) the lexer, tokens, parser,
+                             convert, model builder, config, layout (metrics, env, place,
+                             labels, arrows) and renderer (paint, variables)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -221,10 +224,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
 
   crates/naiad-gantt     src/diagrams/gantt (ganttDb.js, the jison grammar, ganttRenderer.js
                          geometry, styles.js colours) and src/preprocess.ts
-  crates/naiad-gitgraph  src/diagrams/git (gitGraphParser.ts, gitGraphAst.ts,
-                         gitGraphRenderer.ts geometry, styles.js colours) and the git graph
-                         grammar and value converters of @mermaid-js/parser 2.0.1 (part of
-                         Mermaid, same license)
   crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
                          chartBuilder and xychartRenderer.ts geometry)
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,

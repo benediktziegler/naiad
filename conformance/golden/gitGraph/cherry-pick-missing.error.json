@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "GIT_CHERRY_PICK_UNKNOWN_COMMIT"
+  ]
+}

@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 1, column 10: Expecting token of type 'EOF' but found `TB`."
- }
-}

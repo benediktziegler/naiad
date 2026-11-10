@@ -1,43 +1,39 @@
-//! Git graphs for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 ships a git graph of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-gitgraph`), a rewrite that draws differently. Until naiad ports it, this
-//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's git graph (its Langium grammar from `@mermaid-js/parser` 2.0.1, its DB
-//! and its geometry) and draws it in Mermaid 13's SVG style. The tests check the parse model and
-//! the geometry against Mermaid 12; the SVG itself is naiad's own.
-//!
-//! Where Mermaid 12 gives commits random ids (`<seq>-<7 hex digits>`), naiad's digits are
-//! fixed, so the same source always draws the same graph.
+//! Git graphs for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-gitgraph`): commits on branches, with merges, cherry-picks and tags,
+//! drawn left to right, top to bottom or bottom to top.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod build;
 mod config;
-mod db;
+mod convert;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
+mod tokens;
 
-pub use config::GitGraphConfig;
-pub use db::NODE_LIMIT;
+pub use config::{
+    DIAGRAM_PADDING, GIT_CONFIG_IGNORED, GitGraphConfig, Ignored, Settings, TITLE_TOP_MARGIN,
+};
 pub use layout::{
-    Arrow, BRANCH_COLORS, BranchDraw, Bullet, COMMIT_COLORS, CommitDraw, CommitLabel, Fonts,
-    GitGraphLayout, LABEL_SIZE, Part, Rect, Shape, TITLE_SIZE, Tag, Transform, color_index,
-    label_rows, layout_gitgraph,
+    Arrow, ArrowMetrics, AxisMetrics, BranchLabel, BranchLabelMetrics, Cmd, CommitLabel,
+    CommitLabelMetrics, CommonMetrics, Fonts, GIT_METRICS, Geometry, GitLayout, Lane, Line,
+    Metrics, PlacedCommit, Point, Rect, Tag, TagMetrics, Text, Transform, apply, fonts_of,
+    layout_git_graph,
 };
 pub use model::{Branch, Commit, CommitType, Direction, GitGraphModel};
-pub use parser::{detect, parse};
-pub use render::render_gitgraph;
+pub use parser::{MAX_COMMITS, ParseOptions, detect, parse};
+pub use render::render_git_graph;
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "gitGraph";
 
 /// Parses, lays out and renders a git graph with the default theme.
@@ -75,13 +71,12 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, or when Mermaid 12 could
-/// not draw the graph (`GITGRAPH_LAYOUT`).
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -90,46 +85,25 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), config);
+    let (model, mut diagnostics) = parse(src, Some(pre), &config.parse_options());
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Git graphs are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's graph in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "GITGRAPH_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
     }
-    let family = theme.value("fontFamily");
-    let size = theme.number("fontSize");
-    let fonts = Fonts {
-        measurer,
-        family: &family,
-        size,
-    };
-    let laid = layout_gitgraph(&model, config, &fonts).map_err(|d| {
-        let mut diagnostics: Vec<Diagnostic> = warnings
-            .iter()
-            .filter(|w| w.code != "EXPERIMENTAL_DIAGRAM")
-            .cloned()
-            .collect();
-        diagnostics.push(d);
-        Error::Parse { diagnostics }
-    })?;
-    let svg = render_gitgraph(&model, &laid, config, &theme, id);
-    Ok(Rendered { svg, warnings })
+    let theme = Theme::with_tables(theme, &[&tables::GITGRAPH], id, &mut diagnostics);
+    let (settings, ignored) = config.settings();
+    diagnostics.extend(
+        ignored
+            .into_iter()
+            .map(|i| Diagnostic::warning(GIT_CONFIG_IGNORED, i.message, Range::default())),
+    );
+    let laid = layout_git_graph(&model, settings, &theme, measurer);
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let svg = render_git_graph(&model, &laid, &theme, config.use_max_width(), id);
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
 }

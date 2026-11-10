@@ -21,7 +21,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "experimental"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "experimental"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -42,6 +42,7 @@ timeline = ["naiad/timeline"]
 quadrant = ["naiad/quadrant"]
 ## Gantt charts (experimental, from Mermaid 12; all experimental types are in `default`).
 gantt = ["naiad/gantt"]
+## Git graphs.
 gitgraph = ["naiad/gitgraph"]
 xychart = ["naiad/xychart"]
 packet = ["naiad/packet"]

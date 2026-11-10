@@ -97,7 +97,7 @@ pub const DIAGRAMS: &[Diagram] = &[
         starts(b, "graph") || starts(b, "flowchart")
     }),
     v13("timeline", |b| starts(b, "timeline")),
-    other("gitGraph", |b| starts(b, "gitGraph")),
+    v13("gitGraph", |b| starts(b, "gitGraph")),
     v13("state", |b| starts(b, "stateDiagram")),
     v13("journey", |b| starts(b, "journey")),
     v13("quadrantChart", |b| starts(b, "quadrantChart")),
@@ -185,6 +185,7 @@ mod tests {
             "mindmap",
             "treemap",
             "kanban",
+            "gitGraph",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

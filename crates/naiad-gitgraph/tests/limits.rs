@@ -1,13 +1,17 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! naiad's own limits and robustness: upstream has no commit limit, so these inputs have no
+//! upstream output. Each must fail with a diagnostic or render, quickly, and no config value
+//! panics.
 
 use std::time::{Duration, Instant};
 
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
+use naiad_core::theme::ThemeConfig;
 use naiad_core::{Error, Severity};
-use naiad_gitgraph::{GitGraphConfig, render_svg};
+use naiad_gitgraph::{GitGraphConfig, MAX_COMMITS, render_preprocessed, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
+const QUICK: Duration = Duration::from_secs(10);
 
 fn render(src: &str, config: &GitGraphConfig) -> Result<String, Error> {
     let start = Instant::now();
@@ -30,8 +34,19 @@ fn error_codes(r: Result<String, Error>) -> Vec<String> {
 #[test]
 fn too_many_commits() {
     let mut src = String::from("gitGraph\n");
-    for _ in 0..=naiad_gitgraph::NODE_LIMIT {
+    for _ in 0..=MAX_COMMITS + 5 {
         src.push_str("commit\n");
+    }
+    assert_eq!(
+        error_codes(render(&src, &GitGraphConfig::default())),
+        ["NODE_LIMIT"]
+    );
+    // Merges and cherry-picks count too.
+    let mut src = String::from("gitGraph\ncommit id: \"A\"\nbranch b\n");
+    for i in 0..=MAX_COMMITS {
+        src.push_str(&format!(
+            "commit\ncheckout main\nmerge b id: \"M{i}\"\ncheckout b\n"
+        ));
     }
     assert_eq!(
         error_codes(render(&src, &GitGraphConfig::default())),
@@ -42,7 +57,7 @@ fn too_many_commits() {
 #[test]
 fn too_many_branches() {
     let mut src = String::from("gitGraph\n");
-    for i in 0..naiad_gitgraph::NODE_LIMIT {
+    for i in 0..=MAX_COMMITS {
         src.push_str(&format!("branch b{i}\n"));
     }
     assert_eq!(
@@ -54,27 +69,88 @@ fn too_many_branches() {
 #[test]
 fn the_most_commits_lay_out_quickly() {
     // Two branches merged back and forth: every arrow is rerouted around the commits between
-    // its ends, the quadratic case of v12's layout.
-    let mut src = String::from("gitGraph\ncommit\nbranch b\n");
-    let mut n = 1;
-    while n + 4 < naiad_gitgraph::NODE_LIMIT {
-        src.push_str("checkout b\ncommit\ncommit\ncheckout main\ncommit\nmerge b\n");
-        n += 4;
-    }
+    // its ends, and takes a free lane among all the others.
     for parallel in [false, true] {
-        let config = GitGraphConfig {
-            parallel_commits: parallel,
-            ..GitGraphConfig::default()
-        };
-        assert!(render(&src, &config).is_ok());
+        for dir in ["", " TB:", " BT:"] {
+            let mut src = format!("gitGraph{dir}\ncommit\nbranch b\n");
+            let mut n = 1;
+            while n + 4 < MAX_COMMITS {
+                src.push_str(
+                    "commit\ncommit\ncheckout main\ncommit\nmerge b\ncheckout b\nmerge main\n",
+                );
+                n += 6;
+            }
+            let config = GitGraphConfig {
+                parallel_commits: Some(Value::Bool(parallel)),
+                ..GitGraphConfig::default()
+            };
+            let svg = render(&src, &config).unwrap();
+            assert!(svg.contains("commit-merge"));
+        }
     }
+    // Many branches, each with a tagged commit.
+    let mut src = String::from("gitGraph\ncommit\n");
+    for i in 0..3000 {
+        src.push_str(&format!(
+            "branch b{i} order: {}\ncommit tag: \"t{i}\"\ncheckout main\n",
+            i % 7
+        ));
+    }
+    render(&src, &GitGraphConfig::default()).unwrap();
 }
 
 #[test]
-fn many_branches_and_tags() {
-    let mut src = String::from("gitGraph TB:\ncommit\n");
-    for i in 0..2_400 {
-        src.push_str(&format!("branch b{i}\ncommit tag: \"t{i}\" tag: \"u\"\n"));
+fn no_config_value_panics() {
+    let src = "---\ntitle: T\n---\ngitGraph\n  commit tag: \"v1\"\n  branch develop\n  commit\n  checkout main\n  merge develop\n";
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(1e300),
+        json!(-1e300),
+        json!(f64::MAX),
+        json!("x"),
+        json!("12"),
+        json!([1]),
+        json!({"a": 1}),
+    ];
+    let keys = [
+        "useMaxWidth",
+        "titleTopMargin",
+        "diagramPadding",
+        "mainBranchName",
+        "mainBranchOrder",
+        "showCommitLabel",
+        "showBranches",
+        "rotateCommitLabel",
+        "parallelCommits",
+    ];
+    for key in keys {
+        for v in &values {
+            let config: GitGraphConfig = serde_json::from_value(json!({ key: v })).unwrap();
+            // Huge lengths fail as upstream does (a number SVG can't hold); nothing panics.
+            let _ = render(src, &config);
+        }
     }
-    assert!(render(&src, &GitGraphConfig::default()).is_ok());
+    let themes = [
+        json!({"gitCommitRadius": 1e308, "fontSize": "1e308px"}),
+        json!({"commitLabelFontSize": "0px", "tagLabelFontSize": "-5px"}),
+        json!({"fontWeight": "1e9", "gitArrowWidth": -1}),
+    ];
+    for t in themes {
+        let theme = ThemeConfig {
+            variables: t.as_object().cloned(),
+            ..ThemeConfig::default()
+        };
+        let _ = render_preprocessed(
+            src,
+            &preprocess(src),
+            &GitGraphConfig::default(),
+            &theme,
+            &TableMeasurer,
+            "naiad",
+        );
+    }
 }

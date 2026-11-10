@@ -1,0 +1,17 @@
+---
+title: Release history
+---
+gitGraph
+  commit id: "init"
+  commit id: "fix" type: REVERSE
+  branch develop
+  commit id: "feature" tag: "v0.1"
+  commit id: "polish" type: HIGHLIGHT
+  checkout main
+  commit id: "hotfix"
+  branch release
+  commit id: "rc"
+  checkout main
+  merge develop id: "merge" tag: "v1.0"
+  checkout release
+  cherry-pick id: "feature"

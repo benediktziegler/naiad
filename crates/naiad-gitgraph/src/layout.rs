@@ -1,1425 +1,1395 @@
-// Ported from mermaid 12.3.0, `src/diagrams/git/gitGraphRenderer.ts` (its geometry under the
-// `redux-color` theme: `REDUX_GEOMETRY_THEMES` and `COLOR_THEMES`), `src/utils.ts`
-// (`insertTitle`) and `src/setupGraphViewbox.js`.
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/layout/metrics.ts`,
+// `src/layout/env.ts`, `src/layout/place.ts`, `src/layout/labels.ts`, `src/layout/arrows.ts`
+// and `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Where everything goes. v12 measures with the browser's `getBBox`: label sizes, and the
-//! bounds of the whole drawing for the title and the viewBox. naiad measures text with the
-//! [`Measurer`] and bounds the drawing as the fixture generator's `getBBox` does: text by its
-//! advance, ascent and descent, a group by its children's boxes through their transforms.
+//! The git graph layout: lanes for the branches, a place along them for each commit, the
+//! id labels and tags, the arrows from parents to children, the title and the drawn bounds.
+//! Every length comes from [`GIT_METRICS`], the config or the theme's geometry variables.
 
 use std::collections::HashMap;
 
-use naiad_core::Diagnostic;
-use naiad_core::jsnum::to_string as js;
+use naiad_core::jsnum::{max as jmax, min as jmin};
+use naiad_core::preprocess::js_trim;
 use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::theme::Theme;
 
-use crate::config::GitGraphConfig;
-use crate::model::{Commit, CommitType, Direction, GitGraphModel};
+use crate::config::Settings;
+use crate::model::{CommitType, Direction, GitGraphModel};
 
-const LAYOUT_OFFSET: f64 = 10.0;
-const COMMIT_STEP: f64 = 40.0;
-const PX: f64 = 4.0;
-const PY: f64 = 2.0;
-/// Commit and arrow colours cycle through 8 (`THEME_COLOR_LIMIT`).
-pub const COMMIT_COLORS: usize = 8;
-/// Branch colours cycle through 12 (the theme's `THEME_COLOR_LIMIT`).
-pub const BRANCH_COLORS: usize = 12;
-const BRANCH_LABEL_PADDING_X: f64 = 16.0;
-const BRANCH_LABEL_PADDING_Y: f64 = 12.0;
-/// Where the first commit goes in a vertical graph (`defaultPos`).
-const DEFAULT_POS: f64 = 30.0;
-/// Commit labels' and tags' size (the theme's `commitLabelFontSize`, `tagLabelFontSize`).
-pub const LABEL_SIZE: f64 = 10.0;
-/// The title's size (`.gitTitleText { font-size: 18px }`).
-pub const TITLE_SIZE: f64 = 18.0;
-
-/// `calcColorIndex` with `avoidDefaultColor`: index 0 keeps colour 0, the others cycle
-/// through 1..limit.
-pub fn color_index(raw: usize, limit: usize) -> usize {
-    if raw > 0 {
-        (raw - 1) % (limit - 1) + 1
-    } else {
-        0
-    }
+/// The axis: commit steps and lane pitches.
+#[derive(Debug, Clone, Copy)]
+pub struct AxisMetrics {
+    /// The step between commits.
+    pub step: f64,
+    /// A commit's offset past its step.
+    pub offset: f64,
+    /// Where TB and BT start.
+    pub start: f64,
+    /// The pitch between lanes.
+    pub lane_pitch: f64,
+    /// The extra pitch with rotated commit labels.
+    pub rotated_lane_pitch: f64,
+    /// How far LR lanes sit above v12 classic's spot.
+    pub lane_lift: f64,
 }
 
-/// An SVG transform: `translate(…)` then `rotate(…)` (applied right to left).
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Transform {
-    /// `translate(x, y)`.
-    pub translate: Option<(f64, f64)>,
-    /// `rotate(angle, cx, cy)`.
-    pub rotate: Option<(f64, f64, f64)>,
+/// The commit id labels.
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct CommitLabelMetrics {
+    pub baseline: f64,
+    pub box_top: f64,
+    pub pad: f64,
+    pub side_text: f64,
+    pub side_box: f64,
+    pub side_top: f64,
+    pub angle: f64,
+    pub shift_x: f64,
+    pub shift_x_pad: f64,
+    pub shift_unit: f64,
+    pub shift_x_rate: f64,
+    pub shift_y: f64,
+    pub shift_y_rate: f64,
 }
 
-impl Transform {
-    fn translate(x: f64, y: f64) -> Self {
-        Self {
-            translate: Some((x, y)),
-            rotate: None,
-        }
-    }
-
-    fn rotate(a: f64, cx: f64, cy: f64) -> Self {
-        Self {
-            translate: None,
-            rotate: Some((a, cx, cy)),
-        }
-    }
-
-    fn apply(&self, (mut x, mut y): (f64, f64)) -> (f64, f64) {
-        if let Some((a, cx, cy)) = self.rotate {
-            let r = a * std::f64::consts::PI / 180.0;
-            let (dx, dy) = (x - cx, y - cy);
-            x = cx + dx * r.cos() - dy * r.sin();
-            y = cy + dx * r.sin() + dy * r.cos();
-        }
-        if let Some((tx, ty)) = self.translate {
-            x += tx;
-            y += ty;
-        }
-        (x, y)
-    }
-
-    /// The attribute value, as v12 writes it (`translate(a, b) rotate(c, d, e)`).
-    pub fn attr(&self) -> String {
-        let mut parts = Vec::new();
-        if let Some((x, y)) = self.translate {
-            parts.push(format!("translate({}, {})", js(x), js(y)));
-        }
-        if let Some((a, cx, cy)) = self.rotate {
-            parts.push(format!("rotate({}, {}, {})", js(a), js(cx), js(cy)));
-        }
-        parts.join(" ")
-    }
+/// The tags.
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct TagMetrics {
+    pub baseline: f64,
+    pub middle: f64,
+    pub step: f64,
+    pub pad_x: f64,
+    pub pad_y: f64,
+    pub hole: f64,
+    pub angle: f64,
+    pub side_shift: f64,
+    pub side_text_shift: f64,
+    pub side_body: f64,
+    pub side_text_x: f64,
+    pub side_text_baseline: f64,
 }
 
-/// A box: left, top, right, bottom.
-type Bounds = [f64; 4];
-
-fn union(a: Option<Bounds>, b: Bounds) -> Bounds {
-    match a {
-        None => b,
-        Some(a) => [
-            a[0].min(b[0]),
-            a[1].min(b[1]),
-            a[2].max(b[2]),
-            a[3].max(b[3]),
-        ],
-    }
+/// The branch labels.
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct BranchLabelMetrics {
+    pub box_left: f64,
+    pub shift_x: f64,
+    pub box_extra_x: f64,
+    pub box_extra_y: f64,
+    pub rotated_shift: f64,
+    pub text_rise: f64,
+    pub side_box: f64,
+    pub side_text: f64,
+    pub label_gap: f64,
 }
 
-fn extent(points: &[(f64, f64)]) -> Option<Bounds> {
-    let mut acc: Option<Bounds> = None;
-    for &(x, y) in points {
-        acc = Some(union(acc, [x, y, x, y]));
-    }
-    acc
+/// The arrows.
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct ArrowMetrics {
+    pub rerouted_radius: f64,
+    pub radius: f64,
+    pub lane_gap: f64,
+    pub lane_tries: u32,
+    pub lane_shrink: f64,
 }
 
-fn transformed(b: Bounds, t: Option<&Transform>) -> Bounds {
-    let corners = [(b[0], b[1]), (b[2], b[1]), (b[0], b[3]), (b[2], b[3])];
-    match t {
-        None => b,
-        Some(t) => extent(&corners.map(|p| t.apply(p))).expect("four corners"),
-    }
+/// The rest: the title and tag fonts, the config defaults.
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct CommonMetrics {
+    pub title_font_size: f64,
+    pub title_font_weight: u16,
+    pub tag_font_weight: u16,
+    pub title_top_margin: f64,
+    pub diagram_padding: f64,
 }
 
-/// A rectangle.
+/// Every length the layout uses (upstream's `GIT_METRICS`).
+#[derive(Debug, Clone, Copy)]
+#[allow(missing_docs)]
+pub struct Metrics {
+    pub axis: AxisMetrics,
+    pub commit_label: CommitLabelMetrics,
+    pub tag: TagMetrics,
+    pub branch_label: BranchLabelMetrics,
+    pub arrow: ArrowMetrics,
+    pub common: CommonMetrics,
+}
+
+/// The metrics table.
+pub const GIT_METRICS: Metrics = Metrics {
+    axis: AxisMetrics {
+        step: 40.0,
+        offset: 10.0,
+        start: 30.0,
+        lane_pitch: 50.0,
+        rotated_lane_pitch: 40.0,
+        lane_lift: 2.0,
+    },
+    commit_label: CommitLabelMetrics {
+        baseline: 25.0,
+        box_top: 13.5,
+        pad: 2.0,
+        side_text: 16.0,
+        side_box: 5.0,
+        side_top: 12.0,
+        angle: -45.0,
+        shift_x: -7.5,
+        shift_x_pad: 10.0,
+        shift_unit: 25.0,
+        shift_x_rate: 9.5,
+        shift_y: 10.0,
+        shift_y_rate: 8.5,
+    },
+    tag: TagMetrics {
+        baseline: 16.0,
+        middle: 19.2,
+        step: 20.0,
+        pad_x: 4.0,
+        pad_y: 2.0,
+        hole: 1.5,
+        angle: 45.0,
+        side_shift: 12.0,
+        side_text_shift: 14.0,
+        side_body: 10.0,
+        side_text_x: 5.0,
+        side_text_baseline: 3.0,
+    },
+    branch_label: BranchLabelMetrics {
+        box_left: 4.0,
+        shift_x: -19.0,
+        box_extra_x: 18.0,
+        box_extra_y: 4.0,
+        rotated_shift: 30.0,
+        text_rise: 2.0,
+        side_box: 10.0,
+        side_text: 5.0,
+        label_gap: 10.0,
+    },
+    arrow: ArrowMetrics {
+        rerouted_radius: 10.0,
+        radius: 20.0,
+        lane_gap: 10.0,
+        lane_tries: 5,
+        lane_shrink: 5.0,
+    },
+    common: CommonMetrics {
+        title_font_size: 18.0,
+        title_font_weight: 400,
+        tag_font_weight: 400,
+        title_top_margin: 25.0,
+        diagram_padding: 8.0,
+    },
+};
+
+/// The geometry theme variables, as the layout uses them.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Rect {
+#[allow(missing_docs)]
+pub struct Geometry {
+    pub commit_radius: f64,
+    /// `gitLaneShift` − `laneLift`.
+    pub lane_offset: f64,
+    pub branch_label_padding_x: f64,
+    pub branch_label_padding_y: f64,
+    pub branch_label_radius: f64,
+    /// −`gitBranchLabelShiftX`.
+    pub branch_label_offset_x: f64,
+    pub branch_label_offset_y: f64,
+    pub arrow_width: f64,
+}
+
+impl Geometry {
+    /// The theme's geometry variables.
+    pub fn of(theme: &Theme) -> Self {
+        let n = |name: &str| theme.number(name);
+        Self {
+            commit_radius: n("gitCommitRadius"),
+            lane_offset: n("gitLaneShift") - GIT_METRICS.axis.lane_lift,
+            branch_label_padding_x: n("gitBranchLabelPaddingX"),
+            branch_label_padding_y: n("gitBranchLabelPaddingY"),
+            branch_label_radius: n("gitBranchLabelRadius"),
+            branch_label_offset_x: -n("gitBranchLabelShiftX"),
+            branch_label_offset_y: n("gitBranchLabelOffsetY"),
+            arrow_width: n("gitArrowWidth"),
+        }
+    }
+}
+
+/// The fonts the layout measures with.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(missing_docs)]
+pub struct Fonts {
+    pub branch: Font,
+    pub commit: Font,
+    pub tag: Font,
+    pub title: Font,
+}
+
+/// A CSS weight as upstream reads `fontWeight`: `bold` and `bolder` are 700, a positive
+/// number is itself, anything else 400.
+fn weight_of(value: &str) -> u16 {
+    if value == "bold" || value == "bolder" {
+        return 700;
+    }
+    let n = naiad_core::jsnum::parse_number(value);
+    if n.is_finite() && n > 0.0 {
+        n.min(f64::from(u16::MAX)) as u16
+    } else {
+        400
+    }
+}
+
+/// Measured text: its lines, font and box, the box's top left at (`x`, `y`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Text {
+    /// The lines.
+    pub lines: Vec<String>,
+    /// The font it was measured in.
+    pub font: Font,
     /// Left.
     pub x: f64,
     /// Top.
     pub y: f64,
-    /// Width.
+    /// The widest line.
     pub width: f64,
-    /// Height.
+    /// All lines.
+    pub height: f64,
+    /// Distance between baselines.
+    pub line_height: f64,
+    /// The first baseline below the top.
+    pub baseline: f64,
+}
+
+impl Text {
+    /// Moved so that its first baseline is at (`x`, `baseline`).
+    fn at_baseline(mut self, x: f64, baseline: f64) -> Self {
+        self.x = x;
+        self.y = baseline - self.baseline;
+        self
+    }
+
+    fn rect(&self) -> Rect {
+        Rect {
+            x: self.x,
+            y: self.y,
+            width: self.width,
+            height: self.height,
+        }
+    }
+}
+
+/// A point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
     pub height: f64,
 }
 
-impl Rect {
-    fn bounds(&self) -> Bounds {
-        [self.x, self.y, self.x + self.width, self.y + self.height]
+/// SVG `translate(dx, dy) rotate(angle, cx, cy)`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Transform {
+    pub dx: f64,
+    pub dy: f64,
+    pub angle: f64,
+    pub cx: f64,
+    pub cy: f64,
+}
+
+/// Where `t` takes `p`.
+pub fn apply(t: Option<&Transform>, p: Point) -> Point {
+    let Some(t) = t else {
+        return p;
+    };
+    let a = t.angle * (std::f64::consts::PI / 180.0);
+    let (cos, sin) = (a.cos(), a.sin());
+    let x = p.x - t.cx;
+    let y = p.y - t.cy;
+    Point {
+        x: t.cx + x * cos - y * sin + t.dx,
+        y: t.cy + x * sin + y * cos + t.dy,
     }
 }
 
-/// A branch's line and name.
+/// A growing bounding box.
+#[derive(Debug, Clone, Copy)]
+struct Bounds {
+    x1: f64,
+    y1: f64,
+    x2: f64,
+    y2: f64,
+}
+
+impl Bounds {
+    fn new() -> Self {
+        Self {
+            x1: f64::INFINITY,
+            y1: f64::INFINITY,
+            x2: f64::NEG_INFINITY,
+            y2: f64::NEG_INFINITY,
+        }
+    }
+
+    fn point(&mut self, p: Point, reach: f64) -> &mut Self {
+        self.x1 = jmin(self.x1, p.x - reach);
+        self.y1 = jmin(self.y1, p.y - reach);
+        self.x2 = jmax(self.x2, p.x + reach);
+        self.y2 = jmax(self.y2, p.y + reach);
+        self
+    }
+
+    fn rect(&mut self, r: Rect, t: Option<&Transform>) -> &mut Self {
+        for (x, y) in [
+            (r.x, r.y),
+            (r.x + r.width, r.y),
+            (r.x + r.width, r.y + r.height),
+            (r.x, r.y + r.height),
+        ] {
+            self.point(apply(t, Point { x, y }), 0.0);
+        }
+        self
+    }
+
+    fn empty(&self) -> bool {
+        self.x1 > self.x2
+    }
+
+    fn padded(&self, pad: f64) -> Rect {
+        if self.empty() {
+            return Rect {
+                x: -pad,
+                y: -pad,
+                width: 2.0 * pad,
+                height: 2.0 * pad,
+            };
+        }
+        Rect {
+            x: self.x1 - pad,
+            y: self.y1 - pad,
+            width: self.x2 - self.x1 + 2.0 * pad,
+            height: self.y2 - self.y1 + 2.0 * pad,
+        }
+    }
+}
+
+/// A branch line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Line {
+    pub x1: f64,
+    pub y1: f64,
+    pub x2: f64,
+    pub y2: f64,
+}
+
+/// A branch's name in its box.
 #[derive(Debug, Clone, PartialEq)]
-pub struct BranchDraw {
+pub struct BranchLabel {
+    /// The box.
+    pub rect: Rect,
+    /// Its corner radius.
+    pub radius: f64,
     /// The name.
-    pub name: String,
-    /// The colour, 0..[`BRANCH_COLORS`].
-    pub color: usize,
-    /// The line: x1, y1, x2, y2.
-    pub line: [f64; 4],
-    /// The label's background, and its transform.
-    pub bkg: Rect,
-    /// The background's transform.
-    pub bkg_transform: Transform,
-    /// The label's translation.
-    pub label_at: (f64, f64),
-    /// The label's lines.
-    pub rows: Vec<String>,
+    pub text: Text,
 }
 
-/// An arrow from a parent to a commit.
+/// A branch's lane.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Arrow {
-    /// The path, as v12 writes it.
-    pub d: String,
-    /// The colour, 0..[`COMMIT_COLORS`].
-    pub color: usize,
+pub struct Lane {
+    /// The branch, in drawing order.
+    pub index: usize,
+    /// Its place across the commit axis.
+    pub pos: f64,
+    /// Its dashed line, when branches are drawn.
+    pub line: Option<Line>,
+    /// Its label, when branches are drawn.
+    pub label: Option<BranchLabel>,
 }
 
-/// What a commit's mark is made of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part {
-    /// A plain commit's dot (and the outer circle of a merge).
-    Dot,
-    /// A merge's inner circle.
-    MergeDot,
-    /// A reversed commit's cross.
-    Cross,
-    /// A highlighted commit's outer square.
-    HighlightOuter,
-    /// A highlighted commit's inner square.
-    HighlightInner,
-    /// A cherry-pick's circle.
-    CherryBody,
-    /// The cherry-pick's cherries and stems.
-    CherryMark,
-}
-
-/// A shape.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Shape {
-    /// `<rect>`.
-    Rect(Rect),
-    /// `<circle>`: cx, cy, r.
-    Circle(f64, f64, f64),
-    /// `<line>`: x1, y1, x2, y2.
-    Line([f64; 4]),
-    /// `<path>`.
-    Path(String),
-}
-
-/// One shape of a commit's mark.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Bullet {
-    /// What it is.
-    pub part: Part,
-    /// Its geometry.
-    pub shape: Shape,
-}
-
-/// A commit's label.
+/// A commit's id label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CommitLabel {
-    /// The group's transform (rotated labels of a horizontal graph).
+    /// The box.
+    pub rect: Rect,
+    /// The id.
+    pub text: Text,
+    /// The turn, when labels are rotated.
     pub transform: Option<Transform>,
-    /// The background.
-    pub bkg: Rect,
-    /// The background's transform (rotated labels of a vertical graph).
-    pub bkg_transform: Option<Transform>,
-    /// The text's start and baseline.
-    pub at: (f64, f64),
-    /// The text's transform.
-    pub text_transform: Option<Transform>,
 }
 
-/// One tag.
+/// A tag: a flag with a hole.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tag {
-    /// The text.
-    pub text: String,
-    /// The label's outline.
-    pub points: [(f64, f64); 6],
-    /// The hole: cx, cy (radius 1.5).
-    pub hole: (f64, f64),
-    /// The text's start and baseline.
-    pub at: (f64, f64),
-    /// The outline's and the hole's transform (vertical graphs).
+    /// The flag's corners.
+    pub points: [Point; 6],
+    /// The hole's centre.
+    pub hole: Point,
+    /// The hole's radius.
+    pub hole_r: f64,
+    /// The tag.
+    pub text: Text,
+    /// The flag's and hole's transform (TB and BT).
     pub transform: Option<Transform>,
-    /// The text's transform (vertical graphs).
+    /// The text's transform (TB and BT).
     pub text_transform: Option<Transform>,
 }
 
-/// A commit as drawn.
+/// A placed commit.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CommitDraw {
-    /// The id (also the label).
-    pub id: String,
-    /// The kind it is drawn as.
+pub struct PlacedCommit {
+    /// Its index in the model's commits.
+    pub commit: usize,
+    /// Its branch's lane.
+    pub lane: usize,
+    /// The bullet's centre.
+    pub at: Point,
+    /// What it is drawn as: its `type:` for a merge, else its kind.
     pub symbol: CommitType,
-    /// The colour, 0..[`COMMIT_COLORS`].
-    pub color: usize,
-    /// The centre.
-    pub at: (f64, f64),
-    /// The mark.
-    pub bullets: Vec<Bullet>,
-    /// The label.
+    /// The bullet's radius.
+    pub radius: f64,
+    /// Its id label.
     pub label: Option<CommitLabel>,
-    /// The tags, last first (v12 draws them reversed).
+    /// Its tags in source order.
     pub tags: Vec<Tag>,
 }
 
-/// The laid-out graph.
+/// A path command.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Cmd {
+    /// Move.
+    M(f64, f64),
+    /// Line.
+    L(f64, f64),
+    /// A quarter circle of radius `r`, its sweep flag, to (x, y).
+    A(f64, bool, f64, f64),
+}
+
+impl Cmd {
+    fn point(self) -> Point {
+        let (x, y) = match self {
+            Self::M(x, y) | Self::L(x, y) | Self::A(_, _, x, y) => (x, y),
+        };
+        Point { x, y }
+    }
+}
+
+/// An arrow from a parent to a child.
 #[derive(Debug, Clone, PartialEq)]
-pub struct GitGraphLayout {
-    /// The branches (when shown), in drawing order.
-    pub branches: Vec<BranchDraw>,
+pub struct Arrow {
+    /// The parent's index.
+    pub from: usize,
+    /// The child's index.
+    pub to: usize,
+    /// The lane whose colour it takes.
+    pub lane: usize,
+    /// Whether it bends around commits in the way.
+    pub rerouted: bool,
+    /// Its path.
+    pub path: Vec<Cmd>,
+}
+
+/// A laid-out git graph.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GitLayout {
+    /// The direction.
+    pub direction: Direction,
+    /// One per branch, in drawing order.
+    pub lanes: Vec<Lane>,
+    /// One per commit, by `seq`.
+    pub commits: Vec<PlacedCommit>,
     /// The arrows.
     pub arrows: Vec<Arrow>,
-    /// The commits, in drawing order.
-    pub commits: Vec<CommitDraw>,
-    /// The title's middle and baseline.
-    pub title: Option<(f64, f64)>,
-    /// The viewBox: x, y, width, height.
-    pub view_box: [f64; 4],
+    /// The arrows' stroke width.
+    pub arrow_width: f64,
+    /// The branch lines' stroke width.
+    pub line_width: f64,
+    /// The title.
+    pub title: Option<Text>,
+    /// What is drawn, padded.
+    pub bounds: Rect,
 }
 
-#[derive(Clone, Copy)]
-struct Pos {
-    x: f64,
-    y: f64,
-}
-
-struct CommitPosition {
-    x: f64,
-    y: f64,
-    pos_with_offset: f64,
-}
-
-/// What the layout measures text with.
-pub struct Fonts<'a> {
-    /// The measurer.
-    pub measurer: &'a dyn Measurer,
-    /// The font family.
-    pub family: &'a str,
-    /// The branch labels' size (the theme's `fontSize`).
-    pub size: f64,
-}
-
-impl Fonts<'_> {
-    fn font(&self, size: f64) -> Font {
-        Font {
-            family: self.family.to_owned(),
-            size,
-            weight: 400,
-        }
-    }
-
-    /// The box of a `<text>` with `rows` (one row without `tspan`s) at `x`, with the first
-    /// baseline at `y` and the others 1em apart, anchored at the start or the middle.
-    fn text_box(&self, rows: &[String], size: f64, x: f64, y: f64, middle: bool) -> Bounds {
-        let font = self.font(size);
-        let m = self.measurer.metrics(&font);
-        let mut left = f64::INFINITY;
-        let mut right = f64::NEG_INFINITY;
-        for r in rows {
-            let w = self.measurer.width(r, &font, Style::NONE);
-            let start = if middle { x - w / 2.0 } else { x };
-            left = left.min(start);
-            right = right.max(start + w);
-        }
-        let last = y + size * (rows.len().max(1) - 1) as f64;
-        [left, y - m.ascent, right, last + m.descent]
-    }
-
-    /// `getBBox()` of a `drawText` label: rows at x 0, baselines 1em apart from 1em.
-    fn label_box(&self, rows: &[String]) -> Bounds {
-        self.text_box(rows, self.size, 0.0, self.size, false)
-    }
-
-    /// `getBBox()` of a one-line text of `size` at the origin.
-    fn line_box(&self, text: &str, size: f64) -> (f64, f64) {
-        let b = self.text_box(&[text.to_owned()], size, 0.0, 0.0, false);
-        (b[2] - b[0], b[3] - b[1])
-    }
-}
-
-/// `drawText`'s rows: split at `\n`, a literal `\n` or `<br>`, each trimmed.
-pub fn label_rows(name: &str) -> Vec<String> {
-    let mut rows = Vec::new();
-    let mut start = 0;
-    let mut i = 0;
-    let b = name.as_bytes();
-    while i < b.len() {
-        let len = if b[i] == b'\n' {
-            1
-        } else if b[i] == b'\\' && b.get(i + 1) == Some(&b'n') {
-            2
-        } else if b[i] == b'<' {
-            naiad_core::v12::break_at(name, i).unwrap_or(0)
-        } else {
-            0
+impl GitLayout {
+    /// The first number the SVG would write that is not finite (upstream throws on it).
+    pub fn first_non_finite(&self) -> Option<f64> {
+        let b = &self.bounds;
+        let mut all: Vec<f64> = vec![b.x, b.y, b.width.ceil(), b.height.ceil()];
+        let rect = |all: &mut Vec<f64>, r: &Rect| all.extend([r.x, r.y, r.width, r.height]);
+        let text = |all: &mut Vec<f64>, t: &Text| {
+            all.extend([t.x, t.y, t.width, t.height, t.line_height, t.baseline]);
         };
-        if len > 0 {
-            rows.push(naiad_core::preprocess::js_trim(&name[start..i]).to_owned());
-            i += len;
-            start = i;
-        } else {
-            i += 1;
+        let transform = |all: &mut Vec<f64>, t: &Option<Transform>| {
+            if let Some(t) = t {
+                all.extend([t.dx, t.dy, t.angle, t.cx, t.cy]);
+            }
+        };
+        for l in &self.lanes {
+            if let Some(line) = &l.line {
+                all.extend([line.x1, line.y1, line.x2, line.y2, self.line_width]);
+            }
+            if let Some(label) = &l.label {
+                rect(&mut all, &label.rect);
+                text(&mut all, &label.text);
+            }
         }
+        for a in &self.arrows {
+            all.push(self.arrow_width);
+            for c in &a.path {
+                if let Cmd::A(r, _, _, _) = c {
+                    all.push(*r);
+                }
+                let p = c.point();
+                all.extend([p.x, p.y]);
+            }
+        }
+        for c in &self.commits {
+            all.extend([c.at.x, c.at.y, c.radius]);
+        }
+        for c in &self.commits {
+            if let Some(l) = &c.label {
+                transform(&mut all, &l.transform);
+                rect(&mut all, &l.rect);
+                text(&mut all, &l.text);
+            }
+            for t in &c.tags {
+                transform(&mut all, &t.transform);
+                all.extend(t.points.iter().flat_map(|p| [p.x, p.y]));
+                all.extend([t.hole.x, t.hole.y, t.hole_r]);
+                transform(&mut all, &t.text_transform);
+                text(&mut all, &t.text);
+            }
+        }
+        if let Some(t) = &self.title {
+            text(&mut all, t);
+        }
+        all.into_iter().find(|v| !v.is_finite())
     }
-    rows.push(naiad_core::preprocess::js_trim(&name[start..]).to_owned());
-    rows
 }
 
-struct State<'a> {
-    model: &'a GitGraphModel,
-    config: &'a GitGraphConfig,
-    dir: Direction,
-    index: HashMap<&'a str, usize>,
-    branch_pos: HashMap<&'a str, (f64, usize)>,
-    commit_pos: HashMap<String, Pos>,
+/// The layout's inputs.
+struct Env<'a> {
+    m: Metrics,
+    g: Geometry,
+    s: Settings,
+    fonts: Fonts,
+    measurer: &'a dyn Measurer,
+}
+
+impl Env<'_> {
+    fn text(&self, lines: Vec<String>, font: &Font) -> Text {
+        let metrics = self.measurer.metrics(font);
+        let mut width: f64 = 0.0;
+        for line in &lines {
+            width = jmax(width, self.measurer.width(line, font, Style::NONE));
+        }
+        Text {
+            height: lines.len() as f64 * metrics.line_height,
+            lines,
+            font: font.clone(),
+            x: 0.0,
+            y: 0.0,
+            width,
+            line_height: metrics.line_height,
+            baseline: metrics.ascent,
+        }
+    }
+}
+
+/// The layout's fonts from the theme.
+pub fn fonts_of(theme: &Theme) -> Fonts {
+    let m = GIT_METRICS;
+    let family = theme.value("fontFamily");
+    let weight = weight_of(&theme.value("fontWeight"));
+    let font_size = theme.number("fontSize");
+    let size = |name: &str| {
+        let n = theme.number(name);
+        if n.is_finite() && n > 0.0 {
+            n
+        } else {
+            font_size
+        }
+    };
+    let font = |size: f64, weight: u16| Font {
+        family: family.clone(),
+        size,
+        weight,
+    };
+    Fonts {
+        branch: font(font_size, weight),
+        commit: font(size("commitLabelFontSize"), weight),
+        tag: font(size("tagLabelFontSize"), m.common.tag_font_weight),
+        title: font(m.common.title_font_size, m.common.title_font_weight),
+    }
+}
+
+/// Branch names break only on a newline; each line is trimmed.
+fn name_lines(name: &str) -> Vec<String> {
+    name.split('\n').map(|l| js_trim(l).to_owned()).collect()
+}
+
+/// Where the commits and lanes go.
+struct Placement<'m> {
+    /// Each commit id to its index; a repeated id to its last commit.
+    index: HashMap<&'m str, usize>,
     lanes: Vec<f64>,
+    names: Vec<Text>,
+    points: Vec<Point>,
+    raw: Vec<f64>,
+    lane_of: Vec<usize>,
     max_pos: f64,
 }
 
-fn layout_error(message: impl Into<String>) -> Diagnostic {
-    Diagnostic::error(
-        "GITGRAPH_LAYOUT",
-        message.into(),
-        naiad_core::Range::default(),
+/// Where a branch label's box starts across the lanes, relative to the lane, and its size.
+fn label_span(env: &Env, dir: Direction, name: &Text) -> (f64, f64) {
+    let bl = env.m.branch_label;
+    if dir == Direction::LR {
+        let size = name.height + bl.box_extra_y + env.g.branch_label_padding_y;
+        return (env.g.lane_offset - size / 2.0, size);
+    }
+    (
+        -name.width / 2.0 - bl.side_box + env.g.branch_label_offset_x,
+        name.width + bl.box_extra_x + env.g.branch_label_padding_x,
     )
 }
 
-impl<'a> State<'a> {
-    fn commit(&self, id: &str) -> &'a Commit {
-        &self.model.commits[self.index[id]]
-    }
-
-    fn branch(&self, name: &str) -> Result<(f64, usize), Diagnostic> {
-        self.branch_pos
-            .get(name)
-            .copied()
-            .ok_or_else(|| layout_error(format!("Branch not found for commit on {name}")))
-    }
-
-    /// `findClosestParent`.
-    fn closest_parent(&self, parents: &[String]) -> Option<&'a str> {
-        let bt = self.dir == Direction::Bt;
-        let mut target = if bt { f64::INFINITY } else { 0.0 };
-        let mut closest = None;
-        for p in parents {
-            let Some(pos) = self.commit_pos.get(p) else {
-                continue;
-            };
-            let v = if self.dir.vertical() { pos.y } else { pos.x };
-            if (bt && v <= target) || (!bt && v >= target) {
-                closest = Some(self.commit(p).id.as_str());
-                target = v;
+fn place<'m>(env: &Env, model: &'m GitGraphModel) -> Placement<'m> {
+    let axis = env.m.axis;
+    let dir = model.direction;
+    let vertical = dir != Direction::LR;
+    let names: Vec<Text> = model
+        .branches
+        .iter()
+        .map(|b| env.text(name_lines(&b.name), &env.fonts.branch))
+        .collect();
+    let mut lanes = Vec::with_capacity(names.len());
+    let mut at = 0.0;
+    let mut label_end = f64::NEG_INFINITY;
+    for t in &names {
+        if env.s.show_branches {
+            let (start, size) = label_span(env, dir, t);
+            // Only where v12's boxes would overlap: then clear the previous one by `labelGap`.
+            if at + start < label_end {
+                at = label_end + env.m.branch_label.label_gap - start;
             }
+            label_end = at + start + size;
         }
-        closest
-    }
-
-    /// `calculateCommitPosition` (BT): the closest parent's y plus a step.
-    fn calculate_commit_position(&self, c: &Commit) -> Result<f64, Diagnostic> {
-        let p = self
-            .closest_parent(&c.parents)
-            .ok_or_else(|| layout_error(format!("Closest parent not found for commit {}", c.id)))?;
-        Ok(self.commit_pos[p].y + COMMIT_STEP)
-    }
-
-    /// `setParallelBTPos`.
-    fn set_parallel_bt_pos(
-        &mut self,
-        sorted: &[&'a Commit],
-        default_pos: f64,
-    ) -> Result<(), Diagnostic> {
-        let mut cur = default_pos;
-        let mut max = default_pos;
-        let mut roots = Vec::new();
-        for &c in sorted {
-            if c.parents.is_empty() {
-                roots.push(c);
+        lanes.push(at);
+        at += axis.lane_pitch
+            + if env.s.rotate_commit_label {
+                axis.rotated_lane_pitch
             } else {
-                cur = self.calculate_commit_position(c)?;
-                max = max.max(cur);
+                0.0
             }
-            let x = self.branch(&c.branch)?.0;
-            self.commit_pos.insert(
-                c.id.clone(),
-                Pos {
-                    x,
-                    y: cur + LAYOUT_OFFSET,
-                },
-            );
+            + if vertical { t.width / 2.0 } else { 0.0 };
+    }
+    let lane_index: HashMap<&str, usize> = model
+        .branches
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (b.name.as_str(), i))
+        .collect();
+    let commits = &model.commits;
+    let lane_of: Vec<usize> = commits
+        .iter()
+        .map(|c| lane_index.get(c.branch.as_str()).copied().unwrap_or(0))
+        .collect();
+    let mut index = HashMap::with_capacity(commits.len());
+    for (i, c) in commits.iter().enumerate() {
+        index.insert(c.id.as_str(), i);
+    }
+    // Parents placed before the commit: made earlier, and not the commit itself.
+    let earlier: Vec<Vec<usize>> = (0..commits.len())
+        .map(|i| {
+            let c = &commits[i];
+            c.parents
+                .iter()
+                .filter_map(|p| index.get(p.as_str()).copied())
+                .filter(|&j| j != i && commits[j].seq < c.seq)
+                .collect()
+        })
+        .collect();
+    // Ties go to the later parent, as v12's `>=` / `<=` comparisons do.
+    let closest = |js: &[usize], pos: &[f64], low: bool| -> usize {
+        let mut best = js[0];
+        for &j in js {
+            if if low {
+                pos[j] <= pos[best]
+            } else {
+                pos[j] >= pos[best]
+            } {
+                best = j;
+            }
         }
-        cur = max;
-        for c in roots {
-            let x = self.branch(&c.branch)?.0;
-            self.commit_pos.insert(
-                c.id.clone(),
-                Pos {
-                    x,
-                    y: cur + default_pos,
-                },
-            );
+        best
+    };
+    let mut order: Vec<usize> = (0..commits.len()).collect();
+    order.sort_by_key(|&i| commits[i].seq);
+    let n = commits.len();
+    let mut along = vec![0.0; n];
+    let mut raw = vec![0.0; n];
+    let mut max_pos: f64 = 0.0;
+    if dir == Direction::BT && env.s.parallel_commits {
+        let mut first = vec![0.0; n];
+        let mut roots = vec![false; n];
+        let mut cur = axis.start;
+        let mut deepest = axis.start;
+        for &i in &order {
+            let ps = &earlier[i];
+            if ps.is_empty() {
+                roots[i] = true;
+            } else {
+                cur = first[closest(ps, &first, true)] + axis.step;
+                deepest = jmax(deepest, cur);
+            }
+            first[i] = cur + axis.offset;
         }
-        for &c in sorted {
-            if c.parents.is_empty() {
+        let mut second = vec![0.0; n];
+        for i in 0..n {
+            if roots[i] {
+                second[i] = deepest + axis.start;
+            }
+        }
+        for &i in &order {
+            if roots[i] {
                 continue;
             }
-            // `findClosestParentBT`: the parent with the smallest y.
-            let mut closest = None;
-            let mut best = f64::INFINITY;
-            for p in &c.parents {
-                let y = self
-                    .commit_pos
-                    .get(p)
-                    .ok_or_else(|| layout_error(format!("No position for commit {p}")))?
-                    .y;
-                if y <= best {
-                    closest = Some(p);
-                    best = y;
-                }
-            }
-            let closest = closest.ok_or_else(|| layout_error("No closest parent"))?;
-            cur = self.commit_pos[closest].y - COMMIT_STEP;
-            if cur <= max {
-                max = cur;
-            }
-            let x = self.branch(&c.branch)?.0;
-            self.commit_pos.insert(
-                c.id.clone(),
-                Pos {
-                    x,
-                    y: cur - LAYOUT_OFFSET,
-                },
-            );
+            second[i] = second[closest(&earlier[i], &second, true)] - axis.step - axis.offset;
         }
-        Ok(())
-    }
-
-    /// `calculatePosition` (parallel commits).
-    fn calculate_position(&self, c: &Commit) -> f64 {
-        let zero = Pos { x: 0.0, y: 0.0 };
-        let current = || self.commit_pos.get(&c.id).copied().unwrap_or(zero);
-        if c.parents.is_empty() {
-            return match self.dir {
-                Direction::Tb => DEFAULT_POS,
-                Direction::Bt => current().y - COMMIT_STEP,
-                Direction::Lr => 0.0,
-            };
+        for &i in order.iter().rev() {
+            let pos = second[i] - axis.step;
+            raw[i] = pos;
+            along[i] = pos;
+            max_pos = jmax(max_pos, pos + axis.step);
         }
-        match self.closest_parent(&c.parents) {
-            Some(p) => {
-                let pp = self.commit_pos.get(p).copied().unwrap_or(zero);
-                match self.dir {
-                    Direction::Tb => pp.y + COMMIT_STEP,
-                    Direction::Bt => current().y - COMMIT_STEP,
-                    Direction::Lr => pp.x + COMMIT_STEP,
-                }
-            }
-            None => 0.0,
-        }
-    }
-
-    /// `getCommitPosition`.
-    fn commit_position(
-        &self,
-        c: &Commit,
-        pos: f64,
-        parallel: bool,
-    ) -> Result<CommitPosition, Diagnostic> {
-        let pos_with_offset = if self.dir == Direction::Bt && parallel {
-            pos
+    } else {
+        let mut pos = if vertical { axis.start } else { 0.0 };
+        let seq: Vec<usize> = if dir == Direction::BT {
+            order.iter().rev().copied().collect()
         } else {
-            pos + LAYOUT_OFFSET
+            order
         };
-        let branch_y = self.branch(&c.branch)?.0;
-        Ok(if self.dir.vertical() {
-            CommitPosition {
-                x: branch_y,
-                y: pos_with_offset,
-                pos_with_offset,
+        for &i in &seq {
+            if env.s.parallel_commits {
+                let ps = &earlier[i];
+                pos = if ps.is_empty() {
+                    if vertical { axis.start } else { 0.0 }
+                } else {
+                    along[closest(ps, &along, false)] + axis.step
+                };
             }
-        } else {
-            CommitPosition {
-                x: pos_with_offset,
-                y: branch_y + BRANCH_LABEL_PADDING_Y / 2.0 + 1.0,
-                pos_with_offset,
+            raw[i] = pos;
+            along[i] = pos + axis.offset;
+            pos += axis.step + axis.offset;
+            max_pos = jmax(max_pos, pos);
+        }
+    }
+    let points = (0..n)
+        .map(|i| {
+            let lane = lanes.get(lane_of[i]).copied().unwrap_or(0.0);
+            if vertical {
+                Point {
+                    x: lane,
+                    y: along[i],
+                }
+            } else {
+                Point {
+                    x: along[i],
+                    y: lane + env.g.lane_offset,
+                }
             }
         })
+        .collect();
+    Placement {
+        index,
+        lanes,
+        names,
+        points,
+        raw,
+        lane_of,
+        max_pos,
     }
+}
 
-    /// `drawCommits`: places every commit and, when `fonts` is given, draws it.
-    fn draw_commits(&mut self, fonts: Option<&Fonts<'_>>) -> Result<Vec<CommitDraw>, Diagnostic> {
-        let parallel = self.config.parallel_commits;
-        let mut pos = if self.dir.vertical() {
-            DEFAULT_POS
-        } else {
-            0.0
-        };
-        let mut sorted = self.model.commits_by_seq();
-        if self.dir == Direction::Bt {
-            if parallel {
-                self.set_parallel_bt_pos(&sorted, pos)?;
+fn lanes_of(env: &Env, model: &GitGraphModel, p: &Placement) -> Vec<Lane> {
+    let axis = env.m.axis;
+    let bl = env.m.branch_label;
+    let g = env.g;
+    let dir = model.direction;
+    (0..model.branches.len())
+        .map(|i| {
+            let pos = p.lanes[i];
+            if !env.s.show_branches {
+                return Lane {
+                    index: i,
+                    pos,
+                    line: None,
+                    label: None,
+                };
             }
-            sorted.reverse();
-        }
-        let mut drawn = Vec::new();
-        for c in sorted {
-            if parallel {
-                pos = self.calculate_position(c);
-            }
-            let cp = self.commit_position(c, pos, parallel)?;
-            if let Some(fonts) = fonts {
-                drawn.push(self.draw_commit(c, &cp, pos, fonts)?);
-            }
-            let p = if self.dir.vertical() {
-                Pos {
-                    x: cp.x,
-                    y: cp.pos_with_offset,
-                }
+            let name = &p.names[i];
+            let spine = if dir == Direction::LR {
+                pos + g.lane_offset
             } else {
-                Pos {
-                    x: cp.pos_with_offset,
-                    y: cp.y,
-                }
+                pos
             };
-            self.commit_pos.insert(c.id.clone(), p);
-            pos = if self.dir == Direction::Bt && parallel {
-                pos + COMMIT_STEP
-            } else {
-                pos + COMMIT_STEP + LAYOUT_OFFSET
-            };
-            if pos > self.max_pos {
-                self.max_pos = pos;
-            }
-        }
-        Ok(drawn)
-    }
-
-    fn draw_commit(
-        &self,
-        c: &Commit,
-        cp: &CommitPosition,
-        pos: f64,
-        fonts: &Fonts<'_>,
-    ) -> Result<CommitDraw, Diagnostic> {
-        let symbol = c.symbol();
-        let color = color_index(self.branch(&c.branch)?.1, COMMIT_COLORS);
-        let (x, y) = (cp.x, cp.y);
-        let mut bullets = Vec::new();
-        let mut push = |part, shape| bullets.push(Bullet { part, shape });
-        match symbol {
-            CommitType::Highlight => {
-                push(
-                    Part::HighlightOuter,
-                    Shape::Rect(Rect {
-                        x: x - 10.0 + 3.0,
-                        y: y - 10.0 + 3.0,
-                        width: 14.0,
-                        height: 14.0,
-                    }),
-                );
-                push(
-                    Part::HighlightInner,
-                    Shape::Rect(Rect {
-                        x: x - 6.0 + 2.0,
-                        y: y - 6.0 + 2.0,
-                        width: 8.0,
-                        height: 8.0,
-                    }),
-                );
-            }
-            CommitType::CherryPick => {
-                push(Part::CherryBody, Shape::Circle(x, y, 7.0));
-                push(Part::CherryMark, Shape::Circle(x - 3.0, y + 2.0, 2.5));
-                push(Part::CherryMark, Shape::Circle(x + 3.0, y + 2.0, 2.5));
-                push(
-                    Part::CherryMark,
-                    Shape::Line([x + 3.0, y + 1.0, x, y - 5.0]),
-                );
-                push(
-                    Part::CherryMark,
-                    Shape::Line([x - 3.0, y + 1.0, x, y - 5.0]),
-                );
-            }
-            _ => {
-                push(Part::Dot, Shape::Circle(x, y, 7.0));
-                if symbol == CommitType::Merge {
-                    push(Part::MergeDot, Shape::Circle(x, y, 5.0));
-                }
-                if symbol == CommitType::Reverse {
-                    let k = 4.0;
-                    push(
-                        Part::Cross,
-                        Shape::Path(format!(
-                            "M {},{}L{},{}M{},{}L{},{}",
-                            js(x - k),
-                            js(y - k),
-                            js(x + k),
-                            js(y + k),
-                            js(x - k),
-                            js(y + k),
-                            js(x + k),
-                            js(y - k)
-                        )),
-                    );
-                }
-            }
-        }
-        let vertical = self.dir.vertical();
-        let show_label = c.kind != CommitType::CherryPick
-            && ((c.custom_id && c.kind == CommitType::Merge) || c.kind != CommitType::Merge)
-            && self.config.show_commit_label;
-        let label = show_label.then(|| {
-            let (w, h) = fonts.line_box(&c.id, LABEL_SIZE);
-            let mut label = CommitLabel {
-                transform: None,
-                bkg: Rect {
-                    x: cp.pos_with_offset - w / 2.0 - PY,
-                    y: y + 13.5,
-                    width: w + 2.0 * PY,
-                    height: h + 2.0 * PY,
-                },
-                bkg_transform: None,
-                at: (pos, y + 25.0),
-                text_transform: None,
-            };
-            if vertical {
-                label.bkg.x = x - (w + 4.0 * PX + 5.0);
-                label.bkg.y = y - 12.0;
-                label.at = (x - (w + 4.0 * PX), y + h - 12.0);
-            } else {
-                label.at.0 = cp.pos_with_offset - w / 2.0;
-            }
-            if self.config.rotate_commit_label {
-                if vertical {
-                    let t = Transform::rotate(-45.0, x, y);
-                    label.text_transform = Some(t);
-                    label.bkg_transform = Some(t);
+            let width = name.width + bl.box_extra_x + g.branch_label_padding_x;
+            let height = name.height + bl.box_extra_y + g.branch_label_padding_y;
+            let (start, _) = label_span(env, dir, name);
+            let (rect, text_x) = if dir == Direction::LR {
+                let rotated = if env.s.rotate_commit_label {
+                    bl.rotated_shift
                 } else {
-                    let rx = -7.5 - (w + 10.0) / 25.0 * 9.5;
-                    let ry = 10.0 + w / 25.0 * 8.5;
-                    label.transform = Some(Transform {
-                        translate: Some((rx, ry)),
-                        rotate: Some((-45.0, pos, y)),
-                    });
+                    0.0
+                };
+                let x = -name.width - bl.box_left - rotated + bl.shift_x;
+                (
+                    Rect {
+                        x,
+                        y: pos + start,
+                        width,
+                        height,
+                    },
+                    x + (width - name.width) / 2.0,
+                )
+            } else {
+                let y = if dir == Direction::TB {
+                    0.0 - g.branch_label_offset_y
+                } else {
+                    p.max_pos + g.branch_label_offset_y
+                };
+                (
+                    Rect {
+                        x: pos + start,
+                        y,
+                        width,
+                        height,
+                    },
+                    pos - name.width / 2.0 - bl.side_text,
+                )
+            };
+            // v12's label group: centred in the box, `textRise` higher; its first baseline 1em
+            // down.
+            let top = rect.y + (height - name.height) / 2.0 - bl.text_rise;
+            let size = name.font.size;
+            let text = name.clone().at_baseline(text_x, top + size);
+            let (from, to) = if dir == Direction::BT {
+                (p.max_pos, axis.start)
+            } else {
+                (axis.start, p.max_pos)
+            };
+            let line = if dir == Direction::LR {
+                Line {
+                    x1: 0.0,
+                    y1: spine,
+                    x2: p.max_pos,
+                    y2: spine,
                 }
+            } else {
+                Line {
+                    x1: pos,
+                    y1: from,
+                    x2: pos,
+                    y2: to,
+                }
+            };
+            Lane {
+                index: i,
+                pos,
+                line: Some(line),
+                label: Some(BranchLabel {
+                    rect,
+                    radius: g.branch_label_radius,
+                    text,
+                }),
             }
-            label
+        })
+        .collect()
+}
+
+/// The id label at `at`; `raw` is v12's `pos` (the commit's place before the offset). Never
+/// on a cherry-pick, on a merge only with `id:`.
+fn commit_label(
+    env: &Env,
+    model: &GitGraphModel,
+    c: usize,
+    at: Point,
+    raw: f64,
+) -> Option<CommitLabel> {
+    let commit = &model.commits[c];
+    let labelled = commit.kind != CommitType::CherryPick
+        && (commit.kind != CommitType::Merge || commit.custom_id);
+    if !env.s.show_commit_label || !labelled {
+        return None;
+    }
+    let cl = env.m.commit_label;
+    let t = env.text(vec![commit.id.clone()], &env.fonts.commit);
+    let w = t.width;
+    let h = t.height;
+    let (bw, bh) = (w + 2.0 * cl.pad, h + 2.0 * cl.pad);
+    if model.direction == Direction::LR {
+        let rect = Rect {
+            x: at.x - w / 2.0 - cl.pad,
+            y: at.y + cl.box_top,
+            width: bw,
+            height: bh,
+        };
+        let text = t.at_baseline(at.x - w / 2.0, at.y + cl.baseline);
+        let transform = env.s.rotate_commit_label.then(|| Transform {
+            dx: cl.shift_x - ((w + cl.shift_x_pad) / cl.shift_unit) * cl.shift_x_rate,
+            dy: cl.shift_y + (w / cl.shift_unit) * cl.shift_y_rate,
+            angle: cl.angle,
+            cx: raw,
+            cy: at.y,
         });
-        let mut tags = Vec::new();
-        if !c.tags.is_empty() {
-            let mut sizes = Vec::new();
-            let mut y_offset = 0.0;
-            let (mut max_w, mut max_h) = (0.0f64, 0.0f64);
-            for t in c.tags.iter().rev() {
-                let (w, h) = fonts.line_box(t, LABEL_SIZE);
-                max_w = max_w.max(w);
-                max_h = max_h.max(h);
-                sizes.push((t, w, y_offset));
-                y_offset += 20.0;
-            }
-            for (text, w, yo) in sizes {
-                let h2 = max_h / 2.0;
-                let ly = y - 19.2 - yo;
-                let pw = cp.pos_with_offset;
-                let mut tag = Tag {
-                    text: text.clone(),
+        return Some(CommitLabel {
+            rect,
+            text,
+            transform,
+        });
+    }
+    let rect = Rect {
+        x: at.x - (w + cl.side_text + cl.side_box),
+        y: at.y - cl.side_top,
+        width: bw,
+        height: bh,
+    };
+    let text = t.at_baseline(at.x - (w + cl.side_text), at.y + h - cl.side_top);
+    let transform = env.s.rotate_commit_label.then_some(Transform {
+        dx: 0.0,
+        dy: 0.0,
+        angle: cl.angle,
+        cx: at.x,
+        cy: at.y,
+    });
+    Some(CommitLabel {
+        rect,
+        text,
+        transform,
+    })
+}
+
+/// The tags, in source order; v12 stacks them from the last, which is nearest the commit.
+fn tags_of(env: &Env, model: &GitGraphModel, c: usize, at: Point, raw: f64) -> Vec<Tag> {
+    let tags = &model.commits[c].tags;
+    if tags.is_empty() {
+        return Vec::new();
+    }
+    let tm = env.m.tag;
+    let texts: Vec<Text> = tags
+        .iter()
+        .map(|tag| env.text(vec![tag.clone()], &env.fonts.tag))
+        .collect();
+    let mut max_w: f64 = 0.0;
+    let mut max_h: f64 = 0.0;
+    for t in &texts {
+        max_w = jmax(max_w, t.width);
+        max_h = jmax(max_h, t.height);
+    }
+    let h2 = max_h / 2.0;
+    let n = tags.len();
+    texts
+        .into_iter()
+        .enumerate()
+        .map(|(i, t)| {
+            let y_offset = (n - 1 - i) as f64 * tm.step;
+            let pt = |x: f64, y: f64| Point { x, y };
+            if model.direction == Direction::LR {
+                let ly = at.y - tm.middle - y_offset;
+                let left = at.x - max_w / 2.0 - tm.pad_x;
+                let right = at.x + max_w / 2.0 + tm.pad_x;
+                let tail = raw - max_w / 2.0 - tm.pad_x / 2.0;
+                let x = at.x - t.width / 2.0;
+                return Tag {
                     points: [
-                        (pos - max_w / 2.0 - PX / 2.0, ly + PY),
-                        (pos - max_w / 2.0 - PX / 2.0, ly - PY),
-                        (pw - max_w / 2.0 - PX, ly - h2 - PY),
-                        (pw + max_w / 2.0 + PX, ly - h2 - PY),
-                        (pw + max_w / 2.0 + PX, ly + h2 + PY),
-                        (pw - max_w / 2.0 - PX, ly + h2 + PY),
+                        pt(tail, ly + tm.pad_y),
+                        pt(tail, ly - tm.pad_y),
+                        pt(left, ly - h2 - tm.pad_y),
+                        pt(right, ly - h2 - tm.pad_y),
+                        pt(right, ly + h2 + tm.pad_y),
+                        pt(left, ly + h2 + tm.pad_y),
                     ],
-                    hole: (pos - max_w / 2.0 + PX / 2.0, ly),
-                    at: (pw - w / 2.0, y - 16.0 - yo),
+                    hole: pt(raw - max_w / 2.0 + tm.pad_x / 2.0, ly),
+                    hole_r: tm.hole,
+                    text: t.at_baseline(x, at.y - tm.baseline - y_offset),
                     transform: None,
                     text_transform: None,
                 };
-                if vertical {
-                    let yo2 = pos + yo;
-                    tag.points = [
-                        (x, yo2 + 2.0),
-                        (x, yo2 - 2.0),
-                        (x + LAYOUT_OFFSET, yo2 - h2 - 2.0),
-                        (x + LAYOUT_OFFSET + max_w + 4.0, yo2 - h2 - 2.0),
-                        (x + LAYOUT_OFFSET + max_w + 4.0, yo2 + h2 + 2.0),
-                        (x + LAYOUT_OFFSET, yo2 + h2 + 2.0),
-                    ];
-                    let t = Transform {
-                        translate: Some((12.0, 12.0)),
-                        rotate: Some((45.0, x, pos)),
-                    };
-                    tag.transform = Some(t);
-                    tag.hole = (x + PX / 2.0, yo2);
-                    tag.at = (x + 5.0, yo2 + 3.0);
-                    tag.text_transform = Some(Transform {
-                        translate: Some((14.0, 14.0)),
-                        rotate: Some((45.0, x, pos)),
-                    });
-                }
-                tags.push(tag);
             }
-        }
-        Ok(CommitDraw {
-            id: c.id.clone(),
-            symbol,
-            color,
-            at: (x, y),
-            bullets,
-            label,
-            tags,
+            let yo = raw + y_offset;
+            let body = at.x + tm.side_body;
+            let end = body + max_w + tm.pad_x;
+            let rotate = |d: f64| Transform {
+                dx: d,
+                dy: d,
+                angle: tm.angle,
+                cx: at.x,
+                cy: raw,
+            };
+            Tag {
+                points: [
+                    pt(at.x, yo + tm.pad_y),
+                    pt(at.x, yo - tm.pad_y),
+                    pt(body, yo - h2 - tm.pad_y),
+                    pt(end, yo - h2 - tm.pad_y),
+                    pt(end, yo + h2 + tm.pad_y),
+                    pt(body, yo + h2 + tm.pad_y),
+                ],
+                hole: pt(at.x + tm.pad_x / 2.0, yo),
+                hole_r: tm.hole,
+                text: t.at_baseline(at.x + tm.side_text_x, yo + tm.side_text_baseline),
+                transform: Some(rotate(tm.side_shift)),
+                text_transform: Some(rotate(tm.side_text_shift)),
+            }
         })
+        .collect()
+}
+
+/// The lanes taken by branch lines and rerouted arrows, sorted, to find a free one quickly.
+struct Taken {
+    /// The lanes that are not NaN, sorted.
+    sorted: Vec<f64>,
+    /// Whether a NaN lane was taken (then no lane is ever free).
+    nan: bool,
+}
+
+impl Taken {
+    fn push(&mut self, lane: f64) {
+        if lane.is_nan() {
+            self.nan = true;
+            return;
+        }
+        let at = self.sorted.partition_point(|&x| x < lane);
+        self.sorted.insert(at, lane);
     }
 
-    /// `drawBranches`.
-    fn draw_branches(&mut self, fonts: &Fonts<'_>) -> Result<Vec<BranchDraw>, Diagnostic> {
-        let rotate = self.config.rotate_commit_label;
-        let mut out = Vec::new();
-        for (i, b) in self.model.ordered_branches().into_iter().enumerate() {
-            let color = color_index(i, BRANCH_COLORS);
-            let pos = self.branch(&b.name)?.0;
-            let spine = if self.dir.vertical() {
-                pos
+    /// `taken.every((lane) => Math.abs(lane - candidate) >= gap)`.
+    fn free(&self, candidate: f64, gap: f64) -> bool {
+        if self.sorted.is_empty() && !self.nan {
+            return true;
+        }
+        if self.nan || candidate.is_nan() {
+            return false;
+        }
+        // The nearest lanes on either side are the closest ones.
+        let at = self.sorted.partition_point(|&x| x < candidate);
+        let ok = |j: usize| (self.sorted[j] - candidate).abs() >= gap;
+        (at == 0 || ok(at - 1)) && (at == self.sorted.len() || ok(at))
+    }
+}
+
+fn arrows_of(env: &Env, model: &GitGraphModel, p: &Placement) -> Vec<Arrow> {
+    let am = env.m.arrow;
+    let dir = model.direction;
+    let commits = &model.commits;
+    let index = &p.index;
+    let mut taken = Taken {
+        sorted: Vec::new(),
+        nan: false,
+    };
+    if env.s.show_branches {
+        for &pos in &p.lanes {
+            taken.push(if dir == Direction::LR {
+                pos + env.g.lane_offset
             } else {
-                pos + BRANCH_LABEL_PADDING_Y / 2.0 + 1.0
-            };
-            let line = match self.dir {
-                Direction::Lr => [0.0, spine, self.max_pos, spine],
-                Direction::Tb => [pos, DEFAULT_POS, pos, self.max_pos],
-                Direction::Bt => [pos, self.max_pos, pos, DEFAULT_POS],
-            };
-            self.lanes.push(spine);
-            let rows = label_rows(&b.name);
-            let bb = fonts.label_box(&rows);
-            let (w, h) = (bb[2] - bb[0], bb[3] - bb[1]);
-            let shift = if rotate { 30.0 } else { 0.0 };
-            let mut bkg = Rect {
-                x: -w - 4.0 - shift,
-                y: -h / 2.0 + 10.0,
-                width: w + 18.0 + BRANCH_LABEL_PADDING_X,
-                height: h + 4.0 + BRANCH_LABEL_PADDING_Y,
-            };
-            let mut label_at = (
-                -w - 14.0 - shift + BRANCH_LABEL_PADDING_X / 2.0,
-                spine - h / 2.0 - 2.0,
-            );
-            let bkg_transform = match self.dir {
-                Direction::Tb => {
-                    bkg.x = pos - w / 2.0 - 10.0;
-                    bkg.y = 0.0;
-                    label_at = (pos - w / 2.0 - 5.0, -BRANCH_LABEL_PADDING_Y * 2.0 + 7.0);
-                    Transform::translate(
-                        -BRANCH_LABEL_PADDING_X / 2.0 - 3.0,
-                        -BRANCH_LABEL_PADDING_Y - 10.0,
-                    )
-                }
-                Direction::Bt => {
-                    bkg.x = pos - w / 2.0 - 10.0;
-                    bkg.y = self.max_pos;
-                    label_at = (
-                        pos - w / 2.0 - 5.0,
-                        self.max_pos + BRANCH_LABEL_PADDING_Y * 2.0 + 4.0,
-                    );
-                    Transform::translate(
-                        -BRANCH_LABEL_PADDING_X / 2.0 - 3.0,
-                        BRANCH_LABEL_PADDING_Y + 10.0,
-                    )
-                }
-                Direction::Lr => {
-                    Transform::translate(-19.0, spine - 12.0 - BRANCH_LABEL_PADDING_Y / 2.0)
-                }
-            };
-            out.push(BranchDraw {
-                name: b.name.clone(),
-                color,
-                line,
-                bkg,
-                bkg_transform,
-                label_at,
-                rows,
+                pos
             });
         }
-        Ok(out)
     }
-
-    /// `findLane`.
-    fn find_lane(&mut self, y1: f64, y2: f64, depth: u32) -> f64 {
-        let candidate = y1 + (y1 - y2).abs() / 2.0;
-        if depth > 5 {
-            return candidate;
+    let mut find_lane = |lo: f64, hi: f64| -> f64 {
+        let mut far = hi;
+        let mut depth = 0;
+        loop {
+            let candidate = lo + (lo - far).abs() / 2.0;
+            if depth > am.lane_tries {
+                return candidate;
+            }
+            if taken.free(candidate, am.lane_gap) {
+                taken.push(candidate);
+                return candidate;
+            }
+            far -= (lo - far).abs() / am.lane_shrink;
+            depth += 1;
         }
-        if self.lanes.iter().all(|l| (l - candidate).abs() >= 10.0) {
-            self.lanes.push(candidate);
-            return candidate;
-        }
-        let diff = (y1 - y2).abs();
-        self.find_lane(y1, y2 - diff / 5.0, depth + 1)
+    };
+    // Each branch's commits' seqs, ascending, to find one between two others.
+    let mut seqs: HashMap<&str, Vec<usize>> = HashMap::new();
+    for c in commits {
+        seqs.entry(c.branch.as_str()).or_default().push(c.seq);
     }
-
-    /// `drawArrows`.
-    fn draw_arrows(&mut self, by_seq: &[(usize, &'a str)]) -> Result<Vec<Arrow>, Diagnostic> {
-        let mut out = Vec::new();
-        for b in &self.model.commits {
-            for p in &b.parents {
-                let a = self.commit(p);
-                out.push(self.draw_arrow(a, b, by_seq)?);
-            }
-        }
-        Ok(out)
+    for list in seqs.values_mut() {
+        list.sort_unstable();
     }
-
-    /// `drawArrow`.
-    fn draw_arrow(
-        &mut self,
-        a: &Commit,
-        b: &Commit,
-        by_seq: &[(usize, &'a str)],
-    ) -> Result<Arrow, Diagnostic> {
-        let missing = || {
-            layout_error(format!(
-                "Commit positions not found for commits {} and {}",
-                a.id, b.id
-            ))
-        };
-        let p1 = *self.commit_pos.get(&a.id).ok_or_else(missing)?;
-        let p2 = *self.commit_pos.get(&b.id).ok_or_else(missing)?;
-        let vertical = self.dir.vertical();
-        // `shouldRerouteArrow`: a commit between them on the branch the curve goes to.
-        let b_furthest = if vertical { p1.x < p2.x } else { p1.y < p2.y };
-        let curve_branch = if b_furthest { &b.branch } else { &a.branch };
-        let lo = by_seq.partition_point(|&(s, _)| s <= a.seq);
-        let reroute = by_seq[lo..]
-            .iter()
-            .take_while(|&&(s, _)| s < b.seq)
-            .any(|&(_, br)| br == curve_branch);
-        let index = |name: &str| self.branch_pos.get(name).map_or(0, |p| p.1);
-        let (a_index, b_index) = (index(&a.branch), index(&b.branch));
-        let merge_cond =
-            b.kind == CommitType::Merge && b.parents.first().is_none_or(|p| *p != a.id);
-        let mut color = if merge_cond { a_index } else { b_index };
-        let n = |v: f64| js(v);
-        let d = if reroute {
-            let (arc, arc2, r, o) = ("A 10 10, 0, 0, 0,", "A 10 10, 0, 0, 1,", 10.0, 10.0);
-            let line_y = if p1.y < p2.y {
-                self.find_lane(p1.y, p2.y, 0)
-            } else {
-                self.find_lane(p2.y, p1.y, 0)
-            };
-            let line_x = if p1.x < p2.x {
-                self.find_lane(p1.x, p2.x, 0)
-            } else {
-                self.find_lane(p2.x, p1.x, 0)
-            };
-            match self.dir {
-                Direction::Tb => {
-                    if p1.x < p2.x {
-                        format!(
-                            "M {} {} L {} {} {arc2} {} {} L {} {} {arc} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(line_x - r),
-                            n(p1.y),
-                            n(line_x),
-                            n(p1.y + o),
-                            n(line_x),
-                            n(p2.y - r),
-                            n(line_x + o),
-                            n(p2.y),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    } else {
-                        color = a_index;
-                        format!(
-                            "M {} {} L {} {} {arc} {} {} L {} {} {arc2} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(line_x + r),
-                            n(p1.y),
-                            n(line_x),
-                            n(p1.y + o),
-                            n(line_x),
-                            n(p2.y - r),
-                            n(line_x - o),
-                            n(p2.y),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    }
-                }
-                Direction::Bt => {
-                    if p1.x < p2.x {
-                        format!(
-                            "M {} {} L {} {} {arc} {} {} L {} {} {arc2} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(line_x - r),
-                            n(p1.y),
-                            n(line_x),
-                            n(p1.y - o),
-                            n(line_x),
-                            n(p2.y + r),
-                            n(line_x + o),
-                            n(p2.y),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    } else {
-                        color = a_index;
-                        format!(
-                            "M {} {} L {} {} {arc2} {} {} L {} {} {arc} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(line_x + r),
-                            n(p1.y),
-                            n(line_x),
-                            n(p1.y - o),
-                            n(line_x),
-                            n(p2.y + r),
-                            n(line_x - o),
-                            n(p2.y),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    }
-                }
-                Direction::Lr => {
-                    if p1.y < p2.y {
-                        format!(
-                            "M {} {} L {} {} {arc} {} {} L {} {} {arc2} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(p1.x),
-                            n(line_y - r),
-                            n(p1.x + o),
-                            n(line_y),
-                            n(p2.x - r),
-                            n(line_y),
-                            n(p2.x),
-                            n(line_y + o),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    } else {
-                        color = a_index;
-                        format!(
-                            "M {} {} L {} {} {arc2} {} {} L {} {} {arc} {} {} L {} {}",
-                            n(p1.x),
-                            n(p1.y),
-                            n(p1.x),
-                            n(line_y + r),
-                            n(p1.x + o),
-                            n(line_y),
-                            n(p2.x - r),
-                            n(line_y),
-                            n(p2.x),
-                            n(line_y - o),
-                            n(p2.x),
-                            n(p2.y)
-                        )
-                    }
-                }
-            }
-        } else {
-            let (arc, arc2, r, o) = ("A 20 20, 0, 0, 0,", "A 20 20, 0, 0, 1,", 20.0, 20.0);
-            let straight = format!("M {} {} L {} {}", n(p1.x), n(p1.y), n(p2.x), n(p2.y));
-            match self.dir {
-                Direction::Tb => {
-                    if p1.x < p2.x {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y - r),
-                                n(p1.x + o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x - r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y + o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.x > p2.x {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y - r),
-                                n(p1.x - o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x + r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y + o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.x == p2.x {
-                        straight
-                    } else {
-                        return Err(layout_error("Line definition not found"));
-                    }
-                }
-                Direction::Bt => {
-                    if p1.x < p2.x {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y + r),
-                                n(p1.x + o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x - r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y - o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.x > p2.x {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y + r),
-                                n(p1.x - o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x + r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y - o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.x == p2.x {
-                        straight
-                    } else {
-                        return Err(layout_error("Line definition not found"));
-                    }
-                }
-                Direction::Lr => {
-                    if p1.y < p2.y {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x - r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y + o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y - r),
-                                n(p1.x + o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.y > p2.y {
-                        if merge_cond {
-                            format!(
-                                "M {} {} L {} {} {arc} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p2.x - r),
-                                n(p1.y),
-                                n(p2.x),
-                                n(p1.y - o),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        } else {
-                            format!(
-                                "M {} {} L {} {} {arc2} {} {} L {} {}",
-                                n(p1.x),
-                                n(p1.y),
-                                n(p1.x),
-                                n(p2.y + r),
-                                n(p1.x + o),
-                                n(p2.y),
-                                n(p2.x),
-                                n(p2.y)
-                            )
-                        }
-                    } else if p1.y == p2.y {
-                        straight
-                    } else {
-                        return Err(layout_error("Line definition not found"));
-                    }
-                }
-            }
-        };
-        Ok(Arrow {
-            d,
-            color: color_index(color, COMMIT_COLORS),
+    let between = |branch: &str, lo: usize, hi: usize| -> bool {
+        seqs.get(branch).is_some_and(|list| {
+            let at = list.partition_point(|&s| s <= lo);
+            list.get(at).is_some_and(|&s| s < hi)
         })
-    }
-}
-
-/// The points a path's commands go through (the end of each segment).
-fn path_points(d: &str) -> Vec<(f64, f64)> {
-    let mut nums = Vec::new();
-    let mut points = Vec::new();
-    let mut cmd = 'M';
-    let flush = |cmd: char, nums: &mut Vec<f64>, points: &mut Vec<(f64, f64)>| {
-        let step = if cmd == 'A' { 7 } else { 2 };
-        for chunk in nums.chunks(step) {
-            if chunk.len() == step {
-                points.push((chunk[step - 2], chunk[step - 1]));
-            }
-        }
-        nums.clear();
     };
-    let mut token = String::new();
-    let end_number = |token: &mut String, nums: &mut Vec<f64>| {
-        if !token.is_empty() {
-            nums.push(token.parse().unwrap_or(f64::NAN));
-            token.clear();
-        }
-    };
-    for c in d.chars() {
-        if c.is_ascii_alphabetic() && c != 'e' {
-            end_number(&mut token, &mut nums);
-            flush(cmd, &mut nums, &mut points);
-            cmd = c.to_ascii_uppercase();
-        } else if c == ',' || c.is_whitespace() {
-            end_number(&mut token, &mut nums);
-        } else if c == '-' && !token.is_empty() && !token.ends_with('e') {
-            end_number(&mut token, &mut nums);
-            token.push(c);
-        } else {
-            token.push(c);
-        }
-    }
-    end_number(&mut token, &mut nums);
-    flush(cmd, &mut nums, &mut points);
-    points
-}
-
-fn shape_bounds(s: &Shape) -> Option<Bounds> {
-    match s {
-        Shape::Rect(r) => Some(r.bounds()),
-        Shape::Circle(cx, cy, r) => Some([cx - r, cy - r, cx + r, cy + r]),
-        Shape::Line(l) => extent(&[(l[0], l[1]), (l[2], l[3])]),
-        Shape::Path(d) => extent(&path_points(d)),
-    }
-}
-
-/// The bounds of everything drawn, as the generator's `getBBox` computes them.
-fn drawing_bounds(l: &GitGraphLayout, fonts: &Fonts<'_>, title: Option<&str>) -> Option<Bounds> {
-    let mut acc: Option<Bounds> = None;
-    let mut add = |b: Bounds| acc = Some(union(acc, b));
-    for b in &l.branches {
-        add(extent(&[(b.line[0], b.line[1]), (b.line[2], b.line[3])]).expect("two points"));
-        add(transformed(b.bkg.bounds(), Some(&b.bkg_transform)));
-        add(transformed(
-            fonts.label_box(&b.rows),
-            Some(&Transform::translate(b.label_at.0, b.label_at.1)),
-        ));
-    }
-    for a in &l.arrows {
-        if let Some(b) = extent(&path_points(&a.d)) {
-            add(b);
-        }
-    }
-    for c in &l.commits {
-        for s in &c.bullets {
-            if let Some(b) = shape_bounds(&s.shape) {
-                add(b);
-            }
-        }
-    }
-    for c in &l.commits {
-        if let Some(lb) = &c.label {
-            let text = fonts.text_box(
-                std::slice::from_ref(&c.id),
-                LABEL_SIZE,
-                lb.at.0,
-                lb.at.1,
-                false,
-            );
-            let inner = union(
-                Some(transformed(lb.bkg.bounds(), lb.bkg_transform.as_ref())),
-                transformed(text, lb.text_transform.as_ref()),
-            );
-            add(transformed(inner, lb.transform.as_ref()));
-        }
-        for t in &c.tags {
-            add(transformed(
-                extent(&t.points).expect("six points"),
-                t.transform.as_ref(),
-            ));
-            add(transformed(
-                [
-                    t.hole.0 - 1.5,
-                    t.hole.1 - 1.5,
-                    t.hole.0 + 1.5,
-                    t.hole.1 + 1.5,
-                ],
-                t.transform.as_ref(),
-            ));
-            let text = fonts.text_box(
-                std::slice::from_ref(&t.text),
-                LABEL_SIZE,
-                t.at.0,
-                t.at.1,
-                false,
-            );
-            add(transformed(text, t.text_transform.as_ref()));
-        }
-    }
-    if let (Some(title), Some((x, y))) = (title, l.title) {
-        add(fonts.text_box(&[title.to_owned()], TITLE_SIZE, x, y, true));
-    }
-    acc
-}
-
-/// Lays out a parsed graph. Errors where v12's renderer throws.
-pub fn layout_gitgraph(
-    model: &GitGraphModel,
-    config: &GitGraphConfig,
-    fonts: &Fonts<'_>,
-) -> Result<GitGraphLayout, Diagnostic> {
-    let mut st = State {
-        model,
-        config,
-        dir: model.direction,
-        index: model
-            .commits
-            .iter()
-            .enumerate()
-            .map(|(i, c)| (c.id.as_str(), i))
-            .collect(),
-        branch_pos: HashMap::new(),
-        commit_pos: HashMap::new(),
-        lanes: Vec::new(),
-        max_pos: 0.0,
-    };
-    // `setBranchPosition`.
-    let mut pos = 0.0;
-    for (i, b) in model.ordered_branches().into_iter().enumerate() {
-        let bb = fonts.label_box(&label_rows(&b.name));
-        st.branch_pos.insert(b.name.as_str(), (pos, i));
-        pos +=
-            50.0 + if config.rotate_commit_label {
-                40.0
-            } else {
-                0.0
-            } + if st.dir.vertical() {
-                (bb[2] - bb[0]) / 2.0
-            } else {
-                0.0
+    let mut out = Vec::new();
+    for (bi, b) in commits.iter().enumerate() {
+        for (k, parent) in b.parents.iter().enumerate() {
+            let Some(&ai) = index.get(parent.as_str()) else {
+                continue;
             };
+            // A self-parent draws nothing; a repeated parent one arrow, as v12's two coincide.
+            if ai == bi || b.parents.iter().position(|q| q == parent) != Some(k) {
+                continue;
+            }
+            let a = &commits[ai];
+            let p1 = p.points[ai];
+            let p2 = p.points[bi];
+            let second = b.kind == CommitType::Merge && Some(&a.id) != b.parents.first();
+            let mut lane = if second { p.lane_of[ai] } else { p.lane_of[bi] };
+            let b_furthest = if dir == Direction::LR {
+                p1.y < p2.y
+            } else {
+                p1.x < p2.x
+            };
+            let branch = if b_furthest { &b.branch } else { &a.branch };
+            let rerouted = between(branch, a.seq, b.seq);
+            let path = if rerouted {
+                let r = am.rerouted_radius;
+                let line_y = if p1.y < p2.y {
+                    find_lane(p1.y, p2.y)
+                } else {
+                    find_lane(p2.y, p1.y)
+                };
+                let line_x = if p1.x < p2.x {
+                    find_lane(p1.x, p2.x)
+                } else {
+                    find_lane(p2.x, p1.x)
+                };
+                if dir != Direction::LR {
+                    let s = if dir == Direction::TB { 1.0 } else { -1.0 };
+                    // TB bends down then along; BT the same mirrored, so the arc sweeps swap.
+                    let (s1, s2) = if dir == Direction::TB {
+                        (true, false)
+                    } else {
+                        (false, true)
+                    };
+                    if p1.x < p2.x {
+                        vec![
+                            Cmd::M(p1.x, p1.y),
+                            Cmd::L(line_x - r, p1.y),
+                            Cmd::A(r, s1, line_x, p1.y + s * r),
+                            Cmd::L(line_x, p2.y - s * r),
+                            Cmd::A(r, s2, line_x + r, p2.y),
+                            Cmd::L(p2.x, p2.y),
+                        ]
+                    } else {
+                        lane = p.lane_of[ai];
+                        vec![
+                            Cmd::M(p1.x, p1.y),
+                            Cmd::L(line_x + r, p1.y),
+                            Cmd::A(r, s2, line_x, p1.y + s * r),
+                            Cmd::L(line_x, p2.y - s * r),
+                            Cmd::A(r, s1, line_x - r, p2.y),
+                            Cmd::L(p2.x, p2.y),
+                        ]
+                    }
+                } else if p1.y < p2.y {
+                    vec![
+                        Cmd::M(p1.x, p1.y),
+                        Cmd::L(p1.x, line_y - r),
+                        Cmd::A(r, false, p1.x + r, line_y),
+                        Cmd::L(p2.x - r, line_y),
+                        Cmd::A(r, true, p2.x, line_y + r),
+                        Cmd::L(p2.x, p2.y),
+                    ]
+                } else {
+                    lane = p.lane_of[ai];
+                    vec![
+                        Cmd::M(p1.x, p1.y),
+                        Cmd::L(p1.x, line_y + r),
+                        Cmd::A(r, true, p1.x + r, line_y),
+                        Cmd::L(p2.x - r, line_y),
+                        Cmd::A(r, false, p2.x, line_y - r),
+                        Cmd::L(p2.x, p2.y),
+                    ]
+                }
+            } else {
+                plain(dir, p1, p2, second, am.radius)
+            };
+            out.push(Arrow {
+                from: ai,
+                to: bi,
+                lane,
+                rerouted,
+                path,
+            });
+        }
     }
-    st.draw_commits(None)?;
-    let branches = if config.show_branches {
-        st.draw_branches(fonts)?
-    } else {
-        Vec::new()
+    out
+}
+
+/// An arrow with no commit in the way: one corner, or straight along a lane.
+fn plain(dir: Direction, p1: Point, p2: Point, second: bool, r: f64) -> Vec<Cmd> {
+    let start = Cmd::M(p1.x, p1.y);
+    let end = Cmd::L(p2.x, p2.y);
+    if dir == Direction::LR {
+        if p1.y == p2.y {
+            return vec![start, end];
+        }
+        let s = if p1.y < p2.y { 1.0 } else { -1.0 };
+        // Into a merge from its second parent: along the source lane first, then across.
+        if second {
+            return vec![
+                start,
+                Cmd::L(p2.x - r, p1.y),
+                Cmd::A(r, s > 0.0, p2.x, p1.y + s * r),
+                end,
+            ];
+        }
+        return vec![
+            start,
+            Cmd::L(p1.x, p2.y - s * r),
+            Cmd::A(r, s <= 0.0, p1.x + r, p2.y),
+            end,
+        ];
+    }
+    if p1.x == p2.x {
+        return vec![start, end];
+    }
+    let s = if dir == Direction::TB { 1.0 } else { -1.0 };
+    let right = p1.x < p2.x;
+    let h = if right { 1.0 } else { -1.0 };
+    // TB rightward: across with sweep 1, into a merge with sweep 0; leftward the other way
+    // round; BT mirrors TB.
+    let across = right == (dir == Direction::TB);
+    let into = !across;
+    if second {
+        return vec![
+            start,
+            Cmd::L(p1.x, p2.y - s * r),
+            Cmd::A(r, into, p1.x + h * r, p2.y),
+            end,
+        ];
+    }
+    vec![
+        start,
+        Cmd::L(p2.x - h * r, p1.y),
+        Cmd::A(r, across, p2.x, p1.y + s * r),
+        end,
+    ]
+}
+
+/// Lays out a git graph in its direction.
+pub fn layout_git_graph(
+    model: &GitGraphModel,
+    settings: Settings,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+) -> GitLayout {
+    let env = Env {
+        m: GIT_METRICS,
+        g: Geometry::of(theme),
+        s: settings,
+        fonts: fonts_of(theme),
+        measurer,
     };
-    let mut by_seq: Vec<(usize, &str)> = model
+    let line_width = theme.number("strokeWidth");
+    let p = place(&env, model);
+    let lanes = lanes_of(&env, model, &p);
+    let commits: Vec<PlacedCommit> = model
         .commits
         .iter()
-        .map(|c| (c.seq, c.branch.as_str()))
+        .enumerate()
+        .map(|(i, c)| {
+            let at = p.points[i];
+            let raw = p.raw[i];
+            PlacedCommit {
+                commit: i,
+                lane: p.lane_of[i],
+                at,
+                symbol: c.custom_type.unwrap_or(c.kind),
+                radius: env.g.commit_radius,
+                label: commit_label(&env, model, i, at, raw),
+                tags: tags_of(&env, model, i, at, raw),
+            }
+        })
         .collect();
-    by_seq.sort_by_key(|&(s, _)| s);
-    let arrows = st.draw_arrows(&by_seq)?;
-    let commits = st.draw_commits(Some(fonts))?;
-    let mut layout = GitGraphLayout {
-        branches,
-        arrows,
-        commits,
-        title: None,
-        view_box: [0.0; 4],
-    };
-    let title = (!model.title.is_empty()).then_some(model.title.as_str());
-    if title.is_some() {
-        let b = drawing_bounds(&layout, fonts, None).unwrap_or([0.0; 4]);
-        layout.title = Some((b[0] + (b[2] - b[0]) / 2.0, -config.title_top_margin));
+    let arrows = arrows_of(&env, model, &p);
+    let mut drawn = drawn_bounds(&env, line_width, &lanes, &commits, &arrows);
+    let title = model
+        .title
+        .as_deref()
+        .filter(|t| !js_trim(t).is_empty())
+        .map(|t| {
+            let text = env.text(vec![t.to_owned()], &env.fonts.title);
+            let b = drawn.padded(0.0);
+            let x = b.x + b.width / 2.0 - text.width / 2.0;
+            text.at_baseline(x, -env.s.title_top_margin)
+        });
+    if let Some(t) = &title {
+        drawn.rect(t.rect(), None);
     }
-    let b = drawing_bounds(&layout, fonts, title).unwrap_or([0.0; 4]);
-    let pad = config.diagram_padding;
-    layout.view_box = [
-        b[0] - pad,
-        b[1] - pad,
-        b[2] - b[0] + 2.0 * pad,
-        b[3] - b[1] + 2.0 * pad,
-    ];
-    Ok(layout)
+    GitLayout {
+        direction: model.direction,
+        lanes,
+        commits,
+        arrows,
+        arrow_width: env.g.arrow_width,
+        line_width,
+        title,
+        bounds: drawn.padded(env.s.diagram_padding),
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rows_split_like_draw_text() {
-        assert_eq!(label_rows("a<br>b\\nc\n d "), ["a", "b", "c", "d"]);
-        assert_eq!(label_rows("x"), ["x"]);
+/// What is drawn: branch lines with their stroke, label boxes and text, bullets, commit labels
+/// and tags at every corner their transform moves, and the arrows' vertices with half their
+/// stroke.
+fn drawn_bounds(
+    env: &Env,
+    line_width: f64,
+    lanes: &[Lane],
+    commits: &[PlacedCommit],
+    arrows: &[Arrow],
+) -> Bounds {
+    let mut b = Bounds::new();
+    for lane in lanes {
+        if let Some(l) = &lane.line {
+            let half = line_width / 2.0;
+            b.point(Point { x: l.x1, y: l.y1 }, half)
+                .point(Point { x: l.x2, y: l.y2 }, half);
+        }
+        if let Some(label) = &lane.label {
+            b.rect(label.rect, None).rect(label.text.rect(), None);
+        }
     }
-
-    #[test]
-    fn paths_give_their_points() {
-        assert_eq!(
-            path_points("M 1 2 L 3 4 A 10 10, 0, 0, 0, 5 6 L 7,8M-1,-2"),
-            [(1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0), (-1.0, -2.0)]
-        );
+    for c in commits {
+        b.point(c.at, c.radius);
+        if let Some(l) = &c.label {
+            b.rect(l.rect, l.transform.as_ref())
+                .rect(l.text.rect(), l.transform.as_ref());
+        }
+        for t in &c.tags {
+            for pt in &t.points {
+                b.point(apply(t.transform.as_ref(), *pt), 0.0);
+            }
+            b.point(apply(t.transform.as_ref(), t.hole), t.hole_r);
+            b.rect(t.text.rect(), t.text_transform.as_ref());
+        }
     }
+    let half = env.g.arrow_width / 2.0;
+    for a in arrows {
+        for c in &a.path {
+            b.point(c.point(), half);
+        }
+    }
+    b
 }

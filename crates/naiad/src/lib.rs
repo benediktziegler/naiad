@@ -143,7 +143,7 @@ pub struct Options {
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
     pub gantt: naiad_gantt::GanttConfig,
-    /// The `gitGraph` config section (experimental).
+    /// The `gitGraph` config section.
     #[cfg(feature = "gitgraph")]
     #[serde(rename = "gitGraph", deserialize_with = "null_is_default")]
     pub git_graph: naiad_gitgraph::GitGraphConfig,
@@ -1636,22 +1636,39 @@ mod tests {
 
     #[cfg(feature = "gitgraph")]
     #[test]
-    fn git_graphs_are_experimental() {
+    fn git_graphs_render_as_in_mermaid_v13() {
         let src =
             "gitGraph\n  commit\n  branch develop\n  commit\n  checkout main\n  merge develop";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "gitGraph" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "gitGraph" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"gitGraph":{"rotateCommitLabel":false,"nope":1}}"#).unwrap();
-        assert!(!o.git_graph.rotate_commit_label);
+        assert_eq!(
+            o.git_graph.rotate_commit_label,
+            Some(serde_json::json!(false))
+        );
         assert_eq!(o.unknown_keys(), ["gitGraph.nope"]);
-        let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
-        assert_ne!(dark, r.svg);
+        let o = Options::from_json(r#"{"gitGraph":{"diagramPadding":"wide"}}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert_eq!(r.warnings[0].code, "GIT_CONFIG_IGNORED");
+        let src = "---\nconfig:\n  gitGraph:\n    mainBranchName: trunk\n---\ngitGraph\n  commit\n  checkout trunk";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert!(r.svg.contains("data-id=\"trunk\""), "{}", r.svg);
+        let dark = render(
+            "gitGraph\n  commit",
+            &Options::from_json(r#"{"theme":"dark"}"#).unwrap(),
+        )
+        .unwrap();
+        assert_ne!(
+            dark,
+            render("gitGraph\n  commit", &Options::default()).unwrap()
+        );
     }
 
     #[cfg(feature = "xychart")]

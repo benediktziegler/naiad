@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap and kanban are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban and gitGraph are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -402,51 +402,6 @@ AGENTS.md, "Experimental diagrams").
   out `ascii.maxWidth` as the engine's available width, so ER text tightens like flowcharts.
   Any `style`, `classDef` or `class` statement warns `ASCII_DROPPED`, as does any
   `accTitle`/`accDescr` statement, even an empty one.
-
-## Git graphs (experimental, from Mermaid 12)
-
-Mermaid v13 has no git graph, so `crates/naiad-gitgraph` ports `mermaid@12.3.0`
-(`src/diagrams/git/`: `gitGraphParser.ts`, `gitGraphAst.ts`, `gitGraphRenderer.ts`) and the
-Langium grammar it uses (`@mermaid-js/parser` 2.0.1, `gitGraph.langium` and the common
-terminals), and draws it in v13's style.
-
-- v12 parses `encodeEntities(cleaned) + "\n"` with Langium (the cases avoid `#word;`, see
-  the gaps below). The lexer is Chevrotain's: the first token
-  that matches wins, in this order: the keywords longest first (`cherry-pick`, `HIGHLIGHT`,
-  `gitGraph`, `checkout`, `REVERSE`, `commit`, `NORMAL`, `branch`, `switch`, `merge`, `LR`,
-  `TB`, `BT`, each giving way to a longer `REFERENCE`), then `gitGraph:`, `parent:`, `order:`,
-  `type:`, `msg:`, `tag:`, `id:`, `:`, then the accessibility and title terminals, `INT`,
-  `STRING`, newlines, whitespace, comments, and last `REFERENCE` (`\w([-./\w]*[-\w])?`). The
-  `gitGraph` keyword needs whitespace, `%%` or the end after it. Any lexer, parser or DB error
-  fails the parse.
-- Strings go through Langium's `convertString` (backslash escapes). Title and accessibility
-  values use the common value converter; `populateCommonDb` sets only truthy values, so an
-  empty title keeps the front-matter title.
-- The DB: `branch` without `order` gets order 0 (ties keep insertion order, `NaN` sorts as
-  equal); a commit with an existing id replaces the earlier one in place; merge tags are not
-  sanitized; a cherry-pick without a tag is tagged `cherry-pick:<id>` (plus `|parent:<p>` for
-  merge commits). The error checks run in v12's order and become `GITGRAPH_*` diagnostics.
-- v12 names commits `<seq>-<7 random hex digits>`. naiad uses fixed digits
-  (`Math.imul(n, 0x9e3779b1) >>> 28` for the n-th draw in a parse) and the generator replaces
-  `Math.random` with the same sequence, so the ids match.
-- Commit ids, messages, tags and branch names go through `sanitizeText` with the diagram's
-  config section, which has no security level: `<br>` becomes `#br#`, other `<`, `>` and `=`
-  become entities, `#br#` becomes `<br/>` (so `#br<br>` gives `<br>br#`), and when the result
-  holds a `<` DOMPurify reserializes it as HTML (decodes character references, escapes `&`,
-  `<`, `>` and no-break spaces). `naiad_core::v12::sanitize_text` models this; of the named
-  references it decodes only `amp`, `lt`, `gt`, `quot`, `apos`, `nbsp` and `equals` (numeric
-  ones all, C1 controls as Windows-1252).
-- Known gaps: v12 sanitizes the title and accessibility text with the full config
-  (`securityLevel: strict`, so DOMPurify cleans any HTML in them); naiad keeps them as written
-  and escapes them when drawing. The two agree unless the text has a `<`. naiad also skips
-  `encodeEntities`, which turns `#name;` into placeholders before the parse.
-- Geometry: v12 lays out with `getBBox()` of drawn labels, which jsdom lacks. The generator
-  installs a polyfill (table-measured text, rows 1em apart, `text-anchor`, group transforms,
-  path, polygon, line, circle and rect bounds) that naiad mirrors to size the viewBox. Branch
-  labels use the theme font size, commit and tag labels 10px, the title 18px. Commits are
-  drawn twice; arrows use the first pass's positions and `findLane` keeps its state across
-  arrows. Colours cycle with redux-color's limits (8 commit colours, 12 branch colours).
-- naiad's own limit (v12 has none): 5,000 commits and branches together (`NODE_LIMIT`).
 
 ## XY charts (experimental, from Mermaid 12)
 
@@ -825,6 +780,43 @@ v13's style, as SVG and as text.
   High, dashed for Low and Very Low, and in the `ascii` charset a tag on the top border
   (`[!!]`, `[!]`, `[-]`, `[--]`). Classes, bold and italic text and ticket links are
   dropped with one `ASCII_DROPPED` warning each.
+
+## Git graphs
+
+`crates/naiad-gitgraph` ports `@mermaid-js/diagram-gitgraph` 13.0.0-alpha.1 (the version
+mermaid 13.0.0-alpha.2 bundles): v12's grammar and DB checks, and v12's geometry in a custom
+layout of its own (`layoutKind: 'custom'`), drawn in v13's style. SVG only.
+
+- The lexer follows Chevrotain's order as v12's Langium lexer did: the keywords longest first,
+  each giving way to a longer `REFERENCE` (`\w([-./\w]*[-\w])?`); `gitGraph` needs a
+  boundary after it; `INT` backs off before a `.`. The parser is recursive descent over
+  `gitGraph.langium` and recovers at the next line break; syntax errors are `UNEXPECTED`
+  (with hints), `UNCLOSED_STRING` and `UNEXPECTED_CHARACTER`.
+- The model builder is v12's DB with codes of its own: `GIT_DUPLICATE_ID` is a warning (the
+  later commit replaces the earlier); `GIT_BRANCH_EXISTS`, `GIT_UNKNOWN_BRANCH`, the
+  `GIT_MERGE_*` and `GIT_CHERRY_PICK_*` checks are errors, in v12's order. Diagnostics are
+  not sorted. A commit without `id:` gets `<seq>-` and 7 hex digits of
+  `Math.imul(salt, 0x9e3779b1)`, the salt stepping past ids in use or written in the text, so
+  ids are deterministic.
+- `mainBranchName` is read only when a string, `mainBranchOrder` only when a number. The title
+  is the in-text one when non-empty, else the front-matter one. Upstream has no limit; naiad
+  stops at 10,000 commits (`NODE_LIMIT`).
+- Config: `showCommitLabel`, `showBranches` and `rotateCommitLabel` are on unless `false`,
+  `parallelCommits` only when `true`; `titleTopMargin` and `diagramPadding` must be finite
+  numbers of at least 0, else `GIT_CONFIG_IGNORED` and the default (25, 8).
+- Geometry: every length is in the layout's metrics table or a geometry theme variable
+  (`gitCommitRadius`, `gitLaneShift`, the branch label padding, radius and shifts,
+  `gitArrowWidth`), which the plugin's theme table sets per family: classic, redux (smaller
+  bullets, padded square label boxes, 2 px arrows, every branch in the node colours) and
+  neo (classic geometry with the node colours). Branch label boxes that would overlap push
+  the next lane out by 10 px. Arrows that pass commits of the branch in the way are
+  rerouted through a free lane (`findLane`, its state kept across arrows). The bounds are
+  everything drawn, with transforms applied, padded by `diagramPadding`; the title is
+  centred over them, its baseline `titleTopMargin` above 0.
+- Paint: 8 colour slots (7 after slot 0 with a `borderColorArray`), lane colours from the
+  `git`, `gitInv` and `gitBranchLabel` palettes, with `gitNodeColors` and `gitPaletteColors`
+  flags. The cherry-pick ink is `gitCherryPickInk` (white, black on dark themes), the branch
+  line `commitLineColor` or `lineColor`.
 
 ## Info diagrams
 

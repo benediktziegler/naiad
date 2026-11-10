@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -35,7 +35,7 @@ quadrant = ["dep:naiad-quadrant"]
 ## Gantt charts (experimental: Mermaid 13 has none yet; ported from Mermaid 12, drawn in
 ## naiad's own Mermaid 13 style). Not in `default`.
 gantt = ["dep:naiad-gantt"]
-## Git graphs (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Git graphs (`gitGraph`, commits on branches).
 gitgraph = ["dep:naiad-gitgraph"]
 ## XY charts (experimental, from Mermaid 12 like `gantt`). Not in `default`.
 xychart = ["dep:naiad-xychart"]
@@ -82,7 +82,7 @@ swimlane = ["dep:naiad-swimlane"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "c4", "architecture", "block", "requirement", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane", "treeview"]
+experimental = ["gantt", "xychart", "c4", "architecture", "block", "requirement", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane", "treeview"]
 
 [dependencies]
 naiad-core.workspace = true

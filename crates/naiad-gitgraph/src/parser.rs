@@ -1,518 +1,910 @@
-// Ported from @mermaid-js/parser 2.0.1, `src/language/gitGraph/gitGraph.langium`,
-// `src/language/common/common.langium` and `src/language/common/valueConverter.ts`, and from
-// mermaid 12.3.0, `src/diagrams/git/gitGraphParser.ts`, `src/diagrams/git/gitGraphDetector.ts`
-// and `src/diagrams/common/populateCommonDb.ts`.
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/parser/parser.ts` and
+// `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The git graph parser. Mermaid 12 parses with Langium and then runs each statement against
-//! the DB; any lexer or parser error, or an error the DB throws, fails the diagram. naiad stops
-//! at the first one.
+//! gitGraph parser: recursive descent over the lexer's significant tokens, producing a
+//! [`GitGraphModel`] and diagnostics. The grammar is v12's `gitGraph.langium` (with
+//! `common.langium`):
+//!
+//! ```text
+//! GitGraph: NEWLINE* ("gitGraph" | "gitGraph" ":" | "gitGraph:" | "gitGraph" Direction ":")
+//!           (NEWLINE | TitleAndAccessibilities | Statement)*
+//! Commit: "commit" ("id:" STRING | "msg:"? STRING | "tag:" STRING | "type:" CommitType)* EOL
+//! Branch: "branch" (REFERENCE | STRING) ("order:" INT)? EOL
+//! Merge: "merge" (REFERENCE | STRING) ("id:" STRING | "tag:" STRING | "type:" CommitType)* EOL
+//! Checkout: ("checkout" | "switch") (REFERENCE | STRING) EOL
+//! CherryPicking: "cherry-pick" ("id:" STRING | "tag:" STRING | "parent:" STRING)* EOL
+//! EOL: NEWLINE+ | EOF
+//! ```
+//!
+//! so it accepts and rejects what v12's parser does. Each statement that parses is handed to
+//! the model builder (v12's DB), whose checks are diagnostics. Unlike v12 the parser does not
+//! stop at the first error: it reports it, skips to the next line break and carries on. A
+//! statement with a syntax error changes nothing.
+//!
+//! Not ported: the typed AST, symbols, statement spans and the completion probe that
+//! upstream's language services use (the AST ids are kept). naiad stops building commits at
+//! [`MAX_COMMITS`] (`NODE_LIMIT`, a naiad-only limit).
 
-use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, preprocess};
-use naiad_core::v12::langium::{Common, common_value, convert_string};
-use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
-use naiad_core::{Diagnostic, Range};
+use std::collections::{HashMap, HashSet};
 
-use crate::config::GitGraphConfig;
-use crate::db::{Db, DbError, NODE_LIMIT};
-use crate::lexer::{Kind, Token, lex};
+use naiad_core::parser_kit::{
+    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    source_view, string,
+};
+use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
+use naiad_core::{Diagnostic, Severity};
+
+use crate::build::{CommitInput, GitBuilder, MergeInput, PickInput, Spanned};
+use crate::convert::{acc_descr_value, acc_title_value, string_value, title_value};
+use crate::lexer::lex;
 use crate::model::{CommitType, Direction, GitGraphModel};
+use crate::tokens as t;
 
-/// Whether `src` is a git graph, as v12's detector sees it (`/^\s*gitGraph/`).
+/// The most commits naiad builds (a naiad-only limit: upstream has none). Past it, a
+/// `NODE_LIMIT` error.
+pub const MAX_COMMITS: usize = 10_000;
+
+/// Whether `src` is a git graph, as v12's detector saw the text (`/^\s*gitGraph/`,
+/// case-sensitive): `gitGraphx` is detected too, and then rejected by the parser.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     src[diagram_start(src, pre)..].starts_with("gitGraph")
 }
 
-/// `commitType[type]` for `type:`'s keyword.
-fn commit_type(kw: &str) -> CommitType {
-    match kw {
-        "REVERSE" => CommitType::Reverse,
-        "HIGHLIGHT" => CommitType::Highlight,
-        _ => CommitType::Normal,
-    }
+/// What [`parse`] reads besides the source: the main branch from the config.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParseOptions {
+    /// `mainBranchName` (`main`).
+    pub main_branch_name: String,
+    /// `mainBranchOrder` (0).
+    pub main_branch_order: f64,
+    /// The most commits ([`MAX_COMMITS`]).
+    pub max_commits: usize,
 }
 
-fn describe(kind: Kind) -> String {
-    match kind {
-        Kind::Keyword(k) => format!("`{k}`"),
-        Kind::AccDescr => "`accDescr`".into(),
-        Kind::AccTitle => "`accTitle`".into(),
-        Kind::Title => "`title`".into(),
-        Kind::Int => "a number".into(),
-        Kind::Str => "a string".into(),
-        Kind::Newline => "a line break".into(),
-        Kind::Reference => "a name".into(),
-        Kind::Eof => "the end of the text".into(),
-    }
-}
-
-struct Parser<'a> {
-    text: &'a str,
-    tokens: Vec<Token>,
-    at: usize,
-    cleaned: &'a Cleaned,
-    db: Db,
-}
-
-/// What a statement says: Langium's AST node.
-enum Statement {
-    Commit {
-        id: Option<String>,
-        message: Option<String>,
-        tags: Vec<String>,
-        kind: Option<CommitType>,
-    },
-    Branch {
-        name: String,
-        order: Option<f64>,
-    },
-    Merge {
-        branch: String,
-        id: Option<String>,
-        tags: Vec<String>,
-        kind: Option<CommitType>,
-    },
-    Checkout(String),
-    CherryPick {
-        id: Option<String>,
-        tags: Vec<String>,
-        parent: Option<String>,
-    },
-}
-
-impl Parser<'_> {
-    fn range_of(&self, start: usize, end: usize) -> Range {
-        self.cleaned.range(start, end)
-    }
-
-    fn range(&self, t: &Token) -> Range {
-        self.range_of(t.span.0, t.span.1)
-    }
-
-    fn peek(&self) -> Token {
-        self.tokens[self.at.min(self.tokens.len() - 1)]
-    }
-
-    fn peek_at(&self, n: usize) -> Token {
-        self.tokens[(self.at + n).min(self.tokens.len() - 1)]
-    }
-
-    fn bump(&mut self) -> Token {
-        let t = self.peek();
-        if t.kind != Kind::Eof {
-            self.at += 1;
+impl Default for ParseOptions {
+    fn default() -> Self {
+        Self {
+            main_branch_name: "main".into(),
+            main_branch_order: 0.0,
+            max_commits: MAX_COMMITS,
         }
-        t
+    }
+}
+
+const TEXT: [u16; 3] = [t::TITLE, t::ACC_TITLE, t::ACC_DESCR];
+const STATEMENT: [u16; 6] = [
+    t::COMMIT,
+    t::BRANCH,
+    t::MERGE,
+    t::CHECKOUT,
+    t::SWITCH,
+    t::CHERRY_PICK,
+];
+const LINE_END: [u16; 2] = [kind::NEWLINE, kind::EOF];
+const DIRECTIONS: [u16; 3] = [t::LR, t::TB, t::BT];
+const NAME: [u16; 2] = [t::REFERENCE, t::STRING];
+const TYPES: [u16; 3] = [t::NORMAL, t::REVERSE, t::HIGHLIGHT];
+const COMMIT_OPTIONS: [u16; 5] = [t::ID, t::MSG, t::STRING, t::TAG, t::TYPE];
+const MERGE_OPTIONS: [u16; 3] = [t::ID, t::TAG, t::TYPE];
+const PICK_OPTIONS: [u16; 3] = [t::ID, t::TAG, t::PARENT];
+const ONE_PER_LINE: &str = "put each statement on a line of its own";
+/// The word keywords, for "case-sensitive" and "put a blank after" hints.
+const KEYWORDS: [&str; 6] = [
+    "cherry-pick",
+    "checkout",
+    "commit",
+    "branch",
+    "switch",
+    "merge",
+];
+
+type Table = [(&'static str, &'static [u16])];
+
+/// Human names for what the parser expects.
+const EXPECTED: &Table = &[
+    ("`gitGraph`", &[t::GIT_GRAPH, t::GIT_GRAPH_COLON]),
+    ("a direction `LR`, `TB` or `BT`", &DIRECTIONS),
+    ("`:`", &[t::COLON]),
+    (
+        "a statement such as `commit`, `branch`, `checkout`, `merge` or `cherry-pick`",
+        &STATEMENT,
+    ),
+    ("`title`, `accTitle:` or `accDescr`", &TEXT),
+    ("a branch name", &[t::REFERENCE]),
+    ("a quoted text such as `\"text\"`", &[t::STRING]),
+    (
+        "an option such as `id:` or `tag:`",
+        &[t::ID, t::MSG, t::TAG, t::TYPE, t::PARENT, t::ORDER],
+    ),
+    ("a commit type `NORMAL`, `REVERSE` or `HIGHLIGHT`", &TYPES),
+    ("a whole number such as `1`", &[t::INT]),
+    ("a line break", &[kind::NEWLINE]),
+    ("the end of the text", &[kind::EOF]),
+];
+
+/// `ExpectedTable.names`: the groups of `kinds` (each kind in the first group that has it),
+/// deduplicated, in table order, at most five.
+fn names(kinds: &[u16]) -> Vec<&'static str> {
+    let mut hit: Vec<usize> = kinds
+        .iter()
+        .filter_map(|k| EXPECTED.iter().position(|(_, ks)| ks.contains(k)))
+        .collect();
+    hit.sort_unstable();
+    hit.dedup();
+    hit.into_iter().take(5).map(|g| EXPECTED[g].0).collect()
+}
+
+/// JavaScript `formatExpected`: `a`, `a or b`, `a, b or c`.
+fn format_expected(names: &[&str]) -> String {
+    match names {
+        [] => "something else".into(),
+        [one] => (*one).to_owned(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
+/// `s.slice(0, 24)` in UTF-16 units, and whether it cut anything.
+fn first_24(s: &str) -> (String, bool) {
+    let units: Vec<u16> = s.encode_utf16().take(25).collect();
+    if units.len() > 24 {
+        (string(&units[..24]), true)
+    } else {
+        (s.to_owned(), false)
+    }
+}
+
+/// `%`, `>`, `@` and `#` percent-encoded, as in every AST id, and so are the characters XML 1.0
+/// cannot hold (C0 controls but tab, LF and CR; DEL; U+FFFE, U+FFFF): two hex digits up to
+/// U+007F, four above.
+fn esc(name: &str) -> String {
+    let needs = |c: char| {
+        matches!(
+            c,
+            '%' | '>' | '@' | '#' | '\u{7f}' | '\u{fffe}' | '\u{ffff}'
+        ) || (c < ' ' && !matches!(c, '\t' | '\n' | '\r'))
+    };
+    if !name.chars().any(needs) {
+        return name.to_owned();
+    }
+    let mut out = String::with_capacity(name.len() + 8);
+    for c in name.chars() {
+        if needs(c) {
+            let n = c as u32;
+            if n < 0x80 {
+                out.push_str(&format!("%{n:02X}"));
+            } else {
+                out.push_str(&format!("%{n:04X}"));
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A diagnostic in UTF-16 units: code, severity, message and range.
+pub(crate) type Found = (&'static str, Severity, String, (usize, usize));
+
+/// Parses a git graph. Never fails: problems are error diagnostics. Without `pre`, the source is
+/// preprocessed here and the preprocessor's diagnostics come first.
+pub fn parse(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    options: &ParseOptions,
+) -> (GitGraphModel, Vec<Diagnostic>) {
+    let owned;
+    let (pre, own) = match pre {
+        Some(p) => (p, false),
+        None => {
+            owned = preprocess(src);
+            (&owned, true)
+        }
+    };
+    let utf = Utf16::new(src);
+    let mut p = GitParser::new(&utf, pre, options);
+    p.statement(GitParser::header);
+    p.document();
+    let title = Some(p.title.clone())
+        .filter(|t| !t.is_empty())
+        .or_else(|| pre.front_matter.as_ref().and_then(|f| f.title.clone()))
+        .filter(|t| !t.is_empty());
+    let model = GitGraphModel {
+        direction: p.direction,
+        commits: p.git.commit_list(),
+        branches: p.git.branch_list(),
+        main_branch: p.git.main_branch.clone(),
+        current_branch: p.git.current.clone(),
+        head: p.git.head(),
+        title,
+        acc_title: std::mem::take(&mut p.acc_title),
+        acc_descr: std::mem::take(&mut p.acc_descr),
+    };
+    let mut diagnostics: Vec<Diagnostic> = Vec::new();
+    if own {
+        diagnostics.extend(pre.diagnostics.iter().cloned());
+    }
+    diagnostics.extend(
+        p.diags
+            .into_iter()
+            .map(|(code, severity, message, (s, e))| Diagnostic {
+                code: code.to_owned(),
+                message,
+                severity,
+                range: utf.range(s, e),
+            }),
+    );
+    (model, diagnostics)
+}
+
+/// Every `id:` value a `commit` or `merge` writes, which derived ids keep clear of. A
+/// cherry-pick's `id:` names an existing commit, so it may name a derived id.
+fn written_ids(src: &[u16], view: &SourceView, tokens: &TokenStream) -> HashSet<String> {
+    let kind_at = |j: usize| tokens.kind.get(j).copied().unwrap_or(kind::EOF);
+    let mut ids = HashSet::new();
+    let mut statement: Option<u16> = None;
+    for j in 0..tokens.kind.len().saturating_sub(1) {
+        let k = kind_at(j);
+        if k == kind::NEWLINE {
+            statement = None;
+        } else if STATEMENT.contains(&k) {
+            statement = Some(k);
+        } else if k == t::ID
+            && kind_at(j + 1) == t::STRING
+            && matches!(statement, Some(t::COMMIT | t::MERGE))
+        {
+            let (s, e) = (tokens.start[j + 1] as usize, tokens.end[j + 1] as usize);
+            ids.insert(string_value(&string(&cook(src, s, e, view))));
+        }
+    }
+    ids
+}
+
+/// Thrown inside the parser after a diagnostic is recorded; caught at statement level.
+struct Stop;
+
+type Rule<T = ()> = Result<T, Stop>;
+
+struct GitParser<'a> {
+    src: &'a [u16],
+    view: SourceView,
+    tokens: TokenStream,
+    i: usize,
+    diags: Vec<Found>,
+    lines: Option<LineIndex>,
+    git: GitBuilder,
+    max_commits: usize,
+    /// Whether `NODE_LIMIT` fired.
+    limited: bool,
+    /// `@n` mentions per id base (`c:A`, `b:dev`).
+    mentions: HashMap<String, usize>,
+    /// `#k` ordinals per id base (`c`, `m:dev`, `cp:A`, `co:dev`).
+    ordinals: HashMap<String, usize>,
+    direction: Direction,
+    /// The last in-text value of each (v12's Langium assignments: the last one wins).
+    title: String,
+    acc_title: String,
+    acc_descr: String,
+}
+
+impl<'a> GitParser<'a> {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, options: &ParseOptions) -> Self {
+        let src = &utf.units[..];
+        let body = utf.unit(pre.body_start);
+        let directives: Vec<(usize, usize)> = pre
+            .directives
+            .iter()
+            .map(|d| (utf.unit(d.range.start), utf.unit(d.range.end)))
+            .collect();
+        let view = source_view(src, body, &directives, SourceViewOptions::default());
+        let tokens = significant_tokens(lex(src, body, &view), t::TRIVIA);
+        let written = written_ids(src, &view, &tokens);
+        Self {
+            src,
+            view,
+            tokens,
+            i: 0,
+            diags: Vec::new(),
+            lines: None,
+            git: GitBuilder::new(
+                options.main_branch_name.clone(),
+                options.main_branch_order,
+                written,
+            ),
+            max_commits: options.max_commits,
+            limited: false,
+            mentions: HashMap::new(),
+            ordinals: HashMap::new(),
+            direction: Direction::LR,
+            title: String::new(),
+            acc_title: String::new(),
+            acc_descr: String::new(),
+        }
     }
 
-    fn image(&self, t: &Token) -> &str {
-        &self.text[t.span.0..t.span.1]
+    // ---- tokens -----------------------------------------------------------------------------
+
+    fn kind_at(&self, j: usize) -> u16 {
+        self.tokens.kind.get(j).copied().unwrap_or(kind::EOF)
     }
 
-    fn unexpected(&self, t: &Token, expected: &str) -> Diagnostic {
-        Diagnostic::error(
-            "UNEXPECTED",
-            format!("Expected {expected}, found {}.", describe(t.kind)),
-            self.range(t),
+    fn kind(&self) -> u16 {
+        self.kind_at(self.i)
+    }
+
+    fn range(&self, j: usize) -> (usize, usize) {
+        (
+            self.tokens.start.get(j).map_or(0, |&s| s as usize),
+            self.tokens.end.get(j).map_or(0, |&s| s as usize),
         )
     }
 
-    fn expect(&mut self, kind: Kind, what: &str) -> Result<Token, Diagnostic> {
-        let t = self.peek();
-        if t.kind == kind {
-            Ok(self.bump())
-        } else {
-            Err(self.unexpected(&t, what))
+    /// A token's text as v12's lexer read it (removed spans dropped, entities decoded).
+    fn raw(&self, j: usize) -> String {
+        let (s, e) = self.range(j);
+        string(&cook(self.src, s, e, &self.view))
+    }
+
+    /// Consumes a token of `k` and returns its index, or fails.
+    fn expect(&mut self, k: u16, hint: &str) -> Rule<usize> {
+        if self.kind() != k {
+            return self.fail(&[k], Some(hint.to_owned()));
+        }
+        self.i += 1;
+        Ok(self.i - 1)
+    }
+
+    /// `base`, then `base@2`, `base@3`, …
+    fn mention(&mut self, base: String) -> String {
+        match self.mentions.get_mut(&base) {
+            Some(n) => {
+                *n += 1;
+                format!("{base}@{n}")
+            }
+            None => {
+                self.mentions.insert(base.clone(), 1);
+                base
+            }
         }
     }
 
-    fn string(&mut self) -> Result<String, Diagnostic> {
-        let t = self.expect(Kind::Str, "a quoted string")?;
-        Ok(convert_string(self.image(&t)))
+    /// `base#k`: the k-th id handed out for `base`.
+    fn ordinal(&mut self, base: String) -> String {
+        let n = self.ordinals.entry(base.clone()).or_insert(0);
+        *n += 1;
+        format!("{base}#{n}")
     }
 
-    /// `(REFERENCE | STRING)`.
-    fn name(&mut self) -> Result<String, Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Reference => {
-                self.bump();
-                Ok(self.image(&t).to_owned())
-            }
-            Kind::Str => self.string(),
-            _ => Err(self.unexpected(&t, "a branch name")),
+    /// Whether the builder may make another commit or branch; reports `NODE_LIMIT` once when
+    /// not. Commits and branches count together.
+    fn room(&mut self, at: (usize, usize)) -> bool {
+        if self.git.len() + self.git.branch_count() - 1 < self.max_commits {
+            return true;
         }
-    }
-
-    /// `EOL: NEWLINE+ | EOF`.
-    fn eol(&mut self) -> Result<(), Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Newline => {
-                while self.peek().kind == Kind::Newline {
-                    self.bump();
-                }
-                Ok(())
-            }
-            Kind::Eof => Ok(()),
-            _ => Err(self.unexpected(&t, "the end of the line")),
+        if !self.limited {
+            self.limited = true;
+            let max = self.max_commits;
+            self.diags.push((
+                "NODE_LIMIT",
+                Severity::Error,
+                format!(
+                    "The git graph has more than {max} commits and branches, the limit. The \
+                     limit is set by the page or app that renders the diagram."
+                ),
+                at,
+            ));
         }
+        false
     }
 
-    fn commit_type(&mut self) -> Result<CommitType, Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Keyword(k @ ("NORMAL" | "REVERSE" | "HIGHLIGHT")) => {
-                self.bump();
-                Ok(commit_type(k))
-            }
-            _ => Err(self.unexpected(&t, "`NORMAL`, `REVERSE` or `HIGHLIGHT`")),
-        }
+    // ---- errors and recovery ----------------------------------------------------------------
+
+    fn line_of(&mut self, at: usize) -> usize {
+        let src = self.src;
+        self.lines
+            .get_or_insert_with(|| LineIndex::new(src))
+            .line(at)
+            + 1
     }
 
-    fn statement(&mut self, kw: &str) -> Result<Statement, Diagnostic> {
-        match kw {
-            "commit" => {
-                let (mut id, mut message, mut tags, mut kind) = (None, None, Vec::new(), None);
-                loop {
-                    match self.peek().kind {
-                        Kind::Keyword("id:") => {
-                            self.bump();
-                            id = Some(self.string()?);
-                        }
-                        Kind::Keyword("msg:") => {
-                            self.bump();
-                            message = Some(self.string()?);
-                        }
-                        Kind::Str => message = Some(self.string()?),
-                        Kind::Keyword("tag:") => {
-                            self.bump();
-                            tags.push(self.string()?);
-                        }
-                        Kind::Keyword("type:") => {
-                            self.bump();
-                            kind = Some(self.commit_type()?);
-                        }
-                        _ => break,
-                    }
-                }
-                self.eol()?;
-                Ok(Statement::Commit {
-                    id,
-                    message,
-                    tags,
-                    kind,
-                })
-            }
-            "branch" => {
-                let name = self.name()?;
-                let mut order = None;
-                if self.peek().kind == Kind::Keyword("order:") {
-                    self.bump();
-                    let t = self.expect(Kind::Int, "a whole number")?;
-                    order = Some(self.image(&t).parse::<f64>().unwrap_or(f64::INFINITY));
-                }
-                self.eol()?;
-                Ok(Statement::Branch { name, order })
-            }
-            "merge" => {
-                let branch = self.name()?;
-                let (mut id, mut tags, mut kind) = (None, Vec::new(), None);
-                loop {
-                    match self.peek().kind {
-                        Kind::Keyword("id:") => {
-                            self.bump();
-                            id = Some(self.string()?);
-                        }
-                        Kind::Keyword("tag:") => {
-                            self.bump();
-                            tags.push(self.string()?);
-                        }
-                        Kind::Keyword("type:") => {
-                            self.bump();
-                            kind = Some(self.commit_type()?);
-                        }
-                        _ => break,
-                    }
-                }
-                self.eol()?;
-                Ok(Statement::Merge {
-                    branch,
-                    id,
-                    tags,
-                    kind,
-                })
-            }
-            "checkout" | "switch" => {
-                let name = self.name()?;
-                self.eol()?;
-                Ok(Statement::Checkout(name))
-            }
+    fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
+        self.diags.push((code, Severity::Error, message, range));
+    }
+
+    /// How an error message names the current token.
+    fn found(&self) -> String {
+        match self.kind() {
+            kind::EOF => "the end of the text".into(),
+            kind::NEWLINE => "a line break".into(),
             _ => {
-                let (mut id, mut tags, mut parent) = (None, Vec::new(), None);
-                loop {
-                    match self.peek().kind {
-                        Kind::Keyword("id:") => {
-                            self.bump();
-                            id = Some(self.string()?);
-                        }
-                        Kind::Keyword("tag:") => {
-                            self.bump();
-                            tags.push(self.string()?);
-                        }
-                        Kind::Keyword("parent:") => {
-                            self.bump();
-                            parent = Some(self.string()?);
-                        }
-                        _ => break,
-                    }
-                }
-                self.eol()?;
-                Ok(Statement::CherryPick { id, tags, parent })
-            }
-        }
-    }
-
-    /// Runs a statement against the DB (`parseStatement`).
-    fn run(&mut self, s: Statement) -> Result<(), DbError> {
-        match s {
-            Statement::Commit {
-                id,
-                message,
-                tags,
-                kind,
-            } => self.db.commit(
-                id.as_deref(),
-                message.as_deref().unwrap_or(""),
-                kind.unwrap_or(CommitType::Normal),
-                &tags,
-            ),
-            Statement::Branch { name, order } => self.db.branch(&name, order.unwrap_or(0.0)),
-            Statement::Merge {
-                branch,
-                id,
-                tags,
-                kind,
-            } => self
-                .db
-                .merge(&branch, id.as_deref().unwrap_or(""), kind, &tags),
-            Statement::Checkout(name) => self.db.checkout(&name),
-            Statement::CherryPick { id, tags, parent } => self.db.cherry_pick(
-                id.as_deref(),
-                (!tags.is_empty()).then_some(tags.as_slice()),
-                parent.as_deref(),
-            ),
-        }
-    }
-
-    /// The header: `gitGraph`, `gitGraph :`, `gitGraph:` or `gitGraph <dir> :`.
-    fn header(&mut self) -> Result<Option<Direction>, Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Keyword("gitGraph:") => {
-                self.bump();
-                Ok(None)
-            }
-            Kind::Keyword("gitGraph") => {
-                self.bump();
-                let next = self.peek();
-                match next.kind {
-                    Kind::Keyword(":") => {
-                        self.bump();
-                        Ok(None)
-                    }
-                    Kind::Keyword(d @ ("LR" | "TB" | "BT"))
-                        if self.peek_at(1).kind == Kind::Keyword(":") =>
-                    {
-                        self.bump();
-                        self.bump();
-                        Ok(Some(match d {
-                            "TB" => Direction::Tb,
-                            "BT" => Direction::Bt,
-                            _ => Direction::Lr,
-                        }))
-                    }
-                    _ => Ok(None),
+                let raw = self.raw(self.i);
+                let text = js_trim(&raw);
+                let line = text.split('\n').next().unwrap_or("");
+                let (head, cut) = first_24(line);
+                if cut || line != text {
+                    format!("`{head}…`")
+                } else {
+                    format!("`{line}`")
                 }
             }
-            _ => Err(self.unexpected(&t, "`gitGraph`")),
         }
     }
 
-    /// The whole graph: the header, then line breaks, titles and statements.
-    fn graph(&mut self) -> Result<(), Diagnostic> {
-        while self.peek().kind == Kind::Newline {
-            self.bump();
+    fn is_blank_at(&self, i: usize) -> bool {
+        matches!(self.src.get(i), Some(&c) if c == 9 || c == 32)
+    }
+
+    /// Reports what was found where one of `want` was expected, then stops the statement.
+    fn fail<T>(&mut self, want: &[u16], hint: Option<String>) -> Rule<T> {
+        let (mut s, e) = self.range(self.i);
+        // `title` and the accessibility tokens take the blanks before them.
+        while s < e && self.is_blank_at(s) {
+            s += 1;
         }
-        let dir = self.header()?;
-        let (mut title, mut acc_title, mut acc_descr) = (None, None, None);
-        let mut statements = Vec::new();
+        if self.kind() == kind::ERROR {
+            self.bad_characters((s, e));
+            return Err(Stop);
+        }
+        let why = hint.or_else(|| self.explain());
+        let message = format!(
+            "Expected {}, got {}{}.",
+            format_expected(&names(want)),
+            self.found(),
+            why.map(|w| format!("; {w}")).unwrap_or_default()
+        );
+        self.error("UNEXPECTED", message, (s, e));
+        Err(Stop)
+    }
+
+    /// Text no token rule matched: an unclosed string, or stray characters.
+    fn bad_characters(&mut self, at: (usize, usize)) {
+        let text = self.raw(self.i);
+        let line = self.line_of(at.0);
+        if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
+            self.error(
+                "UNCLOSED_STRING",
+                format!(
+                    "Unclosed text: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                     after the text."
+                ),
+                at,
+            );
+            return;
+        }
+        let (head, cut) = first_24(&text);
+        let shown = if cut { format!("{head}…") } else { head };
+        let first = text.chars().next();
+        let why = if text.starts_with(';') {
+            format!("; `;` does not end a statement in a git graph: {ONE_PER_LINE}")
+        } else if first.is_some_and(|c| {
+            !(c.is_ascii_alphanumeric()
+                || c == '_'
+                || naiad_core::parser_kit::is_space(c as u32)
+                || c == '"'
+                || c == '\'')
+        }) {
+            "; a branch name is letters, digits, `_`, `-`, `.` and `/`: quote any other name, \
+             e.g. `\"my branch\"`"
+                .to_owned()
+        } else {
+            String::new()
+        };
+        self.error(
+            "UNEXPECTED_CHARACTER",
+            format!("Unexpected character `{shown}`{why}."),
+            at,
+        );
+    }
+
+    fn explain(&self) -> Option<String> {
+        let k = self.kind();
+        if k == t::GIT_GRAPH || k == t::GIT_GRAPH_COLON {
+            return Some("a git graph has one `gitGraph`, at its start".into());
+        }
+        if DIRECTIONS.contains(&k) {
+            return Some("the direction goes on the `gitGraph` line, as `gitGraph TB:`".into());
+        }
+        if STATEMENT.contains(&k) || TEXT.contains(&k) {
+            return Some(ONE_PER_LINE.into());
+        }
+        if k != t::REFERENCE {
+            return None;
+        }
+        let word = self.raw(self.i);
+        if word == "accTitle" {
+            return Some("write the accessible title as `accTitle: …`".into());
+        }
+        if word == "accDescr" {
+            return Some(
+                "write the accessible description as `accDescr: …`, or as `accDescr { … }` \
+                 closed by `}`"
+                    .into(),
+            );
+        }
+        if let Some(keyword) = KEYWORDS.iter().find(|w| js_lower(w) == js_lower(&word)) {
+            return Some(format!("keywords are case-sensitive: write `{keyword}`"));
+        }
+        if let Some(glued) = KEYWORDS.iter().find(|w| word.starts_with(**w)) {
+            return Some(format!("put a blank after `{glued}`"));
+        }
+        None
+    }
+
+    /// Skips to the next line break after an error.
+    fn recover(&mut self) {
+        while !matches!(self.kind(), kind::NEWLINE | kind::EOF) {
+            self.i += 1;
+        }
+    }
+
+    /// Runs one statement rule; on failure, recovers.
+    fn statement(&mut self, rule: impl FnOnce(&mut Self) -> Rule) {
+        if rule(self).is_err() {
+            self.recover();
+        }
+    }
+
+    // ---- rules ------------------------------------------------------------------------------
+
+    /// `NEWLINE* ("gitGraph" | "gitGraph" ":" | "gitGraph:" | "gitGraph" Direction ":")`
+    fn header(&mut self) -> Rule {
+        while self.kind() == kind::NEWLINE {
+            self.i += 1;
+        }
+        let k = self.kind();
+        if k != t::GIT_GRAPH && k != t::GIT_GRAPH_COLON {
+            let glued = k == t::REFERENCE && self.raw(self.i).starts_with("gitGraph");
+            let hint = if glued {
+                "`gitGraph` is followed by a blank, a `:` or the end of the line"
+            } else {
+                "a git graph starts with `gitGraph`"
+            };
+            return self.fail(&[t::GIT_GRAPH], Some(hint.into()));
+        }
+        self.i += 1;
+        if k == t::GIT_GRAPH {
+            let next = self.kind();
+            if next == t::COLON {
+                self.i += 1;
+            } else if DIRECTIONS.contains(&next) {
+                let direction = match next {
+                    t::TB => Direction::TB,
+                    t::BT => Direction::BT,
+                    _ => Direction::LR,
+                };
+                self.i += 1;
+                self.expect(
+                    t::COLON,
+                    "a direction takes a `:` after it, as `gitGraph TB:`",
+                )?;
+                self.direction = direction;
+            }
+        }
+        Ok(())
+    }
+
+    /// `(NEWLINE | TitleAndAccessibilities | Statement)* EOF`
+    fn document(&mut self) {
         loop {
-            let t = self.peek();
-            match t.kind {
-                Kind::Eof => break,
-                Kind::Newline => {
-                    self.bump();
+            let k = self.kind();
+            match k {
+                kind::EOF => return,
+                kind::NEWLINE => {
+                    self.i += 1;
+                    continue;
                 }
-                Kind::Title | Kind::AccTitle | Kind::AccDescr => {
-                    self.bump();
-                    let common = match t.kind {
-                        Kind::Title => Common::Title,
-                        Kind::AccTitle => Common::AccTitle,
-                        _ => Common::AccDescr,
-                    };
-                    let v = common_value(common, self.image(&t));
-                    match t.kind {
-                        Kind::Title => title = Some(v),
-                        Kind::AccTitle => acc_title = Some(v),
-                        _ => acc_descr = Some(v),
-                    }
-                    self.eol()?;
+                _ => {}
+            }
+            self.statement(|p| match k {
+                t::COMMIT => p.commit(),
+                t::BRANCH => p.branch(),
+                t::MERGE => p.merge(),
+                t::CHECKOUT | t::SWITCH => p.checkout(k),
+                t::CHERRY_PICK => p.cherry_pick(),
+                _ if TEXT.contains(&k) => p.text(k),
+                _ => {
+                    let mut want = STATEMENT.to_vec();
+                    want.extend(TEXT);
+                    p.fail(&want, None)
                 }
-                Kind::Keyword(
-                    kw @ ("commit" | "branch" | "merge" | "checkout" | "switch" | "cherry-pick"),
-                ) => {
-                    let first = self.at;
-                    self.bump();
-                    let s = self.statement(kw)?;
-                    // The statement's last token, before the line breaks `eol` took.
-                    let mut last = self.at.saturating_sub(1).max(first);
-                    while last > first && self.tokens[last].kind == Kind::Newline {
-                        last -= 1;
-                    }
-                    let r = Range::new(self.range(&t).start, self.range(&self.tokens[last]).end);
-                    statements.push((s, r));
+            });
+        }
+    }
+
+    /// `EOL: NEWLINE+ | EOF` (the loop takes the line breaks after the first).
+    fn eol(&mut self, statement: u16, options: &[u16]) -> Rule {
+        let k = self.kind();
+        if k == kind::EOF {
+            return Ok(());
+        }
+        if k != kind::NEWLINE {
+            let of = options_of(statement);
+            let hint = if STATEMENT.contains(&k) || TEXT.contains(&k) {
+                Some(ONE_PER_LINE.to_owned())
+            } else if k == t::REFERENCE && !options.is_empty() && {
+                let raw = self.raw(self.i);
+                !raw.is_empty() && raw.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            } {
+                Some(format!("{}, each written as `name:`", of.unwrap_or("")))
+            } else if !options.is_empty() {
+                of.map(str::to_owned)
+            } else {
+                None
+            };
+            let mut want = options.to_vec();
+            want.extend(LINE_END);
+            return self.fail(&want, hint);
+        }
+        self.i += 1;
+        Ok(())
+    }
+
+    /// The end of the last token read, for statement ranges.
+    fn last_end(&self) -> usize {
+        self.i.checked_sub(1).map_or(0, |j| self.range(j).1)
+    }
+
+    /// `STRING`, converted.
+    fn string(&mut self, after: &str) -> Rule<Spanned> {
+        let j = self.expect(
+            t::STRING,
+            &format!("{after} takes a quoted text, as `{after}\"text\"`"),
+        )?;
+        Ok(Spanned {
+            value: string_value(&self.raw(j)),
+            range: self.range(j),
+        })
+    }
+
+    /// `REFERENCE | STRING`: a branch name.
+    fn name(&mut self, keyword: &str) -> Rule<Spanned> {
+        let k = self.kind();
+        if k == t::REFERENCE || k == t::STRING {
+            let j = self.i;
+            self.i += 1;
+            let raw = self.raw(j);
+            let value = if k == t::STRING {
+                string_value(&raw)
+            } else {
+                raw
+            };
+            return Ok(Spanned {
+                value,
+                range: self.range(j),
+            });
+        }
+        let hint = if k == t::TITLE {
+            Some(format!(
+                "a name that starts with `title` must be quoted, as `{keyword} \"titled\"`"
+            ))
+        } else if k == t::INT {
+            Some(format!(
+                "a name that starts with a number must be quoted, as `{keyword} \"123\"`"
+            ))
+        } else if STATEMENT.contains(&k) || DIRECTIONS.contains(&k) || TYPES.contains(&k) {
+            let raw = self.raw(self.i);
+            Some(format!(
+                "quote a name that is a keyword, as `{keyword} \"{}\"`",
+                js_trim(&raw)
+            ))
+        } else if k == kind::NEWLINE || k == kind::EOF {
+            Some(format!("write the branch name after `{keyword}`"))
+        } else {
+            None
+        };
+        self.fail(&NAME, hint)
+    }
+
+    /// `"type:" (NORMAL | REVERSE | HIGHLIGHT)` after `type:`.
+    fn commit_type(&mut self) -> Rule<CommitType> {
+        let k = self.kind();
+        if !TYPES.contains(&k) {
+            return self.fail(&TYPES, None);
+        }
+        self.i += 1;
+        Ok(match k {
+            t::REVERSE => CommitType::Reverse,
+            t::HIGHLIGHT => CommitType::Highlight,
+            _ => CommitType::Normal,
+        })
+    }
+
+    /// `Commit: "commit" ("id:" STRING | "msg:"? STRING | "tag:" STRING | "type:" type)* EOL`
+    fn commit(&mut self) -> Rule {
+        let keyword = self.range(self.i);
+        self.i += 1;
+        let mut id: Option<Spanned> = None;
+        let mut message: Option<Spanned> = None;
+        let mut commit_type = None;
+        let mut tags = Vec::new();
+        loop {
+            match self.kind() {
+                t::ID => {
+                    self.i += 1;
+                    id = Some(self.string("id:")?);
                 }
-                _ => return Err(self.unexpected(&t, "a statement")),
+                t::MSG => {
+                    self.i += 1;
+                    message = Some(self.string("msg:")?);
+                }
+                t::STRING => message = Some(self.string("msg:")?),
+                t::TAG => {
+                    self.i += 1;
+                    tags.push(self.string("tag:")?.value);
+                }
+                t::TYPE => {
+                    self.i += 1;
+                    commit_type = Some(self.commit_type()?);
+                }
+                _ => break,
             }
         }
-        // populateCommonDb, then the statements in order.
-        let m = self.db.model_mut();
-        if let Some(d) = acc_descr.filter(|s| !s.is_empty()) {
-            m.acc_descr = drop_continuation_indents(&d);
+        self.eol(t::COMMIT, &COMMIT_OPTIONS)?;
+        let ast = match id.as_ref().filter(|i| !i.value.is_empty()) {
+            Some(i) => self.mention(format!("c:{}", esc(&i.value))),
+            None => self.ordinal("c".into()),
+        };
+        if !self.room(keyword) {
+            return Ok(());
         }
-        if let Some(t) = acc_title.filter(|s| !s.is_empty()) {
-            m.acc_title = t.trim_start_matches(is_space).to_owned();
+        let input = CommitInput {
+            id,
+            message: message.map(|m| m.value).unwrap_or_default(),
+            kind: commit_type,
+            tags,
+            ast,
+        };
+        self.git.commit(input, &mut self.diags);
+        Ok(())
+    }
+
+    /// `Branch: "branch" (REFERENCE | STRING) ("order:" INT)? EOL`
+    fn branch(&mut self) -> Rule {
+        let keyword = self.range(self.i);
+        self.i += 1;
+        let name = self.name("branch")?;
+        let mut order = None;
+        if self.kind() == t::ORDER {
+            self.i += 1;
+            let j = self.expect(t::INT, "`order:` takes a whole number, as `order: 2`")?;
+            order = Some(naiad_core::jsnum::parse_number(&self.raw(j)));
         }
-        if let Some(t) = title.filter(|s| !s.is_empty()) {
-            m.title = t;
+        let options: &[u16] = if order.is_none() { &[t::ORDER] } else { &[] };
+        self.eol(t::BRANCH, options)?;
+        let ast = self.mention(format!("b:{}", esc(&name.value)));
+        if !self.room(keyword) {
+            return Ok(());
         }
-        if let Some(d) = dir {
-            m.direction = d;
-        }
-        for (s, range) in statements {
-            if self.db.len() >= NODE_LIMIT
-                && matches!(
-                    s,
-                    Statement::Commit { .. }
-                        | Statement::Branch { .. }
-                        | Statement::Merge { .. }
-                        | Statement::CherryPick { .. }
-                )
-            {
-                return Err(Diagnostic::error(
-                    "NODE_LIMIT",
-                    format!("The graph has more than {NODE_LIMIT} commits and branches."),
-                    range,
-                ));
+        self.git
+            .branch(name, order.unwrap_or(0.0), ast, &mut self.diags);
+        Ok(())
+    }
+
+    /// `Merge: "merge" (REFERENCE | STRING) ("id:" STRING | "tag:" STRING | "type:" type)* EOL`
+    fn merge(&mut self) -> Rule {
+        let keyword = self.range(self.i);
+        self.i += 1;
+        let branch = self.name("merge")?;
+        let mut id = None;
+        let mut commit_type = None;
+        let mut tags = Vec::new();
+        loop {
+            match self.kind() {
+                t::ID => {
+                    self.i += 1;
+                    id = Some(self.string("id:")?);
+                }
+                t::TAG => {
+                    self.i += 1;
+                    tags.push(self.string("tag:")?.value);
+                }
+                t::TYPE => {
+                    self.i += 1;
+                    commit_type = Some(self.commit_type()?);
+                }
+                _ => break,
             }
-            self.run(s)
-                .map_err(|e| Diagnostic::error(e.code, e.message, range))?;
+        }
+        self.eol(t::MERGE, &MERGE_OPTIONS)?;
+        let ast = self.ordinal(format!("m:{}", esc(&branch.value)));
+        if !self.room(keyword) {
+            return Ok(());
+        }
+        let input = MergeInput {
+            branch,
+            id,
+            kind: commit_type,
+            tags,
+            ast,
+        };
+        self.git.merge(input, &mut self.diags);
+        Ok(())
+    }
+
+    /// `Checkout: ("checkout" | "switch") (REFERENCE | STRING) EOL`
+    fn checkout(&mut self, k: u16) -> Rule {
+        self.i += 1;
+        let word = if k == t::SWITCH { "switch" } else { "checkout" };
+        let branch = self.name(word)?;
+        self.eol(k, &[])?;
+        self.ordinal(format!("co:{}", esc(&branch.value)));
+        self.git.checkout(branch, &mut self.diags);
+        Ok(())
+    }
+
+    /// `CherryPicking: "cherry-pick" ("id:" STRING | "tag:" STRING | "parent:" STRING)* EOL`
+    fn cherry_pick(&mut self) -> Rule {
+        let keyword = self.range(self.i);
+        self.i += 1;
+        let mut id: Option<Spanned> = None;
+        let mut parent = None;
+        let mut tags = Vec::new();
+        loop {
+            match self.kind() {
+                t::ID => {
+                    self.i += 1;
+                    id = Some(self.string("id:")?);
+                }
+                t::PARENT => {
+                    self.i += 1;
+                    parent = Some(self.string("parent:")?);
+                }
+                t::TAG => {
+                    self.i += 1;
+                    tags.push(self.string("tag:")?.value);
+                }
+                _ => break,
+            }
+        }
+        // A missing `id:` is reported after the statement and the blanks on its line.
+        let mut gap = self.last_end();
+        while self.is_blank_at(gap) {
+            gap += 1;
+        }
+        self.eol(t::CHERRY_PICK, &PICK_OPTIONS)?;
+        let source = id.as_ref().map_or("", |i| i.value.as_str());
+        let ast = self.ordinal(format!("cp:{}", esc(source)));
+        if !self.room(keyword) {
+            return Ok(());
+        }
+        let input = PickInput {
+            id,
+            parent,
+            tags: (!tags.is_empty()).then_some(tags),
+            ast,
+            missing: (gap, gap),
+        };
+        self.git.cherry_pick(input, &mut self.diags);
+        Ok(())
+    }
+
+    /// `(ACC_DESCR | ACC_TITLE | TITLE) EOL`
+    fn text(&mut self, k: u16) -> Rule {
+        let j = self.i;
+        self.i += 1;
+        let image = self.raw(j);
+        self.eol(k, &[])?;
+        match k {
+            t::TITLE => self.title = title_value(&image),
+            t::ACC_TITLE => self.acc_title = acc_title_value(&image),
+            _ => self.acc_descr = acc_descr_value(&image),
         }
         Ok(())
     }
 }
 
-/// Parses a git graph and runs its commands. Problems are error diagnostics; the model is
-/// `None` when there is one. Without `pre`, the source is preprocessed here and the
-/// preprocessor's diagnostics come first.
-pub fn parse(
-    src: &str,
-    pre: Option<&Preprocessed>,
-    config: &GitGraphConfig,
-) -> (Option<GitGraphModel>, Vec<Diagnostic>) {
-    let owned;
-    let mut diagnostics = Vec::new();
-    let pre = match pre {
-        Some(p) => p,
-        None => {
-            owned = preprocess(src);
-            diagnostics.extend(owned.diagnostics.iter().cloned());
-            &owned
-        }
-    };
-    let cleaned = clean(src, pre);
-    // v12 hands the parser the cleaned text with a line break after it.
-    let text = format!("{}\n", cleaned.text);
-    let mut db = Db::new(config);
-    if let Some(title) = pre.front_matter.as_ref().and_then(|fm| fm.title.as_ref()) {
-        db.model_mut().title.clone_from(title);
-    }
-    let tokens = match lex(&text) {
-        Ok(t) => t,
-        Err(e) => {
-            let len = text[e.at..].chars().next().map_or(0, char::len_utf8);
-            diagnostics.push(Diagnostic::error(
-                "UNEXPECTED_CHARACTER",
-                format!(
-                    "Unexpected character {:?}.",
-                    text[e.at..].chars().next().unwrap_or(' ')
-                ),
-                cleaned.range(e.at, e.at + len),
-            ));
-            return (None, diagnostics);
-        }
-    };
-    let mut p = Parser {
-        text: &text,
-        tokens,
-        at: 0,
-        cleaned: &cleaned,
-        db,
-    };
-    match p.graph() {
-        Ok(()) => (Some(p.db.finish()), diagnostics),
-        Err(d) => {
-            diagnostics.push(d);
-            (None, diagnostics)
-        }
-    }
+/// The options each statement takes, for hints.
+fn options_of(statement: u16) -> Option<&'static str> {
+    Some(match statement {
+        t::COMMIT => "`commit` takes `id:`, `msg:` (or a quoted message), `tag:` and `type:`",
+        t::MERGE => "`merge <branch>` takes `id:`, `tag:` and `type:`",
+        t::CHERRY_PICK => "`cherry-pick` takes `id:`, `parent:` and `tag:`",
+        t::BRANCH => "`branch <name>` takes `order:`",
+        _ => return None,
+    })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_error_at_the_end_stays_inside_the_source() {
-        // Found by fuzzing: the line break v12 appends ended the range past the source.
-        for src in [
-            "gitGraph\n  commit tag:",
-            "gitGraph\n  commit id:",
-            "gitGraph\n  merge",
-        ] {
-            let (_, diagnostics) = parse(src, None, &GitGraphConfig::default());
-            assert!(!diagnostics.is_empty(), "{src:?}");
-            for d in diagnostics {
-                assert!(
-                    d.range.start <= d.range.end && d.range.end <= src.len(),
-                    "{d:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn parses_a_graph() {
-        let (m, d) = parse(
-            "gitGraph TB:\n  commit id: \"a\"\n  branch b\n  commit\n",
-            None,
-            &GitGraphConfig::default(),
-        );
-        assert!(d.is_empty(), "{d:?}");
-        let m = m.unwrap();
-        assert_eq!(m.direction, Direction::Tb);
-        assert_eq!(m.commits.len(), 2);
-        assert_eq!(m.commits[1].parents, ["a"]);
-    }
+/// JavaScript's `toLowerCase` for the comparison of a word with a keyword.
+fn js_lower(s: &str) -> String {
+    s.to_lowercase()
 }

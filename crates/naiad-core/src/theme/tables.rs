@@ -550,6 +550,61 @@ pub static KANBAN: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-gitgraph` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static GITGRAPH: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "commitLabelBackground", alias: "glb", kind: Kind::Color },
+        Def { name: "commitLabelColor", alias: "gcc", kind: Kind::Color },
+        Def { name: "commitLabelFontSize", alias: "gcs", kind: Kind::Length },
+        Def { name: "commitLineColor", alias: "gcl", kind: Kind::Color },
+        Def { name: "gitArrowWidth", alias: "gaw", kind: Kind::Length },
+        Def { name: "gitBranchLabelOffsetY", alias: "gby", kind: Kind::Length },
+        Def { name: "gitBranchLabelPaddingX", alias: "gpx", kind: Kind::Length },
+        Def { name: "gitBranchLabelPaddingY", alias: "gpy", kind: Kind::Length },
+        Def { name: "gitBranchLabelRadius", alias: "gbr", kind: Kind::Length },
+        Def { name: "gitBranchLabelShiftX", alias: "gbx", kind: Kind::Length },
+        Def { name: "gitCherryPickDotRadius", alias: "gcd", kind: Kind::Length },
+        Def { name: "gitCherryPickInk", alias: "gci", kind: Kind::Color },
+        Def { name: "gitCommitRadius", alias: "gcr", kind: Kind::Length },
+        Def { name: "gitHighlightInnerSize", alias: "ghi", kind: Kind::Length },
+        Def { name: "gitLaneShift", alias: "gls", kind: Kind::Length },
+        Def { name: "gitMergeRadius", alias: "gmr", kind: Kind::Length },
+        Def { name: "gitNodeColors", alias: "gnc", kind: Kind::Flag },
+        Def { name: "gitPaletteColors", alias: "gpc", kind: Kind::Flag },
+        Def { name: "gitReverseCrossSize", alias: "grc", kind: Kind::Length },
+        Def { name: "tagBorder", alias: "gtg", kind: Kind::Color },
+        Def { name: "tagLabelBackground", alias: "gtk", kind: Kind::Color },
+        Def { name: "tagLabelBorder", alias: "gtr", kind: Kind::Color },
+        Def { name: "tagLabelColor", alias: "gtc", kind: Kind::Color },
+        Def { name: "tagLabelFontSize", alias: "gts", kind: Kind::Length },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("commitLabelColor", "inline(badgeTextColor)"), ("commitLabelBackground", "inline(badgeBkg)"), ("tagLabelColor", "inline(calloutTextColor)"), ("tagLabelBackground", "inline(calloutBkg)"), ("tagLabelBorder", "ifSet(tagBorder, inline(calloutBorder))")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("commitLabelFontSize", "10"), ("tagLabelFontSize", "10"), ("gitCommitRadius", "10"), ("gitLaneShift", "0"), ("gitBranchLabelPaddingX", "0"), ("gitBranchLabelPaddingY", "0"), ("gitBranchLabelRadius", "4"), ("gitBranchLabelShiftX", "0"), ("gitBranchLabelOffsetY", "0"), ("gitArrowWidth", "8"), ("gitHighlightInnerSize", "12"), ("gitMergeRadius", "6"), ("gitReverseCrossSize", "5"), ("gitCherryPickDotRadius", "2.75"), ("gitNodeColors", "false"), ("gitPaletteColors", "true")] },
+            dark: Level { rules: &[("commitLineColor", "lineColor")], values: &[("gitCherryPickInk", "#000000")], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[("commitLineColor", "#BDBCCC"), ("gitCherryPickInk", "#ffffff")], tokens: &[("commitLabelFontSize", "10"), ("tagLabelFontSize", "10"), ("gitCommitRadius", "7"), ("gitLaneShift", "9"), ("gitBranchLabelPaddingX", "16"), ("gitBranchLabelPaddingY", "12"), ("gitBranchLabelRadius", "0"), ("gitBranchLabelShiftX", "11"), ("gitBranchLabelOffsetY", "22"), ("gitArrowWidth", "2"), ("gitHighlightInnerSize", "8"), ("gitMergeRadius", "5"), ("gitReverseCrossSize", "4"), ("gitCherryPickDotRadius", "2.5"), ("gitNodeColors", "true"), ("gitPaletteColors", "false")] },
+            dark: Level { rules: &[], values: &[("gitCherryPickInk", "#000000")], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("commitLabelFontSize", "10"), ("tagLabelFontSize", "10"), ("gitCommitRadius", "10"), ("gitLaneShift", "0"), ("gitBranchLabelPaddingX", "0"), ("gitBranchLabelPaddingY", "0"), ("gitBranchLabelRadius", "4"), ("gitBranchLabelShiftX", "0"), ("gitBranchLabelOffsetY", "0"), ("gitArrowWidth", "8"), ("gitHighlightInnerSize", "12"), ("gitMergeRadius", "6"), ("gitReverseCrossSize", "5"), ("gitCherryPickDotRadius", "2.75"), ("gitNodeColors", "true"), ("gitPaletteColors", "true")] },
+            dark: Level { rules: &[], values: &[("gitCherryPickInk", "#000000")], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -567,6 +622,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "mindmap" => &MINDMAP,
         "treemap" => &TREEMAP,
         "kanban" => &KANBAN,
+        "gitgraph" => &GITGRAPH,
         _ => return None,
     })
 }

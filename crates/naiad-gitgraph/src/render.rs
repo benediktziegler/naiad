@@ -1,394 +1,791 @@
-// Draws what mermaid 12.3.0's `src/diagrams/git/gitGraphRenderer.ts` draws, with the colours
-// of `src/diagrams/git/styles.js` under the `redux-color` theme, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/render/render.ts`,
+// `src/render/paint.ts` and `src/render/variables.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out git graph. Mermaid 13 has no git graph yet, so
-//! this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Draws a laid-out git graph, in v12's order: the branches (`g.branches`), the arrows
+//! (`g.commit-arrows`), the bullets (`g.commit-bullets`), the id labels and tags
+//! (`g.commit-labels`), then the title.
 
-use naiad_core::svg::{Attr, Root, SvgWriter, Value, open_root};
+use std::collections::HashMap;
+
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{
+    Attr, PathBuilder, Root, SvgWriter, Value, open_root, rotate, transforms, translate,
+};
+use naiad_core::text::{LabelBox, Run, Style};
 use naiad_core::theme::Theme;
 
-use crate::config::GitGraphConfig;
-use crate::layout::{
-    BRANCH_COLORS, Bullet, GitGraphLayout, LABEL_SIZE, Part, Shape, TITLE_SIZE, Transform,
-};
-use crate::model::GitGraphModel;
+use crate::layout::{Cmd, GitLayout, PlacedCommit, Text, Transform};
+use crate::model::{CommitType, GitGraphModel};
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
-}
+/// v12 `THEME_COLOR_LIMIT` for bullets and arrows.
+const GIT_SLOTS: usize = 8;
+/// v12 classic: reverse crosses 3 px wide.
+const CLASSIC_CROSS_WIDTH: f64 = 3.0;
+/// v12 classic: commit label backgrounds at half opacity.
+const CLASSIC_LABEL_OPACITY: f64 = 0.5;
+/// v12 branch lines: `2` classic.
+const CLASSIC_DASH: &str = "2";
+/// v12 branch lines: `4 2` with the node colours.
+const NODE_DASH: &str = "4 2";
+/// What a theme gives a colour variable it has no value or rule for.
+const UNSET: &str = "currentColor";
+/// v12's cherry-pick ink where a theme sets none.
+const CHERRY_INK: &str = "#ffffff";
 
-fn n(v: f64) -> Option<Value> {
-    Some(Value::Num(v))
-}
+/// v12 `drawCommitBullet`'s cherry-pick mark: two dots at (∓3, +2) from the centre and two
+/// strokes from (±3, +1) up to (0, −5).
+const CHERRY_DOT_X: f64 = 3.0;
+const CHERRY_DOT_Y: f64 = 2.0;
+const CHERRY_STEM_X: f64 = 3.0;
+const CHERRY_STEM_Y: f64 = 1.0;
+const CHERRY_TIP_Y: f64 = 5.0;
 
-fn t(v: Option<&Transform>) -> Option<Value> {
-    v.map(|t| Value::Str(t.attr()))
-}
-
-/// Every colour the drawing uses, read before the root is written so that it declares the
-/// theme aliases they refer to. Each is `var(--mermaid-<name>,<fallback>)`, so a page can
-/// restyle the graph.
-struct Paint {
-    /// `git0`…`git11`: a branch's colour (its line's dots, arrows and label background).
-    git: Vec<String>,
-    branch_label: String,
-    commit_label: String,
-    tag_label: String,
-    tag_bkg: String,
-    tag_border: String,
-    line: String,
-    /// The inside of merge, reverse and highlight marks, and the cherries.
-    inner: String,
-    hole: String,
-    title: String,
-    stroke_width: String,
-    font: String,
-    font_size: String,
-}
-
-impl Paint {
-    fn new(theme: &Theme) -> Self {
-        let border = theme.color("nodeBorder");
-        let palette = theme.palette("borderColorArray");
-        let var = |name: &str, fallback: &str| format!("var(--mermaid-{name},{fallback})");
-        let git = (0..BRANCH_COLORS)
-            .map(|i| {
-                let fallback = if i == 0 || palette.is_empty() {
-                    border.clone()
-                } else {
-                    palette[i % palette.len()].clone()
-                };
-                var(&format!("git{i}"), &fallback)
-            })
-            .collect();
-        let main = theme.color("mainBkg");
-        let text = theme.color("textColor");
-        Self {
-            git,
-            branch_label: var("gitBranchLabel", &border),
-            commit_label: var("commitLabelColor", &border),
-            tag_label: var("tagLabelColor", &text),
-            tag_bkg: var("tagLabelBackground", &main),
-            tag_border: var("tagLabelBorder", &border),
-            line: var("commitLineColor", &theme.color("lineColor")),
-            inner: main,
-            hole: text,
-            title: theme.color("titleColor"),
-            stroke_width: theme.length("strokeWidth"),
-            font: theme.font(),
-            font_size: theme.length("fontSize"),
-        }
+/// v12 `getCommitClassType`.
+fn type_class(t: CommitType) -> &'static str {
+    match t {
+        CommitType::Normal => "commit-normal",
+        CommitType::Reverse => "commit-reverse",
+        CommitType::Highlight => "commit-highlight",
+        CommitType::Merge => "commit-merge",
+        CommitType::CherryPick => "commit-cherry-pick",
     }
 }
 
-/// Writes the graph as an SVG document.
-pub fn render_gitgraph(
+fn num(v: f64) -> Option<Value> {
+    Some(Value::Num(v))
+}
+
+fn st(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
+}
+
+fn owned(v: Option<&String>) -> Option<Value> {
+    v.map(|s| Value::Str(s.clone()))
+}
+
+/// A lane's colours.
+#[derive(Debug, Clone)]
+struct LanePaint {
+    ink: String,
+    highlight: (String, String),
+    /// The label box's fill, and its stroke and stroke width when it has one.
+    box_fill: String,
+    box_stroke: Option<String>,
+    stroke_width: String,
+    name: String,
+}
+
+/// The colours and paint lengths, read in upstream's order.
+struct Paints {
+    node_colors: bool,
+    bordered: bool,
+    palette_colors: bool,
+    border: Vec<String>,
+    node_border: String,
+    main_bkg: String,
+    stroke_width: String,
+    dark: bool,
+    box_outline: Option<String>,
+    palettes: HashMap<&'static str, Vec<String>>,
+    lanes: HashMap<usize, LanePaint>,
+    inset: String,
+    cross_width: Value,
+    cherry_fill: Option<String>,
+    cherry_ink: String,
+    line_stroke: String,
+    line_dash: &'static str,
+    label_text: String,
+    label_fill: String,
+    label_opacity: Option<f64>,
+    label_size: String,
+    tag_fill: String,
+    tag_stroke: String,
+    tag_filter: Option<String>,
+    tag_text: String,
+    tag_hole: String,
+    tag_size: String,
+    box_filter: Option<String>,
+    weight: Option<String>,
+    title: String,
+    highlight_inner: f64,
+    merge_radius: f64,
+    reverse_cross: f64,
+    cherry_pick_dot: f64,
+}
+
+/// A colour variable, or `fallback` where the theme gives it no value.
+fn color_or(theme: &Theme, name: &str, fallback: String) -> String {
+    if theme.value(name) == UNSET {
+        fallback
+    } else {
+        theme.color(name)
+    }
+}
+
+impl Paints {
+    fn new(theme: &Theme, titled: bool) -> Self {
+        let flag = |name: &str| theme.value(name) == "true";
+        let node_colors = flag("gitNodeColors");
+        let palette_colors = flag("gitPaletteColors");
+        let border = theme.palette("borderColorArray");
+        let bordered = !border.is_empty();
+        let node_border = theme.color("nodeBorder");
+        let main_bkg = theme.color("mainBkg");
+        let stroke_width = theme.length("strokeWidth");
+        let box_outline = node_colors.then(|| theme.outline("nodeBorder"));
+        let shadow = (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow"));
+        let (label_text, label_fill, label_opacity) = if node_colors {
+            (node_border.clone(), "none".to_owned(), None)
+        } else {
+            (
+                theme.color("commitLabelColor"),
+                theme.color("commitLabelBackground"),
+                Some(CLASSIC_LABEL_OPACITY),
+            )
+        };
+        let (tag_fill, tag_stroke, tag_filter) = if node_colors {
+            (main_bkg.clone(), node_border.clone(), shadow.clone())
+        } else {
+            (
+                theme.color("tagLabelBackground"),
+                theme.color("tagLabelBorder"),
+                None,
+            )
+        };
+        let inset = if node_colors {
+            main_bkg.clone()
+        } else {
+            theme.color("primaryColor")
+        };
+        let cross_width = if node_colors {
+            Value::Str(stroke_width.clone())
+        } else {
+            Value::Num(CLASSIC_CROSS_WIDTH)
+        };
+        let cherry_fill = node_colors.then(|| node_border.clone());
+        let cherry_ink = color_or(theme, "gitCherryPickInk", CHERRY_INK.to_owned());
+        // The fallback is read first, as upstream evaluates the argument.
+        let line_color = theme.color("lineColor");
+        let line_stroke = color_or(theme, "commitLineColor", line_color);
+        let label_size = theme.length("commitLabelFontSize");
+        let tag_text = theme.color("tagLabelColor");
+        let tag_hole = theme.color("textColor");
+        let tag_size = theme.length("tagLabelFontSize");
+        let weight = Some(theme.value("fontWeight")).filter(|w| w != "normal" && w != "400");
+        let title = if titled {
+            theme.color("textColor")
+        } else {
+            "none".to_owned()
+        };
+        Self {
+            node_colors,
+            bordered,
+            palette_colors,
+            border,
+            node_border,
+            main_bkg,
+            stroke_width,
+            dark: theme.dark(),
+            box_outline,
+            palettes: HashMap::new(),
+            lanes: HashMap::new(),
+            inset,
+            cross_width,
+            cherry_fill,
+            cherry_ink,
+            line_stroke,
+            line_dash: if node_colors { NODE_DASH } else { CLASSIC_DASH },
+            label_text,
+            label_fill,
+            label_opacity,
+            label_size,
+            tag_fill,
+            tag_stroke,
+            tag_filter,
+            tag_text,
+            tag_hole,
+            tag_size,
+            box_filter: shadow,
+            weight,
+            title,
+            highlight_inner: theme.number("gitHighlightInnerSize"),
+            merge_radius: theme.number("gitMergeRadius"),
+            reverse_cross: theme.number("gitReverseCrossSize"),
+            cherry_pick_dot: theme.number("gitCherryPickDotRadius"),
+        }
+    }
+
+    fn slot(&self, index: usize) -> usize {
+        if !self.bordered {
+            return index % GIT_SLOTS;
+        }
+        if index == 0 {
+            0
+        } else {
+            (index - 1) % (GIT_SLOTS - 1) + 1
+        }
+    }
+
+    fn at(&mut self, theme: &Theme, name: &'static str, slot: usize) -> String {
+        let list = self
+            .palettes
+            .entry(name)
+            .or_insert_with(|| theme.palette(name));
+        if list.is_empty() {
+            self.node_border.clone()
+        } else {
+            list[slot % list.len()].clone()
+        }
+    }
+
+    fn lane_of(&mut self, theme: &Theme, slot: usize) -> LanePaint {
+        // Slot 0 takes the node colours with the border palette and with the node colours on;
+        // without the git palettes every slot does.
+        let plain = if self.bordered {
+            slot == 0
+        } else {
+            !self.palette_colors || (self.node_colors && slot == 0)
+        };
+        let sw = self.stroke_width.clone();
+        if plain {
+            return LanePaint {
+                ink: self.node_border.clone(),
+                highlight: (
+                    if self.bordered {
+                        self.main_bkg.clone()
+                    } else {
+                        self.node_border.clone()
+                    },
+                    self.node_border.clone(),
+                ),
+                box_fill: self.main_bkg.clone(),
+                box_stroke: Some(
+                    self.box_outline
+                        .clone()
+                        .unwrap_or_else(|| self.node_border.clone()),
+                ),
+                stroke_width: sw,
+                name: self.node_border.clone(),
+            };
+        }
+        if self.bordered {
+            let c = self.border[slot % self.border.len()].clone();
+            let fill = if self.node_colors && self.dark {
+                self.main_bkg.clone()
+            } else {
+                c.clone()
+            };
+            return LanePaint {
+                ink: c.clone(),
+                highlight: (c.clone(), c.clone()),
+                box_fill: fill,
+                box_stroke: Some(c),
+                stroke_width: sw,
+                name: self.node_border.clone(),
+            };
+        }
+        let ink = self.at(theme, "git", slot);
+        let inv = self.at(theme, "gitInv", slot);
+        let (box_fill, box_stroke) = if self.node_colors {
+            (self.main_bkg.clone(), self.box_outline.clone())
+        } else {
+            (ink.clone(), None)
+        };
+        let name = self.at(theme, "gitBranchLabel", slot);
+        LanePaint {
+            ink,
+            highlight: (inv.clone(), inv),
+            box_fill,
+            box_stroke,
+            stroke_width: sw,
+            name,
+        }
+    }
+
+    fn lane(&mut self, theme: &Theme, slot: usize) -> &LanePaint {
+        if !self.lanes.contains_key(&slot) {
+            let p = self.lane_of(theme, slot);
+            self.lanes.insert(slot, p);
+        }
+        &self.lanes[&slot]
+    }
+}
+
+/// SVG `translate(dx, dy) rotate(angle, cx, cy)`, as v12 wrote it.
+fn transform_of(t: Option<&Transform>) -> Option<Value> {
+    let t = t?;
+    let turn = rotate(t.angle, Some((t.cx, t.cy)));
+    Some(Value::Str(if t.dx == 0.0 && t.dy == 0.0 {
+        turn
+    } else {
+        transforms(&[&translate(t.dx, t.dy), &turn])
+    }))
+}
+
+/// Plain text, left-aligned where the layout put it.
+fn draw_text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
+    let label = LabelBox {
+        lines: t
+            .lines
+            .iter()
+            .map(|text| {
+                vec![Run {
+                    text: text.clone(),
+                    style: Style::NONE,
+                    width: 0.0,
+                }]
+            })
+            .collect(),
+        indents: Vec::new(),
+        widths: Vec::new(),
+        width: t.width,
+        height: t.height,
+        line_height: t.line_height,
+        baseline: t.baseline,
+        left: true,
+    };
+    w.label(&label, t.x + t.width / 2.0, t.y + t.height / 2.0, attrs);
+}
+
+/// `d` for an arrow's commands.
+fn arrow_path(path: &[Cmd]) -> String {
+    let mut b = PathBuilder::new();
+    for c in path {
+        b = match *c {
+            Cmd::A(r, sweep, x, y) => b.arc_to(r, r, 0.0, false, sweep, x, y),
+            Cmd::M(x, y) => b.move_to(x, y),
+            Cmd::L(x, y) => b.line_to(x, y),
+        };
+    }
+    b.done()
+}
+
+/// A commit id in an arrow's `data-id`: `%` and `>` percent-encoded.
+fn arrow_end(id: &str) -> String {
+    id.replace('%', "%25").replace('>', "%3E")
+}
+
+struct Scene<'a> {
+    w: SvgWriter,
+    model: &'a GitGraphModel,
+    layout: &'a GitLayout,
+    paint: Paints,
+    slots: Vec<usize>,
+    /// Each lane's colours (its slot's).
+    lane_paints: Vec<LanePaint>,
+}
+
+/// Writes the whole `<svg>` document for a laid-out git graph.
+pub fn render_git_graph(
     model: &GitGraphModel,
-    layout: &GitGraphLayout,
-    config: &GitGraphConfig,
+    layout: &GitLayout,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
 ) -> String {
-    let p = Paint::new(theme);
+    let mut paint = Paints::new(theme, layout.title.is_some());
+    let slots: Vec<usize> = layout.lanes.iter().map(|l| paint.slot(l.index)).collect();
+    let lane_paints = slots
+        .iter()
+        .map(|&s| paint.lane(theme, s).clone())
+        .collect();
+    // Read before the root style is written, so it declares their aliases.
+    let font_family = theme.font();
+    let font_size = theme.length("fontSize");
+    let b = layout.bounds;
+    let width = b.width.ceil().max(1.0);
+    let height = b.height.ceil().max(1.0);
     let mut w = SvgWriter::new();
     open_root(
         &mut w,
         &Root {
             class: "mermaid-gitGraph",
             roledescription: "gitGraph",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
             id,
-            title: naiad_core::preprocess::js_trim(&model.acc_title),
-            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
-            font_family: &p.font,
-            font_size: Some(&p.font_size),
+            font_family: &font_family,
+            font_size: Some(&font_size),
         },
     );
-    draw_branches(layout, &p, &mut w);
-    draw_arrows(layout, &p, &mut w);
-    draw_bullets(layout, &p, &mut w);
-    draw_labels(layout, &p, &mut w);
-    if let Some((x, y)) = layout.title {
-        w.open(
-            "text",
-            &[
-                ("class", s("gitTitleText")),
-                ("x", n(x)),
-                ("y", n(y)),
-                ("text-anchor", s("middle")),
-                ("fill", s(&p.title)),
-                ("font-size", n(TITLE_SIZE)),
-            ],
-        );
-        w.text(&model.title);
-        w.close();
-    }
-    w.close();
-    w.finish()
-}
-
-fn draw_branches(layout: &GitGraphLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout.branches.is_empty() {
-        return;
-    }
-    w.open("g", &[("class", s("branches"))]);
-    for b in &layout.branches {
-        let c = &p.git[b.color];
-        w.leaf(
-            "line",
-            &[
-                ("class", s(format!("branch branch{}", b.color))),
-                ("x1", n(b.line[0])),
-                ("y1", n(b.line[1])),
-                ("x2", n(b.line[2])),
-                ("y2", n(b.line[3])),
-                ("stroke", s(&p.line)),
-                ("stroke-width", s(&p.stroke_width)),
-                ("stroke-dasharray", s("4 2")),
-            ],
-        );
-        // v12 fills the first branch's label with the background, the others with their colour.
-        let fill = if b.color == 0 { &p.inner } else { c };
-        w.leaf(
-            "rect",
-            &[
-                ("class", s(format!("branchLabelBkg label{}", b.color))),
-                ("x", n(b.bkg.x)),
-                ("y", n(b.bkg.y)),
-                ("width", n(b.bkg.width)),
-                ("height", n(b.bkg.height)),
-                ("transform", t(Some(&b.bkg_transform))),
-                ("fill", s(fill)),
-                ("stroke", s(c)),
-                ("stroke-width", s(&p.stroke_width)),
-            ],
-        );
-        w.open(
-            "g",
-            &[
-                ("class", s(format!("branchLabel branch-label{}", b.color))),
-                (
-                    "transform",
-                    s(Transform {
-                        translate: Some(b.label_at),
-                        rotate: None,
-                    }
-                    .attr()),
-                ),
-            ],
-        );
-        w.open("text", &[("fill", s(&p.branch_label))]);
-        for row in &b.rows {
-            w.open("tspan", &[("x", n(0.0)), ("dy", s("1em"))]);
-            w.text(row);
-            w.close();
-        }
-        w.close();
-        w.close();
-    }
-    w.close();
-}
-
-fn draw_arrows(layout: &GitGraphLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout.arrows.is_empty() {
-        return;
-    }
-    w.open("g", &[("class", s("commit-arrows"))]);
-    for a in &layout.arrows {
-        w.leaf(
-            "path",
-            &[
-                ("class", s(format!("arrow arrow{}", a.color))),
-                ("d", s(&a.d)),
-                ("stroke", s(&p.git[a.color])),
-                ("stroke-width", s(&p.stroke_width)),
-                ("stroke-linecap", s("round")),
-                ("fill", s("none")),
-            ],
-        );
-    }
-    w.close();
-}
-
-fn shape(w: &mut SvgWriter, b: &Bullet, class: String, paint: Vec<Attr>) {
-    let mut attrs: Vec<Attr> = vec![("class", s(class))];
-    let tag = match &b.shape {
-        Shape::Rect(r) => {
-            attrs.extend([
-                ("x", n(r.x)),
-                ("y", n(r.y)),
-                ("width", n(r.width)),
-                ("height", n(r.height)),
-            ]);
-            "rect"
-        }
-        Shape::Circle(cx, cy, r) => {
-            attrs.extend([("cx", n(*cx)), ("cy", n(*cy)), ("r", n(*r))]);
-            "circle"
-        }
-        Shape::Line(l) => {
-            attrs.extend([
-                ("x1", n(l[0])),
-                ("y1", n(l[1])),
-                ("x2", n(l[2])),
-                ("y2", n(l[3])),
-            ]);
-            "line"
-        }
-        Shape::Path(d) => {
-            attrs.push(("d", s(d)));
-            "path"
-        }
+    let mut s = Scene {
+        w,
+        model,
+        layout,
+        paint,
+        slots,
+        lane_paints,
     };
-    attrs.extend(paint);
-    w.leaf(tag, &attrs);
+    s.lanes();
+    s.arrows();
+    s.bullets();
+    s.labels();
+    s.title();
+    s.w.close();
+    s.w.finish()
 }
 
-fn draw_bullets(layout: &GitGraphLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout.commits.is_empty() {
-        return;
-    }
-    w.open("g", &[("class", s("commit-bullets"))]);
-    for c in &layout.commits {
-        let color = &p.git[c.color];
-        let tc = c.symbol.class();
-        w.open(
-            "g",
-            &[("class", s(format!("commit {tc}"))), ("data-id", s(&c.id))],
-        );
-        for b in &c.bullets {
-            let (class, paint): (String, Vec<Attr>) = match b.part {
-                Part::Dot => (
-                    format!("commit-dot commit{}", c.color),
-                    vec![("fill", s(color)), ("stroke", s(color))],
-                ),
-                Part::MergeDot => (
-                    "commit-merge-dot".into(),
-                    vec![("fill", s(&p.inner)), ("stroke", s(&p.inner))],
-                ),
-                Part::Cross => (
-                    "commit-cross".into(),
-                    vec![
-                        ("fill", s(&p.inner)),
-                        ("stroke", s(&p.inner)),
-                        ("stroke-width", s(&p.stroke_width)),
-                    ],
-                ),
-                Part::HighlightOuter => (
-                    format!("commit-highlight{} {tc}-outer", c.color),
-                    vec![
-                        ("fill", s(if c.color == 0 { &p.inner } else { color })),
-                        ("stroke", s(color)),
-                    ],
-                ),
-                Part::HighlightInner => (
-                    format!("{tc}-inner"),
-                    vec![("fill", s(&p.inner)), ("stroke", s(&p.inner))],
-                ),
-                Part::CherryBody => ("commit-body".into(), vec![("fill", s(&p.git[0]))]),
-                Part::CherryMark => (
-                    "commit-cherry".into(),
-                    vec![("fill", s(&p.inner)), ("stroke", s(&p.inner))],
-                ),
-            };
-            shape(w, b, class, paint);
-        }
-        w.close();
-    }
-    w.close();
-}
-
-fn draw_labels(layout: &GitGraphLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout
-        .commits
-        .iter()
-        .all(|c| c.label.is_none() && c.tags.is_empty())
-    {
-        return;
-    }
-    w.open("g", &[("class", s("commit-labels"))]);
-    for c in &layout.commits {
-        if let Some(l) = &c.label {
-            w.open(
+impl Scene<'_> {
+    /// v12 `drawBranches`: per lane its dashed line, the name's box and the name.
+    fn lanes(&mut self) {
+        self.w.open("g", &[("class", st("branches"))]);
+        for lane in &self.layout.lanes {
+            let slot = self.slots[lane.index];
+            let branch = &self.model.branches[lane.index];
+            self.w.open(
                 "g",
                 &[
-                    ("class", s("commit-label")),
-                    ("data-id", s(&c.id)),
-                    ("transform", t(l.transform.as_ref())),
+                    ("class", st("branch-lane")),
+                    ("data-id", st(&branch.name)),
+                    ("data-ast", owned(branch.ast.as_ref())),
                 ],
             );
-            w.leaf(
-                "rect",
-                &[
-                    ("class", s("commit-label-bkg")),
-                    ("x", n(l.bkg.x)),
-                    ("y", n(l.bkg.y)),
-                    ("width", n(l.bkg.width)),
-                    ("height", n(l.bkg.height)),
-                    ("transform", t(l.bkg_transform.as_ref())),
-                    ("fill", s("transparent")),
-                ],
-            );
-            w.open(
-                "text",
-                &[
-                    ("x", n(l.at.0)),
-                    ("y", n(l.at.1)),
-                    ("transform", t(l.text_transform.as_ref())),
-                    ("fill", s(&p.commit_label)),
-                    ("font-size", n(LABEL_SIZE)),
-                ],
-            );
-            w.text(&c.id);
-            w.close();
-            w.close();
-        }
-        for tag in &c.tags {
-            w.open("g", &[("class", s("tag")), ("data-id", s(&c.id))]);
-            let mut points = Vec::with_capacity(12);
-            for (x, y) in tag.points {
-                points.extend([x, y]);
+            let p = &self.lane_paints[lane.index];
+            if let Some(l) = &lane.line {
+                self.w.leaf(
+                    "line",
+                    &[
+                        ("class", Some(Value::Str(format!("branch branch{slot}")))),
+                        ("x1", num(l.x1)),
+                        ("y1", num(l.y1)),
+                        ("x2", num(l.x2)),
+                        ("y2", num(l.y2)),
+                        ("stroke", st(&self.paint.line_stroke)),
+                        ("stroke-width", num(self.layout.line_width)),
+                        ("stroke-dasharray", st(self.paint.line_dash)),
+                    ],
+                );
             }
-            w.leaf(
-                "polygon",
+            if let Some(label) = &lane.label {
+                let r = label.rect;
+                // `radius || undefined`: no corner attributes for 0 or NaN.
+                let radius = (label.radius != 0.0 && !label.radius.is_nan())
+                    .then_some(Value::Num(label.radius));
+                self.w.leaf(
+                    "rect",
+                    &[
+                        (
+                            "class",
+                            Some(Value::Str(format!("branchLabelBkg label{slot}"))),
+                        ),
+                        ("x", num(r.x)),
+                        ("y", num(r.y)),
+                        ("width", num(r.width)),
+                        ("height", num(r.height)),
+                        ("rx", radius.clone()),
+                        ("ry", radius),
+                        ("fill", st(&p.box_fill)),
+                        ("stroke", owned(p.box_stroke.as_ref())),
+                        (
+                            "stroke-width",
+                            p.box_stroke
+                                .as_ref()
+                                .map(|_| Value::Str(p.stroke_width.clone())),
+                        ),
+                        ("filter", owned(self.paint.box_filter.as_ref())),
+                    ],
+                );
+                self.w.open("g", &[("class", st("branchLabel"))]);
+                draw_text(
+                    &mut self.w,
+                    &label.text,
+                    &[
+                        (
+                            "class",
+                            Some(Value::Str(format!("label branch-label{slot}"))),
+                        ),
+                        ("fill", st(&p.name)),
+                        ("font-weight", owned(self.paint.weight.as_ref())),
+                    ],
+                );
+                self.w.close();
+            }
+            self.w.close();
+        }
+        self.w.close();
+    }
+
+    /// v12 `drawArrows`: one per parent, in its lane's colour, round caps.
+    fn arrows(&mut self) {
+        self.w.open("g", &[("class", st("commit-arrows"))]);
+        for a in &self.layout.arrows {
+            let slot = self.slots[a.lane];
+            let ink = &self.lane_paints[a.lane].ink;
+            let commits = &self.model.commits;
+            let data = format!(
+                "{}>{}",
+                arrow_end(&commits[a.from].id),
+                arrow_end(&commits[a.to].id)
+            );
+            self.w.leaf(
+                "path",
                 &[
-                    ("class", s("tag-label-bkg")),
-                    ("points", Some(Value::Points(points))),
-                    ("transform", t(tag.transform.as_ref())),
-                    ("fill", s(&p.tag_bkg)),
-                    ("stroke", s(&p.tag_border)),
+                    ("class", Some(Value::Str(format!("arrow arrow{slot}")))),
+                    ("data-id", Some(Value::Str(data))),
+                    ("d", Some(Value::Str(arrow_path(&a.path)))),
+                    ("fill", st("none")),
+                    ("stroke", st(ink)),
+                    ("stroke-width", num(self.layout.arrow_width)),
+                    ("stroke-linecap", st("round")),
                 ],
             );
-            w.leaf(
-                "circle",
+        }
+        self.w.close();
+    }
+
+    /// v12 `drawCommitBullet`, one group per commit.
+    fn bullets(&mut self) {
+        self.w.open("g", &[("class", st("commit-bullets"))]);
+        for c in &self.layout.commits {
+            let commit = &self.model.commits[c.commit];
+            self.w.open(
+                "g",
                 &[
-                    ("class", s("tag-hole")),
-                    ("cx", n(tag.hole.0)),
-                    ("cy", n(tag.hole.1)),
-                    ("r", n(1.5)),
-                    ("transform", t(tag.transform.as_ref())),
-                    ("fill", s(&p.hole)),
+                    (
+                        "class",
+                        Some(Value::Str(format!(
+                            "commit-bullet {}",
+                            type_class(c.symbol)
+                        ))),
+                    ),
+                    ("data-id", st(&commit.id)),
+                    ("data-ast", st(&commit.ast)),
                 ],
             );
-            w.open(
-                "text",
-                &[
-                    ("class", s("tag-label")),
-                    ("x", n(tag.at.0)),
-                    ("y", n(tag.at.1)),
-                    ("transform", t(tag.text_transform.as_ref())),
-                    ("fill", s(&p.tag_label)),
-                    ("font-size", n(LABEL_SIZE)),
-                ],
-            );
-            w.text(&tag.text);
-            w.close();
-            w.close();
+            self.bullet(c);
+            self.w.close();
+        }
+        self.w.close();
+    }
+
+    fn bullet(&mut self, c: &PlacedCommit) {
+        let slot = self.slots[c.lane];
+        let p = &self.lane_paints[c.lane];
+        let paint = &self.paint;
+        let w = &mut self.w;
+        let class = type_class(c.symbol);
+        let (x, y, r) = (c.at.x, c.at.y, c.radius);
+        let cls = |s: String| Some(Value::Str(s));
+        match c.symbol {
+            CommitType::Highlight => {
+                w.leaf(
+                    "rect",
+                    &[
+                        (
+                            "class",
+                            cls(format!("commit commit-highlight{slot} {class}-outer")),
+                        ),
+                        ("x", num(x - r)),
+                        ("y", num(y - r)),
+                        ("width", num(2.0 * r)),
+                        ("height", num(2.0 * r)),
+                        ("fill", st(&p.highlight.0)),
+                        ("stroke", st(&p.highlight.1)),
+                    ],
+                );
+                let s = paint.highlight_inner;
+                w.leaf(
+                    "rect",
+                    &[
+                        ("class", cls(format!("commit commit{slot} {class}-inner"))),
+                        ("x", num(x - s / 2.0)),
+                        ("y", num(y - s / 2.0)),
+                        ("width", num(s)),
+                        ("height", num(s)),
+                        ("fill", st(&paint.inset)),
+                        ("stroke", st(&paint.inset)),
+                    ],
+                );
+            }
+            CommitType::CherryPick => {
+                let ink = &paint.cherry_ink;
+                w.leaf(
+                    "circle",
+                    &[
+                        ("class", cls(format!("commit {class}"))),
+                        ("cx", num(x)),
+                        ("cy", num(y)),
+                        ("r", num(r)),
+                        ("fill", owned(paint.cherry_fill.as_ref())),
+                    ],
+                );
+                for side in [-1.0, 1.0] {
+                    w.leaf(
+                        "circle",
+                        &[
+                            ("class", cls(format!("commit {class}"))),
+                            ("cx", num(x + side * CHERRY_DOT_X)),
+                            ("cy", num(y + CHERRY_DOT_Y)),
+                            ("r", num(paint.cherry_pick_dot)),
+                            ("fill", st(ink)),
+                        ],
+                    );
+                }
+                for side in [1.0, -1.0] {
+                    w.leaf(
+                        "line",
+                        &[
+                            ("class", cls(format!("commit {class}"))),
+                            ("x1", num(x + side * CHERRY_STEM_X)),
+                            ("y1", num(y + CHERRY_STEM_Y)),
+                            ("x2", num(x)),
+                            ("y2", num(y - CHERRY_TIP_Y)),
+                            ("stroke", st(ink)),
+                        ],
+                    );
+                }
+            }
+            _ => {
+                w.leaf(
+                    "circle",
+                    &[
+                        ("class", cls(format!("commit commit{slot}"))),
+                        ("cx", num(x)),
+                        ("cy", num(y)),
+                        ("r", num(r)),
+                        ("fill", st(&p.ink)),
+                        ("stroke", st(&p.ink)),
+                    ],
+                );
+                if c.symbol == CommitType::Merge {
+                    w.leaf(
+                        "circle",
+                        &[
+                            ("class", cls(format!("commit {class} commit{slot}"))),
+                            ("cx", num(x)),
+                            ("cy", num(y)),
+                            ("r", num(paint.merge_radius)),
+                            ("fill", st(&paint.inset)),
+                            ("stroke", st(&paint.inset)),
+                        ],
+                    );
+                } else if c.symbol == CommitType::Reverse {
+                    let k = paint.reverse_cross;
+                    let d = PathBuilder::new()
+                        .move_to(x - k, y - k)
+                        .line_to(x + k, y + k)
+                        .move_to(x - k, y + k)
+                        .line_to(x + k, y - k)
+                        .done();
+                    w.leaf(
+                        "path",
+                        &[
+                            ("class", cls(format!("commit {class} commit{slot}"))),
+                            ("d", Some(Value::Str(d))),
+                            ("fill", st("none")),
+                            ("stroke", st(&paint.inset)),
+                            ("stroke-width", Some(paint.cross_width.clone())),
+                        ],
+                    );
+                }
+            }
         }
     }
-    w.close();
+
+    /// v12 `drawCommitLabel` and `drawCommitTags`: ids in their boxes, tags as flags.
+    fn labels(&mut self) {
+        let paint = &self.paint;
+        let w = &mut self.w;
+        w.open("g", &[("class", st("commit-labels"))]);
+        for c in &self.layout.commits {
+            let id = &self.model.commits[c.commit].id;
+            if let Some(l) = &c.label {
+                w.open(
+                    "g",
+                    &[
+                        ("data-id", st(id)),
+                        ("transform", transform_of(l.transform.as_ref())),
+                    ],
+                );
+                let r = l.rect;
+                w.leaf(
+                    "rect",
+                    &[
+                        ("class", st("commit-label-bkg")),
+                        ("x", num(r.x)),
+                        ("y", num(r.y)),
+                        ("width", num(r.width)),
+                        ("height", num(r.height)),
+                        ("fill", st(&paint.label_fill)),
+                        ("opacity", paint.label_opacity.map(Value::Num)),
+                    ],
+                );
+                draw_text(
+                    w,
+                    &l.text,
+                    &[
+                        ("class", st("commit-label")),
+                        ("fill", st(&paint.label_text)),
+                        ("font-size", st(&paint.label_size)),
+                        ("font-weight", owned(paint.weight.as_ref())),
+                    ],
+                );
+                w.close();
+            }
+            for t in &c.tags {
+                let transform = transform_of(t.transform.as_ref());
+                w.leaf(
+                    "polygon",
+                    &[
+                        ("class", st("tag-label-bkg")),
+                        ("data-id", st(id)),
+                        (
+                            "points",
+                            Some(Value::Points(
+                                t.points.iter().flat_map(|p| [p.x, p.y]).collect(),
+                            )),
+                        ),
+                        ("fill", st(&paint.tag_fill)),
+                        ("stroke", st(&paint.tag_stroke)),
+                        ("filter", owned(paint.tag_filter.as_ref())),
+                        ("transform", transform.clone()),
+                    ],
+                );
+                w.leaf(
+                    "circle",
+                    &[
+                        ("class", st("tag-hole")),
+                        ("data-id", st(id)),
+                        ("cx", num(t.hole.x)),
+                        ("cy", num(t.hole.y)),
+                        ("r", num(t.hole_r)),
+                        ("fill", st(&paint.tag_hole)),
+                        ("transform", transform),
+                    ],
+                );
+                draw_text(
+                    w,
+                    &t.text,
+                    &[
+                        ("class", st("tag-label")),
+                        ("data-id", st(id)),
+                        ("fill", st(&paint.tag_text)),
+                        ("font-size", st(&paint.tag_size)),
+                        ("transform", transform_of(t.text_transform.as_ref())),
+                    ],
+                );
+            }
+        }
+        w.close();
+    }
+
+    /// The title: v12 `insertTitle`'s `gitTitleText`, 18 px.
+    fn title(&mut self) {
+        let Some(t) = &self.layout.title else {
+            return;
+        };
+        draw_text(
+            &mut self.w,
+            t,
+            &[
+                ("class", st("gitTitleText")),
+                ("fill", st(&self.paint.title)),
+                ("font-size", num(t.font.size)),
+            ],
+        );
+    }
 }

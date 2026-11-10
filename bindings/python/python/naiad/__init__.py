@@ -229,8 +229,8 @@ def render(
     ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
     ``quadrantExternalBorderStrokeWidth``; ``gantt``, read only by builds with the experimental
     ``gantt`` feature, takes Mermaid 12's keys such as ``barHeight``, ``axisFormat``,
-    ``tickInterval``, ``topAxis`` and ``displayMode``; ``gitGraph``, read only by builds with the
-    experimental ``gitgraph`` feature, takes Mermaid 12's keys such as ``mainBranchName``,
+    ``tickInterval``, ``topAxis`` and ``displayMode``; ``gitGraph`` takes ``useMaxWidth``,
+    ``titleTopMargin``, ``diagramPadding``, ``mainBranchName``, ``mainBranchOrder``,
     ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``;
     ``xyChart``, read only by builds with the experimental ``xychart`` feature, takes Mermaid
     12's keys such as ``width``, ``height``, ``showDataLabel``, ``chartOrientation``,
