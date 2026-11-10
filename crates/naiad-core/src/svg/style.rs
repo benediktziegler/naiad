@@ -76,8 +76,9 @@ pub fn check_color(value: &str) -> Option<String> {
         if c == '(' {
             let before = v[..i].trim_end_matches(is_space);
             let start = before
-                .rfind(|ch: char| !(ch.is_ascii_alphabetic() || ch == '-'))
-                .map_or(0, |k| k + 1);
+                .char_indices()
+                .rfind(|&(_, ch)| !(ch.is_ascii_alphabetic() || ch == '-'))
+                .map_or(0, |(k, ch)| k + ch.len_utf8());
             let name = before[start..].to_ascii_lowercase();
             if !COLOR_FUNCS.contains(&name.as_str()) {
                 return None;
@@ -521,6 +522,16 @@ fn to_base36(mut n: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colour_functions_after_non_ascii_blanks() {
+        // U+FEFF is white space to JavaScript; the name before `(` starts after it.
+        assert_eq!(check_color("r\u{feff}gba(0, 0, 255, .1)"), None);
+        assert_eq!(
+            check_color("\u{feff}rgba(0, 0, 255, .1)").as_deref(),
+            Some("rgba(0, 0, 255, .1)")
+        );
+    }
 
     #[test]
     fn checks_declarations() {
