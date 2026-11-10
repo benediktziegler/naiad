@@ -1,11 +1,12 @@
 // Ported from V8's `src/base/ieee754.cc` (as built into Node 22), which ports FreeBSD's msun
-// (fdlibm): `sin`, `cos`, `log`, `pow` and their kernels `__kernel_sin`, `__kernel_cos` and
-// `__ieee754_rem_pio2`.
+// (fdlibm): `sin`, `cos`, `log`, `pow`, `atan`, `atan2`, `acos` and their kernels
+// `__kernel_sin`, `__kernel_cos` and `__ieee754_rem_pio2`; and `Math.hypot` from V8's
+// `src/builtins/math.tq`.
 // V8: Copyright 2016 the V8 project authors, BSD 3-Clause License. fdlibm: Copyright (C) 1993
 // by Sun Microsystems, Inc. (see THIRD_PARTY_NOTICES).
 
-//! JavaScript's `Math.sin`, `Math.cos`, `Math.log` and `Math.pow`, bit for bit as V8 computes
-//! them.
+//! JavaScript's `Math.sin`, `Math.cos`, `Math.log`, `Math.pow`, `Math.atan`, `Math.atan2`,
+//! `Math.acos` and `Math.hypot`, bit for bit as V8 computes them.
 //!
 //! Rust's `f64::sin` and friends call the platform's libm, which rounds differently from V8 on
 //! a few percent of inputs and differs between platforms. Layouts that iterate (force-directed
@@ -733,6 +734,229 @@ pub fn pow(x: f64, y: f64) -> f64 {
     s * z
 }
 
+const ATANHI: [f64; 4] = [
+    4.636_476_090_008_060_935_15e-01,
+    7.853_981_633_974_482_789_99e-01,
+    9.827_937_232_473_290_540_82e-01,
+    1.570_796_326_794_896_558_00e+00,
+];
+const ATANLO: [f64; 4] = [
+    2.269_877_745_296_168_709_24e-17,
+    3.061_616_997_868_383_017_93e-17,
+    1.390_331_103_123_099_845_16e-17,
+    6.123_233_995_736_766_035_87e-17,
+];
+const AT: [f64; 11] = [
+    3.333_333_333_333_293_180_27e-01,
+    -1.999_999_999_987_648_324_76e-01,
+    1.428_571_427_250_346_637_11e-01,
+    -1.111_111_040_546_235_578_80e-01,
+    9.090_887_133_436_506_561_96e-02,
+    -7.691_876_205_044_829_994_95e-02,
+    6.661_073_137_387_531_206_69e-02,
+    -5.833_570_133_790_573_486_45e-02,
+    4.976_877_994_615_932_360_17e-02,
+    -3.653_157_274_421_691_552_70e-02,
+    1.628_582_011_536_578_236_23e-02,
+];
+
+/// `Math.atan`.
+pub fn atan(x: f64) -> f64 {
+    let hx = high(x);
+    let ix = hx & 0x7fff_ffff;
+    let mut x = x;
+    let id: i32;
+    if ix >= 0x4410_0000 {
+        // |x| >= 2^66
+        if ix > 0x7ff0_0000 || (ix == 0x7ff0_0000 && low(x) != 0) {
+            return x + x;
+        }
+        return if hx > 0 {
+            ATANHI[3] + ATANLO[3]
+        } else {
+            -ATANHI[3] - ATANLO[3]
+        };
+    }
+    if ix < 0x3fdc_0000 {
+        // |x| < 0.4375
+        if ix < 0x3e40_0000 {
+            // |x| < 2^-27
+            return x;
+        }
+        id = -1;
+    } else {
+        x = x.abs();
+        if ix < 0x3ff3_0000 {
+            if ix < 0x3fe6_0000 {
+                id = 0;
+                x = (2.0 * x - 1.0) / (2.0 + x);
+            } else {
+                id = 1;
+                x = (x - 1.0) / (x + 1.0);
+            }
+        } else if ix < 0x4003_8000 {
+            id = 2;
+            x = (x - 1.5) / (1.0 + 1.5 * x);
+        } else {
+            id = 3;
+            x = -1.0 / x;
+        }
+    }
+    let z = x * x;
+    let w = z * z;
+    let s1 = z * (AT[0] + w * (AT[2] + w * (AT[4] + w * (AT[6] + w * (AT[8] + w * AT[10])))));
+    let s2 = w * (AT[1] + w * (AT[3] + w * (AT[5] + w * (AT[7] + w * AT[9]))));
+    if id < 0 {
+        return x - x * (s1 + s2);
+    }
+    let i = id as usize;
+    let z = ATANHI[i] - ((x * (s1 + s2) - ATANLO[i]) - x);
+    if hx < 0 { -z } else { z }
+}
+
+/// `Math.atan2`.
+pub fn atan2(y: f64, x: f64) -> f64 {
+    const PI_O_4: f64 = 7.853_981_633_974_482_790_0e-01;
+    const PI_O_2: f64 = 1.570_796_326_794_896_558_0e+00;
+    const PI: f64 = 3.141_592_653_589_793_116_0e+00;
+    const PI_LO: f64 = 1.224_646_799_147_353_177_2e-16;
+    let (hx, lx) = (high(x), low(x));
+    let ix = hx & 0x7fff_ffff;
+    let (hy, ly) = (high(y), low(y));
+    let iy = hy & 0x7fff_ffff;
+    let nan_bit = |l: u32| ((l | l.wrapping_neg()) >> 31) as i32;
+    if (ix | nan_bit(lx)) > 0x7ff0_0000 || (iy | nan_bit(ly)) > 0x7ff0_0000 {
+        return x + y;
+    }
+    if (hx.wrapping_sub(0x3ff0_0000) as u32 | lx) == 0 {
+        return atan(y);
+    }
+    let mut m = ((hy >> 31) & 1) | ((hx >> 30) & 2);
+    if (iy as u32 | ly) == 0 {
+        return match m {
+            0 | 1 => y,
+            2 => PI,
+            _ => -PI,
+        };
+    }
+    if (ix as u32 | lx) == 0 {
+        return if hy < 0 { -PI_O_2 } else { PI_O_2 };
+    }
+    if ix == 0x7ff0_0000 {
+        return if iy == 0x7ff0_0000 {
+            match m {
+                0 => PI_O_4,
+                1 => -PI_O_4,
+                2 => 3.0 * PI_O_4,
+                _ => -3.0 * PI_O_4,
+            }
+        } else {
+            match m {
+                0 => 0.0,
+                1 => -0.0,
+                2 => PI,
+                _ => -PI,
+            }
+        };
+    }
+    if iy == 0x7ff0_0000 {
+        return if hy < 0 { -PI_O_2 } else { PI_O_2 };
+    }
+    let k = (iy - ix) >> 20;
+    let z = if k > 60 {
+        m &= 1;
+        PI_O_2 + 0.5 * PI_LO
+    } else if hx < 0 && k < -60 {
+        0.0
+    } else {
+        atan((y / x).abs())
+    };
+    match m {
+        0 => z,
+        1 => -z,
+        2 => PI - (z - PI_LO),
+        _ => (z - PI_LO) - PI,
+    }
+}
+
+/// `Math.acos`.
+pub fn acos(x: f64) -> f64 {
+    const PI: f64 = 3.141_592_653_589_793_116_00e+00;
+    const PIO2_HI: f64 = 1.570_796_326_794_896_558_00e+00;
+    const PIO2_LO: f64 = 6.123_233_995_736_766_035_87e-17;
+    const PS0: f64 = 1.666_666_666_666_666_574_15e-01;
+    const PS1: f64 = -3.255_658_186_224_009_154_05e-01;
+    const PS2: f64 = 2.012_125_321_348_629_258_81e-01;
+    const PS3: f64 = -4.005_553_450_067_941_140_27e-02;
+    const PS4: f64 = 7.915_349_942_898_145_321_76e-04;
+    const PS5: f64 = 3.479_331_075_960_211_675_70e-05;
+    const QS1: f64 = -2.403_394_911_734_414_218_78e+00;
+    const QS2: f64 = 2.020_945_760_233_505_694_71e+00;
+    const QS3: f64 = -6.882_839_716_054_532_930_30e-01;
+    const QS4: f64 = 7.703_815_055_590_193_527_91e-02;
+    let pq = |z: f64| {
+        let p = z * (PS0 + z * (PS1 + z * (PS2 + z * (PS3 + z * (PS4 + z * PS5)))));
+        let q = 1.0 + z * (QS1 + z * (QS2 + z * (QS3 + z * QS4)));
+        p / q
+    };
+    let hx = high(x);
+    let ix = hx & 0x7fff_ffff;
+    if ix >= 0x3ff0_0000 {
+        if (ix.wrapping_sub(0x3ff0_0000) as u32 | low(x)) == 0 {
+            return if hx > 0 { 0.0 } else { PI + 2.0 * PIO2_LO };
+        }
+        // |x| > 1 (or NaN): NaN, as fdlibm computes (x - x) / (x - x).
+        return f64::NAN;
+    }
+    if ix < 0x3fe0_0000 {
+        if ix <= 0x3c60_0000 {
+            return PIO2_HI + PIO2_LO;
+        }
+        let r = pq(x * x);
+        return PIO2_HI - (x - (PIO2_LO - x * r));
+    }
+    if hx < 0 {
+        let z = (1.0 + x) * 0.5;
+        let r = pq(z);
+        let s = z.sqrt();
+        let w = r * s - PIO2_LO;
+        return PI - 2.0 * (s + w);
+    }
+    let z = (1.0 - x) * 0.5;
+    let s = z.sqrt();
+    let df = with_low(s, 0);
+    let c = (z - df * df) / (s + df);
+    let r = pq(z);
+    let w = r * s + c;
+    2.0 * (df + w)
+}
+
+/// `Math.hypot` of two numbers, as V8's builtin computes it (scaled by the larger, with a
+/// compensated sum).
+pub fn hypot(a: f64, b: f64) -> f64 {
+    let (a, b) = (a.abs(), b.abs());
+    if a == f64::INFINITY || b == f64::INFINITY {
+        return f64::INFINITY;
+    }
+    if a.is_nan() || b.is_nan() {
+        return f64::NAN;
+    }
+    let max = a.max(b);
+    if max == 0.0 {
+        return 0.0;
+    }
+    let mut sum = 0.0;
+    let mut compensation = 0.0;
+    for v in [a, b] {
+        let n = v / max;
+        let summand = n * n - compensation;
+        let preliminary = sum + summand;
+        compensation = (preliminary - sum) - summand;
+        sum = preliminary;
+    }
+    sum.sqrt() * max
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -757,5 +981,15 @@ mod tests {
         assert_eq!(sin(1e22), -0.8522008497671888);
         assert_eq!(cos(1e300), -0.5753861119575491);
         assert_eq!(sin(2.5e6), 0.7795270639555267);
+        assert_eq!(atan2(1.0, 2.0), 0.4636476090008061);
+        assert_eq!(atan2(-3.0, -0.5), -1.7359450042095235);
+        assert_eq!(atan2(1e-17, 210.0), 4.7619047619047624e-20);
+        assert_eq!(atan2(0.3, 1e-20), 1.5707963267948966);
+        assert_eq!(atan(0.7), 0.6107259643892086);
+        assert_eq!(acos(0.3), 1.2661036727794992);
+        assert_eq!(acos(-0.9), 2.6905658417935308);
+        assert_eq!(acos(0.99), 0.1415394733244273);
+        assert_eq!(hypot(3.0, 4.0), 5.0);
+        assert_eq!(hypot(0.1, 0.2), 0.223606797749979);
     }
 }
