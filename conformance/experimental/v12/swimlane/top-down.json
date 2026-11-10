@@ -308,6 +308,13 @@
       -122,
       124.074
      ]
+    ],
+    "d": "M-122,48L-122,120.07434944237917",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    },
    {
@@ -321,9 +328,17 @@
       63.988,
       142.074
      ]
+    ],
+    "d": "M-40,142.07434944237917L59.98766918881651,142.07434944237917",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    }
   ],
+  "stepBadges": [],
   "edgeLabels": []
  }
 }

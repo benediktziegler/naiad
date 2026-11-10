@@ -283,9 +283,17 @@
       267.61,
       252
      ]
+    ],
+    "d": "M112,0L131.95332243203697,0Q139.02439024390245,0 139.02439024390245,7.0710678118654755L139.02439024390245,244.92893218813452Q139.02439024390245,252 146.09545805576792,252L263.609756097561,252",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    }
   ],
+  "stepBadges": [],
   "edgeLabels": []
  }
 }

@@ -19,6 +19,7 @@
   "clusters": [],
   "nodes": [],
   "edges": [],
+  "stepBadges": [],
   "edgeLabels": []
  }
 }

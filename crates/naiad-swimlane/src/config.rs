@@ -23,6 +23,16 @@ pub struct SwimlaneConfig {
     pub step_numbers: bool,
     /// `flowchart.wrappingWidth`: the width labels wrap at (120).
     pub wrapping_width: f64,
+    /// `flowchart.diagramPadding`: the space around the drawing (8).
+    pub diagram_padding: f64,
+    /// `flowchart.titleTopMargin`: how far above the drawing the title sits (25).
+    pub title_top_margin: f64,
+    /// `flowchart.useMaxWidth`: whether the SVG scales to its container.
+    pub use_max_width: bool,
+    /// `swimlane.lineHops`: how an edge crosses another.
+    pub line_hops: LineHops,
+    /// `securityLevel`: which links and images are kept.
+    pub security_level: naiad_core::svg::SecurityLevel,
     /// The look nodes are drawn in: `neo` (the look of the redux themes v12 draws swimlane
     /// diagrams in), `classic` or `handDrawn`.
     pub look: String,
@@ -38,7 +48,24 @@ impl Default for SwimlaneConfig {
             step_duration: 1.0,
             step_numbers: false,
             wrapping_width: 120.0,
+            diagram_padding: 8.0,
+            title_top_margin: 25.0,
+            use_max_width: true,
+            line_hops: LineHops::Arc,
+            security_level: naiad_core::svg::SecurityLevel::default(),
             look: "neo".into(),
         }
     }
+}
+
+/// `swimlane.lineHops`: how an edge crosses another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LineHops {
+    /// With a half circle over the other (the default, and any value but these).
+    #[default]
+    Arc,
+    /// With a gap (`gap`).
+    Gap,
+    /// Straight through (`false`).
+    Off,
 }

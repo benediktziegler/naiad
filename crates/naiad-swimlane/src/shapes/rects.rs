@@ -11,8 +11,8 @@
 use naiad_core::jsnum::to_string as num;
 
 use super::{
-    Ctx, N, circle, circle_points, css_styles, max, min, or, path, path_from_points, polygon, rect,
-    rough, rough_g, rough_path,
+    Ctx, Intersect, N, circle, circle_points, css_styles, max, min, or, path, path_from_points,
+    polygon, rect, rough, rough_g, rough_path,
 };
 use crate::scene::{El, Kind};
 
@@ -265,6 +265,7 @@ fn folder(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     p.set("style", node_styles);
     l.first(p);
     place_in_body(&mut l, top + tab_h + body / 2.0);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     l.g
 }
 
@@ -321,6 +322,9 @@ fn bucket(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     g.children.push(e);
     l.first(g);
     place_in_body(&mut l, top_y + (bottom_y - top_y) / 2.0);
+    n.intersect = Some(Intersect::Polygon(bucket_outline(
+        w, bottom_w, top_y, bottom_y, rim,
+    )));
     l.g
 }
 
@@ -443,6 +447,9 @@ fn person(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     g.children.push(c);
     l.first(g);
     place_in_body(&mut l, body_top + body_h / 2.0);
+    n.intersect = Some(Intersect::Polygon(person_outline(
+        w, head, top, body_top, body_r, total,
+    )));
     l.g
 }
 
@@ -464,6 +471,7 @@ fn card(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         (0.0, -h + NOTCH),
         (NOTCH, -h),
     ];
+    n.intersect = Some(Intersect::Polygon(pts.clone()));
     let mut poly = polygon(w, h, pts);
     if !node_styles.is_empty() {
         poly.set("style", node_styles);
@@ -595,6 +603,7 @@ fn multi_rect(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     l.first(g);
     let (lw, lh) = (l.w, l.h);
     l.place(-(lw / 2.0) - off, -(lh / 2.0) + off);
+    n.intersect = Some(Intersect::Polygon(outer.to_vec()));
     Some(l.g)
 }
 
@@ -641,6 +650,12 @@ fn window_pane(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     l.first(g);
     let (lw, lh) = (l.w, l.h);
     l.place(-(lw / 2.0) + OFF / 2.0, -(lh / 2.0) + OFF / 2.0);
+    n.intersect = Some(Intersect::Polygon(vec![
+        (x - OFF, y - OFF),
+        (x - OFF, y + h),
+        (x + w, y + h),
+        (x + w, y - OFF),
+    ]));
     Some(l.g)
 }
 
@@ -681,6 +696,7 @@ fn tagged_rect(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
         .insert(0, rough_g(rough::path(&path_from_points(&rect_pts))?, ""));
     style_paths(&mut g, n, &node_styles);
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(rect_pts.to_vec()));
     Some(l.g)
 }
 
@@ -705,6 +721,7 @@ fn sloped_rect(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     g.at = Some((0.0, h / 4.0));
     l.first(g);
     l.place(-w / 2.0 + p, -h / 4.0 + p);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -732,6 +749,7 @@ fn trapezoidal_pentagon(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     let mut g = rough_path(&path_from_points(&pts), "basic label-container outer-path")?;
     style_paths(&mut g, n, &node_styles);
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -769,7 +787,75 @@ fn half_rounded_rectangle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     let mut g = rough_path(&path_from_points(&pts), "basic label-container outer-path")?;
     style_paths(&mut g, n, &node_styles);
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
+}
+
+/// `bucket`'s outline for edges: the rim's upper arc and the base's lower arc.
+fn bucket_outline(w: f64, bottom_w: f64, top_y: f64, bottom_y: f64, rim: f64) -> Vec<(f64, f64)> {
+    const SEGMENTS: u32 = 12;
+    let arc = |rx: f64, cy: f64, y_sign: f64| -> Vec<(f64, f64)> {
+        (0..=SEGMENTS)
+            .map(|i| {
+                let theta = std::f64::consts::PI
+                    - (f64::from(i) * std::f64::consts::PI) / f64::from(SEGMENTS);
+                (rx * theta.cos(), cy + y_sign * rim * theta.sin())
+            })
+            .collect()
+    };
+    let mut out = arc(w / 2.0, top_y, -1.0);
+    let mut base = arc(bottom_w / 2.0, bottom_y, 1.0);
+    base.reverse();
+    out.extend(base);
+    out
+}
+
+/// `person`'s outline for edges: the head's exposed arc and the body's rounded rectangle.
+fn person_outline(
+    w: f64,
+    head: f64,
+    top: f64,
+    body_top: f64,
+    body_r: f64,
+    total: f64,
+) -> Vec<(f64, f64)> {
+    let head_cy = top + head;
+    let phi = (min(&[1.0, (body_top - head_cy) / head]).asin() * 180.0) / std::f64::consts::PI;
+    let mut out = circle_points(0.0, -head_cy, head, 24, 180.0 + phi, -phi);
+    let (l, r) = (-(-w / 2.0 + body_r), -(w / 2.0 - body_r));
+    out.extend(circle_points(
+        l,
+        -(body_top + body_r),
+        body_r,
+        12,
+        90.0,
+        0.0,
+    ));
+    out.extend(circle_points(
+        l,
+        -(total / 2.0 - body_r),
+        body_r,
+        12,
+        360.0,
+        270.0,
+    ));
+    out.extend(circle_points(
+        r,
+        -(total / 2.0 - body_r),
+        body_r,
+        12,
+        270.0,
+        180.0,
+    ));
+    out.extend(circle_points(
+        r,
+        -(body_top + body_r),
+        body_r,
+        12,
+        180.0,
+        90.0,
+    ));
+    out
 }
 
 #[cfg(test)]

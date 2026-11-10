@@ -437,9 +437,17 @@
       -378,
       98
      ]
+    ],
+    "d": "M-378,48L-378,94",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    }
   ],
+  "stepBadges": [],
   "edgeLabels": []
  }
 }

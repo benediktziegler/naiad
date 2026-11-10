@@ -16,6 +16,8 @@ use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_swimlane::layout::{LayoutConfig, build, helpers};
 use naiad_swimlane::measure::measure;
+use naiad_swimlane::paint::paint;
+use naiad_swimlane::scene::{El, Kind};
 use naiad_swimlane::{SwimlaneConfig, parse};
 use serde_json::Value;
 
@@ -101,6 +103,11 @@ fn config(case: &Path) -> SwimlaneConfig {
     if let Some(b) = f["stepNumbers"].as_bool() {
         c.step_numbers = b;
     }
+    match &v["swimlane"]["lineHops"] {
+        Value::Bool(false) => c.line_hops = naiad_swimlane::LineHops::Off,
+        Value::String(s) if s == "gap" => c.line_hops = naiad_swimlane::LineHops::Gap,
+        _ => {}
+    }
     c
 }
 
@@ -125,6 +132,7 @@ fn check_layout(
     model: &naiad_swimlane::SwimlaneModel,
     config: &SwimlaneConfig,
     want: Option<&Value>,
+    drawing: Option<&Value>,
     out: &mut String,
 ) {
     use naiad_swimlane::layout::run_core;
@@ -153,11 +161,13 @@ fn check_layout(
         .unwrap_or_default();
     let measured = |id: &str| wanted.iter().find(|n| n["id"] == id).map(|n| &n["box"]);
     let mut sized = layout.clone();
+    let mut sized_drawn = Vec::new();
     match measure(&mut sized, model, config, &TableMeasurer, FAMILY) {
         Err(e) => {
             let _ = writeln!(out, "sizes: naiad fails on shape {e}");
         }
-        Ok(_) => {
+        Ok(d) => {
+            sized_drawn = d;
             for n in sized.nodes.iter().filter(|n| !n.is_group) {
                 if let Some(b) = measured(&n.id) {
                     let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
@@ -208,6 +218,252 @@ fn check_layout(
         .collect();
     let got = serde_json::json!({ "nodes": nodes, "edges": edges });
     diff("layout", want, &got, out);
+    if let Some(drawing) = drawing {
+        check_drawing(&mut layout, &sized_drawn, model, config, drawing, out);
+    }
+}
+
+fn round(v: f64) -> Value {
+    // `Math.round`.
+    serde_json::json!(((v * 1000.0) + 0.5).floor() / 1000.0)
+}
+
+/// Every `g` (or `<a>`) in `el` with class `class`, depth first.
+fn find<'a>(el: &'a El, pred: &dyn Fn(&El) -> bool, out: &mut Vec<&'a El>) {
+    if pred(el) {
+        out.push(el);
+    }
+    for c in &el.children {
+        find(c, pred, out);
+    }
+}
+
+/// A path's commands and numbers, as JSON (numbers compare with the tolerance).
+fn path_tokens(d: &str) -> Value {
+    let mut out = Vec::new();
+    let mut num = String::new();
+    let flush = |num: &mut String, out: &mut Vec<Value>| {
+        if !num.is_empty() {
+            out.push(serde_json::json!(num.parse::<f64>().unwrap_or(f64::NAN)));
+            num.clear();
+        }
+    };
+    for c in d.chars() {
+        if c.is_ascii_digit()
+            || c == '.'
+            || c == 'e'
+            || (c == '-' && (num.is_empty() || num.ends_with('e')))
+        {
+            num.push(c);
+        } else if c == '-' {
+            flush(&mut num, &mut out);
+            num.push(c);
+        } else {
+            flush(&mut num, &mut out);
+            if c.is_ascii_alphabetic() {
+                out.push(Value::String(c.to_string()));
+            }
+        }
+    }
+    flush(&mut num, &mut out);
+    Value::Array(out)
+}
+
+fn classes(c: &str) -> Value {
+    Value::String(c.split_ascii_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+/// Paints the laid-out diagram and compares the view box, the lanes' rectangles and labels,
+/// the nodes' places and boxes, the edges' points, paths, classes and markers, and the edge
+/// labels' places with v12's SVG.
+fn check_drawing(
+    layout: &mut naiad_swimlane::layout::Layout,
+    drawn: &[Option<naiad_swimlane::measure::Drawn>],
+    model: &naiad_swimlane::SwimlaneModel,
+    config: &SwimlaneConfig,
+    want: &Value,
+    out: &mut String,
+) {
+    let painted = match paint(
+        layout,
+        drawn.to_vec(),
+        model,
+        config,
+        &TableMeasurer,
+        FAMILY,
+        "naiad",
+    ) {
+        Ok(p) => p,
+        Err(e) => {
+            let _ = writeln!(out, "drawing: naiad fails: {}", e.message);
+            return;
+        }
+    };
+    let (x, y, w, h) = painted.view_box;
+    let view_box: Vec<f64> = want["viewBox"]
+        .as_str()
+        .unwrap_or("")
+        .split_ascii_whitespace()
+        .map(|v| v.parse().unwrap_or(f64::NAN))
+        .collect();
+    diff(
+        "drawing.viewBox",
+        &serde_json::json!(view_box),
+        &serde_json::json!([x, y, w, h]),
+        out,
+    );
+    let mut found = Vec::new();
+    find(
+        &painted.root,
+        &|e| matches!(e.kind, Kind::G) && e.has_class("cluster"),
+        &mut found,
+    );
+    let clusters: Vec<Value> = found
+        .iter()
+        .map(|g| {
+            let rects: Vec<Value> = g
+                .children
+                .iter()
+                .filter_map(|c| match c.kind {
+                    Kind::Rect { x, y, w, h } => {
+                        Some(serde_json::json!([round(x), round(y), round(w), round(h)]))
+                    }
+                    _ => None,
+                })
+                .collect();
+            let label = g
+                .children
+                .iter()
+                .find(|c| c.has_class("cluster-label"))
+                .and_then(|l| l.at)
+                .map_or(Value::Null, |(x, y)| {
+                    serde_json::json!([round(x), round(y)])
+                });
+            serde_json::json!({
+                "id": g.get("data-id"),
+                "class": classes(&g.class),
+                "rects": rects,
+                "label": label,
+            })
+        })
+        .collect();
+    let mut found = Vec::new();
+    find(
+        &painted.root,
+        &|e| matches!(e.kind, Kind::G) && e.has_class("node"),
+        &mut found,
+    );
+    let nodes: Vec<Value> = found
+        .iter()
+        .map(|g| {
+            let (bx, by, bw, bh) = g.bbox_size();
+            serde_json::json!({
+                "id": g.get("id"),
+                "at": g.at.map_or(Value::Null, |(x, y)| serde_json::json!([round(x), round(y)])),
+                "box": [round(bx), round(by), round(bw), round(bh)],
+            })
+        })
+        .collect();
+    let mut found = Vec::new();
+    find(
+        &painted.root,
+        &|e| e.get("data-edge") == Some("true"),
+        &mut found,
+    );
+    let edges: Vec<Value> = found
+        .iter()
+        .map(|p| {
+            let k = layout
+                .edges
+                .iter()
+                .position(|e| Some(e.id.as_str()) == p.get("data-id"));
+            let d = match &p.kind {
+                Kind::Path(d) => d.as_str(),
+                _ => "",
+            };
+            let points = k
+                .and_then(|k| painted.edges[k].as_ref())
+                .map(|e| {
+                    e.points
+                        .iter()
+                        .map(|p| serde_json::json!([round(p.x), round(p.y)]))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            serde_json::json!({
+                "id": p.get("data-id"),
+                "points": points,
+                "d": path_tokens(d),
+                "class": classes(&p.class),
+                "markers": [p.get("marker-start"), p.get("marker-end")],
+            })
+        })
+        .collect();
+    let mut found = Vec::new();
+    find(
+        &painted.root,
+        &|e| matches!(e.kind, Kind::G) && e.has_class("edgeLabel"),
+        &mut found,
+    );
+    let labels: Vec<Value> = found
+        .iter()
+        .map(|g| {
+            serde_json::json!({
+                "id": g.get("id"),
+                "at": g.at.map_or(Value::Null, |(x, y)| serde_json::json!([round(x), round(y)])),
+            })
+        })
+        .collect();
+    let mut found = Vec::new();
+    find(
+        &painted.root,
+        &|e| matches!(e.kind, Kind::G) && e.has_class("edge-step-badge"),
+        &mut found,
+    );
+    let badges: Vec<Value> = found
+        .iter()
+        .map(|g| {
+            serde_json::json!({
+                "step": g.get("data-step"),
+                "at": g.at.map_or(Value::Null, |(x, y)| serde_json::json!([round(x), round(y)])),
+            })
+        })
+        .collect();
+    if want.get("stepBadges").is_some() {
+        diff(
+            "drawing.stepBadges",
+            &want["stepBadges"],
+            &Value::Array(badges),
+            out,
+        );
+    }
+    let mut want_edges = want["edges"].clone();
+    for e in want_edges.as_array_mut().into_iter().flatten() {
+        let d = path_tokens(e["d"].as_str().unwrap_or(""));
+        e["d"] = d;
+        let c = classes(e["class"].as_str().unwrap_or(""));
+        e["class"] = c;
+        e.as_object_mut().map(|o| o.remove("style"));
+    }
+    let mut want_clusters = want["clusters"].clone();
+    for c in want_clusters.as_array_mut().into_iter().flatten() {
+        let k = classes(c["class"].as_str().unwrap_or(""));
+        c["class"] = k;
+    }
+    diff(
+        "drawing.clusters",
+        &want_clusters,
+        &Value::Array(clusters),
+        out,
+    );
+    diff("drawing.nodes", &want["nodes"], &Value::Array(nodes), out);
+    diff("drawing.edges", &want_edges, &Value::Array(edges), out);
+    diff(
+        "drawing.edgeLabels",
+        &want["edgeLabels"],
+        &Value::Array(labels),
+        out,
+    );
 }
 
 #[test]
@@ -243,7 +499,7 @@ fn matches_mermaid_12() {
                 }
                 diff("parse", &fixture["parse"], &got, &mut out);
                 if let Some(data) = fixture["layout"].get("data").filter(|d| d.is_object()) {
-                    check_layout(&m, &cfg, Some(data), &mut out);
+                    check_layout(&m, &cfg, Some(data), Some(&fixture["layout"]), &mut out);
                 } else if let Some(e) = fixture["layout"]["error"]
                     .as_str()
                     .filter(|e| e.starts_with("No such shape"))
@@ -258,7 +514,7 @@ fn matches_mermaid_12() {
                     .is_some_and(|e| e.contains("reading 'filter'"))
                 {
                     // `insertEdge` reading the points of an edge the router left unrouted.
-                    check_layout(&m, &cfg, None, &mut out);
+                    check_layout(&m, &cfg, None, None, &mut out);
                 }
             }
             (None, _) => {

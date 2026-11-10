@@ -353,6 +353,13 @@
       441.333,
       0
      ]
+    ],
+    "d": "M116,0L437.33333333333326,0",
+    "class": "edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 4  4; stroke-dashoffset: 0;;",
+    "markers": [
+     "url(#naiad_swimlane-pointStart-margin)",
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    },
    {
@@ -378,6 +385,13 @@
       922.667,
       0
      ]
+    ],
+    "d": "M36,24L36,68.92893218813452Q36,76 43.071067811865476,76L852.2622655214677,76Q859.3333333333333,76 859.3333333333333,68.92893218813452L859.3333333333333,7.0710678118654755Q859.3333333333333,0 866.4044011451988,0L918.6666666666666,0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    },
    {
@@ -403,9 +417,17 @@
       1404,
       0
      ]
+    ],
+    "d": "M36,-28L36,-68.92893218813452Q36,-76 43.071067811865476,-76L1333.595598854801,-76Q1340.6666666666665,-76 1340.6666666666665,-68.92893218813452L1340.6666666666665,-7.0710678118654755Q1340.6666666666665,0 1347.737734478532,0L1400,0",
+    "class": "edge-thickness-thick edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 4 -8 4; stroke-dashoffset: 0;;",
+    "markers": [
+     "url(#naiad_swimlane-pointStart-margin)",
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    }
   ],
+  "stepBadges": [],
   "edgeLabels": []
  }
 }

@@ -197,6 +197,10 @@ impl El {
             Kind::G => {
                 let mut acc: Option<[f64; 4]> = None;
                 for c in &self.children {
+                    // Scaled to nothing (a step's parked dot and highlight).
+                    if c.get("parked").is_some() {
+                        continue;
+                    }
                     let Some(mut b) = c.bbox() else { continue };
                     if let Some((tx, ty)) = c.at {
                         b = [b[0] + tx, b[1] + ty, b[2] + tx, b[3] + ty];
@@ -221,6 +225,109 @@ impl El {
         let b = self.bbox().unwrap_or([0.0; 4]);
         (b[0], b[1], b[2] - b[0], b[3] - b[1])
     }
+}
+
+/// A browser's `getTotalLength` for the absolute `M`, `L`, `H`, `V`, `C`, `Q`, `A` and `Z`
+/// commands edges draw with (curves measured numerically).
+pub fn path_length(d: &str) -> f64 {
+    let toks = tokens(d);
+    let mut i = 0;
+    let n = |i: &mut usize| {
+        let v = match toks.get(*i) {
+            Some(Tok::Num(v)) => *v,
+            _ => f64::NAN,
+        };
+        *i += 1;
+        v
+    };
+    // 8-point Gauss-Legendre on [0, 1].
+    const G: [(f64, f64); 8] = [
+        (0.019_855_071_751_231_9, 0.050_614_268_145_188_1),
+        (0.101_666_761_293_186_6, 0.111_190_517_226_687_2),
+        (0.237_233_795_041_835_5, 0.156_853_322_938_943_6),
+        (0.408_282_678_752_175_1, 0.181_341_891_689_181),
+        (0.591_717_321_247_825, 0.181_341_891_689_181),
+        (0.762_766_204_958_164_5, 0.156_853_322_938_943_6),
+        (0.898_333_238_706_813_4, 0.111_190_517_226_687_2),
+        (0.980_144_928_248_768_1, 0.050_614_268_145_188_1),
+    ];
+    let integrate = |speed: &dyn Fn(f64) -> f64| G.iter().map(|&(t, w)| w * speed(t)).sum::<f64>();
+    let (mut x, mut y, mut sx, mut sy) = (0.0, 0.0, 0.0, 0.0);
+    let mut total = 0.0;
+    let mut cmd = ' ';
+    while i < toks.len() {
+        if let Tok::Cmd(c) = toks[i] {
+            cmd = c;
+            i += 1;
+        }
+        match cmd {
+            'M' => {
+                (x, y) = (n(&mut i), n(&mut i));
+                (sx, sy) = (x, y);
+                cmd = 'L';
+            }
+            'L' => {
+                let (ex, ey) = (n(&mut i), n(&mut i));
+                total += (ex - x).hypot(ey - y);
+                (x, y) = (ex, ey);
+            }
+            'H' => {
+                let ex = n(&mut i);
+                total += (ex - x).abs();
+                x = ex;
+            }
+            'V' => {
+                let ey = n(&mut i);
+                total += (ey - y).abs();
+                y = ey;
+            }
+            'Q' => {
+                let (x1, y1, ex, ey) = (n(&mut i), n(&mut i), n(&mut i), n(&mut i));
+                let (x0, y0) = (x, y);
+                total += integrate(&|t| {
+                    let dx = 2.0 * (1.0 - t) * (x1 - x0) + 2.0 * t * (ex - x1);
+                    let dy = 2.0 * (1.0 - t) * (y1 - y0) + 2.0 * t * (ey - y1);
+                    dx.hypot(dy)
+                });
+                (x, y) = (ex, ey);
+            }
+            'C' => {
+                let (x1, y1, x2, y2) = (n(&mut i), n(&mut i), n(&mut i), n(&mut i));
+                let (ex, ey) = (n(&mut i), n(&mut i));
+                let (x0, y0) = (x, y);
+                total += integrate(&|t| {
+                    let u = 1.0 - t;
+                    let dx =
+                        3.0 * u * u * (x1 - x0) + 6.0 * u * t * (x2 - x1) + 3.0 * t * t * (ex - x2);
+                    let dy =
+                        3.0 * u * u * (y1 - y0) + 6.0 * u * t * (y2 - y1) + 3.0 * t * t * (ey - y2);
+                    dx.hypot(dy)
+                });
+                (x, y) = (ex, ey);
+            }
+            'A' => {
+                // Circular arcs (the line hops): the shorter arc through the chord.
+                let (rx, _ry) = (n(&mut i), n(&mut i));
+                let (_rot, large, _sweep) = (n(&mut i), n(&mut i), n(&mut i));
+                let (ex, ey) = (n(&mut i), n(&mut i));
+                let chord = (ex - x).hypot(ey - y);
+                let r = rx.abs().max(chord / 2.0);
+                let mut angle = 2.0 * (chord / (2.0 * r)).min(1.0).asin();
+                if large != 0.0 {
+                    angle = 2.0 * std::f64::consts::PI - angle;
+                }
+                total += if r > 0.0 { r * angle } else { 0.0 };
+                (x, y) = (ex, ey);
+            }
+            'Z' | 'z' => {
+                total += (sx - x).hypot(sy - y);
+                (x, y) = (sx, sy);
+                cmd = ' ';
+            }
+            _ => i += 1,
+        }
+    }
+    if total.is_finite() { total } else { 0.0 }
 }
 
 /// `v || 0`.

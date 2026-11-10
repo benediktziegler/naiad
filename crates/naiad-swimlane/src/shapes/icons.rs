@@ -8,7 +8,7 @@
 use naiad_core::jsnum::to_string as num;
 use naiad_core::yaml::YamlValue;
 
-use super::{Ctx, El, Kind, Lab, N, max, rough, rough_g, rough_path, rounded_rect_d};
+use super::{Ctx, El, Intersect, Kind, Lab, N, max, rough, rough_g, rough_path, rounded_rect_d};
 
 /// The icon or image shape `h`, or `None` when `h` is not one.
 pub fn draw(ctx: &mut Ctx<'_>, h: &str, n: &mut N<'_>) -> Option<Option<El>> {
@@ -127,6 +127,15 @@ fn icon(ctx: &mut Ctx<'_>, n: &mut N<'_>, form: Form) -> Option<El> {
         rough::rectangle(-outer_w / 2.0, -outer_h / 2.0, outer_w, outer_h),
         "",
     ));
+    n.intersect = Some(Intersect::Icon {
+        width: w,
+        height: h,
+        label_w: l.w,
+        label_h: l.h,
+        label_padding: lp,
+        top: top_label(n),
+        labelled: !n.label.is_empty(),
+    });
     let icon = has_icon(n).then(|| icon_el(n));
     arrange(&mut l, n, icon, outer_h, lp);
     Some(l.g)
@@ -226,5 +235,14 @@ fn image_square(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         ih / 2.0 - bh / 2.0 + lp / 2.0
     };
     l.place(-bw / 2.0, y);
+    n.intersect = Some(Intersect::Icon {
+        width: iw,
+        height: ih,
+        label_w: bw,
+        label_h: bh,
+        label_padding: lp,
+        top,
+        labelled,
+    });
     l.g
 }

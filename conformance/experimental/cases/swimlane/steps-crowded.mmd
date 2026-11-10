@@ -1,0 +1,16 @@
+swimlane-beta TB
+subgraph L1 [Lane one]
+A[Start] e1@--> B{Check}
+B e2@-->|yes| C[Done]
+end
+subgraph L2 [Lane two]
+D[Other] e4@--> E[End]
+end
+B e3@--> D
+A e5@--> E
+e1@{ step: 1 }
+e2@{ step: 2 }
+e3@{ step: 2 }
+e4@{ step: 3 }
+e5@{ step: 4 }
+linkStyle 4 stroke:#f00

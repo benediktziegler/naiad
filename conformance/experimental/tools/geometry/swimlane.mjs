@@ -133,6 +133,8 @@ export function setup({ window, tableMeasurer, FONT }) {
 
   const box = (el) => {
     if (SKIP.has(el.tagName) || el.style?.display === 'none') return null;
+    // An element scaled to nothing (an edge step's parked dot and highlight) draws nothing.
+    if (/scale\(\s*0\s*\)/.test(el.getAttribute?.('transform') ?? '')) return null;
     switch (el.tagName) {
       case 'rect':
       case 'foreignObject': {
@@ -200,7 +202,8 @@ const round = (v) => Math.round(v * 1000) / 1000;
 
 // What naiad's layout and drawing must reproduce: the view box; each lane's (cluster's)
 // rectangles; each node's position and the box of what it draws; each edge's routed points
-// (`data-points`) and drawn path; each edge label's position.
+// (`data-points`), drawn path (with its line hops), classes, style and markers; each edge
+// label's position; each edge step's number badge.
 export function geometry(svg) {
   const out = { viewBox: svg.getAttribute('viewBox'), data: recorded };
   out.clusters = [...svg.querySelectorAll('g.cluster')].map((g) => ({
@@ -225,8 +228,16 @@ export function geometry(svg) {
     return {
       id: p.getAttribute('data-id'),
       points: points.map(({ x, y }) => [round(x), round(y)]),
+      d: p.getAttribute('d'),
+      class: p.getAttribute('class'),
+      style: p.getAttribute('style'),
+      markers: [p.getAttribute('marker-start'), p.getAttribute('marker-end')],
     };
   });
+  out.stepBadges = [...svg.querySelectorAll('g.edge-step-badge')].map((g) => ({
+    step: g.getAttribute('data-step'),
+    at: translateOf(g)?.map(round) ?? null,
+  }));
   out.edgeLabels = [...svg.querySelectorAll('g.edgeLabel')].map((g) => ({
     id: g.getAttribute('id'),
     at: translateOf(g)?.map(round) ?? null,

@@ -1056,6 +1056,30 @@ not a group and takes the `getBBox` of its group (not the outline `updateNodeBou
 - The BPMN shapes reserve their whole extent with a transparent `bpmn-bounds` rectangle; their
   glyphs and markers need `node.icon` and `node.markers`, which swimlane nodes never set.
 
+The fourth PR draws the diagram (`swimlanes/render.ts`, `rendering-elements/edges.js` with
+`edgeMarker.ts` and `lineJump.ts`, `clusters/swimlane.js` and the step badges):
+
+- `render.ts` prefixes the DOM id of every node from the DB with `${diagramId}-`; nodes
+  added later (the default lane, edge label nodes) keep their bare id.
+- Only the `point`, `circle` and `cross` markers are inserted; their ids are
+  `${id}_swimlane-${type}${Start|End}`, with `-margin` in the neo look for edges that are not
+  animated, and `_${colour}` when the edge has a stroke colour. In the neo look
+  `markerOffsets2` hides the ends under the markers with `stroke-dasharray: 0 S L-S-E E`;
+  jsdom's `getTotalLength` is 0, so the generator's dash arrays are wrong and the tests drop
+  the style; naiad measures the real path length.
+- d3 curves round to 3 digits (d3-shape's default); `generateRoundedPath` does not round.
+- Line hops (`lineJump.ts`, `swimlane.lineHops`: `arc`, `gap` or `false`) apply only to the
+  linear, rounded and step curves, with a jump radius of 6 and numbers rounded to 3 digits;
+  the dash array is recomputed when its pattern matches. Pairs of segments are compared
+  quadratically; naiad stops after 4,000,000 pairs.
+- Edge steps (`flowchart.stepNumbers`) park the highlight and the dot with
+  `translate() scale(0)`, which jsdom still counts in `getBBox`: the generator skips
+  `scale(0)` elements, as a browser does. Badges are placed beside obstacles in a
+  `g.edge-step-badges` layer after the root group.
+- The title is centred on the root's box at `y = -titleTopMargin` and left out of the
+  viewBox, which is the root box grown by `diagramPadding` (8).
+- Icon nodes draw nothing (no icon pack is registered).
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

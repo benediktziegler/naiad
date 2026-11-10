@@ -14,6 +14,7 @@
 mod bpmn;
 mod curves;
 mod icons;
+pub mod intersect;
 mod polys;
 mod rects;
 pub mod rough;
@@ -21,6 +22,8 @@ pub mod rough;
 use naiad_core::jsnum::to_string as num;
 use naiad_core::text::Measurer;
 use naiad_marked::Marked;
+
+pub use intersect::Intersect;
 
 use crate::label;
 use crate::model::{LabelType, NodeData};
@@ -63,6 +66,8 @@ pub struct N<'a> {
     pub dir: Option<String>,
     /// `node.metadata.drawnExtent`: the size of what a BPMN shape draws, without its caption.
     pub drawn: Option<(f64, f64)>,
+    /// `node.intersect`: where edges meet the outline.
+    pub intersect: Option<Intersect>,
 }
 
 impl<'a> N<'a> {
@@ -79,6 +84,7 @@ impl<'a> N<'a> {
             label_style: d.label_style.clone(),
             dir: None,
             drawn: None,
+            intersect: None,
         }
     }
 
@@ -602,8 +608,26 @@ pub fn draw(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Result<El, String> {
         .or_else(|| curves::draw(ctx, h, n))
         .or_else(|| bpmn::draw(ctx, h, n))
         .or_else(|| icons::draw(ctx, h, n));
+    if n.intersect.is_none() {
+        n.intersect = default_intersect(h);
+    }
     match drawn {
         Some(Some(el)) => Ok(el),
         _ => Err(n.d.shape.clone()),
     }
+}
+
+/// The `node.intersect` of the shapes whose outline does not need their drawing's numbers.
+fn default_intersect(h: &str) -> Option<Intersect> {
+    Some(match h {
+        "squareRect" | "roundedRect" | "state" | "datastore" | "labelRect" | "composite"
+        | "text" | "note" | "collapsedGroup" | "consoleWindow" | "browser" | "bang" | "cloud"
+        | "dividedRectangle" | "forkJoin" | "shadedProcess" | "iconCircle" => Intersect::Rect,
+        "question" => Intersect::Diamond,
+        "filledCircle" => Intersect::Circle(7.0),
+        "anchor" => Intersect::Circle(1.0),
+        "stateStart" => Intersect::HalfWidthCircle(7.0),
+        "stateEnd" => Intersect::HalfWidthCircle(0.0),
+        _ => return None,
+    })
 }

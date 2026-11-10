@@ -105,7 +105,7 @@
   "title": ""
  },
  "layout": {
-  "viewBox": "-104 -68 1624 136",
+  "viewBox": "-104 -68 1206.6666666666665 136",
   "data": {
    "nodes": [
     {
@@ -257,6 +257,13 @@
       441.333,
       0
      ]
+    ],
+    "d": "M112,0L437.33333333333326,0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
     ]
    },
    {
@@ -270,6 +277,29 @@
       922.667,
       0
      ]
+    ],
+    "d": "M593.3333333333333,0L918.6666666666666,0",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
+    ]
+   }
+  ],
+  "stepBadges": [
+   {
+    "step": "1",
+    "at": [
+     194.333,
+     0
+    ]
+   },
+   {
+    "step": "3",
+    "at": [
+     675.667,
+     0
     ]
    }
   ],

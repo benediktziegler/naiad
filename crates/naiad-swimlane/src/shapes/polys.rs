@@ -7,7 +7,9 @@
 
 //! The shapes drawn as polygons.
 
-use super::{Ctx, N, circle_points, max, path_from_points, polygon, rough, rough_g, rough_path};
+use super::{
+    Ctx, Intersect, N, circle_points, max, path_from_points, polygon, rough, rough_g, rough_path,
+};
 use crate::scene::{El, Kind};
 
 /// The shapes of this module; `None` for another module's.
@@ -95,9 +97,10 @@ fn hexagon(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         (m, -h),
         (0.0, -h / 2.0),
     ];
-    l.first(styled(polygon(w, h, pts), node_styles));
+    l.first(styled(polygon(w, h, pts.clone()), node_styles));
     n.width = Some(w);
     n.height = Some(h);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     l.g
 }
 
@@ -120,9 +123,10 @@ fn slanted(ctx: &mut Ctx<'_>, which: &str, n: &mut N<'_>) -> El {
         "trapezoid" => vec![(-s, 0.0), (w + s, 0.0), (w, -h), (0.0, -h)],
         _ => vec![(0.0, 0.0), (w, 0.0), (w + s, -h), (-s, -h)],
     };
-    l.first(styled(polygon(w, h, pts), node_styles));
+    l.first(styled(polygon(w, h, pts.clone()), node_styles));
     n.width = Some(w);
     n.height = Some(h);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     l.g
 }
 
@@ -149,7 +153,8 @@ fn subroutine(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         (-8.0, -h),
         (-8.0, 0.0),
     ];
-    l.first(styled(polygon(w, h, pts), node_styles));
+    l.first(styled(polygon(w, h, pts.clone()), node_styles));
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     l.g
 }
 
@@ -174,6 +179,7 @@ fn rect_left_inv_arrow(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     l.first(g);
     let (lw, lh) = (l.w, l.h);
     l.place(-notch / 2.0 - lw / 2.0, -(lh / 2.0));
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -215,6 +221,7 @@ fn triangle(ctx: &mut Ctx<'_>, n: &mut N<'_>, flipped: bool) -> Option<El> {
         // HTML labels: `padding / 2`.
         l.place(-lw / 2.0, h / 2.0 - (lh + p / 2.0));
     }
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -236,6 +243,7 @@ fn hourglass(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     style_paths(&mut g, &node_styles);
     g.at = Some((-w / 2.0, -h / 2.0));
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -261,6 +269,7 @@ fn lightning_bolt(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     // `translate(-${width / 2},${-height})`.
     s.at = Some((-(w / 2.0), -h));
     g.children.insert(0, s);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(g)
 }
 
@@ -282,6 +291,7 @@ fn choice(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     g.children.insert(0, c);
     n.width = Some(28.0);
     n.height = Some(28.0);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(g)
 }
 
@@ -377,6 +387,7 @@ fn bow_tie_rect(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     style_paths(&mut g, &node_styles);
     g.at = Some((rx / 2.0, 0.0));
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -405,6 +416,7 @@ fn curved_trapezoid(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     style_paths(&mut g, &node_styles);
     g.at = Some((-w / 2.0, -h / 2.0));
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -433,5 +445,6 @@ fn stadium(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     let mut g = rough_path(&path_from_points(&pts), "basic label-container outer-path")?;
     style_paths(&mut g, &node_styles);
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }

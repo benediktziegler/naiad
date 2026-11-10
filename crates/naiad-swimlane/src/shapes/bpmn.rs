@@ -9,7 +9,7 @@
 
 use naiad_core::jsnum::to_string as num;
 
-use super::{Ctx, El, Kind, Lab, N, circle, max, path, rect};
+use super::{Ctx, El, Intersect, Kind, Lab, N, circle, max, path, rect};
 
 const EVENT_DIAMETER: f64 = 36.0;
 const GATEWAY_SIZE: f64 = 50.0;
@@ -85,6 +85,7 @@ fn event(ctx: &mut Ctx<'_>, n: &mut N<'_>, position: &str, rings: u32, stroke: f
     }
     l.first(body);
     caption(&mut l, n, EVENT_DIAMETER, EVENT_DIAMETER);
+    n.intersect = Some(Intersect::Ring(EVENT_DIAMETER));
     l.g
 }
 
@@ -103,6 +104,10 @@ fn gateway(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     body.children.push(d);
     l.first(body);
     caption(&mut l, n, GATEWAY_SIZE, GATEWAY_SIZE);
+    n.intersect = Some(Intersect::FaceCentre {
+        w: GATEWAY_SIZE,
+        h: GATEWAY_SIZE,
+    });
     l.g
 }
 
@@ -132,6 +137,11 @@ fn activity(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         let band_bottom = height / 2.0 - bottom;
         label_below(&mut l, (band_top + band_bottom) / 2.0);
     }
+    n.intersect = Some(Intersect::Face {
+        w: width,
+        h: height,
+        left: false,
+    });
     l.g
 }
 
@@ -174,6 +184,11 @@ fn data_object(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     ));
     l.first(body);
     caption(&mut l, n, DATA_WIDTH, DATA_HEIGHT);
+    n.intersect = Some(Intersect::Face {
+        w: DATA_WIDTH,
+        h: DATA_HEIGHT,
+        left: false,
+    });
     l.g
 }
 
@@ -217,6 +232,11 @@ fn data_store(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     }
     l.first(body);
     caption(&mut l, n, STORE_SIZE, STORE_SIZE);
+    n.intersect = Some(Intersect::Face {
+        w: STORE_SIZE,
+        h: STORE_SIZE,
+        left: false,
+    });
     l.g
 }
 
@@ -244,5 +264,10 @@ fn annotation(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     let h = l.h;
     l.place(-width / 2.0 + padding + 6.0, -h / 2.0);
     reserve(&mut l, width, height);
+    n.intersect = Some(Intersect::Face {
+        w: width,
+        h: height,
+        left: true,
+    });
     l.g
 }

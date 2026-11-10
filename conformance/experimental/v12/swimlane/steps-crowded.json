@@ -1,0 +1,689 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "L2",
+     "label": "Lane two",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 1
+    },
+    {
+     "id": "L1",
+     "label": "Lane one",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0
+    },
+    {
+     "id": "A",
+     "label": "Start",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-A-0",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "Check",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-B-1",
+     "isGroup": false,
+     "shape": "diamond",
+     "minWidth": 120
+    },
+    {
+     "id": "C",
+     "label": "Done",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-C-3",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "D",
+     "label": "Other",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L2",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-D-4",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    },
+    {
+     "id": "E",
+     "label": "End",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L2",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-E-5",
+     "isGroup": false,
+     "shape": "squareRect",
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "isUserDefinedId": true,
+     "start": "A",
+     "end": "B",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "step": 1,
+     "stepCount": 4,
+     "stepDuration": 2,
+     "showStepNumber": true,
+     "curve": "basis"
+    },
+    {
+     "id": "e2",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "C",
+     "type": "arrow_point",
+     "label": "yes",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "step": 2,
+     "stepCount": 4,
+     "stepDuration": 2,
+     "showStepNumber": true,
+     "curve": "basis"
+    },
+    {
+     "id": "e4",
+     "isUserDefinedId": true,
+     "start": "D",
+     "end": "E",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "step": 3,
+     "stepCount": 4,
+     "stepDuration": 2,
+     "showStepNumber": true,
+     "curve": "basis"
+    },
+    {
+     "id": "e3",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "D",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [],
+     "style": [],
+     "pattern": "normal",
+     "step": 2,
+     "stepCount": 4,
+     "stepDuration": 2,
+     "showStepNumber": true,
+     "curve": "basis"
+    },
+    {
+     "id": "e5",
+     "isUserDefinedId": true,
+     "start": "A",
+     "end": "E",
+     "type": "arrow_point",
+     "label": "",
+     "labelType": "text",
+     "labelpos": "c",
+     "thickness": "normal",
+     "minlen": 1,
+     "classes": "edge-thickness-normal edge-pattern-solid flowchart-link",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "arrowheadStyle": "fill: #333",
+     "cssCompiledStyles": [],
+     "labelStyle": [
+      "stroke:#f00",
+      "fill:none"
+     ],
+     "style": [
+      "stroke:#f00",
+      "fill:none"
+     ],
+     "pattern": "normal",
+     "step": 4,
+     "stepCount": 4,
+     "stepDuration": 2,
+     "showStepNumber": true,
+     "curve": "basis"
+    }
+   ],
+   "other": {}
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-221 -44 542 514",
+  "data": {
+   "nodes": [
+    {
+     "id": "L2",
+     "isGroup": true,
+     "box": [
+      187,
+      213,
+      252,
+      498
+     ]
+    },
+    {
+     "id": "L1",
+     "isGroup": true,
+     "box": [
+      -76,
+      213,
+      274,
+      498
+     ]
+    },
+    {
+     "id": "A",
+     "isGroup": false,
+     "box": [
+      -76,
+      24,
+      152,
+      48
+     ]
+    },
+    {
+     "id": "B",
+     "isGroup": false,
+     "box": [
+      -76,
+      185,
+      174,
+      174
+     ]
+    },
+    {
+     "id": "C",
+     "isGroup": false,
+     "box": [
+      -76,
+      402,
+      152,
+      48
+     ]
+    },
+    {
+     "id": "D",
+     "isGroup": false,
+     "box": [
+      187,
+      185,
+      152,
+      48
+     ]
+    },
+    {
+     "id": "E",
+     "isGroup": false,
+     "box": [
+      187,
+      402,
+      152,
+      48
+     ]
+    },
+    {
+     "id": "edge-label-B-C-e2",
+     "isGroup": false,
+     "box": [
+      -76,
+      325,
+      24.896,
+      24
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "layoutOnly": false,
+     "points": [
+      [
+       -76,
+       48
+      ],
+      [
+       -76,
+       98
+      ]
+     ]
+    },
+    {
+     "id": "e2",
+     "layoutOnly": false,
+     "points": [
+      [
+       -76,
+       272
+      ],
+      [
+       -76,
+       378
+      ]
+     ]
+    },
+    {
+     "id": "e4",
+     "layoutOnly": false,
+     "points": [
+      [
+       191,
+       209
+      ],
+      [
+       191,
+       378
+      ]
+     ]
+    },
+    {
+     "id": "e3",
+     "layoutOnly": false,
+     "points": [
+      [
+       11,
+       185
+      ],
+      [
+       111,
+       185
+      ]
+     ]
+    },
+    {
+     "id": "e5",
+     "layoutOnly": false,
+     "points": [
+      [
+       0,
+       24
+      ],
+      [
+       0,
+       24
+      ],
+      [
+       283,
+       24
+      ],
+      [
+       283,
+       402
+      ],
+      [
+       263,
+       402
+      ],
+      [
+       263,
+       402
+      ]
+     ]
+    }
+   ]
+  },
+  "clusters": [
+   {
+    "id": "L2",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      61,
+      -12,
+      252,
+      474
+     ],
+     [
+      61,
+      -36,
+      252,
+      24
+     ]
+    ],
+    "label": [
+     154.536,
+     -36
+    ]
+   },
+   {
+    "id": "L1",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -213,
+      -12,
+      274,
+      474
+     ],
+     [
+      -213,
+      -36,
+      274,
+      24
+     ]
+    ],
+    "label": [
+     -109.36,
+     -36
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "id": "naiad-flowchart-A-0",
+    "at": [
+     -76,
+     24
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   },
+   {
+    "id": "naiad-flowchart-B-1",
+    "at": [
+     -76,
+     185
+    ],
+    "box": [
+     -86.5,
+     -87,
+     174,
+     174
+    ]
+   },
+   {
+    "id": "naiad-flowchart-C-3",
+    "at": [
+     -76,
+     402
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   },
+   {
+    "id": "naiad-flowchart-D-4",
+    "at": [
+     187,
+     185
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   },
+   {
+    "id": "naiad-flowchart-E-5",
+    "at": [
+     187,
+     402
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "e1",
+    "points": [
+     [
+      -76,
+      48
+     ],
+     [
+      -76,
+      98
+     ]
+    ],
+    "d": "M-76,48L-76,94",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
+    ]
+   },
+   {
+    "id": "e2",
+    "points": [
+     [
+      -76,
+      272
+     ],
+     [
+      -76,
+      378
+     ]
+    ],
+    "d": "M-76,272L-76,374",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
+    ]
+   },
+   {
+    "id": "e4",
+    "points": [
+     [
+      191,
+      209
+     ],
+     [
+      191,
+      378
+     ]
+    ],
+    "d": "M191,209L191,374",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
+    ]
+   },
+   {
+    "id": "e3",
+    "points": [
+     [
+      11,
+      185
+     ],
+     [
+      111,
+      185
+     ]
+    ],
+    "d": "M11,185L107,185",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;;",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin)"
+    ]
+   },
+   {
+    "id": "e5",
+    "points": [
+     [
+      0,
+      24
+     ],
+     [
+      283,
+      24
+     ],
+     [
+      283,
+      402
+     ],
+     [
+      263,
+      402
+     ]
+    ],
+    "d": "M0,24L275.9289321881345,24Q283,24 283,31.071067811865476L283,394.9289321881345Q283,402 275.9289321881345,402L267,402",
+    "class": "edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link",
+    "style": "stroke-dasharray: 0 0 -4 4; stroke-dashoffset: 0;stroke:#f00;fill:none;;;stroke:#f00;fill:none",
+    "markers": [
+     null,
+     "url(#naiad_swimlane-pointEnd-margin__f00)"
+    ]
+   }
+  ],
+  "stepBadges": [
+   {
+    "step": "1",
+    "at": [
+     -76,
+     60.5
+    ]
+   },
+   {
+    "step": "2",
+    "at": [
+     -76,
+     298.5
+    ]
+   },
+   {
+    "step": "3",
+    "at": [
+     191,
+     251.25
+    ]
+   },
+   {
+    "step": "2",
+    "at": [
+     36,
+     185
+    ]
+   },
+   {
+    "step": "4",
+    "at": [
+     170.25,
+     24
+    ]
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-label-B-C-e2",
+    "at": [
+     -76,
+     325
+    ]
+   }
+  ]
+ }
+}

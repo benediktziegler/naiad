@@ -11,7 +11,7 @@
 use naiad_core::jsnum::to_string as num;
 
 use super::{
-    Ctx, N, circle, css_styles, max, path, path_from_points, rough, rough_g, rough_path,
+    Ctx, Intersect, N, circle, css_styles, max, path, path_from_points, rough, rough_g, rough_path,
     sine_points,
 };
 use crate::scene::{El, Kind};
@@ -77,6 +77,7 @@ fn circle_shape(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     let mut c = circle(0.0, 0.0, r, "basic label-container");
     c.set("style", node_styles);
     l.first(c);
+    n.intersect = Some(Intersect::Circle(r));
     l.g
 }
 
@@ -99,6 +100,7 @@ fn double_circle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     g.children.push(o);
     g.children.push(i);
     l.first(g);
+    n.intersect = Some(Intersect::Circle(outer));
     l.g
 }
 
@@ -196,6 +198,7 @@ fn crossed_circle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     c.children.push(rough_path(&d, "")?);
     style_paths(&mut c, &node_styles);
     g.children.insert(0, c);
+    n.intersect = Some(Intersect::Circle(r));
     Some(g)
 }
 
@@ -287,6 +290,7 @@ fn cylinder(ctx: &mut Ctx<'_>, n: &mut N<'_>, lined: bool) -> El {
     } else {
         l.place(-(lw / 2.0), -(lh / 2.0) + p / 1.5);
     }
+    n.intersect = Some(Intersect::Cylinder { rx, ry });
     l.g
 }
 
@@ -345,6 +349,7 @@ fn tilted_cylinder(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     l.first(c);
     let (lw, lh) = (l.w, l.h);
     l.place(-(lw / 2.0) - rx, -(lh / 2.0));
+    n.intersect = Some(Intersect::TiltedCylinder { rx, ry });
     l.g
 }
 
@@ -463,6 +468,7 @@ fn wave_edged_rectangle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     g.at = Some((0.0, -amp / 2.0));
     l.first(g);
     l.place(-w / 2.0 + p, -h / 2.0 + p - amp);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -504,6 +510,7 @@ fn lined_wave_edged_rect(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
     g.at = Some((0.0, -amp / 2.0));
     l.first(g);
     l.place(-w / 2.0 + p + e / 2.0, -h / 2.0 + p - amp);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     l.g
 }
 
@@ -561,6 +568,7 @@ fn multi_wave_edged_rectangle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     l.first(g);
     let (lw, lh) = (l.w, l.h);
     l.place(-(lw / 2.0) - off, -(lh / 2.0) + off - amp);
+    n.intersect = Some(Intersect::Polygon(outer.to_vec()));
     Some(l.g)
 }
 
@@ -609,6 +617,7 @@ fn tagged_wave_edged_rectangle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     g.at = Some((0.0, -amp / 2.0));
     l.first(g);
     l.place(-w / 2.0 + p, -h / 2.0 + p - amp / 2.0);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -644,6 +653,7 @@ fn wave_rectangle(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> Option<El> {
     let mut g = rough_path(&path_from_points(&pts), "basic label-container")?;
     style_paths(&mut g, &node_styles);
     l.first(g);
+    n.intersect = Some(Intersect::Polygon(pts.to_vec()));
     Some(l.g)
 }
 
@@ -775,5 +785,6 @@ fn curly(ctx: &mut Ctx<'_>, n: &mut N<'_>, which: Brace) -> Option<El> {
     } else {
         l.place(-w / 2.0 + p / 2.0, -h / 2.0 + p / 2.0);
     }
+    n.intersect = Some(Intersect::Polygon(rect_pts.to_vec()));
     Some(l.g)
 }

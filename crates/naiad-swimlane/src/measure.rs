@@ -15,7 +15,7 @@ use crate::config::SwimlaneConfig;
 use crate::layout::Layout;
 use crate::model::{LabelType, NodeData, SwimlaneModel};
 use crate::scene::El;
-use crate::shapes::{self, Ctx, N};
+use crate::shapes::{self, Ctx, Intersect, N};
 
 /// A layout node's direction: its own `dir` or its nearest ancestor's, else the diagram's.
 fn resolve_dir(
@@ -54,6 +54,15 @@ fn label_node(model: &SwimlaneModel, id: &str, edge: usize) -> NodeData {
     }
 }
 
+/// What a node drew, and where edges meet its outline.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Drawn {
+    /// The node's group.
+    pub el: El,
+    /// `node.intersect` (`None` for a shape without one).
+    pub intersect: Option<Intersect>,
+}
+
 /// Draws and sizes the nodes of `layout` that are not groups (after `prepare`), and returns
 /// what each drew (`None` for groups).
 ///
@@ -66,7 +75,7 @@ pub fn measure(
     config: &SwimlaneConfig,
     measurer: &dyn Measurer,
     family: &str,
-) -> Result<Vec<Option<El>>, String> {
+) -> Result<Vec<Option<Drawn>>, String> {
     let index = layout.index();
     let data = &model.data.nodes;
     // Edge label nodes take their source's `dir`, which vertices never have.
@@ -118,7 +127,10 @@ pub fn measure(
         n.width = Some(w);
         n.height = Some(h);
         n.drawn = node.drawn;
-        out.push(Some(el));
+        out.push(Some(Drawn {
+            el,
+            intersect: node.intersect,
+        }));
     }
     Ok(out)
 }
