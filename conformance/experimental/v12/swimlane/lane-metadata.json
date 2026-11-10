@@ -43,6 +43,72 @@
   "title": ""
  },
  "layout": {
-  "viewBox": "-94 -68 224 136"
+  "viewBox": "-94 -68 224 136",
+  "data": {
+   "nodes": [
+    {
+     "id": "L",
+     "isGroup": true,
+     "box": [
+      18,
+      0,
+      208,
+      120
+     ]
+    },
+    {
+     "id": "a",
+     "isGroup": false,
+     "box": [
+      36,
+      0,
+      152,
+      48
+     ]
+    }
+   ],
+   "edges": []
+  },
+  "clusters": [
+   {
+    "id": "L",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -54,
+      -60,
+      176,
+      120
+     ],
+     [
+      -86,
+      -60,
+      32,
+      120
+     ]
+    ],
+    "label": [
+     -70,
+     0
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "id": "naiad-flowchart-a-0",
+    "at": [
+     36,
+     0
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
  }
 }

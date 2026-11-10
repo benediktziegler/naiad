@@ -1,0 +1,11 @@
+swimlane-beta BT
+  subgraph L0[Lane 0 with a long title]
+    n1[[Order]]
+  end
+  subgraph L1[Lane 1 with a long title]
+    n0[Order]
+  end
+  n1 --o n0
+  n1 -.->|Review the request| n0
+  n1 -->|Order| n1
+  n0 <--> n1

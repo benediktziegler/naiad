@@ -1008,6 +1008,28 @@ Mermaid v13 has no swimlane diagrams, so `crates/naiad-swimlane` ports `swimlane
 - The lexer's direction and `LINK_ID` rules are lookaheads over the rest of the line; naiad
   caches them per line so long lines stay linear.
 
+The second PR ports the layout (`layoutCore.ts`, `pipeline.ts`, the `phase*` files, the
+orthogonal router and `postProcessing.ts` with `direction/*`):
+
+- The layout data is `getData` after `prepareSwimlaneLayout` (a lane per subgraph, and each
+  labelled edge gets an `edge-label-*` node plus two layout-only edges). v12 measures every
+  node by drawing it first; the tests give naiad's layout the sizes v12 measured
+  (`tools/geometry/swimlane.mjs` wraps v12's `swimlane` layout loader and records every
+  node's box and every edge's points) and compare the result.
+- Painting a lane (`clusters/swimlane.js`) widens it to its label and writes the size back
+  into the layout data; the recorder keeps the box the layout gave it, read when the painter
+  sets `offsetX`, just before it writes the size.
+- `flowAxisStretch` leaves out groups and edge labels even when `applyLrDirectionTransform`
+  hands it only content nodes.
+- The router leaves self-loops without points, and v12's `insertEdge` then throws reading
+  `points.filter`: v12 draws no swimlane diagram with a self-loop.
+- `localeCompare` (ICU, root locale) orders ids in several passes; naiad's
+  `layout/collate.rs` stands in for it on the characters ids use.
+- `toFixed` keys are exact (half up on the exact binary value), computed with integers.
+- The router and the clean-up passes compare every route with every other route and node:
+  their time grows fast (v12's too). naiad lays out at most 120 nodes and 80 edges and fails
+  with `LAYOUT_LIMIT` beyond (a naiad limit; the largest layouts take a few seconds).
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

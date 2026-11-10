@@ -109,6 +109,79 @@ fn cases() -> Vec<PathBuf> {
     v
 }
 
+/// Lays the diagram out with the sizes v12 measured for its nodes and compares each node's
+/// box and each edge's points with what v12's layout computed.
+///
+/// v12's render fails (`want` is `None`) when its router leaves an edge without points,
+/// which v12 then cannot draw: naiad's layout must leave one too (the nodes keep naiad's
+/// sizes, which do not decide whether an edge is routed).
+fn check_layout(model: &naiad_swimlane::SwimlaneModel, want: Option<&Value>, out: &mut String) {
+    use naiad_swimlane::layout::{LayoutConfig, build, helpers, run_core};
+    let mut layout = build::from_model(model, LayoutConfig::default());
+    helpers::prepare(&mut layout);
+    let Some(want) = want else {
+        for n in layout.nodes.iter_mut().filter(|n| !n.is_group) {
+            n.width = Some(100.0);
+            n.height = Some(40.0);
+        }
+        run_core(&mut layout);
+        if !layout
+            .edges
+            .iter()
+            .any(|e| !e.is_layout_only && e.points.is_none())
+        {
+            let _ = writeln!(
+                out,
+                "layout: v12 fails to draw an unrouted edge, naiad routes every edge"
+            );
+        }
+        return;
+    };
+    let wanted: Vec<&Value> = want["nodes"]
+        .as_array()
+        .map(|a| a.iter().collect())
+        .unwrap_or_default();
+    let measured = |id: &str| wanted.iter().find(|n| n["id"] == id).map(|n| &n["box"]);
+    for n in &mut layout.nodes {
+        match measured(&n.id) {
+            Some(b) if !n.is_group => {
+                n.width = b[2].as_f64();
+                n.height = b[3].as_f64();
+            }
+            Some(_) => {}
+            None => {
+                let _ = writeln!(out, "layout: node {} not in v12", n.id);
+            }
+        }
+    }
+    run_core(&mut layout);
+    let num = |v: Option<f64>| v.map_or(Value::Null, |v| serde_json::json!(v));
+    let nodes: Vec<Value> = layout
+        .nodes
+        .iter()
+        .map(|n| {
+            serde_json::json!({
+                "id": n.id,
+                "isGroup": n.is_group,
+                "box": [num(n.x), num(n.y), num(n.width), num(n.height)],
+            })
+        })
+        .collect();
+    let edges: Vec<Value> = layout
+        .edges
+        .iter()
+        .map(|e| {
+            serde_json::json!({
+                "id": e.id,
+                "layoutOnly": e.is_layout_only,
+                "points": e.points.iter().flatten().map(|p| [p.x, p.y]).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let got = serde_json::json!({ "nodes": nodes, "edges": edges });
+    diff("layout", want, &got, out);
+}
+
 #[test]
 fn matches_mermaid_12() {
     let mut failures = String::new();
@@ -140,6 +213,15 @@ fn matches_mermaid_12() {
                     got.as_object_mut().unwrap().remove("title");
                 }
                 diff("parse", &fixture["parse"], &got, &mut out);
+                if let Some(data) = fixture["layout"].get("data").filter(|d| d.is_object()) {
+                    check_layout(&m, Some(data), &mut out);
+                } else if fixture["layout"]["error"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("reading 'filter'"))
+                {
+                    // `insertEdge` reading the points of an edge the router left unrouted.
+                    check_layout(&m, None, &mut out);
+                }
             }
             (None, _) => {
                 let _ = writeln!(out, "naiad fails: {diagnostics:?}");

@@ -1,0 +1,54 @@
+swimlane-beta RL
+  subgraph L0[Lane 0]
+    n3([Review the request])
+    n11[[A]]
+  end
+  subgraph L1[Lane 1]
+    n0{Ship it}
+    n7[[x]]
+    n13>x]
+  end
+  subgraph L2[Lane 2]
+    n1{Long label here}
+    n9{Ship it}
+    n17([Ship it])
+    n18[[Review the request]]
+    n19((Review the request))
+  end
+  subgraph L3[Lane 3]
+    n4>Order]
+    n8{Done}
+  end
+  subgraph L4[Lane 4 with a long title]
+    n2(Long label here)
+    n5{Order}
+    n12>Long label here]
+    n14{{Done}}
+    n15{{Order}}
+    n16[/Ship it/]
+  end
+  subgraph L5[Lane 5]
+    n10([A])
+  end
+  n6[/Check stock/]
+  n18 <-->|Done| n5
+  n18 --> n6
+  n7 --x|Check stock| n10
+  n19 --x|Review the request| n5
+  n11 -->|Review the request| n3
+  n13 --o|ok| n7
+  n2 <--> n16
+  n13 -->|A| n4
+  n9 --o n14
+  n0 --o n2
+  n11 <--> n1
+  n5 -->|Order| n16
+  n0 -->|ok| n2
+  n18 -.-> n15
+  n16 ---|Long label here| n10
+  n1 ---|Ship it| n14
+  n8 --x n17
+  n17 -.->|Pay| n0
+  n8 --x n6
+  n3 --- n13
+  n3 --> n5

@@ -76,6 +76,124 @@
   "title": ""
  },
  "layout": {
-  "viewBox": "-104 -44 208 234"
+  "viewBox": "-104 -44 208 234",
+  "data": {
+   "nodes": [
+    {
+     "id": "L1",
+     "isGroup": true,
+     "box": [
+      0,
+      73,
+      192,
+      218
+     ]
+    },
+    {
+     "id": "a",
+     "isGroup": false,
+     "box": [
+      0,
+      122,
+      152,
+      48
+     ]
+    },
+    {
+     "id": "b",
+     "isGroup": false,
+     "box": [
+      0,
+      24,
+      152,
+      48
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "id": "L_a_b_0",
+     "layoutOnly": false,
+     "points": [
+      [
+       0,
+       98
+      ],
+      [
+       0,
+       48
+      ]
+     ]
+    }
+   ]
+  },
+  "clusters": [
+   {
+    "id": "L1",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -96,
+      -12,
+      192,
+      194
+     ],
+     [
+      -96,
+      -36,
+      192,
+      24
+     ]
+    ],
+    "label": [
+     -8.896,
+     -36
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "id": "naiad-flowchart-a-0",
+    "at": [
+     0,
+     122
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b-1",
+    "at": [
+     0,
+     24
+    ],
+    "box": [
+     -76,
+     -24,
+     152,
+     48
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "id": "L_a_b_0",
+    "points": [
+     [
+      0,
+      98
+     ],
+     [
+      0,
+      48
+     ]
+    ]
+   }
+  ],
+  "edgeLabels": []
  }
 }

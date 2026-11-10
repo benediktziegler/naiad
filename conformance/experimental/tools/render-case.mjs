@@ -54,6 +54,8 @@ geometryModule.setup?.({ window: dom.window, tableMeasurer, FONT });
 console.debug = console.info = console.warn = () => {};
 
 const { default: mermaid } = await import('mermaid');
+// A diagram can wrap v12's layout to record what it computes.
+await geometryModule.withMermaid?.(mermaid);
 const src = readFileSync(file, 'utf8');
 const config = configFile ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
 mermaid.initialize({

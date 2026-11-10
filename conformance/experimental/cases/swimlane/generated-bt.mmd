@@ -1,0 +1,56 @@
+swimlane-beta BT
+  subgraph L0[Lane 0]
+    n3(A)
+    n5((Order))
+  end
+  subgraph L1[Lane 1 with a long title]
+    n13[[Check stock]]
+    n20((Review the request))
+  end
+  subgraph L2[Lane 2]
+    n1>x]
+    n2{{Review the request}}
+    n12>Order]
+    n16[(Order)]
+    n18[[Check stock]]
+  end
+  subgraph L3[Lane 3]
+    n0>ok]
+    n4>ok]
+    n6{A}
+    n7([x])
+    n15{{Order}}
+  end
+  subgraph L4[Lane 4 with a long title]
+    n8((Done))
+    n9{{ok}}
+    n10[(Pay)]
+    n11>Review the request]
+    n14{ok}
+    n21[[Check stock]]
+  end
+  n17([Long label here])
+  n19[/Ship it/]
+  n9 --> n14
+  n13 -->|Check stock| n2
+  n20 --x n11
+  n0 -.-> n18
+  n9 -->|Done| n4
+  n2 <--> n16
+  n19 --> n11
+  n2 --- n3
+  n2 --- n20
+  n6 --o n7
+  n4 --> n12
+  n15 --> n12
+  n3 <-->|Review the request| n13
+  n18 --x n21
+  n8 --x n7
+  n5 ==> n15
+  n10 ==>|Order| n3
+  n19 --o n13
+  n12 --x n16
+  n8 --> n0
+  n5 --x n3
+  n4 -.->|Long label here| n10
+  n6 --- n20

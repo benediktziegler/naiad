@@ -6,7 +6,56 @@
 // label is measured with the table measurer at 16px, a line 1.5 times that high; `getBBox` is
 // the union of the boxes of what an element draws through its children's `translate`s.
 
+import { readdirSync } from 'node:fs';
+
 import { htmlLines, pathBox } from './block.mjs';
+
+// The layout data after v12's swimlane layout ran: each node's box and each edge's points,
+// recorded by a layout that wraps v12's.
+let recorded = null;
+
+export function beforeRender() {
+  recorded = null;
+}
+
+export async function withMermaid(mermaid) {
+  const dir = new URL('../node_modules/mermaid/dist/chunks/mermaid.core/', import.meta.url);
+  const file = readdirSync(dir).find((f) => (process.env.SWIM_DEBUG ? /^swimlanes-DEBUG\.mjs$/ : /^swimlanes-[A-Z0-9]+\.mjs$/).test(f));
+  const swimlane = await import(new URL(file, dir).href);
+  const render = async (data, ...rest) => {
+    // Painting a lane widens it to its label: keep the box the layout gave it, which the
+    // painter still has when it sets `offsetX`, just before it writes the size.
+    const laid = new WeakMap();
+    for (const n of data.nodes) {
+      if (!n.isGroup) continue;
+      let offsetX = n.offsetX;
+      Object.defineProperty(n, 'offsetX', {
+        configurable: true,
+        enumerable: false,
+        get: () => offsetX,
+        set: (v) => {
+          if (!laid.has(n)) laid.set(n, [n.x, n.y, n.width, n.height]);
+          offsetX = v;
+        },
+      });
+    }
+    const result = await swimlane.render(data, ...rest);
+    recorded = {
+      nodes: data.nodes.map((n) => ({
+        id: n.id,
+        isGroup: !!n.isGroup,
+        box: (laid.get(n) ?? [n.x, n.y, n.width, n.height]).map((v) => (typeof v === 'number' ? v : null)),
+      })),
+      edges: data.edges.map((e) => ({
+        id: e.id,
+        layoutOnly: !!e.isLayoutOnly,
+        points: (e.points ?? []).map(({ x, y }) => [x, y]),
+      })),
+    };
+    return result;
+  };
+  mermaid.registerLayoutLoaders([{ name: 'swimlane', loader: async () => ({ render }) }]);
+}
 
 const SKIP = new Set(['style', 'defs', 'title', 'desc', 'script', 'marker', 'filter', 'linearGradient', 'clipPath']);
 
@@ -109,6 +158,20 @@ export function setup({ window, tableMeasurer, FONT }) {
       }
       case 'path':
         return pathBox(el.getAttribute('d') ?? '');
+      case 'polygon':
+      case 'polyline': {
+        const v = (el.getAttribute('points') ?? '').trim().split(/[\s,]+/).map(Number);
+        if (v.length < 2) return null;
+        let b = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let i = 0; i + 1 < v.length; i += 2) {
+          b = [Math.min(b[0], v[i]), Math.min(b[1], v[i + 1]), Math.max(b[2], v[i]), Math.max(b[3], v[i + 1])];
+        }
+        return b;
+      }
+      case 'line': {
+        const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((n) => num(el, n));
+        return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+      }
       default: {
         let acc = null;
         for (const c of el.children) {
@@ -133,7 +196,40 @@ export function setup({ window, tableMeasurer, FONT }) {
   };
 }
 
-// The layout is compared from naiad's swimlane layout on; until then only the view box.
+const round = (v) => Math.round(v * 1000) / 1000;
+
+// What naiad's layout and drawing must reproduce: the view box; each lane's (cluster's)
+// rectangles; each node's position and the box of what it draws; each edge's routed points
+// (`data-points`) and drawn path; each edge label's position.
 export function geometry(svg) {
-  return { viewBox: svg.getAttribute('viewBox') };
+  const out = { viewBox: svg.getAttribute('viewBox'), data: recorded };
+  out.clusters = [...svg.querySelectorAll('g.cluster')].map((g) => ({
+    id: g.getAttribute('data-id'),
+    class: g.getAttribute('class'),
+    rects: [...g.querySelectorAll(':scope > rect')].map((r) =>
+      ['x', 'y', 'width', 'height'].map((n) => round(num(r, n)))
+    ),
+    label: translateOf(g.querySelector(':scope > g.cluster-label') ?? g)?.map(round) ?? null,
+  }));
+  out.nodes = [...svg.querySelectorAll('g.node')].map((g) => {
+    const b = g.getBBox();
+    return {
+      id: g.getAttribute('id'),
+      at: translateOf(g)?.map(round) ?? null,
+      box: [b.x, b.y, b.width, b.height].map(round),
+    };
+  });
+  out.edges = [...svg.querySelectorAll('path[data-edge="true"]')].map((p) => {
+    const data = p.getAttribute('data-points');
+    const points = data ? JSON.parse(Buffer.from(data, 'base64').toString('utf8')) : [];
+    return {
+      id: p.getAttribute('data-id'),
+      points: points.map(({ x, y }) => [round(x), round(y)]),
+    };
+  });
+  out.edgeLabels = [...svg.querySelectorAll('g.edgeLabel')].map((g) => ({
+    id: g.getAttribute('id'),
+    at: translateOf(g)?.map(round) ?? null,
+  }));
+  return out;
 }

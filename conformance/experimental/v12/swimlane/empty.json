@@ -11,6 +11,14 @@
   "title": ""
  },
  "layout": {
-  "viewBox": "-8 -8 16 16"
+  "viewBox": "-8 -8 16 16",
+  "data": {
+   "nodes": [],
+   "edges": []
+  },
+  "clusters": [],
+  "nodes": [],
+  "edges": [],
+  "edgeLabels": []
  }
 }

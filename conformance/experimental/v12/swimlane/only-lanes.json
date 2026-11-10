@@ -36,6 +36,80 @@
   "title": ""
  },
  "layout": {
-  "viewBox": "-12 -20 24 40"
+  "viewBox": "-12 -20 24 40",
+  "data": {
+   "nodes": [
+    {
+     "id": "B",
+     "isGroup": true,
+     "box": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "A",
+     "isGroup": true,
+     "box": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "edges": []
+  },
+  "clusters": [
+   {
+    "id": "B",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -4,
+      0,
+      8,
+      0
+     ],
+     [
+      -4,
+      0,
+      8,
+      0
+     ]
+    ],
+    "label": [
+     0,
+     -12
+    ]
+   },
+   {
+    "id": "A",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -4,
+      0,
+      8,
+      0
+     ],
+     [
+      -4,
+      0,
+      8,
+      0
+     ]
+    ],
+    "label": [
+     0,
+     -12
+    ]
+   }
+  ],
+  "nodes": [],
+  "edges": [],
+  "edgeLabels": []
  }
 }
