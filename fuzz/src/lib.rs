@@ -41,7 +41,8 @@ pub fn options_and_source(data: &[u8]) -> (naiad::Options, std::borrow::Cow<'_, 
 /// - both ends of every diagnostic range lie inside `src`, on character boundaries (the
 ///   bindings convert and slice with them). A range may end before it starts where upstream's
 ///   does (see `naiad_core::Range`);
-/// - a successful render returns an `<svg>` document and warnings only;
+/// - a successful render returns an `<svg>` document (self-closed when empty, as upstream
+///   draws an empty packet diagram) and warnings only;
 /// - a parse error carries at least one error diagnostic.
 ///
 /// # Panics
@@ -49,8 +50,11 @@ pub fn options_and_source(data: &[u8]) -> (naiad::Options, std::borrow::Cow<'_, 
 /// When an invariant does not hold, so that libFuzzer reports the input.
 pub fn check(src: &str, result: &Result<Rendered, Error>) {
     if let Ok(rendered) = result {
+        let svg = &rendered.svg;
+        // An empty root closes itself: no `>` before its final `/>`.
+        let self_closed = svg.ends_with("/>") && !svg[..svg.len() - 2].contains('>');
         assert!(
-            rendered.svg.starts_with("<svg") && rendered.svg.ends_with("</svg>"),
+            svg.starts_with("<svg") && (svg.ends_with("</svg>") || self_closed),
             "not an <svg> document"
         );
     }
