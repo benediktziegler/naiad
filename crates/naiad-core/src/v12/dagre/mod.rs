@@ -1,11 +1,12 @@
 // Ported from dagre-d3-es 7.0.14 (as Mermaid 12.3.0 bundles it), `src/dagre/layout.js`,
-// `util.js`, `acyclic.js`, `nesting-graph.js`, `normalize.js` and `coordinate-system.js`.
+// `util.js`, `acyclic.js`, `nesting-graph.js`, `normalize.js`, `parent-dummy-chains.js`,
+// `add-border-segments.js` and `coordinate-system.js`.
 // dagre and graphlib: Copyright (c) 2012-2014 Chris Pettitt; dagre-d3-es: Copyright (c)
 // 2022-2024 Thibaut Lassalle, David Newell, Alois Klink, Sidharth Vinod and dagre-es
 // contributors. MIT License (see THIRD_PARTY_NOTICES).
 
-//! dagre, the layered layout Mermaid 12 draws its graph diagrams with (`layout: dagre`), for
-//! graphs without clusters: Mermaid 13 replaced it with its own layered layout
+//! dagre, the layered layout Mermaid 12 draws its graph diagrams with (`layout: dagre`),
+//! clusters (compound nodes) included: Mermaid 13 replaced it with its own layered layout
 //! (`crate::layout`), but the experimental diagrams ported from Mermaid 12 keep its geometry.
 //!
 //! Self edges are not laid out (Mermaid 12 replaces them with two helper nodes before it calls
@@ -15,6 +16,8 @@ pub mod graph;
 mod order;
 mod position;
 mod rank;
+
+use std::collections::HashMap;
 
 use graph::{Edge, Graph, Id, Ids};
 
@@ -85,6 +88,8 @@ pub struct NodeInput {
     pub width: f64,
     /// Its height.
     pub height: f64,
+    /// The cluster it is in (`setParent`); clusters are nodes that other nodes name here.
+    pub parent: Option<String>,
 }
 
 /// An edge to lay out.
@@ -143,6 +148,9 @@ pub struct Output {
     /// Each input node's centre, in input order (edge ends that are not input nodes are left
     /// out).
     pub nodes: Vec<Point>,
+    /// Each input node's size, in input order: as given, except for clusters, which dagre
+    /// sizes to their contents.
+    pub sizes: Vec<(f64, f64)>,
     /// Each input edge, in input order.
     pub edges: Vec<EdgeOutput>,
     /// The graph's width (`graph().width`).
@@ -156,8 +164,11 @@ pub struct Output {
 pub enum Error {
     /// `intersectRect` with a point at the rectangle's centre.
     Intersection,
-    /// The graph was not connected where dagre needs it (dagre reads `undefined`).
+    /// The graph was not connected where dagre needs it (dagre reads `undefined`), or an edge
+    /// ends at a cluster.
     Disconnected,
+    /// A cluster would contain itself (graphlib's `setParent` throws).
+    ParentCycle,
     /// The edges span so many ranks that the graph would have more than [`MAX_NODES`] nodes
     /// with their dummies, or ranking or ordering would take more than [`RANK_WORK_LIMIT`] or
     /// [`ORDER_WORK_LIMIT`] (naiad's limits; dagre has none).
@@ -173,6 +184,9 @@ pub const RANK_WORK_LIMIT: usize = 1_000_000;
 
 /// The most work naiad does ordering a graph, in nodes and edges visited by sweeps.
 pub const ORDER_WORK_LIMIT: usize = 5_000_000;
+
+/// The deepest nesting of clusters naiad lays out (dagre has no limit).
+pub const MAX_DEPTH: usize = 100;
 
 /// Work done so far, against a limit.
 #[derive(Debug)]
@@ -201,6 +215,7 @@ impl std::fmt::Display for Error {
         f.write_str(match self {
             Self::Intersection => "Not possible to find intersection inside of the rectangle",
             Self::Disconnected => "Cannot read properties of undefined",
+            Self::ParentCycle => "a cluster would contain itself",
             Self::TooLarge => "the graph is too large to lay out",
         })
     }
@@ -222,6 +237,15 @@ pub(crate) enum Dummy {
     EdgeLabel,
     /// The rank an edge's label goes to.
     EdgeProxy,
+    /// A cluster's border.
+    Border,
+}
+
+/// Which side of a cluster a border node is on (`borderType`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Side {
+    Left,
+    Right,
 }
 
 /// A node of the layout graph.
@@ -240,6 +264,17 @@ pub(crate) struct Node {
     pub(crate) edge_obj: Option<Edge>,
     /// Edge label dummies: the label's position.
     pub(crate) labelpos: Option<LabelPos>,
+    /// Clusters: their top and bottom border nodes.
+    pub(crate) border_top: Option<Id>,
+    pub(crate) border_bottom: Option<Id>,
+    /// Clusters: their left and right border nodes, from `min_rank` to `max_rank`.
+    pub(crate) border_left: Vec<Id>,
+    pub(crate) border_right: Vec<Id>,
+    /// Clusters: the ranks they span.
+    pub(crate) min_rank: Option<i64>,
+    pub(crate) max_rank: Option<i64>,
+    /// Border nodes: their side.
+    pub(crate) border_type: Option<Side>,
 }
 
 impl Node {
@@ -267,6 +302,8 @@ pub(crate) struct EdgeLabel {
     y: Option<f64>,
     reversed: bool,
     forward_name: Option<Id>,
+    /// An edge of the nesting graph.
+    nesting: bool,
 }
 
 /// The layout graph: its ids, its graph (edge labels are indices into `edges`) and settings.
@@ -277,6 +314,8 @@ pub(crate) struct Layout {
     pub(crate) config: Config,
     dummy_chains: Vec<Id>,
     size: (f64, f64),
+    /// `nodeRankFactor`.
+    node_rank_factor: i64,
 }
 
 impl Layout {
@@ -358,10 +397,19 @@ pub fn layout(config: &Config, nodes: &[NodeInput], edges: &[EdgeInput]) -> Resu
         config: *config,
         dummy_chains: Vec::new(),
         size: (0.0, 0.0),
+        node_rank_factor: 1,
     };
-    // buildLayoutGraph.
+    // buildLayoutGraph: each node in the input graph's order (array indices first), then its
+    // parent, which inserts a parent not seen yet.
     let node_ids: Vec<Id> = nodes.iter().map(|n| l.ids.intern(&n.id)).collect();
-    for (n, &v) in nodes.iter().zip(&node_ids) {
+    let mut input_order = graph::Keys::default();
+    let mut at: HashMap<Id, usize> = HashMap::new();
+    for (i, &v) in node_ids.iter().enumerate() {
+        input_order.insert(v);
+        at.insert(v, i);
+    }
+    for v in input_order.to_vec() {
+        let n = &nodes[at[&v]];
         l.g.set_node(
             v,
             Node {
@@ -370,6 +418,23 @@ pub fn layout(config: &Config, nodes: &[NodeInput], edges: &[EdgeInput]) -> Resu
                 ..Node::default()
             },
         );
+        let parent = n.parent.as_deref().map(|p| l.ids.intern(p));
+        let mut ancestor = parent;
+        let mut depth = 0;
+        while let Some(a) = ancestor {
+            if a == v {
+                return Err(Error::ParentCycle);
+            }
+            depth += 1;
+            if depth > MAX_DEPTH {
+                return Err(Error::TooLarge);
+            }
+            ancestor = l.g.parent(a);
+        }
+        l.g.set_parent(v, parent);
+    }
+    if node_ids.iter().any(|&v| depth_below(&l.g, v) > MAX_DEPTH) {
+        return Err(Error::TooLarge);
     }
     let mut keys = Vec::with_capacity(edges.len());
     for e in edges {
@@ -387,6 +452,13 @@ pub fn layout(config: &Config, nodes: &[NodeInput], edges: &[EdgeInput]) -> Resu
             ..EdgeLabel::default()
         });
         l.g.set_edge(&l.ids, v, w, name, label);
+    }
+    // dagre fails on an edge that ends at a cluster (asNonCompoundGraph drops the cluster).
+    if keys
+        .iter()
+        .any(|e| !l.g.children(Some(e.v)).is_empty() || !l.g.children(Some(e.w)).is_empty())
+    {
+        return Err(Error::Disconnected);
     }
     run(&mut l)?;
     // updateInputGraph.
@@ -410,9 +482,17 @@ pub fn layout(config: &Config, nodes: &[NodeInput], edges: &[EdgeInput]) -> Resu
             }
         })
         .collect();
+    let sizes = node_ids
+        .iter()
+        .map(|&v| {
+            let n = l.node(v);
+            (n.width, n.height)
+        })
+        .collect();
     let (width, height) = l.size;
     Ok(Output {
         nodes: out_nodes,
+        sizes,
         edges: out_edges,
         width,
         height,
@@ -426,20 +506,30 @@ fn run(l: &mut Layout) -> Result<(), Error> {
     let root = nesting_graph(l);
     rank::rank(l)?;
     inject_edge_label_proxies(l);
-    // removeEmptyRanks does nothing without clusters (`nodeRankFactor` is 1).
+    remove_empty_ranks(l);
+    // nestingGraph.cleanup.
     l.g.remove_node(root);
+    for e in l.g.edges() {
+        if l.edge(e).nesting {
+            l.g.remove_edge(e);
+        }
+    }
     normalize_ranks(l);
+    assign_rank_min_max(l);
     remove_edge_label_proxies(l);
     if too_large(l) {
         return Err(Error::TooLarge);
     }
     normalize(l);
+    parent_dummy_chains(l);
+    add_border_segments(l);
     order::order(l)?;
     // insertSelfEdges only numbers each layer's nodes again.
     if matches!(l.config.rankdir, RankDir::LR | RankDir::RL) {
         swap_width_height(l);
     }
     position::position(l);
+    remove_border_nodes(l);
     undo_normalize(l);
     fixup_edge_label_coords(l);
     undo_coordinate_system(l);
@@ -536,21 +626,346 @@ fn undo_acyclic(l: &mut Layout) {
     }
 }
 
-/// `nestingGraph.run` without clusters: a root above every node.
+/// How deep the clusters below `v` go (0 for a leaf).
+fn depth_below(g: &Graph<Node, usize>, v: Id) -> usize {
+    let mut deepest = 0;
+    let mut stack = vec![(v, 0)];
+    while let Some((v, d)) = stack.pop() {
+        deepest = deepest.max(d);
+        if d > MAX_DEPTH {
+            break;
+        }
+        stack.extend(g.children(Some(v)).into_iter().map(|c| (c, d + 1)));
+    }
+    deepest
+}
+
+/// `nestingGraph.run`: a root above every node, and a top and a bottom border node for each
+/// cluster with edges that keep its nodes between them.
 fn nesting_graph(l: &mut Layout) -> Id {
     let root = l.add_dummy(Node::default(), Dummy::Root, "_root");
-    // Every node is at depth 1, so the separation is 1 and minlens stay.
+    // treeDepths.
+    let mut depths: HashMap<Id, i64> = HashMap::new();
+    fn tree_depths(g: &Graph<Node, usize>, v: Id, depth: i64, depths: &mut HashMap<Id, i64>) {
+        for child in g.children(Some(v)) {
+            tree_depths(g, child, depth + 1, depths);
+        }
+        depths.insert(v, depth);
+    }
     for v in l.g.children(None) {
-        if v != root {
+        tree_depths(&l.g, v, 1, &mut depths);
+    }
+    let height = depths.values().copied().max().unwrap_or(1) - 1;
+    let node_sep = 2 * height + 1;
+    for e in l.g.edges() {
+        l.edge_mut(e).minlen *= node_sep;
+    }
+    let weight =
+        l.g.edges()
+            .iter()
+            .fold(0.0, |acc, &e| acc + l.edge(e).weight)
+            + 1.0;
+    let n = Nesting {
+        root,
+        node_sep,
+        weight,
+        height,
+        depths,
+    };
+    for child in l.g.children(None) {
+        nesting_dfs(l, &n, child);
+    }
+    l.node_rank_factor = node_sep;
+    root
+}
+
+struct Nesting {
+    root: Id,
+    node_sep: i64,
+    weight: f64,
+    height: i64,
+    depths: HashMap<Id, i64>,
+}
+
+/// `nestingGraph`'s `dfs`.
+fn nesting_dfs(l: &mut Layout, n: &Nesting, v: Id) {
+    let children = l.g.children(Some(v));
+    if children.is_empty() {
+        if v != n.root {
             let label = l.new_edge(EdgeLabel {
                 weight: 0.0,
-                minlen: 1,
+                minlen: n.node_sep,
                 ..EdgeLabel::default()
             });
-            l.g.set_edge(&l.ids, root, v, None, label);
+            l.g.set_edge(&l.ids, n.root, v, None, label);
+        }
+        return;
+    }
+    let top = l.add_dummy(Node::default(), Dummy::Border, "_bt");
+    let bottom = l.add_dummy(Node::default(), Dummy::Border, "_bb");
+    l.g.set_parent(top, Some(v));
+    l.node_mut(v).border_top = Some(top);
+    l.g.set_parent(bottom, Some(v));
+    l.node_mut(v).border_bottom = Some(bottom);
+    let depth = n.depths.get(&v).copied().unwrap_or(0);
+    for child in children {
+        nesting_dfs(l, n, child);
+        let child_node = l.node(child);
+        let child_top = child_node.border_top.unwrap_or(child);
+        let child_bottom = child_node.border_bottom.unwrap_or(child);
+        let this_weight = if child_node.border_top.is_some() {
+            n.weight
+        } else {
+            2.0 * n.weight
+        };
+        let minlen = if child_top == child_bottom {
+            n.height - depth + 1
+        } else {
+            1
+        };
+        for (a, b) in [(top, child_top), (child_bottom, bottom)] {
+            let label = l.new_edge(EdgeLabel {
+                weight: this_weight,
+                minlen,
+                nesting: true,
+                ..EdgeLabel::default()
+            });
+            l.g.set_edge(&l.ids, a, b, None, label);
         }
     }
-    root
+    if l.g.parent(v).is_none() {
+        let label = l.new_edge(EdgeLabel {
+            weight: 0.0,
+            minlen: n.height + depth,
+            ..EdgeLabel::default()
+        });
+        l.g.set_edge(&l.ids, n.root, top, None, label);
+    }
+}
+
+/// `util.removeEmptyRanks`: ranks with no node go, except the multiples of `nodeRankFactor`.
+fn remove_empty_ranks(l: &mut Layout) {
+    let nodes = l.g.nodes();
+    let Some(offset) = nodes.iter().filter_map(|&v| l.node(v).rank).min() else {
+        return;
+    };
+    let mut layers: Vec<Option<Vec<Id>>> = Vec::new();
+    for &v in &nodes {
+        if let Some(r) = l.node(v).rank
+            && let Ok(i) = usize::try_from(r - offset)
+        {
+            if layers.len() <= i {
+                layers.resize(i + 1, None);
+            }
+            layers[i].get_or_insert_with(Vec::new).push(v);
+        }
+    }
+    let factor = l.node_rank_factor.max(1);
+    let mut delta = 0;
+    for (i, vs) in layers.into_iter().enumerate() {
+        match vs {
+            None if i64::try_from(i).unwrap_or(0) % factor != 0 => delta -= 1,
+            Some(vs) if delta != 0 => {
+                for v in vs {
+                    if let Some(r) = &mut l.node_mut(v).rank {
+                        *r += delta;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `assignRankMinMax`: the ranks of each cluster's top and bottom.
+fn assign_rank_min_max(l: &mut Layout) {
+    for v in l.g.nodes() {
+        let n = l.node(v);
+        if let (Some(t), Some(b)) = (n.border_top, n.border_bottom) {
+            let (min, max) = (l.node(t).rank, l.node(b).rank);
+            let n = l.node_mut(v);
+            n.min_rank = min;
+            n.max_rank = max;
+        }
+    }
+}
+
+/// `parentDummyChains`: each dummy of a long edge goes into the cluster it passes through.
+fn parent_dummy_chains(l: &mut Layout) {
+    // postorder.
+    let mut nums: HashMap<Id, (usize, usize)> = HashMap::new();
+    fn post(
+        g: &Graph<Node, usize>,
+        v: Id,
+        lim: &mut usize,
+        nums: &mut HashMap<Id, (usize, usize)>,
+    ) {
+        let low = *lim;
+        for c in g.children(Some(v)) {
+            post(g, c, lim, nums);
+        }
+        nums.insert(v, (low, *lim));
+        *lim += 1;
+    }
+    let mut lim = 0;
+    for v in l.g.children(None) {
+        post(&l.g, v, &mut lim, &mut nums);
+    }
+    let num = |v: Option<Id>| v.and_then(|v| nums.get(&v).copied());
+    for start in l.dummy_chains.clone() {
+        let Some(edge) = l.node(start).edge_obj else {
+            continue;
+        };
+        // findPath.
+        let (Some((v_low, v_lim)), Some((w_low, w_lim))) = (num(Some(edge.v)), num(Some(edge.w)))
+        else {
+            continue;
+        };
+        let (low, lim) = (v_low.min(w_low), v_lim.max(w_lim));
+        let mut path: Vec<Option<Id>> = Vec::new();
+        let mut parent = Some(edge.v);
+        loop {
+            parent = parent.and_then(|p| l.g.parent(p));
+            path.push(parent);
+            match num(parent) {
+                Some((p_low, p_lim)) if p_low > low || lim > p_lim => {}
+                _ => break,
+            }
+        }
+        let lca = parent;
+        let mut w_path = Vec::new();
+        let mut parent = Some(edge.w);
+        loop {
+            parent = parent.and_then(|p| l.g.parent(p));
+            if parent == lca {
+                break;
+            }
+            w_path.push(parent);
+            if parent.is_none() {
+                break;
+            }
+        }
+        path.extend(w_path.into_iter().rev());
+        let mut path_idx = 0;
+        let mut ascending = true;
+        let mut v = start;
+        let mut steps = 0;
+        while v != edge.w {
+            steps += 1;
+            if steps > MAX_NODES {
+                break;
+            }
+            let rank = l.node(v).rank.unwrap_or(0);
+            let cluster = |p: Option<Id>| p.and_then(|p| l.g.node(p));
+            let mut path_v = path.get(path_idx).copied().flatten();
+            if ascending {
+                while path_v != lca
+                    && cluster(path_v)
+                        .and_then(|c| c.max_rank)
+                        .is_some_and(|m| m < rank)
+                {
+                    path_idx += 1;
+                    path_v = path.get(path_idx).copied().flatten();
+                }
+                if path_v == lca {
+                    ascending = false;
+                }
+            }
+            if !ascending {
+                while path_idx + 1 < path.len()
+                    && cluster(path[path_idx + 1])
+                        .and_then(|c| c.min_rank)
+                        .is_some_and(|m| m <= rank)
+                {
+                    path_idx += 1;
+                }
+                path_v = path.get(path_idx).copied().flatten();
+            }
+            l.g.set_parent(v, path_v);
+            match l.g.successors(v).first() {
+                Some(&next) => v = next,
+                None => break,
+            }
+        }
+    }
+}
+
+/// `addBorderSegments`: a left and a right border node on each rank a cluster spans.
+fn add_border_segments(l: &mut Layout) {
+    fn dfs(l: &mut Layout, v: Id) {
+        for c in l.g.children(Some(v)) {
+            dfs(l, c);
+        }
+        let n = l.node(v);
+        let (Some(min), Some(max)) = (n.min_rank, n.max_rank) else {
+            return;
+        };
+        let mut left = Vec::new();
+        let mut right = Vec::new();
+        for rank in min..=max {
+            for (side, prefix, list) in [
+                (Side::Left, "_bl", &mut left),
+                (Side::Right, "_br", &mut right),
+            ] {
+                let curr = l.add_dummy(
+                    Node {
+                        rank: Some(rank),
+                        border_type: Some(side),
+                        ..Node::default()
+                    },
+                    Dummy::Border,
+                    prefix,
+                );
+                l.g.set_parent(curr, Some(v));
+                if let Some(&prev) = list.last() {
+                    let label = l.new_edge(EdgeLabel {
+                        weight: 1.0,
+                        ..EdgeLabel::default()
+                    });
+                    l.g.set_edge(&l.ids, prev, curr, None, label);
+                }
+                list.push(curr);
+            }
+        }
+        let n = l.node_mut(v);
+        n.border_left = left;
+        n.border_right = right;
+    }
+    for v in l.g.children(None) {
+        dfs(l, v);
+    }
+}
+
+/// `removeBorderNodes`: clusters take the box of their border nodes, which go.
+fn remove_border_nodes(l: &mut Layout) {
+    for v in l.g.nodes() {
+        if l.g.children(Some(v)).is_empty() {
+            continue;
+        }
+        let n = l.node(v);
+        let (Some(t), Some(b), Some(&lb), Some(&rb)) = (
+            n.border_top,
+            n.border_bottom,
+            n.border_left.last(),
+            n.border_right.last(),
+        ) else {
+            continue;
+        };
+        let (t, b, lb, rb) = (l.node(t), l.node(b), l.node(lb), l.node(rb));
+        let width = (rb.x - lb.x).abs();
+        let height = (b.y - t.y).abs();
+        let (x, y) = (lb.x + width / 2.0, t.y + height / 2.0);
+        let n = l.node_mut(v);
+        n.width = width;
+        n.height = height;
+        n.x = x;
+        n.y = y;
+    }
+    for v in l.g.nodes() {
+        if l.node(v).dummy == Dummy::Border {
+            l.g.remove_node(v);
+        }
+    }
 }
 
 /// `injectEdgeLabelProxies`.

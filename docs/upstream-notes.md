@@ -1044,8 +1044,8 @@ Mermaid v13 has no requirement diagram, so `crates/naiad-requirement` ports `mer
 (`src/diagrams/requirement/`: the jison grammar, run from its own tables, `requirementDb.ts`,
 `requirementRenderer.ts`, `styles.js`; the `requirementBox` shape; `edges.js` and
 `intersect-rect.js`; the dagre layout adapter) and the layout itself, dagre-d3-es 7.0.14
-(`naiad_core::v12::dagre`, checked against dagre on 400 generated graphs in
-`conformance/experimental/dagre.json`, written by `tools/dagre.mjs`).
+(`naiad_core::v12::dagre`, checked against dagre on 800 generated graphs, 400 of them with
+clusters, in `conformance/experimental/dagre.json`, written by `tools/dagre.mjs`).
 
 - v12 lays requirement diagrams out with the layout its config names, ELK by default in
   12.3.0. naiad has no ELK (neither has Mermaid 13), so the fixtures render with
@@ -1090,3 +1090,28 @@ Mermaid v13 has no requirement diagram, so `crates/naiad-requirement` ports `mer
   network simplex (1,000,000 node and edge visits) and the ordering sweeps (5,000,000), past
   which the layout stops with `NODE_LIMIT`. dagre's `buildLayerGraph` scans every node for each rank; naiad groups the nodes by
   rank once, in the same order.
+
+### dagre with clusters
+
+`naiad_core::v12::dagre` lays out compound graphs (`NodeInput::parent`) as dagre-d3-es does:
+the nesting graph (`nestingGraph.run` and `cleanup`, `removeEmptyRanks`), `parentDummyChains`,
+`addBorderSegments`, the ordering with layer graphs that keep each cluster's nodes together
+(`buildLayerGraph`, a recursive `sortSubgraph`, `resolveConflicts` with the constraint graph
+`addSubgraphConstraints` builds), the type-2 conflicts and border sides of Brandes and Köpf,
+and `removeBorderNodes`, which sizes each cluster to its border nodes.
+
+- `buildLayoutGraph` walks the input graph's nodes in graphlib's order (array-index ids first)
+  and sets each one's parent right after it, so a parent that comes later in the input is
+  inserted early. That order decides the initial ordering, so the caller passes nodes in the
+  order its graph inserted them.
+- `resolveConflicts` iterates its entries as an object keyed by node id (array indices
+  first). Merging two entries without weights gives a `NaN` barycenter, which `sort` still
+  sorts (it has the property), so the comparator is not a total order there: naiad sorts as
+  V8 does on short arrays (one run, then binary insertion).
+- `findType2Conflicts` scans the rest of the layer inside its loop, once per node, with
+  `nextNorthPos` possibly `undefined` (comparisons with it are false).
+- An edge that ends at a cluster makes dagre fail (`Cannot set properties of undefined`), and
+  a cluster inside itself makes graphlib throw; naiad returns `Error::Disconnected` and
+  `Error::ParentCycle`. Clusters nest at most 100 deep (`MAX_DEPTH`, naiad's limit).
+- On about 12,000 further generated graphs with up to 8 clusters and 30 nodes, naiad matched
+  dagre on every node, cluster size, edge point and label.

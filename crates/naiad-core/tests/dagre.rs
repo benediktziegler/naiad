@@ -1,5 +1,5 @@
 //! Checks `naiad_core::v12::dagre` against dagre-d3-es (as Mermaid 12.3.0 bundles it) on the
-//! generated graphs in `conformance/experimental/dagre.json` (regenerate with
+//! generated graphs, with and without clusters, in `conformance/experimental/dagre.json` (regenerate with
 //! `node conformance/experimental/tools/dagre.mjs`).
 
 use naiad_core::v12::dagre::{Config, EdgeInput, LabelPos, NodeInput, Point, RankDir, layout};
@@ -43,6 +43,7 @@ fn run(case: &Value) -> Vec<String> {
             id: n["id"].as_str().expect("id").to_owned(),
             width: num(&n["width"]),
             height: num(&n["height"]),
+            parent: n["parent"].as_str().map(str::to_owned),
         })
         .collect();
     let edges: Vec<EdgeInput> = case["edges"]
@@ -95,6 +96,15 @@ fn run(case: &Value) -> Vec<String> {
         .zip(want["nodes"].as_array().expect("nodes"))
         .enumerate()
     {
+        if let Some(width) = w.get("width") {
+            let (gw, gh) = got.sizes[i];
+            if !close(gw, num(width)) || !close(gh, num(&w["height"])) {
+                why.push(format!(
+                    "node {} size {gw}x{gh}, dagre {}x{}",
+                    nodes[i].id, w["width"], w["height"]
+                ));
+            }
+        }
         let w = point(w);
         if !close(n.x, w.x) || !close(n.y, w.y) {
             why.push(format!("node {} at {n:?}, dagre {w:?}", nodes[i].id));
@@ -159,4 +169,41 @@ fn matches_dagre() {
         cases.len(),
         failures[..failures.len().min(20)].join("\n")
     );
+}
+
+fn node(id: &str, parent: Option<&str>) -> NodeInput {
+    NodeInput {
+        id: id.to_owned(),
+        width: 10.0,
+        height: 10.0,
+        parent: parent.map(str::to_owned),
+    }
+}
+
+#[test]
+fn refuses_what_dagre_cannot_lay_out() {
+    use naiad_core::v12::dagre::Error;
+    let config = Config::default();
+    // A cluster inside itself (graphlib's setParent throws).
+    let nodes = [node("a", Some("b")), node("b", Some("a"))];
+    assert_eq!(layout(&config, &nodes, &[]), Err(Error::ParentCycle));
+    // An edge to a cluster (dagre reads an undefined rank).
+    let nodes = [node("a", Some("c")), node("b", None), node("c", None)];
+    let edges = [EdgeInput::new("c", "b", None)];
+    assert_eq!(layout(&config, &nodes, &edges), Err(Error::Disconnected));
+    // Clusters nested deeper than naiad's limit.
+    let deep: Vec<NodeInput> = (0..=naiad_core::v12::dagre::MAX_DEPTH + 1)
+        .map(|i| node(&format!("n{i}"), Some(&format!("n{}", i + 1))))
+        .collect();
+    assert_eq!(layout(&config, &deep, &[]), Err(Error::TooLarge));
+}
+
+#[test]
+fn sizes_clusters_to_their_contents() {
+    let nodes = [node("a", Some("c")), node("b", Some("c")), node("c", None)];
+    let edges = [EdgeInput::new("a", "b", None)];
+    let out = layout(&Config::default(), &nodes, &edges).expect("laid out");
+    assert_eq!(out.sizes[0], (10.0, 10.0));
+    let (w, h) = out.sizes[2];
+    assert!(w > 10.0 && h > 70.0, "{w}x{h}");
 }

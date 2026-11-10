@@ -4,13 +4,12 @@
 // 2022-2024 Thibaut Lassalle, David Newell, Alois Klink, Sidharth Vinod and dagre-es
 // contributors. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Coordinates: y by rank, x by Brandes and Köpf's algorithm (with dagre's changes), for
-//! graphs without clusters (so there are no border nodes and no type-2 conflicts).
+//! Coordinates: y by rank, x by Brandes and Köpf's algorithm (with dagre's changes).
 
 use std::collections::{HashMap, HashSet};
 
 use super::graph::{Graph, Id};
-use super::{Dummy, LabelPos, Layout};
+use super::{Dummy, LabelPos, Layout, Side};
 
 /// `Math.max`, which is NaN when either is.
 pub(crate) fn js_max(a: f64, b: f64) -> f64 {
@@ -100,6 +99,63 @@ fn find_type1_conflicts(l: &Layout, layering: &[Vec<Id>]) -> Conflicts {
         }
     }
     conflicts
+}
+
+/// `findType2Conflicts`: inner segments that cross a cluster's border segments.
+fn find_type2_conflicts(l: &Layout, layering: &[Vec<Id>], conflicts: &mut Conflicts) {
+    // `scan`; a bound that is `undefined` compares false.
+    let scan = |conflicts: &mut Conflicts,
+                south: &[Id],
+                from: usize,
+                to: usize,
+                prev: Option<f64>,
+                next: Option<f64>| {
+        for &v in south.iter().take(to).skip(from) {
+            if !l.node(v).is_dummy() {
+                continue;
+            }
+            for u in l.g.predecessors(v) {
+                let u_node = l.node(u);
+                let order = u_node.order as f64;
+                if u_node.is_dummy()
+                    && (prev.is_some_and(|p| order < p) || next.is_some_and(|n| order > n))
+                {
+                    conflicts.insert(conflict_key(u, v));
+                }
+            }
+        }
+    };
+    for pair in layering.windows(2) {
+        let (north, south) = (&pair[0], &pair[1]);
+        let mut prev_north_pos = Some(-1.0);
+        let mut next_north_pos: Option<f64> = None;
+        let mut south_pos = 0;
+        for (lookahead, &v) in south.iter().enumerate() {
+            if l.node(v).dummy == Dummy::Border
+                && let Some(&p) = l.g.predecessors(v).first()
+            {
+                next_north_pos = Some(l.node(p).order as f64);
+                scan(
+                    conflicts,
+                    south,
+                    south_pos,
+                    lookahead,
+                    prev_north_pos,
+                    next_north_pos,
+                );
+                south_pos = lookahead;
+                prev_north_pos = next_north_pos;
+            }
+            scan(
+                conflicts,
+                south,
+                south_pos,
+                south.len(),
+                next_north_pos,
+                Some(north.len() as f64),
+            );
+        }
+    }
 }
 
 fn other_inner_segment_node(l: &Layout, v: Id) -> Option<Id> {
@@ -247,7 +303,9 @@ fn horizontal_compaction(
                         let to = xs.get(&e.w).copied().unwrap_or(f64::NAN);
                         js_min(acc, to - block.label(&l.ids, e).copied().unwrap_or(0.0))
                     });
-                    if min != f64::INFINITY {
+                    // A border on the side compaction pushes towards stays.
+                    let border = if reverse { Side::Left } else { Side::Right };
+                    if min != f64::INFINITY && l.node(elem).border_type != Some(border) {
                         let x = xs.get(&elem).copied().unwrap_or(f64::NAN);
                         xs.insert(elem, js_max(x, min));
                     }
@@ -275,7 +333,8 @@ fn horizontal_compaction(
 /// `positionX`: the balanced x of the four alignments.
 fn position_x(l: &Layout) -> Vec<(Id, f64)> {
     let layering = l.layer_matrix();
-    let conflicts = find_type1_conflicts(l, &layering);
+    let mut conflicts = find_type1_conflicts(l, &layering);
+    find_type2_conflicts(l, &layering, &mut conflicts);
     let mut xss: Vec<HashMap<Id, f64>> = Vec::with_capacity(4);
     for up in [true, false] {
         let mut adjusted: Vec<Vec<Id>> = if up {

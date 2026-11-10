@@ -682,12 +682,14 @@ pub fn layout_requirement(
             id: b.name.clone(),
             width: b.width,
             height: b.height,
+            parent: None,
         })
         .collect();
     nodes_in.extend(helpers.iter().map(|h| NodeInput {
         id: h.clone(),
         width: HELPER_SIZE,
         height: HELPER_SIZE,
+        parent: None,
     }));
     let labels: Vec<Option<Label>> = edges
         .iter()

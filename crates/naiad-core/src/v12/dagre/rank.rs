@@ -35,8 +35,11 @@ pub(crate) fn rank(l: &mut Layout) -> Result<(), Error> {
     let ids = &l.ids;
     // `simplify`: one edge per pair of nodes, weights summed, the largest minlen.
     let mut g: G = Graph::new(true, false, false);
+    // asNonCompoundGraph: clusters are left out.
     for v in l.g.nodes() {
-        g.set_node(v, 0);
+        if l.g.children(Some(v)).is_empty() {
+            g.set_node(v, 0);
+        }
     }
     for e in l.g.edges() {
         let label = l.edge(e);
