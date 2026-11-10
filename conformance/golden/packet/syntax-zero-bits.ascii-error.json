@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "PACKET_ZERO_BITS"
+  ]
+}

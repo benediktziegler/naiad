@@ -1,0 +1,8 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "PACKET_NOT_CONTIGUOUS",
+    "UNEXPECTED_CHARACTER",
+    "PACKET_NOT_CONTIGUOUS"
+  ]
+}

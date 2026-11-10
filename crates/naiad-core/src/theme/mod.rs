@@ -107,6 +107,10 @@ pub(crate) struct Family {
 pub struct DiagramTable {
     /// Its variables, sorted by name.
     vars: &'static [Def],
+    /// The `themeVariables` key of its nested section (`packet`), if it has one.
+    section: Option<&'static str>,
+    /// Each variable the nested section sets, with its key there, in upstream's order.
+    nested: Pairs,
     light: Pairs,
     dark: Pairs,
     families: &'static [Family],
@@ -1102,6 +1106,40 @@ fn contrast_css(bg: &str, a: Rgba, b: Rgba, la: f64, lb: f64) -> String {
     )
 }
 
+/// An author's value that sets nothing: absent, `null`, `""` or an empty list.
+fn unset(v: Option<&Value>) -> bool {
+    match v {
+        None | Some(Value::Null) => true,
+        Some(Value::String(s)) => s.is_empty(),
+        Some(Value::Array(a)) => a.is_empty(),
+        Some(_) => false,
+    }
+}
+
+/// `themeVariables` with each table's nested section (`themeVariables.packet.startByteColor`)
+/// mapped onto its flat names key by key (upstream's `flatten`). A flat name the author set
+/// wins; one that is [`unset`] leaves the nested key to apply.
+fn flatten<'a>(
+    vars: Option<&'a Map<String, Value>>,
+    tables: &[&'static DiagramTable],
+) -> Option<std::borrow::Cow<'a, Map<String, Value>>> {
+    let vars = vars?;
+    let mut out = std::borrow::Cow::Borrowed(vars);
+    for t in tables {
+        let Some(Value::Object(sec)) = t.section.and_then(|s| vars.get(s)) else {
+            continue;
+        };
+        for &(name, key) in t.nested {
+            if let Some(v) = sec.get(key)
+                && unset(out.get(name))
+            {
+                out.to_mut().insert(name.to_owned(), v.clone());
+            }
+        }
+    }
+    Some(out)
+}
+
 /// The checked `themeVariables` overrides, by variable.
 fn check_overrides(
     defs: &Defs,
@@ -1344,7 +1382,8 @@ impl Theme {
             tables: tables.to_vec(),
         });
         let spec = spec_of(name);
-        let vars = config.variables.as_ref();
+        let flat = flatten(config.variables.as_ref(), tables);
+        let vars = flat.as_deref();
         let overrides = Rc::new(check_overrides(&defs, vars, warnings));
         let author_dark = vars
             .and_then(|v| v.get("darkMode"))

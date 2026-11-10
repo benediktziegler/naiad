@@ -5,9 +5,9 @@ convention changes (the PR that changes the convention updates this file).
 
 naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.2`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
-(pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, and the twelve
-other types of `13.0.0-alpha.2` still to port, see below), exposed through a Rust facade, a
-CLI, and Python, WebAssembly, Elixir and C bindings.
+(pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, and
+the eleven other types of `13.0.0-alpha.2` still to port, see below), exposed through a Rust
+facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules
 
@@ -142,8 +142,8 @@ Mermaid v13 does not ship every Mermaid 12 type yet (architecture, block, c4, â€
 ports them from **`mermaid@12.3.0`** as experimental crates. There is no v13 output, so the
 byte-identical rule does not apply. Since `13.0.0-alpha.2`, v13 ships gantt, gitGraph, info,
 kanban, cynefin, mindmap, radar, sankey, packet, treemap, xychart, wardley and venn as
-rewrites. info is ported from v13 now; naiad's crates for the others are still the v12
-ports, experimental with `in_mermaid_v13: false`, until each is ported from v13 as a normal diagram (last bullet).
+rewrites. info and packet are ported from v13 now; naiad's crates for the others are still
+the v12 ports, experimental with `in_mermaid_v13: false`, until each is ported from v13 as a normal diagram (last bullet).
 For the v12 ports:
 
 - **Port v12.** The parser, DB and geometry come from v12's `src/diagrams/<name>/` (in

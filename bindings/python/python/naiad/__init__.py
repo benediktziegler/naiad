@@ -116,7 +116,7 @@ class UnsupportedDiagramError(NaiadError):
 
 class UnsupportedFormatError(NaiadError):
     """The diagram type has no text form (:func:`render_ascii` covers flowcharts,
-    sequence diagrams, ER diagrams and info diagrams). See ``diagram`` and ``format``."""
+    sequence diagrams, ER, info and packet diagrams). See ``diagram`` and ``format``."""
 
     diagram: str
     format: str
@@ -234,8 +234,7 @@ def render(
     ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``;
     ``xyChart``, read only by builds with the experimental ``xychart`` feature, takes Mermaid
     12's keys such as ``width``, ``height``, ``showDataLabel``, ``chartOrientation``,
-    ``xAxis`` and ``yAxis``; ``packet``, read only by builds with the experimental ``packet``
-    feature, takes Mermaid 12's keys ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
+    ``xAxis`` and ``yAxis``; ``packet`` takes ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
     ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar``, read
     only by builds with the experimental ``radar`` feature, takes Mermaid 12's keys
     ``useMaxWidth``, ``width``, ``height``, ``marginTop``, ``marginRight``, ``marginBottom``,
@@ -324,7 +323,7 @@ def render_with_warnings(
 def render_ascii(source: str, options: Optional[Mapping[str, Any]] = None) -> str:
     """Draw a Mermaid diagram as text in character cells (Mermaid's ``format: 'ascii'``).
 
-    Flowcharts, sequence diagrams, ER diagrams and info diagrams have a text form. ``options``
+    Flowcharts, sequence diagrams, ER, info and packet diagrams have a text form. ``options``
     takes the same keys as :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
     ASCII, Unicode box drawing by default), the spacing (``{"padding": "roomy"}``) and a width
     budget in columns (``{"maxWidth": 80}``: the layout tightens and may turn left-to-right

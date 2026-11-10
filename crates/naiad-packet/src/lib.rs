@@ -1,35 +1,42 @@
-//! Packet diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 ships a packet diagram of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-packet`), a rewrite that draws differently. Until naiad ports it, this
-//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's packet diagram (its Langium grammar from `@mermaid-js/parser` 2.0.1, the
-//! parser's row layout and the renderer's geometry) and draws it in Mermaid 13's SVG style. The
-//! tests check the parse model and the geometry against Mermaid 12; the SVG itself is naiad's own.
+//! Packet diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-packet`): the fields of a network packet, as rows of bits.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod ascii;
 mod config;
+mod convert;
 mod layout;
 mod lexer;
 mod model;
+mod normalise;
 mod parser;
 mod render;
+mod tokens;
 
-pub use config::{BitOrder, MAX_BITS_PER_ROW, MAX_SIZE, PacketConfig};
-pub use layout::{BitNumber, BlockDraw, PacketLayout, layout_packet};
-pub use model::{Block, PacketModel};
-pub use parser::{MAX_ROWS, NODE_LIMIT, TEXT_LIMIT, detect, parse};
-pub use render::{BIT_FONT_SIZE, LABEL_FONT_SIZE, TITLE_FONT_SIZE, render_packet};
+pub use config::{DEFAULTS, PacketConfig, PacketOptions, Problem};
+pub use layout::{
+    Anchor, BitNumber, Fonts, PacketLayout, PieceLayout, Placed, Rect, RowLayout, layout_packet,
+};
+pub use model::{Field, PacketModel, Piece};
+pub use normalise::MAX_PACKET_ROWS;
+pub use parser::{PACKET_SEMANTIC_ERRORS, detect, parse};
+pub use render::render_packet;
 
+use naiad_core::ascii::{AsciiOptions, TextRendered};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "packet";
+
+/// The most label text a render draws, summed over the pieces of every row, in bytes: a long
+/// label split over many rows is drawn once per row. naiad's own limit (upstream has none);
+/// past it the render fails with `NODE_LIMIT`.
+pub const TEXT_LIMIT: usize = 4_000_000;
 
 /// Parses, lays out and renders a packet diagram with the default theme.
 ///
@@ -49,6 +56,7 @@ pub const ID: &str = "packet";
 /// # Errors
 ///
 /// [`Error::Parse`] when the source has errors; warnings alone do not fail.
+/// [`Error::Internal`] when sizes in the config overflow, as upstream throws.
 pub fn render_svg(
     src: &str,
     config: &PacketConfig,
@@ -66,13 +74,46 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`. Packets measure no text, so `measurer` is unused.
+/// Parses `src` and builds the theme, as both outputs start.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    config: &PacketConfig,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(PacketModel, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre), config);
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    let drawn: usize = model
+        .rows
+        .iter()
+        .flatten()
+        .map(|p| model.fields[p.field].label.len())
+        .sum();
+    if drawn > TEXT_LIMIT {
+        diagnostics.push(Diagnostic::error(
+            "NODE_LIMIT",
+            format!(
+                "The packet draws more than {TEXT_LIMIT} bytes of labels (each row a long field \
+                 spans draws its label again)."
+            ),
+            Range::default(),
+        ));
+    }
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::PACKET], id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, or when its blocks do
-/// not follow each other (`PACKET_BLOCK`).
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when sizes in the config overflow to infinity (upstream's `Cannot write the number
+/// Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -81,32 +122,37 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let _ = measurer;
-    let (model, mut diagnostics) = parse(src, Some(pre), config);
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Packet diagrams are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "PACKET_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    let (model, theme, warnings) = prepare(src, pre, config, theme, id)?;
+    // The parse already warned about each option it could not use.
+    let (options, _) = config.checked();
+    let laid = layout_packet(&model, &options, &theme, measurer);
+    // Huge sizes overflow to infinity; upstream throws when it writes one.
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
     }
-    let laid = layout_packet(&model, config);
-    let svg = render_packet(&model, &laid, config, &theme, id);
+    let svg = render_packet(&model, &laid, &theme, config.use_max_width(), id);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a packet diagram and draws it as text (upstream's `format: 'ascii'`).
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when the drawing would be too large to draw as text (a naiad-only limit).
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &PacketConfig,
+    theme: &ThemeConfig,
+    ascii: &AsciiOptions,
+    id: &str,
+) -> Result<TextRendered, Error> {
+    let (model, _, mut warnings) = prepare(src, pre, config, theme, id)?;
+    let (options, _) = config.checked();
+    let (text, dropped) = ascii::ascii(&model, &options, ascii).map_err(|_| Error::Internal {
+        message: "the drawing is too large to draw as text".into(),
+    })?;
+    warnings.extend(dropped);
+    Ok(TextRendered::new(text, warnings))
 }

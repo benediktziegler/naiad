@@ -117,6 +117,10 @@ pub struct Options {
     #[cfg(feature = "quadrant")]
     #[serde(rename = "quadrantChart", deserialize_with = "null_is_default")]
     pub quadrant_chart: naiad_quadrant::QuadrantChartConfig,
+    /// The `packet` config section.
+    #[cfg(feature = "packet")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub packet: naiad_packet::PacketConfig,
     /// The `gantt` config section (experimental).
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
@@ -129,10 +133,6 @@ pub struct Options {
     #[cfg(feature = "xychart")]
     #[serde(rename = "xyChart", deserialize_with = "null_is_default")]
     pub xy_chart: naiad_xychart::XyChartConfig,
-    /// The `packet` config section (experimental).
-    #[cfg(feature = "packet")]
-    #[serde(deserialize_with = "null_is_default")]
-    pub packet: naiad_packet::PacketConfig,
     /// The `radar` config section (experimental).
     #[cfg(feature = "radar")]
     #[serde(deserialize_with = "null_is_default")]
@@ -602,6 +602,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "packet")]
+        naiad_packet::ID => Some(|src, pre, o, theme| {
+            naiad_packet::render_preprocessed(
+                src,
+                pre,
+                &o.packet,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -630,17 +641,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.xy_chart,
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
-        #[cfg(feature = "packet")]
-        naiad_packet::ID => Some(|src, pre, o, theme| {
-            naiad_packet::render_preprocessed(
-                src,
-                pre,
-                &o.packet,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -915,6 +915,17 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "packet")]
+        naiad_packet::ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_packet::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.packet,
+                &o.theme_config(),
+                ascii,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -986,7 +997,7 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts, sequence diagrams and ER
+/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info and packet
 /// diagrams have a text form, as in Mermaid.
 ///
 /// ```
@@ -1614,25 +1625,27 @@ mod tests {
 
     #[cfg(feature = "packet")]
     #[test]
-    fn packets_are_experimental() {
+    fn packets_render_as_in_mermaid_v13() {
         let src = "packet\n  0-15: \"Source Port\"\n  16-31: \"Destination Port\"";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "packet" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "packet" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"packet":{"bitsPerRow":16,"nope":1}}"#).unwrap();
-        assert_eq!(o.packet.bits_per_row, 16.0);
+        assert_eq!(o.packet.bits_per_row, Some(serde_json::json!(16)));
         assert_eq!(o.unknown_keys(), ["packet.nope"]);
         let o = Options::from_json(r#"{"packet":{"rowHeight":"tall"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
-        assert!(r.warnings.iter().any(|w| w.code == "PACKET_CONFIG_IGNORED"));
+        assert!(r.warnings.iter().any(|w| w.code == "PACKET_CONFIG_INVALID"));
         let src = format!("---\nconfig:\n  packet:\n    bitsPerRow: 8\n---\n{src}");
         let narrow = render(&src, &Options::default()).unwrap();
         assert!(narrow.contains("viewBox=\"0 0 258 "), "{narrow}");
+        let text = render_ascii(&src, &Options::default()).unwrap();
+        assert!(text.contains("Source Port"), "{text}");
     }
 
     #[cfg(feature = "radar")]

@@ -1,138 +1,166 @@
-// Draws what mermaid 12.3.0's `src/diagrams/packet/renderer.ts` draws, with the colours and
-// font sizes of `src/diagrams/packet/styles.ts`, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out packet. Mermaid 13 has no packet diagram yet, so
-//! this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document for a laid-out packet diagram.
 
-use naiad_core::svg::{Root, SvgWriter, Value, open_root};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{Root, SvgWriter, Value, open_root_with};
 use naiad_core::theme::Theme;
 
-use crate::config::PacketConfig;
-use crate::layout::PacketLayout;
+use crate::layout::{PacketLayout, PieceLayout};
 use crate::model::PacketModel;
 
-/// The bit numbers' font size (`byteFontSize`).
-pub const BIT_FONT_SIZE: f64 = 10.0;
-/// The labels' font size (`labelFontSize`).
-pub const LABEL_FONT_SIZE: f64 = 12.0;
-/// The title's font size (`titleFontSize`).
-pub const TITLE_FONT_SIZE: f64 = 14.0;
+/// The paints a render draws with, each read where upstream reads it.
+struct Paints {
+    block_fill: String,
+    block_stroke: String,
+    label: String,
+    start_byte: String,
+    end_byte: String,
+    title: Option<String>,
+}
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
+fn paints(theme: &Theme, titled: bool) -> Paints {
+    Paints {
+        block_fill: theme.color("packetBlockFillColor"),
+        block_stroke: theme.color("packetBlockStrokeColor"),
+        label: theme.color("packetLabelColor"),
+        start_byte: theme.color("packetStartByteColor"),
+        end_byte: theme.color("packetEndByteColor"),
+        title: titled.then(|| theme.color("packetTitleColor")),
+    }
+}
+
+fn s(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
 }
 
 fn n(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-/// Writes the packet as an SVG document.
+/// Writes the packet diagram as an SVG document.
 pub fn render_packet(
     model: &PacketModel,
     layout: &PacketLayout,
-    config: &PacketConfig,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
 ) -> String {
-    let var = |name: &str, fallback: &str| format!("var(--mermaid-{name},{fallback})");
-    // v12's themes set every packet colour to `primaryTextColor` but the fill, which is
-    // `mainBkg` (forest) or `background` (dark); redux-color sets none.
-    let text = theme.color("primaryTextColor");
-    let start_color = var("packetStartByteColor", &text);
-    let end_color = var("packetEndByteColor", &text);
-    let label_color = var("packetLabelColor", &text);
-    let title_color = var("packetTitleColor", &text);
-    let stroke = var("packetBlockStrokeColor", &text);
-    let fill = var("packetBlockFillColor", &theme.color("mainBkg"));
+    let paint = paints(theme, layout.title.is_some());
+    // Read before the root style is written, so it declares its alias.
     let font = theme.font();
+    let b = layout.bounds;
+    let width = jsnum::max(1.0, b.width.ceil());
+    let height = jsnum::max(1.0, b.height.ceil());
     let mut w = SvgWriter::new();
-    open_root(
+    open_root_with(
         &mut w,
         &Root {
             class: "mermaid-packet",
             roledescription: "packet",
-            view_box: [0.0, 0.0, layout.width, layout.height],
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
             id,
-            title: naiad_core::preprocess::js_trim(&model.acc_title),
-            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
             font_family: &font,
             font_size: None,
         },
+        // Inherited by every piece.
+        &[
+            ("fill", s(&paint.label)),
+            ("font-size", n(layout.fonts.byte.size)),
+            ("stroke-width", n(layout.stroke_width)),
+        ],
     );
-    for word in &layout.words {
+    for row in &layout.rows {
         w.open("g", &[]);
-        for b in word {
-            w.leaf(
-                "rect",
-                &[
-                    ("x", n(b.x)),
-                    ("y", n(b.y)),
-                    ("width", n(b.width)),
-                    ("height", n(b.height)),
-                    ("class", s("packetBlock")),
-                    ("fill", s(&fill)),
-                    ("stroke", s(&stroke)),
-                    ("stroke-width", n(1.0)),
-                ],
-            );
-            w.open(
-                "text",
-                &[
-                    ("x", n(b.label_at.0)),
-                    ("y", n(b.label_at.1)),
-                    ("class", s("packetLabel")),
-                    ("dominant-baseline", s("middle")),
-                    ("text-anchor", s("middle")),
-                    ("fill", s(&label_color)),
-                    ("font-size", n(LABEL_FONT_SIZE)),
-                ],
-            );
-            w.text(&b.label);
-            w.close();
-            for bit in &b.bits {
-                w.open(
-                    "text",
-                    &[
-                        ("x", n(bit.x)),
-                        ("y", n(bit.y)),
-                        (
-                            "class",
-                            s(if bit.first {
-                                "packetByte start"
-                            } else {
-                                "packetByte end"
-                            }),
-                        ),
-                        ("dominant-baseline", s("auto")),
-                        ("text-anchor", s(bit.anchor)),
-                        ("fill", s(if bit.first { &start_color } else { &end_color })),
-                        ("font-size", n(BIT_FONT_SIZE)),
-                    ],
-                );
-                w.text(&bit.text);
-                w.close();
-            }
+        for p in &row.pieces {
+            draw_piece(&mut w, model, &paint, p);
         }
         w.close();
     }
-    w.open(
-        "text",
-        &[
-            ("x", n(layout.title_at.0)),
-            ("y", n(layout.title_at.1)),
-            ("dominant-baseline", s("middle")),
-            ("text-anchor", s("middle")),
-            ("class", s("packetTitle")),
-            ("fill", s(&title_color)),
-            ("font-size", n(TITLE_FONT_SIZE)),
-        ],
-    );
-    w.text(&model.title);
-    w.close();
+    // The title box is the layout's: its first line on v12's point, further lines below.
+    if let (Some(t), Some(fill)) = (&layout.title, &paint.title) {
+        let (cx, cy) = t.centre();
+        w.label(
+            &t.text,
+            cx,
+            cy,
+            &[
+                ("class", s("packetTitle")),
+                ("fill", s(fill)),
+                ("font-size", n(t.font.size)),
+            ],
+        );
+    }
     w.close();
     w.finish()
+}
+
+fn draw_piece(w: &mut SvgWriter, model: &PacketModel, paint: &Paints, p: &PieceLayout) {
+    let field = &model.fields[p.field];
+    let r = p.rect;
+    w.leaf(
+        "rect",
+        &[
+            ("class", s("packetBlock")),
+            (
+                "data-id",
+                Some(Value::Str(format!(
+                    "{}-{}",
+                    jsnum::to_string(field.start),
+                    jsnum::to_string(field.end)
+                ))),
+            ),
+            (
+                "data-ast",
+                p.first.then(|| Value::Str(field.ast_id.clone())),
+            ),
+            ("x", n(r.x)),
+            ("y", n(r.y)),
+            ("width", n(r.width)),
+            ("height", n(r.height)),
+            ("fill", s(&paint.block_fill)),
+            ("stroke", s(&paint.block_stroke)),
+        ],
+    );
+    // The label's colour is the root's; its size is its own (a shrunk label's).
+    let (cx, cy) = p.label.centre();
+    w.label(
+        &p.label.text,
+        cx,
+        cy,
+        &[
+            ("class", s("packetLabel")),
+            ("font-size", n(p.label.font.size)),
+        ],
+    );
+    // The bit numbers' size is the root's.
+    for b in &p.bit_numbers {
+        let role = if b.start { "start" } else { "end" };
+        w.open(
+            "text",
+            &[
+                ("class", Some(Value::Str(format!("packetByte {role}")))),
+                ("x", n(b.x)),
+                ("y", n(b.y)),
+                ("text-anchor", s(b.anchor.name())),
+                (
+                    "fill",
+                    s(if b.start {
+                        &paint.start_byte
+                    } else {
+                        &paint.end_byte
+                    }),
+                ),
+            ],
+        );
+        w.text(&b.text);
+        w.close();
+    }
 }

@@ -35,6 +35,8 @@ pub static PIE: DiagramTable = DiagramTable {
         Def { name: "pieTitleTextColor", alias: "ptc", kind: Kind::Color },
         Def { name: "pieTitleTextSize", alias: "pts", kind: Kind::Length },
     ],
+    section: None,
+    nested: &[],
     light: &[("pie1", "seriesColorArray0"), ("pie2", "seriesColorArray1"), ("pie3", "seriesColorArray2"), ("pie4", "seriesColorArray3"), ("pie5", "seriesColorArray4"), ("pie6", "seriesColorArray5"), ("pie7", "seriesColorArray6"), ("pie8", "seriesColorArray7"), ("pie9", "seriesColorArray8"), ("pie10", "seriesColorArray9"), ("pie11", "seriesColorArray10"), ("pie12", "seriesColorArray11"), ("pieTitleTextColor", "inline(headingTextColor)"), ("pieLegendTextColor", "inline(headingTextColor)"), ("pieSectionTextColor", "inline(seriesTextColor)"), ("pieStrokeColor", "black"), ("pieOuterStrokeColor", "black")],
     dark: &[],
     families: &[
@@ -82,6 +84,8 @@ pub static SEQUENCE: DiagramTable = DiagramTable {
         Def { name: "signalColor", alias: "sc", kind: Kind::Color },
         Def { name: "signalTextColor", alias: "stc", kind: Kind::Color },
     ],
+    section: None,
+    nested: &[],
     light: &[("actorBkg", "mainBkg"), ("actorBorder", "inline(softBorder)"), ("actorTextColor", "inline(scaleLabelColor)"), ("actorLineColor", "actorBorder"), ("signalColor", "inline(linkInkColor)"), ("signalTextColor", "inline(linkInkColor)"), ("labelBoxBkgColor", "actorBkg"), ("labelBoxBorderColor", "inline(frameBorder, actorBorder)"), ("labelTextColor", "actorTextColor"), ("loopTextColor", "actorTextColor"), ("activationBkgColor", "inline(mutedBkg)"), ("activationBorderColor", "inline(mutedBorder)"), ("sequenceNumberColor", "inline(lineTextColor)")],
     dark: &[],
     families: &[
@@ -119,6 +123,8 @@ pub static CLASS: DiagramTable = DiagramTable {
         Def { name: "extensionMarkerGap", alias: "emg", kind: Kind::Length },
         Def { name: "extensionMarkerLength", alias: "eml", kind: Kind::Length },
     ],
+    section: None,
+    nested: &[],
     light: &[("classText", "primaryTextColor")],
     dark: &[],
     families: &[
@@ -151,6 +157,8 @@ pub static STATE: DiagramTable = DiagramTable {
         Def { name: "compositeBackground", alias: "cbg", kind: Kind::Color },
         Def { name: "compositeTitleBackground", alias: "ctb", kind: Kind::Color },
     ],
+    section: None,
+    nested: &[],
     light: &[("compositeBackground", "background"), ("compositeTitleBackground", "mainBkg"), ("altBackground", "inline(nestedBkg)")],
     dark: &[],
     families: &[
@@ -179,6 +187,8 @@ pub static ER: DiagramTable = DiagramTable {
         Def { name: "rowEven", alias: "re", kind: Kind::Color },
         Def { name: "rowOdd", alias: "ro", kind: Kind::Color },
     ],
+    section: None,
+    nested: &[],
     light: &[("rowOdd", "inline(rowBkg)"), ("rowEven", "inline(rowAltBkg)"), ("erEdgeLabelBackground", "inline(linkLabelBkg)"), ("erMarkerFill", "#ffffff")],
     dark: &[],
     families: &[
@@ -223,6 +233,8 @@ pub static JOURNEY: DiagramTable = DiagramTable {
         Def { name: "fillType6", alias: "jf6", kind: Kind::Color },
         Def { name: "fillType7", alias: "jf7", kind: Kind::Color },
     ],
+    section: None,
+    nested: &[],
     light: &[("fillType0", "seriesColorArray12"), ("fillType1", "seriesColorArray13"), ("fillType2", "seriesColorArray14"), ("fillType3", "seriesColorArray15"), ("fillType4", "seriesColorArray16"), ("fillType5", "seriesColorArray17"), ("fillType6", "seriesColorArray18"), ("fillType7", "seriesColorArray19"), ("faceColor", "#fff8dc")],
     dark: &[],
     families: &[
@@ -239,6 +251,8 @@ pub static TIMELINE: DiagramTable = DiagramTable {
         Def { name: "timelineRadius", alias: "tlr", kind: Kind::Length },
         Def { name: "timelineScaleColors", alias: "tls", kind: Kind::Flag },
     ],
+    section: None,
+    nested: &[],
     light: &[],
     dark: &[],
     families: &[
@@ -283,6 +297,8 @@ pub static QUADRANT: DiagramTable = DiagramTable {
         Def { name: "quadrantXAxisTextFill", alias: "qxt", kind: Kind::Color },
         Def { name: "quadrantYAxisTextFill", alias: "qyt", kind: Kind::Color },
     ],
+    section: None,
+    nested: &[],
     light: &[("quadrant1Fill", "primaryColor"), ("quadrant2Fill", "adjust(quadrant1Fill, 5, 5, 5)"), ("quadrant3Fill", "adjust(quadrant1Fill, 10, 10, 10)"), ("quadrant4Fill", "adjust(quadrant1Fill, 15, 15, 15)"), ("quadrant1TextFill", "primaryTextColor"), ("quadrant2TextFill", "adjust(primaryTextColor, -5, -5, -5)"), ("quadrant3TextFill", "adjust(primaryTextColor, -10, -10, -10)"), ("quadrant4TextFill", "adjust(primaryTextColor, -15, -15, -15)"), ("quadrantPointFill", "textColor"), ("quadrantPointTextFill", "primaryTextColor"), ("quadrantXAxisTextFill", "primaryTextColor"), ("quadrantYAxisTextFill", "primaryTextColor"), ("quadrantInternalBorderStrokeFill", "primaryBorderColor"), ("quadrantExternalBorderStrokeFill", "primaryBorderColor"), ("quadrantTitleFill", "primaryTextColor")],
     dark: &[],
     families: &[
@@ -291,6 +307,47 @@ pub static QUADRANT: DiagramTable = DiagramTable {
             fallback: None,
             own: Level { rules: &[("quadrant1Fill", "#ececfe")], values: &[], tokens: &[] },
             dark: Level { rules: &[("quadrant1Fill", "primaryColor")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
+/// The theme table of `@mermaid-js/diagram-packet` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static PACKET: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "packetBlockFillColor", alias: "pkf", kind: Kind::Color },
+        Def { name: "packetBlockStrokeColor", alias: "pkb", kind: Kind::Color },
+        Def { name: "packetBlockStrokeWidth", alias: "pkbw", kind: Kind::Length },
+        Def { name: "packetByteFontSize", alias: "pkbz", kind: Kind::Length },
+        Def { name: "packetEndByteColor", alias: "pke", kind: Kind::Color },
+        Def { name: "packetLabelColor", alias: "pkl", kind: Kind::Color },
+        Def { name: "packetLabelFontSize", alias: "pklz", kind: Kind::Length },
+        Def { name: "packetStartByteColor", alias: "pks", kind: Kind::Color },
+        Def { name: "packetTitleColor", alias: "pkt", kind: Kind::Color },
+        Def { name: "packetTitleFontSize", alias: "pktz", kind: Kind::Length },
+    ],
+    section: Some("packet"),
+    nested: &[("packetStartByteColor", "startByteColor"), ("packetEndByteColor", "endByteColor"), ("packetLabelColor", "labelColor"), ("packetTitleColor", "titleColor"), ("packetBlockStrokeColor", "blockStrokeColor"), ("packetBlockFillColor", "blockFillColor"), ("packetByteFontSize", "byteFontSize"), ("packetLabelFontSize", "labelFontSize"), ("packetTitleFontSize", "titleFontSize"), ("packetBlockStrokeWidth", "blockStrokeWidth")],
+    light: &[("packetStartByteColor", "black"), ("packetEndByteColor", "black"), ("packetLabelColor", "black"), ("packetTitleColor", "black"), ("packetBlockStrokeColor", "black"), ("packetBlockFillColor", "#efefef")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("packetByteFontSize", "10"), ("packetLabelFontSize", "12"), ("packetTitleFontSize", "14"), ("packetBlockStrokeWidth", "1")] },
+            dark: Level { rules: &[("packetStartByteColor", "primaryTextColor"), ("packetEndByteColor", "primaryTextColor"), ("packetLabelColor", "primaryTextColor"), ("packetTitleColor", "primaryTextColor"), ("packetBlockStrokeColor", "primaryTextColor"), ("packetBlockFillColor", "background")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("packetByteFontSize", "10"), ("packetLabelFontSize", "12"), ("packetTitleFontSize", "14"), ("packetBlockStrokeWidth", "1")] },
+            dark: Level { rules: &[("packetStartByteColor", "primaryTextColor"), ("packetEndByteColor", "primaryTextColor"), ("packetLabelColor", "primaryTextColor"), ("packetTitleColor", "primaryTextColor"), ("packetBlockStrokeColor", "primaryTextColor"), ("packetBlockFillColor", "background")], values: &[], tokens: &[] },
         },
         Family {
             name: "neo",
@@ -312,6 +369,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "journey" => &JOURNEY,
         "timeline" => &TIMELINE,
         "quadrant" => &QUADRANT,
+        "packet" => &PACKET,
         _ => return None,
     })
 }

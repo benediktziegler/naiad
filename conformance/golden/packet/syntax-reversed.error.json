@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "PACKET_END_BEFORE_START"
+  ]
+}

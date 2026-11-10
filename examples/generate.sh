@@ -4,9 +4,9 @@
 # examples/text/<name>.mmd as text into <name>.txt (`-f ascii`), and writes
 # the gallery in README.md (examples/gallery.json lists the examples and their headings). The CLI
 # is built with the experimental diagram types (examples/gantt, examples/gitgraph,
-# examples/xychart, examples/packet, examples/radar, examples/treemap,
+# examples/xychart, examples/radar, examples/treemap,
 # examples/sankey, examples/c4, examples/architecture, examples/block,
-# examples/requirement, examples/kanban, examples/info, examples/mindmap,
+# examples/requirement, examples/kanban, examples/mindmap,
 # examples/cynefin, examples/ishikawa, examples/venn, examples/wardley,
 # examples/railroad, examples/usecase).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)

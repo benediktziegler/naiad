@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed: Lexer error on line 2, column 9: unexpected character: ->A<- at offset: 15, skipped 1 characters. Parse error on line 2, column 10: Expecting token of type 'STRING' but found `\n`."
- }
-}

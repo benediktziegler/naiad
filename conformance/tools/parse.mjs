@@ -21,6 +21,7 @@ const { parseJourney } = await mod('diagram-journey/dist/parser/index.js');
 const { parseTimeline } = await mod('diagram-timeline/dist/parser/index.js');
 const { parseQuadrant } = await mod('diagram-quadrant/dist/parser/index.js');
 const { parseInfo } = await mod('diagram-info/dist/parser/index.js');
+const { parsePacket } = await mod('diagram-packet/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1219,6 +1220,108 @@ for (const src of infoSources) {
   });
 }
 
+// ---- packet diagrams -------------------------------------------------------------------
+const PACKET_CURATED = [
+  ['packet', undefined],
+  ['packet-beta\n0-15: "a"', undefined],
+  ['packet-beta0: "a"', undefined],
+  ['packetx\n0: "a"', undefined],
+  ['\n\npacket\n\n0-15: "Source"\n+16: "Dest"\n32: "one"\n', undefined],
+  ['packet\n0-15: "a" %% c\n%% line\n16-31: \'b\'', undefined],
+  ['packet\n0-15: "a"\n0-15: "again"', undefined],
+  ['packet\n0-15: "a"\n17-20: "gap"\n21-22: "after"', undefined],
+  ['packet\n5-2: "reversed"\n6: "next"', undefined],
+  ['packet\n+0: "zero"\n0: "a"', undefined],
+  ['packet\n01: "lead"', undefined],
+  ['packet\n10.5: "dec"\n0: "a"', undefined],
+  ['packet\n8.5: "dec"\n0: "a"', undefined],
+  ['packet\n1.: "dot"', undefined],
+  ['packet\n0-: "half"', undefined],
+  ['packet\n+: "plus"', undefined],
+  ['packet\n0-15 "nocolon"', undefined],
+  ['packet\n0-15: nolabel', undefined],
+  ['packet\n0-15: "unclosed', undefined],
+  ["packet\n0-15: 'unclosed", undefined],
+  ['packet\n0-15: "a\\"b\\\\c\\n\\q"', undefined],
+  ['packet\n0-15: "a" 16-31: "b"', undefined],
+  ['packet\n0-15: "a";', undefined],
+  ['packet\n;\n0: "a"', undefined],
+  ['packet\n-1: "neg"', undefined],
+  ['packet\n0-99999999999999999999999: "big"\n+5: "after"', { bitsPerRow: 1e23 }],
+  ['packet\nx\n8-15: "restart"\n+8: "next"', undefined],
+  ['packet\n0-x: "broken"\n8-15: "restart"', undefined],
+  ['packet\n0-15: "a"\ntitle T\naccTitle: A\naccDescr: D\n16-31: "b"', undefined],
+  ['packet\naccDescr {\n  one\n\n   two  three\n}\ntitle x', undefined],
+  ['packet\naccDescr {\n  never closed', undefined],
+  ['packet\naccTitle no colon', undefined],
+  ['packet\ntitle a\ntitle b', undefined],
+  ['packet\npacket', undefined],
+  ['packet title x', undefined],
+  ['%%{init: {"packet": {"bitsPerRow": 8}}}%%\npacket\n0-15: "a"', undefined],
+  ['packet\n---\nyaml: 1\n---\n0: "a"', undefined],
+  ['packet\n---\nunclosed\n0: "a"', undefined],
+  ['packet\n--- 0: "a"', undefined],
+  ['---\ntitle: Front\n---\npacket\n0: "a"', undefined],
+  ['---\ntitle: Front\n---\npacket\ntitle\n0: "a"', undefined],
+  ['packet\ntitle <a href="x">q</a> #amp; é😀\n0: "<b>x</b> &amp; é😀"', undefined],
+  ['packet\r\n0-15: "crlf"\r\n+16: "b"\r', undefined],
+  ['packet\n0-15: "' + 'x'.repeat(40) + '"\n' + 'w'.repeat(30), undefined],
+  ['packet\n0-40: "split"\n41-70: "two"\n+100: "long"', undefined],
+  ['packet\n0-40: "split"\n+5: "b"', { bitsPerRow: 16 }],
+  ['packet\n0-40: "split"', { bitsPerRow: 7 }],
+  ['packet\n0-15: "a"', { bitsPerRow: 2.5, rowHeight: 0, bitWidth: 'x', paddingX: -1, paddingY: '3' }],
+  ['packet\n0-15: "a"', { bitsPerRow: '8', rowHeight: false, bitWidth: true, paddingX: [1], paddingY: { a: 1 } }],
+  ['packet\n0-15: "a"', { bitsPerRow: '', rowHeight: ' 12 ', bitWidth: '0x10', paddingX: 'Infinity', paddingY: 1e300 }],
+  ['packet\n0-15: "a"', { bitsPerRow: 1e21, showBits: 'no', bitOrder: 'Descending' }],
+];
+const PACKET_LINES = ['0-15: "a"', '+8: "b"', '16: "c"', '+1: \'d\'', 'title T', 'accTitle: A', 'accDescr: D', 'accDescr {\n x\n}', '%% c', '+0: "z"', '3-1: "r"', 'x', '0-15 "q"', '1.5: "f"', ''];
+function randomPacket(valid) {
+  const lines = [pick(0.2) ? 'packet-beta' : 'packet'];
+  const n = int(0, 7);
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    let line;
+    if (valid) {
+      const r = rand();
+      if (r < 0.4) {
+        const w = int(1, 40);
+        line = `${at}-${at + w - 1}: "f${i}"`;
+        at += w;
+      } else if (r < 0.7) {
+        const w = int(1, 20);
+        line = `+${w}: "p${i}"`;
+        at += w;
+      } else if (r < 0.8) {
+        line = `${at}: "s${i}"`;
+        at += 1;
+      } else line = any(['title T', 'accTitle: A', 'accDescr: D', '%% c']);
+    } else line = any(PACKET_LINES);
+    lines.push(`${any(['', '  ', '\t'])}${line}${pick(0.1) ? ' %% tail' : ''}`);
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+const packetCases = [];
+const packetSources = [...PACKET_CURATED];
+for (let c = 0; c < 200; c++) {
+  const config = pick(0.2) ? { bitsPerRow: any([1, 3, 8, 16, 64]), bitOrder: 'descending' } : undefined;
+  packetSources.push([randomPacket(c % 2 === 0), config]);
+}
+for (const [src, config] of packetSources) {
+  const r = parsePacket(src, config === undefined ? {} : { config });
+  const { warnings, ...model } = r.model;
+  packetCases.push({
+    src,
+    config: config ?? null,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1231,6 +1334,7 @@ writeFileSync(join(out, 'journey.json'), JSON.stringify(journeyCases, null, 1) +
 writeFileSync(join(out, 'timeline.json'), JSON.stringify(timelineCases, null, 1) + '\n');
 writeFileSync(join(out, 'quadrant.json'), JSON.stringify(quadrantCases, null, 1) + '\n');
 writeFileSync(join(out, 'info.json'), JSON.stringify(infoCases, null, 1) + '\n');
+writeFileSync(join(out, 'packet.json'), JSON.stringify(packetCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet and ${yamlCases.length} YAML cases`,
 );

@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Packet block 1 - 15 is not contiguous. It should start from 0."
- }
-}

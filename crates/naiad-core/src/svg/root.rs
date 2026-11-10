@@ -39,6 +39,12 @@ pub struct Root<'a> {
 /// Opens the root `<svg>` and writes its `<title>` and `<desc>`; close it with
 /// [`SvgWriter::close`] after the diagram.
 pub fn open_root(w: &mut SvgWriter, root: &Root<'_>) {
+    open_root_with(w, root, &[]);
+}
+
+/// [`open_root`] with `extra` attributes after `font-size` (packet's inherited `fill`,
+/// `font-size` and `stroke-width`).
+pub fn open_root_with(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr]) {
     let [_, _, width, height] = root.view_box;
     let max_width = root.use_max_width;
     let size = if max_width {
@@ -85,6 +91,7 @@ pub fn open_root(w: &mut SvgWriter, root: &Root<'_>) {
         ("font-family", s(root.font_family)),
         ("font-size", root.font_size.and_then(s)),
     ];
+    let attrs = [attrs.as_slice(), extra].concat();
     w.open("svg", &attrs);
     if let Some((light, dark)) = &auto {
         w.style_sheet(&theme_style_sheet(root.theme.scope(), light, dark));

@@ -76,6 +76,13 @@
     ]
   },
   {
+    "heading": "Packet diagrams",
+    "examples": [
+      { "file": "packet/tcp", "title": "A TCP header, with a title from front matter", "alt": "Packet diagram of a TCP header, 32 bits per row, with ports, sequence numbers, flags and data" },
+      { "file": "packet/udp", "title": "Relative sizes, 16 bits per row", "alt": "Packet diagram of a UDP header with 16 bits per row, the data block split over two rows" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -94,13 +101,6 @@
     "examples": [
       { "file": "xychart/revenue", "title": "Bars and a line, with a legend", "alt": "XY chart of monthly sales revenue as bars with a target line and a legend" },
       { "file": "xychart/horizontal", "title": "Horizontal bars", "alt": "Horizontal bar chart of stars per programming language" }
-    ]
-  },
-  {
-    "heading": "Packet diagrams (experimental)",
-    "examples": [
-      { "file": "packet/tcp", "title": "A TCP header, with a title from front matter", "alt": "Packet diagram of a TCP header, 32 bits per row, with ports, sequence numbers, flags and data" },
-      { "file": "packet/udp", "title": "Relative sizes, 16 bits per row", "alt": "Packet diagram of a UDP header with 16 bits per row, the data block split over two rows" }
     ]
   },
   {
@@ -213,7 +213,8 @@
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },
       { "file": "text/login", "title": "A sequence diagram" },
-      { "file": "text/orders", "title": "An ER diagram in plain ASCII" }
+      { "file": "text/orders", "title": "An ER diagram in plain ASCII" },
+      { "file": "text/header", "title": "A packet diagram" }
     ]
   },
   {

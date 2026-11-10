@@ -34,6 +34,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              and renderer (markers, route, render)
   @mermaid-js/diagram-info   (13.0.0-alpha.1, the version mermaid 13.0.0-alpha.2 bundles)
                              the lexer, tokens, parser, layout, renderer and text renderer
+  @mermaid-js/diagram-packet (13.0.0-alpha.1, as info) the lexer, tokens, parser, config,
+                             row splitting, layout, renderer and text renderer
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -209,8 +211,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          Mermaid, same license)
   crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
                          chartBuilder and xychartRenderer.ts geometry)
-  crates/naiad-packet    src/diagrams/packet (parser.ts, db.ts, renderer.ts geometry,
-                         styles.ts) and the packet grammar of @mermaid-js/parser 2.0.1
   crates/naiad-radar     src/diagrams/radar (parser.ts, db.ts, renderer.ts geometry,
                          styles.ts) and the radar grammar of @mermaid-js/parser 2.0.1
   crates/naiad-treemap   src/diagrams/treemap (parser.ts, utils.ts, db.ts, renderer.ts

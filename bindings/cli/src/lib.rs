@@ -42,8 +42,8 @@ enum Command {
         /// Where to write the output; `-` or nothing writes standard output.
         #[arg(short, long)]
         output: Option<PathBuf>,
-        /// Output format: `svg`, `ascii` for text in character cells (flowcharts, sequence, ER
-        /// and info diagrams), `png` or `jpeg`. Without it, the output file's extension decides
+        /// Output format: `svg`, `ascii` for text in character cells (flowcharts, sequence, ER,
+        /// info and packet diagrams), `png` or `jpeg`. Without it, the output file's extension decides
         /// (`.png`, `.jpg`, `.jpeg`), else SVG.
         #[arg(short, long, value_enum)]
         format: Option<Format>,

@@ -37,7 +37,7 @@ const { version } = JSON.parse(
 
 // The diagram plugins with a theme table (`DiagramPlugin.theme`), by their Rust name.
 const TABLES = [];
-for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant']) {
+for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant', 'packet']) {
   const { theme } = await plugin(d, 'theme/table.js');
   TABLES.push([d, theme]);
 }
@@ -147,7 +147,9 @@ const tables = TABLES.map(([d, t]) => {
             dark: ${level(e.dark)},
         },`,
   );
-  if (t.section !== undefined) throw new Error(`${d}: nested theme sections are not ported yet`);
+  const nested = Object.entries(t.vars)
+    .filter(([, v]) => v.nested !== undefined)
+    .map(([n, v]) => `(${str(n)}, ${str(v.nested)})`);
   for (const v of Object.values(t.vars))
     if (!KIND[v.kind]) throw new Error(`${d}: theme variable kind ${v.kind} is not ported yet`);
   return `/// The theme table of \`@mermaid-js/diagram-${d}\` (\`src/theme/table.ts\`).
@@ -156,6 +158,8 @@ pub static ${d.toUpperCase()}: DiagramTable = DiagramTable {
     vars: &[
 ${defs(t.vars, '        ').join('\n')}
     ],
+    section: ${t.section === undefined ? 'None' : `Some(${str(t.section)})`},
+    nested: &[${nested.join(', ')}],
     light: ${pairs(t.rules?.light)},
     dark: ${pairs(t.rules?.dark)},
     families: &[
@@ -341,6 +345,9 @@ const curated = [
   { seriesColorArray: ['#111111', '#222222'], seriesColorArray1: '#333333', git2: 'red', gitInv9: 'blue' },
   { plotColorArray: [], git: 'red, blue', gitBranchLabel0: 'navy', headingTextColor: 'green' },
   { softBorder: 'red', mutedBkg: '#eee', frameBorder: 'blue', rowBkg: 'pink', nestedBkg: '#abc' },
+  { packet: { labelColor: 'red', blockFillColor: '#123', byteFontSize: 20, bogus: 1 }, packetBlockFillColor: '' },
+  { packetLabelColor: 'navy', packet: { labelColor: 'red', startByteColor: 'url(x)', titleFontSize: '18px' } },
+  { packet: 'red', packetEndByteColor: null },
 ];
 for (const diagram of DIAGRAMS) {
   const themes = diagram === undefined ? ['redux-color', 'base', 'dark', 'neo', 'auto'] : ['default', 'redux-dark', 'neo-dark'];

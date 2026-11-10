@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info is done, see "Info diagrams"). The corpus case `detect/info` is now a
+  v13, one PR each (info and packet are done, see "Info diagrams" and "Packet diagrams"). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -144,6 +144,9 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
 - Text config warnings come right after the preprocessor's, before the parse warnings.
 - Known difference: an array item dropped as unsafe is `undefined` upstream and `null` in
   naiad, so a journey colour warning names it `"null"` rather than `"undefined"`.
+- Known difference: a `null` inside an object inside an array in the render config (`[{"a":
+  null}]`) is dropped upstream and kept in naiad, which shows in a warning that prints the
+  value (`PACKET_CONFIG_INVALID`).
 
 ## Other findings
 
@@ -487,39 +490,50 @@ Mermaid v13 has no XY chart, so `crates/naiad-xychart` ports `mermaid@12.3.0`
 - naiad's own limit (v12 has none): 10,000 data points and categories together
   (`NODE_LIMIT`); a linear axis draws at most 1,000 ticks.
 
-## Packet diagrams (experimental, from Mermaid 12)
+## Packet diagrams
 
-Mermaid v13 has no packet diagram, so `crates/naiad-packet` ports `mermaid@12.3.0`
-(`src/diagrams/packet/`: `parser.ts`, `db.ts`, `renderer.ts`, `styles.ts`) and the packet
-grammar of `@mermaid-js/parser` 2.0.1, and draws it in v13's style.
+`@mermaid-js/diagram-packet` (ported in `crates/naiad-packet`; `mermaid@13.0.0-alpha.2` ships
+it as 13.0.0-alpha.1) rewrites v12's packet diagram with v12's grammar and row splitting.
 
-- The grammar is Langium (`packet.langium` plus the common terminals, which
-  `naiad_core::v12::langium` now shares with the git graph): the header `packet` or
-  `packet-beta`, then titles, accessibility statements and blocks
-  (`start[-end]: "label"` or `+bits: "label"`), each ending a line or the text. Chevrotain
-  tries the keywords first (longest first; `packet` only when followed by whitespace, `%%` or
-  the end) and then the terminals in order; any lexer or parser error fails the parse. An
-  `INT` is `0|[1-9][0-9]*`, so `00` is a syntax error. Labels are single- or double-quoted;
-  the value converter drops the quotes and reads backslash escapes (`\t` is a tab, `\\` a
-  backslash, `\"` a quote).
-- `populate` checks each block in order: it must start where the last ended (`0` first),
-  have `end >= start` and not be `+0`; the messages say which block. It then cuts the blocks
-  into rows of `bitsPerRow`. A block that crosses a row's end is split, and the split part's
-  `bits` is `rowEnd - start` (one less than the bits it covers, a v12 quirk naiad keeps; only
-  the model shows it). v12 stops at 10,000 rows (`maxPacketSize`) and drops the rest silently.
-- The renderer draws a group per row: the rectangle `bitWidth * bits - paddingX` wide, the
-  label centred, and with `showBits` the first and last bit numbers 2px above it (one number,
-  centred, over a one-bit block; `bitOrder: descending` mirrors them). `showBits` adds 10 to
-  `paddingY`. The height leaves room for one more row, which holds the title when there is
-  one; v12 always writes the title's text element, empty or not.
-- Colours: `styles.ts` defaults to black with a `#efefef` fill; v12's dark and forest themes
-  set every packet colour to `primaryTextColor` and the fill to `background` (dark) or
-  `mainBkg` (forest); redux-color sets none. naiad uses `primaryTextColor` and `mainBkg` of
-  the theme, overridable with `--mermaid-packet<Name>Color`. Font sizes: 10 (bits),
-  12 (labels), 14 (title).
-- naiad's own limits (v12 has none): 50,000 blocks and 4,000,000 bytes of labels after
-  splitting (a split block repeats its label on every row; `NODE_LIMIT`), at most 4,096 bits
-  per row and lengths of at most 10,000 in the config.
+- Detection is v12's `/^\s*packet(-beta)?/`, so `packetx` is detected and then fails. The
+  lexer has v12's Chevrotain rules in order: `packet-beta` (no boundary after it, so
+  `packet-beta0` is the keyword and `0`), `packet` (followed by `%%`, a blank or the end), `-`
+  (unless YAML matches, its longer alternative), `+`, `:`, the accessibility statements and
+  title, `INT` (`0|[1-9][0-9]*(?!\.)`: `01` is `0` then `1`, and `10.` backtracks to `1`,
+  `0`, then an error), strings in `"` or `'` with `\` escaping anything but a line end (the
+  value converter maps `\n`, `\t`, … and drops the backslash otherwise), line breaks, blanks,
+  YAML, directives and comments.
+- The grammar is v12's, but errors are reported per line and the parse goes on. v12's
+  `populate` checks are error diagnostics with v12's messages: `PACKET_END_BEFORE_START`,
+  `PACKET_NOT_CONTIGUOUS` and `PACKET_ZERO_BITS`. After a field whose bits could not be read,
+  counting restarts at the next field's start, so one broken field gives one error. Fields are
+  split at row ends up to v12's 10,000 rows; the first field the cap cuts warns
+  `PACKET_TRUNCATED`. The model's fields carry their AST ids (`field:0-15`, `field:0-15@2`),
+  which the SVG writes as `data-ast` on a field's first block.
+- Config (`packetConfig`): lengths may be numbers or non-blank numeric strings (JavaScript's
+  `Number`); one that is not finite and at least its minimum (1 for `rowHeight`, `bitWidth`
+  and `bitsPerRow`, which must also be whole; 0 for the paddings) is the default with a
+  `PACKET_CONFIG_INVALID` warning at the body's start. `showBits` is JavaScript truthiness,
+  `bitOrder` is descending only for `"descending"`, and only `useMaxWidth: false` turns
+  max-width off. A `null` from the render config is the default (core drops it).
+- Layout: v12's canvas (`bitWidth * bitsPerRow + 2` wide, one row pitch more than the rows
+  when there is a title). A label wider than its block shrinks, scaled by the overflow, at most
+  four times, down to the bit-number size. The title's first line is centred where v12 put it;
+  a taller title moves down onto the last row. The viewBox is the union of everything drawn
+  (blocks with their stroke, labels, bit numbers, title), width and height rounded up and at
+  least 1.
+- Theme: the plugin's table (`packetBlockFillColor`, …, font sizes 10, 12 and 14, stroke 1)
+  with v12's dark colours in each family's dark themes. Its variables can also be set nested,
+  as `themeVariables.packet.labelColor`; a flat name the author set wins (core's `flatten`,
+  ported in `naiad_core::theme`). The root carries the inherited label `fill`, the bit-number
+  `font-size` and `stroke-width`.
+- Text output: two columns a bit, rows apart with a line of bit numbers above each (a number
+  that would touch the one before it is left out) or one table without `showBits`, labels cut
+  with `…` (`~` in the `ascii` charset), the title centred below and wrapped to `maxWidth`.
+  It warns `ASCII_DROPPED` for bold or italic labels and for `accTitle`/`accDescr`.
+- naiad's own limits (upstream has none): a render that would draw more than 4,000,000 bytes
+  of labels (a long field repeats its label on every row) fails with `NODE_LIMIT`, and text
+  output refuses a drawing of more than 16 million cells.
 
 ## Radar charts (experimental, from Mermaid 12)
 

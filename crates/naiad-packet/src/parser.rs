@@ -1,330 +1,150 @@
-// Ported from @mermaid-js/parser 2.0.1, `src/language/packet/packet.langium` and the common
-// value converter, and from mermaid 12.3.0, `src/diagrams/packet/parser.ts` (`populate`,
-// `getNextFittingBlock`), `src/diagrams/packet/detector.ts` and
-// `src/diagrams/common/populateCommonDb.ts`.
+// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/parser/parser.ts` and
+// `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The packet parser. Mermaid 12 parses with Langium, then lays the blocks into rows; any
-//! lexer or parser error, or an error `populate` throws, fails the diagram.
+//! Packet parser: recursive descent over the lexer's significant tokens, producing a
+//! [`PacketModel`] and diagnostics. The grammar is v12's `packet.langium` (with
+//! `common.langium`):
+//!
+//! ```text
+//! Packet: NEWLINE* ("packet" | "packet-beta") (TitleAndAccessibilities | PacketBlock | NEWLINE)*
+//! PacketBlock: (INT ("-" INT)? | "+" INT) ":" STRING EOL
+//! TitleAndAccessibilities: ((ACC_DESCR | ACC_TITLE | TITLE) EOL)+
+//! EOL: NEWLINE+ | EOF
+//! ```
+//!
+//! so it accepts and rejects what v12's parser does. Unlike v12 it does not stop at the first
+//! error: it reports it, skips to the next line break and carries on. The checks v12's
+//! `populate` threw on (a reversed range, a gap or overlap, `+0`) are error diagnostics with
+//! v12's messages, and counting resumes after the field, so one misplaced field gives one
+//! error. Fields are split into rows as v12 split them, up to its 10,000-row cap.
+//!
+//! Not ported: the typed AST, symbols, statement spans and the completion probe that
+//! upstream's language services use (the AST ids of the fields are kept).
 
-use naiad_core::jsnum::{parse_number, to_string as js};
-use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, preprocess};
-use naiad_core::v12::langium::{Common, common_value, convert_string};
-use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
-use naiad_core::{Diagnostic, Range};
+use naiad_core::jsnum;
+use naiad_core::parser_kit::{
+    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
+    significant_tokens, skip_to, source_view, string,
+};
+use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
+use naiad_core::{Diagnostic, Severity};
 
 use crate::config::PacketConfig;
-use crate::lexer::{Kind, Token, lex};
-use crate::model::{Block, PacketModel};
+use crate::convert::{acc_descr_value, acc_title_value, label_value, title_value};
+use crate::lexer::lex;
+use crate::model::{Field, PacketModel};
+use crate::normalise::{MAX_PACKET_ROWS, RowSplitter};
+use crate::tokens as t;
 
-/// v12's `maxPacketSize`: rows beyond it are dropped.
-pub const MAX_ROWS: usize = 10_000;
-
-/// naiad's own limit (v12 has none): the most blocks the rows may hold, split blocks counted
-/// once per row.
-pub const NODE_LIMIT: usize = 50_000;
-
-/// naiad's own limit (v12 has none): the most label bytes the rows may hold, split blocks
-/// counted once per row (each piece repeats the label in the model and the SVG).
-pub const TEXT_LIMIT: usize = 4_000_000;
-
-/// Whether `src` is a packet diagram, as v12's detector sees it (`/^\s*packet(-beta)?/`).
+/// Whether `src` is a packet diagram, as v12's detector saw it (`/^\s*packet(-beta)?/`,
+/// case-sensitive). `packetx` is detected too, and then rejected by the parser, as in v12.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     src[diagram_start(src, pre)..].starts_with("packet")
 }
 
-fn describe(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Header => "`packet`",
-        Kind::Minus => "`-`",
-        Kind::Plus => "`+`",
-        Kind::Colon => "`:`",
-        Kind::AccDescr => "`accDescr`",
-        Kind::AccTitle => "`accTitle`",
-        Kind::Title => "`title`",
-        Kind::Int => "a number",
-        Kind::Str => "a string",
-        Kind::Newline => "a line break",
-        Kind::Eof => "the end of the text",
+/// The codes of the checks v12's `populate` threw on: semantic, not syntax, errors.
+pub const PACKET_SEMANTIC_ERRORS: [&str; 3] = [
+    "PACKET_END_BEFORE_START",
+    "PACKET_NOT_CONTIGUOUS",
+    "PACKET_ZERO_BITS",
+];
+
+const HEADERS: [u16; 2] = [t::PACKET, t::PACKET_BETA];
+const TEXT: [u16; 3] = [t::TITLE, t::ACC_TITLE, t::ACC_DESCR];
+const FIELD: [u16; 2] = [t::INT, t::PLUS];
+const STATEMENT: [u16; 5] = [t::INT, t::PLUS, t::TITLE, t::ACC_TITLE, t::ACC_DESCR];
+const DOC: [u16; 7] = [
+    t::INT,
+    t::PLUS,
+    t::TITLE,
+    t::ACC_TITLE,
+    t::ACC_DESCR,
+    kind::NEWLINE,
+    kind::EOF,
+];
+const LINE_END: [u16; 2] = [kind::NEWLINE, kind::EOF];
+const AFTER_START: [u16; 2] = [t::DASH, t::COLON];
+/// Where recovery resumes.
+const BOUNDARY: KindSet = KindSet::of(&[kind::NEWLINE, kind::EOF]);
+
+type Table = [(&'static str, &'static [u16])];
+
+/// Human names for what the parser expects inside a statement.
+const EXPECTED: &Table = &[
+    ("`packet`", &HEADERS),
+    ("a bit number such as `16`", &[t::INT]),
+    ("`-` and the last bit", &[t::DASH]),
+    ("`+` and a number of bits", &[t::PLUS]),
+    ("`:` and a label", &[t::COLON]),
+    ("a label in quotes, such as `\"Source Port\"`", &[t::STRING]),
+    ("`title`, `accTitle:` or `accDescr`", &TEXT),
+    ("a line break", &[kind::NEWLINE]),
+    ("the end of the text", &[kind::EOF]),
+];
+
+/// Human names for what may start a line.
+const EXPECTED_LINE: &Table = &[
+    ("`packet`", &HEADERS),
+    (
+        "a field such as `0-15: \"Source Port\"` or `+16: \"Data\"`",
+        &FIELD,
+    ),
+    ("`title`, `accTitle:` or `accDescr`", &TEXT),
+    ("a line break", &[kind::NEWLINE]),
+    ("the end of the text", &[kind::EOF]),
+];
+
+const ONE_PER_LINE: &str = "put each field and statement on a line of its own";
+const FIELD_FORM: &str = "write a field as `0-15: \"label\"`, `16: \"label\"` or `+8: \"label\"`";
+
+/// `ExpectedTable.names`: the groups of `kinds` (each kind in the first group that has it),
+/// deduplicated, in table order, at most five.
+fn names(table: &Table, kinds: &[u16]) -> Vec<&'static str> {
+    let mut hit: Vec<usize> = kinds
+        .iter()
+        .filter_map(|k| table.iter().position(|(_, ks)| ks.contains(k)))
+        .collect();
+    hit.sort_unstable();
+    hit.dedup();
+    hit.into_iter().take(5).map(|g| table[g].0).collect()
+}
+
+/// JavaScript `formatExpected`: `a`, `a or b`, `a, b or c`.
+fn format_expected(names: &[&str]) -> String {
+    match names {
+        [] => "something else".into(),
+        [one] => (*one).to_owned(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
     }
 }
 
-/// A block as written: `start[-end]` or `+bits`, and its label.
+/// `s.slice(0, 24)` in UTF-16 units, and whether it cut anything.
+fn first_24(s: &str) -> (String, bool) {
+    let units: Vec<u16> = s.encode_utf16().take(25).collect();
+    if units.len() > 24 {
+        (string(&units[..24]), true)
+    } else {
+        (s.to_owned(), false)
+    }
+}
+
+/// A field's bits as written: `+n`, `a`, or `a-b`, and their range (UTF-16 units).
 struct Written {
     start: Option<f64>,
     end: Option<f64>,
     bits: Option<f64>,
-    label: String,
-    range: Range,
+    range: (usize, usize),
 }
 
-struct Parser<'a> {
-    text: &'a str,
-    tokens: Vec<Token>,
-    at: usize,
-    cleaned: &'a Cleaned,
-}
-
-impl Parser<'_> {
-    fn range_of(&self, start: usize, end: usize) -> Range {
-        self.cleaned.range(start, end)
-    }
-
-    fn range(&self, t: &Token) -> Range {
-        self.range_of(t.span.0, t.span.1)
-    }
-
-    fn peek(&self) -> Token {
-        self.tokens[self.at.min(self.tokens.len() - 1)]
-    }
-
-    fn bump(&mut self) -> Token {
-        let t = self.peek();
-        if t.kind != Kind::Eof {
-            self.at += 1;
-        }
-        t
-    }
-
-    fn image(&self, t: &Token) -> &str {
-        &self.text[t.span.0..t.span.1]
-    }
-
-    fn unexpected(&self, t: &Token, expected: &str) -> Diagnostic {
-        Diagnostic::error(
-            "UNEXPECTED",
-            format!("Expected {expected}, found {}.", describe(t.kind)),
-            self.range(t),
-        )
-    }
-
-    fn expect(&mut self, kind: Kind, what: &str) -> Result<Token, Diagnostic> {
-        let t = self.peek();
-        if t.kind == kind {
-            Ok(self.bump())
-        } else {
-            Err(self.unexpected(&t, what))
-        }
-    }
-
-    /// An `INT`'s value (Langium's `Number(image)`).
-    fn int(&mut self) -> Result<f64, Diagnostic> {
-        let t = self.expect(Kind::Int, "a number")?;
-        Ok(parse_number(self.image(&t)))
-    }
-
-    /// `EOL: NEWLINE+ | EOF`.
-    fn eol(&mut self) -> Result<(), Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Newline => {
-                while self.peek().kind == Kind::Newline {
-                    self.bump();
-                }
-                Ok(())
-            }
-            Kind::Eof => Ok(()),
-            _ => Err(self.unexpected(&t, "the end of the line")),
-        }
-    }
-
-    /// `Packet`: the header, then titles, blocks and blank lines.
-    fn packet(&mut self, model: &mut PacketModel) -> Result<Vec<Written>, Diagnostic> {
-        while self.peek().kind == Kind::Newline {
-            self.bump();
-        }
-        self.expect(Kind::Header, "`packet`")?;
-        let (mut title, mut acc_title, mut acc_descr) = (None, None, None);
-        let mut blocks = Vec::new();
-        loop {
-            let t = self.peek();
-            match t.kind {
-                Kind::Eof => break,
-                Kind::Newline => {
-                    self.bump();
-                }
-                Kind::Title | Kind::AccTitle | Kind::AccDescr => {
-                    self.bump();
-                    let common = match t.kind {
-                        Kind::Title => Common::Title,
-                        Kind::AccTitle => Common::AccTitle,
-                        _ => Common::AccDescr,
-                    };
-                    let v = common_value(common, self.image(&t));
-                    match t.kind {
-                        Kind::Title => title = Some(v),
-                        Kind::AccTitle => acc_title = Some(v),
-                        _ => acc_descr = Some(v),
-                    }
-                    self.eol()?;
-                }
-                Kind::Int | Kind::Plus => {
-                    let first = self.peek();
-                    let (mut start, mut end, mut bits) = (None, None, None);
-                    if t.kind == Kind::Int {
-                        start = Some(self.int()?);
-                        if self.peek().kind == Kind::Minus {
-                            self.bump();
-                            end = Some(self.int()?);
-                        }
-                    } else {
-                        self.bump();
-                        bits = Some(self.int()?);
-                    }
-                    self.expect(Kind::Colon, "`:`")?;
-                    let s = self.expect(Kind::Str, "a quoted string")?;
-                    let label = convert_string(self.image(&s));
-                    let range = self.range_of(first.span.0, s.span.1);
-                    self.eol()?;
-                    blocks.push(Written {
-                        start,
-                        end,
-                        bits,
-                        label,
-                        range,
-                    });
-                }
-                _ => return Err(self.unexpected(&t, "a block, `title`, `accTitle` or `accDescr`")),
-            }
-        }
-        // populateCommonDb sets what is not empty.
-        if let Some(d) = acc_descr.filter(|s| !s.is_empty()) {
-            model.acc_descr = drop_continuation_indents(&d);
-        }
-        if let Some(t) = acc_title.filter(|s| !s.is_empty()) {
-            model.acc_title = t.trim_start_matches(is_space).to_owned();
-        }
-        if let Some(t) = title.filter(|s| !s.is_empty()) {
-            model.title = t;
-        }
-        Ok(blocks)
-    }
-}
-
-fn invalid(message: String, range: Range) -> Diagnostic {
-    Diagnostic::error("PACKET_BLOCK", message, range)
-}
-
-/// `populate`: lays the blocks into rows of `bitsPerRow` bits, splitting blocks that cross a
-/// row's end, and checks that they follow each other.
-fn populate(
-    blocks: Vec<Written>,
-    bits_per_row: f64,
-    model: &mut PacketModel,
-) -> Result<(), Diagnostic> {
-    let mut last_bit = -1.0;
-    let mut word: Vec<Block> = Vec::new();
-    let mut row = 1.0;
-    let mut count = 0;
-    let mut text = 0;
-    for b in blocks {
-        if let (Some(s), Some(e)) = (b.start, b.end)
-            && e < s
-        {
-            return Err(invalid(
-                format!(
-                    "Packet block {} - {} is invalid. End must be greater than start.",
-                    js(s),
-                    js(e)
-                ),
-                b.range,
-            ));
-        }
-        let mut start = b.start.unwrap_or(last_bit + 1.0);
-        if start != last_bit + 1.0 {
-            return Err(invalid(
-                format!(
-                    "Packet block {} - {} is not contiguous. It should start from {}.",
-                    js(start),
-                    js(b.end.unwrap_or(start)),
-                    js(last_bit + 1.0)
-                ),
-                b.range,
-            ));
-        }
-        if b.bits == Some(0.0) {
-            return Err(invalid(
-                format!(
-                    "Packet block {} is invalid. Cannot have a zero bit field.",
-                    js(start)
-                ),
-                b.range,
-            ));
-        }
-        let end = b.end.unwrap_or(start + b.bits.unwrap_or(1.0) - 1.0);
-        let mut bits = b.bits.unwrap_or(end - start + 1.0);
-        let mut label = b.label;
-        last_bit = end;
-        while word.len() as f64 <= bits_per_row + 1.0 && model.words.len() < MAX_ROWS {
-            // getNextFittingBlock.
-            if start > end {
-                return Err(invalid(
-                    format!(
-                        "Block start {} is greater than block end {}.",
-                        js(start),
-                        js(end)
-                    ),
-                    b.range,
-                ));
-            }
-            let fits = end + 1.0 <= row * bits_per_row;
-            let row_end = row * bits_per_row - 1.0;
-            let row_start = row * bits_per_row;
-            count += 1;
-            text += label.len();
-            if count > NODE_LIMIT || text > TEXT_LIMIT {
-                return Err(Diagnostic::error(
-                    "NODE_LIMIT",
-                    format!(
-                        "The packet has more than {NODE_LIMIT} blocks or {TEXT_LIMIT} bytes of \
-                         labels (a block split over rows counts once per row)."
-                    ),
-                    b.range,
-                ));
-            }
-            let block = if fits {
-                Block {
-                    start,
-                    end,
-                    bits,
-                    // The last piece: the loop ends here.
-                    label: std::mem::take(&mut label),
-                }
-            } else {
-                Block {
-                    start,
-                    end: row_end,
-                    bits: row_end - start,
-                    label: label.clone(),
-                }
-            };
-            let block_end = block.end;
-            word.push(block);
-            if block_end + 1.0 == row * bits_per_row {
-                model.words.push(std::mem::take(&mut word));
-                row += 1.0;
-            }
-            if fits {
-                break;
-            }
-            bits = end - row_start;
-            start = row_start;
-        }
-    }
-    if !word.is_empty() {
-        model.words.push(word);
-    }
-    Ok(())
-}
-
-/// Parses a packet diagram. Problems are error diagnostics; the model is `None` when there is
-/// one. Without `pre`, the source is preprocessed here and the preprocessor's diagnostics come
-/// first.
+/// Parses a packet diagram with `config` (rows depend on `bitsPerRow`). Never fails: problems
+/// are error diagnostics. Without `pre`, the source is preprocessed here and the
+/// preprocessor's diagnostics come first.
 pub fn parse(
     src: &str,
     pre: Option<&Preprocessed>,
     config: &PacketConfig,
-) -> (Option<PacketModel>, Vec<Diagnostic>) {
+) -> (PacketModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -335,100 +155,517 @@ pub fn parse(
             &owned
         }
     };
-    let cleaned = clean(src, pre);
-    // v12 hands the parser the cleaned text with a line break after it.
-    let text = format!("{}\n", cleaned.text);
-    let mut model = PacketModel::default();
-    if let Some(title) = pre.front_matter.as_ref().and_then(|fm| fm.title.as_ref()) {
-        model.title.clone_from(title);
-    }
-    let tokens = match lex(&text) {
-        Ok(t) => t,
-        Err(e) => {
-            let c = text[e.at..].chars().next().unwrap_or(' ');
-            diagnostics.push(Diagnostic::error(
-                "UNEXPECTED_CHARACTER",
-                format!("Unexpected character {c:?}."),
-                cleaned.range(e.at, e.at + c.len_utf8()),
-            ));
-            return (None, diagnostics);
-        }
+    let utf = Utf16::new(src);
+    let mut p = PacketParser::new(&utf, pre, config);
+    p.statement(PacketParser::header);
+    p.document();
+    diagnostics.extend(
+        p.diags
+            .iter()
+            .map(|(code, sev, message, (s, e))| Diagnostic {
+                code: (*code).to_owned(),
+                message: message.clone(),
+                severity: *sev,
+                range: utf.range(*s, *e),
+            }),
+    );
+    // The in-text title if non-empty, else the front matter's.
+    let title = if p.title.is_empty() {
+        pre.front_matter.as_ref().and_then(|f| f.title.clone())
+    } else {
+        Some(std::mem::take(&mut p.title))
     };
-    let mut p = Parser {
-        text: &text,
-        tokens,
-        at: 0,
-        cleaned: &cleaned,
+    let bits_per_row = p.bits_per_row;
+    let acc_title = std::mem::take(&mut p.acc_title);
+    let acc_descr = std::mem::take(&mut p.acc_descr);
+    let (fields, rows) = p.rows.rows();
+    let model = PacketModel {
+        fields,
+        rows,
+        bits_per_row,
+        title: title.filter(|t| !t.is_empty()),
+        acc_title,
+        acc_descr,
+        has_acc: p.has_acc,
     };
-    let result = p
-        .packet(&mut model)
-        .and_then(|blocks| populate(blocks, config.bits_per_row, &mut model));
-    match result {
-        Ok(()) => (Some(model), diagnostics),
-        Err(d) => {
-            diagnostics.push(d);
-            (None, diagnostics)
-        }
-    }
+    (model, diagnostics)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Thrown inside the parser after a diagnostic is recorded; caught at statement level.
+struct Stop;
 
-    #[test]
-    fn an_error_at_the_end_stays_inside_the_source() {
-        // Found by fuzzing: the line break v12 appends ended the range past the source.
-        for src in ["packet\n  0-5000", "packet\n  0-1: \"a\"\n  +"] {
-            let (_, diagnostics) = parse(src, None, &PacketConfig::default());
-            assert!(!diagnostics.is_empty(), "{src:?}");
-            for d in diagnostics {
-                assert!(
-                    d.range.start <= d.range.end && d.range.end <= src.len(),
-                    "{d:?}"
-                );
+type Rule<T = ()> = Result<T, Stop>;
+
+struct PacketParser<'a> {
+    src: &'a [u16],
+    view: SourceView,
+    tokens: TokenStream,
+    i: usize,
+    diags: Vec<(&'static str, Severity, String, (usize, usize))>,
+    lines: Option<LineIndex>,
+    /// Mentions per AST id base (`field:0-15`), for the `@n` suffixes.
+    mentions: std::collections::BTreeMap<String, usize>,
+    bits_per_row: f64,
+    /// v12's `lastBit`: the last bit of the fields so far.
+    last_bit: f64,
+    rows: RowSplitter,
+    /// The last in-text value of each (v12's Langium assignments: the last one wins).
+    title: String,
+    acc_title: String,
+    acc_descr: String,
+    has_acc: bool,
+}
+
+impl<'a> PacketParser<'a> {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, config: &PacketConfig) -> Self {
+        let src = &utf.units[..];
+        let body = utf.unit(pre.body_start);
+        let directives: Vec<(usize, usize)> = pre
+            .directives
+            .iter()
+            .map(|d| (utf.unit(d.range.start), utf.unit(d.range.end)))
+            .collect();
+        let view = source_view(src, body, &directives, SourceViewOptions::default());
+        let tokens = significant_tokens(lex(src, body, &view), t::TRIVIA);
+        let (options, problems) = config.checked();
+        // The config applies to the whole diagram; the warning points at its start.
+        let diags = problems
+            .into_iter()
+            .map(|p| {
+                (
+                    "PACKET_CONFIG_INVALID",
+                    Severity::Warning,
+                    p.message,
+                    (body, body),
+                )
+            })
+            .collect();
+        Self {
+            src,
+            view,
+            tokens,
+            i: 0,
+            diags,
+            lines: None,
+            mentions: std::collections::BTreeMap::new(),
+            bits_per_row: options.bits_per_row,
+            last_bit: -1.0,
+            rows: RowSplitter::new(options.bits_per_row),
+            title: String::new(),
+            acc_title: String::new(),
+            acc_descr: String::new(),
+            has_acc: false,
+        }
+    }
+
+    // ---- tokens -----------------------------------------------------------------------------
+
+    fn kind(&self) -> u16 {
+        self.tokens.kind.get(self.i).copied().unwrap_or(kind::EOF)
+    }
+
+    fn range(&self, j: usize) -> (usize, usize) {
+        (
+            self.tokens.start.get(j).map_or(0, |&s| s as usize),
+            self.tokens.end.get(j).map_or(0, |&s| s as usize),
+        )
+    }
+
+    fn span(&self, from: usize, to: usize) -> (usize, usize) {
+        (self.range(from).0, self.range(to).1)
+    }
+
+    /// A token's text as v12's lexer read it (removed spans dropped, entities decoded).
+    fn raw(&self, j: usize) -> String {
+        let (s, e) = self.range(j);
+        string(&cook(self.src, s, e, &self.view))
+    }
+
+    /// Consumes a token of `k` and returns its index, or fails.
+    fn expect(&mut self, k: u16, hint: Option<&'static str>) -> Rule<usize> {
+        if self.kind() != k {
+            return self.fail(&[k], hint, EXPECTED);
+        }
+        self.i += 1;
+        Ok(self.i - 1)
+    }
+
+    /// `id`, then `id@2`, `id@3`, …
+    fn id(&mut self, base: String) -> String {
+        let n = self.mentions.entry(base.clone()).or_insert(0);
+        *n += 1;
+        if *n == 1 { base } else { format!("{base}@{n}") }
+    }
+
+    // ---- errors and recovery ----------------------------------------------------------------
+
+    fn line_of(&mut self, at: usize) -> usize {
+        let src = self.src;
+        self.lines
+            .get_or_insert_with(|| LineIndex::new(src))
+            .line(at)
+            + 1
+    }
+
+    fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
+        self.diags.push((code, Severity::Error, message, range));
+    }
+
+    /// How an error message names the current token.
+    fn found(&self) -> String {
+        match self.kind() {
+            kind::EOF => "the end of the text".into(),
+            kind::NEWLINE => "a line break".into(),
+            _ => {
+                let raw = self.raw(self.i);
+                let text = js_trim(&raw);
+                let line = text.split('\n').next().unwrap_or("");
+                let (head, cut) = first_24(line);
+                if cut || line != text {
+                    format!("`{head}…`")
+                } else {
+                    format!("`{line}`")
+                }
             }
         }
     }
 
-    fn words(src: &str, bits_per_row: f64) -> Vec<Vec<(f64, f64, f64)>> {
-        let config = PacketConfig {
-            bits_per_row,
-            ..PacketConfig::default()
-        };
-        let (m, d) = parse(src, None, &config);
-        assert!(d.is_empty(), "{d:?}");
-        m.unwrap()
-            .words
-            .iter()
-            .map(|w| w.iter().map(|b| (b.start, b.end, b.bits)).collect())
-            .collect()
+    /// Reports what was found where one of `want` was expected, then stops the statement.
+    fn fail<T>(&mut self, want: &[u16], hint: Option<&str>, table: &Table) -> Rule<T> {
+        let at = self.range(self.i);
+        if self.kind() == kind::ERROR {
+            self.bad_characters(at, want);
+            return Err(Stop);
+        }
+        let mut message = format!(
+            "Expected {}, got {}.",
+            format_expected(&names(table, want)),
+            self.found()
+        );
+        if let Some(why) = hint.or_else(|| self.explain()) {
+            message.pop();
+            message.push_str(&format!("; {why}."));
+        }
+        self.error("UNEXPECTED", message, at);
+        Err(Stop)
     }
 
-    #[test]
-    fn splits_blocks_over_rows() {
-        assert_eq!(
-            words("packet\n0-9: \"a\"\n+30: \"b\"\n", 16.0),
-            [
-                vec![(0.0, 9.0, 10.0), (10.0, 15.0, 5.0)],
-                vec![(16.0, 31.0, 15.0)],
-                vec![(32.0, 39.0, 7.0)],
-            ]
+    /// Text no token rule matched: an unclosed string or `accDescr {`, an unquoted label, or
+    /// stray characters. `want` is what the parser expected there.
+    fn bad_characters(&mut self, at: (usize, usize), want: &[u16]) {
+        let text = self.raw(self.i);
+        let line = self.line_of(at.0);
+        if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
+            self.error(
+                "UNCLOSED_STRING",
+                format!(
+                    "Unclosed label: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                     after the label."
+                ),
+                at,
+            );
+            return;
+        }
+        let word = text.trim_start_matches([' ', '\t']);
+        if word.starts_with("accDescr") {
+            self.error(
+                "UNCLOSED_ACC_DESCR",
+                format!(
+                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
+                     closing `}}`, and `accDescr` without `{{` takes a `:`. Write `accDescr: …` \
+                     or `accDescr {{ … }}`."
+                ),
+                at,
+            );
+            return;
+        }
+        if word.starts_with("accTitle") {
+            self.error(
+                "UNEXPECTED_CHARACTER",
+                "Expected `:` after `accTitle`; write it as `accTitle: …`.".into(),
+                at,
+            );
+            return;
+        }
+        let (head, cut) = first_24(&text);
+        let shown = if cut { format!("{head}…") } else { head };
+        let why = if want.contains(&t::STRING) {
+            "; a label goes in quotes, such as `\"Source Port\"`".to_owned()
+        } else if want.contains(&t::COLON) {
+            format!("; {FIELD_FORM}")
+        } else if want.contains(&t::PACKET) {
+            "; a diagram starts with `packet` or `packet-beta`".to_owned()
+        } else if text == ";" {
+            format!("; `;` does not end a statement in a packet diagram: {ONE_PER_LINE}")
+        } else if text.starts_with(|c: char| c.is_ascii_digit()) {
+            "; a bit number is a whole number such as `16`".to_owned()
+        } else {
+            String::new()
+        };
+        self.error(
+            "UNEXPECTED_CHARACTER",
+            format!("Unexpected character `{shown}`{why}."),
+            at,
         );
     }
 
-    #[test]
-    fn errors() {
-        for (src, code) in [
-            ("packet\n1: \"a\"", "PACKET_BLOCK"),
-            ("packet\n5-1: \"a\"", "PACKET_BLOCK"),
-            ("packet\n+0: \"a\"", "PACKET_BLOCK"),
-            ("packet\n0: a", "UNEXPECTED_CHARACTER"),
-            ("packet\n0 \"a\"", "UNEXPECTED"),
-        ] {
-            let (m, d) = parse(src, None, &PacketConfig::default());
-            assert!(m.is_none(), "{src}");
-            assert_eq!(d.last().unwrap().code, code, "{src}");
+    fn explain(&self) -> Option<&'static str> {
+        match self.kind() {
+            k if HEADERS.contains(&k) => Some("a diagram has one `packet`, at its start"),
+            k if STATEMENT.contains(&k) => Some(ONE_PER_LINE),
+            t::STRING | t::COLON | t::DASH => Some(FIELD_FORM),
+            _ => None,
         }
+    }
+
+    /// Skips to the next line break after an error.
+    fn recover(&mut self) {
+        self.i = skip_to(&self.tokens, self.i, BOUNDARY);
+    }
+
+    /// Runs one statement rule; on failure, recovers.
+    fn statement(&mut self, rule: fn(&mut Self) -> Rule) {
+        if rule(self).is_err() {
+            self.recover();
+        }
+    }
+
+    // ---- rules ------------------------------------------------------------------------------
+
+    /// `NEWLINE* ("packet" | "packet-beta")`
+    fn header(&mut self) -> Rule {
+        while self.kind() == kind::NEWLINE {
+            self.i += 1;
+        }
+        if !HEADERS.contains(&self.kind()) {
+            return self.fail(&HEADERS, None, EXPECTED);
+        }
+        self.i += 1;
+        Ok(())
+    }
+
+    /// `(TitleAndAccessibilities | PacketBlock | NEWLINE)* EOF`. `restart` is whether the count
+    /// restarts at the next field: after a field whose bits could not be read, so one broken
+    /// field gives one error. A text statement or a stray line leaves it as it is.
+    fn document(&mut self) {
+        let mut restart = false;
+        loop {
+            let k = self.kind();
+            match k {
+                kind::EOF => return,
+                kind::NEWLINE => self.i += 1,
+                _ if FIELD.contains(&k) || self.starts_like_bits() => {
+                    restart = self.field_statement(restart);
+                }
+                _ if TEXT.contains(&k) => self.statement(Self::text),
+                _ => self.statement(|p| p.fail(&DOC, None, EXPECTED_LINE)),
+            }
+        }
+    }
+
+    /// Text no rule took that starts with a digit (`8.5: "a"`): a field whose bits are broken.
+    fn starts_like_bits(&self) -> bool {
+        self.kind() == kind::ERROR && self.raw(self.i).starts_with(|c: char| c.is_ascii_digit())
+    }
+
+    /// One field, recovering on failure. Returns whether the count restarts at the next
+    /// field: true when this field's bits could not be read.
+    fn field_statement(&mut self, restart: bool) -> bool {
+        let mut read = false;
+        let r = (|| {
+            if self.kind() == kind::ERROR {
+                return self.fail(&FIELD, None, EXPECTED);
+            }
+            let bits = self.bits()?;
+            read = true;
+            self.field(bits, restart)
+        })();
+        if r.is_err() {
+            self.recover();
+        }
+        !read
+    }
+
+    /// `EOL: NEWLINE+ | EOF` (the loop takes the line breaks after the first).
+    fn eol(&mut self) -> Rule {
+        match self.kind() {
+            kind::EOF => Ok(()),
+            kind::NEWLINE => {
+                self.i += 1;
+                Ok(())
+            }
+            k => {
+                let hint = STATEMENT.contains(&k).then_some(ONE_PER_LINE);
+                self.fail(&LINE_END, hint, EXPECTED)
+            }
+        }
+    }
+
+    /// A bit number's value, as JavaScript's `Number` reads its digits.
+    fn number(&self, j: usize) -> f64 {
+        jsnum::parse_number(&self.raw(j))
+    }
+
+    /// `INT ("-" INT)? | "+" INT`: a field's bits, as written.
+    fn bits(&mut self) -> Rule<Written> {
+        let first = self.i;
+        if self.kind() == t::PLUS {
+            self.i += 1;
+            let n = self.expect(t::INT, Some(FIELD_FORM))?;
+            return Ok(Written {
+                start: None,
+                end: None,
+                bits: Some(self.number(n)),
+                range: self.span(first, n),
+            });
+        }
+        let s = self.i;
+        self.i += 1;
+        let start = self.number(s);
+        if self.kind() == t::INT {
+            return self.fail(
+                &AFTER_START,
+                Some("a bit number has no leading zeros, and a range is written `0-15`"),
+                EXPECTED,
+            );
+        }
+        if self.kind() != t::DASH {
+            return Ok(Written {
+                start: Some(start),
+                end: None,
+                bits: None,
+                range: self.range(s),
+            });
+        }
+        self.i += 1;
+        let e = self.expect(t::INT, Some(FIELD_FORM))?;
+        Ok(Written {
+            start: Some(start),
+            end: Some(self.number(e)),
+            bits: None,
+            range: self.span(first, e),
+        })
+    }
+
+    /// `PacketBlock: bits ":" STRING EOL`, after its bits. They are checked first, so a later
+    /// syntax error in the field still moves the count on; `restart` as in `document`.
+    fn field(&mut self, written: Written, restart: bool) -> Rule {
+        let (start, end, failed) = self.resolve(&written, restart);
+        self.expect(t::COLON, Some(FIELD_FORM))?;
+        let s = self.expect(t::STRING, None)?;
+        let label = label_value(&self.raw(s));
+        let range = (written.range.0, self.range(s).1);
+        let ast_id = self.id(format!(
+            "field:{}-{}",
+            jsnum::to_string(start),
+            jsnum::to_string(end)
+        ));
+        if !failed {
+            self.place(
+                Field {
+                    start,
+                    end,
+                    bits: end - start + 1.0,
+                    label,
+                    ast_id,
+                },
+                range,
+            );
+        }
+        self.eol()
+    }
+
+    /// v12's `populate` checks, in its order, each an error with v12's message. Returns the
+    /// resolved range and whether a check failed, and moves `last_bit` on: to the field's end,
+    /// a reversed field's start, or nowhere for `+0`.
+    fn resolve(&mut self, written: &Written, restart: bool) -> (f64, f64, bool) {
+        let at = written.range;
+        let n = jsnum::to_string;
+        if let (Some(s), Some(e)) = (written.start, written.end)
+            && e < s
+        {
+            self.error(
+                "PACKET_END_BEFORE_START",
+                format!(
+                    "Packet block {} - {} is invalid. End must be greater than start.",
+                    n(s),
+                    n(e)
+                ),
+                at,
+            );
+            self.last_bit = s;
+            return (s, e, true);
+        }
+        // After a field whose bits could not be read, counting restarts here.
+        let next = match written.start {
+            Some(s) if restart => s,
+            _ => self.last_bit + 1.0,
+        };
+        let start = written.start.unwrap_or(next);
+        let end = written
+            .end
+            .unwrap_or_else(|| start + written.bits.unwrap_or(1.0) - 1.0);
+        if written.bits == Some(0.0) {
+            self.error(
+                "PACKET_ZERO_BITS",
+                format!(
+                    "Packet block {} is invalid. Cannot have a zero bit field.",
+                    n(start)
+                ),
+                at,
+            );
+            return (start, end, true);
+        }
+        self.last_bit = end;
+        if start == next {
+            return (start, end, false);
+        }
+        self.error(
+            "PACKET_NOT_CONTIGUOUS",
+            format!(
+                "Packet block {} - {} is not contiguous. It should start from {}.",
+                n(start),
+                n(written.end.unwrap_or(start)),
+                n(next)
+            ),
+            at,
+        );
+        (start, end, true)
+    }
+
+    /// Splits `field` into rows; the first field the cap cuts warns.
+    fn place(&mut self, field: Field, range: (usize, usize)) {
+        if let Some(dropped) = self.rows.add(field) {
+            self.diags.push((
+                "PACKET_TRUNCATED",
+                Severity::Warning,
+                format!(
+                    "The packet has more than {MAX_PACKET_ROWS} rows: bit {} and the bits after \
+                     it are not drawn.",
+                    jsnum::to_string(dropped)
+                ),
+                range,
+            ));
+        }
+    }
+
+    /// `(ACC_DESCR | ACC_TITLE | TITLE) EOL`
+    fn text(&mut self) -> Rule {
+        let j = self.i;
+        let k = self.kind();
+        self.i += 1;
+        let image = self.raw(j);
+        match k {
+            t::TITLE => self.title = title_value(&image),
+            t::ACC_TITLE => {
+                self.has_acc = true;
+                self.acc_title = acc_title_value(&image);
+            }
+            _ => {
+                self.has_acc = true;
+                self.acc_descr = acc_descr_value(&image);
+            }
+        }
+        self.eol()
     }
 }

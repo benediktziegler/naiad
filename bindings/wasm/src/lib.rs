@@ -287,20 +287,20 @@ export interface Options {
     yAxis?: XyChartAxis | null;
   } | null;
   /**
-   * The `packet` config section, read only by builds with the experimental `packet` feature
-   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
-   * wrong type falls back to the default with a `PACKET_CONFIG_IGNORED` warning.
+   * The `packet` config section. Lengths may be numbers or numeric strings; one that is not
+   * a finite number at least its minimum (a whole number for `bitsPerRow`) falls back to the
+   * default with a `PACKET_CONFIG_INVALID` warning.
    */
   packet?: {
     useMaxWidth?: boolean | null;
-    rowHeight?: number | null;
-    bitWidth?: number | null;
-    bitsPerRow?: number | null;
+    rowHeight?: number | string | null;
+    bitWidth?: number | string | null;
+    bitsPerRow?: number | string | null;
     showBits?: boolean | null;
     /** `"ascending"` (the default) or `"descending"`. */
     bitOrder?: "ascending" | "descending" | null;
-    paddingX?: number | null;
-    paddingY?: number | null;
+    paddingX?: number | string | null;
+    paddingY?: number | string | null;
   } | null;
   /**
    * The `radar` config section, read only by builds with the experimental `radar` feature
@@ -659,7 +659,7 @@ export function renderWithWarnings(source: string, options?: Options | null): Re
 
 /**
  * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
- * flowcharts, sequence diagrams, ER diagrams and info diagrams. `\n` line ends, no trailing
+ * flowcharts, sequence diagrams, ER, info and packet diagrams. `\n` line ends, no trailing
  * spaces. The `ascii` options pick the glyphs, spacing and width.
  *
  * Throws a `NaiadError` as `render` does, with kind `"unsupported_format"` for a type
