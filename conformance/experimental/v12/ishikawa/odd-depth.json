@@ -1,0 +1,357 @@
+{
+ "parse": {
+  "root": {
+   "text": "Bug",
+   "children": [
+    {
+     "text": "Code",
+     "children": [
+      {
+       "text": "Logic",
+       "children": [
+        {
+         "text": "Off by one",
+         "children": []
+        },
+        {
+         "text": "Wrong sign",
+         "children": []
+        }
+       ]
+      },
+      {
+       "text": "Types",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Tests",
+     "children": [
+      {
+       "text": "Coverage",
+       "children": [
+        {
+         "text": "Edge cases",
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-185.2992868586798 -37.57502291385673 277.2992868586798 576.772034370785",
+  "maxWidth": "277.2992868586798",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-165.2992868586798",
+      "y1": "333.3333333333333",
+      "x2": "0",
+      "y2": "333.3333333333333"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,333.3333333333333)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -35.638 L 0 35.638 Q 144 0 0 -35.638 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(33,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "Bug"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "333.3333333333333",
+        "x2": "-66.39103365335524",
+        "y2": "3.243977086143275",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-103.12103365335524",
+          "y": "-17.575022913856724",
+          "width": "73.46000000000001",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-66.39103365335524",
+          "y": "-7.756022913856725",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-66.39103365335524",
+            "dy": "0",
+            "text": "Code"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-29.27820673067105",
+          "y1": "267.3154620838953",
+          "x2": "-59.27820673067105",
+          "y2": "267.3154620838953",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-59.27820673067105",
+          "y": "267.3154620838953",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-59.27820673067105",
+            "dy": "0",
+            "text": "Types"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-38.5564134613421",
+          "y1": "201.29759083445728",
+          "x2": "-108.5564134613421",
+          "y2": "201.29759083445728",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-108.5564134613421",
+          "y": "201.29759083445728",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-108.5564134613421",
+            "dy": "0",
+            "text": "Logic"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-85.22308012800877",
+          "y1": "201.29759083445728",
+          "x2": "-94.50128685867982",
+          "y2": "135.2797195850193",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label up",
+          "x": "-94.50128685867982",
+          "y": "135.2797195850193",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-94.50128685867982",
+            "dy": "0",
+            "text": "Wrong sign"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-61.88974679467543",
+          "y1": "201.29759083445728",
+          "x2": "-80.44616025601752",
+          "y2": "69.26184833558125",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label up",
+          "x": "-80.44616025601752",
+          "y": "69.26184833558125",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-80.44616025601752",
+            "dy": "0",
+            "text": "Off by one"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "333.3333333333333",
+        "x2": "-43.19551682667762",
+        "y2": "498.37801145692833",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-80.31051682667761",
+          "y": "499.5590114569283",
+          "width": "74.22999999999999",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-43.19551682667762",
+          "y": "509.37801145692833",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-43.19551682667762",
+            "dy": "0",
+            "text": "Tests"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-27.73183894222587",
+          "y1": "388.3482260411983",
+          "x2": "-92.73183894222586",
+          "y2": "388.3482260411983",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-92.73183894222586",
+          "y": "388.3482260411983",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-92.73183894222586",
+            "dy": "0",
+            "text": "Coverage"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-60.23183894222587",
+          "y1": "388.3482260411983",
+          "x2": "-67.96367788445174",
+          "y2": "443.36311874906335",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label down",
+          "x": "-67.96367788445174",
+          "y": "443.36311874906335",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-67.96367788445174",
+            "dy": "0",
+            "text": "Edge cases"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

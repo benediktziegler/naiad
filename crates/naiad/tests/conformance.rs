@@ -291,6 +291,7 @@ fn enabled(diagram: &str) -> bool {
         "info" => cfg!(feature = "info"),
         "mindmap" => cfg!(feature = "mindmap"),
         "cynefin" => cfg!(feature = "cynefin"),
+        "ishikawa" => cfg!(feature = "ishikawa"),
         _ => true,
     }
 }

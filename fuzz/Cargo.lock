@@ -347,6 +347,7 @@ dependencies = [
  "naiad-gantt",
  "naiad-gitgraph",
  "naiad-info",
+ "naiad-ishikawa",
  "naiad-journey",
  "naiad-kanban",
  "naiad-mindmap",
@@ -467,6 +468,7 @@ dependencies = [
  "naiad-gantt",
  "naiad-gitgraph",
  "naiad-info",
+ "naiad-ishikawa",
  "naiad-journey",
  "naiad-kanban",
  "naiad-marked",
@@ -507,6 +509,16 @@ name = "naiad-info"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
+]
+
+[[package]]
+name = "naiad-ishikawa"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

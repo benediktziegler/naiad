@@ -262,7 +262,9 @@ def render(
     ``padding``, ``maxNodeWidth`` and ``colorBy`` (``"branch"`` or ``"depth"``); ``cynefin``,
     read only by builds with the experimental ``cynefin`` feature, takes Mermaid 12's keys
     ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
-    ``boundaryAmplitude`` and ``seed``).
+    ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
+    experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
+    ``diagramPadding``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

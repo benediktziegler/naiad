@@ -1,0 +1,166 @@
+{
+ "parse": {
+  "root": {
+   "text": "One<br>Two<br>Three",
+   "children": [
+    {
+     "text": "Cause<br>with break",
+     "children": [
+      {
+       "text": "Sub<br>cause",
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-161.48555048003283 -44.35303437078512 253.48555048003283 633.5910343707852",
+  "maxWidth": "253.48555048003283",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-122.14527524001642",
+      "y1": "500",
+      "x2": "0",
+      "y2": "500"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,500)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -69.238 L 0 69.238 Q 144 0 0 -69.238 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "-16.8",
+        "transform": "translate(33,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "One"
+         },
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "16.8",
+          "text": "Two"
+         },
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "16.8",
+          "text": "Three"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "500",
+        "x2": "-89.58655048003284",
+        "y2": "4.865965629214884",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-141.48555048003283",
+          "y": "-24.353034370785117",
+          "width": "103.798",
+          "height": "36.438"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-89.58655048003284",
+          "y": "-14.534034370785117",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-89.58655048003284",
+            "dy": "0",
+            "text": "Cause"
+           },
+           {
+            "tag": "tspan",
+            "x": "-89.58655048003284",
+            "dy": "16.8",
+            "text": "with break"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-54.79327524001642",
+          "y1": "252.43298281460744",
+          "x2": "-84.79327524001641",
+          "y2": "252.43298281460744",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-84.79327524001641",
+          "y": "244.03298281460744",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-84.79327524001641",
+            "dy": "0",
+            "text": "Sub"
+           },
+           {
+            "tag": "tspan",
+            "x": "-84.79327524001641",
+            "dy": "16.8",
+            "text": "cause"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -170,6 +170,10 @@ pub struct Options {
     #[cfg(feature = "cynefin")]
     #[serde(deserialize_with = "null_is_default")]
     pub cynefin: naiad_cynefin::CynefinConfig,
+    /// The `ishikawa` config section (experimental).
+    #[cfg(feature = "ishikawa")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub ishikawa: naiad_ishikawa::IshikawaConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -339,6 +343,8 @@ impl Default for Options {
             kanban: naiad_kanban::KanbanConfig::default(),
             #[cfg(feature = "cynefin")]
             cynefin: naiad_cynefin::CynefinConfig::default(),
+            #[cfg(feature = "ishikawa")]
+            ishikawa: naiad_ishikawa::IshikawaConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -714,6 +720,22 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.cynefin,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "ishikawa")]
+        naiad_ishikawa::ID => Some(|src, pre, o, theme| {
+            // The bones and lines are spaced by the root `fontSize`, as v12 lays them out.
+            let mut config = o.ishikawa.clone();
+            if let Some(size) = o.font_size.as_ref().and_then(serde_json::Value::as_f64) {
+                config.font_size = size;
+            }
+            naiad_ishikawa::render_preprocessed(
+                src,
+                pre,
+                &config,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1813,6 +1835,29 @@ mod tests {
         let src = format!("---\nconfig:\n  cynefin:\n    seed: 7\n    width: 400\n---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"0 0 480 680\""), "{}", r.svg);
+    }
+
+    #[cfg(feature = "ishikawa")]
+    #[test]
+    fn ishikawas_are_experimental() {
+        let src = "ishikawa\nLate delivery\n  People\n    Training\n  Process\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "ishikawa" && !d.in_mermaid_v13 && d.supported())
+        );
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains("Training"));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"ishikawa":{"diagramPadding":5,"nope":1}}"#).unwrap();
+        assert_eq!(o.ishikawa.diagram_padding, 5.0);
+        assert_eq!(o.unknown_keys(), ["ishikawa.nope"]);
+        // The root `fontSize` spaces the bones; front matter sets the padding.
+        let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
+        assert_ne!(render(src, &Options::default()).unwrap(), bigger);
+        let padded = format!("---\nconfig:\n  ishikawa:\n    diagramPadding: 0\n---\n{src}");
+        let r = render_with_warnings(&padded, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"-1"), "{}", r.svg);
     }
 
     #[cfg(feature = "info")]

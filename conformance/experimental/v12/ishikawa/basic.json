@@ -1,0 +1,190 @@
+{
+ "parse": {
+  "root": {
+   "text": "Blurry photo",
+   "children": [
+    {
+     "text": "Process",
+     "children": [
+      {
+       "text": "Out of focus",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "User",
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-180.2812752400164 -35.95303437078512 272.2812752400164 608.3910343707851",
+  "maxWidth": "272.2812752400164",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-160.2812752400164",
+      "y1": "500",
+      "x2": "0",
+      "y2": "500"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,500)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -52.438 L 0 52.438 Q 144 0 0 -52.438 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "-8.4",
+        "transform": "translate(33,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "Blurry"
+         },
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "16.8",
+          "text": "photo"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "500",
+        "x2": "-89.58655048003284",
+        "y2": "4.865965629214884",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-134.87055048003285",
+          "y": "-15.953034370785115",
+          "width": "90.568",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-89.58655048003284",
+          "y": "-6.134034370785116",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-89.58655048003284",
+            "dy": "0",
+            "text": "Process"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-54.79327524001642",
+          "y1": "252.43298281460744",
+          "x2": "-84.79327524001641",
+          "y2": "252.43298281460744",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-84.79327524001641",
+          "y": "252.43298281460744",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-84.79327524001641",
+            "dy": "0",
+            "text": "Out of focus"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "500",
+        "x2": "-22.087596514400985",
+        "y2": "514.8540210311236",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-56.864596514400986",
+          "y": "516.0350210311236",
+          "width": "69.554",
+          "height": "19.63799999999992"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-22.087596514400985",
+          "y": "525.8540210311236",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-22.087596514400985",
+            "dy": "0",
+            "text": "User"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -460,6 +460,17 @@ export interface Options {
     boundaryAmplitude?: number | null;
     seed?: number | null;
   } | null;
+  /**
+   * The `ishikawa` config section, read only by builds with the experimental `ishikawa`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
+   * `useMaxWidth` (true) and `diagramPadding` (20). The root `fontSize` spaces the lines and
+   * bones, as in Mermaid 12. A value of the wrong type falls back to the default with an
+   * `ISHIKAWA_CONFIG_IGNORED` warning.
+   */
+  ishikawa?: {
+    useMaxWidth?: boolean | null;
+    diagramPadding?: number | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

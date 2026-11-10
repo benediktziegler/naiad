@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parse error on line 4:\nishikawaRoot  A     B\n--------^\nExpecting 'SPACELINE', 'NL', 'EOF', got 'TEXT'"
+ }
+}

@@ -64,11 +64,13 @@ info = ["dep:naiad-info"]
 mindmap = ["dep:naiad-mindmap"]
 ## Cynefin diagrams (experimental, `cynefin-beta`, not in `default`).
 cynefin = ["dep:naiad-cynefin"]
+## Ishikawa (fishbone) diagrams (experimental, from Mermaid 12, not in `default`).
+ishikawa = ["dep:naiad-ishikawa"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin", "ishikawa"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -95,6 +97,7 @@ naiad-requirement = { workspace = true, optional = true }
 naiad-kanban = { workspace = true, optional = true }
 naiad-info = { workspace = true, optional = true }
 naiad-cynefin = { workspace = true, optional = true }
+naiad-ishikawa = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true

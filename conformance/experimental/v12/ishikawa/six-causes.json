@@ -1,0 +1,579 @@
+{
+ "parse": {
+  "root": {
+   "text": "Production delay",
+   "children": [
+    {
+     "text": "Man",
+     "children": [
+      {
+       "text": "Training",
+       "children": []
+      },
+      {
+       "text": "Fatigue",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Machine",
+     "children": [
+      {
+       "text": "Breakdowns",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Method",
+     "children": [
+      {
+       "text": "No checklist",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Material",
+     "children": [
+      {
+       "text": "Late supplier",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Measurement",
+     "children": [
+      {
+       "text": "Wrong gauge",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Environment",
+     "children": [
+      {
+       "text": "Heat",
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-421.20514680574 -38.038448211877196 537.07554680574 576.772034370785",
+  "maxWidth": "537.07554680574",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-401.20514680574",
+      "y1": "285.7142857142857",
+      "x2": "0",
+      "y2": "285.7142857142857"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,285.7142857142857)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -52.438 L 0 52.438 Q 191.74079999999998 0 0 -52.438 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "-8.4",
+        "transform": "translate(42.946,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "Production"
+         },
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "16.8",
+          "text": "delay"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "285.7142857142857",
+        "x2": "-59.76374313144734",
+        "y2": "2.780551788122807",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-93.37874313144734",
+          "y": "-18.038448211877192",
+          "width": "67.23",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-59.76374313144734",
+          "y": "-8.219448211877193",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-59.76374313144734",
+            "dy": "0",
+            "text": "Man"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-33.254581043815776",
+          "y1": "191.40304107223142",
+          "x2": "-63.254581043815776",
+          "y2": "191.40304107223142",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-63.254581043815776",
+          "y": "191.40304107223142",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-63.254581043815776",
+            "dy": "0",
+            "text": "Fatigue"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-46.50916208763156",
+          "y1": "97.09179643017711",
+          "x2": "-76.50916208763155",
+          "y2": "97.09179643017711",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-76.50916208763155",
+          "y": "97.09179643017711",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-76.50916208763155",
+            "dy": "0",
+            "text": "Training"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "285.7142857142857",
+        "x2": "-49.8228073485855",
+        "y2": "497.9145861589079",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-96.2758073485855",
+          "y": "499.0955861589079",
+          "width": "92.906",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-49.8228073485855",
+          "y": "508.9145861589079",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-49.8228073485855",
+            "dy": "0",
+            "text": "Machine"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-34.91140367429276",
+          "y1": "391.81443593659685",
+          "x2": "-64.91140367429276",
+          "y2": "391.81443593659685",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-64.91140367429276",
+          "y": "391.81443593659685",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-64.91140367429276",
+            "dy": "0",
+            "text": "Breakdowns"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-141.93940367429275",
+        "y1": "285.7142857142857",
+        "x2": "-181.7031468057401",
+        "y2": "2.780551788122807",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-225.0481468057401",
+          "y": "-18.038448211877192",
+          "width": "86.69",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-181.7031468057401",
+          "y": "-8.219448211877193",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-181.7031468057401",
+            "dy": "0",
+            "text": "Method"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-161.8212752400164",
+          "y1": "144.24741875120426",
+          "x2": "-191.8212752400164",
+          "y2": "144.24741875120426",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-191.8212752400164",
+          "y": "144.24741875120426",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-191.8212752400164",
+            "dy": "0",
+            "text": "No checklist"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-141.93940367429275",
+        "y1": "285.7142857142857",
+        "x2": "-171.76221102287826",
+        "y2": "497.9145861589079",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-216.65421102287826",
+          "y": "499.0955861589079",
+          "width": "89.78399999999999",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-171.76221102287826",
+          "y": "508.9145861589079",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-171.76221102287826",
+            "dy": "0",
+            "text": "Material"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-156.8508073485855",
+          "y1": "391.81443593659685",
+          "x2": "-186.8508073485855",
+          "y2": "391.81443593659685",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-186.8508073485855",
+          "y": "391.81443593659685",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-186.8508073485855",
+            "dy": "0",
+            "text": "Late supplier"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-267.2812752400164",
+        "y1": "285.7142857142857",
+        "x2": "-307.0450183714637",
+        "y2": "2.780551788122807",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-369.8360183714637",
+          "y": "-18.038448211877192",
+          "width": "125.582",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-307.0450183714637",
+          "y": "-8.219448211877193",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-307.0450183714637",
+            "dy": "0",
+            "text": "Measurement"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-287.16314680574004",
+          "y1": "144.24741875120426",
+          "x2": "-317.16314680574004",
+          "y2": "144.24741875120426",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-317.16314680574004",
+          "y": "144.24741875120426",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-317.16314680574004",
+            "dy": "0",
+            "text": "Wrong gauge"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-267.2812752400164",
+        "y1": "285.7142857142857",
+        "x2": "-297.1040825886019",
+        "y2": "497.9145861589079",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-356.3950825886019",
+          "y": "499.0955861589079",
+          "width": "118.582",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-297.1040825886019",
+          "y": "508.9145861589079",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-297.1040825886019",
+            "dy": "0",
+            "text": "Environment"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-282.19267891430917",
+          "y1": "391.81443593659685",
+          "x2": "-312.19267891430917",
+          "y2": "391.81443593659685",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-312.19267891430917",
+          "y": "391.81443593659685",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-312.19267891430917",
+            "dy": "0",
+            "text": "Heat"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

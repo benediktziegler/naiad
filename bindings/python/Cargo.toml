@@ -57,6 +57,7 @@ kanban = ["naiad/kanban"]
 info = ["naiad/info"]
 mindmap = ["naiad/mindmap"]
 cynefin = ["naiad/cynefin"]
+ishikawa = ["naiad/ishikawa"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

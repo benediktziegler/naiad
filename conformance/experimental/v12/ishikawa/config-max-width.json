@@ -1,0 +1,307 @@
+{
+ "parse": {
+  "root": {
+   "text": "Shipping errors",
+   "children": [
+    {
+     "text": "Picking",
+     "children": [
+      {
+       "text": "Wrong shelf",
+       "children": []
+      },
+      {
+       "text": "Bad labels",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Packing",
+     "children": [
+      {
+       "text": "Rushed",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Systems",
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-231.73356249957453 -37.57502291385673 330.80396249957454 576.772034370785",
+  "maxWidth": null,
+  "width": "330.80396249957454",
+  "height": "576.772034370785",
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-191.73356249957453",
+      "y1": "333.3333333333333",
+      "x2": "0",
+      "y2": "333.3333333333333"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,333.3333333333333)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -52.438 L 0 52.438 Q 158.14079999999998 0 0 -52.438 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "-8.4",
+        "transform": "translate(35.946,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "Shipping"
+         },
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "16.8",
+          "text": "errors"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "333.3333333333333",
+        "x2": "-66.39103365335524",
+        "y2": "3.243977086143275",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-108.95203365335524",
+          "y": "-17.575022913856724",
+          "width": "85.122",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-66.39103365335524",
+          "y": "-7.756022913856725",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-66.39103365335524",
+            "dy": "0",
+            "text": "Picking"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-35.46367788445174",
+          "y1": "223.3035479176033",
+          "x2": "-65.46367788445174",
+          "y2": "223.3035479176033",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-65.46367788445174",
+          "y": "223.3035479176033",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-65.46367788445174",
+            "dy": "0",
+            "text": "Bad labels"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-50.92735576890349",
+          "y1": "113.2737625018733",
+          "x2": "-80.92735576890348",
+          "y2": "113.2737625018733",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-80.92735576890348",
+          "y": "113.2737625018733",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-80.92735576890348",
+            "dy": "0",
+            "text": "Wrong shelf"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "333.3333333333333",
+        "x2": "-43.19551682667762",
+        "y2": "498.37801145692833",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-88.09451682667762",
+          "y": "499.5590114569283",
+          "width": "89.798",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-43.19551682667762",
+          "y": "509.37801145692833",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-43.19551682667762",
+            "dy": "0",
+            "text": "Packing"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-31.597758413338806",
+          "y1": "415.8556723951308",
+          "x2": "-61.59775841333881",
+          "y2": "415.8556723951308",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-61.59775841333881",
+          "y": "415.8556723951308",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-61.59775841333881",
+            "dy": "0",
+            "text": "Rushed"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-155.61735576890348",
+        "y1": "333.3333333333333",
+        "x2": "-164.89556249957454",
+        "y2": "267.3154620838953",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-211.73356249957453",
+          "y": "246.4964620838953",
+          "width": "93.67599999999999",
+          "height": "19.638000000000005"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-164.89556249957454",
+          "y": "256.3154620838953",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-164.89556249957454",
+            "dy": "0",
+            "text": "Systems"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

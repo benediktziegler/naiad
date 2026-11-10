@@ -247,6 +247,8 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          cynefinBoundaries.ts, cynefinRenderer.ts geometry, styles.ts) and,
                          from @mermaid-js/parser 2.0.1, src/language/cynefin (the grammar,
                          tokenBuilder.ts)
+  crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
+                         ishikawaRenderer.ts geometry, ishikawaStyles.ts)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

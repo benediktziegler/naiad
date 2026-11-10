@@ -756,6 +756,36 @@ Mermaid v13 has no Cynefin diagram, so `crates/naiad-cynefin` ports `mermaid@12.
 - naiad's own limits: widths and heights at least 1 (v12 draws `NaN` arrows otherwise) and
   every length at most 10,000.
 
+## Ishikawa diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no ishikawa (fishbone) diagram, so `crates/naiad-ishikawa` ports
+`mermaid@12.3.0` (`src/diagrams/ishikawa/`), with its jison grammar run from v12's tables.
+
+- The detector is `/^\s*ishikawa(-beta)?\b/i`. The grammar is the header, then one node per
+  line: the first is the problem (the root, also the diagram title, which is not drawn), the
+  others are causes nested by indentation. The first cause's indentation is the base; a
+  shallower one is a cause too. The header may share its line with the problem
+  (`ishikawa Root`), but blank lines between them are a syntax error (`ishikawa stop` is a
+  whole diagram). Every line is text, so `%%` after text is kept and `title` is a cause; a
+  line starting with `ishikawa` is a syntax error. Labels go through `sanitizeText`
+  (DOMPurify) and are measured entity-encoded, like every v12 diagram.
+- Layout: the spine runs left from the head at y 250 (more when a side has more causes);
+  causes alternate above and below, in pairs, at 82° branches whose lengths share 500 px by
+  descendant count. Sub-causes alternate horizontal and diagonal bones, labels wrapped at 15
+  characters (the head at 110 / (0.6 × fontSize)). The root `fontSize` (16) spaces lines and
+  bones; the labels are drawn in the theme's font size, the head in 14px bold.
+- v12 sizes the head, the cause boxes and the viewBox with `getBBox`. The fixture generator
+  measures text with the table measurer and a path by its tight box
+  (`tools/geometry/ishikawa.mjs`); naiad measures the same way. The style sheet anchors the
+  head label in the middle over its `start` attribute; naiad writes the anchor and baselines
+  as attributes.
+- Without a root (only the header) v12 draws nothing and writes no viewBox; naiad writes
+  `0 0 0 0`. The hand-drawn look (roughjs) is not ported.
+- v12's dark theme draws in another font than v13's, so the geometry is checked in the
+  default theme and with `themeVariables.fontSize`.
+- naiad's own limits: 10,000 nodes (`NODE_LIMIT`), causes nested at most 100 deep
+  (`DEPTH_LIMIT`), a padding of at most 10,000 and a root `fontSize` of at most 1,000.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

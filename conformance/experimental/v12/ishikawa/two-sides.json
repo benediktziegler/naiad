@@ -1,0 +1,390 @@
+{
+ "parse": {
+  "root": {
+   "text": "Low sales",
+   "children": [
+    {
+     "text": "Price",
+     "children": [
+      {
+       "text": "Too high",
+       "children": []
+      },
+      {
+       "text": "Unclear discounts",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Product",
+     "children": [
+      {
+       "text": "Missing features",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Place",
+     "children": [
+      {
+       "text": "Few shops",
+       "children": []
+      }
+     ]
+    },
+    {
+     "text": "Promotion",
+     "children": []
+    }
+   ]
+  }
+ },
+ "layout": {
+  "viewBox": "-283.05223167002873 -37.16952577808887 390.55623167002875 576.7720343707851",
+  "maxWidth": "390.55623167002875",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "ishikawa",
+    "children": [
+     {
+      "tag": "line",
+      "class": "ishikawa-spine",
+      "x1": "-263.05223167002873",
+      "y1": "375",
+      "x2": "0",
+      "y2": "375"
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-head-group",
+      "transform": "translate(0,375)",
+      "children": [
+       {
+        "tag": "path",
+        "class": "ishikawa-head",
+        "d": "M 0 -35.638 L 0 35.638 Q 175.008 0 0 -35.638 Z"
+       },
+       {
+        "tag": "text",
+        "class": "ishikawa-head-label",
+        "x": "0",
+        "y": "0",
+        "transform": "translate(39.46,0)",
+        "text-anchor": "start",
+        "children": [
+         {
+          "tag": "tspan",
+          "x": "0",
+          "dy": "0",
+          "text": "Low sales"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "375",
+        "x2": "-72.18991286002463",
+        "y2": "3.6494742219111345",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-108.13591286002463",
+          "y": "-17.169525778088865",
+          "width": "71.892",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-72.18991286002463",
+          "y": "-7.3505257780888655",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-72.18991286002463",
+            "dy": "0",
+            "text": "Price"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-37.39663762000821",
+          "y1": "251.21649140730372",
+          "x2": "-67.3966376200082",
+          "y2": "251.21649140730372",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-67.3966376200082",
+          "y": "242.81649140730372",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-67.3966376200082",
+            "dy": "0",
+            "text": "Unclear"
+           },
+           {
+            "tag": "tspan",
+            "x": "-67.3966376200082",
+            "dy": "16.8",
+            "text": "discounts"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-54.79327524001642",
+          "y1": "127.43298281460744",
+          "x2": "-84.79327524001641",
+          "y2": "127.43298281460744",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-84.79327524001641",
+          "y": "127.43298281460744",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-84.79327524001641",
+            "dy": "0",
+            "text": "Too high"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-20",
+        "y1": "375",
+        "x2": "-37.39663762000821",
+        "y2": "498.7835085926963",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-81.5186376200082",
+          "y": "499.9645085926963",
+          "width": "88.244",
+          "height": "19.637999999999977"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-37.39663762000821",
+          "y": "509.7835085926963",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-37.39663762000821",
+            "dy": "0",
+            "text": "Product"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-28.698318810004103",
+          "y1": "436.89175429634815",
+          "x2": "-58.6983188100041",
+          "y2": "436.89175429634815",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-58.6983188100041",
+          "y": "428.4917542963482",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-58.6983188100041",
+            "dy": "0",
+            "text": "Missing"
+           },
+           {
+            "tag": "tspan",
+            "x": "-58.6983188100041",
+            "dy": "16.8",
+            "text": "features"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "ishikawa-pair",
+      "children": [
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-139.2672752400164",
+        "y1": "375",
+        "x2": "-191.45718810004104",
+        "y2": "3.6494742219111345",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-228.96418810004104",
+          "y": "-17.169525778088865",
+          "width": "75.01400000000001",
+          "height": "19.637999999999998"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-191.45718810004104",
+          "y": "-7.3505257780888655",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-191.45718810004104",
+            "dy": "0",
+            "text": "Place"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-sub-group",
+        "children": [
+         {
+          "tag": "line",
+          "class": "ishikawa-sub-branch",
+          "x1": "-165.36223167002873",
+          "y1": "189.32473711095557",
+          "x2": "-195.36223167002873",
+          "y2": "189.32473711095557",
+          "marker": true
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label align",
+          "x": "-195.36223167002873",
+          "y": "189.32473711095557",
+          "text-anchor": "end",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-195.36223167002873",
+            "dy": "0",
+            "text": "Few shops"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "tag": "line",
+        "class": "ishikawa-branch",
+        "x1": "-139.2672752400164",
+        "y1": "375",
+        "x2": "-142.74660276401804",
+        "y2": "399.75670171853926",
+        "marker": true
+       },
+       {
+        "tag": "g",
+        "class": "ishikawa-label-group",
+        "children": [
+         {
+          "tag": "rect",
+          "class": "ishikawa-label-box",
+          "x": "-194.64560276401804",
+          "y": "400.93770171853924",
+          "width": "103.798",
+          "height": "19.638000000000034"
+         },
+         {
+          "tag": "text",
+          "class": "ishikawa-label cause",
+          "x": "-142.74660276401804",
+          "y": "410.75670171853926",
+          "text-anchor": "middle",
+          "children": [
+           {
+            "tag": "tspan",
+            "x": "-142.74660276401804",
+            "dy": "0",
+            "text": "Promotion"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
