@@ -1,7 +1,8 @@
 // Regenerates conformance/engine/graph.json: random graphs laid out by upstream's graph-level
 // `layered` engine (`@mermaid-js/core/layout`), with groups, labels, self-loops, end labels and
 // markers, every direction and routing, width budgets and the character grid, so the Rust port
-// can be checked against it bit for bit.
+// can be checked against it bit for bit. Also conformance/engine/tree.json: random trees and
+// forests (with cycles, labels and groups) laid out by the `tree` engine.
 //
 //   cd conformance/tools && npm ci && node engine-graph.mjs
 import { writeFileSync } from 'node:fs';
@@ -11,6 +12,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const { layered, cellProfile } = await import(
   pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/index.js')).href
+);
+const { tree } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/tree/index.js')).href
 );
 
 let seed = 0x6a09;
@@ -91,10 +95,15 @@ for (let c = 0; c < 300; c++) {
     else if (broken % 3 === 1) edges.push({ id: 'bad', source: 'nowhere', target: nodes[0].id, minLen: 1 });
     else nodes[0].width = -1;
   }
-  const input = structuredClone(graph);
+  cases.push({ grid, graph: structuredClone(graph), out: laidOut(layered, graph) });
+}
+writeFileSync(join(here, '..', 'engine', 'graph.json'), JSON.stringify(cases) + '\n');
+console.log(`${cases.length} cases, ${cases.filter((c) => c.out.error).length} errors`);
+
+function laidOut(engine, graph) {
   let out;
   try {
-    const model = layered(graph);
+    const model = engine(graph);
     out = {
       width: model.width,
       height: model.height,
@@ -112,7 +121,61 @@ for (let c = 0; c < 300; c++) {
   } catch (err) {
     out = { error: String(err.message) };
   }
-  cases.push({ grid, graph: input, out });
+  return out;
 }
-writeFileSync(join(here, '..', 'engine', 'graph.json'), JSON.stringify(cases) + '\n');
-console.log(`${cases.length} cases, ${cases.filter((c) => c.out.error).length} errors`);
+
+// ---- tree --------------------------------------------------------------------------------
+const trees = [];
+for (let c = 0; c < 300; c++) {
+  const size = (lo, hi) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
+  const n = int(1, c < 60 ? 8 : 40);
+  const nodes = [];
+  const edges = [];
+  const groupCount = c % 4 === 3 ? int(1, 3) : 0;
+  const groups = [];
+  for (let j = 0; j < groupCount; j++) {
+    const g = { id: `g${j}`, padding: { top: 20, right: 10, bottom: 10, left: 10 } };
+    if (j > 0 && pick(0.4)) g.parent = `g${int(0, j - 1)}`;
+    if (pick(0.5)) g.title = { width: size(20, 300), height: 18 };
+    groups.push(g);
+  }
+  const roots = c % 5 === 4 ? int(2, 3) : 1;
+  for (let i = 0; i < n; i++) {
+    const node = { id: `n${i}`, width: size(0, 160), height: size(0, 70) };
+    if (groupCount > 0 && pick(0.5)) node.parent = `g${int(0, groupCount - 1)}`;
+    nodes.push(node);
+    if (i >= roots) {
+      const e = { id: `e${i}`, source: `n${int(0, i - 1)}`, target: `n${i}`, minLen: 1 };
+      if (pick(0.2)) e.label = { width: size(10, 200), height: size(10, 40) };
+      if (pick(0.05)) e.startLabel = { width: 20, height: 12 };
+      if (pick(0.05)) e.endLabel = { width: 20, height: 12 };
+      edges.push(e);
+    }
+  }
+  // Extra edges: back edges (cycles), self-loops, second parents and edges to groups.
+  for (let k = int(0, c % 3 === 0 ? 4 : 0); k > 0; k--) {
+    const ids = [...nodes.map((x) => x.id), ...groups.map((g) => g.id)];
+    const source = any(ids);
+    const e = { id: `x${k}`, source, target: pick(0.2) ? source : any(ids), minLen: 1 };
+    if (pick(0.3)) e.label = { width: size(10, 100), height: size(10, 30) };
+    edges.push(e);
+  }
+  if (c % 7 === 6) edges.reverse();
+  const graph = {
+    direction: 'TB',
+    nodes,
+    edges,
+    groups,
+    spacing: { node: any([0, 10, 20, 33.3]), rank: any([0, 40, 55.5]), edge: 20 },
+  };
+  if (pick(0.7)) graph.diagramPadding = any([0, 10, 12.5]);
+  if (c % 50 === 49) {
+    const broken = (c / 50) | 0;
+    if (broken % 3 === 0) nodes.push({ id: nodes[0].id, width: 10, height: 10 });
+    else if (broken % 3 === 1) edges.push({ id: 'bad', source: 'nowhere', target: nodes[0].id, minLen: 1 });
+    else nodes[0].height = Infinity;
+  }
+  trees.push({ grid: false, graph: structuredClone(graph), out: laidOut(tree, graph) });
+}
+writeFileSync(join(here, '..', 'engine', 'tree.json'), JSON.stringify(trees) + '\n');
+console.log(`${trees.length} tree cases, ${trees.filter((c) => c.out.error).length} errors`);

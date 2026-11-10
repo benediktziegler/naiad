@@ -1,14 +1,19 @@
-//! Checks the graph-level layout against upstream bit for bit, on the random graphs in
-//! `conformance/engine/graph.json` (regenerate with `node conformance/tools/engine-graph.mjs`).
+//! Checks the graph-level layout engines against upstream bit for bit, on the random graphs in
+//! `conformance/engine/graph.json` (`layered`) and `conformance/engine/tree.json` (`tree`);
+//! regenerate both with `node conformance/tools/engine-graph.mjs`.
 
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
-    Axis, Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode,
-    LayoutSpacing, Padding, Side, Size, layout,
+    Axis, Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup,
+    LayoutModel, LayoutNode, LayoutSpacing, Padding, Side, Size, layout, layout_tree,
 };
 use serde_json::Value;
 
+/// A number; JSON writes an infinity as `null`.
 fn f(v: &Value) -> f64 {
+    if v.is_null() {
+        return f64::INFINITY;
+    }
     v.as_f64().expect("a number")
 }
 
@@ -115,10 +120,10 @@ fn point(v: &Value) -> Option<(f64, f64)> {
     v.as_array().map(|a| (f(&a[0]), f(&a[1])))
 }
 
-fn run(case: &Value) -> Vec<String> {
+fn run(case: &Value, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>) -> Vec<String> {
     let g = graph(&case["graph"]);
     let out = &case["out"];
-    let model = match (layout(&g), out["error"].as_str()) {
+    let model = match (engine(&g), out["error"].as_str()) {
         (Err(err), Some(theirs)) if err.to_string() == theirs => return Vec::new(),
         (Err(err), _) => return vec![format!("error {err} vs {out}")],
         (Ok(_), Some(theirs)) => return vec![format!("laid out, upstream threw {theirs}")],
@@ -199,11 +204,10 @@ fn run(case: &Value) -> Vec<String> {
     why
 }
 
-#[test]
-fn matches_upstream() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/engine/graph.json"
+fn check(name: &str, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError>) {
+    let path = format!(
+        "{}/../../conformance/engine/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
     );
     let cases: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("json");
@@ -215,7 +219,7 @@ fn matches_upstream() {
         if only.is_some_and(|o| o != c) {
             continue;
         }
-        let why = run(case);
+        let why = run(case, engine);
         if !why.is_empty() {
             failures.push(format!(
                 "case {c} (grid {}): {}",
@@ -231,4 +235,14 @@ fn matches_upstream() {
         cases.len(),
         failures[..failures.len().min(12)].join("\n")
     );
+}
+
+#[test]
+fn matches_upstream() {
+    check("graph", layout);
+}
+
+#[test]
+fn tree_matches_upstream() {
+    check("tree", layout_tree);
 }

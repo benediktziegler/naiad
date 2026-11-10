@@ -77,7 +77,9 @@ fn tighten(graph: &LayoutGraph, dir: Dir) -> LayoutModel {
     }
 }
 
-fn finite(value: f64, what: &str) -> Result<(), LayoutError> {
+/// Fails unless `value` is a finite number of at least 0, naming it with `what` (formatted
+/// only on failure).
+pub(super) fn finite(value: f64, what: std::fmt::Arguments<'_>) -> Result<(), LayoutError> {
     if !value.is_finite() || value < 0.0 {
         return Err(LayoutError(format!(
             "{what} must be a finite number >= 0, got {}",
@@ -97,21 +99,21 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
     };
     for n in &graph.nodes {
         add(&n.id, "node")?;
-        finite(n.width, &format!("width of node '{}'", n.id))?;
-        finite(n.height, &format!("height of node '{}'", n.id))?;
+        finite(n.width, format_args!("width of node '{}'", n.id))?;
+        finite(n.height, format_args!("height of node '{}'", n.id))?;
         if let Some(span) = n.span {
-            finite(span, &format!("span of node '{}'", n.id))?;
+            finite(span, format_args!("span of node '{}'", n.id))?;
         }
     }
     for g in &graph.groups {
         add(&g.id, "group")?;
         let p = g.padding;
         for v in [p.top, p.right, p.bottom, p.left] {
-            finite(v, &format!("padding of group '{}'", g.id))?;
+            finite(v, format_args!("padding of group '{}'", g.id))?;
         }
         if let Some(t) = g.title {
-            finite(t.width, &format!("title width of group '{}'", g.id))?;
-            finite(t.height, &format!("title height of group '{}'", g.id))?;
+            finite(t.width, format_args!("title width of group '{}'", g.id))?;
+            finite(t.height, format_args!("title height of group '{}'", g.id))?;
         }
     }
     let mut edges = HashSet::new();
@@ -131,21 +133,21 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
                 e.id, e.target
             )));
         }
-        finite(e.min_len, &format!("minLen of edge '{}'", e.id))?;
+        finite(e.min_len, format_args!("minLen of edge '{}'", e.id))?;
         if let Some(l) = e.label {
-            finite(l.width, &format!("label width of edge '{}'", e.id))?;
-            finite(l.height, &format!("label height of edge '{}'", e.id))?;
+            finite(l.width, format_args!("label width of edge '{}'", e.id))?;
+            finite(l.height, format_args!("label height of edge '{}'", e.id))?;
         }
     }
     let LayoutSpacing { node, rank, edge } = graph.spacing;
-    finite(node, "spacing.node")?;
-    finite(rank, "spacing.rank")?;
-    finite(edge, "spacing.edge")?;
+    finite(node, format_args!("spacing.node"))?;
+    finite(rank, format_args!("spacing.rank"))?;
+    finite(edge, format_args!("spacing.edge"))?;
     if let Some(p) = graph.diagram_padding {
-        finite(p, "diagramPadding")?;
+        finite(p, format_args!("diagramPadding"))?;
     }
     if let Some(h) = graph.head_room {
-        finite(h, "headRoom")?;
+        finite(h, format_args!("headRoom"))?;
     }
     // Only character cells: box sizes are whole cells, so a coarser quantum cannot hold them.
     if let Some(g) = graph.grid
