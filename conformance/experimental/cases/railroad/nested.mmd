@@ -1,0 +1,4 @@
+railroad-beta
+expr = sequence(nonterminal("term"), zeroOrMore(sequence(choice(terminal("+"), terminal("-")), nonterminal("term"))));
+term = sequence(nonterminal("factor"), zeroOrMore(sequence(choice(terminal("*"), terminal("/")), nonterminal("factor"))));
+factor = choice(nonterminal("number"), sequence(terminal("("), nonterminal("expr"), terminal(")")));

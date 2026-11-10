@@ -1,0 +1,130 @@
+{
+ "parse": {
+  "title": "Quoted \"title\"",
+  "accTitle": "Grammar",
+  "accDescr": "Rules for\nnumbers",
+  "rules": [
+   {
+    "name": "n",
+    "definition": {
+     "type": "repetition",
+     "element": {
+      "type": "special",
+      "text": "digit"
+     },
+     "min": 1,
+     "max": null
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 203.88 105",
+  "maxWidth": "203.88",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 10)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(59.852000000000004, 3)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-repetition",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-special",
+          "transform": "translate(20, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "69.02799999999999",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "34.513999999999996",
+            "y": "17",
+            "text": "? digit ?"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 0 17 L 20 17"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 89.02799999999999 17 L 109.02799999999999 17"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 89.02799999999999 17 A 10 10 0 0 1 99.02799999999999 27 L 99.02799999999999 44 A 10 10 0 0 1 89.02799999999999 54 L 20 54 A 10 10 0 0 1 10 44 L 10 27 A 10 10 0 0 1 20 17"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "20",
+        "text": "n ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "39.852000000000004",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "178.88",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 44.852000000000004 20 L 59.852000000000004 20"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 168.88 20 L 173.88 20"
+     }
+    ]
+   }
+  ]
+ }
+}

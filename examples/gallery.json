@@ -195,6 +195,13 @@
     ]
   },
   {
+    "heading": "Railroad diagrams (experimental)",
+    "examples": [
+      { "file": "railroad/json", "title": "JSON in EBNF: choices, optional parts and repetition", "alt": "Railroad diagram of JSON's grammar in five rules: value branches into object, array, string, number and three literal terminals; object and array loop back over comma-separated members and values" },
+      { "file": "railroad/calc", "title": "An arithmetic grammar in PEG, with a negative lookahead", "alt": "Railroad diagram of four PEG rules for arithmetic: expressions and terms loop over operator choices, factor chooses a number or a parenthesised expression, and number ends with a dashed not-letter lookahead box" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

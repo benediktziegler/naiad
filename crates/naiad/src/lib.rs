@@ -182,6 +182,11 @@ pub struct Options {
     #[cfg(feature = "wardley")]
     #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
     pub wardley: naiad_wardley::WardleyConfig,
+    /// The `railroad` config section (experimental), which the railroad diagrams of every
+    /// dialect read.
+    #[cfg(feature = "railroad")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub railroad: naiad_railroad::RailroadConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -357,6 +362,8 @@ impl Default for Options {
             venn: naiad_venn::VennConfig::default(),
             #[cfg(feature = "wardley")]
             wardley: naiad_wardley::WardleyConfig::default(),
+            #[cfg(feature = "railroad")]
+            railroad: naiad_railroad::RailroadConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -770,6 +777,20 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.wardley,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "railroad")]
+        naiad_railroad::ID
+        | naiad_railroad::EBNF_ID
+        | naiad_railroad::ABNF_ID
+        | naiad_railroad::PEG_ID => Some(|src, pre, o, theme| {
+            naiad_railroad::render_preprocessed(
+                src,
+                pre,
+                &o.railroad,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1936,6 +1957,39 @@ mod tests {
             format!("---\nconfig:\n  wardley-beta:\n    width: 400\n    height: 300\n---\n{src}");
         let r = render_with_warnings(&sized, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
+    }
+
+    #[cfg(feature = "railroad")]
+    #[test]
+    fn railroads_are_experimental() {
+        for (id, src) in [
+            ("railroad", "railroad-beta\nx = terminal(\"Tea\");\n"),
+            ("railroadEbnf", "railroad-ebnf-beta\nx = \"Tea\" ;\n"),
+            ("railroadAbnf", "railroad-abnf-beta\nx = \"Tea\" ;\n"),
+            ("railroadPeg", "railroad-peg-beta\nx <- \"Tea\" ;\n"),
+        ] {
+            assert!(
+                DIAGRAMS
+                    .iter()
+                    .any(|d| d.id == id && !d.in_mermaid_v13 && d.supported())
+            );
+            assert_eq!(detect(src).unwrap(), id);
+            let r = render_with_warnings(src, &Options::default()).unwrap();
+            assert!(r.svg.contains(">Tea</text>"), "{}", r.svg);
+            assert!(r.svg.contains(&format!("aria-roledescription=\"{id}\"")));
+            assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        }
+        let o = Options::from_json(r#"{"railroad":{"padding":4,"nope":1}}"#).unwrap();
+        assert_eq!(o.railroad.padding, 4.0);
+        assert_eq!(o.unknown_keys(), ["railroad.nope"]);
+        // Front matter sets the padding (v12 ignores it: its schema has no `railroad`).
+        let src = "---\nconfig:\n  railroad:\n    padding: 0\n---\nrailroad-beta\n";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"0 0 200 100\""), "{}", r.svg);
+        let src =
+            "---\nconfig:\n  railroad:\n    arcRadius: 0\n---\nrailroad-ebnf-beta\nx = [ y ] ;\n";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains("A 0 0 0 0"), "{}", r.svg);
     }
 
     #[cfg(feature = "info")]

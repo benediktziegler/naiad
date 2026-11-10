@@ -59,6 +59,7 @@ cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
+railroad = ["naiad/railroad"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

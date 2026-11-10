@@ -1,0 +1,4 @@
+railroad-beta
+title Numbers
+expr = sequence(nonterminal("term"), zeroOrMore(sequence(choice(terminal("+"), terminal("-")), nonterminal("term"))));
+term = choice(terminal("x"), optional(terminal("y")), oneOrMore(special("digit")));

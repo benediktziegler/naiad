@@ -294,6 +294,7 @@ fn enabled(diagram: &str) -> bool {
         "ishikawa" => cfg!(feature = "ishikawa"),
         "venn" => cfg!(feature = "venn"),
         "wardley" => cfg!(feature = "wardley"),
+        "railroad" | "railroadEbnf" | "railroadAbnf" | "railroadPeg" => cfg!(feature = "railroad"),
         _ => true,
     }
 }

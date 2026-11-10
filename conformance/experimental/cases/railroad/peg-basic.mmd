@@ -1,0 +1,5 @@
+railroad-peg-beta
+Expr <- Sum ;
+Sum <- Product (("+" / "-") Product)* ;
+Product <- Value (("*" / "/") Value)* ;
+Value <- Digit+ / "(" Expr ")" ;

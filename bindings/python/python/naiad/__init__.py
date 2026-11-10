@@ -269,7 +269,13 @@ def render(
     ``useDebugLayout``; ``wardley-beta``, read only by builds with the experimental
     ``wardley`` feature, takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``,
     ``padding``, ``nodeRadius``, ``nodeLabelOffset``, ``axisFontSize``, ``labelFontSize`` and
-    ``showGrid``).
+    ``showGrid``; ``railroad``, read by every railroad dialect in builds with the
+    experimental ``railroad`` feature, takes Mermaid 12's keys ``useMaxWidth``, ``padding``,
+    ``verticalSeparation``, ``horizontalSeparation``, ``arcRadius``, ``strokeWidth``,
+    ``markerRadius``, ``fontSize``, ``fontFamily`` and the colours ``terminalFill``,
+    ``terminalStroke``, ``terminalTextColor``, ``nonTerminalFill``, ``nonTerminalStroke``,
+    ``nonTerminalTextColor``, ``lineColor``, ``markerFill``, ``specialFill``,
+    ``specialStroke`` and ``ruleNameColor``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

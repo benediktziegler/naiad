@@ -857,6 +857,39 @@ Mermaid v13 has no wardley map, so `crates/naiad-wardley` ports `mermaid@12.3.0`
 - naiad's own limits: a `size` and label offsets of at most 10,000 (`WARDLEY_SIZE` warns),
   config numbers within 0 to 10,000.
 
+## Railroad diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no railroad diagrams, so `crates/naiad-railroad` ports `mermaid@12.3.0`
+(`src/diagrams/railroad/`) and the four Langium grammars of `@mermaid-js/parser` 2.0.1
+(`railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg`). The four diagram types
+(`railroad`, `railroadEbnf`, `railroadAbnf`, `railroadPeg`) share one DB, one renderer and
+the `railroad` config section (`DIAGRAM_CONFIG_KEY_ALIASES`).
+
+- The detectors ignore case, the grammars do not. Each grammar is `<keyword>`, then
+  `title`/`accTitle`/`accDescr` lines, then rules; a title after a rule fails. Every rule
+  ends with `;`. The renderer draws no title, and a front matter `title` is lost: the parse
+  starts with `db.clear()`.
+- Chevrotain takes the first match: keywords give way only to a longer match of their
+  `LONGER_ALT`, and `TITLE` comes before the identifiers, so a rule named `titles` lexes as
+  a title and the rule `s`. In EBNF, `? … ?` is a special sequence whenever a later `?`
+  closes it before a `;` (`a? , b?` is `a` then the special `, b`), `(*` starts a comment
+  and `-` an exception (`a - b` draws `a`, a terminal `-`, then `b`). In ABNF a `;` with
+  more text on its line is a comment, so `x = y ; note` lacks its `;` and fails; strings
+  have no escapes, and `*1x` (at most once) is drawn as an optional. PEG has `#` comments
+  and no character classes (`[0-9]` fails); `&x` and `!x` are drawn as special sequences
+  naming what they look for (`(...)` for anything but a terminal, non-terminal or special).
+- Each parser turns a one-element sequence or choice into its element. Only a repetition's
+  `min` matters to the drawing: 0 adds a bypass above it.
+- Text is measured with `getBBox`: its width at the font size, and the font size as its
+  height. Font size and family come from the `railroad` config, else from the theme
+  variables merged over the *default* theme's (`buildRailroadStyleOptions`); v12's colours
+  likewise, which naiad takes from the active theme. Numbers in the config may be strings
+  (`parseFloat`); colours and font families must match v12's patterns, else they fall back.
+  `compactMode`, `showMarkers` and the comment colours are read but never used.
+- naiad's own limits: expressions nest at most 100 deep (`DEPTH_LIMIT`, postfix operators
+  included), a diagram has at most 10,000 expressions (`NODE_LIMIT`), and config numbers
+  are within 0 to 10,000.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

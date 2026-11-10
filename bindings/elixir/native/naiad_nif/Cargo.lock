@@ -325,6 +325,7 @@ dependencies = [
  "naiad-pie",
  "naiad-quadrant",
  "naiad-radar",
+ "naiad-railroad",
  "naiad-raster",
  "naiad-requirement",
  "naiad-sankey",
@@ -526,6 +527,16 @@ name = "naiad-radar"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-railroad"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
  "serde",
  "serde_json",
 ]

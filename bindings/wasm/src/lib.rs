@@ -504,6 +504,47 @@ export interface Options {
     labelFontSize?: number | null;
     showGrid?: boolean | null;
   } | null;
+  /**
+   * The `railroad` config section, read by every railroad dialect (`railroad-beta`,
+   * `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`) in builds with the
+   * experimental `railroad` feature (not in the npm package's default build). Mermaid 12's
+   * keys and defaults: `useMaxWidth` (true), `padding` (10), `verticalSeparation` (8),
+   * `horizontalSeparation` (10), `arcRadius` (10), `strokeWidth` (2), `markerRadius` (5),
+   * `fontSize` and `fontFamily` (the theme's), and the colours `terminalFill`,
+   * `terminalStroke`, `terminalTextColor`, `nonTerminalFill`, `nonTerminalStroke`,
+   * `nonTerminalTextColor`, `lineColor`, `markerFill`, `specialFill`, `specialStroke` and
+   * `ruleNameColor` (the theme's). Numbers may be strings (`"12px"`); a value that is not a
+   * number from 0 to 10000, a colour or a font family falls back with a
+   * `RAILROAD_CONFIG_IGNORED` warning. `compactMode`, `showMarkers`, `commentFill`,
+   * `commentStroke` and `commentTextColor` are accepted and unused, as in Mermaid 12.
+   */
+  railroad?: {
+    useMaxWidth?: boolean | null;
+    compactMode?: boolean | null;
+    padding?: number | string | null;
+    verticalSeparation?: number | string | null;
+    horizontalSeparation?: number | string | null;
+    arcRadius?: number | string | null;
+    fontSize?: number | string | null;
+    fontFamily?: string | null;
+    terminalFill?: string | null;
+    terminalStroke?: string | null;
+    terminalTextColor?: string | null;
+    nonTerminalFill?: string | null;
+    nonTerminalStroke?: string | null;
+    nonTerminalTextColor?: string | null;
+    lineColor?: string | null;
+    strokeWidth?: number | string | null;
+    markerFill?: string | null;
+    commentFill?: string | null;
+    commentStroke?: string | null;
+    commentTextColor?: string | null;
+    specialFill?: string | null;
+    specialStroke?: string | null;
+    ruleNameColor?: string | null;
+    showMarkers?: boolean | null;
+    markerRadius?: number | string | null;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

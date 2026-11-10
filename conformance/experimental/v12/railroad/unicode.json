@@ -1,0 +1,177 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "rules": [
+   {
+    "name": "x",
+    "definition": {
+     "type": "sequence",
+     "elements": [
+      {
+       "type": "terminal",
+       "value": "→"
+      },
+      {
+       "type": "nonterminal",
+       "name": "größe"
+      },
+      {
+       "type": "terminal",
+       "value": "日本"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 245.48199999999997 85",
+  "maxWidth": "245.48199999999997",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 10)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(59.068, 3)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-sequence",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-terminal",
+          "transform": "translate(0, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "26.846",
+            "height": "34",
+            "rx": "10",
+            "ry": "10"
+           },
+           {
+            "tag": "text",
+            "x": "13.423",
+            "y": "17",
+            "text": "→"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 26.846 17 L 36.846000000000004 17"
+         },
+         {
+          "tag": "g",
+          "class": "railroad-nonterminal",
+          "transform": "translate(36.846000000000004, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "56.568",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "28.284",
+            "y": "17",
+            "text": "größe"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 93.414 17 L 103.414 17"
+         },
+         {
+          "tag": "g",
+          "class": "railroad-terminal",
+          "transform": "translate(103.414, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "48",
+            "height": "34",
+            "rx": "10",
+            "ry": "10"
+           },
+           {
+            "tag": "text",
+            "x": "24",
+            "y": "17",
+            "text": "日本"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "20",
+        "text": "x ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "39.068",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "220.48199999999997",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 44.068 20 L 59.068 20"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 210.48199999999997 20 L 215.48199999999997 20"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,342 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "rules": [
+   {
+    "name": "rulelist",
+    "definition": {
+     "type": "repetition",
+     "element": {
+      "type": "choice",
+      "alternatives": [
+       {
+        "type": "nonterminal",
+        "name": "rule"
+       },
+       {
+        "type": "nonterminal",
+        "name": "c-wsp"
+       }
+      ]
+     },
+     "min": 1,
+     "max": null
+    }
+   },
+   {
+    "name": "rule",
+    "definition": {
+     "type": "sequence",
+     "elements": [
+      {
+       "type": "nonterminal",
+       "name": "rulename"
+      },
+      {
+       "type": "nonterminal",
+       "name": "defined-as"
+      },
+      {
+       "type": "nonterminal",
+       "name": "elements"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 370.922 209",
+  "maxWidth": "370.922",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 10)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(92.51400000000001, 0)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-repetition",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-choice",
+          "transform": "translate(20, 0)",
+          "children": [
+           {
+            "tag": "g",
+            "class": "railroad-nonterminal",
+            "transform": "translate(26.608, 0)",
+            "children": [
+             {
+              "tag": "rect",
+              "x": "0",
+              "y": "0",
+              "width": "43.338",
+              "height": "34"
+             },
+             {
+              "tag": "text",
+              "x": "21.669",
+              "y": "17",
+              "text": "rule"
+             }
+            ]
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 0 38 A 10 10 0 0 0 10 28 L 10 27 A 10 10 0 0 1 20 17 L 26.608 17"
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 69.946 17 L 76.554 17 A 10 10 0 0 1 86.554 27 L 86.554 28 A 10 10 0 0 0 96.554 38"
+           },
+           {
+            "tag": "g",
+            "class": "railroad-nonterminal",
+            "transform": "translate(20, 42)",
+            "children": [
+             {
+              "tag": "rect",
+              "x": "0",
+              "y": "0",
+              "width": "56.554",
+              "height": "34"
+             },
+             {
+              "tag": "text",
+              "x": "28.277",
+              "y": "17",
+              "text": "c-wsp"
+             }
+            ]
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 0 38 A 10 10 0 0 1 10 48 L 10 49 A 10 10 0 0 0 20 59 L 20 59"
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 76.554 59 L 76.554 59 A 10 10 0 0 0 86.554 49 L 86.554 48 A 10 10 0 0 1 96.554 38"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 0 38 L 20 38"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 116.554 38 L 136.554 38"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 116.554 38 A 10 10 0 0 1 126.554 48 L 126.554 86 A 10 10 0 0 1 116.554 96 L 20 96 A 10 10 0 0 1 10 86 L 10 48 A 10 10 0 0 1 20 38"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "38",
+        "text": "rulelist ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "72.51400000000001",
+        "cy": "38",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "239.068",
+        "cy": "38",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 77.51400000000001 38 L 92.51400000000001 38"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 229.068 38 L 234.068 38"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 134)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(75.406, 3)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-sequence",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-nonterminal",
+          "transform": "translate(0, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "78.352",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "39.176",
+            "y": "17",
+            "text": "rulename"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 78.352 17 L 88.352 17"
+         },
+         {
+          "tag": "g",
+          "class": "railroad-nonterminal",
+          "transform": "translate(88.352, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "85.366",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "42.683",
+            "y": "17",
+            "text": "defined-as"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 173.71800000000002 17 L 183.71800000000002 17"
+         },
+         {
+          "tag": "g",
+          "class": "railroad-nonterminal",
+          "transform": "translate(183.71800000000002, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "76.798",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "38.399",
+            "y": "17",
+            "text": "elements"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "20",
+        "text": "rule ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "55.406",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "345.922",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 60.406 20 L 75.406 20"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 335.922 20 L 340.922 20"
+     }
+    ]
+   }
+  ]
+ }
+}

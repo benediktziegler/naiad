@@ -1,0 +1,130 @@
+{
+ "parse": {
+  "title": "Arithmetic",
+  "accTitle": "EBNF",
+  "accDescr": "",
+  "rules": [
+   {
+    "name": "number",
+    "definition": {
+     "type": "repetition",
+     "element": {
+      "type": "nonterminal",
+      "name": "digit"
+     },
+     "min": 1,
+     "max": null
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 220.204 105",
+  "maxWidth": "220.204",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 10)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(99.52799999999999, 3)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-repetition",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-nonterminal",
+          "transform": "translate(20, 0)",
+          "children": [
+           {
+            "tag": "rect",
+            "x": "0",
+            "y": "0",
+            "width": "45.676",
+            "height": "34"
+           },
+           {
+            "tag": "text",
+            "x": "22.838",
+            "y": "17",
+            "text": "digit"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 0 17 L 20 17"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 65.676 17 L 85.676 17"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 65.676 17 A 10 10 0 0 1 75.676 27 L 75.676 44 A 10 10 0 0 1 65.676 54 L 20 54 A 10 10 0 0 1 10 44 L 10 27 A 10 10 0 0 1 20 17"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "20",
+        "text": "number ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "79.52799999999999",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "195.204",
+        "cy": "20",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 84.52799999999999 20 L 99.52799999999999 20"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 185.204 20 L 190.204 20"
+     }
+    ]
+   }
+  ]
+ }
+}

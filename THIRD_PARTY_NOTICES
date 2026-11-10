@@ -255,6 +255,12 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          wardleyDb.ts, wardleyRenderer.ts geometry, styles.ts colours) and,
                          from @mermaid-js/parser 2.0.1, src/language/wardley (the grammar,
                          valueConverter.ts)
+  crates/naiad-railroad  src/diagrams/railroad (railroadParser.ts, ebnfParser.ts,
+                         abnfParser.ts, pegParser.ts, the detectors, railroadDb.ts,
+                         railroadTypes.ts, railroadRenderer.ts geometry, styles.ts) and,
+                         from @mermaid-js/parser 2.0.1, src/language/railroad,
+                         railroad-ebnf, railroad-abnf and railroad-peg (the grammars,
+                         valueConverter.ts)
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

@@ -1,0 +1,15 @@
+{
+ "parse": {
+  "title": "Nothing yet",
+  "accTitle": "",
+  "accDescr": "",
+  "rules": []
+ },
+ "layout": {
+  "viewBox": "0 0 200 100",
+  "maxWidth": "200",
+  "width": "100%",
+  "height": null,
+  "elements": []
+ }
+}

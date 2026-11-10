@@ -1,0 +1,195 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "rules": [
+   {
+    "name": "x",
+    "definition": {
+     "type": "repetition",
+     "element": {
+      "type": "choice",
+      "alternatives": [
+       {
+        "type": "terminal",
+        "value": "a"
+       },
+       {
+        "type": "terminal",
+        "value": "b"
+       }
+      ]
+     },
+     "min": 0,
+     "max": null
+    }
+   }
+  ]
+ },
+ "layout": {
+  "viewBox": "0 0 201.85199999999998 164",
+  "maxWidth": "201.85199999999998",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "railroad-rule",
+    "transform": "translate(0, 10)",
+    "children": [
+     {
+      "tag": "g",
+      "transform": "translate(59.068, 0)",
+      "children": [
+       {
+        "tag": "g",
+        "class": "railroad-repetition",
+        "children": [
+         {
+          "tag": "g",
+          "class": "railroad-choice",
+          "transform": "translate(20, 20)",
+          "children": [
+           {
+            "tag": "g",
+            "class": "railroad-terminal",
+            "transform": "translate(20, 0)",
+            "children": [
+             {
+              "tag": "rect",
+              "x": "0",
+              "y": "0",
+              "width": "27.784",
+              "height": "34",
+              "rx": "10",
+              "ry": "10"
+             },
+             {
+              "tag": "text",
+              "x": "13.892",
+              "y": "17",
+              "text": "a"
+             }
+            ]
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 0 38 A 10 10 0 0 0 10 28 L 10 27 A 10 10 0 0 1 20 17 L 20 17"
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 47.784 17 L 47.78399999999999 17 A 10 10 0 0 1 57.78399999999999 27 L 57.78399999999999 28 A 10 10 0 0 0 67.78399999999999 38"
+           },
+           {
+            "tag": "g",
+            "class": "railroad-terminal",
+            "transform": "translate(20, 42)",
+            "children": [
+             {
+              "tag": "rect",
+              "x": "0",
+              "y": "0",
+              "width": "27.784",
+              "height": "34",
+              "rx": "10",
+              "ry": "10"
+             },
+             {
+              "tag": "text",
+              "x": "13.892",
+              "y": "17",
+              "text": "b"
+             }
+            ]
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 0 38 A 10 10 0 0 1 10 48 L 10 49 A 10 10 0 0 0 20 59 L 20 59"
+           },
+           {
+            "tag": "path",
+            "class": "railroad-line",
+            "d": "M 47.784 59 L 47.78399999999999 59 A 10 10 0 0 0 57.78399999999999 49 L 57.78399999999999 48 A 10 10 0 0 1 67.78399999999999 38"
+           }
+          ]
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 0 58 L 20 58"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 87.78399999999999 58 L 107.78399999999999 58"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 87.78399999999999 58 A 10 10 0 0 1 97.78399999999999 68 L 97.78399999999999 106 A 10 10 0 0 1 87.78399999999999 116 L 20 116 A 10 10 0 0 1 10 106 L 10 68 A 10 10 0 0 1 20 58"
+         },
+         {
+          "tag": "path",
+          "class": "railroad-line",
+          "d": "M 0 58 A 10 10 0 0 0 10 48 L 10 10 A 10 10 0 0 1 20 0 L 87.78399999999999 0 A 10 10 0 0 1 97.78399999999999 10 L 97.78399999999999 48 A 10 10 0 0 0 107.78399999999999 58"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-rule-name-group",
+      "children": [
+       {
+        "tag": "text",
+        "class": "railroad-rule-name",
+        "x": "0",
+        "y": "58",
+        "text": "x ="
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-start",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "39.068",
+        "cy": "58",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "g",
+      "class": "railroad-end",
+      "children": [
+       {
+        "tag": "circle",
+        "cx": "176.85199999999998",
+        "cy": "58",
+        "r": "5"
+       }
+      ]
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 44.068 58 L 59.068 58"
+     },
+     {
+      "tag": "path",
+      "class": "railroad-line",
+      "d": "M 166.85199999999998 58 L 171.85199999999998 58"
+     }
+    ]
+   }
+  ]
+ }
+}

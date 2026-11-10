@@ -60,6 +60,7 @@ cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
+railroad = ["naiad/railroad"]
 ## Every experimental diagram type (in `default`: this package ships them all).
 experimental = ["naiad/experimental"]
 
