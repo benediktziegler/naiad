@@ -1385,3 +1385,9 @@ and `removeBorderNodes`, which sizes each cluster to its border nodes.
   `Error::ParentCycle`. Clusters nest at most 100 deep (`MAX_DEPTH`, naiad's limit).
 - On about 12,000 further generated graphs with up to 8 clusters and 30 nodes, naiad matched
   dagre on every node, cluster size, edge point and label.
+- Self edges (`v == w`) leave the graph before `acyclic` and come back after `position`:
+  `insertSelfEdges` puts a dummy as big as the edge's label right of the node in its layer
+  (renumbering the layer), and `positionSelfEdges` routes the edge through five points from
+  the node's right side around the dummy, with the label at the dummy. Mermaid 12's own
+  wrapper splits self loops into helper nodes, but an edge it moves from a flow to a node
+  inside it can become one.

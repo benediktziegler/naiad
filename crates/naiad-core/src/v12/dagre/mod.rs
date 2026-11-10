@@ -239,6 +239,8 @@ pub(crate) enum Dummy {
     EdgeProxy,
     /// A cluster's border.
     Border,
+    /// A self edge's place beside its node (`selfedge`).
+    SelfEdge,
 }
 
 /// Which side of a cluster a border node is on (`borderType`).
@@ -275,6 +277,8 @@ pub(crate) struct Node {
     pub(crate) max_rank: Option<i64>,
     /// Border nodes: their side.
     pub(crate) border_type: Option<Side>,
+    /// The self edges `removeSelfEdges` took off the node, until `insertSelfEdges`.
+    pub(crate) self_edges: Vec<(Edge, usize)>,
 }
 
 impl Node {
@@ -381,9 +385,8 @@ impl Layout {
 /// `dagre.layout(g)` on a graph without clusters: `nodes` in insertion order, `edges` in
 /// insertion order (a later edge with the same ends and name replaces an earlier one).
 ///
-/// Self edges (`v == w`) are not supported: they are left out of the layout and come back
-/// without points, where dagre adds a dummy beside the node for each (`insertSelfEdges`)
-/// and routes it. Mermaid 12 never passes one (it splits self loops into helper nodes).
+/// Self edges (`v == w`) are routed as dagre routes them: around a dummy beside the node
+/// (`insertSelfEdges`, `positionSelfEdges`).
 ///
 /// # Errors
 ///
@@ -501,7 +504,7 @@ pub fn layout(config: &Config, nodes: &[NodeInput], edges: &[EdgeInput]) -> Resu
 
 fn run(l: &mut Layout) -> Result<(), Error> {
     make_space_for_edge_labels(l);
-    let self_edges = remove_self_edges(l);
+    remove_self_edges(l);
     acyclic(l);
     let root = nesting_graph(l);
     rank::rank(l)?;
@@ -524,11 +527,12 @@ fn run(l: &mut Layout) -> Result<(), Error> {
     parent_dummy_chains(l);
     add_border_segments(l);
     order::order(l)?;
-    // insertSelfEdges only numbers each layer's nodes again.
+    insert_self_edges(l);
     if matches!(l.config.rankdir, RankDir::LR | RankDir::RL) {
         swap_width_height(l);
     }
     position::position(l);
+    position_self_edges(l);
     remove_border_nodes(l);
     undo_normalize(l);
     fixup_edge_label_coords(l);
@@ -537,10 +541,6 @@ fn run(l: &mut Layout) -> Result<(), Error> {
     assign_node_intersects(l)?;
     reverse_points(l);
     undo_acyclic(l);
-    for e in self_edges {
-        let label = l.new_edge(EdgeLabel::default());
-        l.g.set_edge(&l.ids, e.v, e.w, e.name, label);
-    }
     Ok(())
 }
 
@@ -561,16 +561,85 @@ fn make_space_for_edge_labels(l: &mut Layout) {
     }
 }
 
-/// `removeSelfEdges` (they are not put back).
-fn remove_self_edges(l: &mut Layout) -> Vec<Edge> {
-    let mut out = Vec::new();
+/// `removeSelfEdges`: each self edge is kept on its node until `insertSelfEdges`.
+fn remove_self_edges(l: &mut Layout) {
     for e in l.g.edges() {
         if e.v == e.w {
+            let label = *l.g.label(&l.ids, e).expect("an edge of the graph");
+            l.node_mut(e.v).self_edges.push((e, label));
             l.g.remove_edge(e);
-            out.push(e);
         }
     }
-    out
+}
+
+/// `insertSelfEdges`: a dummy for each self edge, right of its node in its layer.
+fn insert_self_edges(l: &mut Layout) {
+    for layer in l.layer_matrix() {
+        let mut shift = 0;
+        for (i, v) in layer.into_iter().enumerate() {
+            let node = l.node_mut(v);
+            node.order = i + shift;
+            let rank = node.rank;
+            for (e, label) in std::mem::take(&mut node.self_edges) {
+                shift += 1;
+                let (width, height) = (l.edges[label].width, l.edges[label].height);
+                l.add_dummy(
+                    Node {
+                        width,
+                        height,
+                        rank,
+                        order: i + shift,
+                        edge_obj: Some(e),
+                        edge_label: label,
+                        ..Node::default()
+                    },
+                    Dummy::SelfEdge,
+                    "_se",
+                );
+            }
+        }
+    }
+}
+
+/// `positionSelfEdges`: each self edge goes back into the graph, looping through its dummy.
+fn position_self_edges(l: &mut Layout) {
+    for v in l.g.nodes() {
+        let node = l.node(v);
+        if node.dummy != Dummy::SelfEdge {
+            continue;
+        }
+        let (nx, ny, label) = (node.x, node.y, node.edge_label);
+        let Some(e) = node.edge_obj else { continue };
+        let self_node = l.node(e.v);
+        let x = self_node.x + self_node.width / 2.0;
+        let y = self_node.y;
+        let dx = nx - x;
+        let dy = self_node.height / 2.0;
+        l.g.set_edge(&l.ids, e.v, e.w, e.name, label);
+        l.g.remove_node(v);
+        let edge = &mut l.edges[label];
+        edge.points = Some(vec![
+            Point {
+                x: x + 2.0 * dx / 3.0,
+                y: y - dy,
+            },
+            Point {
+                x: x + 5.0 * dx / 6.0,
+                y: y - dy,
+            },
+            Point { x: x + dx, y },
+            Point {
+                x: x + 5.0 * dx / 6.0,
+                y: y + dy,
+            },
+            Point {
+                x: x + 2.0 * dx / 3.0,
+                y: y + dy,
+            },
+        ]);
+        edge.x = Some(nx);
+        edge.y = Some(ny);
+    }
 }
 
 /// `acyclic.run` with `dfsFAS`.

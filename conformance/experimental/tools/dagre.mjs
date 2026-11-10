@@ -106,10 +106,11 @@ for (let k = 0; k < 400; k++) {
 
 // Graphs with clusters: nodes nested up to three deep, inserted in random order (graphlib
 // keeps insertion order, and a parent set before its own node is inserted early), edges only
-// between leaves (dagre fails on an edge to a cluster, and Mermaid never passes one).
-const crand = rng(34);
+// between leaves (dagre fails on an edge to a cluster, and Mermaid never passes one); then
+// graphs with self edges too.
 const CPOOL = [...POOL, 'C', 'D', 'sub', '3', '12', 'g1', 'g2'];
-for (let k = 0; k < 400; k++) {
+function clusterCases(crand, count, selfRate) {
+for (let k = 0; k < count; k++) {
   const pick = (xs) => xs[Math.floor(crand() * xs.length)];
   const n = 1 + Math.floor(crand() * (k < 300 ? 9 : 14));
   const c = 1 + Math.floor(crand() * 4);
@@ -150,8 +151,8 @@ for (let k = 0; k < 400; k++) {
   const edges = [];
   for (let i = 0; i < m && leaves.length > 1; i++) {
     const v = pick(leaves);
-    const w = pick(leaves);
-    if (w === v) continue;
+    const w = selfRate && crand() < selfRate ? v : pick(leaves);
+    if (w === v && !selfRate) continue;
     const labelled = crand() < 0.6;
     edges.push({
       v,
@@ -203,6 +204,11 @@ for (let k = 0; k < 400; k++) {
   }
   cases.push({ config, nodes, edges, output });
 }
+}
+
+clusterCases(rng(34), 400, 0);
+// Self edges, which dagre routes around a dummy beside their node.
+clusterCases(rng(56), 200, 0.3);
 
 writeFileSync(OUT, `[\n${cases.map((c) => JSON.stringify(c)).join(",\n")}\n]\n`);
 console.log(`wrote ${cases.length} dagre layouts to ${OUT}`);
