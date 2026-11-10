@@ -14,6 +14,20 @@ pip install pynaiad
 The distribution is called `pynaiad` because `naiad` is taken on PyPI; the import name is
 `naiad`.
 
+The package also installs the `naiad` command line (the same one as the Rust binary, run from
+the extension module), so `pipx install pynaiad` or `uv tool install pynaiad` gives you a
+renderer on your PATH:
+
+```sh
+naiad render diagram.mmd -o diagram.svg
+naiad render diagram.mmd -o diagram.png --scale 2
+naiad render diagram.mmd --format ascii
+python -m naiad detect diagram.mmd   # the same, without the script on PATH
+```
+
+See `naiad --help` and the [command line section](https://github.com/benediktziegler/naiad#command-line)
+of the main README.
+
 ```python
 import naiad
 

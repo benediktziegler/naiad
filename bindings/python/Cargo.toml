@@ -65,6 +65,8 @@ experimental = ["naiad/experimental"]
 
 [dependencies]
 naiad = { workspace = true, features = ["raster"] }
+# The `naiad` command of the package; its diagram features follow this crate's through `naiad`.
+naiad-cli.workspace = true
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 serde_json.workspace = true
 

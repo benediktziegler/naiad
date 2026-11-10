@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import pathlib
+import shutil
+import subprocess
+import sys
 import threading
 
 import pytest
@@ -183,3 +186,68 @@ def test_render_image_errors() -> None:
         naiad.render_image("nope")
     with pytest.raises(TypeError):
         naiad.render_image(PETS, fonts=b"one font file")  # type: ignore[arg-type]
+
+
+def run_cli(*args: str, stdin: str = "") -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(
+        [sys.executable, "-m", "naiad", *args],
+        input=stdin.encode(),
+        capture_output=True,
+        check=False,
+    )
+
+
+def test_cli_renders_like_the_library() -> None:
+    out = run_cli("render", "--id", "naiad", stdin=PETS)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.decode() == naiad.render(PETS) + "\n"
+
+
+def test_cli_renders_a_case_to_its_golden(tmp_path: pathlib.Path) -> None:
+    svg = tmp_path / "title.svg"
+    out = run_cli("render", str(ROOT / "corpus/pie/title.mmd"), "-o", str(svg), "--id", "naiad")
+    assert out.returncode == 0, out.stderr
+    assert svg.read_text() == (ROOT / "golden/pie/title.svg").read_text()
+
+
+def test_cli_text_image_and_detect(tmp_path: pathlib.Path) -> None:
+    out = run_cli("render", "--format", "ascii", "--charset", "ascii", stdin="flowchart LR\n  A --> B")
+    assert out.returncode == 0, out.stderr
+    assert "+---+" in out.stdout.decode()
+    png = tmp_path / "pets.png"
+    assert run_cli("render", "-o", str(png), stdin=PETS).returncode == 0
+    assert png.read_bytes()[:4] == b"\x89PNG"
+    out = run_cli("detect", stdin=PETS)
+    assert (out.returncode, out.stdout) == (0, b"pie\n")
+
+
+def test_cli_exit_codes() -> None:
+    out = run_cli("render", stdin="pie\n  \"Dogs\" 386")
+    assert out.returncode == 1
+    assert b"error[" in out.stderr
+    out = run_cli("render", "--charset", "ascii", stdin=PETS)
+    assert out.returncode == 2
+    assert b"--charset applies to text output only" in out.stderr
+    assert run_cli("--bogus").returncode == 2
+    out = run_cli("--version")
+    assert (out.returncode, out.stdout.decode()) == (0, f"naiad {naiad.__version__}\n")
+    assert b"render" in run_cli("--help").stdout
+
+
+def test_cli_main_takes_arguments(capfd: pytest.CaptureFixture[str]) -> None:
+    from naiad.__main__ import main
+
+    assert main(["--version"]) == 0
+    assert capfd.readouterr().out == f"naiad {naiad.__version__}\n"
+
+
+def test_cli_is_a_console_script() -> None:
+    from importlib.metadata import entry_points
+
+    (script,) = entry_points(group="console_scripts", name="naiad")
+    assert script.value == "naiad.__main__:main"
+    # Installed next to the interpreter (in a venv or a user install it is on PATH there).
+    exe = shutil.which("naiad", path=str(pathlib.Path(sys.executable).parent))
+    if exe is not None:
+        out = subprocess.run([exe, "detect"], input=PETS.encode(), capture_output=True, check=False)
+        assert (out.returncode, out.stdout) == (0, b"pie\n")

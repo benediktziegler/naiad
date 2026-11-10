@@ -20,6 +20,10 @@ classifiers = [
 ]
 dynamic = ["version"]
 
+[project.scripts]
+# The command line, run inside the extension module (no separate binary in the wheel).
+naiad = "naiad.__main__:main"
+
 [project.urls]
 Homepage = "https://github.com/benediktziegler/naiad"
 Repository = "https://github.com/benediktziegler/naiad"

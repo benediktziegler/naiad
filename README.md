@@ -1698,7 +1698,8 @@ svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}})
 ```
 
 Errors raise `naiad.ParseError` (with `diagnostics`), `naiad.UnsupportedDiagramError` or
-`naiad.UnknownDiagramError`. See [bindings/python](bindings/python/README.md).
+`naiad.UnknownDiagramError`. The package also installs the [`naiad` command](#command-line).
+See [bindings/python](bindings/python/README.md).
 
 ### JavaScript (WebAssembly)
 
@@ -1745,7 +1746,8 @@ Prebuilt libraries and the header are attached to each GitHub release. See
 ### Command line
 
 ```sh
-cargo install --path bindings/cli          # installs the `naiad` binary
+pip install pynaiad                        # installs the `naiad` command (or: pipx install pynaiad)
+cargo install --path bindings/cli          # or build the `naiad` binary from source
 naiad render diagram.mmd -o diagram.svg
 cat diagram.mmd | naiad render > diagram.svg
 naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'

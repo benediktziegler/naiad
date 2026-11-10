@@ -51,7 +51,7 @@ crates/
                      render_ascii(), render_image(); one cargo feature per diagram, plus
                      `raster`
 bindings/
-  cli/               `naiad` binary (clap)
+  cli/               `naiad` command line (clap): a library the binary and the Python package run
   python/            PyO3 abi3 + maturin, PyPI `pynaiad`, import `naiad`
   wasm/              wasm-bindgen + wasm-pack, npm `@naiad/web`
   elixir/            Rustler NIF (own cargo workspace in native/naiad_nif) + rustler_precompiled, Hex `naiad`

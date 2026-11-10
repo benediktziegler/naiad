@@ -121,12 +121,21 @@ fn detect(source: &str) -> Option<&'static str> {
 }
 
 /// The native module, imported as `naiad._naiad`.
+/// Runs the `naiad` command line (the CLI crate's code) on `args`, the program name first,
+/// and returns its exit code. It reads standard input and writes standard output and error
+/// directly, not through `sys.stdin` and `sys.stdout`. The GIL is released while it runs.
+#[pyfunction]
+fn cli(py: Python<'_>, args: Vec<std::ffi::OsString>) -> u8 {
+    py.detach(|| naiad_cli::run(args))
+}
+
 #[pymodule]
 fn _naiad(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(render, m)?)?;
     m.add_function(wrap_pyfunction!(render_ascii, m)?)?;
     m.add_function(wrap_pyfunction!(render_image, m)?)?;
     m.add_function(wrap_pyfunction!(detect, m)?)?;
+    m.add_function(wrap_pyfunction!(cli, m)?)?;
     m.add("RenderError", m.py().get_type::<RenderError>())?;
     m.add("UPSTREAM_MERMAID_VERSION", naiad::UPSTREAM_MERMAID_VERSION)?;
     m.add("VERSION", env!("CARGO_PKG_VERSION"))?;

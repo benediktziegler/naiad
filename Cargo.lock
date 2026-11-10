@@ -661,6 +661,7 @@ name = "naiad-python"
 version = "0.0.0"
 dependencies = [
  "naiad",
+ "naiad-cli",
  "pyo3",
  "serde_json",
 ]
