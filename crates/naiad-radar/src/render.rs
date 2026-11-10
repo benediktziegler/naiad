@@ -1,6 +1,6 @@
 // Draws what mermaid 12.3.0's `src/diagrams/radar/renderer.ts` draws, with the colours, widths
 // and font sizes of `src/diagrams/radar/styles.ts` and the themes' `radar` variables, in
-// Mermaid 13's SVG style (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed
+// Mermaid 13's SVG style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed
 // writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

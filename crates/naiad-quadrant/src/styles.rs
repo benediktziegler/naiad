@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.1, `src/parser/styles.ts`.
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/parser/styles.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Point styles (`radius: 10`, `color: #ff0000`, …), checked as v12's `parseStyles` did.

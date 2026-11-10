@@ -1,4 +1,4 @@
-// Ported from mermaid 13.0.0-alpha.1, `dist/api.js` (`analyse`, `contextFor`: the config a
+// Ported from mermaid 13.0.0-alpha.2, `dist/api.js` (`analyse`, `contextFor`: the config a
 // render resolves and the layout it asks for) and `dist/config-snapshot.js` (`SiteConfigs`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.1: the `sequence` config keys that
+// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2: the `sequence` config keys that
 // `src/layout/env.ts`, `src/layout/metrics.ts` and `src/render/render.ts` read.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

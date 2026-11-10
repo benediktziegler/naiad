@@ -1,4 +1,4 @@
-// Ported from the root `<svg>` element that every @mermaid-js/diagram-* 13.0.0-alpha.1 plugin
+// Ported from the root `<svg>` element that every @mermaid-js/diagram-* 13.0.0-alpha.2 plugin
 // writes in `dist/render/render.js` (the same attributes, title and desc in each).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

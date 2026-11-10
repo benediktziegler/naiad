@@ -1,16 +1,17 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.1: the `class` config keys that
+// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2: the `class` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The `class` config section.
 
-use naiad_core::jsnum;
+use naiad_core::Diagnostic;
+use naiad_core::config::{ConfigLength, ConfigLengths};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The `class` config section, read as upstream reads it: numbers may be written as strings
-/// (read with `parseFloat`), numbers outside 0–10000 are ignored, a JSON `null` is a missing
-/// key.
+/// The `class` config section, read as upstream reads it. Lengths are numbers or numeric
+/// strings (`"12"`) from 0 up to 10000; any other length draws with the default and warns
+/// (`CLASS_CONFIG_IGNORED`, [`ConfigLength`]). A JSON `null` is a missing key.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", from = "RawConfig")]
 pub struct ClassConfig {
@@ -18,13 +19,13 @@ pub struct ClassConfig {
     pub use_max_width: bool,
     /// Room around each part of a class box, notes and namespaces, in px. Unset, class boxes
     /// get 12, notes 6 and namespaces 16, as in v12.
-    pub padding: Option<f64>,
+    pub padding: ConfigLength,
     /// Space between nodes across the flow, in px.
-    pub node_spacing: Option<f64>,
+    pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px.
-    pub rank_spacing: Option<f64>,
+    pub rank_spacing: ConfigLength,
     /// The margin around the drawing, in px (8 when unset).
-    pub diagram_padding: Option<f64>,
+    pub diagram_padding: ConfigLength,
     /// Draw a class without members as its header alone.
     pub hide_empty_members_box: bool,
     /// Nest namespaces written `A.B` inside `A`.
@@ -55,24 +56,38 @@ struct RawConfig {
     hierarchical_namespaces: Option<Value>,
 }
 
-/// Upstream's `num`: a number or a string read with `parseFloat`, kept when `0 <= n < 10000`.
-fn number(v: Option<Value>) -> Option<f64> {
-    let n = match v? {
-        Value::Number(n) => n.as_f64()?,
-        Value::String(s) => jsnum::parse_float(&s),
-        _ => return None,
-    };
-    (0.0..1e4).contains(&n).then_some(n)
+/// The `class` lengths the layout uses, in px; `None` where the layout's own applies.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Lengths {
+    pub padding: Option<f64>,
+    pub node_spacing: Option<f64>,
+    pub rank_spacing: Option<f64>,
+    pub diagram_padding: Option<f64>,
+}
+
+impl ClassConfig {
+    /// The lengths, read in upstream's order, each refused one warning once. The defaults are
+    /// upstream's `configDefaults` without `padding`, which v12 read as unset: its documented
+    /// 12 padded class boxes, but namespaces got 16 and notes 6.
+    pub(crate) fn lengths(&self, warnings: &mut Vec<Diagnostic>) -> Lengths {
+        let mut r = ConfigLengths::new("class", "CLASS_CONFIG_IGNORED");
+        Lengths {
+            padding: r.get("padding", &self.padding, None, warnings),
+            node_spacing: r.get("nodeSpacing", &self.node_spacing, None, warnings),
+            rank_spacing: r.get("rankSpacing", &self.rank_spacing, None, warnings),
+            diagram_padding: r.get("diagramPadding", &self.diagram_padding, Some(8.0), warnings),
+        }
+    }
 }
 
 impl From<RawConfig> for ClassConfig {
     fn from(r: RawConfig) -> Self {
         Self {
             use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
-            padding: number(r.padding),
-            node_spacing: number(r.node_spacing),
-            rank_spacing: number(r.rank_spacing),
-            diagram_padding: number(r.diagram_padding),
+            padding: ConfigLength::from_value(r.padding),
+            node_spacing: ConfigLength::from_value(r.node_spacing),
+            rank_spacing: ConfigLength::from_value(r.rank_spacing),
+            diagram_padding: ConfigLength::from_value(r.diagram_padding),
             hide_empty_members_box: matches!(r.hide_empty_members_box, Some(Value::Bool(true))),
             hierarchical_namespaces: !matches!(r.hierarchical_namespaces, Some(Value::Bool(false))),
             curve: None,

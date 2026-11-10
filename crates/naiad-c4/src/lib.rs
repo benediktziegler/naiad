@@ -1,6 +1,6 @@
 //! C4 diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no C4
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no C4
 //! diagrams yet, so there is no upstream output to match byte for byte. This crate ports
 //! Mermaid 12.3.0's C4 diagrams (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic` and
 //! `C4Deployment`: its jison grammar, run from its own LALR tables, the DB, the renderer's

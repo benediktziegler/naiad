@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.1, `src/layout/arc.ts`, a re-implementation
+// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/layout/arc.ts`, a re-implementation
 // of d3-shape 3's `pie()`, `arc()` and `centroid()`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

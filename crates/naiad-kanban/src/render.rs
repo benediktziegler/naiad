@@ -1,7 +1,7 @@
 // Draws what mermaid 12.3.0's `src/diagrams/kanban/kanbanRenderer.ts` draws (sections with
 // `kanbanSection`, items with `shapes/kanbanItem.ts`), with the look of
 // `src/diagrams/kanban/styles.ts`, in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.1 root, theme aliases and typed writer).
+// 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out kanban diagram. Mermaid 13 has no kanban

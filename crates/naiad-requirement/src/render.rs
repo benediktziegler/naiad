@@ -2,7 +2,7 @@
 // `src/rendering-util/rendering-elements/shapes/requirementBox.ts` and the requirement markers
 // of `src/rendering-util/rendering-elements/edgeMarker.ts` / `markers.js` draw, with the look
 // of `src/diagrams/requirement/styles.js`, in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.1 root, theme aliases and typed writer, as `@mermaid-js/diagram-er` draws its
+// 13.0.0-alpha.2 root, theme aliases and typed writer, as `@mermaid-js/diagram-er` draws its
 // boxes and lines).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

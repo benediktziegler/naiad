@@ -172,7 +172,7 @@ void naiad_bytes_free(uint8_t *data, size_t len);
 const char *naiad_detect(const char *source);
 
 /*
- The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.1"`. Static.
+ The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.2"`. Static.
  */
 const char *naiad_upstream_mermaid_version(void);
 

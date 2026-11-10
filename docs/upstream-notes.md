@@ -2,7 +2,8 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.2` (2026-11-09)
+since; what that release changed is under "Mermaid 13.0.0-alpha.2" below.
 
 ## Pipeline
 
@@ -71,6 +72,48 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
 - The diagram-scoped `theme` (`flowchart.theme`) beats the root one; naiad applies it from
   the diagram text (below), but render options do not have it (an unknown option).
 - Not ported: `output.cssVariables: false` (literal colours).
+
+## Mermaid 13.0.0-alpha.2
+
+Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
+`data-mermaid-version`). What changed, and what naiad does about it:
+
+- **Theme tables.** Each diagram's theme variables moved out of core into its plugin's
+  `theme/table.js`: `vars` (the defs, as core's), `rules.light`/`rules.dark`, and `families`
+  (`classic`, `redux`, `neo`; each a fallback family, rules, values and tokens, plus a dark
+  level). Every spec names its `family`. A variable resolves, highest first: a set
+  `themeVariables` value, the family's values (its fallback chain first, the dark level when
+  dark), then the family's rules, the spec's rules, the table's dark rules (when dark), its
+  light rules and the shared rules. `themeVariables` are checked against core's variables and
+  the drawn diagram's table only, so flowchart no longer warns about `pie1`. The DSL gains
+  `literal(a)` (a value written as is) and `inline(v[, b])` (the reference's value in place of
+  its alias). New shared palettes: `seriesColorArray` (default `BASE_SERIES`),
+  `plotColorArray` (`BASE_PLOT`, an empty array counts as unset), `git`, `gitInv`,
+  `gitBranchLabel` (8 entries), and `baseScalesFor(darkMode)` fills the scales a spec leaves
+  out. The night spec of `auto` resolves its own palettes. Visible: the default theme's `pie3`
+  is now `hsl(from var(--_t) h s clamp(0, l - 40, 100) / alpha)`. naiad generates the tables
+  (`crates/naiad-core/src/theme/tables.rs`, from `theme.mjs`) and a diagram builds its theme
+  with `Theme::with_tables`. Not ported, as no table uses them: nested `section`s and
+  `palette`-kind table variables (`theme.mjs` fails if one appears).
+- **Config lengths** (`config-length.js` in flowchart, class, state, er): a length is taken
+  when it is a number, or a string matching
+  `^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$`i, from 0 up to (not including) 10000.
+  `null` or unset is the schema default without a warning; anything else (`"80px"`, `-5`,
+  `true`) is the schema default (none for class `padding`, which left `configDefaults`, so v12's
+  per-shape paddings apply) with one `<SECTION>_CONFIG_IGNORED` warning per key, the first time
+  the key is read: `Ignored er.entityPadding: it is not a number from 0 up to 10000; using 15`.
+  v12's `parseFloat` reading (`"80px"` as 80) is gone. naiad: `naiad_core::config::ConfigLength`
+  and `ConfigLengths`, read in upstream's order.
+- **New v13 diagrams**: gantt, gitGraph, info, kanban, cynefin, mindmap, radar, sankey, packet,
+  treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
+  text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
+  v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
+  v13. The corpus case `detect/info` is now a v13 syntax error; a build without the `info`
+  feature still fails it with `UnsupportedDiagram`, which the harness accepts.
+- **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
+  mindmap and kanban), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
+  limit (1.5M steps, `LAYOUT_LIMIT`), `keepWords` in label wrapping, `RenderOptions.now` and the
+  icon state `'pending'`.
 
 ## Config from the diagram text
 

@@ -1,6 +1,6 @@
 //! Ishikawa (fishbone) diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no ishikawa
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no ishikawa
 //! diagram yet, so there is no upstream output to match byte for byte. This crate ports
 //! Mermaid 12.3.0's ishikawa diagram (its jison grammar, run from its own LALR tables, the DB,
 //! and the renderer's geometry) and draws it in Mermaid 13's SVG style. The tests check the

@@ -1,4 +1,4 @@
-// Generated from @mermaid-js/core 13.0.0-alpha.1, `src/text/metrics.ts`, which upstream
+// Generated from @mermaid-js/core 13.0.0-alpha.2, `src/text/metrics.ts`, which upstream
 // generates from font files with `tools/gen-metrics`. Do not edit by hand.
 //
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.

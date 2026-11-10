@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/nesting.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/nesting.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Subgraph nesting: parents, depths, inherited directions, collapsed subgraphs and the

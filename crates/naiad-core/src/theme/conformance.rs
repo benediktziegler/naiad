@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::*;
 
 fn read(t: &Theme, name: &str) {
-    match specs::VARIABLES[def_of(name)].kind {
+    match t.defs.get(t.defs.of(name)).kind {
         Kind::Color => drop(t.color(name)),
         Kind::Length => drop(t.length(name)),
         Kind::Font => drop(t.font()),
@@ -53,9 +53,16 @@ fn matches_upstream_engine() {
             variables: case["themeVariables"].as_object().cloned(),
             ..ThemeConfig::default()
         };
-        let at = format!("case {n} ({} {})", case["theme"], case["themeVariables"]);
+        let at = format!(
+            "case {n} ({} {} {})",
+            case["diagram"], case["theme"], case["themeVariables"]
+        );
         let mut warnings = Vec::new();
-        let t = Theme::new(&config, "naiad", &mut warnings);
+        let table: Vec<&'static DiagramTable> = case["diagram"]
+            .as_str()
+            .map(|d| vec![tables::by_name(d).unwrap_or_else(|| panic!("no table {d}"))])
+            .unwrap_or_default();
+        let t = Theme::with_tables(&config, &table, "naiad", &mut warnings);
         let mut check = |what: &str, ok: bool, detail: String| {
             if !ok {
                 failures.push(format!("{at}: {what}: {detail}"));
@@ -142,18 +149,13 @@ fn matches_upstream_engine() {
             .map(Value::as_str)
             .collect();
         check("inks", inks == want, format!("{inks:?} != {want:?}"));
-        let pads: Vec<f64> = ["nodePaddingX", "leanPaddingX", "timelineLabelOffset"]
-            .iter()
-            .map(|p| t.padding(p, 8.0))
-            .collect();
-        let want: Vec<f64> = case["paddings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|x| x.as_f64().unwrap())
-            .collect();
-        check("paddings", pads == want, format!("{pads:?} != {want:?}"));
-        let u = Theme::new(&config, "naiad", &mut Vec::new());
+        for p in case["paddings"].as_array().unwrap() {
+            let name = p[0].as_str().unwrap();
+            let got = t.padding(name, 8.0);
+            let want = p[1].as_f64().unwrap();
+            check(name, got == want, format!("{got} != {want}"));
+        }
+        let u = Theme::with_tables(&config, &table, "naiad", &mut Vec::new());
         for name in case["some"].as_array().unwrap() {
             read(&u, name.as_str().unwrap());
         }

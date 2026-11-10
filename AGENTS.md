@@ -3,7 +3,7 @@
 How to work in this repository. Read this before changing code; keep it current when a
 convention changes (the PR that changes the convention updates this file).
 
-naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.1`). The goal is
+naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.2`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant), exposed through a
 Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
@@ -12,7 +12,7 @@ Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 - **Port, don't invent.** Every behaviour comes from the upstream `dist` JavaScript, which is
   unminified and commented. Get it with
-  `npm pack @mermaid-js/core@13.0.0-alpha.1 @mermaid-js/diagram-<name>@13.0.0-alpha.1`
+  `npm pack @mermaid-js/core@13.0.0-alpha.2 @mermaid-js/diagram-<name>@13.0.0-alpha.2`
   (or from `conformance/tools/node_modules/@mermaid-js/` after `npm ci` there) and port it
   file by file. Upstream findings worth keeping go into `docs/upstream-notes.md`.
 - **Upstream output is the spec.** When naiad and upstream differ, naiad is wrong, even when
@@ -21,7 +21,7 @@ Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 - **License attribution.** Upstream is MIT. Every ported file starts with a header naming its
   upstream source and copyright, for example:
   ```rust
-  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.1, `src/parser.ts`.
+  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/parser.ts`.
   // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
   ```
   Code that upstream took from Pele also names Pele (see `crates/naiad-core/src/svg/escape.rs`).
@@ -83,7 +83,7 @@ Detection is the facade's job: `crates/naiad/src/detect.rs` ports upstream's det
 Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
 `naiad-flowchart` (graph layout, config) as templates.
 
-1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.1`; note the plugin's
+1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.2`; note the plugin's
    `{ id, detector, parse, layout, render, configDefaults }` and add findings to
    `docs/upstream-notes.md`.
 2. **Crate** `crates/naiad-<name>/` with the workspace `[package]` fields, `[lints] workspace =
@@ -102,10 +102,13 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    - `render_svg(src, &config, &dyn Measurer, id) -> Result<String, Error>` (default theme) and
      `render_preprocessed(src, &Preprocessed, &config, &ThemeConfig, &dyn Measurer, id) -> Result<Rendered, Error>`.
      `render_preprocessed` puts `pre.diagnostics` first, fails with `Error::Parse` when any
-     diagnostic is an error, then builds the theme with `Theme::new(theme, id, &mut
-     diagnostics)` (after the parse warnings, as upstream warns), and returns the warnings
-     with the SVG. Read colours, lengths and numbers from the `Theme`, never hard-coded, so
-     every theme and `themeVariables` work.
+     diagnostic is an error, then builds the theme with `Theme::with_tables(theme,
+     &[&tables::<NAME>], id, &mut diagnostics)` (the plugin's `theme/table.js`, generated into
+     `naiad_core::theme::tables` by `theme.mjs`; add the plugin to its `TABLES`) after the
+     parse warnings, as upstream warns, and returns the warnings with the SVG. Read colours,
+     lengths and numbers from the `Theme`, never hard-coded, so every theme and
+     `themeVariables` work. Config lengths that upstream reads with `config-length.js` are
+     `naiad_core::config::ConfigLength`, read with `ConfigLengths` in upstream's order.
 3. **Facade** (`crates/naiad`): a cargo feature `<name> = ["dep:naiad-<name>"]`, added to
    `default`; a `#[cfg(feature = "<name>")]` field on `Options` (with
    `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; one
@@ -132,11 +135,15 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    diagrams rendered with `examples/generate.sh` and added to the gallery, and this file if
    anything about the process changed.
 
-## Experimental diagrams (types Mermaid v13 does not have)
+## Experimental diagrams (types naiad draws from Mermaid 12)
 
-Mermaid v13 does not ship every Mermaid 12 type yet (gantt, gitGraph, mindmap, …). naiad
+Mermaid v13 does not ship every Mermaid 12 type yet (architecture, block, c4, …). naiad
 ports them from **`mermaid@12.3.0`** as experimental crates. There is no v13 output, so the
-byte-identical rule does not apply; instead:
+byte-identical rule does not apply. Since `13.0.0-alpha.2`, v13 ships gantt, gitGraph, info,
+kanban, cynefin, mindmap, radar, sankey, packet, treemap, xychart, wardley and venn as
+rewrites; naiad's crates for them are still the v12 ports, experimental with
+`in_mermaid_v13: false`, until each is ported from v13 as a normal diagram (last bullet).
+For the v12 ports:
 
 - **Port v12.** The parser, DB and geometry come from v12's `src/diagrams/<name>/` (in
   `conformance/experimental/tools/node_modules/mermaid` after `npm ci`), and the libraries it
@@ -209,7 +216,8 @@ never written by hand.
   crates' own tests (`crates/*/tests/`).
 - `conformance/theme/engine.json`: what upstream's theme engine resolves for every theme and
   generated `themeVariables`, checked by `naiad-core`'s theme tests. `theme.mjs` also writes
-  the theme data itself (`crates/naiad-core/src/theme/specs.rs`) from upstream's specs.
+  the theme data itself from upstream's specs (`crates/naiad-core/src/theme/specs.rs`) and
+  each diagram plugin's `theme/table.js` (`crates/naiad-core/src/theme/tables.rs`).
 - `conformance/config/resolve.json`: what upstream's preprocessor reads from generated front
   matter and `%%{init}%%` directives, and the config it merges from them, checked by
   `naiad-core`'s config tests. `config.mjs` also writes the schema's key tree

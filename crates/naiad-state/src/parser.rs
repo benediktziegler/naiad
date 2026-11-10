@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/parser/parser.ts`,
 // `src/parser/tables.ts`, `src/parser/names.ts`, `src/parser/notices.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

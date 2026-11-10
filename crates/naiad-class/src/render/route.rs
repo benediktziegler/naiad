@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.1, `src/render/route.ts`, which upstream
+// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/render/route.ts`, which upstream
 // bases on Pele (https://github.com/obsidianmd/pele) @ 3a2f075. The same code as the
 // flowchart's edge routes.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

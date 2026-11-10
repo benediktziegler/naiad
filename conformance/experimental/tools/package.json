@@ -8,7 +8,7 @@
     "tables": "node jison-tables.mjs xychartDiagram ../../../crates/naiad-xychart/src/tables.rs && node jison-tables.mjs sankeyDiagram ../../../crates/naiad-sankey/src/tables.rs && node jison-tables.mjs c4Diagram ../../../crates/naiad-c4/src/tables.rs && node jison-tables.mjs mindmap-definition ../../../crates/naiad-mindmap/src/tables.rs && node jison-tables.mjs requirementDiagram ../../../crates/naiad-requirement/src/tables.rs && node marked-rules.mjs ../../../crates/naiad-marked/src/rules.rs && node html-tables.mjs ../../../crates/naiad-marked/src/html_tables.rs && node jison-tables.mjs blockDiagram ../../../crates/naiad-block/src/tables.rs && node jison-tables.mjs kanban ../../../crates/naiad-kanban/src/tables.rs && node jison-tables.mjs ishikawaDiagram ../../../crates/naiad-ishikawa/src/tables.rs && node jison-tables.mjs vennDiagram ../../../crates/naiad-venn/src/tables.rs"
   },
   "dependencies": {
-    "@mermaid-js/core": "13.0.0-alpha.1",
+    "@mermaid-js/core": "13.0.0-alpha.2",
     "dompurify": "3.4.17",
     "entities": "6.0.1",
     "jsdom": "26.1.0",

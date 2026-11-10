@@ -1,6 +1,6 @@
 // Draws what mermaid 12.3.0's `src/diagrams/railroad/railroadRenderer.ts` draws, with the
 // colours and fonts `src/diagrams/railroad/styles.ts` gives it, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed writer).
+// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a railroad diagram. Mermaid 13 has no railroad diagram yet,

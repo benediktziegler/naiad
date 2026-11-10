@@ -7,6 +7,6 @@
     "generate": "node generate.mjs"
   },
   "dependencies": {
-    "mermaid": "13.0.0-alpha.1"
+    "mermaid": "13.0.0-alpha.2"
   }
 }

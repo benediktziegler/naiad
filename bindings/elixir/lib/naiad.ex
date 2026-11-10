@@ -210,7 +210,7 @@ defmodule Naiad do
   end
 
   @doc """
-  The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.1"`.
+  The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.2"`.
   """
   @spec upstream_mermaid_version() :: String.t()
   def upstream_mermaid_version, do: Naiad.Native.upstream_mermaid_version()

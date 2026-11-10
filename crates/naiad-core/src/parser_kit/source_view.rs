@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/parser-kit/source-view.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/parser-kit/source-view.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The v12 source view: what v12 did to a diagram's text before its lexer saw it, reproduced

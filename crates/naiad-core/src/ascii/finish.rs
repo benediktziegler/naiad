@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/ascii/draw.ts` (`finish`,
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/draw.ts` (`finish`,
 // `wrapTitle`), which the ER plugin's `src/ascii/draw.ts` repeats.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.1, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
@@ -486,6 +487,23 @@ pub fn prepare<'a>(
 ) -> Prepared<'a> {
     let units = PX_PROFILE;
     let b = &units.builder;
+    let mut length = ConfigLengths::new("state", "STATE_CONFIG_IGNORED");
+    let wrap = length
+        .get(
+            "wrappingWidth",
+            &config.wrapping_width,
+            Some(WRAP),
+            warnings,
+        )
+        .unwrap_or(WRAP);
+    let min_width = length
+        .get(
+            "minNodeWidth",
+            &config.min_node_width,
+            Some(MIN_WIDTH),
+            warnings,
+        )
+        .unwrap_or(MIN_WIDTH);
     let mut class_defs: HashMap<&str, &[String]> = HashMap::new();
     for c in &model.classes {
         class_defs.insert(c.id.as_str(), c.styles.as_slice());
@@ -496,13 +514,8 @@ pub fn prepare<'a>(
             size: theme.number("fontSize"),
             weight: 400,
         },
-        wrap: from_px(&units, config.wrapping_width.unwrap_or(WRAP), true, 0.0),
-        min_width: from_px(
-            &units,
-            config.min_node_width.unwrap_or(MIN_WIDTH),
-            true,
-            0.0,
-        ),
+        wrap: from_px(&units, wrap, true, 0.0),
+        min_width: from_px(&units, min_width, true, 0.0),
         measurer,
         class_defs,
         styles: HashMap::new(),
@@ -600,7 +613,17 @@ pub fn prepare<'a>(
             transition: None,
         });
     }
-    let graph = layout_graph(model, &nodes, &groups, &edges, &sc, &units, config);
+    let node_spacing = length.get("nodeSpacing", &config.node_spacing, None, warnings);
+    let rank_spacing = length.get("rankSpacing", &config.rank_spacing, None, warnings);
+    let graph = layout_graph(
+        model,
+        &nodes,
+        &groups,
+        &edges,
+        &sc,
+        &units,
+        (node_spacing, rank_spacing),
+    );
     Prepared {
         graph,
         nodes,
@@ -685,7 +708,7 @@ fn layout_graph(
     edges: &[EdgeView<'_>],
     sc: &Scopes<'_>,
     units: &UnitProfile,
-    config: &StateConfig,
+    (node_spacing, rank_spacing): (Option<f64>, Option<f64>),
 ) -> LayoutGraph {
     let b = &units.builder;
     let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| match value {
@@ -695,18 +718,8 @@ fn layout_graph(
     let root = dir_of(&model.direction);
     let along_x = sideways(root);
     let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
-        node: from_config(
-            config.node_spacing,
-            b.spacing.node,
-            node_x,
-            b.min_spacing.node,
-        ),
-        rank: from_config(
-            config.rank_spacing,
-            b.spacing.rank,
-            rank_x,
-            b.min_spacing.rank,
-        ),
+        node: from_config(node_spacing, b.spacing.node, node_x, b.min_spacing.node),
+        rank: from_config(rank_spacing, b.spacing.rank, rank_x, b.min_spacing.rank),
         edge: b.spacing.edge,
     };
     let spacing = spacing_on(along_x, !along_x);

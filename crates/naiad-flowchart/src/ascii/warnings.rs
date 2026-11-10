@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: features without a text form, one per kind, and shapes

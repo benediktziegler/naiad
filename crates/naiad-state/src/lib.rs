@@ -84,7 +84,12 @@ pub fn render_preprocessed(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    let theme = Theme::new(theme, id, &mut diagnostics);
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::STATE],
+        id,
+        &mut diagnostics,
+    );
     let mut warnings = diagnostics.clone();
     let laid = layout_state(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
         diagnostics.push(match e {

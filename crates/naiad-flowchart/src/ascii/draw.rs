@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/ascii/draw.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Draws a flowchart laid out in cells onto the text grid: groups outermost first with the

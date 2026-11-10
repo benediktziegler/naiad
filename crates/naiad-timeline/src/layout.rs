@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/env.ts`, `src/layout/lr.ts`, `src/layout/td.ts` and
 // `src/layout/finish.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

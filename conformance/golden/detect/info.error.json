@@ -1,4 +1,6 @@
 {
-  "code": "UNSUPPORTED_DIAGRAM",
-  "diagnostics": []
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNEXPECTED_CHARACTER"
+  ]
 }

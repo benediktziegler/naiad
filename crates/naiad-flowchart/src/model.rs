@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/parser/model.ts`, which
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/model.ts`, which
 // upstream ported from Pele's `src/diagrams/flowchart/db.ts` @ 3a2f075 and checked against
 // v12.2's `flowDb.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

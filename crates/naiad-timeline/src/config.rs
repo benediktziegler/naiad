@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.1: the `timeline` config keys that
+// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2: the `timeline` config keys that
 // `src/layout/env.ts` and `src/render/render.ts` read.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

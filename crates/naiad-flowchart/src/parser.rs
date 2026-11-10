@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/parser.ts` and
 // `src/parser/detect.ts`. The descent follows Pele's port of v12's `flow.jison`
 // (`src/diagrams/flowchart/parser.ts` @ 3a2f075).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

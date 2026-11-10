@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/arrows.ts` and `src/render/symbols.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

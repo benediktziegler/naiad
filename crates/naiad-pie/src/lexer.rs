@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.1, `src/parser/lexer.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/parser/lexer.ts` and
 // `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

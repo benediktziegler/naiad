@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
 // which upstream ported from Pele's `src/util/yaml.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).

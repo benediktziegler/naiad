@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.1, `src/config.ts` and
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/config.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

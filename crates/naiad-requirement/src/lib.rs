@@ -1,6 +1,6 @@
 //! Requirement diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no requirement
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no requirement
 //! diagram yet, so there is no upstream output to match byte for byte. This crate ports
 //! Mermaid 12.3.0's requirement diagram (its jison grammar, run from its own LALR tables, the
 //! DB, the `requirementBox` shape, dagre's layout as dagre-d3-es does it, and the edges' paths

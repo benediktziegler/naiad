@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each diagram type is a crate behind a cargo feature, so a build carries only the diagrams it
-//! needs. This version reproduces `mermaid@13.0.0-alpha.1` ([`UPSTREAM_MERMAID_VERSION`]).
+//! needs. This version reproduces `mermaid@13.0.0-alpha.2` ([`UPSTREAM_MERMAID_VERSION`]).
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
@@ -1353,49 +1353,116 @@ mod tests {
     #[cfg(feature = "class")]
     #[test]
     fn class_options_read_leniently() {
+        use naiad_core::config::ConfigLength::Refused;
+        use serde_json::json;
         let o: Options = serde_json::from_str(r#"{"class":null}"#).unwrap();
         assert_eq!(o.class, naiad_class::ClassConfig::default());
         let o: Options = serde_json::from_str(
             r#"{"class":{"padding":"8px","nodeSpacing":-1,"rankSpacing":1e300,"useMaxWidth":null}}"#,
         )
         .unwrap();
-        assert_eq!(o.class.padding, Some(8.0));
-        assert_eq!(o.class.node_spacing, None);
-        assert_eq!(o.class.rank_spacing, None);
+        assert_eq!(o.class.padding, Refused(json!("8px")));
+        assert_eq!(o.class.node_spacing, Refused(json!(-1)));
+        assert_eq!(o.class.rank_spacing, Refused(json!(1e300)));
         assert!(o.class.use_max_width);
     }
 
     #[cfg(feature = "state")]
     #[test]
     fn state_options_read_leniently() {
+        use naiad_core::config::ConfigLength::Refused;
+        use serde_json::json;
         let o: Options = serde_json::from_str(r#"{"state":null}"#).unwrap();
         assert_eq!(o.state, naiad_state::StateConfig::default());
         let o: Options = serde_json::from_str(
             r#"{"state":{"wrappingWidth":"60px","nodeSpacing":-1,"rankSpacing":1e300,"minNodeWidth":"x","useMaxWidth":null}}"#,
         )
         .unwrap();
-        assert_eq!(o.state.wrapping_width, Some(60.0));
-        assert_eq!(o.state.node_spacing, None);
-        assert_eq!(o.state.rank_spacing, None);
-        assert_eq!(o.state.min_node_width, None);
+        assert_eq!(o.state.wrapping_width, Refused(json!("60px")));
+        assert_eq!(o.state.node_spacing, Refused(json!(-1)));
+        assert_eq!(o.state.rank_spacing, Refused(json!(1e300)));
+        assert_eq!(o.state.min_node_width, Refused(json!("x")));
         assert!(o.state.use_max_width);
+    }
+
+    /// Mermaid 13.0.0-alpha.2's config lengths: a refused length warns once per key and
+    /// takes the default; a numeric string is taken.
+    #[cfg(all(
+        feature = "flowchart",
+        feature = "class",
+        feature = "state",
+        feature = "er"
+    ))]
+    #[test]
+    fn refused_config_lengths_warn_once_per_key() {
+        let warnings = |src: &str, options: &str| -> Vec<String> {
+            let o = Options::from_json(options).unwrap();
+            render_with_warnings(src, &o)
+                .unwrap()
+                .warnings
+                .into_iter()
+                .filter(|w| w.code.ends_with("_CONFIG_IGNORED"))
+                .map(|w| format!("{}: {}", w.code, w.message))
+                .collect()
+        };
+        assert_eq!(
+            warnings(
+                "flowchart TD\n  A --> B\n  B --> C",
+                r#"{"flowchart":{"diagramPadding":"8px","nodeSpacing":-1,"rankSpacing":"40"}}"#
+            ),
+            [
+                "FLOWCHART_CONFIG_IGNORED: Ignored flowchart.nodeSpacing: it is not a number from 0 up to 10000; using 50",
+                "FLOWCHART_CONFIG_IGNORED: Ignored flowchart.diagramPadding: it is not a number from 0 up to 10000; using 8",
+            ]
+        );
+        assert_eq!(
+            warnings(
+                "classDiagram\n  A <|-- B",
+                r#"{"class":{"padding":true,"diagramPadding":1e4}}"#
+            ),
+            [
+                "CLASS_CONFIG_IGNORED: Ignored class.padding: it is not a number from 0 up to 10000; using the default",
+                "CLASS_CONFIG_IGNORED: Ignored class.diagramPadding: it is not a number from 0 up to 10000; using 8",
+            ]
+        );
+        assert_eq!(
+            warnings(
+                "stateDiagram-v2\n  [*] --> A",
+                r#"{"state":{"rankSpacing":"wide"}}"#
+            ),
+            [
+                "STATE_CONFIG_IGNORED: Ignored state.rankSpacing: it is not a number from 0 up to 10000; using the default"
+            ]
+        );
+        assert_eq!(
+            warnings(
+                "erDiagram\n  A ||--o{ B : has",
+                r#"{"er":{"entityPadding":"x","diagramPadding":[1]}}"#
+            ),
+            [
+                "ER_CONFIG_IGNORED: Ignored er.entityPadding: it is not a number from 0 up to 10000; using 15",
+                "ER_CONFIG_IGNORED: Ignored er.diagramPadding: it is not a number from 0 up to 10000; using 20",
+            ]
+        );
     }
 
     #[cfg(feature = "er")]
     #[test]
     fn er_options_read_leniently() {
+        use naiad_core::config::ConfigLength::{Refused, Unset};
+        use serde_json::json;
         let o: Options = serde_json::from_str(r#"{"er":null}"#).unwrap();
         assert_eq!(o.er, naiad_er::ErConfig::default());
-        assert_eq!(o.er.node_spacing, Some(140.0));
+        assert_eq!(o.er.node_spacing, Unset);
         let o: Options = serde_json::from_str(
             r#"{"er":{"entityPadding":"5px","nodeSpacing":-1,"rankSpacing":1e300,"minEntityWidth":"x","diagramPadding":null,"useMaxWidth":null}}"#,
         )
         .unwrap();
-        assert_eq!(o.er.entity_padding, Some(5.0));
-        assert_eq!(o.er.node_spacing, None);
-        assert_eq!(o.er.rank_spacing, None);
-        assert_eq!(o.er.min_entity_width, None);
-        assert_eq!(o.er.diagram_padding, Some(20.0));
+        assert_eq!(o.er.entity_padding, Refused(json!("5px")));
+        assert_eq!(o.er.node_spacing, Refused(json!(-1)));
+        assert_eq!(o.er.rank_spacing, Refused(json!(1e300)));
+        assert_eq!(o.er.min_entity_width, Refused(json!("x")));
+        assert_eq!(o.er.diagram_padding, Unset);
         assert!(o.er.use_max_width);
     }
 
@@ -2107,7 +2174,10 @@ mod tests {
         assert_eq!(o.flowchart, naiad_flowchart::FlowchartConfig::default());
         let o: Options = serde_json::from_str(r#"{"flowchart":{"curve":"linear"}}"#).unwrap();
         assert_eq!(o.flowchart.curve.as_deref(), Some("linear"));
-        assert_eq!(o.flowchart.node_spacing, Some(50.0));
+        assert_eq!(
+            o.flowchart.node_spacing,
+            naiad_core::config::ConfigLength::Unset
+        );
     }
 
     #[cfg(feature = "pie")]

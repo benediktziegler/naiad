@@ -1,7 +1,7 @@
 // Draws what mermaid 12.3.0's `src/diagrams/c4/c4Renderer.ts` and `svgDraw.ts` draw, with the
 // look of `src/diagrams/c4/styles.js` and the shapes of
 // `src/rendering-util/rendering-elements/shapes/`, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed writer).
+// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out C4 diagram. Mermaid 13 has no C4 diagram yet,

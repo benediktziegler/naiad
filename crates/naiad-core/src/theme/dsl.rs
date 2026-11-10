@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/theme/dsl.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/theme/dsl.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The derivation rules of the built-in themes: small expressions over theme variables and
@@ -16,10 +16,22 @@
 //! adjust(a, 5, -5, 0) 5, -5 and 0 added to a's red, green and blue, each clamped
 //! adjustHue(a, 30)    a with its HSL hue turned by 30 degrees
 //! ifSet(v, b)         the variable v when the author sets it, else b
+//! literal(a)          a's computed colour as a literal, so a hue turn or a palette read writes
+//!                     the value a theme would pin
+//! inline(v)           the variable v as the theme wrote it (its value or rule), CSS included,
+//!                     with no alias of its own; the author's override of v is not read
+//! inline(v, b)        the same when the theme wrote v (its spec or a diagram table's family
+//!                     entry), else b
 //! ```
 //!
-//! Rules come from the theme specs only, never from a diagram or its options, so a rule that
-//! does not parse is a bug in naiad's data.
+//! `cScale3`, `bkgColorArray2` and any other palette name with a slot number read that entry
+//! of the palette, as a literal colour, except `seriesColorArray<n>`, which reads as the theme
+//! wrote the entry. A series entry the theme leaves out is v12 theme-base's derivation from
+//! the base colours (`BASE_SERIES`); past that, and past the end of any other palette, the
+//! read is `currentColor`.
+//!
+//! Rules come from the theme specs and the diagrams' theme tables only, never from a diagram
+//! source or its options, so a rule that does not parse is a bug in naiad's data.
 
 /// A rule's functions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +47,8 @@ pub(super) enum Fn {
     Adjust,
     AdjustHue,
     IfSet,
+    Literal,
+    Inline,
 }
 
 impl Fn {
@@ -51,6 +65,8 @@ impl Fn {
             "adjust" => (Fn::Adjust, 4),
             "adjustHue" => (Fn::AdjustHue, 2),
             "ifSet" => (Fn::IfSet, 2),
+            "literal" => (Fn::Literal, 1),
+            "inline" => (Fn::Inline, 1),
             _ => return None,
         })
     }
@@ -192,7 +208,8 @@ fn expr(src: &str, at: &mut usize, depth: usize) -> Expr {
             _ => fail("expected , or )", *at),
         }
     }
-    if args.len() != arity {
+    // `inline` takes an optional fallback, `inline(v, b)`.
+    if args.len() != arity && !(f == Fn::Inline && args.len() == 2) {
         fail("wrong number of arguments", *at);
     }
     Expr::Call(f, args)

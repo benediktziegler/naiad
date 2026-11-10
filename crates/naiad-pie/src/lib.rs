@@ -77,7 +77,12 @@ pub fn render_preprocessed(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    let theme = Theme::new(theme, id, &mut diagnostics);
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::PIE],
+        id,
+        &mut diagnostics,
+    );
     let l = layout(&model, config, &theme, measurer);
     // A huge `textPosition` moves the percentages to infinity; upstream throws then.
     if let Some(bad) = l

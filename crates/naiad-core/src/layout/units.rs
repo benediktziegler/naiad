@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/layout/units.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/layout/units.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The unit profile: every length a graph builder or the layout engine uses. The px profile

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.1: the `journey` config keys that
+// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.2: the `journey` config keys that
 // `src/layout/metrics.ts`, `src/layout/env.ts` and `src/render/paint.ts` read, and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

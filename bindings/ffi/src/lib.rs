@@ -384,7 +384,7 @@ pub unsafe extern "C" fn naiad_detect(source: *const c_char) -> *const c_char {
         .map_or(ptr::null(), CStr::as_ptr)
 }
 
-/// The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.1"`. Static.
+/// The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.2"`. Static.
 #[unsafe(no_mangle)]
 pub extern "C" fn naiad_upstream_mermaid_version() -> *const c_char {
     UPSTREAM.as_ptr()

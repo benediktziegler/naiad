@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/render.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::config::ConfigLength;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
 use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint, layout};
 use naiad_core::svg::{
@@ -30,9 +31,9 @@ use prepare::prepare;
 pub use prepare::{EdgeView, Prepared};
 use shapes::{Pads, draw_shape, shape_filled, shape_inset, uses_plain};
 
-/// The `flowchart` config section, read as upstream reads it. Lengths may be written as
-/// strings (`"12px"`, read with `parseFloat`); a length that is not a number from 0 to 10000
-/// is `NaN`, which the renderer replaces with its fallback. A curve that is not a string is
+/// The `flowchart` config section, read as upstream reads it. Lengths are numbers or numeric
+/// strings (`"12"`) from 0 up to 10000; any other length draws with the default and warns
+/// (`FLOWCHART_CONFIG_IGNORED`, [`ConfigLength`]). A curve that is not a string is
 /// drawn curved, `useMaxWidth` is off only when `false`, and `inheritDir` is on when truthy.
 ///
 /// A JSON `null` reads as a missing key, so the default applies, as in upstream's config merge.
@@ -42,19 +43,19 @@ pub struct FlowchartConfig {
     /// Scale the SVG to its container (`width="100%"` and a `max-width`).
     pub use_max_width: bool,
     /// The margin around the drawing, in px.
-    pub diagram_padding: Option<f64>,
+    pub diagram_padding: ConfigLength,
     /// Space between nodes across the flow, in px.
-    pub node_spacing: Option<f64>,
+    pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px.
-    pub rank_spacing: Option<f64>,
+    pub rank_spacing: ConfigLength,
     /// The default edge curve (`rounded`, `linear`, `basis`, `step`, …).
     pub curve: Option<String>,
     /// Node padding the theme's paddings are multiples of, in px.
-    pub padding: Option<f64>,
+    pub padding: ConfigLength,
     /// Where node labels wrap, in px.
-    pub wrapping_width: Option<f64>,
+    pub wrapping_width: ConfigLength,
     /// The least width of a node label box, in px.
-    pub min_node_width: Option<f64>,
+    pub min_node_width: ConfigLength,
     /// Subgraphs inherit their parent's direction.
     pub inherit_dir: bool,
 }
@@ -74,17 +75,6 @@ struct RawConfig {
     inherit_dir: Option<Json>,
 }
 
-/// A length as upstream's `size` reads it: a number, or a string through `parseFloat`; `NaN`
-/// for anything else. `None` when missing or `null`.
-fn length(v: Option<Json>) -> Option<f64> {
-    Some(match v? {
-        Json::Null => return None,
-        Json::Number(n) => n.as_f64().unwrap_or(f64::NAN),
-        Json::String(s) => naiad_core::jsnum::parse_float(&s),
-        _ => f64::NAN,
-    })
-}
-
 /// JavaScript truthiness.
 fn truthy(v: &Json) -> bool {
     match v {
@@ -96,23 +86,33 @@ fn truthy(v: &Json) -> bool {
     }
 }
 
+/// Upstream's `configDefaults` for the `flowchart` section's lengths.
+pub(crate) mod defaults {
+    pub const DIAGRAM_PADDING: f64 = 8.0;
+    pub const NODE_SPACING: f64 = 50.0;
+    pub const RANK_SPACING: f64 = 50.0;
+    pub const PADDING: f64 = 15.0;
+    pub const WRAPPING_WIDTH: f64 = 120.0;
+    pub const MIN_NODE_WIDTH: f64 = 120.0;
+}
+
 impl From<RawConfig> for FlowchartConfig {
     fn from(raw: RawConfig) -> Self {
         let d = Self::default();
         Self {
             use_max_width: !matches!(raw.use_max_width, Some(Json::Bool(false))),
-            diagram_padding: length(raw.diagram_padding).or(d.diagram_padding),
-            node_spacing: length(raw.node_spacing).or(d.node_spacing),
-            rank_spacing: length(raw.rank_spacing).or(d.rank_spacing),
+            diagram_padding: ConfigLength::from_value(raw.diagram_padding),
+            node_spacing: ConfigLength::from_value(raw.node_spacing),
+            rank_spacing: ConfigLength::from_value(raw.rank_spacing),
             curve: match raw.curve {
                 None | Some(Json::Null) => d.curve,
                 Some(Json::String(s)) => Some(s),
                 // Any other value draws curved, as an unknown name does.
                 Some(_) => Some(String::new()),
             },
-            padding: length(raw.padding).or(d.padding),
-            wrapping_width: length(raw.wrapping_width).or(d.wrapping_width),
-            min_node_width: length(raw.min_node_width).or(d.min_node_width),
+            padding: ConfigLength::from_value(raw.padding),
+            wrapping_width: ConfigLength::from_value(raw.wrapping_width),
+            min_node_width: ConfigLength::from_value(raw.min_node_width),
             inherit_dir: raw.inherit_dir.as_ref().is_some_and(truthy),
         }
     }
@@ -122,13 +122,13 @@ impl Default for FlowchartConfig {
     fn default() -> Self {
         Self {
             use_max_width: true,
-            diagram_padding: Some(8.0),
-            node_spacing: Some(50.0),
-            rank_spacing: Some(50.0),
+            diagram_padding: ConfigLength::Unset,
+            node_spacing: ConfigLength::Unset,
+            rank_spacing: ConfigLength::Unset,
             curve: Some("rounded".into()),
-            padding: Some(15.0),
-            wrapping_width: Some(120.0),
-            min_node_width: Some(120.0),
+            padding: ConfigLength::Unset,
+            wrapping_width: ConfigLength::Unset,
+            min_node_width: ConfigLength::Unset,
             inherit_dir: false,
         }
     }

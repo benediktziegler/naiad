@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.2, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/env.ts`, `src/layout/faces.ts`,
 // `src/layout/extent.ts` and `src/score.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

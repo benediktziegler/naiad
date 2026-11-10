@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/prepare.ts`, which upstream bases on
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/prepare.ts`, which upstream bases on
 // Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
@@ -24,7 +25,7 @@ use super::assets::asset_size;
 use super::edges::{Curve, curve_kind};
 use super::nesting::{Nesting, dir_of, nesting};
 use super::shapes::{Pads, Xy, canonical_shape, shape_has_label, shape_size, shape_span};
-use super::{FlowchartConfig, View};
+use super::{FlowchartConfig, View, defaults};
 use crate::model::{Edge, FlowModel, LabelType, Vertex};
 
 /// The smallest hexagon slant drawn.
@@ -80,14 +81,6 @@ fn vertex_shape(v: &Vertex) -> String {
 
 fn sideways(d: Dir) -> bool {
     matches!(d, Dir::LR | Dir::RL)
-}
-
-/// A config number, capped; `fallback` when not one.
-fn size(value: Option<f64>, fallback: f64) -> f64 {
-    match value {
-        Some(n) if (0.0..1e4).contains(&n) => n,
-        _ => fallback,
-    }
 }
 
 fn arrows(kind: &str, stroke: &str) -> (&'static str, &'static str) {
@@ -246,8 +239,22 @@ pub fn prepare<'a>(
         size: theme.number("fontSize"),
         weight: 400,
     };
-    let pad = size(config.padding, 15.0);
-    let wrap = match from_px(&units, size(config.wrapping_width, 0.0), true, 0.0) {
+    let mut length = ConfigLengths::new("flowchart", "FLOWCHART_CONFIG_IGNORED");
+    let pad = length
+        .get(
+            "padding",
+            &config.padding,
+            Some(defaults::PADDING),
+            warnings,
+        )
+        .unwrap_or(defaults::PADDING);
+    let wrapping = length.get(
+        "wrappingWidth",
+        &config.wrapping_width,
+        Some(defaults::WRAPPING_WIDTH),
+        warnings,
+    );
+    let wrap = match from_px(&units, wrapping.unwrap_or(0.0), true, 0.0) {
         w if w == 0.0 || w.is_nan() => units.builder.wrap_width,
         w => w,
     };
@@ -261,7 +268,14 @@ pub fn prepare<'a>(
         font,
         pads: pads_of(theme, pad),
         wrap,
-        min_width: size(config.min_node_width, 0.0),
+        min_width: length
+            .get(
+                "minNodeWidth",
+                &config.min_node_width,
+                Some(defaults::MIN_NODE_WIDTH),
+                warnings,
+            )
+            .unwrap_or(0.0),
         // This is the only place the builder looks at which profile it has.
         cells: units.grid.is_some(),
         units,
@@ -274,7 +288,16 @@ pub fn prepare<'a>(
     let (groups, nodes) = node_views(model, &nest, &mut m, warnings);
     let edges = edge_views(model, &nest, &groups, &nodes, &mut m, config, warnings);
     let graph = layout_graph(
-        model, root_dir, &nest, &groups, &nodes, &edges, &units, config,
+        model,
+        root_dir,
+        &nest,
+        &groups,
+        &nodes,
+        &edges,
+        &units,
+        config,
+        &mut length,
+        warnings,
     );
     Prepared {
         graph,
@@ -514,30 +537,40 @@ fn layout_graph(
     edges: &[EdgeView<'_>],
     units: &UnitProfile,
     config: &FlowchartConfig,
+    length: &mut ConfigLengths,
+    warnings: &mut Vec<Diagnostic>,
 ) -> LayoutGraph {
     let b = &units.builder;
-    let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| {
-        let px = size(value, f64::NAN);
-        if px.is_nan() {
-            fallback
-        } else {
-            from_px(units, px, horizontal, min)
-        }
+    let from_config = |px: Option<f64>, fallback: f64, horizontal: bool, min: f64| match px {
+        Some(px) => from_px(units, px, horizontal, min),
+        None => fallback,
+    };
+    let node_spacing = length.get(
+        "nodeSpacing",
+        &config.node_spacing,
+        Some(defaults::NODE_SPACING),
+        warnings,
+    );
+    let rank_spacing = length.get(
+        "rankSpacing",
+        &config.rank_spacing,
+        Some(defaults::RANK_SPACING),
+        warnings,
+    );
+    let diagram_padding = if units.grid.is_none() {
+        length.get(
+            "diagramPadding",
+            &config.diagram_padding,
+            Some(defaults::DIAGRAM_PADDING),
+            warnings,
+        )
+    } else {
+        None
     };
     let along_x = sideways(root_dir);
     let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
-        node: from_config(
-            config.node_spacing,
-            b.spacing.node,
-            node_x,
-            b.min_spacing.node,
-        ),
-        rank: from_config(
-            config.rank_spacing,
-            b.spacing.rank,
-            rank_x,
-            b.min_spacing.rank,
-        ),
+        node: from_config(node_spacing, b.spacing.node, node_x, b.min_spacing.node),
+        rank: from_config(rank_spacing, b.spacing.rank, rank_x, b.min_spacing.rank),
         edge: b.spacing.edge,
     };
     let spacing = spacing_on(along_x, !along_x);
@@ -605,7 +638,7 @@ fn layout_graph(
         spacing,
         turned_spacing: turned.then_some(down),
         diagram_padding: Some(if units.grid.is_none() {
-            from_config(config.diagram_padding, b.diagram_padding, true, 0.0)
+            from_config(diagram_padding, b.diagram_padding, true, 0.0)
         } else {
             b.diagram_padding
         }),

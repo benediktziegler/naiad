@@ -52,7 +52,7 @@ __version__: str = _naiad.VERSION
 """The version of naiad."""
 
 UPSTREAM_MERMAID_VERSION: str = _naiad.UPSTREAM_MERMAID_VERSION
-"""The Mermaid release whose output naiad reproduces, such as ``"13.0.0-alpha.1"``."""
+"""The Mermaid release whose output naiad reproduces, such as ``"13.0.0-alpha.2"``."""
 
 
 class Range(TypedDict):

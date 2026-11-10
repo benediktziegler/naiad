@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/svg/url.ts`. The stripping of characters
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/url.ts`. The stripping of characters
 // that could hide a scheme is a port of @braintree/sanitize-url
 // (https://github.com/braintree/sanitize-url, MIT, (c) 2017 Braintree) as Pele reimplements it
 // (src/util/url.ts @ 3a2f075).

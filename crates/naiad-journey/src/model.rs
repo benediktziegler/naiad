@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.1, `src/model.ts` and the model
+// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.2, `src/model.ts` and the model
 // builder in `src/parser/parser.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

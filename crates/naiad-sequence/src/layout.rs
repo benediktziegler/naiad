@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/layout/layout.ts`,
 // `src/layout/env.ts`, `src/layout/metrics.ts`, `src/layout/columns.ts`,
 // `src/layout/geometry.ts`, `src/layout/rows.ts` and `src/layout/bounds.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

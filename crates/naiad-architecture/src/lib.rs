@@ -1,6 +1,6 @@
 //! Architecture diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no
 //! architecture diagram yet, so there is no upstream output to match byte for byte. This crate
 //! ports Mermaid 12.3.0's architecture diagram (its Langium grammar from `@mermaid-js/parser`
 //! 2.0.1, the DB, and the renderer with its cytoscape and fcose layout) and draws it in

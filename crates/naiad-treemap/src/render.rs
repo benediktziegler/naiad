@@ -1,6 +1,6 @@
 // Draws what mermaid 12.3.0's `src/diagrams/treemap/renderer.ts` draws, with the colours of
 // `src/diagrams/treemap/styles.ts` and the themes' `cScale` variables, in Mermaid 13's SVG
-// style (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed writer).
+// style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out treemap. Mermaid 13 has no treemap yet, so this

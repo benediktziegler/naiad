@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.1, `src/layout/box.ts`,
+// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/layout/box.ts`,
 // `src/layout/prepare.ts` and `src/layout/index.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
@@ -15,7 +16,7 @@ use naiad_core::layout::{
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
-use crate::config::ClassConfig;
+use crate::config::{ClassConfig, Lengths};
 use crate::member::{ClassMember, member_display};
 use crate::model::{
     ClassModel, ClassNode, Interface, Note, Relation, namespace_groups, parent_group,
@@ -374,7 +375,9 @@ pub fn prepare<'a>(
     config: &ClassConfig,
     theme: &Theme,
     measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
 ) -> Prepared<'a> {
+    let lengths = config.lengths(warnings);
     let units = PX_PROFILE;
     let font = Font {
         family: theme.value("fontFamily"),
@@ -393,7 +396,7 @@ pub fn prepare<'a>(
     let hierarchical = config.hierarchical_namespaces;
     let group_of =
         |ns: Option<&str>| parent_group(model, hierarchical, ns).map(|g| format!("s:{g}"));
-    let box_pad = config.padding.unwrap_or(BOX_PAD);
+    let box_pad = lengths.padding.unwrap_or(BOX_PAD);
     let metrics = Metrics {
         pad: (
             from_px(&units, box_pad, true, 0.0),
@@ -442,7 +445,7 @@ pub fn prepare<'a>(
         });
     }
 
-    let note_pad = config.padding.unwrap_or(NOTE_PAD);
+    let note_pad = lengths.padding.unwrap_or(NOTE_PAD);
     let mut edges = Vec::new();
     let mut notes = Vec::new();
     for note in &model.notes {
@@ -546,7 +549,7 @@ pub fn prepare<'a>(
     let curve = curve_kind(Some(config.curve.as_deref().unwrap_or("rounded")));
     let graph = layout_graph(
         model,
-        config,
+        &lengths,
         &units,
         curve,
         &boxes,
@@ -569,7 +572,7 @@ pub fn prepare<'a>(
 #[allow(clippy::too_many_arguments)]
 fn layout_graph(
     model: &ClassModel,
-    config: &ClassConfig,
+    lengths: &Lengths,
     units: &UnitProfile,
     curve: Curve,
     boxes: &[BoxView<'_>],
@@ -592,13 +595,13 @@ fn layout_graph(
     let along_x = direction.runs_across();
     let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
         node: from_config(
-            config.node_spacing,
+            lengths.node_spacing,
             b.spacing.node,
             node_x,
             b.min_spacing.node,
         ),
         rank: from_config(
-            config.rank_spacing,
+            lengths.rank_spacing,
             b.spacing.rank,
             rank_x,
             b.min_spacing.rank,
@@ -608,7 +611,7 @@ fn layout_graph(
     let spacing = spacing_on(along_x, !along_x);
     let down = spacing_on(false, true);
     let turned = down.node != spacing.node || down.rank != spacing.rank;
-    let group_px = config.padding.unwrap_or(GROUP_PAD);
+    let group_px = lengths.padding.unwrap_or(GROUP_PAD);
     let group_pad = (
         from_px(units, group_px, true, 0.0),
         from_px(units, group_px, false, 0.0),
@@ -686,7 +689,7 @@ fn layout_graph(
         spacing,
         turned_spacing: turned.then_some(down),
         diagram_padding: Some(if units.grid.is_none() {
-            from_config(config.diagram_padding, b.diagram_padding, true, 0.0)
+            from_config(lengths.diagram_padding, b.diagram_padding, true, 0.0)
         } else {
             b.diagram_padding
         }),
@@ -716,8 +719,9 @@ pub fn layout_class<'a>(
     config: &ClassConfig,
     theme: &Theme,
     measurer: &dyn Measurer,
+    warnings: &mut Vec<Diagnostic>,
 ) -> Result<ClassLayout<'a>, LayoutError> {
-    let class = prepare(model, config, theme, measurer);
+    let class = prepare(model, config, theme, measurer, warnings);
     let laid = layout(&class.graph)?;
     Ok(ClassLayout { model: laid, class })
 }

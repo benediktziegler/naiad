@@ -1,4 +1,4 @@
-// Ported from mermaid 13.0.0-alpha.1, `dist/generated/detectors.gen.js` and the `detect`
+// Ported from mermaid 13.0.0-alpha.2, `dist/generated/detectors.gen.js` and the `detect`
 // method of `dist/registry.js`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -14,7 +14,9 @@ pub struct Diagram {
     /// types Mermaid v13 renders (`flowchart`, `class`, `quadrantChart`, …), else upstream's
     /// type name (`gantt`, `gitGraph`, `c4`, …).
     pub id: &'static str,
-    /// Whether Mermaid v13 has a renderer for it, so naiad will too eventually.
+    /// Whether naiad draws it as Mermaid v13 does (ported from v13, byte for byte). False
+    /// for the types naiad draws from Mermaid 12 (experimental) or not at all, including
+    /// those Mermaid v13 ships since `13.0.0-alpha.2` that naiad has not ported from v13 yet.
     pub in_mermaid_v13: bool,
     matches: fn(&str) -> bool,
 }

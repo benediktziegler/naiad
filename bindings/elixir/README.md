@@ -28,7 +28,7 @@ svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
 {:ok, jpeg} = Naiad.render_image(source, :jpeg, raster: [scale: 2, quality: 85])
 
 Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
-Naiad.upstream_mermaid_version()   # "13.0.0-alpha.1"
+Naiad.upstream_mermaid_version()   # "13.0.0-alpha.2"
 ```
 
 Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list or a

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/layout/types.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The layout contract for graph diagrams. Both sides are plain data: the diagram measures every

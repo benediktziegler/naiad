@@ -1,6 +1,6 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/ascii/draw.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/draw.ts` and
 // `src/ascii.ts`, which the ER plugin's `src/ascii/draw.ts` and `src/ascii.ts` repeat, and from
-// mermaid 13.0.0-alpha.1, `src/api.ts` (the text output's layout warning).
+// mermaid 13.0.0-alpha.2, `src/api.ts` (the text output's layout warning).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! What the graph diagrams' text drawings share: walking a route cell by cell, the tee where a

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/layout/layered/compound.ts`, which is itself
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/layout/layered/compound.ts`, which is itself
 // ported from Pele (https://github.com/obsidianmd/pele), `src/layout/compound.ts` at 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // Pele: Copyright (c) 2026 kepano. MIT License.

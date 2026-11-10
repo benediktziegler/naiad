@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.1, `src/ascii/draw.ts`.
+// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/ascii/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Two forms follow mermaid-ascii's sequence renderer (Alexander Grooff, pkg/sequence/charset.go
 // at 5a9df15), as upstream says: an activation drawn as the lifeline made heavy, and the async

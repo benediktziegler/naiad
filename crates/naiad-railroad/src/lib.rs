@@ -2,7 +2,7 @@
 //! `railroad-beta` and its EBNF, ABNF and PEG dialects (`railroad-ebnf-beta`,
 //! `railroad-abnf-beta`, `railroad-peg-beta`).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no railroad
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no railroad
 //! diagrams yet, so there is no upstream output to match byte for byte. This crate ports
 //! Mermaid 12.3.0's (the four Langium grammars from `@mermaid-js/parser` 2.0.1, the parsers'
 //! transforms, the DB and the renderer's geometry) and draws them in Mermaid 13's SVG style.

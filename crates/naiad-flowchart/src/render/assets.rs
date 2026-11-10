@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/render/assets.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/assets.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Image and icon nodes: the asset box with its label above or below it.

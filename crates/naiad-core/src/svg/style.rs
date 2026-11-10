@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/svg/style.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/style.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The style allow-list: `style`, `classDef` and `linkStyle` declarations are checked per

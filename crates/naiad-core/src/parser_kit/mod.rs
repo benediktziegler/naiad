@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/parser-kit/{tokens,chars,view,cursor,
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/parser-kit/{tokens,chars,view,cursor,
 // positions,ast}.ts`. The character classes upstream ported from Pele's `util/chars.ts` and
 // `util/unicode.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).

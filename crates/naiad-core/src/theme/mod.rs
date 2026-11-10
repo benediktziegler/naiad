@@ -1,6 +1,8 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/theme/theme.ts` (a render's theme),
-// `src/theme/registry.ts` (theme names) and `src/theme/vocabulary.ts` (palettes); the theme
-// specs themselves are generated from `src/theme/spec.ts` and `src/theme/specs/*.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/theme/theme.ts` (a render's theme),
+// `src/theme/registry.ts` (theme names), `src/theme/vocabulary.ts` (palettes) and
+// `src/theme/diagram.ts` (theme families); the theme specs themselves are generated from
+// `src/theme/spec.ts` and `src/theme/specs/*.ts`, the diagrams' theme tables from each
+// plugin's `src/theme/table.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The theme: values diagrams read, and the CSS custom properties the root `<svg>` declares.
@@ -14,12 +16,17 @@
 //!
 //! A theme is one of the 11 built-in specs (`redux-color` by default), or `auto`: the default
 //! theme with `dark` under `prefers-color-scheme: dark`, written as a scoped style sheet.
+//!
+//! Variables only one diagram reads (`pie1`, `actorBkg`, …) are not core's: each diagram has
+//! a theme table ([`tables`]) with its variables, their derivation and their values by theme
+//! family (`classic`, `redux`, `neo`), and builds its theme with [`Theme::with_tables`].
 
 pub mod color;
 #[cfg(test)]
 mod conformance;
 mod dsl;
 mod specs;
+pub mod tables;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -50,6 +57,7 @@ pub(crate) enum Kind {
 }
 
 /// A theme variable: its v12 name, its private alias and its kind.
+#[derive(Debug)]
 pub(crate) struct Def {
     name: &'static str,
     alias: &'static str,
@@ -60,6 +68,8 @@ pub(crate) struct Def {
 /// replace the shared derivation, and palettes (each entry a rule).
 pub(crate) struct Spec {
     name: &'static str,
+    /// Its family (`classic`, `redux`, `neo`), which picks a diagram table's family entries.
+    family: &'static str,
     dark: bool,
     base: &'static [(&'static str, &'static str)],
     tokens: &'static [(&'static str, &'static str)],
@@ -67,6 +77,39 @@ pub(crate) struct Spec {
     rules: &'static [(&'static str, &'static str)],
     palettes: &'static [(&'static str, &'static [&'static str])],
     dark_mode_palettes: &'static [(&'static str, &'static [&'static str])],
+}
+
+type Pairs = &'static [(&'static str, &'static str)];
+
+/// One level of a diagram table's family entry: rules, and values and tokens (which beat every
+/// rule, as a spec's own values do).
+#[derive(Debug)]
+pub(crate) struct Level {
+    rules: Pairs,
+    values: Pairs,
+    tokens: Pairs,
+}
+
+/// A diagram table's entry for one theme family: its own level, the level a dark theme of the
+/// family adds over it, and the family whose entry it builds on.
+#[derive(Debug)]
+pub(crate) struct Family {
+    name: &'static str,
+    fallback: Option<&'static str>,
+    own: Level,
+    dark: Level,
+}
+
+/// A diagram's theme table (upstream's `DiagramThemeTable`, a plugin's `theme`): the variables
+/// only it reads, their light and dark derivation, and their entries by theme family. The
+/// generated tables are in [`tables`].
+#[derive(Debug)]
+pub struct DiagramTable {
+    /// Its variables, sorted by name.
+    vars: &'static [Def],
+    light: Pairs,
+    dark: Pairs,
+    families: &'static [Family],
 }
 
 /// The themes upstream ships, in its order.
@@ -87,16 +130,37 @@ pub const THEME_NAMES: &[&str] = &[
 /// The theme used when none is set.
 pub const DEFAULT_THEME: &str = "redux-color";
 
-/// Palettes: lists of colours a theme carries as data (`PALETTE_VARIABLES`).
+/// Palettes: lists of colours a theme carries as data (`PALETTE_VARIABLES`). The series colours
+/// and tints and the chart palette are shared inputs that name no diagram.
 const PALETTE_VARIABLES: &[&str] = &[
     "borderColorArray",
     "bkgColorArray",
     "cScale",
     "cScaleInv",
     "cScaleLabel",
+    "seriesColorArray",
+    "plotColorArray",
+    "git",
+    "gitInv",
+    "gitBranchLabel",
+];
+/// The series palette, whose entries a theme leaves out read `BASE_SERIES`.
+const SERIES: &str = "seriesColorArray";
+/// The chart palette, which a theme that leaves it out reads as `BASE_PLOT`.
+const PLOT: &str = "plotColorArray";
+/// The palettes a theme that leaves them out reads from v12 theme-base's derivation.
+const SCALE_PALETTES: &[&str] = &[
+    "cScale",
+    "cScaleInv",
+    "cScaleLabel",
+    "git",
+    "gitInv",
+    "gitBranchLabel",
 ];
 /// How many numbered names (`cScale0`–`cScale11`) each numbered palette has.
 const PALETTE_LIMIT: usize = 12;
+/// How many numbered names the git palettes have (`git0`–`git7`).
+const GIT_PALETTE_LIMIT: usize = 8;
 /// The longest palette an author may set.
 const MAX_PALETTE: usize = 64;
 
@@ -104,14 +168,59 @@ const BLACK: Rgba = [0.0, 0.0, 0.0, 1.0];
 const WHITE: Rgba = [255.0, 255.0, 255.0, 1.0];
 const AA: f64 = 4.5;
 
-fn def_index(name: &str) -> Option<usize> {
-    specs::VARIABLES.binary_search_by(|d| d.name.cmp(name)).ok()
+/// The variables one render knows: core's, then its diagram tables'.
+struct Defs {
+    tables: Vec<&'static DiagramTable>,
 }
 
-/// The variable `name`. Names come from diagram code, never from a diagram source or options,
-/// so an unknown one is a bug in naiad.
-fn def_of(name: &str) -> usize {
-    def_index(name).unwrap_or_else(|| panic!("unknown theme variable {name}"))
+impl Defs {
+    fn index(&self, name: &str) -> Option<usize> {
+        if let Ok(i) = specs::VARIABLES.binary_search_by(|d| d.name.cmp(name)) {
+            return Some(i);
+        }
+        let mut at = specs::VARIABLES.len();
+        for t in &self.tables {
+            if let Ok(i) = t.vars.binary_search_by(|d| d.name.cmp(name)) {
+                return Some(at + i);
+            }
+            at += t.vars.len();
+        }
+        None
+    }
+
+    /// The variable `name`. Names come from diagram code, never from a diagram source or
+    /// options, so an unknown one is a bug in naiad.
+    fn of(&self, name: &str) -> usize {
+        self.index(name)
+            .unwrap_or_else(|| panic!("unknown theme variable {name}"))
+    }
+
+    fn get(&self, i: usize) -> &'static Def {
+        let mut at = i;
+        if at < specs::VARIABLES.len() {
+            return &specs::VARIABLES[at];
+        }
+        at -= specs::VARIABLES.len();
+        for t in &self.tables {
+            if at < t.vars.len() {
+                return &t.vars[at];
+            }
+            at -= t.vars.len();
+        }
+        panic!("theme variable {i} out of range")
+    }
+
+    fn len(&self) -> usize {
+        specs::VARIABLES.len() + self.tables.iter().map(|t| t.vars.len()).sum::<usize>()
+    }
+
+    /// Every variable, in index order.
+    #[cfg(test)]
+    fn iter(&self) -> impl Iterator<Item = &'static Def> + '_ {
+        specs::VARIABLES
+            .iter()
+            .chain(self.tables.iter().flat_map(|t| t.vars.iter()))
+    }
 }
 
 fn spec_of(name: &str) -> &'static Spec {
@@ -151,18 +260,43 @@ fn re_padding(v: &str) -> Option<Option<f64>> {
         .map(|s| Some(parse_number(s)))
 }
 
-/// `^(cScale(?:Inv|Label)?)(0|[1-9]\d?)$`: the palette and the entry.
-fn re_slot(name: &str) -> Option<(&'static str, usize)> {
-    let (p, rest) = ["cScaleLabel", "cScaleInv", "cScale"]
-        .iter()
-        .find_map(|p| name.strip_prefix(p).map(|r| (*p, r)))?;
+/// `(0|[1-9]\d?)$`: a slot number without a leading zero.
+fn slot_number(rest: &str) -> Option<usize> {
     let b = rest.as_bytes();
     let ok = match b {
         [b'0'] => true,
         [d] | [d, _] if (b'1'..=b'9').contains(d) => b.iter().all(u8::is_ascii_digit),
         _ => false,
     };
-    ok.then(|| (p, rest.parse().unwrap_or(0)))
+    ok.then(|| rest.parse().unwrap_or(0))
+}
+
+/// `name` as one of `palettes` and a slot number: the palette and the entry.
+fn slot_of(name: &str, palettes: &[&'static str]) -> Option<(&'static str, usize)> {
+    palettes
+        .iter()
+        .find_map(|p| name.strip_prefix(p).and_then(slot_number).map(|n| (*p, n)))
+}
+
+/// `PALETTE_SLOT`, a rule's read of one palette entry (`bkgColorArray2`, `seriesColorArray19`):
+/// the palette and the entry.
+fn palette_slot(name: &str) -> Option<(&'static str, usize)> {
+    slot_of(name, PALETTE_VARIABLES)
+}
+
+/// `^(cScale(?:Inv|Label)?|git(?:Inv|BranchLabel)?)(0|[1-9]\d?)$`, v12's numbered palette
+/// names: the palette and the entry.
+fn re_slot(name: &str) -> Option<(&'static str, usize)> {
+    slot_of(name, SCALE_PALETTES)
+}
+
+/// How many numbered names `p` has.
+fn slot_limit(p: &str) -> usize {
+    if p.starts_with('g') {
+        GIT_PALETTE_LIMIT
+    } else {
+        PALETTE_LIMIT
+    }
 }
 
 const WEIGHTS: &[&str] = &[
@@ -264,17 +398,39 @@ impl Res {
     }
 }
 
+/// A theme's palette: its entries (each a rule), as the spec writes them or derived.
+#[derive(Clone)]
+enum List {
+    Static(&'static [&'static str]),
+    Owned(Vec<String>),
+}
+
+impl List {
+    fn get(&self, i: usize) -> Option<&str> {
+        match self {
+            List::Static(l) => l.get(i).copied(),
+            List::Owned(l) => l.get(i).map(String::as_str),
+        }
+    }
+    fn len(&self) -> usize {
+        match self {
+            List::Static(l) => l.len(),
+            List::Owned(l) => l.len(),
+        }
+    }
+}
+
 /// The palette overrides of one render, checked, and the theme's own lists.
 #[derive(Default)]
 struct Palettes {
-    spec: Vec<(&'static str, &'static [&'static str])>,
+    spec: Vec<(&'static str, List)>,
     user: Vec<(&'static str, Vec<String>)>,
     slots: Vec<(String, String)>,
 }
 
 impl Palettes {
-    fn spec(&self, p: &str) -> Option<&'static [&'static str]> {
-        self.spec.iter().find(|(n, _)| *n == p).map(|(_, l)| *l)
+    fn spec(&self, p: &str) -> Option<&List> {
+        self.spec.iter().find(|(n, _)| *n == p).map(|(_, l)| l)
     }
     fn user(&self, p: &str) -> Option<&[String]> {
         self.user
@@ -291,7 +447,7 @@ impl Palettes {
     fn len(&self, p: &str) -> usize {
         self.user(p)
             .map(<[String]>::len)
-            .or_else(|| self.spec(p).map(<[&str]>::len))
+            .or_else(|| self.spec(p).map(List::len))
             .unwrap_or(0)
     }
 }
@@ -299,39 +455,103 @@ impl Palettes {
 /// A palette entry: the palette's index in [`PALETTE_VARIABLES`] and the entry's.
 type PaletteEntry = (usize, usize);
 
+/// What the theme writes beyond its spec's base, tokens and values: the diagram tables' family
+/// values and tokens, which beat every rule as spec values do, and which variables the spec's
+/// rules and the family's rules write (for `inline(v, b)`).
+struct Writes {
+    /// Family values and tokens, by variable.
+    lits: Vec<Option<&'static str>>,
+    /// The family rules, by variable.
+    rules: Vec<Option<&'static str>>,
+}
+
 /// Resolves every variable of one spec under one set of overrides.
 struct Resolver {
     spec: &'static Spec,
+    defs: Rc<Defs>,
     dark_rules: bool,
-    overrides: Vec<Option<String>>,
+    writes: Writes,
+    overrides: Rc<Vec<Option<String>>>,
     palettes: Palettes,
     memo: RefCell<Vec<Option<Rc<Res>>>>,
     active: RefCell<Vec<bool>>,
+    /// `inline()` reads: each variable as the theme wrote it.
+    written: RefCell<Vec<Option<Rc<Res>>>>,
+    written_active: RefCell<Vec<bool>>,
     /// Palette entries resolved so far, by palette (its index in [`PALETTE_VARIABLES`]) and entry.
     slots: RefCell<Vec<(PaletteEntry, Option<Rc<Res>>)>>,
+}
+
+/// The family entries of `table` that apply under `spec`: the fallback chain from the deepest
+/// fallback up to the spec's own family, each level's dark entries over its own when the spec
+/// is a dark theme (its trait, not the author's `darkMode`).
+fn family_entries(table: &'static DiagramTable, spec: &Spec) -> Vec<&'static Level> {
+    let mut chain: Vec<&'static Family> = Vec::new();
+    let mut f = Some(spec.family);
+    while let Some(name) = f {
+        let Some(e) = table.families.iter().find(|e| e.name == name) else {
+            break;
+        };
+        if chain.iter().any(|c| std::ptr::eq(*c, e)) {
+            break;
+        }
+        chain.insert(0, e);
+        f = e.fallback;
+    }
+    let mut out = Vec::new();
+    for e in chain {
+        out.push(&e.own);
+        if spec.dark {
+            out.push(&e.dark);
+        }
+    }
+    out
 }
 
 impl Resolver {
     fn new(
         spec: &'static Spec,
+        defs: Rc<Defs>,
         dark_rules: bool,
-        overrides: Vec<Option<String>>,
+        overrides: Rc<Vec<Option<String>>>,
         palettes: Palettes,
     ) -> Self {
-        let n = specs::VARIABLES.len();
+        let n = defs.len();
+        let mut writes = Writes {
+            lits: vec![None; n],
+            rules: vec![None; n],
+        };
+        for &table in &defs.tables {
+            for level in family_entries(table, spec) {
+                for &(name, rule) in level.rules {
+                    if let Some(i) = defs.index(name) {
+                        writes.rules[i] = Some(rule);
+                    }
+                }
+                for &(name, v) in level.values.iter().chain(level.tokens) {
+                    if let Some(i) = defs.index(name) {
+                        writes.lits[i] = Some(v);
+                    }
+                }
+            }
+        }
         Resolver {
             spec,
+            defs,
             dark_rules,
+            writes,
             overrides,
             palettes,
             memo: RefCell::new(vec![None; n]),
             active: RefCell::new(vec![false; n]),
+            written: RefCell::new(vec![None; n]),
+            written_active: RefCell::new(vec![false; n]),
             slots: RefCell::new(Vec::new()),
         }
     }
 
     /// Entry `i` of a palette: the author's numbered override, else the author's list, else
-    /// the theme's colour or rule.
+    /// the theme's colour or rule, else for the series v12 theme-base's derivation.
     fn slot(&self, p: &'static str, i: usize) -> Option<Rc<Res>> {
         let at = (
             PALETTE_VARIABLES.iter().position(|n| *n == p).unwrap_or(0),
@@ -357,6 +577,11 @@ impl Resolver {
                 .palettes
                 .spec(p)
                 .and_then(|l| l.get(i))
+                .or_else(|| {
+                    (p == SERIES)
+                        .then(|| specs::BASE_SERIES.get(i).copied())
+                        .flatten()
+                })
                 .map(|e| self.evaluate(&parse_rule(e))),
         }
         .map(Rc::new);
@@ -368,41 +593,96 @@ impl Resolver {
         (0..self.palettes.len(p)).map(|i| self.slot(p, i)).collect()
     }
 
-    /// The spec's own value, ignoring overrides.
-    fn source(&self, name: &str) -> Option<&'static str> {
+    /// The spec's own value, or a diagram family's, ignoring overrides.
+    fn source(&self, i: usize) -> Option<&'static str> {
         let s = self.spec;
+        let name = self.defs.get(i).name;
         lookup(s.base, name)
             .or_else(|| lookup(s.tokens, name))
             .or_else(|| lookup(s.values, name))
+            .or(self.writes.lits[i])
     }
 
-    fn rule(&self, name: &str) -> Option<&'static str> {
-        lookup(self.spec.rules, name).or_else(|| {
-            lookup(
-                if self.dark_rules {
-                    specs::DARK_RULES
-                } else {
-                    specs::LIGHT_RULES
-                },
-                name,
-            )
-        })
+    /// Whether the theme wrote variable `i`: the spec's base, tokens, values or rules, or a
+    /// family entry. A shared or diagram light/dark rule does not count, nor does the author's
+    /// override.
+    fn is_set(&self, i: usize) -> bool {
+        self.source(i).is_some()
+            || self.writes.rules[i].is_some()
+            || lookup(self.spec.rules, self.defs.get(i).name).is_some()
     }
 
-    fn get(&self, i: usize) -> Rc<Res> {
-        if let Some(hit) = &self.memo.borrow()[i] {
+    /// The rule for variable `i`, by precedence: the diagram family's, the spec's, the diagram
+    /// table's dark and light rules, then the shared derivation.
+    fn rule(&self, i: usize) -> Option<&'static str> {
+        if let Some(r) = self.writes.rules[i] {
+            return Some(r);
+        }
+        let name = self.defs.get(i).name;
+        if let Some(r) = lookup(self.spec.rules, name) {
+            return Some(r);
+        }
+        for t in &self.defs.tables {
+            if self.dark_rules
+                && let Some(r) = lookup(t.dark, name)
+            {
+                return Some(r);
+            }
+            if let Some(r) = lookup(t.light, name) {
+                return Some(r);
+            }
+        }
+        lookup(
+            if self.dark_rules {
+                specs::DARK_RULES
+            } else {
+                specs::LIGHT_RULES
+            },
+            name,
+        )
+    }
+
+    fn once(
+        &self,
+        i: usize,
+        memo: &RefCell<Vec<Option<Rc<Res>>>>,
+        active: &RefCell<Vec<bool>>,
+        f: impl FnOnce() -> Res,
+    ) -> Rc<Res> {
+        if let Some(hit) = &memo.borrow()[i] {
             return Rc::clone(hit);
         }
         assert!(
-            !self.active.borrow()[i],
+            !active.borrow()[i],
             "theme rule cycle through {}",
-            specs::VARIABLES[i].name
+            self.defs.get(i).name
         );
-        self.active.borrow_mut()[i] = true;
-        let r = Rc::new(self.compute(i));
-        self.active.borrow_mut()[i] = false;
-        self.memo.borrow_mut()[i] = Some(Rc::clone(&r));
+        active.borrow_mut()[i] = true;
+        let r = Rc::new(f());
+        active.borrow_mut()[i] = false;
+        memo.borrow_mut()[i] = Some(Rc::clone(&r));
         r
+    }
+
+    fn get(&self, i: usize) -> Rc<Res> {
+        self.once(i, &self.memo, &self.active, || self.compute(i))
+    }
+
+    /// Variable `i` as the theme wrote it, for `inline()`: its value or rule, never the
+    /// author's override of it. The rule's own references still follow their overrides.
+    fn written(&self, i: usize) -> Rc<Res> {
+        self.once(i, &self.written, &self.written_active, || {
+            self.spec_value(i).unwrap_or_else(|| self.unset(i))
+        })
+    }
+
+    fn unset(&self, i: usize) -> Res {
+        let fallback = if self.defs.get(i).kind == Kind::Filter {
+            "none"
+        } else {
+            "currentColor"
+        };
+        Res::text(fallback.into(), fallback.into())
     }
 
     fn literal(&self, kind: Kind, text: &str) -> Res {
@@ -424,7 +704,7 @@ impl Resolver {
     }
 
     fn compute(&self, i: usize) -> Res {
-        let kind = specs::VARIABLES[i].kind;
+        let kind = self.defs.get(i).kind;
         if let Some(user) = &self.overrides[i] {
             let mut r = self.literal(kind, user);
             // A colour naiad cannot compute (oklch, var()) keeps the theme's for derivation.
@@ -433,21 +713,14 @@ impl Resolver {
             }
             return r;
         }
-        let fallback = if kind == Kind::Filter {
-            "none"
-        } else {
-            "currentColor"
-        };
-        self.spec_value(i)
-            .unwrap_or_else(|| Res::text(fallback.into(), fallback.into()))
+        self.spec_value(i).unwrap_or_else(|| self.unset(i))
     }
 
     fn spec_value(&self, i: usize) -> Option<Res> {
-        let d = &specs::VARIABLES[i];
-        if let Some(text) = self.source(d.name) {
-            return Some(self.literal(d.kind, text));
+        if let Some(text) = self.source(i) {
+            return Some(self.literal(self.defs.get(i).kind, text));
         }
-        self.rule(d.name).map(|r| self.evaluate(&parse_rule(r)))
+        self.rule(i).map(|r| self.evaluate(&parse_rule(r)))
     }
 
     fn evaluate(&self, e: &Expr) -> Res {
@@ -456,10 +729,17 @@ impl Resolver {
             Expr::Num(_) => panic!("a plain number is only an argument of adjust or adjustHue"),
             Expr::Lit(text) => self.literal(Kind::Color, text),
             Expr::Ref(name) => {
-                let Some(i) = def_index(name) else {
-                    if let Some((p, n)) = re_slot(name) {
-                        // A palette entry is a literal colour, so a rule over one is too.
+                let Some(i) = self.defs.index(name) else {
+                    if let Some((p, n)) = palette_slot(name) {
                         let r = self.slot(p, n);
+                        // A series entry reads as the theme wrote it, so its CSS follows the
+                        // base colours as the rule it replaces did.
+                        if p == SERIES
+                            && let Some(r) = r
+                        {
+                            return (*r).clone();
+                        }
+                        // Any other palette entry is a literal colour, so a rule over one is too.
                         let lit = r
                             .as_ref()
                             .map_or("currentColor", |r| r.lit.as_str())
@@ -477,11 +757,38 @@ impl Resolver {
                 };
                 let r = self.get(i);
                 Res {
-                    css: format!("var(--_{})", specs::VARIABLES[i].alias),
+                    css: format!("var(--_{})", self.defs.get(i).alias),
                     lit: r.lit.clone(),
                     rgba: r.rgba,
                     hsl: r.hsl,
                     deps: vec![i],
+                }
+            }
+            Expr::Call(Fn::Inline, args) => {
+                // A shared input as the theme wrote it: its value or rule, CSS included, with no
+                // alias of its own. The author's override of the input is not read.
+                let Some(i) = (match &args[0] {
+                    Expr::Ref(name) => self.defs.index(name),
+                    _ => None,
+                }) else {
+                    panic!("inline needs a variable")
+                };
+                // `inline(v, b)`: b where the theme did not write v.
+                if let Some(b) = args.get(1)
+                    && !self.is_set(i)
+                {
+                    return self.evaluate(b);
+                }
+                (*self.written(i)).clone()
+            }
+            Expr::Call(Fn::Literal, args) => {
+                // The computed colour, written as a literal: a hue turn stays byte-identical to
+                // the value a theme pinned.
+                let a = self.evaluate(&args[0]);
+                Res {
+                    css: a.lit.clone(),
+                    deps: Vec::new(),
+                    ..a
                 }
             }
             Expr::Call(f, args) => self.call(*f, args),
@@ -522,6 +829,7 @@ impl Resolver {
             }
             Fn::AdjustHue => self.adjust_hue(self.evaluate(&args[0]), &args[1]),
             Fn::IfSet => self.if_set(&args[0], &args[1]),
+            Fn::Literal | Fn::Inline => unreachable!("evaluated by evaluate"),
             Fn::Alpha => {
                 let a = self.evaluate(&args[0]);
                 let p = pct(&args[1]);
@@ -642,7 +950,8 @@ impl Resolver {
         let Expr::Ref(name) = v else {
             panic!("ifSet needs a variable")
         };
-        let set = match (def_index(name), re_slot(name)) {
+        let i = self.defs.index(name);
+        let set = match (i, palette_slot(name)) {
             (Some(i), _) => self.overrides[i].is_some(),
             (None, Some((p, n))) => {
                 self.palettes.slot(name).is_some()
@@ -654,7 +963,7 @@ impl Resolver {
             return self.evaluate(v);
         }
         let b = self.evaluate(fallback);
-        if def_index(name).is_none() {
+        if i.is_none() {
             // A palette entry is literal only, so it has no CSS variable to prefer.
             return b;
         }
@@ -705,7 +1014,7 @@ impl Resolver {
             return Some(c);
         }
         let bg = under
-            .or_else(|| self.opaque(self.get(def_of("background")).rgba, Some(WHITE)))
+            .or_else(|| self.opaque(self.get(self.defs.of("background")).rgba, Some(WHITE)))
             .unwrap_or(WHITE);
         Some(composite(c, bg))
     }
@@ -795,21 +1104,22 @@ fn contrast_css(bg: &str, a: Rgba, b: Rgba, la: f64, lb: f64) -> String {
 
 /// The checked `themeVariables` overrides, by variable.
 fn check_overrides(
+    defs: &Defs,
     vars: Option<&Map<String, Value>>,
     warnings: &mut Vec<Diagnostic>,
 ) -> Vec<Option<String>> {
-    let mut out = vec![None; specs::VARIABLES.len()];
+    let mut out = vec![None; defs.len()];
     let Some(vars) = vars else {
         return out;
     };
     for (name, raw) in vars {
-        let Some(i) = def_index(name) else {
+        let Some(i) = defs.index(name) else {
             continue;
         };
         if raw.is_null() || raw.as_str() == Some("") {
             continue;
         }
-        match check_value(specs::VARIABLES[i].kind, raw) {
+        match check_value(defs.get(i).kind, raw) {
             Some(v) => out[i] = Some(v),
             None => warnings.push(dropped(name, raw)),
         }
@@ -817,30 +1127,70 @@ fn check_overrides(
     out
 }
 
+/// `lists` with the scale and git palettes it leaves out taken from v12 theme-base's
+/// derivation over the base colours. An inverse whose palette the theme writes inverts that
+/// palette's slots; the built-in themes write all six, so they read none of these.
+fn with_base_scales(lists: &mut Vec<(&'static str, List)>, dark_mode: bool) {
+    let has = |lists: &[(&str, List)], p: &str| lists.iter().any(|(n, _)| *n == p);
+    if SCALE_PALETTES.iter().all(|p| has(lists, p)) {
+        return;
+    }
+    let mut base: Vec<(&'static str, List)> = specs::BASE_SCALES[usize::from(dark_mode)]
+        .iter()
+        .map(|&(n, l)| (n, List::Static(l)))
+        .collect();
+    for (p, inv) in [("cScale", "cScaleInv"), ("git", "gitInv")] {
+        if let Some((_, l)) = lists.iter().find(|(n, _)| *n == p) {
+            let inverted = List::Owned((0..l.len()).map(|i| format!("invert({p}{i})")).collect());
+            set_list(&mut base, inv, inverted);
+        }
+    }
+    for (n, l) in lists.drain(..) {
+        set_list(&mut base, n, l);
+    }
+    *lists = base;
+}
+
+fn set_list(lists: &mut Vec<(&'static str, List)>, name: &'static str, list: List) {
+    match lists.iter_mut().find(|(m, _)| *m == name) {
+        Some(slot) => slot.1 = list,
+        None => lists.push((name, list)),
+    }
+}
+
 /// The palette overrides of one render, checked: a whole list is an array or a
-/// comma-separated string; `cScale0`–`cScale11`, `cScaleInv<n>` and `cScaleLabel<n>` replace
-/// one entry. Any unsafe colour drops that override with a warning.
+/// comma-separated string; `cScale0`–`cScale11`, `cScaleInv<n>`, `cScaleLabel<n>`,
+/// `git0`–`git7`, `gitInv<n>` and `gitBranchLabel<n>` replace one entry. Any unsafe colour
+/// drops that override with a warning (when `warnings` is given). `dark_mode` is the author's
+/// `themeVariables.darkMode`, not the theme's own trait.
 fn palette_source(
     spec: &'static Spec,
     vars: Option<&Map<String, Value>>,
     dark_mode: bool,
-    warnings: &mut Vec<Diagnostic>,
+    mut warnings: Option<&mut Vec<Diagnostic>>,
 ) -> Palettes {
-    let mut lists: Vec<(&'static str, &'static [&'static str])> = spec.palettes.to_vec();
+    // A theme that leaves the chart palette out reads v12 theme-base's.
+    let mut lists: Vec<(&'static str, List)> = vec![(PLOT, List::Static(specs::BASE_PLOT))];
+    for &(n, l) in spec.palettes {
+        set_list(&mut lists, n, List::Static(l));
+    }
     if dark_mode {
         for &(n, l) in spec.dark_mode_palettes {
-            match lists.iter_mut().find(|(m, _)| *m == n) {
-                Some(slot) => slot.1 = l,
-                None => lists.push((n, l)),
-            }
+            set_list(&mut lists, n, List::Static(l));
         }
     }
+    with_base_scales(&mut lists, dark_mode);
     let mut out = Palettes {
         spec: lists,
         ..Palettes::default()
     };
     let Some(vars) = vars else {
         return out;
+    };
+    let mut drop = |name: &str, raw: &Value| {
+        if let Some(w) = warnings.as_deref_mut() {
+            w.push(dropped(name, raw));
+        }
     };
     for &name in PALETTE_VARIABLES {
         let Some(raw) = vars.get(name).filter(|v| !v.is_null()) else {
@@ -855,22 +1205,25 @@ fn palette_source(
         };
         match items {
             Some(l) if l.len() <= MAX_PALETTE && l.iter().all(Option::is_some) => {
-                out.user.push((name, l.into_iter().flatten().collect()));
+                // An empty chart palette is unset, as an empty value is.
+                if !l.is_empty() || name != PLOT {
+                    out.user.push((name, l.into_iter().flatten().collect()));
+                }
             }
-            _ => warnings.push(dropped(name, raw)),
+            _ => drop(name, raw),
         }
     }
     let mut numbered = Vec::new();
     for (key, raw) in vars {
-        let Some((_, n)) = re_slot(key) else {
+        let Some((p, n)) = re_slot(key) else {
             continue;
         };
-        if n >= PALETTE_LIMIT || raw.is_null() || raw.as_str() == Some("") {
+        if n >= slot_limit(p) || raw.is_null() || raw.as_str() == Some("") {
             continue;
         }
         match raw.as_str().and_then(check_color) {
             Some(c) => numbered.push((key.clone(), c)),
-            None => warnings.push(dropped(key, raw)),
+            None => drop(key, raw),
         }
     }
     for (key, c) in numbered {
@@ -928,6 +1281,7 @@ pub struct Theme {
     used: RefCell<Vec<usize>>,
     palettes: RefCell<Vec<(&'static str, Vec<String>)>>,
     literal: bool,
+    defs: Rc<Defs>,
 }
 
 impl std::fmt::Debug for Theme {
@@ -951,9 +1305,23 @@ impl Theme {
         Self::new(&ThemeConfig::default(), "mermaid", &mut Vec::new())
     }
 
-    /// The theme `config` asks for, for the render `id` (its gradient's id). Warnings go to
-    /// `warnings`: an unknown theme name, and `themeVariables` values that are not allowed.
+    /// The theme `config` asks for, for the render `id` (its gradient's id), with core's
+    /// variables only. Warnings go to `warnings`: an unknown theme name, and `themeVariables`
+    /// values that are not allowed.
     pub fn new(config: &ThemeConfig, id: &str, warnings: &mut Vec<Diagnostic>) -> Self {
+        Self::with_tables(config, &[], id, warnings)
+    }
+
+    /// [`new`](Self::new) for a diagram: besides core's variables, those of its theme tables
+    /// (upstream's `DiagramPlugin.theme`; [`tables`]). Upstream gives a render one table; an
+    /// experimental diagram that draws with the variables of several gives them all, and
+    /// their variables do not overlap.
+    pub fn with_tables(
+        config: &ThemeConfig,
+        tables: &[&'static DiagramTable],
+        id: &str,
+        warnings: &mut Vec<Diagnostic>,
+    ) -> Self {
         warnings.extend(config.warnings.iter().cloned());
         let (name, night) = match config.theme.as_deref() {
             None | Some("") => (DEFAULT_THEME, None),
@@ -972,25 +1340,32 @@ impl Theme {
                 (name, None)
             }
         };
+        let defs = Rc::new(Defs {
+            tables: tables.to_vec(),
+        });
         let spec = spec_of(name);
         let vars = config.variables.as_ref();
-        let overrides = check_overrides(vars, warnings);
+        let overrides = Rc::new(check_overrides(&defs, vars, warnings));
         let author_dark = vars
             .and_then(|v| v.get("darkMode"))
             .is_some_and(|d| *d == Value::Bool(true) || d.as_str() == Some("true"));
         let dark = spec.dark || author_dark;
-        let palettes = palette_source(spec, vars, author_dark, warnings);
-        let night = night
-            .filter(|_| !config.literal)
-            .map(|n| Resolver::new(spec_of(n), true, overrides.clone(), Palettes::default()));
+        let palettes = palette_source(spec, vars, author_dark, Some(warnings));
+        // The dark spec's own palettes, so a series slot read follows it there.
+        let night = night.filter(|_| !config.literal).map(|n| {
+            let s = spec_of(n);
+            let p = palette_source(s, vars, author_dark, None);
+            Resolver::new(s, Rc::clone(&defs), true, Rc::clone(&overrides), p)
+        });
         Theme {
-            main: Resolver::new(spec, dark, overrides, palettes),
+            main: Resolver::new(spec, Rc::clone(&defs), dark, overrides, palettes),
             night,
             dark,
             scope: style_scope(id),
             used: RefCell::new(Vec::new()),
             palettes: RefCell::new(Vec::new()),
             literal: config.literal,
+            defs,
         }
     }
 
@@ -1005,8 +1380,8 @@ impl Theme {
     }
 
     fn reference(&self, name: &str, kind: Option<Kind>) -> String {
-        let i = def_of(name);
-        let d = &specs::VARIABLES[i];
+        let i = self.defs.of(name);
+        let d = self.defs.get(i);
         if let Some(k) = kind {
             assert!(d.kind == k, "{name} is not a {k:?}");
         }
@@ -1032,7 +1407,7 @@ impl Theme {
 
     /// Whether the theme draws outlines with a gradient (`useGradient`).
     pub fn gradient(&self) -> bool {
-        self.main.get(def_of("useGradient")).lit == "true"
+        self.main.get(self.defs.of("useGradient")).lit == "true"
     }
 
     /// The gradient outlines take, when the theme draws one.
@@ -1040,8 +1415,12 @@ impl Theme {
         if !self.gradient() {
             return None;
         }
-        let stop =
-            |name: &str| format!("var(--mermaid-{name},{})", self.main.get(def_of(name)).lit);
+        let stop = |name: &str| {
+            format!(
+                "var(--mermaid-{name},{})",
+                self.main.get(self.defs.of(name)).lit
+            )
+        };
         Some(Gradient {
             id: format!("{}-gradient", self.scope),
             start: stop("gradientStart"),
@@ -1066,10 +1445,10 @@ impl Theme {
 
     /// A number (a length in px, a padding, an opacity).
     pub fn number(&self, name: &str) -> f64 {
-        let i = def_of(name);
+        let i = self.defs.of(name);
         assert!(
             matches!(
-                specs::VARIABLES[i].kind,
+                self.defs.get(i).kind,
                 Kind::Length | Kind::Padding | Kind::Opacity
             ),
             "{name} is not a length"
@@ -1079,9 +1458,9 @@ impl Theme {
 
     /// A padding: a multiple of the diagram's `padding` (`2*padding`) or a number.
     pub fn padding(&self, name: &str, padding: f64) -> f64 {
-        let i = def_of(name);
+        let i = self.defs.of(name);
         assert!(
-            specs::VARIABLES[i].kind == Kind::Padding,
+            self.defs.get(i).kind == Kind::Padding,
             "{name} is not a padding"
         );
         let lit = &self.main.get(i).lit;
@@ -1093,12 +1472,12 @@ impl Theme {
 
     /// The literal value of a variable (the font stack to measure with).
     pub fn value(&self, name: &str) -> String {
-        self.main.get(def_of(name)).lit.clone()
+        self.main.get(self.defs.of(name)).lit.clone()
     }
 
     /// A colour's channels.
     pub fn rgba(&self, name: &str) -> Option<Rgba> {
-        self.main.get(def_of(name)).rgba
+        self.main.get(self.defs.of(name)).rgba
     }
 
     /// The text colour to draw on an author's `fill`: `None` when the node text colour reads
@@ -1169,7 +1548,7 @@ impl Theme {
         colours: Option<bool>,
         emit: &mut dyn FnMut(&Def, &str),
     ) {
-        let mut seen = vec![false; specs::VARIABLES.len()];
+        let mut seen = vec![false; r.defs.len()];
         fn visit(
             r: &Resolver,
             i: usize,
@@ -1182,7 +1561,7 @@ impl Theme {
             }
             seen[i] = true;
             let res = r.get(i);
-            let d = &specs::VARIABLES[i];
+            let d = r.defs.get(i);
             if colours.is_none_or(|c| (d.kind == Kind::Color) == c) {
                 emit(d, &res.css);
             }
@@ -1214,14 +1593,14 @@ impl Theme {
         let colours = self.night.as_ref().map(|_| false);
         let mut out = String::new();
         if self.literal {
-            let mut seen = vec![false; specs::VARIABLES.len()];
+            let mut seen = vec![false; self.defs.len()];
             let mut stack: Vec<usize> = used.iter().rev().copied().collect();
             while let Some(i) = stack.pop() {
                 if std::mem::replace(&mut seen[i], true) {
                     continue;
                 }
                 let res = self.main.get(i);
-                let d = &specs::VARIABLES[i];
+                let d = self.defs.get(i);
                 // A colour's value is computed; anything else may still name other aliases.
                 let colour = d.kind == Kind::Color;
                 let value = if colour { &res.lit } else { &res.css };
@@ -1269,9 +1648,26 @@ impl Theme {
 mod tests {
     use super::*;
 
+    /// Every diagram table: their variables do not overlap.
+    const ALL: [&DiagramTable; 8] = [
+        &tables::PIE,
+        &tables::SEQUENCE,
+        &tables::CLASS,
+        &tables::STATE,
+        &tables::ER,
+        &tables::JOURNEY,
+        &tables::TIMELINE,
+        &tables::QUADRANT,
+    ];
+
     #[test]
     fn declares_chains_once_in_read_order() {
-        let t = Theme::redux_color();
+        let t = Theme::with_tables(
+            &ThemeConfig::default(),
+            &[&tables::PIE],
+            "mermaid",
+            &mut Vec::new(),
+        );
         assert_eq!(t.color("pieTitleTextColor"), "var(--_ptc)");
         t.color("pieLegendTextColor");
         assert_eq!(
@@ -1287,6 +1683,31 @@ mod tests {
         );
     }
 
+    /// Each diagram loads only its own table, so its rules must resolve without the others.
+    #[test]
+    fn each_table_resolves_on_its_own() {
+        for table in ALL {
+            for name in THEME_NAMES.iter().chain(&["auto"]) {
+                for literal in [false, true] {
+                    let config = ThemeConfig {
+                        theme: Some((*name).into()),
+                        literal,
+                        ..ThemeConfig::default()
+                    };
+                    let t = Theme::with_tables(&config, &[table], "x", &mut Vec::new());
+                    for d in table.vars {
+                        if d.kind == Kind::Color {
+                            t.color(d.name);
+                        } else {
+                            t.value(d.name);
+                        }
+                    }
+                    t.root_style_text();
+                }
+            }
+        }
+    }
+
     #[test]
     fn literal_declares_computed_colours() {
         for name in THEME_NAMES.iter().chain(&["auto"]) {
@@ -1295,8 +1716,8 @@ mod tests {
                 literal: true,
                 ..ThemeConfig::default()
             };
-            let t = Theme::new(&config, "x", &mut Vec::new());
-            for d in specs::VARIABLES {
+            let t = Theme::with_tables(&config, &ALL, "x", &mut Vec::new());
+            for d in t.defs.iter() {
                 if d.kind == Kind::Color {
                     t.color(d.name);
                 }
@@ -1307,11 +1728,12 @@ mod tests {
             assert!(!style.contains("color("), "{name}: {style}");
             assert!(!style.contains("color-mix("), "{name}: {style}");
         }
-        let t = Theme::new(
+        let t = Theme::with_tables(
             &ThemeConfig {
                 literal: true,
                 ..ThemeConfig::default()
             },
+            &[&tables::PIE],
             "x",
             &mut Vec::new(),
         );
@@ -1339,8 +1761,8 @@ mod tests {
                     variables: Some(vars),
                     ..ThemeConfig::default()
                 };
-                let t = Theme::new(&config, "x", &mut Vec::new());
-                for d in specs::VARIABLES {
+                let t = Theme::with_tables(&config, &ALL, "x", &mut Vec::new());
+                for d in t.defs.iter() {
                     t.value(d.name);
                     if d.kind == Kind::Color {
                         t.color(d.name);

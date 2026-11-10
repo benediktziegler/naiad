@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/text/label.ts` and `src/text/entities.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.

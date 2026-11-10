@@ -1,11 +1,11 @@
 //! Packet diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no packet
-//! diagram yet, so there is no upstream output to match byte for byte. This crate ports Mermaid
-//! 12.3.0's packet diagram (its Langium grammar from `@mermaid-js/parser` 2.0.1, the parser's
-//! row layout and the renderer's geometry) and draws it in Mermaid 13's SVG style. The tests
-//! check the parse model and the geometry against Mermaid 12; the SVG itself is naiad's own and
-//! may change when Mermaid 13 ships its packet diagram.
+//! **Experimental.** Mermaid 13 ships a packet diagram of its own since `13.0.0-alpha.2`
+//! (`@mermaid-js/diagram-packet`), a rewrite that draws differently. Until naiad ports it, this
+//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
+//! ports Mermaid 12.3.0's packet diagram (its Langium grammar from `@mermaid-js/parser` 2.0.1, the
+//! parser's row layout and the renderer's geometry) and draws it in Mermaid 13's SVG style. The
+//! tests check the parse model and the geometry against Mermaid 12; the SVG itself is naiad's own.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
@@ -94,8 +94,8 @@ pub fn render_preprocessed(
         0,
         Diagnostic::warning(
             "EXPERIMENTAL_DIAGRAM",
-            "Packet diagrams are experimental: Mermaid 13 has none yet, so naiad draws Mermaid \
-             12's diagram in its own style, which may change.",
+            "Packet diagrams are experimental: naiad has not ported Mermaid 13's yet, so it draws \
+             Mermaid 12's diagram in its own style, which may change.",
             Range::default(),
         ),
     );

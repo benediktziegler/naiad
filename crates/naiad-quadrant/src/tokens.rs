@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Quadrant token kinds. They mirror the terminals of v12's `quadrant.jison`.

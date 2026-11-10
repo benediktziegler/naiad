@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.1, `src/layout/layout.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/layout/layout.ts` and
 // `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

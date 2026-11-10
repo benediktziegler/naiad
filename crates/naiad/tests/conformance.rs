@@ -136,6 +136,9 @@ fn corpus_matches_goldens() {
                     // looser than its grammars).
                     Ok(_) | Err(naiad::Error::Parse { .. })
                         if expected["code"] == "UNSUPPORTED_DIAGRAM" && experimental(&src) => {}
+                    // A type Mermaid 13 draws since alpha.2 but naiad has not ported from v13,
+                    // in a build without its experimental (Mermaid 12) feature.
+                    Err(naiad::Error::UnsupportedDiagram { .. }) if unported(&src) => {}
                     other => {
                         failures.push(format!("{label}: expected errors {want:?}, got {other:?}"))
                     }
@@ -255,12 +258,21 @@ fn check_ascii(
     }
 }
 
-/// Whether `src` is of an experimental type (one Mermaid 13 does not have) this build draws.
+/// Whether `src` is of an experimental type (one naiad draws from Mermaid 12) this build draws.
 fn experimental(src: &str) -> bool {
     naiad::detect(src).is_some_and(|id| {
         naiad::DIAGRAMS
             .iter()
             .any(|d| d.id == id && !d.in_mermaid_v13 && d.supported())
+    })
+}
+
+/// Whether `src` is of a type naiad has not ported from Mermaid 13 and this build does not draw.
+fn unported(src: &str) -> bool {
+    naiad::detect(src).is_some_and(|id| {
+        naiad::DIAGRAMS
+            .iter()
+            .any(|d| d.id == id && !d.in_mermaid_v13 && !d.supported())
     })
 }
 

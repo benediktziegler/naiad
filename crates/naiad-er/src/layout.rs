@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.1, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/ends.ts`, in px and in text cells.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
+use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
@@ -447,6 +448,8 @@ fn bands(sizes: &[f64], start: f64, rule: f64) -> Vec<Band> {
 /// cells only a value the author set converts: one equal to the section default counts as not
 /// set, and the cell profile's own length applies.
 fn size_key(units: &UnitProfile, value: Option<f64>, default: f64) -> Option<f64> {
+    // The resolved config carries the section defaults, so a value equal to the default
+    // counts as not set.
     if units.grid.is_some() && value == Some(default) {
         return None;
     }
@@ -476,9 +479,20 @@ pub fn prepare<'a>(
                 .collect(),
         );
     }
+    let mut length = ConfigLengths::new("er", "ER_CONFIG_IGNORED");
     // `er.entityPadding` pads every table cell in px; text keeps the profile's padding.
-    let pad = match config.entity_padding {
-        Some(px) if units.grid.is_none() => (
+    let entity_padding = if units.grid.is_none() {
+        length.get(
+            "entityPadding",
+            &config.entity_padding,
+            Some(defaults::ENTITY_PADDING),
+            warnings,
+        )
+    } else {
+        None
+    };
+    let pad = match entity_padding {
+        Some(px) => (
             from_px(units, px, true, 0.0),
             from_px(units, px, false, 0.0),
         ),
@@ -497,7 +511,13 @@ pub fn prepare<'a>(
         class_defs,
         styles: HashMap::new(),
     };
-    let min_width = size_key(units, config.min_entity_width, defaults::MIN_ENTITY_WIDTH)
+    let min_entity_width = length.get(
+        "minEntityWidth",
+        &config.min_entity_width,
+        Some(defaults::MIN_ENTITY_WIDTH),
+        warnings,
+    );
+    let min_width = size_key(units, min_entity_width, defaults::MIN_ENTITY_WIDTH)
         .map_or(0.0, |px| from_px(units, px, true, 0.0));
     let nest = Nesting::new(model);
     let entities: Vec<EntityView<'a>> = model
@@ -543,7 +563,31 @@ pub fn prepare<'a>(
             label: m.label(&r.label, &m.font, b.edge_wrap, Style(0)),
         });
     }
-    let graph = layout_graph(model, &entities, &groups, &edges, units, config);
+    let lengths = GraphLengths {
+        node_spacing: length.get(
+            "nodeSpacing",
+            &config.node_spacing,
+            Some(defaults::NODE_SPACING),
+            warnings,
+        ),
+        rank_spacing: length.get(
+            "rankSpacing",
+            &config.rank_spacing,
+            Some(defaults::RANK_SPACING),
+            warnings,
+        ),
+        diagram_padding: if units.grid.is_none() {
+            length.get(
+                "diagramPadding",
+                &config.diagram_padding,
+                Some(defaults::DIAGRAM_PADDING),
+                warnings,
+            )
+        } else {
+            None
+        },
+    };
+    let graph = layout_graph(model, &entities, &groups, &edges, units, &lengths);
     Prepared {
         graph,
         entities,
@@ -680,13 +724,20 @@ fn entity_view<'a>(
     }
 }
 
+/// The `er` lengths the graph takes, in px, read in upstream's order.
+struct GraphLengths {
+    node_spacing: Option<f64>,
+    rank_spacing: Option<f64>,
+    diagram_padding: Option<f64>,
+}
+
 fn layout_graph(
     model: &ErModel,
     entities: &[EntityView<'_>],
     groups: &[GroupView<'_>],
     edges: &[EdgeView<'_>],
     units: &UnitProfile,
-    config: &ErConfig,
+    lengths: &GraphLengths,
 ) -> LayoutGraph {
     let b = &units.builder;
     let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| match value {
@@ -698,8 +749,8 @@ fn layout_graph(
     // In cells a relationship's two ends take END_CELLS cells each, with a line cell between
     // them, so the rank gap is at least that.
     let end_room = if units.grid.is_some() { ENDS_GAP } else { 0.0 };
-    let node_spacing = size_key(units, config.node_spacing, defaults::NODE_SPACING);
-    let rank_spacing = size_key(units, config.rank_spacing, defaults::RANK_SPACING);
+    let node_spacing = size_key(units, lengths.node_spacing, defaults::NODE_SPACING);
+    let rank_spacing = size_key(units, lengths.rank_spacing, defaults::RANK_SPACING);
     let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
         node: from_config(node_spacing, b.spacing.node, node_x, b.min_spacing.node),
         rank: from_config(rank_spacing, b.spacing.rank, rank_x, b.min_spacing.rank).max(end_room),
@@ -761,7 +812,7 @@ fn layout_graph(
         diagram_padding: Some(if units.grid.is_some() {
             b.diagram_padding
         } else {
-            from_config(config.diagram_padding, b.diagram_padding, true, 0.0)
+            from_config(lengths.diagram_padding, b.diagram_padding, true, 0.0)
         }),
         routing: Some(EdgeRouting::Stepped),
         head_room: Some(b.head_room),

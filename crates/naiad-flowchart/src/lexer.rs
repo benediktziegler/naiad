@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/parser/lexer.ts`, which
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/lexer.ts`, which
 // upstream ported from Pele's `src/diagrams/flowchart/lexer.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).

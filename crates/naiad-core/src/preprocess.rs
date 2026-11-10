@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/preprocess/{preprocess,frontmatter,
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/preprocess/{preprocess,frontmatter,
 // directives,diagram-start}.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

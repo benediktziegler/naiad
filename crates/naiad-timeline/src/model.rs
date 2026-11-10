@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The timeline model: what the parser reads, as v12's DB kept it (text raw and untrimmed).

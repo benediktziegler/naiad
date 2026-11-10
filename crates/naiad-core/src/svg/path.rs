@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/svg/path.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/path.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Path data and transforms built from numbers, so they never carry free text.

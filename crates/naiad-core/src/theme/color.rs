@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/theme/color.ts` and `src/theme/named.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/theme/color.ts` and `src/theme/named.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Colour maths for theme derivation, without khroma: parsing CSS colours, mixing as

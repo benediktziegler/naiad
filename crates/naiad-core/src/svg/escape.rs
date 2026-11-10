@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/svg/escape.ts`, itself ported from Pele
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/escape.ts`, itself ported from Pele
 // (https://github.com/obsidianmd/pele), src/svg/builder.ts at 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // Pele: Copyright (c) 2026 kepano. MIT License. See THIRD_PARTY_NOTICES.

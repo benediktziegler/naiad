@@ -1,6 +1,6 @@
 //! Block diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.1`, the release naiad ports) has no block
+//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no block
 //! diagram yet, so there is no upstream output to match byte for byte. This crate ports
 //! Mermaid 12.3.0's block diagram (`block-beta` and `block`: its jison grammar, run from its own
 //! LALR tables, the DB, the column layout, the shapes and the edges) and draws it in Mermaid

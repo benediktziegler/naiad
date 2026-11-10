@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/ascii/measurer.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/ascii/measurer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Upstream bases its cell text measuring on mermaid-ascii (https://github.com/AlexanderGrooff/mermaid-ascii,
 // commit 5a9df15), Copyright (c) 2023 Alexander Grooff, MIT License (see THIRD_PARTY_NOTICES).

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.1, `src/ascii.ts`.
+// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/ascii.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The ER diagram's text output: laid out with the cell measurer and the cell profile, which

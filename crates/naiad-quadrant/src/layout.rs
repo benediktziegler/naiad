@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.1, `src/layout/layout.ts`.
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Quadrant layout: v12's `QuadrantBuilder` placement of the square, its quadrants, borders,

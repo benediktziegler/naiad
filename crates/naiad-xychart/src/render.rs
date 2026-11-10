@@ -1,6 +1,6 @@
 // Draws what mermaid 12.3.0's `src/diagrams/xychart/xychartRenderer.ts` draws, with the
 // `xyChart` theme variables of the `redux-color` theme, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed writer).
+// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out XY chart. Mermaid 13 has no XY chart yet, so

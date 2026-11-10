@@ -1,7 +1,7 @@
 // Draws what mermaid 12.3.0's `src/diagrams/wardley/wardleyRenderer.ts` draws, with the
 // colours `src/diagrams/wardley/styles.ts` and the themes' `wardley` block
 // (`src/themes/theme-*.js`) give it, in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.1 root, theme aliases and typed writer).
+// 13.0.0-alpha.2 root, theme aliases and typed writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a wardley map. Mermaid 13 has no wardley map yet, so this

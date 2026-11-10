@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/svg/writer.ts`, `src/svg/encode.ts` and
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/writer.ts`, `src/svg/encode.ts` and
 // `src/svg/style.ts` (the streaming backing only).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

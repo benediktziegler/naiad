@@ -1,5 +1,5 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/config/resolve.ts`, and from mermaid
-// 13.0.0-alpha.1, `src/config-snapshot.ts` (`directiveConfig`).
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/config/resolve.ts`, and from mermaid
+// 13.0.0-alpha.2, `src/config-snapshot.ts` (`directiveConfig`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Config from the diagram text: the front matter's `config` and the `%%{init}%%` directives,
@@ -14,6 +14,9 @@
 //! its typed options.
 
 mod keys;
+pub mod length;
+
+pub use length::{ConfigLength, ConfigLengths};
 
 use crate::error::{Diagnostic, Range};
 use crate::preprocess::{Preprocessed, js_insert, js_number};

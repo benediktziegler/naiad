@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/text/measurer.ts` and `src/text/table.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/measurer.ts` and `src/text/table.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // The table measurer is based on Pele's metricsMeasurer (https://github.com/obsidianmd/pele),
 // Copyright (c) 2026 kepano. MIT License. See THIRD_PARTY_NOTICES.

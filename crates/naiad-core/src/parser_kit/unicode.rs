@@ -1,4 +1,4 @@
-// Generated from @mermaid-js/core 13.0.0-alpha.1, `src/parser-kit/unicode-table.ts` (itself
+// Generated from @mermaid-js/core 13.0.0-alpha.2, `src/parser-kit/unicode-table.ts` (itself
 // generated from v12 flow.jison's UNICODE_TEXT).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

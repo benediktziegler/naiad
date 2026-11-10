@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.1, `src/render/edges.ts`.
+// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/render/edges.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Relationship lines (stepped routes with rounded corners) and their cardinality ends.

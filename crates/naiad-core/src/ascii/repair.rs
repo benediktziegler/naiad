@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/ascii/repair.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/ascii/repair.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Snaps the edge routes of a grid layout to cells and re-routes the stretches that collide,

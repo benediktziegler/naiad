@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.1, `src/parser/shapes.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Shape names: v12.2's `shapesDefs`, each shape's short name first, then its aliases.

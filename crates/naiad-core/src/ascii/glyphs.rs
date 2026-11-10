@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.1, `src/ascii/glyphs.ts` and `src/ascii/directions.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/ascii/glyphs.ts` and `src/ascii/directions.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The glyph tables and the junction idea come from mermaid-ascii
 // (https://github.com/AlexanderGrooff/mermaid-ascii, commit 5a9df15, pkg/graph/draw.go and

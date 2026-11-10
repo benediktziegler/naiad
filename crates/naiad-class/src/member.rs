@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.1, `src/parser/member.ts`.
+// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/parser/member.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Class members as v12's `ClassMember` read them: visibility, name, parameters, return type

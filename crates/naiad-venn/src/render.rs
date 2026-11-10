@@ -1,6 +1,6 @@
 // Draws what mermaid 12.3.0's `src/diagrams/venn/vennRenderer.ts` draws (its classic look),
 // with the presentation of `src/diagrams/venn/styles.ts` and the themes' venn colours, in
-// Mermaid 13's SVG style (`@mermaid-js/core` 13.0.0-alpha.1 root, theme aliases and typed
+// Mermaid 13's SVG style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed
 // writer).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
