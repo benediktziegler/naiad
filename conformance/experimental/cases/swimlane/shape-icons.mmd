@@ -1,0 +1,13 @@
+swimlane-beta TB
+  subgraph Top[Labels on top]
+    A@{ icon: "fa:car", form: square, label: "Car", pos: t }
+    B@{ icon: "fa:car", form: circle, label: "A longer label that wraps around", pos: t }
+    C@{ icon: "fa:car", form: rounded, label: "Rounded", pos: t, h: 64 }
+    D@{ icon: "fa:car", label: "Plain", pos: t, w: 30, h: 20 }
+  end
+  subgraph Bottom[Labels below]
+    E@{ icon: "fa:car", form: square, label: "Car", w: 100 }
+    F@{ icon: "fa:car", form: circle, label: "" }
+    G@{ shape: icon, label: "No icon" }
+    H@{ shape: icon }
+  end

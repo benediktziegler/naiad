@@ -1009,9 +1009,9 @@ orthogonal router and `postProcessing.ts` with `direction/*`):
 
 - The layout data is `getData` after `prepareSwimlaneLayout` (a lane per subgraph, and each
   labelled edge gets an `edge-label-*` node plus two layout-only edges). v12 measures every
-  node by drawing it first; the tests give naiad's layout the sizes v12 measured
-  (`tools/geometry/swimlane.mjs` wraps v12's `swimlane` layout loader and records every
-  node's box and every edge's points) and compare the result.
+  node by drawing it first (`tools/geometry/swimlane.mjs` wraps v12's `swimlane` layout
+  loader and records every node's box and every edge's points); the tests compare naiad's
+  sizes and layout with them.
 - Painting a lane (`clusters/swimlane.js`) widens it to its label and writes the size back
   into the layout data; the recorder keeps the box the layout gave it, read when the painter
   sets `offsetX`, just before it writes the size.
@@ -1025,6 +1025,31 @@ orthogonal router and `postProcessing.ts` with `direction/*`):
 - The router and the clean-up passes compare every route with every other route and node:
   their time grows fast (v12's too). naiad lays out at most 120 nodes and 80 edges and fails
   with `LAYOUT_LIMIT` beyond (a naiad limit; the largest layouts take a few seconds).
+
+The third PR ports the node shapes (`rendering-elements/shapes.ts`, `nodes.ts`'s `insertNode`
+and `shapes/*.ts`), which size the nodes: `createGraphWithElements` draws every node that is
+not a group and takes the `getBBox` of its group (not the outline `updateNodeBounds` reads).
+
+- The generator renders with the `redux-color` theme, whose look is `neo`: neo paddings differ
+  (`squareRect` 16 by 12, `subroutine` 28 by 24, circles grow by 16), and a label shorter than
+  `minWidth` (120) is widened to it.
+- `@{ shape: … }` accepts only lowercase names (`No such shape: X. Shape names should be
+  lowercase.`), so camelCase handlers (`squareRect`, `lean_right`, `labelRect`, the icon
+  shapes, …) are reached only through flowchart syntax, icons, collapsed subgraphs and edge
+  labels; the other diagrams' boxes (class, ER, kanban, mindmap, use case) are not reachable.
+  `A(-x-)` asks for `ellipse`, which the registry lacks: v12 fails.
+- `state` passes no label paddings, so its rectangle is `NaN` wide and draws nothing: the
+  node is as big as its label. Edge label nodes are `labelRect` with `width: 0`.
+- Outlines are drawn with roughjs at roughness 0, which keeps lines on their segments and
+  curves on their control points but turns arcs and quadratic curves into cubics
+  (path-data-parser's `normalize`) and ellipses into a Catmull-Rom curve through a few points,
+  which bulges past the ellipse (a 2 px anchor measures 2.002 wide). naiad ports that much of
+  roughjs (`shapes/rough.rs`); a lone `M` draws nothing there.
+- `imageSquare` waits for `img.decode()`, which jsdom lacks, so v12 fails on image nodes in
+  the generator; naiad cannot load images and takes `assetWidth` by `assetHeight` as the
+  natural size. Unknown icons (no icon pack is registered) measure 80 by 80.
+- The BPMN shapes reserve their whole extent with a transparent `bpmn-bounds` rectangle; their
+  glyphs and markers need `node.icon` and `node.markers`, which swimlane nodes never set.
 
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 

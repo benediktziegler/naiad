@@ -13,6 +13,9 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use naiad_core::preprocess::preprocess;
+use naiad_core::text::TableMeasurer;
+use naiad_swimlane::layout::{LayoutConfig, build, helpers};
+use naiad_swimlane::measure::measure;
 use naiad_swimlane::{SwimlaneConfig, parse};
 use serde_json::Value;
 
@@ -24,6 +27,9 @@ fn root() -> PathBuf {
 }
 
 const TOLERANCE: f64 = 1e-6;
+
+/// The font family the generator measures with.
+const FAMILY: &str = "\"Recursive Variable\", arial, sans-serif";
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= TOLERANCE * a.abs().max(b.abs()).max(1.0)
@@ -109,20 +115,24 @@ fn cases() -> Vec<PathBuf> {
     v
 }
 
-/// Lays the diagram out with the sizes v12 measured for its nodes and compares each node's
-/// box and each edge's points with what v12's layout computed.
+/// Draws the nodes to size them, lays the diagram out and compares each node's size, each
+/// node's box and each edge's points with what v12 measured and its layout computed.
 ///
 /// v12's render fails (`want` is `None`) when its router leaves an edge without points,
 /// which v12 then cannot draw: naiad's layout must leave one too (the nodes keep naiad's
 /// sizes, which do not decide whether an edge is routed).
-fn check_layout(model: &naiad_swimlane::SwimlaneModel, want: Option<&Value>, out: &mut String) {
-    use naiad_swimlane::layout::{LayoutConfig, build, helpers, run_core};
+fn check_layout(
+    model: &naiad_swimlane::SwimlaneModel,
+    config: &SwimlaneConfig,
+    want: Option<&Value>,
+    out: &mut String,
+) {
+    use naiad_swimlane::layout::run_core;
     let mut layout = build::from_model(model, LayoutConfig::default());
     helpers::prepare(&mut layout);
     let Some(want) = want else {
-        for n in layout.nodes.iter_mut().filter(|n| !n.is_group) {
-            n.width = Some(100.0);
-            n.height = Some(40.0);
+        if let Err(e) = measure(&mut layout, model, config, &TableMeasurer, FAMILY) {
+            let _ = writeln!(out, "sizes: naiad fails on shape {e}");
         }
         run_core(&mut layout);
         if !layout
@@ -142,18 +152,36 @@ fn check_layout(model: &naiad_swimlane::SwimlaneModel, want: Option<&Value>, out
         .map(|a| a.iter().collect())
         .unwrap_or_default();
     let measured = |id: &str| wanted.iter().find(|n| n["id"] == id).map(|n| &n["box"]);
-    for n in &mut layout.nodes {
-        match measured(&n.id) {
-            Some(b) if !n.is_group => {
-                n.width = b[2].as_f64();
-                n.height = b[3].as_f64();
-            }
-            Some(_) => {}
-            None => {
-                let _ = writeln!(out, "layout: node {} not in v12", n.id);
+    let mut sized = layout.clone();
+    match measure(&mut sized, model, config, &TableMeasurer, FAMILY) {
+        Err(e) => {
+            let _ = writeln!(out, "sizes: naiad fails on shape {e}");
+        }
+        Ok(_) => {
+            for n in sized.nodes.iter().filter(|n| !n.is_group) {
+                if let Some(b) = measured(&n.id) {
+                    let (w, h) = (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0));
+                    let (ww, wh) = (
+                        b[2].as_f64().unwrap_or(f64::NAN),
+                        b[3].as_f64().unwrap_or(f64::NAN),
+                    );
+                    if !close(w, ww) || !close(h, wh) {
+                        let _ = writeln!(
+                            out,
+                            "sizes: node {} ({}): want {ww}x{wh}, got {w}x{h}",
+                            n.id, n.shape
+                        );
+                    }
+                }
             }
         }
     }
+    for n in &layout.nodes {
+        if measured(&n.id).is_none() {
+            let _ = writeln!(out, "layout: node {} not in v12", n.id);
+        }
+    }
+    let mut layout = sized;
     run_core(&mut layout);
     let num = |v: Option<f64>| v.map_or(Value::Null, |v| serde_json::json!(v));
     let nodes: Vec<Value> = layout
@@ -194,7 +222,8 @@ fn matches_mermaid_12() {
         )
         .unwrap();
         let pre = preprocess(&src);
-        let (model, diagnostics) = parse(&src, Some(&pre), &config(&case));
+        let cfg = config(&case);
+        let (model, diagnostics) = parse(&src, Some(&pre), &cfg);
         let errors: Vec<_> = diagnostics
             .iter()
             .filter(|d| d.severity == naiad_core::Severity::Error)
@@ -214,13 +243,22 @@ fn matches_mermaid_12() {
                 }
                 diff("parse", &fixture["parse"], &got, &mut out);
                 if let Some(data) = fixture["layout"].get("data").filter(|d| d.is_object()) {
-                    check_layout(&m, Some(data), &mut out);
+                    check_layout(&m, &cfg, Some(data), &mut out);
+                } else if let Some(e) = fixture["layout"]["error"]
+                    .as_str()
+                    .filter(|e| e.starts_with("No such shape"))
+                {
+                    let mut layout = build::from_model(&m, LayoutConfig::default());
+                    helpers::prepare(&mut layout);
+                    if measure(&mut layout, &m, &cfg, &TableMeasurer, FAMILY).is_ok() {
+                        let _ = writeln!(out, "v12 fails ({e}), naiad draws every node");
+                    }
                 } else if fixture["layout"]["error"]
                     .as_str()
                     .is_some_and(|e| e.contains("reading 'filter'"))
                 {
                     // `insertEdge` reading the points of an edge the router left unrouted.
-                    check_layout(&m, None, &mut out);
+                    check_layout(&m, &cfg, None, &mut out);
                 }
             }
             (None, _) => {

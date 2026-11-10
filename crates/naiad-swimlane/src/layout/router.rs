@@ -52,11 +52,22 @@ fn choose_side(node: &LNode, target: P, fallback: Side) -> Side {
     fallback
 }
 
-/// `drawnSize`: no swimlane node has a `metadata.drawnExtent`, so the box.
+/// `drawnSize`: a BPMN shape's `metadata.drawnExtent` (which `reserveBounds` sets; the
+/// parser drops the key from user metadata), else the box.
 fn drawn_size(node: &LNode, fallback: f64) -> (f64, f64) {
+    let ok = |v: f64| v.is_finite() && v > 0.0;
+    let drawn = node.drawn.unwrap_or((f64::NAN, f64::NAN));
     (
-        node.width.unwrap_or(fallback),
-        node.height.unwrap_or(fallback),
+        if ok(drawn.0) {
+            drawn.0
+        } else {
+            node.width.unwrap_or(fallback)
+        },
+        if ok(drawn.1) {
+            drawn.1
+        } else {
+            node.height.unwrap_or(fallback)
+        },
     )
 }
 

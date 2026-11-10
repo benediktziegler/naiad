@@ -154,6 +154,9 @@ pub struct LNode {
     pub data: Option<usize>,
     /// The edge of the parse data whose label it is.
     pub label_of: Option<usize>,
+    /// `metadata.drawnExtent`: what a BPMN shape draws without its caption, which edges
+    /// attach to.
+    pub drawn: Option<(f64, f64)>,
 }
 
 /// An edge of the layout data.

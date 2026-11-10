@@ -1,0 +1,976 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "L5",
+     "label": "consoleWindow",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 5
+    },
+    {
+     "id": "L4",
+     "label": "bucket",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 4
+    },
+    {
+     "id": "L3",
+     "label": "folder",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 3
+    },
+    {
+     "id": "L2",
+     "label": "datastore",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 2
+    },
+    {
+     "id": "L1",
+     "label": "cylinder",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 1
+    },
+    {
+     "id": "L0",
+     "label": "subroutine",
+     "labelStyle": "",
+     "labelType": "text",
+     "padding": 8,
+     "cssCompiledStyles": [],
+     "cssClasses": "",
+     "shape": "rect",
+     "isGroup": true,
+     "colorIndex": 0
+    },
+    {
+     "id": "a0",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L0",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a0-0",
+     "isGroup": false,
+     "shape": "fr-rect",
+     "minWidth": 120
+    },
+    {
+     "id": "b0",
+     "label": "b0",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L0",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b0-2",
+     "isGroup": false,
+     "shape": "fr-rect",
+     "minWidth": 120
+    },
+    {
+     "id": "c0",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L0",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c0-4",
+     "isGroup": false,
+     "shape": "fr-rect",
+     "minWidth": 120
+    },
+    {
+     "id": "a1",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a1-6",
+     "isGroup": false,
+     "shape": "cyl",
+     "minWidth": 120
+    },
+    {
+     "id": "b1",
+     "label": "b1",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b1-8",
+     "isGroup": false,
+     "shape": "cyl",
+     "minWidth": 120
+    },
+    {
+     "id": "c1",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L1",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c1-10",
+     "isGroup": false,
+     "shape": "cyl",
+     "minWidth": 120
+    },
+    {
+     "id": "a2",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L2",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a2-12",
+     "isGroup": false,
+     "shape": "datastore",
+     "minWidth": 120
+    },
+    {
+     "id": "b2",
+     "label": "b2",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L2",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b2-14",
+     "isGroup": false,
+     "shape": "datastore",
+     "minWidth": 120
+    },
+    {
+     "id": "c2",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L2",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c2-16",
+     "isGroup": false,
+     "shape": "datastore",
+     "minWidth": 120
+    },
+    {
+     "id": "a3",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L3",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a3-18",
+     "isGroup": false,
+     "shape": "folder",
+     "minWidth": 120
+    },
+    {
+     "id": "b3",
+     "label": "b3",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L3",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b3-20",
+     "isGroup": false,
+     "shape": "folder",
+     "minWidth": 120
+    },
+    {
+     "id": "c3",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L3",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c3-22",
+     "isGroup": false,
+     "shape": "folder",
+     "minWidth": 120
+    },
+    {
+     "id": "a4",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L4",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a4-24",
+     "isGroup": false,
+     "shape": "bucket",
+     "minWidth": 120
+    },
+    {
+     "id": "b4",
+     "label": "b4",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L4",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b4-26",
+     "isGroup": false,
+     "shape": "bucket",
+     "minWidth": 120
+    },
+    {
+     "id": "c4",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L4",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c4-28",
+     "isGroup": false,
+     "shape": "bucket",
+     "minWidth": 120
+    },
+    {
+     "id": "a5",
+     "label": "Order",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L5",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-a5-30",
+     "isGroup": false,
+     "shape": "console",
+     "minWidth": 120
+    },
+    {
+     "id": "b5",
+     "label": "b5",
+     "labelType": "text",
+     "labelStyle": "",
+     "parentId": "L5",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-b5-32",
+     "isGroup": false,
+     "shape": "console",
+     "minWidth": 120
+    },
+    {
+     "id": "c5",
+     "label": "A longer label that wraps around",
+     "labelType": "markdown",
+     "labelStyle": "",
+     "parentId": "L5",
+     "padding": 15,
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "cssClasses": "default ",
+     "domId": "flowchart-c5-34",
+     "isGroup": false,
+     "shape": "console",
+     "minWidth": 120
+    }
+   ],
+   "edges": [],
+   "other": {}
+  },
+  "direction": "TB",
+  "accTitle": "",
+  "accDescr": "",
+  "title": ""
+ },
+ "layout": {
+  "viewBox": "-777 -44 1554 500.44609665427504",
+  "data": {
+   "nodes": [
+    {
+     "id": "L5",
+     "isGroup": true,
+     "box": [
+      644,
+      206.22304832713752,
+      250,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "L4",
+     "isGroup": true,
+     "box": [
+      394,
+      206.22304832713752,
+      250,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "L3",
+     "isGroup": true,
+     "box": [
+      144,
+      206.22304832713752,
+      250,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "L2",
+     "isGroup": true,
+     "box": [
+      -121,
+      206.22304832713752,
+      280,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "L1",
+     "isGroup": true,
+     "box": [
+      -383,
+      206.22304832713752,
+      244,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "L0",
+     "isGroup": true,
+     "box": [
+      -637,
+      206.22304832713752,
+      264,
+      484.44609665427504
+     ]
+    },
+    {
+     "id": "a0",
+     "isGroup": false,
+     "box": [
+      -637,
+      44.07434944237918,
+      164,
+      36
+     ]
+    },
+    {
+     "id": "b0",
+     "isGroup": false,
+     "box": [
+      -637,
+      182.22304832713752,
+      164,
+      36
+     ]
+    },
+    {
+     "id": "c0",
+     "isGroup": false,
+     "box": [
+      -637,
+      344.37174721189587,
+      164,
+      84
+     ]
+    },
+    {
+     "id": "a1",
+     "isGroup": false,
+     "box": [
+      -383,
+      44.07434944237918,
+      144,
+      88.14869888475836
+     ]
+    },
+    {
+     "id": "b1",
+     "isGroup": false,
+     "box": [
+      -383,
+      182.22304832713752,
+      144,
+      88.14869888475836
+     ]
+    },
+    {
+     "id": "c1",
+     "isGroup": false,
+     "box": [
+      -383,
+      344.37174721189587,
+      144,
+      136.14869888475837
+     ]
+    },
+    {
+     "id": "a2",
+     "isGroup": false,
+     "box": [
+      -121,
+      44.07434944237918,
+      180,
+      54
+     ]
+    },
+    {
+     "id": "b2",
+     "isGroup": false,
+     "box": [
+      -121,
+      182.22304832713752,
+      180,
+      54
+     ]
+    },
+    {
+     "id": "c2",
+     "isGroup": false,
+     "box": [
+      -121,
+      344.37174721189587,
+      180,
+      102
+     ]
+    },
+    {
+     "id": "a3",
+     "isGroup": false,
+     "box": [
+      144,
+      44.07434944237918,
+      150,
+      62.64
+     ]
+    },
+    {
+     "id": "b3",
+     "isGroup": false,
+     "box": [
+      144,
+      182.22304832713752,
+      150,
+      62.64
+     ]
+    },
+    {
+     "id": "c3",
+     "isGroup": false,
+     "box": [
+      144,
+      344.37174721189587,
+      150,
+      116
+     ]
+    },
+    {
+     "id": "a4",
+     "isGroup": false,
+     "box": [
+      394,
+      44.07434944237918,
+      150,
+      78
+     ]
+    },
+    {
+     "id": "b4",
+     "isGroup": false,
+     "box": [
+      394,
+      182.22304832713752,
+      150,
+      78
+     ]
+    },
+    {
+     "id": "c4",
+     "isGroup": false,
+     "box": [
+      394,
+      344.37174721189587,
+      150,
+      126
+     ]
+    },
+    {
+     "id": "a5",
+     "isGroup": false,
+     "box": [
+      644,
+      44.07434944237918,
+      150,
+      74
+     ]
+    },
+    {
+     "id": "b5",
+     "isGroup": false,
+     "box": [
+      644,
+      182.22304832713752,
+      150,
+      74
+     ]
+    },
+    {
+     "id": "c5",
+     "isGroup": false,
+     "box": [
+      644,
+      344.37174721189587,
+      150,
+      122
+     ]
+    }
+   ],
+   "edges": []
+  },
+  "clusters": [
+   {
+    "id": "L5",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      519,
+      -12,
+      250,
+      460.446
+     ],
+     [
+      519,
+      -36,
+      250,
+      24
+     ]
+    ],
+    "label": [
+     587.984,
+     -36
+    ]
+   },
+   {
+    "id": "L4",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      269,
+      -12,
+      250,
+      460.446
+     ],
+     [
+      269,
+      -36,
+      250,
+      24
+     ]
+    ],
+    "label": [
+     370.432,
+     -36
+    ]
+   },
+   {
+    "id": "L3",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      19,
+      -12,
+      250,
+      460.446
+     ],
+     [
+      19,
+      -36,
+      250,
+      24
+     ]
+    ],
+    "label": [
+     123.992,
+     -36
+    ]
+   },
+   {
+    "id": "L2",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -261,
+      -12,
+      280,
+      460.446
+     ],
+     [
+      -261,
+      -36,
+      280,
+      24
+     ]
+    ],
+    "label": [
+     -154.352,
+     -36
+    ]
+   },
+   {
+    "id": "L1",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -505,
+      -12,
+      244,
+      460.446
+     ],
+     [
+      -505,
+      -36,
+      244,
+      24
+     ]
+    ],
+    "label": [
+     -410.56,
+     -36
+    ]
+   },
+   {
+    "id": "L0",
+    "class": "cluster swimlane",
+    "rects": [
+     [
+      -769,
+      -12,
+      264,
+      460.446
+     ],
+     [
+      -769,
+      -36,
+      264,
+      24
+     ]
+    ],
+    "label": [
+     -674.352,
+     -36
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "id": "naiad-flowchart-a0-0",
+    "at": [
+     -637,
+     44.074
+    ],
+    "box": [
+     -82,
+     -18,
+     164,
+     36
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b0-2",
+    "at": [
+     -637,
+     182.223
+    ],
+    "box": [
+     -82,
+     -18,
+     164,
+     36
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c0-4",
+    "at": [
+     -637,
+     344.372
+    ],
+    "box": [
+     -82,
+     -42,
+     164,
+     84
+    ]
+   },
+   {
+    "id": "naiad-flowchart-a1-6",
+    "at": [
+     -383,
+     44.074
+    ],
+    "box": [
+     -72,
+     -44.074,
+     144,
+     88.149
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b1-8",
+    "at": [
+     -383,
+     182.223
+    ],
+    "box": [
+     -72,
+     -44.074,
+     144,
+     88.149
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c1-10",
+    "at": [
+     -383,
+     344.372
+    ],
+    "box": [
+     -72,
+     -68.074,
+     144,
+     136.149
+    ]
+   },
+   {
+    "id": "naiad-flowchart-a2-12",
+    "at": [
+     -121,
+     44.074
+    ],
+    "box": [
+     -90,
+     -27,
+     180,
+     54
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b2-14",
+    "at": [
+     -121,
+     182.223
+    ],
+    "box": [
+     -90,
+     -27,
+     180,
+     54
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c2-16",
+    "at": [
+     -121,
+     344.372
+    ],
+    "box": [
+     -90,
+     -51,
+     180,
+     102
+    ]
+   },
+   {
+    "id": "naiad-flowchart-a3-18",
+    "at": [
+     144,
+     44.074
+    ],
+    "box": [
+     -75,
+     -31.32,
+     150,
+     62.64
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b3-20",
+    "at": [
+     144,
+     182.223
+    ],
+    "box": [
+     -75,
+     -31.32,
+     150,
+     62.64
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c3-22",
+    "at": [
+     144,
+     344.372
+    ],
+    "box": [
+     -75,
+     -58,
+     150,
+     116
+    ]
+   },
+   {
+    "id": "naiad-flowchart-a4-24",
+    "at": [
+     394,
+     44.074
+    ],
+    "box": [
+     -75,
+     -33,
+     150,
+     78
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b4-26",
+    "at": [
+     394,
+     182.223
+    ],
+    "box": [
+     -75,
+     -33,
+     150,
+     78
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c4-28",
+    "at": [
+     394,
+     344.372
+    ],
+    "box": [
+     -75,
+     -57,
+     150,
+     126
+    ]
+   },
+   {
+    "id": "naiad-flowchart-a5-30",
+    "at": [
+     644,
+     44.074
+    ],
+    "box": [
+     -75,
+     -37,
+     150,
+     74
+    ]
+   },
+   {
+    "id": "naiad-flowchart-b5-32",
+    "at": [
+     644,
+     182.223
+    ],
+    "box": [
+     -75,
+     -37,
+     150,
+     74
+    ]
+   },
+   {
+    "id": "naiad-flowchart-c5-34",
+    "at": [
+     644,
+     344.372
+    ],
+    "box": [
+     -75,
+     -61,
+     150,
+     122
+    ]
+   }
+  ],
+  "edges": [],
+  "edgeLabels": []
+ }
+}

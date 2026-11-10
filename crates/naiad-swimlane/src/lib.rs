@@ -6,17 +6,23 @@
 //! Mermaid 12.3.0's: swimlane diagrams are flowcharts whose subgraphs are lanes, read by v12's
 //! flowchart grammar (its jison tables) into its flowchart DB, and laid out by v12's swimlane
 //! layout ([`layout`]: lanes, a layered layout, an orthogonal edge router and its clean-up
-//! passes). The tests check the parse model and the layout against Mermaid 12.
+//! passes). Nodes are sized by drawing them as v12 does ([`shapes`], [`measure`]: v12's
+//! flowchart shapes, with the outlines roughjs draws at roughness 0). The tests check the parse
+//! model, the node sizes and the layout against Mermaid 12.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
 mod config;
 mod db;
+mod label;
 pub mod layout;
 mod lexer;
+pub mod measure;
 mod model;
 mod parser;
+pub mod scene;
+pub mod shapes;
 mod tables;
 mod url;
 

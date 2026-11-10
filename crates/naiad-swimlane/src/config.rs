@@ -21,6 +21,11 @@ pub struct SwimlaneConfig {
     pub step_duration: f64,
     /// `flowchart.stepNumbers`: whether edge steps show their number.
     pub step_numbers: bool,
+    /// `flowchart.wrappingWidth`: the width labels wrap at (120).
+    pub wrapping_width: f64,
+    /// The look nodes are drawn in: `neo` (the look of the redux themes v12 draws swimlane
+    /// diagrams in), `classic` or `handDrawn`.
+    pub look: String,
 }
 
 impl Default for SwimlaneConfig {
@@ -32,6 +37,8 @@ impl Default for SwimlaneConfig {
             inherit_dir: false,
             step_duration: 1.0,
             step_numbers: false,
+            wrapping_width: 120.0,
+            look: "neo".into(),
         }
     }
 }

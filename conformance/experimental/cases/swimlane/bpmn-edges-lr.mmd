@@ -1,0 +1,19 @@
+swimlane-beta LR
+  subgraph L0[Lane 0]
+    n2@{ shape: bpmn-start, label: "Review the request" }
+  end
+  subgraph L1[Lane 1]
+    n0@{ shape: manual-input, label: "Long label here" }
+    n3@{ shape: curv-trap, label: "**bold** text" }
+  end
+  subgraph L2[Lane 2 with a long title]
+    n1@{ shape: stored-data, label: "Order" }
+  end
+  n2 <--> n0
+  n3 --x|Review the request| n2
+  n1 --- n0
+  n1 --o n3
+  n0 --o|Check stock| n2
+  n2 --> n3
+  n3 --o n1
+  n0 -.-> n3

@@ -1,0 +1,17 @@
+swimlane-beta TD
+  n0[x]
+  n1@{ shape: card, label: "Review the request" }
+  n2@{ shape: framed-circle, label: "Order" }
+  n3@{ shape: trapezoid, label: "a<br>b" }
+  n4@{ shape: hex, label: "a<br>b" }
+  n5@{ shape: bpmn-intermediate, label: "Pay" }
+  n6{{x}}
+  n7@{ shape: sloped-rectangle, label: "Ship it" }
+  n5 --> n1
+  n4 ---|Done| n6
+  n3 --o|A| n7
+  n0 <-->|Ship it| n5
+  n0 --- n5
+  n4 -.-> n2
+  n5 --> n0
+  n0 -->|Check stock| n7

@@ -1,0 +1,16 @@
+swimlane-beta TB
+  subgraph L0[Lane 0 with a long title]
+    n2@{ shape: hourglass, label: "Review the request" }
+    n3@{ shape: bpmn-boundary, label: "Done" }
+  end
+  subgraph L1[Lane 1 with a long title]
+    n0@{ shape: win-pane, label: "x" }
+    n1@{ shape: framed-rectangle, label: "**bold** text" }
+  end
+  n4[(A)]
+  n2 --> n3
+  n3 ==> n1
+  n1 --x|Done| n0
+  n1 <--> n4
+  n3 --o n2
+  n3 --o|Check stock| n1
