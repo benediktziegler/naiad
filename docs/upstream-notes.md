@@ -108,8 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet and sankey are done, see "Info diagrams", "Packet diagrams" and
-  "Sankey diagrams"). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin and radar are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -617,43 +616,48 @@ has a theme table and no text form.
 - Core warns `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` for `$$…$$` and `fa:fa-…` in any
   diagram's labels; naiad does not yet, in any diagram (the SVG is the same).
 
-## Radar charts (experimental, from Mermaid 12)
+## Radar charts
 
-Mermaid v13 has no radar chart, so `crates/naiad-radar` ports `mermaid@12.3.0`
-(`src/diagrams/radar/`: `parser.ts`, `db.ts`, `renderer.ts`, `styles.ts`) and the radar
-grammar of `@mermaid-js/parser` 2.0.1, and draws it in v13's style.
+`@mermaid-js/diagram-radar` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles) is a
+rewrite of v12's radar chart with a custom layout (`layoutKind: 'custom'`), SVG only.
 
-- The grammar is Langium: the header `radar-beta`, `radar-beta:` or `radar-beta :`, then any
-  mix of titles, accessibility statements, `axis` lists, `curve` lists and option lists
-  (`showLegend`, `ticks`, `max`, `min`, `graticule`), comma-separated. Statements need no line
-  break between them (`axis a, b curve x{1, 2}` is one line). Keywords are matched before the
-  terminals, and a keyword that starts a longer `ID` gives way to it (`maxi` is a name, `max`
-  is not). `GRATICULE` (`circle|polygon`) and `BOOLEAN` (`true|false`) are terminals without
-  that rule, so `circle1` lexes as `circle` then `1`, and `circle` or `true` cannot name an
-  axis. `NUMBER` is a float or an integer, neither followed by a dot (the regex backtracks:
-  `12.5.` reads `1` first), with no sign and no exponent; `ID` is ASCII `[\w]([-\w]*\w)?`, so
-  `9x` is a number then a name. Only reachable terminals become tokens, so `FLOAT` and `INT`
-  are not tokens of their own.
-- A curve's values are all numbers or all `axis: value` pairs (the colon is optional), told
-  apart by the first token after the brace (Langium's LL(*) lookahead). Named values follow
-  the axes' order; the first value for each axis counts, and an axis without one throws
-  ("Missing entry for axis …"), as does a curve of named values in a chart without axes.
-- Options: the last of each name wins; `ticks` over 32 is cut to 32 (v12 logs a warning,
-  naiad warns `RADAR_TICKS`). `max` defaults to the largest value of all curves.
-- The renderer draws, inside a group centred in the margins: the graticule (`ticks` circles
-  or polygons, for every integer `i < ticks`, radius `r * (i + 1) / ticks`), the axis lines
-  and labels (anchor and baseline from the angle's cosine and sine, ±0.01), each curve whose
-  value count equals the axis count (others are skipped) as a closed cubic path
-  (`curveTension`) or a polygon, the legend, and the title at the top edge. Angles are
-  computed in v12's order of operations (`2 * i * PI / n` for axes, `2 * PI * i / n` for
-  curves), so the numbers match. A curve whose `min` equals its `max` gives `NaN` points in
-  v12, which draw nothing; naiad leaves such a curve out.
-- Colours: the themes' `radar` variables (axis `lineColor`, graticule `#DEDEDE` at 0.3
-  opacity, curves `cScale0`–`cScale11` at 0.5). v12 styles only the first twelve curves;
-  naiad cycles through the palette. v12 sets the labels' `color`, not their `fill`, so they
-  draw black; naiad uses the theme's text colour.
-- naiad's own limit (v12 has none): 50,000 axes, curve values (a curve of named values
-  counts one per axis) and polygon graticule corners together (`NODE_LIMIT`).
+- The grammar is still v12's Langium grammar (`radar-beta`, `radar-beta:` or `radar-beta :`,
+  then titles, accessibility statements, `axis`, `curve` and option lists, comma-separated,
+  with no line break needed between statements), lexed in Chevrotain order: keywords first,
+  a keyword that starts a longer `ID` gives way to it (`maxi` is a name), but `circle`,
+  `polygon`, `true`, `false` and `title` are read as tokens even at the start of a name.
+  `NUMBER` has no sign and no exponent. Unlike v12 the parser reports an error and carries on
+  at the next line (past the `}` of the curve it was in).
+- What v12's DB threw is now an error diagnostic: `RADAR_MISSING_ENTRY` (a curve of named
+  values leaves an axis out, v12's message) and `RADAR_NO_AXES` (named values and no axis).
+  New warnings: `RADAR_UNKNOWN_AXIS` (one for all entries naming no axis, at the first),
+  `RADAR_TICKS_CLAMPED` (more than 32 ticks), `RADAR_CURVE_SKIPPED` (a curve of plain values
+  whose count is not the axis count, which v12 skipped silently) and `RADAR_EMPTY_RANGE`
+  (`max` equals `min`; v12 drew `NaN`, v13 draws every curve at the centre). They come in that
+  order, after the parse's own, and the list is then sorted by position.
+- Config: each `radar` key is checked against its schema range (`width` and `height` at least
+  1, margins and factors at least 0, `curveTension` 0 to 1); a number may be written as a
+  non-blank string. A value it cannot use is the default, with `RADAR_CONFIG_INVALID`; the
+  warnings come from the layout, so after the theme's. `useMaxWidth` is off only for `false`.
+- Layout: v12's canvas (`width` × `height` inside the margins, radius `min(w, h) / 2`), rings
+  `k = 1 … ceil(ticks)` at `radius · k / ticks` (so a fractional `ticks` draws a ring past the
+  radius), axis labels at `radius · axisLabelFactor + 4` with v12's anchor and baseline from
+  the angle (±0.01), curves through `relativeRadius` (clamped, never `NaN`; a share that
+  overflows is the centre), the legend at `¾(w/2 + mR), −¾(h/2 + mT)` from the centre, 20 px a
+  row plus a label's extra lines, and the title at the canvas top (`hanging`). Labels are
+  measured: `<br>` breaks lines, and a label in backticks (optionally inside double quotes)
+  is a markdown string.
+- The `viewBox` is the union of everything drawn (the canvas, rings and strokes, spokes,
+  labels, curves with their control points, the legend and the title), not v12's fixed
+  canvas, and there is no group around the chart. A canvas past a double fails as upstream
+  does (`Cannot write the number Infinity into SVG`, `INTERNAL`); a size that only overflows
+  when written with two decimals is written as `Infinity`.
+- Paints: curve `i` takes slot `i mod 12` of `cScale` (`currentColor` past a shorter palette),
+  at `radarCurveOpacity`; the axis, graticule and text colours are read only when something
+  uses them, so their aliases are declared only then. The swatch is stroked at the default
+  width.
+- Upstream sets no node or entry limits. naiad resolves named entries with a map, so a large
+  chart stays linear.
 
 ## Treemaps (experimental, from Mermaid 12)
 

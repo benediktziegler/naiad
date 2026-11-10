@@ -97,6 +97,13 @@
     ]
   },
   {
+    "heading": "Radar charts",
+    "examples": [
+      { "file": "radar/skills", "title": "Round curves, with labels and a legend", "alt": "Radar chart of two people's skills over six axes, drawn as round curves on circles" },
+      { "file": "radar/polygon", "title": "Polygon graticule, values by axis name", "alt": "Radar chart comparing two laptops over five axes, drawn as polygons" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -115,13 +122,6 @@
     "examples": [
       { "file": "xychart/revenue", "title": "Bars and a line, with a legend", "alt": "XY chart of monthly sales revenue as bars with a target line and a legend" },
       { "file": "xychart/horizontal", "title": "Horizontal bars", "alt": "Horizontal bar chart of stars per programming language" }
-    ]
-  },
-  {
-    "heading": "Radar charts (experimental)",
-    "examples": [
-      { "file": "radar/skills", "title": "Round curves, with labels and a legend", "alt": "Radar chart of two people's skills over six axes, drawn as round curves on circles" },
-      { "file": "radar/polygon", "title": "Polygon graticule, values by axis name", "alt": "Radar chart comparing two laptops over five axes, drawn as polygons" }
     ]
   },
   {

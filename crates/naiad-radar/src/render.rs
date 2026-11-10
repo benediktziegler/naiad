@@ -1,210 +1,263 @@
-// Draws what mermaid 12.3.0's `src/diagrams/radar/renderer.ts` draws, with the colours, widths
-// and font sizes of `src/diagrams/radar/styles.ts` and the themes' `radar` variables, in
-// Mermaid 13's SVG style (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed
-// writer).
+// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out radar chart. Mermaid 13 has no radar chart yet,
-//! so this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document for a laid-out radar chart.
 
-use naiad_core::jsnum::to_string as js;
-use naiad_core::svg::{Root, SvgWriter, Value, num, open_root};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root};
 use naiad_core::theme::Theme;
 
-use crate::config::RadarConfig;
-use crate::layout::{RadarLayout, Ring, Shape, round_path};
-use crate::model::RadarModel;
+use crate::layout::{CurveLayout, Placed, Point, RadarLayout};
+use crate::model::{Graticule, RadarModel};
 
-/// The axis labels' and the legend's font size (`axisLabelFontSize`, `legendFontSize`).
-pub const LABEL_FONT_SIZE: f64 = 12.0;
-/// The legend boxes' size.
-pub const LEGEND_BOX: f64 = 12.0;
+/// `currentColor`: past the end of a palette, and for a paint nothing drawn uses.
+const CURRENT_COLOR: &str = "currentColor";
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
+/// Every paint the chart uses, read before the root is written so that it declares them.
+struct Paints {
+    scale: Vec<String>,
+    axis: String,
+    graticule: String,
+    curve_opacity: f64,
+    graticule_opacity: f64,
+    text: String,
+}
+
+impl Paints {
+    fn read(theme: &Theme, layout: &RadarLayout) -> Self {
+        let scale = theme.palette("cScale");
+        let any_text =
+            layout.title.is_some() || !layout.spokes.is_empty() || !layout.legend.is_empty();
+        Self {
+            scale,
+            axis: if layout.spokes.is_empty() {
+                CURRENT_COLOR.into()
+            } else {
+                theme.color("radarAxisColor")
+            },
+            graticule: if layout.rings.is_empty() {
+                CURRENT_COLOR.into()
+            } else {
+                theme.color("radarGraticuleColor")
+            },
+            curve_opacity: theme.number("radarCurveOpacity"),
+            graticule_opacity: theme.number("radarGraticuleOpacity"),
+            text: if any_text {
+                theme.color("textColor")
+            } else {
+                CURRENT_COLOR.into()
+            },
+        }
+    }
+
+    fn slot(&self, s: usize) -> &str {
+        self.scale.get(s).map_or(CURRENT_COLOR, String::as_str)
+    }
+}
+
+fn s(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
 }
 
 fn n(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-fn points(p: &[(f64, f64)]) -> Option<Value> {
-    Some(Value::Points(p.iter().flat_map(|&(x, y)| [x, y]).collect()))
+fn flat(points: &[Point]) -> Option<Value> {
+    Some(Value::Points(
+        points.iter().flat_map(|p| [p.x, p.y]).collect(),
+    ))
 }
 
 /// Writes the radar chart as an SVG document.
 pub fn render_radar(
     model: &RadarModel,
     layout: &RadarLayout,
-    config: &RadarConfig,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
 ) -> String {
-    let var = |name: &str, fallback: &str| format!("var(--mermaid-{name},{fallback})");
-    let text = theme.color("primaryTextColor");
-    let axis_color = var("radarAxisColor", &theme.color("lineColor"));
-    let graticule = var("radarGraticuleColor", "#DEDEDE");
-    let palette = theme.palette("cScale");
-    // v12 styles twelve curves (THEME_COLOR_LIMIT); naiad cycles through them.
-    let colour = |i: usize| {
-        palette
-            .get(i % palette.len().max(1))
-            .cloned()
-            .unwrap_or_else(|| "currentColor".to_owned())
-    };
+    let paint = Paints::read(theme, layout);
+    let b = layout.bounds;
+    let width = jsnum::max(1.0, b.width.ceil());
+    let height = jsnum::max(1.0, b.height.ceil());
+    // Read before the root style is written, so it declares its alias.
     let font = theme.font();
-    // Every theme variable is referenced before the root writes their declarations.
-    let title_size = theme.length("fontSize");
     let mut w = SvgWriter::new();
     open_root(
         &mut w,
         &Root {
             class: "mermaid-radar",
             roledescription: "radar",
-            view_box: [0.0, 0.0, layout.width, layout.height],
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
             id,
-            title: naiad_core::preprocess::js_trim(&model.acc_title),
-            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
+            title: js_trim(&model.acc_title),
+            desc: js_trim(&model.acc_descr),
             theme,
             font_family: &font,
             font_size: None,
         },
     );
-    w.open(
-        "g",
-        &[(
-            "transform",
-            s(format!(
-                "translate({}, {})",
-                js(layout.center.0),
-                js(layout.center.1)
-            )),
-        )],
-    );
-    let ring_style = [
-        ("class", s("radarGraticule")),
-        ("fill", s(&graticule)),
-        ("fill-opacity", n(0.3)),
-        ("stroke", s(&graticule)),
-        ("stroke-width", n(1.0)),
-    ];
+    draw_rings(&mut w, layout, &paint);
+    draw_spokes(&mut w, layout, &paint);
+    draw_curves(&mut w, layout, &paint);
+    draw_legend(&mut w, layout, &paint);
+    if let Some(t) = &layout.title {
+        let ast = model.title_ast.as_deref();
+        label(
+            &mut w,
+            t,
+            false,
+            &[
+                ("class", s("radarTitle")),
+                ("data-id", ast.and_then(s)),
+                ("data-ast", ast.and_then(s)),
+                ("fill", s(&paint.text)),
+                ("font-size", n(layout.fonts.title.size)),
+            ],
+        );
+    }
+    w.close();
+    w.finish()
+}
+
+/// A placed label, centred in its box (or from its left edge).
+fn label(w: &mut SvgWriter, p: &Placed, left: bool, attrs: &[Attr]) {
+    let c = p.rect.centre();
+    if left {
+        let mut text = p.text.clone();
+        text.left = true;
+        w.label(&text, c.x, c.y, attrs);
+    } else {
+        w.label(&p.text, c.x, c.y, attrs);
+    }
+}
+
+/// v12 `drawGraticule`: a circle or a polygon per ring.
+fn draw_rings(w: &mut SvgWriter, layout: &RadarLayout, paint: &Paints) {
+    let c = layout.center;
     for ring in &layout.rings {
-        match ring {
-            Ring::Circle(r) => {
-                let mut a = vec![("r", n(*r))];
-                a.extend(ring_style.iter().cloned());
-                w.leaf("circle", &a);
-            }
-            Ring::Polygon(p) => {
-                let mut a = vec![("points", points(p))];
-                a.extend(ring_style.iter().cloned());
-                w.leaf("polygon", &a);
-            }
+        let mut attrs: Vec<Attr> = vec![
+            ("class", s("radarGraticule")),
+            ("fill", s(&paint.graticule)),
+            ("fill-opacity", n(paint.graticule_opacity)),
+            ("stroke", s(&paint.graticule)),
+            ("stroke-width", n(layout.strokes.graticule)),
+        ];
+        if ring.points.is_empty() {
+            attrs.extend([("cx", n(c.x)), ("cy", n(c.y)), ("r", n(ring.radius))]);
+            w.leaf("circle", &attrs);
+        } else {
+            attrs.push(("points", flat(&ring.points)));
+            w.leaf("polygon", &attrs);
         }
     }
-    for a in &layout.axes {
+}
+
+/// v12 `drawAxes`: per axis a `<g>` with its line from the centre and its label.
+fn draw_spokes(w: &mut SvgWriter, layout: &RadarLayout, paint: &Paints) {
+    let c = layout.center;
+    for spoke in &layout.spokes {
+        w.open(
+            "g",
+            &[("data-id", s(&spoke.ast)), ("data-ast", s(&spoke.ast))],
+        );
         w.leaf(
             "line",
             &[
-                ("x1", n(0.0)),
-                ("y1", n(0.0)),
-                ("x2", n(a.end.0)),
-                ("y2", n(a.end.1)),
                 ("class", s("radarAxisLine")),
-                ("stroke", s(&axis_color)),
-                ("stroke-width", n(2.0)),
+                ("x1", n(c.x)),
+                ("y1", n(c.y)),
+                ("x2", n(spoke.end.x)),
+                ("y2", n(spoke.end.y)),
+                ("stroke", s(&paint.axis)),
+                ("stroke-width", n(layout.strokes.axis)),
             ],
         );
-        w.open(
-            "text",
+        label(
+            w,
+            &spoke.label,
+            false,
             &[
-                ("x", n(a.label_at.0)),
-                ("y", n(a.label_at.1)),
-                ("text-anchor", s(a.anchor)),
-                ("dominant-baseline", s(a.baseline)),
                 ("class", s("radarAxisLabel")),
-                ("fill", s(&text)),
-                ("font-size", n(LABEL_FONT_SIZE)),
+                ("fill", s(&paint.text)),
+                ("font-size", n(layout.fonts.axis.size)),
             ],
         );
-        w.text(&a.label);
         w.close();
     }
-    for c in &layout.curves {
-        let colour = colour(c.index);
-        let class = format!("radarCurve-{}", c.index);
-        let style = [
-            ("class", s(class)),
-            ("fill", s(&colour)),
-            ("fill-opacity", n(0.5)),
-            ("stroke", s(&colour)),
-            ("stroke-width", n(2.0)),
+}
+
+/// The path data of a closed round curve: `M` to the first point, one `C` per segment, `Z`.
+fn curve_path(curve: &CurveLayout) -> String {
+    let first = curve.points[0];
+    let mut b = PathBuilder::new().move_to(first.x, first.y);
+    for seg in &curve.segments {
+        b = b.curve_to(seg.c1.x, seg.c1.y, seg.c2.x, seg.c2.y, seg.to.x, seg.to.y);
+    }
+    b.close().done()
+}
+
+/// v12 `drawCurves`: each drawn curve as a closed round path or a polygon.
+fn draw_curves(w: &mut SvgWriter, layout: &RadarLayout, paint: &Paints) {
+    for curve in &layout.curves {
+        let fill = paint.slot(curve.slot);
+        let class = format!("radarCurve-{}", curve.slot);
+        let mut attrs: Vec<Attr> = vec![
+            ("class", s(&class)),
+            ("data-id", s(&curve.ast)),
+            ("data-ast", s(&curve.ast)),
+            ("fill", s(fill)),
+            ("fill-opacity", n(paint.curve_opacity)),
+            ("stroke", s(fill)),
+            ("stroke-width", n(layout.strokes.curve)),
         ];
-        match &c.shape {
-            Shape::Path(p) => {
-                let mut a = vec![("d", s(round_path(p, config.curve_tension, &num)))];
-                a.extend(style);
-                w.leaf("path", &a);
+        match layout.graticule {
+            Graticule::Circle => {
+                attrs.push(("d", s(&curve_path(curve))));
+                w.leaf("path", &attrs);
             }
-            Shape::Polygon(p) => {
-                let mut a = vec![("points", points(p))];
-                a.extend(style);
-                w.leaf("polygon", &a);
+            Graticule::Polygon => {
+                attrs.push(("points", flat(&curve.points)));
+                w.leaf("polygon", &attrs);
             }
         }
     }
-    for item in &layout.legend {
-        let colour = colour(item.index);
-        w.open(
-            "g",
-            &[(
-                "transform",
-                s(format!("translate({}, {})", js(item.at.0), js(item.at.1))),
-            )],
-        );
+}
+
+/// v12 `drawLegend`: one row per curve, a swatch and its left-aligned label.
+fn draw_legend(w: &mut SvgWriter, layout: &RadarLayout, paint: &Paints) {
+    for row in &layout.legend {
+        let fill = paint.slot(row.slot);
+        w.open("g", &[("data-id", s(&row.ast))]);
+        // v12 strokes the swatch at the default width, 1.
         w.leaf(
             "rect",
             &[
-                ("width", n(LEGEND_BOX)),
-                ("height", n(LEGEND_BOX)),
-                ("class", s(format!("radarLegendBox-{}", item.index))),
-                ("fill", s(&colour)),
-                ("fill-opacity", n(0.5)),
-                ("stroke", s(&colour)),
+                ("class", s(&format!("radarLegendBox-{}", row.slot))),
+                ("data-id", s(&row.ast)),
+                ("x", n(row.swatch.x)),
+                ("y", n(row.swatch.y)),
+                ("width", n(row.swatch.width)),
+                ("height", n(row.swatch.height)),
+                ("fill", s(fill)),
+                ("fill-opacity", n(paint.curve_opacity)),
+                ("stroke", s(fill)),
             ],
         );
-        w.open(
-            "text",
+        label(
+            w,
+            &row.label,
+            true,
             &[
-                ("x", n(16.0)),
-                ("y", n(0.0)),
                 ("class", s("radarLegendText")),
-                ("text-anchor", s("start")),
-                ("dominant-baseline", s("hanging")),
-                ("fill", s(&text)),
-                ("font-size", n(LABEL_FONT_SIZE)),
+                ("fill", s(&paint.text)),
+                ("font-size", n(layout.fonts.legend.size)),
             ],
         );
-        w.text(&item.label);
-        w.close();
         w.close();
     }
-    w.open(
-        "text",
-        &[
-            ("class", s("radarTitle")),
-            ("x", n(layout.title_at.0)),
-            ("y", n(layout.title_at.1)),
-            ("dominant-baseline", s("hanging")),
-            ("text-anchor", s("middle")),
-            ("fill", s(&text)),
-            ("font-size", s(&title_size)),
-        ],
-    );
-    w.text(&model.title);
-    w.close();
-    w.close();
-    w.close();
-    w.finish()
 }

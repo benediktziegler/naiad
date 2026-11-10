@@ -235,8 +235,7 @@ def render(
     ``xyChart``, read only by builds with the experimental ``xychart`` feature, takes Mermaid
     12's keys such as ``width``, ``height``, ``showDataLabel``, ``chartOrientation``,
     ``xAxis`` and ``yAxis``; ``packet`` takes ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
-    ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar``, read
-    only by builds with the experimental ``radar`` feature, takes Mermaid 12's keys
+    ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar`` takes
     ``useMaxWidth``, ``width``, ``height``, ``marginTop``, ``marginRight``, ``marginBottom``,
     ``marginLeft``, ``axisScaleFactor``, ``axisLabelFactor`` and ``curveTension``;
     ``treemap``, read only by builds with the experimental ``treemap`` feature, takes Mermaid

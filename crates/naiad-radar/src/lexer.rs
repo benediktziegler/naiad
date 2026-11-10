@@ -1,316 +1,603 @@
-// Ported from @mermaid-js/parser 2.0.1 (the parser mermaid 12.3.0 uses),
-// `src/language/radar/radar.langium`, `src/language/radar/tokenBuilder.ts` and
-// `src/language/common/common.langium`, with the token order Langium 4 and Chevrotain give
-// them.
+// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The radar lexer. Mermaid 12 lexes with Chevrotain: at each position the first token type
-//! whose pattern matches wins, in this order: the keywords, longest first (`radar-beta:`,
-//! `radar-beta`, which needs `%%`, white space or the end after it, `showLegend`,
-//! `graticule`, `curve`, `ticks`, `axis`, `max`, `min`, `:`, `,`, `[`, `]`, `{`, `}`; a
-//! keyword that is the start of a longer `ID` gives way to it), then `GRATICULE`
-//! (`circle|polygon`), `BOOLEAN` (`true|false`), `ACC_DESCR`, `ACC_TITLE`, `TITLE`, `NUMBER`,
-//! `STRING`, `ID`, `NEWLINE`, and the hidden white space, YAML, directives and comments.
+//! Radar lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
+//! from `radar.langium` and `common.langium`), in its order:
+//!
+//!   `radar-beta:`, `radar-beta`, `showLegend`, `graticule`, `curve`, `ticks`, `axis`, `max`,
+//!   `min`, `:`, `,`, `[`, `]`, `{`, `}`, GRATICULE, BOOLEAN, ACC_DESCR, ACC_TITLE, TITLE,
+//!   NUMBER, STRING, ID, NEWLINE, WHITESPACE (skipped), YAML, DIRECTIVE, SINGLE_LINE_COMMENT.
+//!
+//! The first rule in order wins, except that the word keywords (all but `radar-beta:`) have ID
+//! as their longer alternative, so `maxi` and `axisB` are names; GRATICULE, BOOLEAN and TITLE
+//! have none, so `circles` is `circle` then the name `s`. `radar-beta` needs a blank, `%%` or the
+//! end after it. A regex backtracks inside a rule (`12.` is `1`, then the name `2`, then an
+//! error); `\w`, `\s` and `\S` are JavaScript's (ASCII `\w`); `[^\n\r]` stops at LF and CR
+//! only. Where no rule matches it writes one `Error` token over the characters up to the next
+//! offset where one does. It lexes the text v12 lexed (the source view cuts the comment lines,
+//! directives and dropped `;` v12 removed, and tag quotes read as `'`); every token maps back
+//! to its range in the source, and each removed span is a trivia token in source order. A CRLF
+//! is one line break and a lone CR is one. Offsets are UTF-16.
+//!
+//! Every scan is linear in the text: a digit run is scanned once, and a string, `}`, YAML or
+//! directive scan that failed is not repeated for a start it covered.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::langium::{
-    acc_descr, acc_title, comment, directive, directive_ends, hspace, string, title, yaml,
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cu,
+    first_hole, index_of, is_digit, is_line_end, is_space, is_word, kind, local_offset,
+    starts_with,
 };
 
-/// A token's type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// `radar-beta`.
-    Header,
-    /// `radar-beta:`.
-    HeaderColon,
-    /// `axis`.
-    Axis,
-    /// `curve`.
-    Curve,
-    /// `showLegend`.
-    ShowLegend,
-    /// `ticks`.
-    Ticks,
-    /// `max`.
-    Max,
-    /// `min`.
-    Min,
-    /// `graticule`.
-    Graticule,
-    /// `:`.
-    Colon,
-    /// `,`.
-    Comma,
-    /// `[`.
-    LBracket,
-    /// `]`.
-    RBracket,
-    /// `{`.
-    LBrace,
-    /// `}`.
-    RBrace,
-    /// `circle` or `polygon`.
-    GraticuleValue,
-    /// `true` or `false`.
-    Boolean,
-    /// `accDescr: …` or `accDescr { … }`.
-    AccDescr,
-    /// `accTitle: …`.
-    AccTitle,
-    /// `title …`.
-    Title,
-    /// A number: `[0-9]+\.[0-9]+` or an integer, neither followed by `.`.
-    Number,
-    /// A quoted string.
-    Str,
-    /// A name: `[\w]([-\w]*\w)?`.
-    Id,
-    /// A line break.
-    Newline,
-    /// The end of the text.
-    Eof,
-}
+use crate::tokens as t;
 
-/// A token: its type and its byte span in the lexed text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Token {
-    /// The type.
-    pub kind: Kind,
-    /// Start and end, in bytes.
-    pub span: (usize, usize),
-}
+const LF: u32 = 10;
+const CR: u32 = 13;
+const COLON: u32 = b':' as u32;
+const DASH: u32 = b'-' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LBRACE: u32 = b'{' as u32;
+const DOT: u32 = b'.' as u32;
+const DIGIT_0: u32 = b'0' as u32;
 
-/// A character no token starts with: Chevrotain reports it and the parse fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// Where the unexpected character is.
-    pub at: usize,
-}
+const HEADER: &str = "radar-beta";
 
-const KEYWORDS: &[(&str, Kind)] = &[
-    ("showLegend", Kind::ShowLegend),
-    ("graticule", Kind::Graticule),
-    ("curve", Kind::Curve),
-    ("ticks", Kind::Ticks),
-    ("axis", Kind::Axis),
-    ("max", Kind::Max),
-    ("min", Kind::Min),
+/// The word keywords after the header, in Chevrotain's order; each yields to a longer ID.
+const WORDS: [(&str, u16); 7] = [
+    ("showLegend", t::SHOW_LEGEND),
+    ("graticule", t::GRATICULE),
+    ("curve", t::CURVE),
+    ("ticks", t::TICKS),
+    ("axis", t::AXIS),
+    ("max", t::MAX),
+    ("min", t::MIN),
 ];
 
-fn word(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
+/// The terminals GRATICULE and BOOLEAN: literal alternatives with no boundary.
+const TERMINALS: [(&str, u16); 4] = [
+    ("circle", t::GRATICULE_VALUE),
+    ("polygon", t::GRATICULE_VALUE),
+    ("true", t::BOOLEAN),
+    ("false", t::BOOLEAN),
+];
+
+/// The one-character keywords.
+fn punctuation(c: u32) -> Option<u16> {
+    Some(match char::from_u32(c)? {
+        ':' => t::COLON,
+        ',' => t::COMMA,
+        '[' => t::LBRACKET,
+        ']' => t::RBRACKET,
+        '{' => t::LBRACE,
+        '}' => t::RBRACE,
+        _ => return None,
+    })
+}
+const DQUOTE: u32 = b'"' as u32;
+const APOSTROPHE: u32 = b'\'' as u32;
+const BACKSLASH: u32 = b'\\' as u32;
+
+/// The `kind` of a rule that matched and writes no token (WHITESPACE).
+const SKIP: u16 = u16::MAX;
+
+fn is_break(c: u32) -> bool {
+    c == LF || c == CR
 }
 
-/// `ID`: `/[\w]([-\w]*\w)?/` (ASCII word characters).
-fn id(s: &[u8], i: usize) -> Option<usize> {
-    if !word(*s.get(i)?) {
-        return None;
-    }
-    let mut j = i + 1;
-    while j < s.len() && (word(s[j]) || s[j] == b'-') {
-        j += 1;
-    }
-    while s[j - 1] == b'-' {
-        j -= 1;
-    }
-    Some(j)
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-fn digits(s: &[u8], i: usize) -> usize {
-    let mut j = i;
-    while j < s.len() && s[j].is_ascii_digit() {
-        j += 1;
+/// The length of the line break at `p`: 2 for CRLF, 1 for LF or CR, else 0.
+fn newline_at(s: &[u16], p: usize) -> usize {
+    match cu(s, p) {
+        LF => 1,
+        CR if cu(s, p + 1) == LF => 2,
+        CR => 1,
+        _ => 0,
     }
-    j
 }
 
-/// `NUMBER`: `/(?:[0-9]+\.[0-9]+(?!\.))|(?:0|[1-9][0-9]*(?!\.))/`, with the regex's
-/// backtracking.
-fn number(s: &[u8], i: usize) -> Option<usize> {
-    let int_end = digits(s, i);
-    if int_end == i {
-        return None;
-    }
-    // FLOAT: the whole integer part, a dot, then the longest fraction not followed by a dot.
-    if s.get(int_end) == Some(&b'.') {
-        let frac_end = digits(s, int_end + 1);
-        let frac = frac_end - (int_end + 1);
-        if frac >= 1 && s.get(frac_end) != Some(&b'.') {
-            return Some(frac_end);
+/// Lexes the radar body `src[from…]`; `view` is its source view.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    RadarLexer::new(src, from, view).run()
+}
+
+struct RadarLexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed (tag quotes as `'`), plus the line break v12 appended.
+    text: Vec<u16>,
+    /// Length of `text` without the appended line break.
+    len: usize,
+    n: usize,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    w: TokenWriter,
+    p: usize,
+    /// The kind of the last match of `scan`.
+    kind: u16,
+    /// The digit run `[from, to)` last scanned.
+    digits: (usize, usize),
+    /// A `"` (`[0]`) or `'` (`[1]`) string starting before this fails.
+    string_fails: [usize; 2],
+    /// Where the last `}` search started and what it found.
+    brace: Option<(usize, Option<usize>)>,
+    /// A YAML block whose body starts at or after this has no closing line.
+    yaml_fails: usize,
+    /// A directive whose body starts at or after this has no closing `}%%`.
+    directive_fails: usize,
+}
+
+impl<'a> RadarLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let mut text = tag_quotes(view);
+        let len = text.len();
+        text.push(10);
+        let n = text.len();
+        let p = local_offset(view, from);
+        Self {
+            src,
+            text,
+            len,
+            n,
+            offsets: view.runs.as_deref().map(|r| SourceOffsets::new(r, 0)),
+            view,
+            hole: first_hole(view, from),
+            w: TokenWriter::new(len.saturating_sub(p).div_ceil(8) + 8),
+            p,
+            kind: SKIP,
+            digits: (usize::MAX, 0),
+            string_fails: [0, 0],
+            brace: None,
+            yaml_fails: usize::MAX,
+            directive_fails: usize::MAX,
         }
-        if frac >= 2 {
-            return Some(frac_end - 1);
+    }
+
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
+
+    fn run(mut self) -> TokenStream {
+        // v12 trimmed leading blanks (after removing comment lines) before lexing.
+        while self.p < self.len && is_space(self.ch(self.p)) {
+            self.p += 1;
         }
+        let mut error: Option<usize> = None;
+        while self.p < self.n {
+            let p = self.p;
+            match self.scan(p) {
+                None => {
+                    // No rule matches: skip to the next offset where one does.
+                    error.get_or_insert(p);
+                    self.p = code_point_end(&self.text, p);
+                }
+                Some(end) => {
+                    if let Some(e) = error.take() {
+                        self.emit(kind::ERROR, e, p);
+                    }
+                    if self.kind != SKIP {
+                        self.emit(self.kind, p, end);
+                    }
+                    self.p = end;
+                }
+            }
+        }
+        self.trivia(self.src.len() + 1);
+        self.w.finish(self.src.len())
     }
-    // INT: `0` (no lookahead), or the longest run of digits not followed by a dot.
-    if s[i] == b'0' {
-        return Some(i + 1);
+
+    /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
+    fn scan(&mut self, p: usize) -> Option<usize> {
+        let c = self.ch(p);
+        let mut e = self.keywords(p);
+        if e.is_none()
+            && let Some(k) = punctuation(c)
+        {
+            e = self.matched(k, p + 1);
+        }
+        if e.is_none() {
+            e = self.terminal(p);
+        }
+        if e.is_none() {
+            e = self.accessibility(p);
+        }
+        if e.is_none() && is_digit(c) {
+            e = self.number(p);
+        }
+        if e.is_none() && (c == DQUOTE || c == APOSTROPHE) {
+            e = self.string(p, c);
+        }
+        if e.is_none() && is_word(c) {
+            let end = self.id(p);
+            e = self.matched(t::ID, end);
+        }
+        if e.is_none() && is_break(c) {
+            e = self.matched(kind::NEWLINE, p + newline_at(&self.text, p));
+        }
+        if e.is_none() && is_blank(c) {
+            e = self.matched(SKIP, self.blanks(p));
+        }
+        if e.is_none() && c == DASH {
+            e = self.yaml(p);
+        }
+        if e.is_none() && c == PERCENT && self.ch(p + 1) == PERCENT {
+            e = self.directive(p);
+            if e.is_none() {
+                e = self.matched(kind::COMMENT, self.line_end(p + 2));
+            }
+        }
+        e
     }
-    if s.get(int_end) != Some(&b'.') {
-        Some(int_end)
-    } else if int_end - i >= 2 {
-        Some(int_end - 1)
-    } else {
+
+    fn matched(&mut self, k: u16, end: usize) -> Option<usize> {
+        self.kind = k;
+        Some(end)
+    }
+
+    // --- rules ------------------------------------------------------------------------------
+
+    /// `radar-beta:`; `radar-beta(?:(?=%%)|(?!\S))`; then the word keywords, each of which
+    /// gives way to an ID that matches longer (Chevrotain's `LONGER_ALT`).
+    fn keywords(&mut self, p: usize) -> Option<usize> {
+        if starts_with(&self.text, p, HEADER) {
+            let q = p + HEADER.len();
+            let c = self.ch(q);
+            if c == COLON {
+                return self.matched(t::HEADER_COLON, q + 1);
+            }
+            let ok = q >= self.n || is_space(c) || (c == PERCENT && self.ch(q + 1) == PERCENT);
+            return if ok { self.matched(t::HEADER, q) } else { None };
+        }
+        for (word, k) in WORDS {
+            if !starts_with(&self.text, p, word) {
+                continue;
+            }
+            let q = p + word.len();
+            let end = self.id(p);
+            return if end > q {
+                self.matched(t::ID, end)
+            } else {
+                self.matched(k, q)
+            };
+        }
         None
     }
+
+    /// GRATICULE (`circle|polygon`) and BOOLEAN (`true|false`): no boundary, no longer name.
+    fn terminal(&mut self, p: usize) -> Option<usize> {
+        let (word, k) = TERMINALS
+            .iter()
+            .find(|(w, _)| starts_with(&self.text, p, w))?;
+        self.matched(*k, p + word.len())
+    }
+
+    /// NUMBER: `[0-9]+\.[0-9]+(?!\.)` (FLOAT) or `0|[1-9][0-9]*(?!\.)` (INT), with the regex's
+    /// backtracking: a digit run before a `.` gives up its last digit (`1.23.` is `1.2`, `12.`
+    /// is `1`); the `(?!\.)` is not on the `0` (`0.` is `0`, then an error; `01` is `0`, `1`).
+    fn number(&mut self, p: usize) -> Option<usize> {
+        let d = self.digit_run(p);
+        if self.ch(d) == DOT && is_digit(self.ch(d + 1)) {
+            let f = self.digit_run(d + 1);
+            if self.ch(f) != DOT {
+                return self.matched(t::NUMBER, f);
+            }
+            if f - (d + 1) >= 2 {
+                return self.matched(t::NUMBER, f - 1);
+            }
+        }
+        if self.ch(p) == DIGIT_0 {
+            return self.matched(t::NUMBER, p + 1);
+        }
+        if self.ch(d) != DOT {
+            return self.matched(t::NUMBER, d);
+        }
+        if d - p >= 2 {
+            self.matched(t::NUMBER, d - 1)
+        } else {
+            None
+        }
+    }
+
+    /// ID: `[\w]([-\w]*\w)?` from `p` (a `\w`): the `[-\w]` run without its trailing dashes.
+    fn id(&self, p: usize) -> usize {
+        let mut j = p + 1;
+        let mut end = j;
+        while j < self.n {
+            let c = self.ch(j);
+            if is_word(c) {
+                j += 1;
+                end = j;
+            } else if c == DASH {
+                j += 1;
+            } else {
+                break;
+            }
+        }
+        end
+    }
+
+    /// ACC_DESCR, ACC_TITLE and TITLE, which all start `[\t ]*` and a keyword.
+    fn accessibility(&mut self, p: usize) -> Option<usize> {
+        let q = if is_blank(self.ch(p)) {
+            self.blanks(p)
+        } else {
+            p
+        };
+        if starts_with(&self.text, q, "accDescr")
+            && let Some(e) = self.acc_descr(q + 8)
+        {
+            return self.matched(t::ACC_DESCR, e);
+        }
+        if starts_with(&self.text, q, "accTitle") {
+            let r = self.blanks(q + 8);
+            if self.ch(r) == COLON {
+                let e = self.line_tail(r + 1);
+                return self.matched(t::ACC_TITLE, e);
+            }
+        }
+        if starts_with(&self.text, q, "title") {
+            let r = q + 5;
+            let e = if is_blank(self.ch(r)) {
+                self.line_tail(r + 1)
+            } else {
+                r
+            };
+            return self.matched(t::TITLE, e);
+        }
+        None
+    }
+
+    /// STRING: `"([^"\\]|\\.)*"` or the same with `'`. A scan fails at the end of the text or
+    /// at a `\` before a line end. Every quote of its kind it passed was escaped, so the scan
+    /// from one of them reads the same characters from there on and fails at the same place: a
+    /// start before a failure of its kind fails at once.
+    fn string(&mut self, p: usize, quote: u32) -> Option<usize> {
+        let k = usize::from(quote != DQUOTE);
+        if p < self.string_fails[k] {
+            return None;
+        }
+        let n = self.n;
+        let mut j = p + 1;
+        while j < n {
+            let c = self.ch(j);
+            if c == quote {
+                return self.matched(t::STRING, j + 1);
+            }
+            if c == BACKSLASH {
+                if j + 1 >= n || is_line_end(self.ch(j + 1)) {
+                    break;
+                }
+                j += 2;
+            } else {
+                j += 1;
+            }
+        }
+        self.string_fails[k] = j;
+        None
+    }
+
+    /// After `accDescr`: `[\t ]*:` and a line tail, or `\s*{[^}]*}`.
+    fn acc_descr(&mut self, r: usize) -> Option<usize> {
+        let colon = self.blanks(r);
+        if self.ch(colon) == COLON {
+            return Some(self.line_tail(colon + 1));
+        }
+        let mut b = r;
+        while b < self.n && is_space(self.ch(b)) {
+            b += 1;
+        }
+        if self.ch(b) != LBRACE {
+            return None;
+        }
+        self.close_brace(b + 1).map(|c| c + 1)
+    }
+
+    /// YAML: `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))`.
+    fn yaml(&mut self, p: usize) -> Option<usize> {
+        if !starts_with(&self.text, p, "---") {
+            return None;
+        }
+        let b = self.blanks(p + 3);
+        let nl = newline_at(&self.text, b);
+        if nl == 0 {
+            return None;
+        }
+        let body = b + nl;
+        if body >= self.yaml_fails {
+            return None;
+        }
+        let mut k = body + 1;
+        while k < self.n {
+            if is_break(self.ch(k - 1))
+                && starts_with(&self.text, k, "---")
+                && let Some(e) = self.closer(k + 3)
+            {
+                return self.matched(t::YAML, e);
+            }
+            k += 1;
+        }
+        if starts_with(&self.text, body, "---")
+            && let Some(e) = self.closer(body + 3)
+        {
+            return self.matched(t::YAML, e);
+        }
+        self.yaml_fails = body;
+        None
+    }
+
+    /// DIRECTIVE: `%%{[\S\s]*?}%%(?:\r?\n|(?!\S))`.
+    fn directive(&mut self, p: usize) -> Option<usize> {
+        if self.ch(p + 2) != LBRACE {
+            return None;
+        }
+        let body = p + 3;
+        if body >= self.directive_fails {
+            return None;
+        }
+        let mut from = body;
+        while let Some(k) = index_of(&self.text, "}%%", from) {
+            if let Some(e) = self.closer(k + 3) {
+                return self.matched(kind::DIRECTIVE, e);
+            }
+            from = k + 1;
+        }
+        self.directive_fails = body;
+        None
+    }
+
+    /// `(?:\r?\n|(?!\S))` at `q`: its end.
+    fn closer(&self, q: usize) -> Option<usize> {
+        let nl = newline_at(&self.text, q);
+        if nl > 0 {
+            return Some(q + nl);
+        }
+        (q >= self.n || is_space(self.ch(q))).then_some(q)
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The end of the run of `[\t ]` from `q`.
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_blank(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `[0-9]` from `q`, a run scanned once.
+    fn digit_run(&mut self, q: usize) -> usize {
+        let (from, to) = self.digits;
+        if q >= from && q < to {
+            return to;
+        }
+        let mut j = q;
+        while j < self.n && is_digit(self.ch(j)) {
+            j += 1;
+        }
+        self.digits = (q, j);
+        j
+    }
+
+    /// The end of the run of `[^\n\r]` from `q`.
+    fn line_end(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && !is_break(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// `[^\n\r]*?(?=%%)|[^\n\r]*` from `q`: the first `%%` on the line, else the line end.
+    fn line_tail(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n {
+            let c = self.ch(j);
+            if is_break(c) || (c == PERCENT && self.ch(j + 1) == PERCENT) {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// The first `}` at or after `q`; one search serves every start before what it found.
+    fn close_brace(&mut self, q: usize) -> Option<usize> {
+        if let Some((from, at)) = self.brace
+            && q >= from
+            && at.is_none_or(|a| q <= a)
+        {
+            return at;
+        }
+        let at = self.text[q.min(self.n)..]
+            .iter()
+            .position(|&c| c == u16::from(b'}'))
+            .map(|k| q + k);
+        self.brace = Some((q, at));
+        at
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    /// Source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        match self.offsets.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        }
+    }
+
+    /// Writes the removed spans that start before `at` (a source offset) as trivia.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {}
+            }
+            self.hole += 1;
+        }
+    }
+
+    /// Writes the token `text[s, e)` with its source range.
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.source(s);
+        let last = e.min(self.len);
+        let mut b = if last > s {
+            self.source(last - 1) + 1
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
+    }
 }
 
-/// What matches at `i`: the token (`None` for hidden text) and its end.
-fn next(text: &str, i: usize, ends: &[(usize, usize)]) -> Option<(Option<Kind>, usize)> {
-    let s = text.as_bytes();
-    let rest = &text[i..];
-    let longer = |kind: Kind, end: usize| match id(s, i) {
-        Some(e) if e > end => (Some(Kind::Id), e),
-        _ => (Some(kind), end),
+/// The view's text with the tag-attribute quotes v12 turned into `'` turned so too.
+fn tag_quotes(view: &SourceView) -> Vec<u16> {
+    let mut text = view.text.clone();
+    let Some(mask) = &view.mask else {
+        return text;
     };
-    if rest.starts_with("radar-beta:") {
-        return Some((Some(Kind::HeaderColon), i + 11));
-    }
-    if let Some(after) = rest.strip_prefix("radar-beta")
-        && (after.starts_with("%%") || after.chars().next().is_none_or(is_space))
-    {
-        return Some(longer(Kind::Header, i + 10));
-    }
-    for &(k, kind) in KEYWORDS {
-        if rest.starts_with(k) {
-            return Some(longer(kind, i + k.len()));
+    let mut at = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+    for (i, c) in text.iter_mut().enumerate() {
+        if *c != u16::from(b'"') {
+            continue;
+        }
+        let s = match at.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        };
+        if mask.get(s).is_some_and(|&m| m & QUOTE != 0) {
+            *c = u16::from(b'\'');
         }
     }
-    let punct = match s[i] {
-        b':' => Some(Kind::Colon),
-        b',' => Some(Kind::Comma),
-        b'[' => Some(Kind::LBracket),
-        b']' => Some(Kind::RBracket),
-        b'{' => Some(Kind::LBrace),
-        b'}' => Some(Kind::RBrace),
-        _ => None,
-    };
-    if let Some(kind) = punct {
-        return Some((Some(kind), i + 1));
-    }
-    for (k, kind) in [
-        ("circle", Kind::GraticuleValue),
-        ("polygon", Kind::GraticuleValue),
-        ("true", Kind::Boolean),
-        ("false", Kind::Boolean),
-    ] {
-        if rest.starts_with(k) {
-            return Some((Some(kind), i + k.len()));
-        }
-    }
-    if let Some(e) = acc_descr(text, i) {
-        return Some((Some(Kind::AccDescr), e));
-    }
-    if let Some(e) = acc_title(s, i) {
-        return Some((Some(Kind::AccTitle), e));
-    }
-    if let Some(e) = title(s, i) {
-        return Some((Some(Kind::Title), e));
-    }
-    if let Some(e) = number(s, i) {
-        return Some((Some(Kind::Number), e));
-    }
-    if let Some(e) = string(text, i) {
-        return Some((Some(Kind::Str), e));
-    }
-    if let Some(e) = id(s, i) {
-        return Some((Some(Kind::Id), e));
-    }
-    if s[i] == b'\n' {
-        return Some((Some(Kind::Newline), i + 1));
-    }
-    if s[i] == b'\r' && s.get(i + 1) == Some(&b'\n') {
-        return Some((Some(Kind::Newline), i + 2));
-    }
-    if s[i] == b' ' || s[i] == b'\t' {
-        return Some((None, hspace(s, i)));
-    }
-    if let Some(e) = yaml(text, i) {
-        return Some((None, e));
-    }
-    if let Some(e) = directive(text, i, ends) {
-        return Some((None, e));
-    }
-    comment(s, i).map(|e| (None, e))
-}
-
-/// Lexes `text`, ending with [`Kind::Eof`]. Fails at the first character no token matches.
-pub fn lex(text: &str) -> Result<Vec<Token>, LexError> {
-    let ends = directive_ends(text);
-    let mut tokens = Vec::new();
-    let mut i = 0;
-    while i < text.len() {
-        let (kind, end) = next(text, i, &ends).ok_or(LexError { at: i })?;
-        if let Some(kind) = kind {
-            tokens.push(Token {
-                kind,
-                span: (i, end),
-            });
-        }
-        i = end;
-    }
-    tokens.push(Token {
-        kind: Kind::Eof,
-        span: (text.len(), text.len()),
-    });
-    Ok(tokens)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn images(text: &str) -> Vec<(Kind, &str)> {
-        lex(text)
-            .unwrap()
-            .into_iter()
-            .map(|t| (t.kind, &text[t.span.0..t.span.1]))
-            .collect()
-    }
-
-    #[test]
-    fn lexes_as_chevrotain_does() {
-        use Kind::*;
-        assert_eq!(
-            images("radar-beta axis maxV, circle1, true 1.5 2 01 a-b titlex"),
-            [
-                (Header, "radar-beta"),
-                (Axis, "axis"),
-                (Id, "maxV"),
-                (Comma, ","),
-                (GraticuleValue, "circle"),
-                (Number, "1"),
-                (Comma, ","),
-                (Boolean, "true"),
-                (Number, "1.5"),
-                (Number, "2"),
-                (Number, "0"),
-                (Number, "1"),
-                (Id, "a-b"),
-                (Title, " title"),
-                (Id, "x"),
-                (Eof, ""),
-            ]
-        );
-    }
-
-    #[test]
-    fn numbers_backtrack() {
-        fn n(t: &str) -> Option<&str> {
-            number(t.as_bytes(), 0).map(|e| &t[..e])
-        }
-        assert_eq!(n("1.2.3"), None);
-        assert_eq!(n("1.23."), Some("1.2"));
-        assert_eq!(n("12.5."), Some("1"));
-        assert_eq!(n("0.x"), Some("0"));
-        assert_eq!(n("7."), None);
-        assert_eq!(n("12."), Some("1"));
-    }
-
-    #[test]
-    fn stray_characters_fail() {
-        assert_eq!(lex("radar-beta\n  axis Ä"), Err(LexError { at: 18 }));
-        assert_eq!(lex("a."), Err(LexError { at: 1 }));
-    }
+    text
 }

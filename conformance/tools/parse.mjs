@@ -24,6 +24,7 @@ const { parseInfo } = await mod('diagram-info/dist/parser/index.js');
 const { parsePacket } = await mod('diagram-packet/dist/parser/index.js');
 const { parseSankey } = await mod('diagram-sankey/dist/parser/index.js');
 const { parseCynefin } = await mod('diagram-cynefin/dist/parser/index.js');
+const { parseRadar } = await mod('diagram-radar/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -1549,6 +1550,163 @@ for (const src of cynefinSources) {
   });
 }
 
+// ---- radar charts -------------------------------------------------------------------------
+const RADAR_CURATED = [
+  'radar-beta',
+  'radar-beta:',
+  'radar-beta :',
+  'radar-beta:\n  axis A',
+  'radar-beta axis A',
+  'radar-betax',
+  'radar-beta-x',
+  '  \n radar-beta\n  axis A, B\n  curve c{1, 2}',
+  'radar-beta\nradar-beta',
+  'radar-beta\n  axis A, B, C\n  curve x{1, 2, 3}',
+  'radar-beta\n  axis A["Alpha"], B [ "Beta" ], C[""]',
+  'radar-beta\n  axis A\n  axis A\n  axis A',
+  'radar-beta\n  axis A,\n  axis B',
+  'radar-beta\n  axis',
+  'radar-beta\n  axis A B',
+  'radar-beta\n  axis A["x"',
+  'radar-beta\n  axis A["open',
+  "radar-beta\n  axis A['single']",
+  'radar-beta\n  axis A["esc \\"q\\" \\\\"]',
+  'radar-beta\n  axis e-f, x_1, a-, -a',
+  'radar-beta\n  axis Ünï',
+  'radar-beta\n  axis title, axis, curve, max, min, ticks, showLegend, graticule',
+  'radar-beta\n  axis titles, axes, curves, maxi, minimum, tick, true, false, circle, polygon',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}, d{3, 4}',
+  'radar-beta\n  axis A, B\n  curve c{\n    1,\n    2\n  }',
+  'radar-beta\n  axis A, B\n  curve c{1,, 2}',
+  'radar-beta\n  axis A, B\n  curve c{1, 2,}',
+  'radar-beta\n  axis A, B\n  curve c{}',
+  'radar-beta\n  axis A, B\n  curve c{1, 2',
+  'radar-beta\n  axis A, B\n  curve c 1, 2}',
+  'radar-beta\n  axis A, B\n  curve c{-1, 2}',
+  'radar-beta\n  axis A, B\n  curve c{1.5, .5}',
+  'radar-beta\n  axis A, B\n  curve c{1., 2}',
+  'radar-beta\n  axis A, B\n  curve c{1..2, 2}',
+  'radar-beta\n  axis A, B\n  curve c{01, 2}',
+  'radar-beta\n  axis A, B\n  curve c{1e3, 2}',
+  'radar-beta\n  axis A, B\n  curve c{' + '9'.repeat(400) + ', 2}',
+  'radar-beta\n  axis A, B\n  curve c{A: 1, B: 2}',
+  'radar-beta\n  axis A, B\n  curve c{A 1, B 2}',
+  'radar-beta\n  axis A, B\n  curve c{B: 1, A: 2, A: 3}',
+  'radar-beta\n  axis A, B\n  curve c{A: 1}',
+  'radar-beta\n  axis A, B\n  curve c{A: 1, Z: 2, B: 3, Y: 4}\n  curve d{Q: 1, A: 1, B: 1}',
+  'radar-beta\n  curve c{A: 1, B: 2}',
+  'radar-beta\n  axis A, B\n  curve c{A: 1, 2}',
+  'radar-beta\n  axis A, B\n  curve c{1, A: 2}',
+  'radar-beta\n  axis A, B\n  curve c{A:: 1}',
+  'radar-beta\n  axis A, B\n  curve c["Label"]{1, 2}',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}\n  curve c{2, 1}',
+  'radar-beta\n  axis A, B, C\n  curve c{1, 2}',
+  'radar-beta\n  curve c{1, 2}\n  curve d{3}',
+  'radar-beta\n  axis A\n  curve c{1, 2}\n  curve d{1, 2, 3}\n  curve e{1, 2, 3, 4}',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}\n  showLegend false\n  ticks 3\n  max 10\n  min 1\n  graticule polygon',
+  'radar-beta\n  showLegend true, ticks 3, max 2',
+  'radar-beta\n  ticks 3\n  ticks 4',
+  'radar-beta\n  ticks 40',
+  'radar-beta\n  axis A\n  curve c{1}\n  ticks 33.5',
+  'radar-beta\n  ticks',
+  'radar-beta\n  ticks x',
+  'radar-beta\n  showLegend yes',
+  'radar-beta\n  graticule square',
+  'radar-beta\n  graticule circle polygon',
+  'radar-beta\n  axis A, B\n  curve c{0, 0}',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}\n  max 0',
+  'radar-beta\n  axis A, B\n  curve c{2, 2}\n  min 2',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}\n  max 2\n  min 2.0',
+  'radar-beta\n  axis A, B\n  curve c{1, 2}\n  max 1\n  min 5',
+  'radar-beta\n  title My chart',
+  'radar-beta\n  title',
+  'radar-beta\n  title   \n',
+  'radar-beta\n  title a\n  title b',
+  'radar-beta\n  title a\n  title',
+  'radar-beta\n  accTitle: The title\n  accDescr: The description',
+  'radar-beta\n  accTitle The title',
+  'radar-beta\n  accDescr {\n    multi\n    line\n  }\n  axis A',
+  'radar-beta\n  accDescr {\n    never closed',
+  'radar-beta\n  title T axis A',
+  'radar-beta\n  axis A %% comment\n  %% line\n  curve c{1} %% c',
+  'radar-beta\n  axis A; curve c{1}',
+  'radar-beta\n  axis A curve c{1}',
+  '%%{init: {"theme": "dark"}}%%\nradar-beta\n  axis A\n%%{wrap}%%\n  curve c{1}',
+  'radar-%%{init: {}}%%beta\n  axis A',
+  '---\ntitle: Front\n---\nradar-beta\n  axis A',
+  '---\ntitle: Front\n---\nradar-beta\n  title Text\n  axis A',
+  '---\ntitle: Front\n---\nradar-beta\n  title\n  axis A',
+  'radar-beta\n  ---\n  a: 1\n  ---\n  axis A',
+  'radar-beta\r\n  axis A, B\r\n  curve c{1, 2}\r\n',
+  'radar-beta\r  axis A\r  curve c{1}',
+  'radar-beta\n\taxis A,\tB\n\tcurve c{1,\t2}',
+  'radar-beta\n  axis A["é😀 #amp; <b>x</b>"]',
+  'radar-beta\n  axis A ¤',
+  'radar-beta\n  ¤ axis A',
+  'radar-beta\n  axis A["\u0001"], B["\u00a0"]',
+  'radar-beta\n  axis A["`**md**`"]',
+  'radar-beta\n  axis A\n  curve c{1}\n  style c fill:#f00',
+  'radar-beta\n  axis A["' + 'x'.repeat(40) + '"]',
+  'radar-beta\n  axis ' + 'a'.repeat(40),
+];
+const RADAR_WORDS = ['axis', 'curve', 'A', 'B', 'c', ',', '{', '}', '[', ']', '"q"', ':', '1', '2.5', '-1', 'max', 'min', 'ticks', 'showLegend', 'graticule', 'true', 'polygon', 'circle', 'title T', 'accTitle: a', '%% c', '', '¤'];
+function randomRadar(valid) {
+  const lines = ['radar-beta'];
+  const axes = ['A', 'B', 'C', 'D', 'e-f'].slice(0, int(0, 5));
+  if (valid && axes.length > 0) lines.push(`  axis ${axes.map((a) => (pick(0.3) ? `${a}["${any(['x', 'Speed', 'é', ''])}"]` : a)).join(', ')}`);
+  const n = int(0, 6);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      if (r < 0.5) {
+        const k = pick(0.8) ? axes.length || 1 : int(1, 5);
+        const nums = Array.from({ length: k }, () => String(any([0, 1, 2, 3.5, 10, 100])));
+        lines.push(`  curve c${i}{${nums.join(', ')}}`);
+      } else if (r < 0.7) {
+        const es = [...axes, 'Z'].filter(() => pick(0.7)).map((a) => `${a}: ${int(0, 9)}`);
+        lines.push(`  curve d${i}{${es.length ? es.join(', ') : '1'}}`);
+      } else {
+        lines.push(`  ${any(['showLegend false', 'ticks 3', 'ticks 50', 'max 5', 'min 2', 'max 0', 'graticule polygon', 'title T', 'accTitle: a'])}`);
+      }
+    } else {
+      const w = [];
+      for (let j = int(1, 5); j > 0; j--) w.push(any(RADAR_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n');
+}
+const radarCases = [];
+const radarSources = [...RADAR_CURATED];
+for (let c = 0; c < 240; c++) radarSources.push(randomRadar(c % 2 === 0));
+for (const src of radarSources) {
+  const r = parseRadar(src);
+  const m = r.model;
+  radarCases.push({
+    src,
+    model: {
+      axes: m.axes.map((a) => ({ name: a.name, label: a.label, ast: a.astId })),
+      curves: m.curves.map((c) => ({
+        name: c.name,
+        label: c.label,
+        ast: c.astId,
+        entries: c.entries.map((e) => ({ value: Number.isFinite(e.value) ? e.value : String(e.value), ast: e.astId })),
+      })),
+      options: m.options,
+      title: m.title ?? null,
+      titleAst: m.titleAstId ?? null,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -1564,6 +1722,7 @@ writeFileSync(join(out, 'info.json'), JSON.stringify(infoCases, null, 1) + '\n')
 writeFileSync(join(out, 'packet.json'), JSON.stringify(packetCases, null, 1) + '\n');
 writeFileSync(join(out, 'sankey.json'), JSON.stringify(sankeyCases, null, 1) + '\n');
 writeFileSync(join(out, 'cynefin.json'), JSON.stringify(cynefinCases, null, 1) + '\n');
+writeFileSync(join(out, 'radar.json'), JSON.stringify(radarCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar and ${yamlCases.length} YAML cases`,
 );

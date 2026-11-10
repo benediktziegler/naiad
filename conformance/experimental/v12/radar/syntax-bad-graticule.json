@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 4, column 13: Expecting token of type 'GRATICULE' but found `square`."
- }
-}

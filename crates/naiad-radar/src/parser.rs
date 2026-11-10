@@ -1,591 +1,823 @@
-// Ported from @mermaid-js/parser 2.0.1, `src/language/radar/radar.langium` and the common
-// value converter, and from mermaid 12.3.0, `src/diagrams/radar/parser.ts` (`populate`),
-// `src/diagrams/radar/db.ts` (`setAxes`, `setCurves`, `computeCurveEntries`, `setOptions`),
-// `src/diagrams/radar/detector.ts` and `src/diagrams/common/populateCommonDb.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/parser.ts` and
+// `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The radar parser. Mermaid 12 parses with Langium, then fills its DB; any lexer or parser
-//! error, or an error the DB throws, fails the diagram.
+//! Radar parser: recursive descent over the lexer's significant tokens, producing a
+//! [`RadarModel`] and diagnostics. The grammar is v12's `radar.langium` (with
+//! `common.langium`):
+//!
+//! ```text
+//! Radar: NEWLINE* ("radar-beta" | "radar-beta:" | "radar-beta" ":") NEWLINE*
+//!        (TitleAndAccessibilities | "axis" Axis ("," Axis)* | "curve" Curve ("," Curve)*
+//!        | Option ("," Option)* | NEWLINE)*
+//! Axis: ID ("[" STRING "]")?        Curve: ID ("[" STRING "]")? "{" Entries "}"
+//! Entries: NEWLINE* NumberEntry ("," NEWLINE* NumberEntry)* NEWLINE*
+//!        | NEWLINE* DetailedEntry ("," NEWLINE* DetailedEntry)* NEWLINE*
+//! DetailedEntry: ID ":"? NUMBER     NumberEntry: NUMBER
+//! Option: "showLegend" BOOLEAN | "ticks" NUMBER | "max" NUMBER | "min" NUMBER
+//!        | "graticule" GRATICULE
+//! TitleAndAccessibilities: ((ACC_DESCR | ACC_TITLE | TITLE) EOL)+     EOL: NEWLINE+ | EOF
+//! ```
+//!
+//! so it accepts and rejects what v12's parser does. The model is then resolved as v12's DB did
+//! (`crate::normalise`). Unlike v12 the parser does not stop at the first error: it reports it,
+//! skips to the next line break (past the `}` of a curve it was in) and carries on.
+//!
+//! Not ported: the typed AST, symbols, statement spans and the completion probe that
+//! upstream's language services use (the AST ids are kept).
 
 use std::collections::HashMap;
 
-use naiad_core::jsnum::parse_number;
-use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, preprocess};
-use naiad_core::v12::langium::{Common, common_value, convert_string};
-use naiad_core::v12::{Cleaned, clean, drop_continuation_indents};
-use naiad_core::{Diagnostic, Range};
+use naiad_core::parser_kit::{
+    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    source_view, string,
+};
+use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
+use naiad_core::{Diagnostic, Severity};
 
-use crate::lexer::{Kind, Token, lex};
-use crate::model::{Axis, Curve, Graticule, Options, RadarModel};
+use crate::convert::{acc_descr_value, acc_title_value, label_value, title_value};
+use crate::lexer::lex;
+use crate::model::RadarModel;
+use crate::normalise::{self, AxisNode, CurveNode, EntryNode, OptionNode, OptionValue, Parts};
+use crate::tokens as t;
 
-/// v12's `MAX_TICKS`: more rings are cut to this many, with a warning.
-pub const MAX_TICKS: f64 = 32.0;
-
-/// naiad's own limit (v12 has none): the most axes, curve values and polygon graticule corners
-/// a chart may have together (a curve of values by axis name counts one per axis).
-pub const NODE_LIMIT: usize = 50_000;
-
-/// Whether `src` is a radar chart, as v12's detector sees it (`/^\s*radar-beta/`).
+/// Whether `src` is a radar chart, as v12's detector saw the text (`/^\s*radar-beta/`,
+/// case-sensitive, no boundary): `radar-betax` is detected too, and then rejected by the parser.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     src[diagram_start(src, pre)..].starts_with("radar-beta")
 }
 
-fn describe(kind: Kind) -> &'static str {
-    match kind {
-        Kind::Header => "`radar-beta`",
-        Kind::HeaderColon => "`radar-beta:`",
-        Kind::Axis => "`axis`",
-        Kind::Curve => "`curve`",
-        Kind::ShowLegend => "`showLegend`",
-        Kind::Ticks => "`ticks`",
-        Kind::Max => "`max`",
-        Kind::Min => "`min`",
-        Kind::Graticule => "`graticule`",
-        Kind::Colon => "`:`",
-        Kind::Comma => "`,`",
-        Kind::LBracket => "`[`",
-        Kind::RBracket => "`]`",
-        Kind::LBrace => "`{`",
-        Kind::RBrace => "`}`",
-        Kind::GraticuleValue => "`circle` or `polygon`",
-        Kind::Boolean => "`true` or `false`",
-        Kind::AccDescr => "`accDescr`",
-        Kind::AccTitle => "`accTitle`",
-        Kind::Title => "`title`",
-        Kind::Number => "a number",
-        Kind::Str => "a string",
-        Kind::Id => "a name",
-        Kind::Newline => "a line break",
-        Kind::Eof => "the end of the text",
+const TEXT: [u16; 3] = [t::TITLE, t::ACC_TITLE, t::ACC_DESCR];
+const OPTIONS: [u16; 5] = [t::SHOW_LEGEND, t::TICKS, t::MAX, t::MIN, t::GRATICULE];
+/// What starts a statement after the header.
+const STARTS: [u16; 10] = [
+    t::TITLE,
+    t::ACC_TITLE,
+    t::ACC_DESCR,
+    t::AXIS,
+    t::CURVE,
+    t::SHOW_LEGEND,
+    t::TICKS,
+    t::MAX,
+    t::MIN,
+    t::GRATICULE,
+];
+const DOC: [u16; 12] = [
+    t::TITLE,
+    t::ACC_TITLE,
+    t::ACC_DESCR,
+    t::AXIS,
+    t::CURVE,
+    t::SHOW_LEGEND,
+    t::TICKS,
+    t::MAX,
+    t::MIN,
+    t::GRATICULE,
+    kind::NEWLINE,
+    kind::EOF,
+];
+const LINE_END: [u16; 2] = [kind::NEWLINE, kind::EOF];
+/// Tokens that cannot start or continue a name although they look like one.
+const KEYWORD_PREFIX: [u16; 3] = [t::GRATICULE_VALUE, t::BOOLEAN, t::TITLE];
+/// `circle`, `polygon`, `true`, `false` or `title`.
+const KEYWORD_NAMES: &str = "`circle`, `polygon`, `true`, `false` or `title`";
+const VALUE_HINT: &str =
+    "a value is a number such as `42` or `3.5`, with digits on both sides of a `.`";
+
+type Table = [(&'static str, &'static [u16])];
+
+/// Human names for what the parser expects.
+const EXPECTED: &Table = &[
+    ("`radar-beta`", &[t::HEADER, t::HEADER_COLON]),
+    (
+        "a statement such as `axis A, B` or `curve c{1, 2}`",
+        &[t::AXIS, t::CURVE],
+    ),
+    (
+        "an option such as `ticks 5` or `showLegend false`",
+        &OPTIONS,
+    ),
+    ("`title`, `accTitle:` or `accDescr`", &TEXT),
+    ("a name such as `A`", &[t::ID]),
+    ("a label such as `[\"Label\"]`", &[t::LBRACKET]),
+    ("a label in quotes, such as `\"Label\"`", &[t::STRING]),
+    ("`]`", &[t::RBRACKET]),
+    ("`{` and the values", &[t::LBRACE]),
+    ("a value such as `42` or `3.5`", &[t::NUMBER]),
+    ("`:`", &[t::COLON]),
+    ("`,`", &[t::COMMA]),
+    ("`}`", &[t::RBRACE]),
+    ("`true` or `false`", &[t::BOOLEAN]),
+    ("`circle` or `polygon`", &[t::GRATICULE_VALUE]),
+    ("a line break", &[kind::NEWLINE]),
+    ("the end of the text", &[kind::EOF]),
+];
+
+/// `ExpectedTable.names`: the groups of `kinds` (each kind in the first group that has it),
+/// deduplicated, in table order, at most five.
+fn names(kinds: &[u16]) -> Vec<&'static str> {
+    let mut hit: Vec<usize> = kinds
+        .iter()
+        .filter_map(|k| EXPECTED.iter().position(|(_, ks)| ks.contains(k)))
+        .collect();
+    hit.sort_unstable();
+    hit.dedup();
+    hit.into_iter().take(5).map(|g| EXPECTED[g].0).collect()
+}
+
+/// JavaScript `formatExpected`: `a`, `a or b`, `a, b or c`.
+fn format_expected(names: &[&str]) -> String {
+    match names {
+        [] => "something else".into(),
+        [one] => (*one).to_owned(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
     }
 }
 
-/// A curve's values as written: plain numbers, or numbers by axis name.
-enum Entries {
-    Numbers(Vec<f64>),
-    Named(Vec<(String, f64)>),
-}
-
-struct WrittenCurve {
-    name: String,
-    label: Option<String>,
-    entries: Entries,
-    range: Range,
-}
-
-#[derive(Default)]
-struct Written {
-    axes: Vec<(String, Option<String>)>,
-    curves: Vec<WrittenCurve>,
-    /// `(name, value)` in order; the last of a name wins.
-    options: Vec<(Kind, f64, Range)>,
-    count: usize,
-}
-
-struct Parser<'a> {
-    text: &'a str,
-    tokens: Vec<Token>,
-    at: usize,
-    cleaned: &'a Cleaned,
-}
-
-impl Parser<'_> {
-    fn range_of(&self, start: usize, end: usize) -> Range {
-        self.cleaned.range(start, end)
+/// `s.slice(0, 24)` in UTF-16 units, and whether it cut anything.
+fn first_24(s: &str) -> (String, bool) {
+    let units: Vec<u16> = s.encode_utf16().take(25).collect();
+    if units.len() > 24 {
+        (string(&units[..24]), true)
+    } else {
+        (s.to_owned(), false)
     }
+}
 
-    fn range(&self, t: &Token) -> Range {
-        self.range_of(t.span.0, t.span.1)
-    }
-
-    fn peek(&self) -> Token {
-        self.tokens[self.at.min(self.tokens.len() - 1)]
-    }
-
-    fn bump(&mut self) -> Token {
-        let t = self.peek();
-        if t.kind != Kind::Eof {
-            self.at += 1;
+/// Parses a radar chart. Never fails: problems are error diagnostics. Without `pre`, the source
+/// is preprocessed here and the preprocessor's diagnostics are among the ones returned, in
+/// source order with the rest.
+pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (RadarModel, Vec<Diagnostic>) {
+    let owned;
+    let (pre, own) = match pre {
+        Some(p) => (p, false),
+        None => {
+            owned = preprocess(src);
+            (&owned, true)
         }
-        t
+    };
+    let utf = Utf16::new(src);
+    let mut p = RadarParser::new(&utf, pre);
+    p.statement(RadarParser::header);
+    p.document();
+    let mut found = std::mem::take(&mut p.diags);
+    let parts = Parts {
+        src: &utf.units,
+        axes: std::mem::take(&mut p.axes),
+        curves: std::mem::take(&mut p.curves),
+        options: std::mem::take(&mut p.options),
+        title: std::mem::take(&mut p.title),
+        title_ast: p.title_ast.take(),
+        acc_title: std::mem::take(&mut p.acc_title),
+        acc_descr: std::mem::take(&mut p.acc_descr),
+        front_matter_title: pre.front_matter.as_ref().and_then(|f| f.title.clone()),
+    };
+    let model = normalise::normalise(parts, &mut found);
+    let mut diagnostics: Vec<(usize, Diagnostic)> = Vec::new();
+    if own {
+        diagnostics.extend(
+            pre.diagnostics
+                .iter()
+                .map(|d| (utf.unit(d.range.start), d.clone())),
+        );
+    }
+    diagnostics.extend(found.into_iter().map(|(code, severity, message, (s, e))| {
+        (
+            s,
+            Diagnostic {
+                code: code.to_owned(),
+                message,
+                severity,
+                range: utf.range(s, e),
+            },
+        )
+    }));
+    // The model's diagnostics are found after the parse: keep the list in source order.
+    diagnostics.sort_by_key(|(s, _)| *s);
+    (model, diagnostics.into_iter().map(|(_, d)| d).collect())
+}
+
+/// A diagnostic in UTF-16 units: code, severity, message and range.
+pub(crate) type Found = (&'static str, Severity, String, (usize, usize));
+
+/// Thrown inside the parser after a diagnostic is recorded; caught at statement level.
+struct Stop;
+
+type Rule<T = ()> = Result<T, Stop>;
+
+struct RadarParser<'a> {
+    src: &'a [u16],
+    view: SourceView,
+    tokens: TokenStream,
+    i: usize,
+    /// Inside the `{ … }` of the curve being read (recovery skips to its `}`).
+    in_braces: bool,
+    diags: Vec<Found>,
+    lines: Option<LineIndex>,
+    /// Mentions per id base (`axis:A`, `title`, …), for the `@n` suffixes.
+    mentions: HashMap<String, usize>,
+    axes: Vec<AxisNode>,
+    curves: Vec<CurveNode>,
+    /// Every option, in order; the last of each name wins.
+    options: Vec<OptionNode>,
+    /// The last in-text value of each (v12's Langium assignments: the last one wins).
+    title: String,
+    /// The AST id of the last `title` statement.
+    title_ast: Option<String>,
+    acc_title: String,
+    acc_descr: String,
+}
+
+impl<'a> RadarParser<'a> {
+    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+        let src = &utf.units[..];
+        let body = utf.unit(pre.body_start);
+        let directives: Vec<(usize, usize)> = pre
+            .directives
+            .iter()
+            .map(|d| (utf.unit(d.range.start), utf.unit(d.range.end)))
+            .collect();
+        let view = source_view(src, body, &directives, SourceViewOptions::default());
+        let tokens = significant_tokens(lex(src, body, &view), t::TRIVIA);
+        Self {
+            src,
+            view,
+            tokens,
+            i: 0,
+            in_braces: false,
+            diags: Vec::new(),
+            lines: None,
+            mentions: HashMap::new(),
+            axes: Vec::new(),
+            curves: Vec::new(),
+            options: Vec::new(),
+            title: String::new(),
+            title_ast: None,
+            acc_title: String::new(),
+            acc_descr: String::new(),
+        }
     }
 
-    fn image(&self, t: &Token) -> &str {
-        &self.text[t.span.0..t.span.1]
+    // ---- tokens -----------------------------------------------------------------------------
+
+    fn kind_at(&self, j: usize) -> u16 {
+        self.tokens.kind.get(j).copied().unwrap_or(kind::EOF)
     }
 
-    fn unexpected(&self, t: &Token, expected: &str) -> Diagnostic {
-        Diagnostic::error(
-            "UNEXPECTED",
-            format!("Expected {expected}, found {}.", describe(t.kind)),
-            self.range(t),
+    fn kind(&self) -> u16 {
+        self.kind_at(self.i)
+    }
+
+    fn prev_kind(&self) -> u16 {
+        self.i.checked_sub(1).map_or(kind::EOF, |j| self.kind_at(j))
+    }
+
+    fn range(&self, j: usize) -> (usize, usize) {
+        (
+            self.tokens.start.get(j).map_or(0, |&s| s as usize),
+            self.tokens.end.get(j).map_or(0, |&s| s as usize),
         )
     }
 
-    fn expect(&mut self, kind: Kind, what: &str) -> Result<Token, Diagnostic> {
-        let t = self.peek();
-        if t.kind == kind {
-            Ok(self.bump())
+    /// A token's text as v12's lexer read it (removed spans dropped, entities decoded).
+    fn raw(&self, j: usize) -> String {
+        let (s, e) = self.range(j);
+        string(&cook(self.src, s, e, &self.view))
+    }
+
+    /// Consumes a token of `k` and returns its index, or fails.
+    fn expect(&mut self, k: u16, hint: Option<&str>) -> Rule<usize> {
+        if self.kind() != k {
+            return self.fail(&[k], hint);
+        }
+        self.i += 1;
+        Ok(self.i - 1)
+    }
+
+    /// Consumes the line breaks at the cursor.
+    fn newlines(&mut self) {
+        while self.kind() == kind::NEWLINE {
+            self.i += 1;
+        }
+    }
+
+    /// `base`, then `base@2`, `base@3`, …
+    fn mention(&mut self, base: String) -> String {
+        match self.mentions.get_mut(&base) {
+            Some(n) => {
+                *n += 1;
+                format!("{base}@{n}")
+            }
+            None => {
+                self.mentions.insert(base.clone(), 1);
+                base
+            }
+        }
+    }
+
+    // ---- errors and recovery ----------------------------------------------------------------
+
+    fn line_of(&mut self, at: usize) -> usize {
+        let src = self.src;
+        self.lines
+            .get_or_insert_with(|| LineIndex::new(src))
+            .line(at)
+            + 1
+    }
+
+    fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
+        self.diags.push((code, Severity::Error, message, range));
+    }
+
+    /// How an error message names the current token.
+    fn found(&self) -> String {
+        match self.kind() {
+            kind::EOF => "the end of the text".into(),
+            kind::NEWLINE => "a line break".into(),
+            _ => {
+                let raw = self.raw(self.i);
+                let text = js_trim(&raw);
+                let line = text.split('\n').next().unwrap_or("");
+                let (head, cut) = first_24(line);
+                if cut || line != text {
+                    format!("`{head}…`")
+                } else {
+                    format!("`{line}`")
+                }
+            }
+        }
+    }
+
+    /// Reports what was found where one of `want` was expected, then stops the statement.
+    fn fail<T>(&mut self, want: &[u16], hint: Option<&str>) -> Rule<T> {
+        let at = self.range(self.i);
+        if self.kind() == kind::ERROR {
+            self.bad_characters(at);
+            return Err(Stop);
+        }
+        if self.kind() == t::ID && self.accessibility_name(at) {
+            return Err(Stop);
+        }
+        let why = match hint {
+            Some(h) => Some(h.to_owned()),
+            None => self.explain(want),
+        };
+        let message = format!(
+            "Expected {}, got {}{}.",
+            format_expected(&names(want)),
+            self.found(),
+            why.map(|w| format!("; {w}")).unwrap_or_default()
+        );
+        self.error("UNEXPECTED", message, at);
+        Err(Stop)
+    }
+
+    /// Text no token rule matched: an unclosed string, or stray characters.
+    fn bad_characters(&mut self, at: (usize, usize)) {
+        let text = self.raw(self.i);
+        let line = self.line_of(at.0);
+        if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
+            self.error(
+                "UNCLOSED_STRING",
+                format!(
+                    "Unclosed label: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                     after the label."
+                ),
+                at,
+            );
+            return;
+        }
+        let (head, cut) = first_24(&text);
+        let shown = if cut { format!("{head}…") } else { head };
+        let first = text.chars().next();
+        let next_is_digit = self
+            .src
+            .get(at.1)
+            .is_some_and(|&c| (u16::from(b'0')..=u16::from(b'9')).contains(&c));
+        let why = if text == ";" {
+            "; `;` does not end a statement in a radar chart: start a new line"
+        } else if text == "-" && next_is_digit {
+            "; a radar chart has no negative values"
+        } else if first.is_some_and(|c| c.is_ascii_digit() || c == '.') {
+            "; a value is a number such as `42` or `3.5`, with digits on both sides of a `.`"
+        } else if first.is_some_and(|c| c as u32 > 0x7f) {
+            "; a name is ASCII letters, digits, `_` and `-`"
         } else {
-            Err(self.unexpected(&t, what))
+            ""
+        };
+        self.error(
+            "UNEXPECTED_CHARACTER",
+            format!("Unexpected character `{shown}`{why}."),
+            at,
+        );
+    }
+
+    /// `accDescr` or `accTitle` read as a name: no `:` after it, or a `{` with no `}`. Whether
+    /// it reported one.
+    fn accessibility_name(&mut self, at: (usize, usize)) -> bool {
+        let word = self.raw(self.i);
+        if word != "accDescr" && word != "accTitle" {
+            return false;
+        }
+        let mut j = self.i + 1;
+        while self.kind_at(j) == kind::NEWLINE {
+            j += 1;
+        }
+        if word == "accDescr" && self.kind_at(j) == t::LBRACE {
+            let line = self.line_of(at.0);
+            self.error(
+                "UNCLOSED_ACC_DESCR",
+                format!(
+                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
+                     closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
+                ),
+                at,
+            );
+            return true;
+        }
+        let or = if word == "accDescr" {
+            " or `accDescr { … }`"
+        } else {
+            ""
+        };
+        self.error(
+            "UNEXPECTED",
+            format!("Expected `:` after `{word}`; write it as `{word}: …`{or}."),
+            at,
+        );
+        true
+    }
+
+    fn explain(&self, want: &[u16]) -> Option<String> {
+        let k = self.kind();
+        let prev = self.prev_kind();
+        if want.contains(&t::ID) && KEYWORD_PREFIX.contains(&k) {
+            return Some(self.keyword_name(self.i));
+        }
+        if k == t::ID && KEYWORD_PREFIX.contains(&prev) && self.glued(self.i - 1) {
+            return Some(self.keyword_name(self.i - 1));
+        }
+        if k == kind::NEWLINE && prev == t::COMMA && !self.in_braces {
+            return Some("a list goes on after its `,` on the same line".into());
+        }
+        if k == kind::NEWLINE && (want.contains(&t::LBRACE) || want.contains(&t::RBRACKET)) {
+            return Some("a curve's label and `{` go on the line of its name".into());
+        }
+        if k == t::ID
+            && want.contains(&t::NUMBER)
+            && self.raw(self.i).starts_with(|c: char| c.is_ascii_digit())
+        {
+            return Some(VALUE_HINT.into());
+        }
+        if self.in_braces {
+            return self.explain_entries(want).map(str::to_owned);
+        }
+        if k == t::HEADER || k == t::HEADER_COLON {
+            return Some("a chart has one `radar-beta`, at its start".into());
+        }
+        None
+    }
+
+    /// [`Self::explain`] inside a curve's `{ … }`.
+    fn explain_entries(&self, want: &[u16]) -> Option<&'static str> {
+        let k = self.kind();
+        let prev = self.prev_kind();
+        if STARTS.contains(&k) && prev == kind::NEWLINE {
+            return Some("the curve's `{` has no `}`");
+        }
+        if k == t::COMMA && prev == kind::NEWLINE {
+            return Some("a line break inside `{ }` may follow a `,`, not come before it");
+        }
+        if (k == t::NUMBER && want.contains(&t::ID)) || (k == t::ID && want.contains(&t::NUMBER)) {
+            return Some(
+                "a curve has all positional values (`{1, 2}`) or all `axis: value` pairs \
+                 (`{A: 1, B: 2}`)",
+            );
+        }
+        if k == t::NUMBER || k == t::ID {
+            return Some("separate the values with `,`");
+        }
+        if k == t::RBRACE {
+            return Some("a curve has at least one value");
+        }
+        None
+    }
+
+    /// Whether the token at `j` ends where the next one starts.
+    fn glued(&self, j: usize) -> bool {
+        self.tokens
+            .start
+            .get(j + 1)
+            .is_some_and(|&s| self.range(j).1 == s as usize)
+    }
+
+    /// v12 reads `circle`, `polygon`, `true`, `false` and `title` before a name.
+    fn keyword_name(&self, j: usize) -> String {
+        let raw = self.raw(j);
+        let word = js_trim(&raw);
+        let whole = if self.glued(j) && self.kind_at(j + 1) == t::ID {
+            format!("{word}{}", self.raw(j + 1))
+        } else {
+            word.to_owned()
+        };
+        let head = if whole == word {
+            format!("`{word}` is a keyword")
+        } else {
+            format!("`{whole}` starts with the keyword `{word}`")
+        };
+        format!("{head}, and a name cannot be or start with {KEYWORD_NAMES}: rename it")
+    }
+
+    /// Skips to the next line break after an error. Inside or at a curve's `{ … }`, skips to
+    /// its `}` first, unless a line that starts a statement comes before it (the `{` is
+    /// unclosed); after an error at a line end, skips the next line too unless it starts one.
+    fn recover(&mut self) {
+        let mut depth: usize = usize::from(self.in_braces);
+        // A statement cut short at its line end (`axis A,`, `curve c`): the next line, unless
+        // it starts a statement, is its rest.
+        let mut continued = !self.in_braces && self.kind() == kind::NEWLINE;
+        self.in_braces = false;
+        loop {
+            let k = self.kind();
+            if k == kind::EOF {
+                return;
+            }
+            if depth > 0 && STARTS.contains(&k) && self.prev_kind() == kind::NEWLINE {
+                return;
+            }
+            if k == t::LBRACE {
+                depth += 1;
+            } else if k == t::RBRACE {
+                depth = depth.saturating_sub(1);
+            } else if k == kind::NEWLINE {
+                let mut j = self.i;
+                while self.kind_at(j) == kind::NEWLINE {
+                    j += 1;
+                }
+                let starts = STARTS.contains(&self.kind_at(j));
+                if depth == 0 && !continued {
+                    return;
+                }
+                if starts {
+                    return;
+                }
+                continued = false;
+                self.i = j;
+                continue;
+            }
+            self.i += 1;
         }
     }
 
-    fn skip_newlines(&mut self) {
-        while self.peek().kind == Kind::Newline {
-            self.bump();
+    /// Runs one statement rule; on failure, recovers.
+    fn statement(&mut self, rule: impl FnOnce(&mut Self) -> Rule) {
+        if rule(self).is_err() {
+            self.recover();
         }
     }
 
-    /// A `NUMBER`'s value (Langium's `Number(image)`).
-    fn number(&mut self) -> Result<f64, Diagnostic> {
-        let t = self.expect(Kind::Number, "a number")?;
-        Ok(parse_number(self.image(&t)))
+    // ---- rules ------------------------------------------------------------------------------
+
+    /// `NEWLINE* ("radar-beta" | "radar-beta:" | "radar-beta" ":")`
+    fn header(&mut self) -> Rule {
+        self.newlines();
+        let k = self.kind();
+        if k != t::HEADER && k != t::HEADER_COLON {
+            return self.fail(&[t::HEADER], Some("a radar chart starts with `radar-beta`"));
+        }
+        self.i += 1;
+        if k == t::HEADER && self.kind() == t::COLON {
+            self.i += 1;
+        }
+        Ok(())
     }
 
-    fn id(&mut self) -> Result<String, Diagnostic> {
-        let t = self.expect(Kind::Id, "a name")?;
-        Ok(self.image(&t).to_owned())
+    /// `(TitleAndAccessibilities | "axis" … | "curve" … | Option … | NEWLINE)* EOF`
+    fn document(&mut self) {
+        loop {
+            let k = self.kind();
+            match k {
+                kind::EOF => return,
+                kind::NEWLINE => {
+                    self.i += 1;
+                    continue;
+                }
+                _ => {}
+            }
+            self.statement(|p| {
+                if TEXT.contains(&k) {
+                    p.text(k)
+                } else if k == t::AXIS {
+                    p.list(true, Self::axis)
+                } else if k == t::CURVE {
+                    p.list(true, Self::curve)
+                } else if OPTIONS.contains(&k) {
+                    p.list(false, Self::option)
+                } else {
+                    p.fail(&DOC, None)
+                }
+            });
+        }
     }
 
-    /// `EOL: NEWLINE+ | EOF`.
-    fn eol(&mut self) -> Result<(), Diagnostic> {
-        let t = self.peek();
-        match t.kind {
-            Kind::Newline => {
-                self.skip_newlines();
+    /// `keyword item ("," item)*`, or `item ("," item)*` for options (no keyword).
+    fn list(&mut self, keyword: bool, item: fn(&mut Self) -> Rule) -> Rule {
+        if keyword {
+            self.i += 1;
+        }
+        item(self)?;
+        while self.kind() == t::COMMA {
+            self.i += 1;
+            item(self)?;
+        }
+        Ok(())
+    }
+
+    /// `EOL: NEWLINE+ | EOF` (the loop takes the line breaks after the first).
+    fn eol(&mut self) -> Rule {
+        match self.kind() {
+            kind::EOF => Ok(()),
+            kind::NEWLINE => {
+                self.i += 1;
                 Ok(())
             }
-            Kind::Eof => Ok(()),
-            _ => Err(self.unexpected(&t, "the end of the line")),
+            _ => self.fail(
+                &LINE_END,
+                Some("`title`, `accTitle` and `accDescr` end their line"),
+            ),
         }
     }
 
-    fn count(&self, w: &mut Written, n: usize, t: &Token) -> Result<(), Diagnostic> {
-        w.count += n;
-        if w.count > NODE_LIMIT {
-            return Err(too_many(self.range(t)));
-        }
-        Ok(())
-    }
-
-    /// `Label: "[" STRING "]"`, optional.
-    fn label(&mut self) -> Result<Option<String>, Diagnostic> {
-        if self.peek().kind != Kind::LBracket {
+    /// `("[" STRING "]")?`: the label, if any.
+    fn label(&mut self) -> Rule<Option<String>> {
+        if self.kind() != t::LBRACKET {
             return Ok(None);
         }
-        self.bump();
-        let s = self.expect(Kind::Str, "a quoted string")?;
-        let label = convert_string(self.image(&s));
-        self.expect(Kind::RBracket, "`]`")?;
-        Ok(Some(label))
+        self.i += 1;
+        let s = self.expect(t::STRING, None)?;
+        self.expect(t::RBRACKET, None)?;
+        Ok(Some(label_value(&self.raw(s))))
     }
 
-    /// `Axis: ID Label?`.
-    fn axis(&mut self, w: &mut Written) -> Result<(), Diagnostic> {
-        let t = self.peek();
-        let name = self.id()?;
+    /// `Axis: ID ("[" STRING "]")?`
+    fn axis(&mut self) -> Rule {
+        let n = self.expect(t::ID, None)?;
+        let name = self.raw(n);
         let label = self.label()?;
-        self.count(w, 1, &t)?;
-        w.axes.push((name, label));
+        let ast = self.mention(format!("axis:{name}"));
+        self.axes.push(AxisNode { name, label, ast });
         Ok(())
     }
 
-    /// `Curve: ID Label? "{" Entries "}"`.
-    fn curve(&mut self, w: &mut Written) -> Result<(), Diagnostic> {
-        let first = self.peek();
-        let name = self.id()?;
+    /// `Curve: ID ("[" STRING "]")? "{" Entries "}"`
+    fn curve(&mut self) -> Rule {
+        let n = self.expect(t::ID, None)?;
+        let name_range = self.range(n);
+        let name = self.raw(n);
         let label = self.label()?;
-        self.expect(Kind::LBrace, "`{`")?;
-        // Entries: plain numbers or named ones, told apart by the first token after the line
-        // breaks (Langium's LL(*) lookahead).
-        self.skip_newlines();
-        let t = self.peek();
-        let entries = match t.kind {
-            Kind::Number => {
-                let mut values = vec![self.number()?];
-                while self.peek().kind == Kind::Comma {
-                    self.bump();
-                    self.skip_newlines();
-                    self.count(w, 1, &first)?;
-                    values.push(self.number()?);
-                }
-                Entries::Numbers(values)
-            }
-            Kind::Id => {
-                let mut values = vec![self.named()?];
-                while self.peek().kind == Kind::Comma {
-                    self.bump();
-                    self.skip_newlines();
-                    self.count(w, 1, &first)?;
-                    values.push(self.named()?);
-                }
-                Entries::Named(values)
-            }
-            _ => return Err(self.unexpected(&t, "a number or an axis name")),
-        };
-        self.skip_newlines();
-        let close = self.expect(Kind::RBrace, "`}`")?;
-        // The first value (the others were counted as they came).
-        self.count(w, 1, &first)?;
-        w.curves.push(WrittenCurve {
+        self.expect(t::LBRACE, None)?;
+        self.in_braces = true;
+        let ast = self.mention(format!("curve:{name}"));
+        let entries = self.entries(&ast)?;
+        self.expect(t::RBRACE, None)?;
+        self.in_braces = false;
+        let range = (name_range.0, self.range(self.i - 1).1);
+        self.curves.push(CurveNode {
             name,
             label,
+            ast,
+            range,
             entries,
-            range: self.range_of(first.span.0, close.span.1),
         });
         Ok(())
     }
 
-    /// `DetailedEntry: axis=[Axis:ID] ":"? value=NUMBER`.
-    fn named(&mut self) -> Result<(String, f64), Diagnostic> {
-        let axis = self.id()?;
-        if self.peek().kind == Kind::Colon {
-            self.bump();
+    /// `Entries`: all `NumberEntry` or all `DetailedEntry`, chosen by the first.
+    fn entries(&mut self, curve: &str) -> Rule<Vec<EntryNode>> {
+        self.newlines();
+        let first = self.kind();
+        if first != t::NUMBER && first != t::ID {
+            return self.fail(&[t::NUMBER, t::ID], None);
         }
-        Ok((axis, self.number()?))
-    }
-
-    /// `Option`: a keyword and its value.
-    fn option(&mut self, w: &mut Written) -> Result<(), Diagnostic> {
-        let t = self.bump();
-        let value = match t.kind {
-            Kind::ShowLegend => {
-                let v = self.expect(Kind::Boolean, "`true` or `false`")?;
-                f64::from(u8::from(self.image(&v) == "true"))
-            }
-            Kind::Graticule => {
-                let v = self.expect(Kind::GraticuleValue, "`circle` or `polygon`")?;
-                f64::from(u8::from(self.image(&v) == "polygon"))
-            }
-            _ => self.number()?,
-        };
-        let range = self.range_of(t.span.0, self.tokens[self.at - 1].span.1);
-        w.options.push((t.kind, value, range));
-        Ok(())
-    }
-
-    /// `Radar`: the header, then titles, axes, curves, options and blank lines.
-    fn radar(&mut self, model: &mut RadarModel) -> Result<Written, Diagnostic> {
-        self.skip_newlines();
-        let t = self.peek();
-        match t.kind {
-            Kind::HeaderColon => {
-                self.bump();
-            }
-            Kind::Header => {
-                self.bump();
-                if self.peek().kind == Kind::Colon {
-                    self.bump();
-                }
-            }
-            _ => return Err(self.unexpected(&t, "`radar-beta`")),
-        }
-        let (mut title, mut acc_title, mut acc_descr) = (None, None, None);
-        let mut w = Written::default();
+        let detailed = first == t::ID;
+        let mut out = Vec::new();
+        let mut mentions: HashMap<String, usize> = HashMap::new();
         loop {
-            let t = self.peek();
-            match t.kind {
-                Kind::Eof => break,
-                Kind::Newline => {
-                    self.bump();
-                }
-                Kind::Title | Kind::AccTitle | Kind::AccDescr => {
-                    self.bump();
-                    let common = match t.kind {
-                        Kind::Title => Common::Title,
-                        Kind::AccTitle => Common::AccTitle,
-                        _ => Common::AccDescr,
-                    };
-                    let v = common_value(common, self.image(&t));
-                    match t.kind {
-                        Kind::Title => title = Some(v),
-                        Kind::AccTitle => acc_title = Some(v),
-                        _ => acc_descr = Some(v),
-                    }
-                    self.eol()?;
-                }
-                Kind::Axis | Kind::Curve => {
-                    self.bump();
-                    let item = if t.kind == Kind::Axis {
-                        Self::axis
-                    } else {
-                        Self::curve
-                    };
-                    item(self, &mut w)?;
-                    while self.peek().kind == Kind::Comma {
-                        self.bump();
-                        item(self, &mut w)?;
-                    }
-                }
-                Kind::ShowLegend | Kind::Ticks | Kind::Max | Kind::Min | Kind::Graticule => {
-                    self.option(&mut w)?;
-                    while self.peek().kind == Kind::Comma {
-                        self.bump();
-                        let t = self.peek();
-                        if !matches!(
-                            t.kind,
-                            Kind::ShowLegend
-                                | Kind::Ticks
-                                | Kind::Max
-                                | Kind::Min
-                                | Kind::Graticule
-                        ) {
-                            return Err(self.unexpected(&t, "an option"));
-                        }
-                        self.option(&mut w)?;
-                    }
-                }
-                _ => {
-                    return Err(self.unexpected(
-                        &t,
-                        "`axis`, `curve`, an option, `title`, `accTitle` or `accDescr`",
-                    ));
-                }
+            let e = if detailed {
+                self.detailed_entry(curve, &mut mentions)?
+            } else {
+                self.number_entry(curve, out.len())?
+            };
+            out.push(e);
+            if self.kind() != t::COMMA {
+                break;
             }
+            self.i += 1;
+            self.newlines();
         }
-        // populateCommonDb sets what is not empty.
-        if let Some(d) = acc_descr.filter(|s| !s.is_empty()) {
-            model.acc_descr = drop_continuation_indents(&d);
-        }
-        if let Some(t) = acc_title.filter(|s| !s.is_empty()) {
-            model.acc_title = t.trim_start_matches(is_space).to_owned();
-        }
-        if let Some(t) = title.filter(|s| !s.is_empty()) {
-            model.title = t;
-        }
-        Ok(w)
+        self.newlines();
+        Ok(out)
     }
-}
 
-fn too_many(range: Range) -> Diagnostic {
-    Diagnostic::error(
-        "NODE_LIMIT",
-        format!("The chart has more than {NODE_LIMIT} axes, values and graticule corners."),
-        range,
-    )
-}
-
-/// `setAxes`, `setCurves` and `setOptions`.
-fn populate(
-    w: Written,
-    model: &mut RadarModel,
-    diagnostics: &mut Vec<Diagnostic>,
-) -> Result<(), Diagnostic> {
-    model.axes = w
-        .axes
-        .into_iter()
-        .map(|(name, label)| Axis {
-            label: label.unwrap_or_else(|| name.clone()),
-            name,
+    /// `NumberEntry: NUMBER`
+    fn number_entry(&mut self, curve: &str, k: usize) -> Rule<EntryNode> {
+        let v = self.expect(t::NUMBER, None)?;
+        let value_range = self.range(v);
+        Ok(EntryNode {
+            ast: format!("{curve}#{k}"),
+            range: value_range,
+            axis: None,
+            value: number(&self.raw(v)),
         })
-        .collect();
-    // The values as v12 keeps them: a curve of named values gets one per axis.
-    let mut count = model.axes.len();
-    for c in w.curves {
-        let entries = match c.entries {
-            Entries::Numbers(v) => {
-                count += v.len();
-                v
+    }
+
+    /// `DetailedEntry: ID ":"? NUMBER`
+    fn detailed_entry(
+        &mut self,
+        curve: &str,
+        mentions: &mut HashMap<String, usize>,
+    ) -> Rule<EntryNode> {
+        let a = self.expect(t::ID, None)?;
+        let axis_range = self.range(a);
+        let axis = self.raw(a);
+        if self.kind() == t::COLON {
+            self.i += 1;
+        }
+        let v = self.expect(t::NUMBER, None)?;
+        let value_range = self.range(v);
+        let n = mentions.entry(axis.clone()).or_insert(0);
+        *n += 1;
+        let ast = if *n == 1 {
+            format!("{curve}>{axis}")
+        } else {
+            format!("{curve}>{axis}@{n}")
+        };
+        Ok(EntryNode {
+            ast,
+            range: (axis_range.0, value_range.1),
+            axis: Some((axis, axis_range)),
+            value: number(&self.raw(v)),
+        })
+    }
+
+    /// `Option: "showLegend" BOOLEAN | "ticks" NUMBER | … | "graticule" GRATICULE`
+    fn option(&mut self) -> Rule {
+        let (name, value_kind) = match self.kind() {
+            t::SHOW_LEGEND => ("showLegend", t::BOOLEAN),
+            t::TICKS => ("ticks", t::NUMBER),
+            t::MAX => ("max", t::NUMBER),
+            t::MIN => ("min", t::NUMBER),
+            t::GRATICULE => ("graticule", t::GRATICULE_VALUE),
+            _ => return self.fail(&OPTIONS, None),
+        };
+        let start = self.range(self.i).0;
+        self.i += 1;
+        let v = self.expect(value_kind, None)?;
+        let value_range = self.range(v);
+        let image = self.raw(v);
+        let value = match value_kind {
+            t::NUMBER => OptionValue::Number(number(&image)),
+            t::BOOLEAN => OptionValue::Bool(image == "true"),
+            _ => OptionValue::Graticule(image == "polygon"),
+        };
+        self.mention(format!("opt:{name}"));
+        self.options.push(OptionNode {
+            name,
+            value,
+            range: (start, value_range.1),
+            value_range,
+        });
+        Ok(())
+    }
+
+    /// `(ACC_DESCR | ACC_TITLE | TITLE) EOL`
+    fn text(&mut self, k: u16) -> Rule {
+        let j = self.i;
+        self.i += 1;
+        let image = self.raw(j);
+        let base = match k {
+            t::TITLE => {
+                self.title = title_value(&image);
+                "title"
             }
-            Entries::Named(named) => {
-                count += model.axes.len();
-                if count > NODE_LIMIT {
-                    return Err(too_many(c.range));
-                }
-                if model.axes.is_empty() {
-                    return Err(Diagnostic::error(
-                        "RADAR_ENTRIES",
-                        "Axes must be populated before curves for reference entries.",
-                        c.range,
-                    ));
-                }
-                // The first entry for each axis name.
-                let mut first: HashMap<&str, f64> = HashMap::new();
-                for (name, v) in &named {
-                    first.entry(name.as_str()).or_insert(*v);
-                }
-                let mut values = Vec::with_capacity(model.axes.len());
-                for axis in &model.axes {
-                    match first.get(axis.name.as_str()) {
-                        Some(v) => values.push(*v),
-                        None => {
-                            return Err(Diagnostic::error(
-                                "RADAR_ENTRIES",
-                                format!("Missing entry for axis {}.", axis.label),
-                                c.range,
-                            ));
-                        }
-                    }
-                }
-                values
+            t::ACC_TITLE => {
+                self.acc_title = acc_title_value(&image);
+                "accTitle"
+            }
+            _ => {
+                self.acc_descr = acc_descr_value(&image);
+                "accDescr"
             }
         };
-        model.curves.push(Curve {
-            label: c.label.unwrap_or_else(|| c.name.clone()),
-            name: c.name,
-            entries,
-        });
-    }
-    let mut o = Options::default();
-    let mut ticks_range = None;
-    for (kind, v, range) in w.options {
-        match kind {
-            Kind::ShowLegend => o.show_legend = v == 1.0,
-            Kind::Ticks => {
-                o.ticks = v;
-                ticks_range = Some(range);
-            }
-            Kind::Max => o.max = Some(v),
-            Kind::Min => o.min = v,
-            _ => {
-                o.graticule = if v == 1.0 {
-                    Graticule::Polygon
-                } else {
-                    Graticule::Circle
-                };
-            }
+        let id = self.mention(base.to_owned());
+        if k == t::TITLE {
+            self.title_ast = Some(id);
         }
-    }
-    if o.ticks > MAX_TICKS {
-        diagnostics.push(Diagnostic::warning(
-            "RADAR_TICKS",
-            format!(
-                "The chart asks for {} ticks; at most {MAX_TICKS} are drawn.",
-                naiad_core::jsnum::to_string(o.ticks)
-            ),
-            ticks_range.unwrap_or_default(),
-        ));
-        o.ticks = MAX_TICKS;
-    }
-    // A polygon graticule has a corner per axis on each ring.
-    if o.graticule == Graticule::Polygon && o.ticks > 0.0 {
-        count += o.ticks.ceil() as usize * model.axes.len();
-    }
-    if count > NODE_LIMIT {
-        return Err(too_many(ticks_range.unwrap_or_default()));
-    }
-    model.options = o;
-    Ok(())
-}
-
-/// Parses a radar chart. Problems are error diagnostics; the model is `None` when there is
-/// one. Without `pre`, the source is preprocessed here and the preprocessor's diagnostics come
-/// first.
-pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (Option<RadarModel>, Vec<Diagnostic>) {
-    let owned;
-    let mut diagnostics = Vec::new();
-    let pre = match pre {
-        Some(p) => p,
-        None => {
-            owned = preprocess(src);
-            diagnostics.extend(owned.diagnostics.iter().cloned());
-            &owned
-        }
-    };
-    let cleaned = clean(src, pre);
-    // v12 hands the parser the cleaned text with a line break after it.
-    let text = format!("{}\n", cleaned.text);
-    let mut model = RadarModel::default();
-    if let Some(title) = pre.front_matter.as_ref().and_then(|fm| fm.title.as_ref()) {
-        model.title.clone_from(title);
-    }
-    let tokens = match lex(&text) {
-        Ok(t) => t,
-        Err(e) => {
-            let c = text[e.at..].chars().next().unwrap_or(' ');
-            diagnostics.push(Diagnostic::error(
-                "UNEXPECTED_CHARACTER",
-                format!("Unexpected character {c:?}."),
-                cleaned.range(e.at, e.at + c.len_utf8()),
-            ));
-            return (None, diagnostics);
-        }
-    };
-    let mut p = Parser {
-        text: &text,
-        tokens,
-        at: 0,
-        cleaned: &cleaned,
-    };
-    let result = p
-        .radar(&mut model)
-        .and_then(|w| populate(w, &mut model, &mut diagnostics));
-    match result {
-        Ok(()) => (Some(model), diagnostics),
-        Err(d) => {
-            diagnostics.push(d);
-            (None, diagnostics)
-        }
+        self.eol()
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_error_at_the_end_stays_inside_the_source() {
-        // Found by fuzzing: the line break v12 appends ended the range past the source.
-        for src in ["radar-beta\n  axis", "radar-beta\n  curve"] {
-            let (_, diagnostics) = parse(src, None);
-            assert!(!diagnostics.is_empty(), "{src:?}");
-            for d in diagnostics {
-                assert!(
-                    d.range.start <= d.range.end && d.range.end <= src.len(),
-                    "{d:?}"
-                );
-            }
-        }
-    }
-
-    fn model(src: &str) -> RadarModel {
-        let (m, d) = parse(src, None);
-        assert!(
-            d.iter().all(|d| d.severity != naiad_core::Severity::Error),
-            "{d:?}"
-        );
-        m.unwrap()
-    }
-
-    fn error(src: &str) -> String {
-        let (m, d) = parse(src, None);
-        assert!(m.is_none());
-        d.last().unwrap().code.clone()
-    }
-
-    #[test]
-    fn reads_axes_curves_and_options() {
-        let m = model(
-            "radar-beta\n axis a[\"A\"], b\n curve c{ b: 2, a 1 }\n curve d[\"D\"]{3, 4}\n \
-             max 5, graticule polygon\n",
-        );
-        assert_eq!(m.axes[0].label, "A");
-        assert_eq!(m.axes[1].label, "b");
-        assert_eq!(m.curves[0].entries, [1.0, 2.0]);
-        assert_eq!(m.curves[1].label, "D");
-        assert_eq!(m.options.max, Some(5.0));
-        assert_eq!(m.options.graticule, Graticule::Polygon);
-    }
-
-    #[test]
-    fn caps_ticks_with_a_warning() {
-        let (m, d) = parse("radar-beta\nticks 40\n", None);
-        assert_eq!(m.unwrap().options.ticks, MAX_TICKS);
-        assert_eq!(d[0].code, "RADAR_TICKS");
-    }
-
-    #[test]
-    fn errors() {
-        for (src, code) in [
-            ("radar-beta\ncurve c{a: 1}", "RADAR_ENTRIES"),
-            ("radar-beta\naxis a, b\ncurve c{a: 1}", "RADAR_ENTRIES"),
-            ("radar-beta\naxis a, b\ncurve c{}", "UNEXPECTED"),
-            ("radar-beta\naxis max", "UNEXPECTED"),
-            ("radar-beta\naxis a.b", "UNEXPECTED_CHARACTER"),
-            ("radar-betax", "UNEXPECTED"),
-        ] {
-            assert_eq!(error(src), code, "{src}");
-        }
-    }
+/// JavaScript's `Number` of a NUMBER token.
+fn number(image: &str) -> f64 {
+    naiad_core::jsnum::parse_number(image)
 }

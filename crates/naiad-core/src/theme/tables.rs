@@ -404,6 +404,47 @@ pub static CYNEFIN: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-radar` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static RADAR: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "radarAxisColor", alias: "rda", kind: Kind::Color },
+        Def { name: "radarAxisLabelFontSize", alias: "ral", kind: Kind::Length },
+        Def { name: "radarAxisStrokeWidth", alias: "raw", kind: Kind::Length },
+        Def { name: "radarCurveOpacity", alias: "rco", kind: Kind::Opacity },
+        Def { name: "radarCurveStrokeWidth", alias: "rcw", kind: Kind::Length },
+        Def { name: "radarGraticuleColor", alias: "rgc", kind: Kind::Color },
+        Def { name: "radarGraticuleOpacity", alias: "rgo", kind: Kind::Opacity },
+        Def { name: "radarGraticuleStrokeWidth", alias: "rgw", kind: Kind::Length },
+        Def { name: "radarLegendBoxSize", alias: "rlb", kind: Kind::Length },
+        Def { name: "radarLegendFontSize", alias: "rlf", kind: Kind::Length },
+    ],
+    section: Some("radar"),
+    nested: &[("radarAxisColor", "axisColor"), ("radarAxisStrokeWidth", "axisStrokeWidth"), ("radarAxisLabelFontSize", "axisLabelFontSize"), ("radarCurveOpacity", "curveOpacity"), ("radarCurveStrokeWidth", "curveStrokeWidth"), ("radarGraticuleColor", "graticuleColor"), ("radarGraticuleOpacity", "graticuleOpacity"), ("radarGraticuleStrokeWidth", "graticuleStrokeWidth"), ("radarLegendBoxSize", "legendBoxSize"), ("radarLegendFontSize", "legendFontSize")],
+    light: &[("radarAxisColor", "lineColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[("radarGraticuleColor", "#DEDEDE")], tokens: &[("radarAxisStrokeWidth", "2"), ("radarAxisLabelFontSize", "12"), ("radarCurveOpacity", "0.5"), ("radarCurveStrokeWidth", "2"), ("radarGraticuleOpacity", "0.3"), ("radarGraticuleStrokeWidth", "1"), ("radarLegendBoxSize", "12"), ("radarLegendFontSize", "12")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[("radarGraticuleColor", "#DEDEDE")], tokens: &[("radarAxisStrokeWidth", "2"), ("radarAxisLabelFontSize", "12"), ("radarCurveOpacity", "0.5"), ("radarCurveStrokeWidth", "2"), ("radarGraticuleOpacity", "0.3"), ("radarGraticuleStrokeWidth", "1"), ("radarLegendBoxSize", "12"), ("radarLegendFontSize", "12")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: None,
+            own: Level { rules: &[], values: &[("radarGraticuleColor", "#DEDEDE")], tokens: &[("radarAxisStrokeWidth", "2"), ("radarAxisLabelFontSize", "12"), ("radarCurveOpacity", "0.5"), ("radarCurveStrokeWidth", "2"), ("radarGraticuleOpacity", "0.3"), ("radarGraticuleStrokeWidth", "1"), ("radarLegendBoxSize", "12"), ("radarLegendFontSize", "12")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -417,6 +458,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "quadrant" => &QUADRANT,
         "packet" => &PACKET,
         "cynefin" => &CYNEFIN,
+        "radar" => &RADAR,
         _ => return None,
     })
 }

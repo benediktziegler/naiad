@@ -1,136 +1,128 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! Behaviour upstream does not define: large inputs render quickly, and no config value
+//! panics.
 
-use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_radar::{NODE_LIMIT, RadarConfig, render_svg};
+use naiad_radar::{RadarConfig, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
-
-fn render(src: &str, config: &RadarConfig) -> Result<String, Error> {
-    let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
-    r
-}
-
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        other => panic!("expected a parse error, got {other:?}"),
-    }
-}
-
-fn axes(n: usize) -> String {
-    (0..n)
-        .map(|i| format!("a{i}"))
-        .collect::<Vec<_>>()
-        .join(", ")
+fn render(src: &str, config: &RadarConfig) -> Result<String, naiad_core::Error> {
+    render_svg(src, config, &TableMeasurer, "limits")
 }
 
 #[test]
-fn too_many_axes() {
-    let src = format!("radar-beta\naxis {}\n", axes(NODE_LIMIT + 1));
-    assert_eq!(
-        error_codes(render(&src, &RadarConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn too_many_values() {
-    let n = 1_000;
-    let mut src = format!("radar-beta\naxis {}\n", axes(n));
-    let values = vec!["1"; n].join(", ");
-    for i in 0..NODE_LIMIT / n {
-        let _ = writeln!(src, "curve c{i}{{{values}}}");
-    }
-    assert_eq!(
-        error_codes(render(&src, &RadarConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn named_values_count_once_per_axis() {
-    // Few values written, but each curve gets one per (repeated) axis.
-    let n = 1_000;
-    let mut src = format!("radar-beta\naxis {}\n", vec!["a"; n].join(", "));
-    for i in 0..60 {
-        let _ = writeln!(src, "curve c{i}{{a 1}}");
-    }
-    assert_eq!(
-        error_codes(render(&src, &RadarConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn polygon_corners_count() {
+fn large_charts_render_quickly() {
     let n = 2_000;
-    let src = format!(
-        "radar-beta\naxis {}\ngraticule polygon\nticks 32\n",
-        axes(n)
-    );
-    assert_eq!(
-        error_codes(render(&src, &RadarConfig::default())),
-        ["NODE_LIMIT"]
-    );
-    let src = format!("radar-beta\naxis {}\nticks 32\n", axes(n));
-    render(&src, &RadarConfig::default()).expect("circles render");
-}
-
-#[test]
-fn named_values_are_found_quickly() {
-    // Each curve names every axis, in reverse order.
-    let n = 1_400;
-    let mut src = format!("radar-beta\naxis {}\ncurve c{{", axes(n));
+    let mut src = String::from("radar-beta\n  axis ");
     src.push_str(
         &(0..n)
-            .rev()
-            .map(|i| format!("a{i}: {i}"))
+            .map(|i| format!("a{i}"))
             .collect::<Vec<_>>()
             .join(", "),
     );
-    src.push_str("}\ngraticule polygon\nticks 32\n");
-    render(&src, &RadarConfig::default()).expect("renders");
-}
-
-#[test]
-fn extreme_numbers() {
-    for src in [
-        format!(
-            "radar-beta\naxis a, b, c\ncurve x{{{}, 1, 2}}\n",
-            "9".repeat(400)
-        ),
-        "radar-beta\naxis a, b, c\ncurve x{0, 0, 0}\n".to_owned(),
-        format!(
-            "radar-beta\naxis a, b, c\ncurve x{{1, 2, 3}}\nmax {}\n",
-            "9".repeat(400)
-        ),
-        "radar-beta\naxis a, b, c\ncurve x{1, 2, 3}\nmin 5\nmax 2\nticks 999999\n".to_owned(),
-    ] {
-        let svg = render(&src, &RadarConfig::default()).expect("renders");
-        assert!(!svg.contains("NaN") && !svg.contains("inf"), "{svg}");
+    src.push('\n');
+    for c in 0..20 {
+        // Named entries, in reverse, so that each is looked up by axis.
+        let entries: Vec<String> = (0..n)
+            .rev()
+            .map(|i| format!("a{i}: {}", (i + c) % 7))
+            .collect();
+        src.push_str(&format!("  curve c{c}{{{}}}\n", entries.join(", ")));
     }
+    src.push_str("  ticks 32\n");
+    let start = Instant::now();
+    let svg = render(&src, &RadarConfig::default()).unwrap();
+    assert!(svg.contains("radarCurve-7"));
+    assert!(
+        start.elapsed() < Duration::from_secs(20),
+        "{:?}",
+        start.elapsed()
+    );
 }
 
 #[test]
-fn extreme_config() {
-    let src = "radar-beta\naxis a, b, c\ncurve x{1, 2, 3}\n";
-    for c in [
-        serde_json::json!({"width": 1e300, "height": -1, "curveTension": 1e9}),
-        serde_json::json!({"width": 0, "height": 0, "marginTop": 0, "axisScaleFactor": -100}),
-        serde_json::json!({"width": 10000, "height": 10000, "axisLabelFactor": 100}),
-    ] {
-        let config: RadarConfig = serde_json::from_value(c).unwrap();
-        render(src, &config).expect("renders");
+fn many_curves_of_named_values_stay_linear() {
+    // Every curve misses all but one of 20,000 axes: an error each, found without walking
+    // the axes once per curve.
+    let n = 20_000;
+    let mut src = String::from("radar-beta\n  axis ");
+    src.push_str(
+        &(0..n)
+            .map(|i| format!("a{i}"))
+            .collect::<Vec<_>>()
+            .join(", "),
+    );
+    src.push('\n');
+    for c in 0..n {
+        src.push_str(&format!("  curve c{c}{{a{}: 1}}\n", c % 7));
+    }
+    let start = Instant::now();
+    let (_, diagnostics) = naiad_radar::parse(&src, None);
+    assert_eq!(diagnostics.len(), n);
+    assert!(
+        diagnostics[0]
+            .message
+            .starts_with("Missing entry for axis a")
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        start.elapsed()
+    );
+}
+
+#[test]
+fn no_config_value_panics() {
+    let src = "radar-beta\n  title T\n  axis a, b, c\n  curve x{1, 2, 3}\n  curve y{3, 1, 2}\n";
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(0.5),
+        json!(1),
+        json!(50),
+        json!(1e15),
+        json!(1e154),
+        json!(1e300),
+        json!(f64::MAX),
+        json!(-f64::MAX),
+        json!("12"),
+        json!(" "),
+        json!("1e400"),
+        json!([]),
+        json!({}),
+    ];
+    let keys = [
+        "useMaxWidth",
+        "width",
+        "height",
+        "marginTop",
+        "marginRight",
+        "marginBottom",
+        "marginLeft",
+        "axisScaleFactor",
+        "axisLabelFactor",
+        "curveTension",
+    ];
+    for key in keys {
+        for v in &values {
+            let mut section = serde_json::Map::new();
+            section.insert(key.to_owned(), v.clone());
+            let config: RadarConfig = serde_json::from_value(Value::Object(section)).unwrap();
+            match render(src, &config) {
+                Ok(svg) => assert!(!svg.contains("NaN"), "{key} = {v}: {svg}"),
+                // A canvas past a double: upstream's `Cannot write the number Infinity`.
+                Err(naiad_core::Error::Internal { message }) => {
+                    assert!(
+                        message.starts_with("Cannot write"),
+                        "{key} = {v}: {message}"
+                    );
+                }
+                Err(e) => panic!("{key} = {v}: {e:?}"),
+            }
+        }
     }
 }

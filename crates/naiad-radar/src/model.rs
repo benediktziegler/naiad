@@ -1,78 +1,105 @@
-// Ported from mermaid 12.3.0, `src/diagrams/radar/types.ts` and `db.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parsed radar chart.
+//! The radar chart model: axes, curves and options, resolved as v12's DB resolved them.
 
-/// An axis: its name and the label drawn at its end.
+/// More rings than this are clamped (`RADAR_TICKS_CLAMPED`).
+pub const MAX_TICKS: f64 = 32.0;
+
+/// An axis.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Axis {
-    /// The name curves refer to.
+    /// Its name.
     pub name: String,
-    /// The label (the name unless the chart gives one).
+    /// Its label: the one in `["…"]`, else the name.
     pub label: String,
+    /// Its AST id: `axis:A`, then `axis:A@2`, … for a repeat.
+    pub ast: String,
 }
 
-/// A curve: one value per axis, in the axes' order when the chart names the axes.
+/// A curve's value.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// The value, as JavaScript's `Number` reads it.
+    pub value: f64,
+    /// Its AST id: `curve:c#0` for a positional entry, `curve:c>A` for a named one.
+    pub ast: String,
+}
+
+/// A curve.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Curve {
-    /// The name.
+    /// Its name.
     pub name: String,
-    /// The label in the legend (the name unless the chart gives one).
+    /// Its label: the one in `["…"]`, else the name.
     pub label: String,
-    /// The values, as JavaScript numbers.
-    pub entries: Vec<f64>,
+    /// Its values: as written, or one per axis for named entries.
+    pub entries: Vec<Entry>,
+    /// Its AST id: `curve:c`, then `curve:c@2`, …
+    pub ast: String,
 }
 
-/// How the background grid is drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// The graticule's shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Graticule {
-    /// Concentric circles, and round curves.
-    #[default]
+    /// Circles, and round curves.
     Circle,
-    /// Concentric polygons, and straight curves.
+    /// Polygons, and polygon curves.
     Polygon,
 }
 
-/// The options the chart sets (`showLegend`, `ticks`, `max`, `min`, `graticule`).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Options {
-    /// Draw the legend (true).
-    pub show_legend: bool,
-    /// The graticule's rings (5, at most [`MAX_TICKS`](crate::MAX_TICKS)).
-    pub ticks: f64,
-    /// The value at the rim (the curves' largest value when `None`).
-    pub max: Option<f64>,
-    /// The value at the centre (0).
-    pub min: f64,
-    /// Circles or polygons.
-    pub graticule: Graticule,
-}
-
-impl Default for Options {
-    fn default() -> Self {
-        Self {
-            show_legend: true,
-            ticks: 5.0,
-            max: None,
-            min: 0.0,
-            graticule: Graticule::Circle,
+impl Graticule {
+    /// As written: `circle` or `polygon`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Circle => "circle",
+            Self::Polygon => "polygon",
         }
     }
 }
 
+/// The chart's options: the last of each name, else v12's default.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Options {
+    /// `showLegend` (true).
+    pub show_legend: bool,
+    /// `ticks` (5), at most [`MAX_TICKS`].
+    pub ticks: f64,
+    /// `max` (none: the largest entry).
+    pub max: Option<f64>,
+    /// `min` (0).
+    pub min: f64,
+    /// `graticule` (`circle`).
+    pub graticule: Graticule,
+}
+
 /// A parsed radar chart.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RadarModel {
-    /// The title.
-    pub title: String,
-    /// The accessible title.
-    pub acc_title: String,
-    /// The accessible description.
-    pub acc_descr: String,
     /// The axes, in order.
     pub axes: Vec<Axis>,
     /// The curves, in order.
     pub curves: Vec<Curve>,
     /// The options.
     pub options: Options,
+    /// The in-text title if non-empty, else the front matter's.
+    pub title: Option<String>,
+    /// The last `title` statement's AST id, when its text is the title.
+    pub title_ast: Option<String>,
+    /// `accTitle`.
+    pub acc_title: String,
+    /// `accDescr`.
+    pub acc_descr: String,
+}
+
+/// The value at the radius when `max` is unset: the largest entry of any curve, drawn or not;
+/// 0 when there is none.
+pub fn largest_entry(curves: &[Curve]) -> f64 {
+    let mut max = f64::NEG_INFINITY;
+    for e in curves.iter().flat_map(|c| &c.entries) {
+        if e.value > max {
+            max = e.value;
+        }
+    }
+    if max == f64::NEG_INFINITY { 0.0 } else { max }
 }

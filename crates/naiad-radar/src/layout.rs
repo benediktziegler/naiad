@@ -1,281 +1,594 @@
-// Ported from mermaid 12.3.0, `src/diagrams/radar/renderer.ts` (`draw`, `drawFrame`,
-// `drawGraticule`, `drawAxes`, `drawCurves`, `relativeRadius`, `closedRoundCurve`,
-// `drawLegend`).
+// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/curve.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Lays out a radar chart. Every position is relative to the chart's centre, as v12 draws it
-//! inside a translated group; numbers are computed in v12's order so they match it.
+//! Lays out a radar chart in px: v12's renderer geometry (`renderer.ts`), with every label
+//! measured and the bounds of everything drawn.
 
+use std::cmp::Ordering;
 use std::f64::consts::PI;
-use std::fmt::Write as _;
 
-use naiad_core::jsnum::{max as js_max, min as js_min};
+use naiad_core::jsmath;
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::theme::Theme;
 
-use crate::config::RadarConfig;
-use crate::model::{Graticule, RadarModel};
+use crate::config::RadarOptions;
+use crate::model::{Graticule, RadarModel, largest_entry};
 
-/// A ring of the graticule.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Ring {
-    /// A circle of this radius.
-    Circle(f64),
-    /// A polygon through these points (none without axes).
-    Polygon(Vec<(f64, f64)>),
+/// v12's fixed lengths and thresholds.
+const LABEL_PAD: f64 = 4.0;
+const ANCHOR_THRESHOLD: f64 = 0.01;
+const LEGEND_ROW: f64 = 20.0;
+const LEGEND_TEXT_GAP: f64 = 4.0;
+const LEGEND_FACTOR: f64 = 3.0 / 4.0;
+/// v12 writes `radarCurve-0` … `radarCurve-11`: a curve takes slot `index mod 12`.
+pub const SLOTS: usize = 12;
+/// The CSS weight radar text is measured and drawn at.
+const NORMAL_WEIGHT: u16 = 400;
+
+/// A point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point {
+    /// x.
+    pub x: f64,
+    /// y.
+    pub y: f64,
 }
 
-/// An axis line and its label.
-#[derive(Debug, Clone, PartialEq)]
-pub struct AxisDraw {
-    /// The line's outer end.
-    pub end: (f64, f64),
-    /// The label's anchor point.
-    pub label_at: (f64, f64),
-    /// `text-anchor`: `start`, `middle` or `end`.
-    pub anchor: &'static str,
-    /// `dominant-baseline`: `hanging`, `auto` or `central`.
-    pub baseline: &'static str,
-    /// The label.
-    pub label: String,
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rect {
+    /// Left.
+    pub x: f64,
+    /// Top.
+    pub y: f64,
+    /// Width.
+    pub width: f64,
+    /// Height.
+    pub height: f64,
 }
 
-/// A curve's outline, through one point per axis.
+impl Rect {
+    /// Its centre.
+    pub fn centre(&self) -> Point {
+        Point {
+            x: self.x + self.width / 2.0,
+            y: self.y + self.height / 2.0,
+        }
+    }
+}
+
+/// A measured label and its box.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Shape {
-    /// A closed round path ([`round_path`]), with the circle graticule.
-    Path(Vec<(f64, f64)>),
-    /// A polygon, with the polygon graticule.
-    Polygon(Vec<(f64, f64)>),
+pub struct Placed {
+    /// Its box.
+    pub rect: Rect,
+    /// The measured text.
+    pub text: LabelBox,
+}
+
+/// One cubic segment of a closed round curve.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Segment {
+    /// The first control point.
+    pub c1: Point,
+    /// The second control point.
+    pub c2: Point,
+    /// Where it ends.
+    pub to: Point,
+}
+
+/// A graticule ring.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ring {
+    /// Its radius.
+    pub radius: f64,
+    /// A polygon's corners; none for a circle.
+    pub points: Vec<Point>,
+}
+
+/// An axis.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spoke {
+    /// The axis's AST id.
+    pub ast: String,
+    /// Where its line ends.
+    pub end: Point,
+    /// Its label.
+    pub label: Placed,
 }
 
 /// A drawn curve.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CurveDraw {
-    /// The curve's index (its colour).
-    pub index: usize,
-    /// Its outline.
-    pub shape: Shape,
+pub struct CurveLayout {
+    /// The curve's AST id.
+    pub ast: String,
+    /// Its colour slot.
+    pub slot: usize,
+    /// One point per axis.
+    pub points: Vec<Point>,
+    /// Its round segments (under a circle graticule only).
+    pub segments: Vec<Segment>,
 }
 
-/// A legend entry.
+/// A legend row.
 #[derive(Debug, Clone, PartialEq)]
-pub struct LegendItem {
-    /// The curve's index (its colour).
-    pub index: usize,
-    /// The entry's top left corner.
-    pub at: (f64, f64),
-    /// The curve's label.
-    pub label: String,
+pub struct LegendRow {
+    /// The curve's AST id.
+    pub ast: String,
+    /// Its colour slot.
+    pub slot: usize,
+    /// The swatch.
+    pub swatch: Rect,
+    /// The label.
+    pub label: Placed,
+}
+
+/// The stroke widths.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Strokes {
+    /// Axis lines.
+    pub axis: f64,
+    /// Curves.
+    pub curve: f64,
+    /// Rings.
+    pub graticule: f64,
+}
+
+/// The fonts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fonts {
+    /// Axis labels.
+    pub axis: Font,
+    /// Legend labels.
+    pub legend: Font,
+    /// The title.
+    pub title: Font,
 }
 
 /// A laid-out radar chart.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RadarLayout {
-    /// The drawing's width, margins included.
-    pub width: f64,
-    /// Its height, margins included.
-    pub height: f64,
-    /// The chart's centre in the drawing.
-    pub center: (f64, f64),
-    /// The graticule's rings, inside out.
+    /// The chart's centre.
+    pub center: Point,
+    /// Its radius.
+    pub radius: f64,
+    /// The graticule's shape.
+    pub graticule: Graticule,
+    /// The rings.
     pub rings: Vec<Ring>,
     /// The axes.
-    pub axes: Vec<AxisDraw>,
-    /// The curves that have one value per axis (v12 skips the others) and finite points.
-    pub curves: Vec<CurveDraw>,
-    /// The legend, empty when `showLegend` is off.
-    pub legend: Vec<LegendItem>,
-    /// The title's anchor point.
-    pub title_at: (f64, f64),
+    pub spokes: Vec<Spoke>,
+    /// The drawn curves.
+    pub curves: Vec<CurveLayout>,
+    /// The legend.
+    pub legend: Vec<LegendRow>,
+    /// The title.
+    pub title: Option<Placed>,
+    /// The stroke widths.
+    pub strokes: Strokes,
+    /// The fonts.
+    pub fonts: Fonts,
+    /// Everything drawn.
+    pub bounds: Rect,
 }
 
-/// `relativeRadius`.
-fn relative_radius(value: f64, min: f64, max: f64, radius: f64) -> f64 {
-    let clipped = js_min(js_max(value, min), max);
-    radius * (clipped - min) / (max - min)
+impl RadarLayout {
+    /// The first number the SVG would write that is not finite (upstream throws on it), in
+    /// upstream's order: the `max-width` style's width (with `useMaxWidth`), then the
+    /// `viewBox`, its size rounded up as written.
+    pub fn first_non_finite(&self, use_max_width: bool) -> Option<f64> {
+        let b = self.bounds;
+        let width = jsnum::max(1.0, b.width.ceil());
+        let height = jsnum::max(1.0, b.height.ceil());
+        let style = use_max_width.then_some(width);
+        style
+            .into_iter()
+            .chain([
+                b.x,
+                b.y,
+                width,
+                height,
+                self.strokes.graticule,
+                self.strokes.axis,
+                self.strokes.curve,
+                self.fonts.axis.size,
+                self.fonts.legend.size,
+                self.fonts.title.size,
+            ])
+            .find(|v| !v.is_finite())
+    }
 }
 
-/// `closedRoundCurve`: the `d` of a closed cubic path through the points, with numbers
-/// written by `fmt` (v12 writes them as JavaScript does).
-pub fn round_path(points: &[(f64, f64)], tension: f64, fmt: &dyn Fn(f64) -> String) -> String {
-    let Some(first) = points.first() else {
-        return String::new();
-    };
+/// v12 `closedRoundCurve`: one cubic segment per point, to the next, with control points
+/// along the neighbours' chords.
+pub fn closed_round_curve(points: &[Point], tension: f64) -> Vec<Segment> {
     let n = points.len();
-    let js = fmt;
-    let mut d = format!("M{},{}", js(first.0), js(first.1));
-    for i in 0..n {
-        let p0 = points[(i + n - 1) % n];
-        let p1 = points[i];
-        let p2 = points[(i + 1) % n];
-        let p3 = points[(i + 2) % n];
-        let cp1 = (
-            p1.0 + (p2.0 - p0.0) * tension,
-            p1.1 + (p2.1 - p0.1) * tension,
-        );
-        let cp2 = (
-            p2.0 - (p3.0 - p1.0) * tension,
-            p2.1 - (p3.1 - p1.1) * tension,
-        );
-        let _ = write!(
-            d,
-            " C{},{} {},{} {},{}",
-            js(cp1.0),
-            js(cp1.1),
-            js(cp2.0),
-            js(cp2.1),
-            js(p2.0),
-            js(p2.1)
-        );
-    }
-    d.push_str(" Z");
-    d
-}
-
-/// A polygon's `points`, `x,y` pairs separated by spaces, with numbers written by `fmt`.
-pub fn point_list(p: &[(f64, f64)], fmt: &dyn Fn(f64) -> String) -> String {
-    p.iter()
-        .map(|(x, y)| format!("{},{}", fmt(*x), fmt(*y)))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// Lays out the chart as v12's renderer draws it.
-pub fn layout_radar(model: &RadarModel, config: &RadarConfig) -> RadarLayout {
-    let width = config.width + config.margin_left + config.margin_right;
-    let height = config.height + config.margin_top + config.margin_bottom;
-    let center = (
-        config.margin_left + config.width / 2.0,
-        config.margin_top + config.height / 2.0,
-    );
-    let o = &model.options;
-    let n = model.axes.len() as f64;
-    let radius = config.width.min(config.height) / 2.0;
-    // The axes' directions (drawGraticule and drawAxes compute the same angles).
-    let unit: Vec<(f64, f64)> = (0..model.axes.len())
+    let at = |i: usize| points[i % n];
+    (0..n)
         .map(|i| {
-            let angle = 2.0 * i as f64 * PI / n - PI / 2.0;
-            (angle.cos(), angle.sin())
-        })
-        .collect();
-
-    // drawGraticule: rings for i = 0, 1, … while i < ticks.
-    let mut rings = Vec::new();
-    let mut i = 0.0;
-    while i < o.ticks {
-        let r = radius * (i + 1.0) / o.ticks;
-        rings.push(match o.graticule {
-            Graticule::Circle => Ring::Circle(r),
-            Graticule::Polygon => {
-                Ring::Polygon(unit.iter().map(|&(cos, sin)| (r * cos, r * sin)).collect())
+            let p0 = at(i + n - 1);
+            let p1 = at(i);
+            let p2 = at(i + 1);
+            let p3 = at(i + 2);
+            Segment {
+                c1: Point {
+                    x: p1.x + (p2.x - p0.x) * tension,
+                    y: p1.y + (p2.y - p0.y) * tension,
+                },
+                c2: Point {
+                    x: p2.x - (p3.x - p1.x) * tension,
+                    y: p2.y - (p3.y - p1.y) * tension,
+                },
+                to: p2,
             }
-        });
-        i += 1.0;
+        })
+        .collect()
+}
+
+/// v12 `relativeRadius`: `value` clamped to `[min, max]`, scaled to `[0, radius]`; never NaN.
+pub fn relative_radius(value: f64, min: f64, max: f64, radius: f64) -> f64 {
+    // An empty range, or a NaN end.
+    if !matches!(
+        max.partial_cmp(&min),
+        Some(Ordering::Less | Ordering::Greater)
+    ) {
+        return 0.0;
+    }
+    let clipped = jsnum::min(jsnum::max(value, min), max);
+    if clipped == max {
+        return radius;
+    }
+    if clipped == min {
+        return 0.0;
+    }
+    let share = (clipped - min) / (max - min);
+    if share.is_finite() {
+        radius * share
+    } else {
+        0.0
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Anchor {
+    Start,
+    Middle,
+    End,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Baseline {
+    Hanging,
+    Auto,
+    Central,
+}
+
+/// v12's three-way choice by `cos θ` or `sin θ`, with its ±0.01 dead band.
+fn side<T>(v: f64, positive: T, negative: T, near: T) -> T {
+    if v > ANCHOR_THRESHOLD {
+        positive
+    } else if v < -ANCHOR_THRESHOLD {
+        negative
+    } else {
+        near
+    }
+}
+
+/// How much taller than one line a label is: 0 for one line, or none.
+fn extra_lines(text: &LabelBox) -> f64 {
+    jsnum::max(0.0, text.height - text.line_height)
+}
+
+/// A label's box for v12's `text-anchor` and `dominant-baseline` at `at`.
+fn place_at(text: LabelBox, at: Point, anchor: Anchor, baseline: Baseline) -> Placed {
+    let shift = match anchor {
+        Anchor::Start => 0.0,
+        Anchor::Middle => 0.5,
+        Anchor::End => 1.0,
+    };
+    let x = at.x - shift * text.width;
+    let y = match baseline {
+        Baseline::Hanging => at.y,
+        Baseline::Auto => at.y - text.baseline - extra_lines(&text),
+        Baseline::Central => at.y - text.height / 2.0,
+    };
+    Placed {
+        rect: Rect {
+            x,
+            y,
+            width: text.width,
+            height: text.height,
+        },
+        text,
+    }
+}
+
+/// The source of a markdown string, `/^("?)`([^]*)`\1$/` on the trimmed text.
+fn markdown_string(text: &str) -> Option<&str> {
+    let t = js_trim(text);
+    let inner = |s: &'_ str| -> Option<(usize, usize)> {
+        (s.len() >= 2 && s.starts_with('`') && s.ends_with('`')).then(|| (1, s.len() - 1))
+    };
+    if let Some(q) = t.strip_prefix('"').and_then(|r| r.strip_suffix('"'))
+        && let Some((a, b)) = inner(q)
+    {
+        return Some(&q[a..b]);
+    }
+    inner(t).map(|(a, b)| &t[a..b])
+}
+
+/// The union of what is drawn.
+struct Bounds {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Bounds {
+    fn add(&mut self, r: Rect) {
+        self.x0 = jsnum::min(self.x0, r.x);
+        self.y0 = jsnum::min(self.y0, r.y);
+        self.x1 = jsnum::max(self.x1, r.x + r.width);
+        self.y1 = jsnum::max(self.y1, r.y + r.height);
     }
 
-    // drawAxes.
-    let axes = model
+    /// The square around the disc of radius `r` about `c`.
+    fn disc(&mut self, c: Point, r: f64) {
+        self.add(Rect {
+            x: c.x - r,
+            y: c.y - r,
+            width: 2.0 * r,
+            height: 2.0 * r,
+        });
+    }
+
+    fn rect(&self) -> Rect {
+        Rect {
+            x: self.x0,
+            y: self.y0,
+            width: self.x1 - self.x0,
+            height: self.y1 - self.y0,
+        }
+    }
+}
+
+/// Lays out a radar chart in px.
+pub fn layout_radar(
+    model: &RadarModel,
+    config: &RadarOptions,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+) -> RadarLayout {
+    let family = theme.value("fontFamily");
+    let font = |size: f64| Font {
+        family: family.clone(),
+        size,
+        weight: NORMAL_WEIGHT,
+    };
+    let fonts = Fonts {
+        axis: font(theme.number("radarAxisLabelFontSize")),
+        legend: font(theme.number("radarLegendFontSize")),
+        title: font(theme.number("fontSize")),
+    };
+    let strokes = Strokes {
+        axis: theme.number("radarAxisStrokeWidth"),
+        curve: theme.number("radarCurveStrokeWidth"),
+        graticule: theme.number("radarGraticuleStrokeWidth"),
+    };
+    let measure = |text: &str, f: &Font| match markdown_string(text) {
+        Some(md) => layout_label_with(
+            md,
+            f,
+            f64::INFINITY,
+            measurer,
+            LabelOptions {
+                markdown: true,
+                ..LabelOptions::default()
+            },
+        ),
+        None => layout_label_with(text, f, f64::INFINITY, measurer, LabelOptions::default()),
+    };
+    // Measure first: axis labels, legend rows, the title.
+    let axis_text: Vec<LabelBox> = model
         .axes
         .iter()
-        .enumerate()
-        .map(|(i, a)| {
-            let (cos, sin) = unit[i];
-            let pad = 4.0;
-            AxisDraw {
-                end: (
-                    radius * config.axis_scale_factor * cos,
-                    radius * config.axis_scale_factor * sin,
-                ),
-                label_at: (
-                    radius * config.axis_label_factor * cos + pad * cos,
-                    radius * config.axis_label_factor * sin + pad * sin,
-                ),
-                anchor: if cos > 0.01 {
-                    "start"
-                } else if cos < -0.01 {
-                    "end"
-                } else {
-                    "middle"
-                },
-                baseline: if sin > 0.01 {
-                    "hanging"
-                } else if sin < -0.01 {
-                    "auto"
-                } else {
-                    "central"
-                },
-                label: a.label.clone(),
-            }
-        })
+        .map(|a| measure(&a.label, &fonts.axis))
         .collect();
-
-    // drawCurves: the largest value of all curves is the rim unless `max` is set. A curve
-    // whose points are not finite (its `min` is its `max`) draws nothing in v12 (`NaN` in the
-    // path), so naiad leaves it out.
-    let max = o.max.unwrap_or_else(|| {
-        model.curves.iter().fold(f64::NEG_INFINITY, |m, c| {
-            js_max(
-                m,
-                c.entries
-                    .iter()
-                    .fold(f64::NEG_INFINITY, |a, &b| js_max(a, b)),
-            )
-        })
-    });
-    let curves = model
-        .curves
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| c.entries.len() == model.axes.len())
-        .filter_map(|(index, c)| {
-            let p: Vec<(f64, f64)> = c
-                .entries
-                .iter()
-                .enumerate()
-                .map(|(i, &v)| {
-                    let angle = 2.0 * PI * i as f64 / n - PI / 2.0;
-                    let r = relative_radius(v, o.min, max, radius);
-                    (r * angle.cos(), r * angle.sin())
-                })
-                .collect();
-            if p.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) {
-                return None;
-            }
-            Some(CurveDraw {
-                index,
-                shape: match o.graticule {
-                    Graticule::Circle => Shape::Path(p),
-                    Graticule::Polygon => Shape::Polygon(p),
-                },
-            })
-        })
-        .collect();
-
-    // drawLegend.
-    let legend = if o.show_legend {
-        let x = (config.width / 2.0 + config.margin_right) * 3.0 / 4.0;
-        let y = -(config.height / 2.0 + config.margin_top) * 3.0 / 4.0;
+    let legend_text: Vec<LabelBox> = if model.options.show_legend {
         model
             .curves
             .iter()
-            .enumerate()
-            .map(|(index, c)| LegendItem {
-                index,
-                at: (x, y + index as f64 * 20.0),
-                label: c.label.clone(),
-            })
+            .map(|c| measure(&c.label, &fonts.legend))
             .collect()
     } else {
         Vec::new()
     };
+    let title_text = model.title.as_deref().map(|t| measure(t, &fonts.title));
 
+    let n = model.axes.len();
+    let center = Point {
+        x: config.margin_left + config.width / 2.0,
+        y: config.margin_top + config.height / 2.0,
+    };
+    let radius = jsnum::min(config.width, config.height) / 2.0;
+    let angle = |i: usize| (2.0 * PI * i as f64) / n as f64 - PI / 2.0;
+    let toward = |a: f64, r: f64| Point {
+        x: center.x + r * jsmath::cos(a),
+        y: center.y + r * jsmath::sin(a),
+    };
+    let graticule = model.options.graticule;
+    let ticks = {
+        let t = model.options.ticks;
+        if t.is_finite() && t > 0.0 { t } else { 0.0 }
+    };
+    let mut rings = Vec::new();
+    if !(graticule == Graticule::Polygon && n == 0) {
+        // `ticks` is at most 32.
+        let count = ticks.ceil() as usize;
+        for k in 1..=count {
+            let r = (radius * k as f64) / ticks;
+            let points = match graticule {
+                Graticule::Circle => Vec::new(),
+                Graticule::Polygon => (0..n).map(|i| toward(angle(i), r)).collect(),
+            };
+            rings.push(Ring { radius: r, points });
+        }
+    }
+    let axis_length = radius * config.axis_scale_factor;
+    let label_radius = radius * config.axis_label_factor + LABEL_PAD;
+    let spokes: Vec<Spoke> = model
+        .axes
+        .iter()
+        .zip(axis_text)
+        .enumerate()
+        .map(|(i, (axis, text))| {
+            let a = angle(i);
+            let anchor = side(jsmath::cos(a), Anchor::Start, Anchor::End, Anchor::Middle);
+            let baseline = side(
+                jsmath::sin(a),
+                Baseline::Hanging,
+                Baseline::Auto,
+                Baseline::Central,
+            );
+            Spoke {
+                ast: axis.ast.clone(),
+                end: toward(a, axis_length),
+                label: place_at(text, toward(a, label_radius), anchor, baseline),
+            }
+        })
+        .collect();
+
+    let min = model.options.min;
+    let max = model
+        .options
+        .max
+        .unwrap_or_else(|| largest_entry(&model.curves));
+    let curves: Vec<CurveLayout> = model
+        .curves
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| n > 0 && c.entries.len() == n)
+        .map(|(index, c)| {
+            let points: Vec<Point> = c
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(i, e)| toward(angle(i), relative_radius(e.value, min, max, radius)))
+                .collect();
+            let segments = match graticule {
+                Graticule::Circle => closed_round_curve(&points, config.curve_tension),
+                Graticule::Polygon => Vec::new(),
+            };
+            CurveLayout {
+                ast: c.ast.clone(),
+                slot: index % SLOTS,
+                points,
+                segments,
+            }
+        })
+        .collect();
+
+    let size = theme.number("radarLegendBoxSize");
+    let x = center.x + LEGEND_FACTOR * (config.width / 2.0 + config.margin_right);
+    let mut y = center.y - LEGEND_FACTOR * (config.height / 2.0 + config.margin_top);
+    let legend: Vec<LegendRow> = legend_text
+        .into_iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let extra = extra_lines(&text);
+            let row = LegendRow {
+                ast: model.curves[index].ast.clone(),
+                slot: index % SLOTS,
+                swatch: Rect {
+                    x,
+                    y,
+                    width: size,
+                    height: size,
+                },
+                label: Placed {
+                    rect: Rect {
+                        x: x + size + LEGEND_TEXT_GAP,
+                        y,
+                        width: text.width,
+                        height: text.height,
+                    },
+                    text,
+                },
+            };
+            y += LEGEND_ROW + extra;
+            row
+        })
+        .collect();
+    let title = title_text.map(|t| {
+        place_at(
+            t,
+            Point {
+                x: center.x,
+                y: 0.0,
+            },
+            Anchor::Middle,
+            Baseline::Hanging,
+        )
+    });
+
+    let mut b = Bounds {
+        x0: f64::INFINITY,
+        y0: f64::INFINITY,
+        x1: f64::NEG_INFINITY,
+        y1: f64::NEG_INFINITY,
+    };
+    b.add(Rect {
+        x: 0.0,
+        y: 0.0,
+        width: config.width + config.margin_left + config.margin_right,
+        height: config.height + config.margin_top + config.margin_bottom,
+    });
+    let ring_stroke = strokes.graticule / 2.0;
+    for ring in &rings {
+        if ring.points.is_empty() {
+            b.disc(center, ring.radius + ring_stroke);
+        } else {
+            for &corner in &ring.points {
+                b.disc(corner, ring_stroke);
+            }
+        }
+    }
+    for spoke in &spokes {
+        b.disc(center, strokes.axis / 2.0);
+        b.disc(spoke.end, strokes.axis / 2.0);
+        b.add(spoke.label.rect);
+    }
+    for curve in &curves {
+        for &p in &curve.points {
+            b.disc(p, strokes.curve / 2.0);
+        }
+        for s in &curve.segments {
+            b.disc(s.c1, strokes.curve / 2.0);
+            b.disc(s.c2, strokes.curve / 2.0);
+        }
+    }
+    for row in &legend {
+        b.add(row.swatch);
+        b.add(row.label.rect);
+    }
+    if let Some(t) = &title {
+        b.add(t.rect);
+    }
     RadarLayout {
-        width,
-        height,
         center,
+        radius,
+        graticule,
         rings,
-        axes,
+        spokes,
         curves,
         legend,
-        title_at: (0.0, -config.height / 2.0 - config.margin_top),
+        title,
+        strokes,
+        fonts,
+        bounds: b.rect(),
     }
 }

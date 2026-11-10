@@ -40,6 +40,8 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              cycles, config, d3-sankey layout, layout and renderer
   @mermaid-js/diagram-cynefin (13.0.0-alpha.2) the lexer, tokens, parser, config, seeded
                              boundaries, layout and renderer
+  @mermaid-js/diagram-radar  (13.0.0-alpha.1, as info) the lexer, tokens, parser,
+                             normalise, config, curves, layout and renderer
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -215,8 +217,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          Mermaid, same license)
   crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
                          chartBuilder and xychartRenderer.ts geometry)
-  crates/naiad-radar     src/diagrams/radar (parser.ts, db.ts, renderer.ts geometry,
-                         styles.ts) and the radar grammar of @mermaid-js/parser 2.0.1
   crates/naiad-treemap   src/diagrams/treemap (parser.ts, utils.ts, db.ts, renderer.ts
                          geometry and label fitting, styles.ts) and the treemap grammar and
                          value converter of @mermaid-js/parser 2.0.1

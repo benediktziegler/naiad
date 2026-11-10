@@ -129,6 +129,10 @@ pub struct Options {
     #[cfg(feature = "cynefin")]
     #[serde(deserialize_with = "null_is_default")]
     pub cynefin: naiad_cynefin::CynefinConfig,
+    /// The `radar` config section.
+    #[cfg(feature = "radar")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub radar: naiad_radar::RadarConfig,
     /// The `gantt` config section (experimental).
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
@@ -141,10 +145,6 @@ pub struct Options {
     #[cfg(feature = "xychart")]
     #[serde(rename = "xyChart", deserialize_with = "null_is_default")]
     pub xy_chart: naiad_xychart::XyChartConfig,
-    /// The `radar` config section (experimental).
-    #[cfg(feature = "radar")]
-    #[serde(deserialize_with = "null_is_default")]
-    pub radar: naiad_radar::RadarConfig,
     /// The `treemap` config section (experimental).
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
@@ -635,6 +635,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "radar")]
+        naiad_radar::ID => Some(|src, pre, o, theme| {
+            naiad_radar::render_preprocessed(
+                src,
+                pre,
+                &o.radar,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "gantt")]
         naiad_gantt::ID => Some(|src, pre, o, theme| {
             naiad_gantt::render_preprocessed(
@@ -663,17 +674,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.xy_chart,
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
-        #[cfg(feature = "radar")]
-        naiad_radar::ID => Some(|src, pre, o, theme| {
-            naiad_radar::render_preprocessed(
-                src,
-                pre,
-                &o.radar,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1650,25 +1650,26 @@ mod tests {
 
     #[cfg(feature = "radar")]
     #[test]
-    fn radar_charts_are_experimental() {
+    fn radar_charts_render_as_in_mermaid_v13() {
         let src = "radar-beta\n  axis a, b, c\n  curve x{1, 2, 3}";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "radar" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "radar" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.starts_with("<svg"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"radar":{"width":300,"nope":1}}"#).unwrap();
-        assert_eq!(o.radar.width, 300.0);
+        assert_eq!(o.radar.width, Some(serde_json::json!(300)));
         assert_eq!(o.unknown_keys(), ["radar.nope"]);
         let o = Options::from_json(r#"{"radar":{"height":"tall"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
-        assert!(r.warnings.iter().any(|w| w.code == "RADAR_CONFIG_IGNORED"));
+        assert!(r.warnings.iter().any(|w| w.code == "RADAR_CONFIG_INVALID"));
         let src = format!("---\nconfig:\n  radar:\n    width: 200\n    height: 200\n---\n{src}");
-        let small = render(&src, &Options::default()).unwrap();
-        assert!(small.contains("viewBox=\"0 0 300 300\""), "{small}");
+        let r = render_with_warnings(&src, &Options::default()).unwrap();
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert!(r.svg.contains("viewBox=\"0 0 3"), "{}", r.svg);
     }
 
     #[cfg(feature = "treemap")]

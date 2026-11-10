@@ -107,7 +107,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("block", |b| starts(b, "block")),
     other("eventmodeling", |b| starts(b, "eventmodeling")),
     other("treeView", |b| starts(b, "treeView-beta")),
-    other("radar", |b| starts(b, "radar-beta")),
+    v13("radar", |b| starts(b, "radar-beta")),
     other("ishikawa", |b| {
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
     }),
@@ -181,6 +181,7 @@ mod tests {
             "packet",
             "sankey",
             "cynefin",
+            "radar",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

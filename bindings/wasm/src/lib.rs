@@ -303,21 +303,23 @@ export interface Options {
     paddingY?: number | string | null;
   } | null;
   /**
-   * The `radar` config section, read only by builds with the experimental `radar` feature
-   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
-   * wrong type falls back to the default with a `RADAR_CONFIG_IGNORED` warning.
+   * The `radar` config section, with its defaults: `useMaxWidth` (true), `width` (600),
+   * `height` (600), `marginTop`, `marginRight`, `marginBottom` and `marginLeft` (50 each),
+   * `axisScaleFactor` (1), `axisLabelFactor` (1.05) and `curveTension` (0.17, from 0 to 1).
+   * Numbers may be written as strings. A value out of range or not a number falls back to
+   * the default with a `RADAR_CONFIG_INVALID` warning.
    */
   radar?: {
     useMaxWidth?: boolean | null;
-    width?: number | null;
-    height?: number | null;
-    marginTop?: number | null;
-    marginRight?: number | null;
-    marginBottom?: number | null;
-    marginLeft?: number | null;
-    axisScaleFactor?: number | null;
-    axisLabelFactor?: number | null;
-    curveTension?: number | null;
+    width?: number | string | null;
+    height?: number | string | null;
+    marginTop?: number | string | null;
+    marginRight?: number | string | null;
+    marginBottom?: number | string | null;
+    marginLeft?: number | string | null;
+    axisScaleFactor?: number | string | null;
+    axisLabelFactor?: number | string | null;
+    curveTension?: number | string | null;
   } | null;
   /**
    * The `treemap` config section, read only by builds with the experimental `treemap`
