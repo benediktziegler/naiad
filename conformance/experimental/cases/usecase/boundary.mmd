@@ -1,0 +1,10 @@
+usecase-beta
+actor User
+systemBoundary Shop[Online shop]
+  Browse(Browse catalog)
+  Checkout
+end
+User --> Browse
+User -- buys --> Checkout
+Checkout ..>:include Pay
+note for User "A customer"

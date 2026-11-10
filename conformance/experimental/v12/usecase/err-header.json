@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "No diagram type detected matching given configuration for text: usecase\nactor A\n"
+ }
+}

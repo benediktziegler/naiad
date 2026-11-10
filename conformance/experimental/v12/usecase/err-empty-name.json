@@ -1,0 +1,88 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "A",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "",
+     "label": "",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "A",
+     "end": "",
+     "source": "A",
+     "target": "",
+     "sourceLabel": "A",
+     "targetLabel": "",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "error": "Cannot read properties of null (reading 'replace')"
+ }
+}

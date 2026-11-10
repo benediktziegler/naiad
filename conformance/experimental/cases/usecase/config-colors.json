@@ -1,0 +1,8 @@
+{
+  "usecase": {
+    "colorScheme": "rotate"
+  },
+  "themeVariables": {
+    "usecaseActorBorder": "#ff0000"
+  }
+}

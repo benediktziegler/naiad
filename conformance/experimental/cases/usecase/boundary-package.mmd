@@ -1,0 +1,8 @@
+usecase-beta
+actor Clerk
+systemBoundary Store[Store system] @{ type: package }
+  Sell
+  Refund
+end
+Clerk --> Sell
+Clerk --> Refund

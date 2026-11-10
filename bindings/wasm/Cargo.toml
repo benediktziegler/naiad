@@ -60,6 +60,7 @@ ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
+usecase = ["naiad/usecase"]
 ## PNG and JPEG output (`renderImage`). Not in `default`: it adds resvg and the Liberation
 ## Sans fonts (about 2.5 MB); browsers can draw the SVG to a canvas instead.
 raster = ["naiad/raster"]

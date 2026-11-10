@@ -275,7 +275,11 @@ def render(
     ``markerRadius``, ``fontSize``, ``fontFamily`` and the colours ``terminalFill``,
     ``terminalStroke``, ``terminalTextColor``, ``nonTerminalFill``, ``nonTerminalStroke``,
     ``nonTerminalTextColor``, ``lineColor``, ``markerFill``, ``specialFill``,
-    ``specialStroke`` and ``ruleNameColor``).
+    ``specialStroke`` and ``ruleNameColor``; ``usecase``, read only by builds with the
+    experimental ``usecase`` feature, takes Mermaid 12's keys ``useMaxWidth``,
+    ``wrappingWidth``, ``minNodeWidth``, ``actorFontSize``, ``actorFontWeight``,
+    ``usecaseFontSize``, ``usecaseFontWeight``, ``nodeSpacing``, ``rankSpacing``,
+    ``diagramPadding`` and ``colorScheme`` (``"role"`` or ``"rotate"``)).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

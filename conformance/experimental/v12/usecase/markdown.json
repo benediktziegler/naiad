@@ -1,0 +1,209 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "__Bold___actor",
+     "label": "**Bold** actor",
+     "labelType": "markdown",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Use__case__here",
+     "label": "Use *case* here",
+     "labelType": "markdown",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "__Bold___actor",
+     "end": "Use__case__here",
+     "source": "__Bold___actor",
+     "target": "Use__case__here",
+     "sourceLabel": "**Bold** actor",
+     "targetLabel": "Use *case* here",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 336.122 161",
+  "maxWidth": "336.122",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Bold___actor",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     51.061,
+     68.5
+    ],
+    "box": [
+     -43.061,
+     -60.5,
+     86.122,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       98
+      ],
+      "width": 66.122,
+      "height": 21,
+      "html": "<p><strong>Bold</strong> actor</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Use__case__here",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     224.122,
+     68.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       164.122,
+       59.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Use <em>case</em> here</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 94.122,
+      "y": 68.5
+     },
+     {
+      "x": 119.122,
+      "y": 68.5
+     },
+     {
+      "x": 144.122,
+      "y": 68.5
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     94.122,
+     68.5,
+     98.289,
+     68.5,
+     102.455,
+     68.5,
+     110.789,
+     68.5,
+     118.455,
+     68.5,
+     126.122,
+     68.5,
+     133.122,
+     68.5,
+     136.622,
+     68.5,
+     140.122,
+     68.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

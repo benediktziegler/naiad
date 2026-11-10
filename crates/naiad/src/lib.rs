@@ -187,6 +187,10 @@ pub struct Options {
     #[cfg(feature = "railroad")]
     #[serde(deserialize_with = "null_is_default")]
     pub railroad: naiad_railroad::RailroadConfig,
+    /// The `usecase` config section (experimental).
+    #[cfg(feature = "usecase")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub usecase: naiad_usecase::UsecaseConfig,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -364,6 +368,8 @@ impl Default for Options {
             wardley: naiad_wardley::WardleyConfig::default(),
             #[cfg(feature = "railroad")]
             railroad: naiad_railroad::RailroadConfig::default(),
+            #[cfg(feature = "usecase")]
+            usecase: naiad_usecase::UsecaseConfig::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -791,6 +797,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 src,
                 pre,
                 &o.railroad,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "usecase")]
+        naiad_usecase::ID => Some(|src, pre, o, theme| {
+            naiad_usecase::render_preprocessed(
+                src,
+                pre,
+                &o.usecase,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -2057,6 +2074,31 @@ mod tests {
             "---\nconfig:\n  railroad:\n    arcRadius: 0\n---\nrailroad-ebnf-beta\nx = [ y ] ;\n";
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains("A 0 0 0 0"), "{}", r.svg);
+    }
+
+    #[cfg(feature = "usecase")]
+    #[test]
+    fn use_cases_are_experimental() {
+        let src = "usecase-beta\nactor Clerk\nClerk --> Refund\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "usecase" && !d.in_mermaid_v13 && d.supported())
+        );
+        assert_eq!(detect(src).unwrap(), "usecase");
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains(">Refund</text>"), "{}", r.svg);
+        assert!(r.svg.contains("aria-roledescription=\"usecase\""));
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o =
+            Options::from_json(r#"{"usecase":{"nodeSpacing":4,"look":"neo","nope":1}}"#).unwrap();
+        assert_eq!(o.usecase.node_spacing, 4.0);
+        assert_eq!(o.unknown_keys(), ["usecase.nope"]);
+        // Front matter sets the section too.
+        let src = "---\nconfig:\n  usecase:\n    diagramPadding: 0\n---\nusecase-beta\nactor A\n";
+        let wide = render_with_warnings("usecase-beta\nactor A\n", &Options::default()).unwrap();
+        let tight = render_with_warnings(src, &Options::default()).unwrap();
+        assert_ne!(wide.svg, tight.svg);
     }
 
     #[cfg(feature = "info")]

@@ -1,0 +1,439 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Dev",
+     "label": "Dev",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "parentId": "Team",
+     "wrappingWidth": 120
+    },
+    {
+     "id": "QA",
+     "label": "QA",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "parentId": "Team",
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Build",
+     "label": "Build",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Test",
+     "label": "Test",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Team",
+     "label": "Team",
+     "labelType": "text",
+     "shape": "usecaseSystemBoundary",
+     "isGroup": true,
+     "padding": 20,
+     "colorIndex": 0,
+     "cssClasses": "default system-boundary system-boundary-rect",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "boundaryType": "rect",
+     "wrappingWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "Dev",
+     "end": "Build",
+     "source": "Dev",
+     "target": "Build",
+     "sourceLabel": "Dev",
+     "targetLabel": "Build",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "QA",
+     "end": "Test",
+     "source": "QA",
+     "target": "Test",
+     "sourceLabel": "QA",
+     "targetLabel": "Test",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 376 402",
+  "maxWidth": "376",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Dev",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     71,
+     103.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       58.554,
+       133
+      ],
+      "width": 24.892,
+      "height": 21,
+      "html": "<p>Dev</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "QA",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-1",
+    "at": [
+     71,
+     274.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       60.885,
+       304
+      ],
+      "width": 20.23,
+      "height": 21,
+      "html": "<p>QA</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Build",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-2",
+    "at": [
+     264,
+     103.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       204,
+       94.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Build</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Test",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-3",
+    "at": [
+     264,
+     274.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       204,
+       265.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Test</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "Team",
+    "class": "cluster usecase-system-boundary usecase-system-boundary-rect default system-boundary system-boundary-rect",
+    "color": "color-0",
+    "at": [
+     0,
+     0
+    ],
+    "rects": [
+     [
+      8,
+      8,
+      126,
+      362
+     ]
+    ],
+    "title": {
+     "at": [
+      50.552,
+      8
+     ],
+     "width": 40.896,
+     "height": 24,
+     "html": "<p>Team</p>",
+     "class": "cluster-label system-boundary-title"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 109,
+      "y": 103.5
+     },
+     {
+      "x": 134,
+      "y": 103.5
+     },
+     {
+      "x": 159,
+      "y": 103.5
+     },
+     {
+      "x": 184,
+      "y": 103.5
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     109,
+     103.5,
+     113.167,
+     103.5,
+     117.333,
+     103.5,
+     125.667,
+     103.5,
+     134,
+     103.5,
+     142.333,
+     103.5,
+     150.667,
+     103.5,
+     158.333,
+     103.5,
+     166,
+     103.5,
+     173,
+     103.5,
+     176.5,
+     103.5,
+     180,
+     103.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 109,
+      "y": 274.5
+     },
+     {
+      "x": 134,
+      "y": 274.5
+     },
+     {
+      "x": 159,
+      "y": 274.5
+     },
+     {
+      "x": 184,
+      "y": 274.5
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     109,
+     274.5,
+     113.167,
+     274.5,
+     117.333,
+     274.5,
+     125.667,
+     274.5,
+     134,
+     274.5,
+     142.333,
+     274.5,
+     150.667,
+     274.5,
+     158.333,
+     274.5,
+     166,
+     274.5,
+     173,
+     274.5,
+     176.5,
+     274.5,
+     180,
+     274.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

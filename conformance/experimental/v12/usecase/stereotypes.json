@@ -1,0 +1,477 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "User",
+     "label": "User",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "stereotype": "human",
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Bot",
+     "label": "Bot",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-actor usecase-actor-normal usecase-business",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": true,
+     "stereotype": "system",
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Pay",
+     "label": "Pay",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "stereotype": "critical",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Report",
+     "label": "Monthly report",
+     "labelType": "text",
+     "shape": "rect",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-rect",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "stereotype": "batch",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "User",
+     "end": "Pay",
+     "source": "User",
+     "target": "Pay",
+     "sourceLabel": "User",
+     "targetLabel": "Pay",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "User",
+     "end": "Report",
+     "source": "User",
+     "target": "Report",
+     "sourceLabel": "User",
+     "targetLabel": "Monthly report",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "Bot",
+     "end": "Pay",
+     "source": "Bot",
+     "target": "Pay",
+     "sourceLabel": "Bot",
+     "targetLabel": "Pay",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 329.906 378",
+  "maxWidth": "329.906",
+  "title": null,
+  "nodes": [
+   {
+    "id": "User",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     47.953,
+     274
+    ],
+    "box": [
+     -39.183,
+     -72,
+     78.366,
+     144
+    ],
+    "labels": [
+     {
+      "at": [
+       33.176,
+       315
+      ],
+      "width": 29.554,
+      "height": 21,
+      "html": "<p>User</p>",
+      "class": "label actor-label usecase-actor-label"
+     },
+     {
+      "at": [
+       18.77,
+       292
+      ],
+      "width": 58.366,
+      "height": 21,
+      "html": "<p>«human»</p>",
+      "class": "label usecase-stereotype"
+     }
+    ]
+   },
+   {
+    "id": "Bot",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-business usecase-actor-variant usecase-actor-normal",
+    "color": "color-1",
+    "at": [
+     47.953,
+     80
+    ],
+    "box": [
+     -39.953,
+     -72,
+     79.906,
+     144
+    ],
+    "labels": [
+     {
+      "at": [
+       37.446,
+       121
+      ],
+      "width": 21.014,
+      "height": 21,
+      "html": "<p>Bot</p>",
+      "class": "label actor-label usecase-actor-label"
+     },
+     {
+      "at": [
+       18,
+       98
+      ],
+      "width": 59.906,
+      "height": 21,
+      "html": "<p>«system»</p>",
+      "class": "label usecase-stereotype"
+     }
+    ]
+   },
+   {
+    "id": "Pay",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-2",
+    "at": [
+     217.906,
+     90
+    ],
+    "box": [
+     -80,
+     -38,
+     160,
+     76
+    ],
+    "labels": [
+     {
+      "at": [
+       157.906,
+       72
+      ],
+      "width": 120,
+      "height": 36,
+      "html": "<p><span class=\"usecase-stereotype\">«critical»</span><br>Pay</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Report",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-rect",
+    "color": "color-3",
+    "at": [
+     217.906,
+     284
+    ],
+    "box": [
+     -76,
+     -30,
+     152,
+     60
+    ],
+    "labels": [
+     {
+      "at": [
+       157.906,
+       266
+      ],
+      "width": 120,
+      "height": 36,
+      "html": "<p><span class=\"usecase-stereotype\">«batch»</span><br>Monthly report</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 87.136,
+      "y": 221.51711237356244
+     },
+     {
+      "x": 112.906,
+      "y": 187
+     },
+     {
+      "x": 181.32437394188605,
+      "y": 123.79445454892432
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     87.136,
+     221.517,
+     91.431,
+     215.764,
+     95.726,
+     210.011,
+     104.316,
+     198.506,
+     119.524,
+     182.671,
+     134.733,
+     166.836,
+     156.559,
+     146.672,
+     167.473,
+     136.591,
+     178.386,
+     126.509
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 87.136,
+      "y": 280.03251581913077
+     },
+     {
+      "x": 112.906,
+      "y": 284
+     },
+     {
+      "x": 141.906,
+      "y": 284
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     87.136,
+     280.033,
+     91.431,
+     280.694,
+     95.726,
+     281.355,
+     104.316,
+     282.678,
+     112.778,
+     283.339,
+     121.239,
+     284,
+     129.573,
+     284,
+     133.739,
+     284,
+     137.906,
+     284
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 87.906,
+      "y": 80
+     },
+     {
+      "x": 112.906,
+      "y": 80
+     },
+     {
+      "x": 139.46711615761595,
+      "y": 82.52963011024914
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     87.906,
+     80,
+     92.073,
+     80,
+     96.239,
+     80,
+     104.573,
+     80,
+     112.503,
+     80.358,
+     120.432,
+     80.717,
+     127.959,
+     81.434,
+     131.722,
+     81.792,
+     135.485,
+     82.15
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

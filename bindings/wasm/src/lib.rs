@@ -545,6 +545,36 @@ export interface Options {
     showMarkers?: boolean | null;
     markerRadius?: number | string | null;
   } | null;
+  /**
+   * The `usecase` config section, read only by builds with the experimental `usecase`
+   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
+   * `useMaxWidth` (true), `wrappingWidth` (120), `minNodeWidth` (120), `actorFontSize` (14),
+   * `usecaseFontSize` (12), `actorFontFamily`, `usecaseFontFamily`, `actorFontWeight` and
+   * `usecaseFontWeight` (`normal`), `nodeSpacing` (50), `rankSpacing` (50),
+   * `diagramPadding` (20) and `colorScheme` (`"role"`, or `"rotate"` to colour nodes through
+   * the theme's palette). A length that is not a number from 0 to 10000 falls back with a
+   * `USECASE_CONFIG_IGNORED` warning. Labels are measured and drawn in the theme's font.
+   * `theme`, `look`, `layout` and `useWidth` are accepted and unused.
+   */
+  usecase?: {
+    useMaxWidth?: boolean | null;
+    wrappingWidth?: number | null;
+    minNodeWidth?: number | null;
+    actorFontSize?: number | null;
+    actorFontFamily?: string | null;
+    actorFontWeight?: string | null;
+    usecaseFontSize?: number | null;
+    usecaseFontFamily?: string | null;
+    usecaseFontWeight?: string | null;
+    nodeSpacing?: number | null;
+    rankSpacing?: number | null;
+    diagramPadding?: number | null;
+    colorScheme?: string | null;
+    theme?: unknown;
+    look?: unknown;
+    layout?: unknown;
+    useWidth?: unknown;
+  } | null;
   /** Other keys are accepted; `renderWithWarnings` reports them as `OPTION_UNKNOWN`. */
   [section: string]: unknown;
 }

@@ -1,0 +1,209 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "An actor",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "A use case with a long label",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "A",
+     "end": "B",
+     "source": "A",
+     "target": "B",
+     "sourceLabel": "An actor",
+     "targetLabel": "A use case with a long label",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 20,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 9,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 344.48 170",
+  "maxWidth": "344.48",
+  "title": null,
+  "nodes": [
+   {
+    "id": "A",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     55.24,
+     73
+    ],
+    "box": [
+     -47.24,
+     -65,
+     94.48,
+     130
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       98
+      ],
+      "width": 74.48,
+      "height": 30,
+      "html": "<p>An actor</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     232.48,
+     73
+    ],
+    "box": [
+     -80,
+     -26.75,
+     160,
+     53.5
+    ],
+    "labels": [
+     {
+      "at": [
+       172.48,
+       66.25
+      ],
+      "width": 120,
+      "height": 13.5,
+      "html": "<p>A use case with a long label</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 102.48,
+      "y": 73
+     },
+     {
+      "x": 127.48,
+      "y": 73
+     },
+     {
+      "x": 152.48000000000002,
+      "y": 73
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     102.48,
+     73,
+     106.647,
+     73,
+     110.813,
+     73,
+     119.147,
+     73,
+     126.813,
+     73,
+     134.48,
+     73,
+     141.48,
+     73,
+     144.98,
+     73,
+     148.48,
+     73
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

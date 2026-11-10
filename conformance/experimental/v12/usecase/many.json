@@ -1,0 +1,1031 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Customer",
+     "label": "Customer",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Clerk",
+     "label": "Clerk",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Manager",
+     "label": "Manager",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Scan",
+     "label": "Scan",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "POS",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Pay",
+     "label": "Pay",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 4,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "POS",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Receipt",
+     "label": "Receipt",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 5,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "POS",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Void",
+     "label": "Void",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 6,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "POS",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "POS",
+     "label": "Point of sale",
+     "labelType": "text",
+     "shape": "usecaseSystemBoundary",
+     "isGroup": true,
+     "padding": 20,
+     "colorIndex": 0,
+     "cssClasses": "default system-boundary system-boundary-rect",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "boundaryType": "rect",
+     "wrappingWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "Customer",
+     "end": "Pay",
+     "source": "Customer",
+     "target": "Pay",
+     "sourceLabel": "Customer",
+     "targetLabel": "Pay",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "Clerk",
+     "end": "Scan",
+     "source": "Clerk",
+     "target": "Scan",
+     "sourceLabel": "Clerk",
+     "targetLabel": "Scan",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "Clerk",
+     "end": "Void",
+     "source": "Clerk",
+     "target": "Void",
+     "sourceLabel": "Clerk",
+     "targetLabel": "Void",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-3",
+     "start": "Manager",
+     "end": "Void",
+     "source": "Manager",
+     "target": "Void",
+     "sourceLabel": "Manager",
+     "targetLabel": "Void",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-4",
+     "start": "Pay",
+     "end": "Receipt",
+     "source": "Pay",
+     "target": "Receipt",
+     "sourceLabel": "Pay",
+     "targetLabel": "Receipt",
+     "type": "edge",
+     "relationshipType": "include",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "dotted",
+     "labelType": "text",
+     "label": "«include»",
+     "labelpos": "c",
+     "classes": "default relationship relationship-include",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-5",
+     "start": "Void",
+     "end": "Scan",
+     "source": "Void",
+     "target": "Scan",
+     "sourceLabel": "Void",
+     "targetLabel": "Scan",
+     "type": "edge",
+     "relationshipType": "extend",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "dotted",
+     "labelType": "text",
+     "label": "«extend»",
+     "labelpos": "c",
+     "classes": "default relationship relationship-extend",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-6",
+     "start": "Manager",
+     "end": "Clerk",
+     "source": "Manager",
+     "target": "Clerk",
+     "sourceLabel": "Manager",
+     "targetLabel": "Clerk",
+     "type": "edge",
+     "relationshipType": "generalization",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "extension",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-generalization",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 759.4760000000001 363.25",
+  "maxWidth": "759.4760000000001",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Customer",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     174.338,
+     267.25
+    ],
+    "box": [
+     -40.338,
+     -60.5,
+     80.676,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       144,
+       296.75
+      ],
+      "width": 60.676,
+      "height": 21,
+      "html": "<p>Customer</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Clerk",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-1",
+    "at": [
+     174.338,
+     70
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       158.007,
+       99.5
+      ],
+      "width": 32.662,
+      "height": 21,
+      "html": "<p>Clerk</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Manager",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-2",
+    "at": [
+     46,
+     117.75
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       18.378,
+       147.25
+      ],
+      "width": 55.244,
+      "height": 21,
+      "html": "<p>Manager</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Scan",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-3",
+    "at": [
+     622.476,
+     117.75
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       562.476,
+       108.75
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Scan</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Pay",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-4",
+    "at": [
+     369.676,
+     267.25
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       309.676,
+       258.25
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Pay</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Receipt",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-5",
+    "at": [
+     622.476,
+     267.25
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       562.476,
+       258.25
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Receipt</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Void",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-6",
+    "at": [
+     369.676,
+     155.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       309.676,
+       146.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Void</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "POS",
+    "class": "cluster usecase-system-boundary usecase-system-boundary-rect default system-boundary system-boundary-rect",
+    "color": "color-0",
+    "at": [
+     0,
+     0
+    ],
+    "rects": [
+     [
+      264.67600000000004,
+      8,
+      462.8,
+      323.25
+     ]
+    ],
+    "title": {
+     "at": [
+      452.052,
+      8
+     ],
+     "width": 88.048,
+     "height": 24,
+     "html": "<p>Point of sale</p>",
+     "class": "cluster-label system-boundary-title"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 214.676,
+      "y": 267.25
+     },
+     {
+      "x": 239.676,
+      "y": 267.25
+     },
+     {
+      "x": 264.676,
+      "y": 267.25
+     },
+     {
+      "x": 289.676,
+      "y": 267.25
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     214.676,
+     267.25,
+     218.843,
+     267.25,
+     223.009,
+     267.25,
+     231.343,
+     267.25,
+     239.676,
+     267.25,
+     248.009,
+     267.25,
+     256.343,
+     267.25,
+     264.009,
+     267.25,
+     271.676,
+     267.25,
+     278.676,
+     267.25,
+     282.176,
+     267.25,
+     285.676,
+     267.25
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 212.338,
+      "y": 64.18408889160978
+     },
+     {
+      "x": 239.676,
+      "y": 60
+     },
+     {
+      "x": 264.676,
+      "y": 60
+     },
+     {
+      "x": 369.676,
+      "y": 60
+     },
+     {
+      "x": 496.07599999999996,
+      "y": 60
+     },
+     {
+      "x": 572.7522492502992,
+      "y": 95.03206799212641
+     }
+    ],
+    "commands": "MLCCCCCL",
+    "d": [
+     212.338,
+     64.184,
+     216.894,
+     63.487,
+     221.451,
+     62.789,
+     230.563,
+     61.395,
+     239.286,
+     60.697,
+     248.009,
+     60,
+     256.343,
+     60,
+     278.009,
+     60,
+     299.676,
+     60,
+     334.676,
+     60,
+     373.243,
+     60,
+     411.809,
+     60,
+     453.943,
+     60,
+     487.182,
+     65.562,
+     520.422,
+     71.123,
+     544.768,
+     82.247,
+     556.941,
+     87.808,
+     569.114,
+     93.37
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 212.338,
+      "y": 91.95506443417307
+     },
+     {
+      "x": 239.676,
+      "y": 107.75
+     },
+     {
+      "x": 264.676,
+      "y": 107.75
+     },
+     {
+      "x": 319.8103141606123,
+      "y": 132.8229857254213
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     212.338,
+     91.955,
+     216.894,
+     94.588,
+     221.451,
+     97.22,
+     230.563,
+     102.485,
+     239.286,
+     105.118,
+     248.009,
+     107.75,
+     256.343,
+     107.75,
+     269.092,
+     111.653,
+     281.84,
+     115.556,
+     299.005,
+     123.361,
+     307.587,
+     127.264,
+     316.169,
+     131.167
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-3",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 146.5515873015873
+     },
+     {
+      "x": 109,
+      "y": 165.5
+     },
+     {
+      "x": 174.338,
+      "y": 165.5
+     },
+     {
+      "x": 239.676,
+      "y": 165.5
+     },
+     {
+      "x": 264.676,
+      "y": 165.5
+     },
+     {
+      "x": 292.3018146328674,
+      "y": 162.868970034965
+     }
+    ],
+    "commands": "MLCCCCCL",
+    "d": [
+     84,
+     146.552,
+     88.167,
+     149.71,
+     92.333,
+     152.868,
+     100.667,
+     159.184,
+     115.723,
+     162.342,
+     130.779,
+     165.5,
+     152.559,
+     165.5,
+     174.338,
+     165.5,
+     196.117,
+     165.5,
+     217.897,
+     165.5,
+     232.953,
+     165.5,
+     248.009,
+     165.5,
+     256.343,
+     165.5,
+     264.45,
+     165.125,
+     272.557,
+     164.749,
+     280.439,
+     163.999,
+     284.379,
+     163.624,
+     288.32,
+     163.248
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-4",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-include",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 449.676,
+      "y": 267.25
+     },
+     {
+      "x": 496.07599999999996,
+      "y": 267.25
+     },
+     {
+      "x": 542.476,
+      "y": 267.25
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     449.676,
+     267.25,
+     457.409,
+     267.25,
+     465.143,
+     267.25,
+     480.609,
+     267.25,
+     495.409,
+     267.25,
+     510.209,
+     267.25,
+     524.343,
+     267.25,
+     531.409,
+     267.25,
+     538.476,
+     267.25
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-5",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-extend",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 449.676,
+      "y": 155.5
+     },
+     {
+      "x": 496.07599999999996,
+      "y": 155.5
+     },
+     {
+      "x": 560.7320848816024,
+      "y": 136.19013287752776
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     449.676,
+     155.5,
+     457.409,
+     155.5,
+     465.143,
+     155.5,
+     480.609,
+     155.5,
+     498.48,
+     152.472,
+     516.35,
+     149.445,
+     536.625,
+     143.39,
+     546.762,
+     140.362,
+     556.899,
+     137.335
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-6",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-generalization",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 88.9484126984127
+     },
+     {
+      "x": 109,
+      "y": 70
+     },
+     {
+      "x": 136.338,
+      "y": 70
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     88.948,
+     88.167,
+     85.79,
+     92.333,
+     82.632,
+     100.667,
+     76.316,
+     106.515,
+     73.158,
+     112.363,
+     70,
+     115.725,
+     70,
+     117.407,
+     70,
+     119.088,
+     70
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-extensionEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-3",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-4",
+    "at": [
+     474.676,
+     259.75
+    ],
+    "width": 42.8,
+    "height": 15,
+    "html": "<p>«include»</p>",
+    "class": "label"
+   },
+   {
+    "id": "edge-5",
+    "at": [
+     475.506,
+     148
+    ],
+    "width": 41.14,
+    "height": 15,
+    "html": "<p>«extend»</p>",
+    "class": "label"
+   },
+   {
+    "id": "edge-6",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

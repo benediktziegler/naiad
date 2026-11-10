@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "include relationship requires use-case endpoints at line 3, column 3 [23,36)"
+ }
+}

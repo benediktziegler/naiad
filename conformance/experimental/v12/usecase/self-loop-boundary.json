@@ -1,0 +1,842 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "A",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Login",
+     "label": "Login",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "P",
+     "label": "Retry",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "S",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Q",
+     "label": "Q",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "S",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "S",
+     "label": "Isolated",
+     "labelType": "text",
+     "shape": "usecaseSystemBoundary",
+     "isGroup": true,
+     "padding": 20,
+     "colorIndex": 0,
+     "cssClasses": "default system-boundary system-boundary-rect",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "boundaryType": "rect",
+     "wrappingWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "A",
+     "end": "Login",
+     "source": "A",
+     "target": "Login",
+     "sourceLabel": "A",
+     "targetLabel": "Login",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "P",
+     "end": "P",
+     "source": "P",
+     "target": "P",
+     "sourceLabel": "Retry",
+     "targetLabel": "Retry",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "P",
+     "end": "Q",
+     "source": "P",
+     "target": "Q",
+     "sourceLabel": "Retry",
+     "targetLabel": "Q",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-3",
+     "start": "A",
+     "end": "A",
+     "source": "A",
+     "target": "A",
+     "sourceLabel": "A",
+     "targetLabel": "A",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-24 -12 619.775 560.125",
+  "maxWidth": "619.775",
+  "title": null,
+  "nodes": [
+   {
+    "id": "A",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     161.8125,
+     76.525
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       157.1435,
+       106.025
+      ],
+      "width": 9.338,
+      "height": 21,
+      "html": "<p>A</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Login",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     445.625,
+     37
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       385.625,
+       28
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Login</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "P",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-2",
+    "at": [
+     161.1,
+     253.525
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       101.1,
+       244.525
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Retry</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Q",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-3",
+    "at": [
+     161.1,
+     386.525
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       101.1,
+       377.525
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Q</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "S",
+    "class": "cluster usecase-system-boundary usecase-system-boundary-rect default system-boundary system-boundary-rect",
+    "color": "color-0",
+    "at": [
+     -12,
+     179.025
+    ],
+    "rects": [
+     [
+      8,
+      8,
+      307.625,
+      341.1
+     ]
+    ],
+    "title": {
+     "at": [
+      121.7965,
+      187.025
+     ],
+     "width": 56.032,
+     "height": 24,
+     "html": "<p>Isolated</p>",
+     "class": "cluster-label system-boundary-title"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 199.8125,
+      "y": 68.12541943376442
+     },
+     {
+      "x": 340.625,
+      "y": 37
+     },
+     {
+      "x": 365.625,
+      "y": 37
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     199.813,
+     68.125,
+     223.281,
+     62.938,
+     246.75,
+     57.75,
+     293.688,
+     47.375,
+     320.656,
+     42.188,
+     347.625,
+     37,
+     354.625,
+     37,
+     358.125,
+     37,
+     361.625,
+     37
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "A-cyclic-special-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 199.8125,
+      "y": 84.92458056623559
+     },
+     {
+      "x": 340.625,
+      "y": 116.05000000000001
+     },
+     {
+      "x": 199.8125,
+      "y": 84.92458056623559
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     199.813,
+     84.925,
+     223.281,
+     90.112,
+     246.75,
+     95.3,
+     293.688,
+     105.675,
+     293.688,
+     105.675,
+     293.688,
+     105.675,
+     246.75,
+     95.3,
+     223.281,
+     90.112,
+     199.813,
+     84.925
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   },
+   {
+    "id": "A-cyclic-special-mid",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 199.8125,
+      "y": 80.38791592991481
+     },
+     {
+      "x": 550.625,
+      "y": 116.05000000000001
+     },
+     {
+      "x": 199.8125,
+      "y": 80.38791592991481
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     199.813,
+     80.388,
+     258.281,
+     86.332,
+     316.75,
+     92.275,
+     433.688,
+     104.163,
+     433.688,
+     104.163,
+     433.688,
+     104.163,
+     316.75,
+     92.275,
+     258.281,
+     86.332,
+     199.813,
+     80.388
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   },
+   {
+    "id": "A-cyclic-special-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 199.8125,
+      "y": 83.81347452178107
+     },
+     {
+      "x": 550.625,
+      "y": 151.10000000000002
+     },
+     {
+      "x": 445.625,
+      "y": 151.10000000000002
+     },
+     {
+      "x": 340.625,
+      "y": 151.10000000000002
+     },
+     {
+      "x": 199.8125,
+      "y": 92.37316497728068
+     }
+    ],
+    "commands": "MLCCCCL",
+    "d": [
+     199.813,
+     83.813,
+     258.281,
+     95.028,
+     316.75,
+     106.242,
+     433.688,
+     128.671,
+     474.656,
+     139.886,
+     515.625,
+     151.1,
+     480.625,
+     151.1,
+     445.625,
+     151.1,
+     410.625,
+     151.1,
+     375.625,
+     151.1,
+     335.272,
+     141.569,
+     294.918,
+     132.038,
+     249.211,
+     112.975,
+     226.358,
+     103.444,
+     203.504,
+     93.913
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "P-cyclic-special-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     -12,
+     179.025
+    ],
+    "points": [
+     {
+      "x": 126.83315626292162,
+      "y": 98.15817076905586
+     },
+     {
+      "x": 43.05000000000001,
+      "y": 141
+     },
+     {
+      "x": 43.05000000000001,
+      "y": 207.45
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     126.833,
+     98.158,
+     112.869,
+     105.298,
+     98.905,
+     112.439,
+     70.978,
+     126.719,
+     57.014,
+     144.935,
+     43.05,
+     163.15,
+     43.05,
+     185.3,
+     43.05,
+     196.375,
+     43.05,
+     207.45
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   },
+   {
+    "id": "P-cyclic-special-mid",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     -12,
+     179.025
+    ],
+    "points": [
+     {
+      "x": 43.05000000000001,
+      "y": 207.55
+     },
+     {
+      "x": 43.05000000000001,
+      "y": 274
+     },
+     {
+      "x": 165.525,
+      "y": 311.53467659661294
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     43.05,
+     207.55,
+     43.05,
+     218.625,
+     43.05,
+     229.7,
+     43.05,
+     251.85,
+     63.463,
+     269.181,
+     83.875,
+     286.512,
+     124.7,
+     299.023,
+     145.113,
+     305.279,
+     165.525,
+     311.535
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   },
+   {
+    "id": "P-cyclic-special-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     -12,
+     179.025
+    ],
+    "points": [
+     {
+      "x": 165.62500000000003,
+      "y": 311.53467659661294
+     },
+     {
+      "x": 288.1,
+      "y": 274
+     },
+     {
+      "x": 288.1,
+      "y": 207.5
+     },
+     {
+      "x": 288.1,
+      "y": 141
+     },
+     {
+      "x": 215.59149777248516,
+      "y": 99.07117045104575
+     }
+    ],
+    "commands": "MLCCCCL",
+    "d": [
+     165.625,
+     311.535,
+     186.038,
+     305.279,
+     206.45,
+     299.023,
+     247.275,
+     286.512,
+     267.688,
+     269.172,
+     288.1,
+     251.833,
+     288.1,
+     229.667,
+     288.1,
+     207.5,
+     288.1,
+     185.333,
+     288.1,
+     163.167,
+     276.592,
+     145.429,
+     265.085,
+     127.691,
+     242.069,
+     114.382,
+     230.562,
+     107.728,
+     219.054,
+     101.074
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     -12,
+     179.025
+    ],
+    "points": [
+     {
+      "x": 173.10000000000002,
+      "y": 103.5
+     },
+     {
+      "x": 173.10000000000002,
+      "y": 141
+     },
+     {
+      "x": 173.10000000000002,
+      "y": 178.5
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     173.1,
+     103.5,
+     173.1,
+     109.75,
+     173.1,
+     116,
+     173.1,
+     128.5,
+     173.1,
+     140.333,
+     173.1,
+     152.167,
+     173.1,
+     163.333,
+     173.1,
+     168.917,
+     173.1,
+     174.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "A-cyclic-special-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "A-cyclic-special-mid",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "A-cyclic-special-2",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "P-cyclic-special-1",
+    "at": [
+     -12,
+     179.025
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "P-cyclic-special-mid",
+    "at": [
+     -12,
+     179.025
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "P-cyclic-special-2",
+    "at": [
+     -12,
+     179.025
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     -12,
+     179.025
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

@@ -1,0 +1,453 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "User",
+     "label": "User",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Login",
+     "label": "Login",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "note-0",
+     "label": "Has an account",
+     "labelType": "text",
+     "shape": "note",
+     "isGroup": false,
+     "padding": 10,
+     "cssClasses": "default usecase-note",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "noteTarget": "User",
+     "noteTargetLabel": "User",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "note-1",
+     "label": "Validates the password",
+     "labelType": "text",
+     "shape": "note",
+     "isGroup": false,
+     "padding": 10,
+     "cssClasses": "default usecase-note",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "noteTarget": "Login",
+     "noteTargetLabel": "Login",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "User",
+     "end": "Login",
+     "source": "User",
+     "target": "Login",
+     "sourceLabel": "User",
+     "targetLabel": "Login",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "note-0-edge",
+     "start": "note-0",
+     "end": "User",
+     "source": "note-0",
+     "target": "User",
+     "type": "edge",
+     "relationshipType": "note",
+     "sourceLabel": "Has an account",
+     "targetLabel": "User",
+     "internal": true,
+     "pattern": "dotted",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "none",
+     "labelpos": "c",
+     "classes": "default relationship relationship-note",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "note-1-edge",
+     "start": "note-1",
+     "end": "Login",
+     "source": "note-1",
+     "target": "Login",
+     "type": "edge",
+     "relationshipType": "note",
+     "sourceLabel": "Validates the password",
+     "targetLabel": "Login",
+     "internal": true,
+     "pattern": "dotted",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "none",
+     "labelpos": "c",
+     "classes": "default relationship relationship-note",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 580 279",
+  "maxWidth": "580",
+  "title": null,
+  "nodes": [
+   {
+    "id": "User",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     268,
+     68.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       253.223,
+       98
+      ],
+      "width": 29.554,
+      "height": 21,
+      "html": "<p>User</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Login",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     468,
+     140.75
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       408,
+       131.75
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Login</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "note-0",
+    "kind": "note",
+    "class": "node default usecase-note",
+    "color": null,
+    "at": [
+     78,
+     68.5
+    ],
+    "box": [
+     -70,
+     -22,
+     140,
+     44
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       56.5
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>Has an account</p>",
+      "class": "label noteLabel"
+     }
+    ]
+   },
+   {
+    "id": "note-1",
+    "kind": "note",
+    "class": "node default usecase-note",
+    "color": null,
+    "at": [
+     268,
+     213
+    ],
+    "box": [
+     -70,
+     -34,
+     140,
+     68
+    ],
+    "labels": [
+     {
+      "at": [
+       208,
+       189
+      ],
+      "width": 120,
+      "height": 48,
+      "html": "<p>Validates the password</p>",
+      "class": "label noteLabel"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 306,
+      "y": 68.5
+     },
+     {
+      "x": 363,
+      "y": 68.5
+     },
+     {
+      "x": 430.7125300578127,
+      "y": 115.0926694921616
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     306,
+     68.5,
+     315.5,
+     68.5,
+     325,
+     68.5,
+     344,
+     68.5,
+     364.236,
+     75.888,
+     384.472,
+     83.275,
+     405.945,
+     98.05,
+     416.681,
+     105.438,
+     427.417,
+     112.825
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "note-0-edge",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-note",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 148,
+      "y": 68.5
+     },
+     {
+      "x": 173,
+      "y": 68.5
+     },
+     {
+      "x": 230,
+      "y": 68.5
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     148,
+     68.5,
+     152.167,
+     68.5,
+     156.333,
+     68.5,
+     164.667,
+     68.5,
+     178.333,
+     68.5,
+     192,
+     68.5,
+     211,
+     68.5,
+     220.5,
+     68.5,
+     230,
+     68.5
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   },
+   {
+    "id": "note-1-edge",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-note",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 338,
+      "y": 213
+     },
+     {
+      "x": 363,
+      "y": 213
+     },
+     {
+      "x": 430.7125300578127,
+      "y": 166.4073305078384
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     338,
+     213,
+     342.167,
+     213,
+     346.333,
+     213,
+     354.667,
+     213,
+     370.119,
+     205.235,
+     385.571,
+     197.469,
+     408.142,
+     181.938,
+     419.427,
+     174.173,
+     430.713,
+     166.407
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "note-0-edge",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "note-1-edge",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

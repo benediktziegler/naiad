@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Rectangular use case 'r' cannot be a business use case at line 2, column 1 [13,14)"
+ }
+}

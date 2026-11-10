@@ -1,0 +1,16 @@
+usecase-beta
+direction TB
+actor Cook
+actor Waiter
+systemBoundary Kitchen
+  Prepare
+  Plate
+end
+systemBoundary Hall[Dining hall]
+  Serve
+  actor Host
+end
+Cook --> Prepare
+Cook --> Plate
+Waiter --> Serve
+Plate --> Serve

@@ -1,0 +1,655 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "User",
+     "label": "User",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Browse",
+     "label": "Browse catalog",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "Shop",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Checkout",
+     "label": "Checkout",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "parentId": "Shop",
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Pay",
+     "label": "Pay",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "note-0",
+     "label": "A customer",
+     "labelType": "text",
+     "shape": "note",
+     "isGroup": false,
+     "padding": 10,
+     "cssClasses": "default usecase-note",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "noteTarget": "User",
+     "noteTargetLabel": "User",
+     "wrappingWidth": 120,
+     "minWidth": 120
+    },
+    {
+     "id": "Shop",
+     "label": "Online shop",
+     "labelType": "text",
+     "shape": "usecaseSystemBoundary",
+     "isGroup": true,
+     "padding": 20,
+     "colorIndex": 0,
+     "cssClasses": "default system-boundary system-boundary-rect",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "boundaryType": "rect",
+     "wrappingWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "User",
+     "end": "Browse",
+     "source": "User",
+     "target": "Browse",
+     "sourceLabel": "User",
+     "targetLabel": "Browse catalog",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "User",
+     "end": "Checkout",
+     "source": "User",
+     "target": "Checkout",
+     "sourceLabel": "User",
+     "targetLabel": "Checkout",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelType": "text",
+     "label": "buys",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "Checkout",
+     "end": "Pay",
+     "source": "Checkout",
+     "target": "Pay",
+     "sourceLabel": "Checkout",
+     "targetLabel": "Pay",
+     "type": "edge",
+     "relationshipType": "include",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "dotted",
+     "labelType": "text",
+     "label": "«include»",
+     "labelpos": "c",
+     "classes": "default relationship relationship-include",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "note-0-edge",
+     "start": "note-0",
+     "end": "User",
+     "source": "note-0",
+     "target": "User",
+     "type": "edge",
+     "relationshipType": "note",
+     "sourceLabel": "A customer",
+     "targetLabel": "User",
+     "internal": true,
+     "pattern": "dotted",
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "none",
+     "labelpos": "c",
+     "classes": "default relationship relationship-note",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 839.92 276",
+  "maxWidth": "839.92",
+  "title": null,
+  "nodes": [
+   {
+    "id": "User",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     236,
+     126
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       221.223,
+       155.5
+      ],
+      "width": 29.554,
+      "height": 21,
+      "html": "<p>User</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Browse",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     450.12,
+     72
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       390.12,
+       63
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Browse catalog</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Checkout",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-2",
+    "at": [
+     450.12,
+     180
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       390.12,
+       171
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Checkout</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "Pay",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-3",
+    "at": [
+     727.92,
+     180
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       667.92,
+       171
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Pay</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "note-0",
+    "kind": "note",
+    "class": "node default usecase-note",
+    "color": null,
+    "at": [
+     78,
+     126
+    ],
+    "box": [
+     -70,
+     -22,
+     140,
+     44
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       114
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>A customer</p>",
+      "class": "label noteLabel"
+     }
+    ]
+   }
+  ],
+  "clusters": [
+   {
+    "id": "Shop",
+    "class": "cluster usecase-system-boundary usecase-system-boundary-rect default system-boundary system-boundary-rect",
+    "color": "color-0",
+    "at": [
+     0,
+     0
+    ],
+    "rects": [
+     [
+      345.12,
+      8,
+      210,
+      236
+     ]
+    ],
+    "title": {
+     "at": [
+      407.432,
+      8
+     ],
+     "width": 85.376,
+     "height": 24,
+     "html": "<p>Online shop</p>",
+     "class": "cluster-label system-boundary-title"
+    }
+   }
+  ],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 274,
+      "y": 98.10440456769985
+     },
+     {
+      "x": 309.56,
+      "y": 72
+     },
+     {
+      "x": 345.12,
+      "y": 72
+     },
+     {
+      "x": 370.12,
+      "y": 72
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     274,
+     98.104,
+     279.927,
+     93.754,
+     285.853,
+     89.403,
+     297.707,
+     80.701,
+     309.56,
+     76.351,
+     321.413,
+     72,
+     333.267,
+     72,
+     342.693,
+     72,
+     352.12,
+     72,
+     359.12,
+     72,
+     362.62,
+     72,
+     366.12,
+     72
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 274,
+      "y": 153.89559543230015
+     },
+     {
+      "x": 309.56,
+      "y": 180
+     },
+     {
+      "x": 345.12,
+      "y": 180
+     },
+     {
+      "x": 370.12,
+      "y": 180
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     274,
+     153.896,
+     279.927,
+     158.246,
+     285.853,
+     162.597,
+     297.707,
+     171.299,
+     309.56,
+     175.649,
+     321.413,
+     180,
+     333.267,
+     180,
+     342.693,
+     180,
+     352.12,
+     180,
+     359.12,
+     180,
+     362.62,
+     180,
+     366.12,
+     180
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-include",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 530.12,
+      "y": 180
+     },
+     {
+      "x": 555.12,
+      "y": 180
+     },
+     {
+      "x": 601.52,
+      "y": 180
+     },
+     {
+      "x": 647.92,
+      "y": 180
+     }
+    ],
+    "commands": "MLCCCL",
+    "d": [
+     530.12,
+     180,
+     534.287,
+     180,
+     538.453,
+     180,
+     546.787,
+     180,
+     558.687,
+     180,
+     570.587,
+     180,
+     586.053,
+     180,
+     600.853,
+     180,
+     615.653,
+     180,
+     629.787,
+     180,
+     636.853,
+     180,
+     643.92,
+     180
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "note-0-edge",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-note",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 148,
+      "y": 126
+     },
+     {
+      "x": 173,
+      "y": 126
+     },
+     {
+      "x": 198,
+      "y": 126
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     148,
+     126,
+     152.167,
+     126,
+     156.333,
+     126,
+     164.667,
+     126,
+     173,
+     126,
+     181.333,
+     126,
+     189.667,
+     126,
+     193.833,
+     126,
+     198,
+     126
+    ],
+    "markerStart": null,
+    "markerEnd": null
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     299,
+     172.5
+    ],
+    "width": 21.12,
+    "height": 15,
+    "html": "<p>buys</p>",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     580.12,
+     172.5
+    ],
+    "width": 42.8,
+    "height": 15,
+    "html": "<p>«include»</p>",
+    "class": "label"
+   },
+   {
+    "id": "note-0-edge",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

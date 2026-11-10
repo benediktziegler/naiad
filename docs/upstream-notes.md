@@ -933,6 +933,39 @@ the `railroad` config section (`DIAGRAM_CONFIG_KEY_ALIASES`).
   included), a diagram has at most 10,000 expressions (`NODE_LIMIT`), and config numbers
   are within 0 to 10,000.
 
+## Use case diagrams (experimental, from Mermaid 12)
+
+Mermaid v13 has no use case diagrams, so `crates/naiad-usecase` ports `usecase-beta` from
+`mermaid@12.3.0`: the Chevrotain lexer and parser (`src/diagrams/usecase/parser/`), the
+visitor and model builder, the DB's `getData`, the unified renderer's use case shapes
+(`usecaseActor*.ts`, `usecaseEllipse.ts`, `usecaseBusiness.ts`, `usecaseJsonTable.ts`, `note`,
+`squareRect`) and the `usecaseSystemBoundary` cluster, laid out with v12's dagre wrapper.
+
+- v12.3.0 lays use case diagrams out with ELK by default; naiad, like Mermaid 13, has no ELK,
+  so it and the fixtures use dagre.
+- The dagre wrapper (`rendering-util/layout-algorithms/dagre`) extracts every system boundary
+  with children and no edge crossing it into a graph of its own (rankdir TB becomes LR, any
+  other becomes TB; ranksep plus 25), lays that out first and sizes the boundary by what it
+  drew. Its `copy` walks *all* edges for each child and `setEdge` creates missing nodes, which
+  decides the subgraph's node order. A self-loop becomes two 0.1 by 0.1 helper nodes and three
+  edges, only the middle one labelled. An empty boundary is a v12 error (`No such shape`), and
+  so is an element named `""` (or v12 lays it out at `NaN`); naiad fails both with
+  `USECASE_LAYOUT`.
+- Labels fall back to `flowchart.wrappingWidth`, which is 120 in 12.3.0 (not 200), when
+  `usecase.wrappingWidth` is 0; edge labels and boundary titles are 200 wide. Font sizes of 0
+  are kept (labels without height).
+- v12 measures an unknown icon (icon packs are not registered) as an 80 by 80 box; naiad sizes
+  the actor the same and draws only the icon actor's frame.
+- The renderer has no title: `insertTitle` gets the DB's title, which the parse clears, so a
+  front matter `title` is not drawn.
+- naiad draws in Mermaid 13's style with the colours of v12's `styles.ts` written as
+  attributes (`--mermaid-usecase…` variables over the core ones v12 falls back to, the palette
+  slots for boundaries, and for actors and use cases with `colorScheme: rotate`), and labels in
+  the theme's font (the measurer's), not `actorFontFamily` or `usecaseFontFamily`.
+- naiad's own limits: 1,000 elements (`NODE_LIMIT`), 2,000 relationships (`EDGE_LIMIT`), JSON
+  values nested at most 500 deep (`DEPTH_LIMIT`), 20,000 drawn nodes and edges with helpers
+  (`NODE_LIMIT`/`EDGE_LIMIT` at layout), and config lengths within 0 to 10,000.
+
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
 Mermaid 12 draws kanban, mindmap, block and architecture labels as HTML: `createText` runs

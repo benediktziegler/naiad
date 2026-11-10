@@ -1,0 +1,16 @@
+usecase-beta
+  actor Member
+  actor Librarian
+  systemBoundary Library[Library system]
+    Search(Search the catalogue)
+    Borrow(Borrow a book)
+    Renew(Renew a loan)
+    Card(Check the library card)
+  end
+  Member --> Search
+  Member --> Borrow
+  Member --> Renew
+  Borrow ..>:include Card
+  Renew ..>:extend Borrow
+  Librarian --> Card
+  note for Renew "At most twice"

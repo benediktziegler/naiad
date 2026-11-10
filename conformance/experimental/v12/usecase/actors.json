@@ -1,0 +1,496 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "User",
+     "label": "User",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Admin",
+     "label": "Admin",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Payment_Service",
+     "label": "Payment Service",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Guest",
+     "label": "Visitor",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Login",
+     "label": "Login",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 4,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "User",
+     "end": "Login",
+     "source": "User",
+     "target": "Login",
+     "sourceLabel": "User",
+     "targetLabel": "Login",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "Admin",
+     "end": "Login",
+     "source": "Admin",
+     "target": "Login",
+     "sourceLabel": "Admin",
+     "targetLabel": "Login",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "Guest",
+     "end": "Login",
+     "source": "Guest",
+     "target": "Login",
+     "sourceLabel": "Visitor",
+     "targetLabel": "Login",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-11.999999999999993 -12 375.812 674",
+  "maxWidth": "375.812",
+  "title": null,
+  "nodes": [
+   {
+    "id": "User",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     70.906,
+     68.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       56.129,
+       98
+      ],
+      "width": 29.554,
+      "height": 21,
+      "html": "<p>User</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Admin",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-1",
+    "at": [
+     70.906,
+     239.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       51.068,
+       269
+      ],
+      "width": 39.676,
+      "height": 21,
+      "html": "<p>Admin</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Payment_Service",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-2",
+    "at": [
+     70.906,
+     410.5
+    ],
+    "box": [
+     -62.906,
+     -60.5,
+     125.812,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       440
+      ],
+      "width": 105.812,
+      "height": 21,
+      "html": "<p>Payment Service</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Guest",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-3",
+    "at": [
+     70.906,
+     581.5
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       51.46,
+       611
+      ],
+      "width": 38.892,
+      "height": 21,
+      "html": "<p>Visitor</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Login",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-4",
+    "at": [
+     263.812,
+     239.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       203.812,
+       230.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Login</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 108.906,
+      "y": 68.5
+     },
+     {
+      "x": 158.812,
+      "y": 68.5
+     },
+     {
+      "x": 246.43036627511287,
+      "y": 211.19276793375525
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     108.906,
+     68.5,
+     117.224,
+     68.5,
+     125.541,
+     68.5,
+     142.177,
+     68.5,
+     164.749,
+     91.714,
+     187.32,
+     114.928,
+     215.829,
+     161.356,
+     230.083,
+     184.57,
+     244.337,
+     207.784
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 108.906,
+      "y": 239.5
+     },
+     {
+      "x": 158.812,
+      "y": 239.5
+     },
+     {
+      "x": 183.812,
+      "y": 239.5
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     108.906,
+     239.5,
+     117.224,
+     239.5,
+     125.541,
+     239.5,
+     142.177,
+     239.5,
+     153.994,
+     239.5,
+     165.812,
+     239.5,
+     172.812,
+     239.5,
+     176.312,
+     239.5,
+     179.812,
+     239.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 108.906,
+      "y": 581.5
+     },
+     {
+      "x": 158.812,
+      "y": 581.5
+     },
+     {
+      "x": 254.96312508289893,
+      "y": 268.32204972998636
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     108.906,
+     581.5,
+     117.224,
+     581.5,
+     125.541,
+     581.5,
+     142.177,
+     581.5,
+     166.324,
+     529.941,
+     190.471,
+     478.382,
+     222.13,
+     375.264,
+     237.96,
+     323.705,
+     253.789,
+     272.146
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+usecase-beta
+  direction TB
+  actor Customer
+  actor Courier @{ type: hollow }
+  actor Payments <<system>>
+  systemBoundary Shop[Web shop] @{ type: package }
+    Order(Place an order)
+    Pay(Pay online)@{ business: true }
+    Track(Track a parcel)
+  end
+  Customer --> Order
+  Customer --> Track
+  Order ..>:include Pay
+  Pay --> Payments
+  Courier --> Track

@@ -60,6 +60,7 @@ ishikawa = ["naiad/ishikawa"]
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
+usecase = ["naiad/usecase"]
 ## Every experimental diagram type.
 experimental = ["naiad/experimental"]
 

@@ -1,0 +1,332 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Clerk",
+     "label": "Clerk",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Sale",
+     "label": "Sale",
+     "labelType": "text",
+     "shape": "usecaseBusiness",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse usecase-business",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": true,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "Refund",
+     "label": "Refund",
+     "labelType": "text",
+     "shape": "usecaseBusiness",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse usecase-business",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": true,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "Clerk",
+     "end": "Sale",
+     "source": "Clerk",
+     "target": "Sale",
+     "sourceLabel": "Clerk",
+     "targetLabel": "Sale",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "Clerk",
+     "end": "Refund",
+     "source": "Clerk",
+     "target": "Refund",
+     "sourceLabel": "Clerk",
+     "targetLabel": "Refund",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 326 206",
+  "maxWidth": "326",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Clerk",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     46,
+     91
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       29.669,
+       120.5
+      ],
+      "width": 32.662,
+      "height": 21,
+      "html": "<p>Clerk</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Sale",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse usecase-business usecase-business-shape",
+    "color": "color-1",
+    "at": [
+     214,
+     37
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       154,
+       28
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Sale</p>",
+      "class": "label usecase-label"
+     }
+    ]
+   },
+   {
+    "id": "Refund",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse usecase-business usecase-business-shape",
+    "color": "color-2",
+    "at": [
+     214,
+     145
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       154,
+       136
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Refund</p>",
+      "class": "label usecase-label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 58.42857142857143
+     },
+     {
+      "x": 109,
+      "y": 37
+     },
+     {
+      "x": 134,
+      "y": 37
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     58.429,
+     88.167,
+     54.857,
+     92.333,
+     51.286,
+     100.667,
+     44.143,
+     108.333,
+     40.571,
+     116,
+     37,
+     123,
+     37,
+     126.5,
+     37,
+     130,
+     37
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 123.57142857142857
+     },
+     {
+      "x": 109,
+      "y": 145
+     },
+     {
+      "x": 134,
+      "y": 145
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     123.571,
+     88.167,
+     127.143,
+     92.333,
+     130.714,
+     100.667,
+     137.857,
+     108.333,
+     141.429,
+     116,
+     145,
+     123,
+     145,
+     126.5,
+     145,
+     130,
+     145
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

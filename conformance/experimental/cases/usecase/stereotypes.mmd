@@ -1,0 +1,6 @@
+usecase-beta
+actor User <<human>>
+User --> Pay <<critical>>
+User --> Report[Monthly report] <<batch>>
+actor Bot @{ business: true } <<system>>
+Bot --> Pay

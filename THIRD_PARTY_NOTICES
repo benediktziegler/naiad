@@ -261,6 +261,14 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          from @mermaid-js/parser 2.0.1, src/language/railroad,
                          railroad-ebnf, railroad-abnf and railroad-peg (the grammars,
                          valueConverter.ts)
+  crates/naiad-usecase   src/diagrams/usecase (the lexer, parser, visitor and model
+                         builder of parser/, usecaseDb.ts getData, usecaseRenderer.ts,
+                         styles.ts colours), the use case shapes of
+                         src/rendering-util/rendering-elements/shapes (usecaseActor*.ts,
+                         usecaseEllipse.ts, usecaseBusiness.ts, usecaseJsonTable.ts, note.ts,
+                         squareRect.ts, labelRect.ts, util.ts), the usecaseSystemBoundary
+                         cluster, createText.ts, edges.js, edgeMarker.ts and markers.js, and
+                         the dagre wrapper of src/rendering-util/layout-algorithms/dagre
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of

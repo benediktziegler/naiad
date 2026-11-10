@@ -1,0 +1,10 @@
+usecase-beta
+actor A
+A --> Login
+systemBoundary S[Isolated]
+  P(Retry)
+  Q
+end
+P --> P
+P --> Q
+A --> A

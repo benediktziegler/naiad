@@ -1,0 +1,383 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "payload",
+     "label": "payload",
+     "labelType": "text",
+     "shape": "usecaseJsonTable",
+     "isGroup": false,
+     "padding": 10,
+     "cssClasses": "default usecase-json-table",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "jsonRows": [
+      {
+       "key": "name",
+       "accessibleKey": "name",
+       "value": "order"
+      },
+      {
+       "key": "items",
+       "accessibleKey": "items",
+       "value": "1"
+      },
+      {
+       "key": "",
+       "accessibleKey": "items",
+       "value": "2"
+      },
+      {
+       "key": "",
+       "accessibleKey": "items",
+       "value": "3"
+      },
+      {
+       "key": "meta.paid",
+       "accessibleKey": "meta.paid",
+       "value": "true"
+      },
+      {
+       "key": "meta.note",
+       "accessibleKey": "meta.note",
+       "value": "null"
+      },
+      {
+       "key": "tags",
+       "accessibleKey": "tags",
+       "value": "[]"
+      }
+     ],
+     "wrappingWidth": 120,
+     "minWidth": 120
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "Client",
+     "end": "payload",
+     "source": "Client",
+     "target": "payload",
+     "sourceLabel": "Client",
+     "targetLabel": "payload",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 308.496 298",
+  "maxWidth": "308.496",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Client",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     46,
+     137
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       28.108,
+       166.5
+      ],
+      "width": 35.784,
+      "height": 21,
+      "html": "<p>Client</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "payload",
+    "kind": "json",
+    "class": "node default usecase-json-table usecase-json-table",
+    "color": null,
+    "at": [
+     205.248,
+     137
+    ],
+    "box": [
+     -71.248,
+     -129,
+     142.496,
+     258
+    ],
+    "labels": [
+     {
+      "at": [
+       145.248,
+       13
+      ],
+      "width": 120,
+      "height": 24,
+      "html": "<p>payload</p>",
+      "class": "label usecase-json-title"
+     },
+     {
+      "at": [
+       158.568,
+       45
+      ],
+      "width": 40.016,
+      "height": 24,
+      "html": "<p>name</p>",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       230.152,
+       45
+      ],
+      "width": 37.344,
+      "height": 24,
+      "html": "<p>order</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       159.464,
+       77
+      ],
+      "width": 38.224,
+      "height": 24,
+      "html": "<p>items</p>",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       244.376,
+       77
+      ],
+      "width": 8.896,
+      "height": 24,
+      "html": "<p>1</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       178.576,
+       121
+      ],
+      "width": 0,
+      "height": 0,
+      "html": "",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       244.376,
+       109
+      ],
+      "width": 8.896,
+      "height": 24,
+      "html": "<p>2</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       178.576,
+       153
+      ],
+      "width": 0,
+      "height": 0,
+      "html": "",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       244.376,
+       141
+      ],
+      "width": 8.896,
+      "height": 24,
+      "html": "<p>3</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       143.448,
+       173
+      ],
+      "width": 70.256,
+      "height": 24,
+      "html": "<p>meta.paid</p>",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       235.04,
+       173
+      ],
+      "width": 27.568,
+      "height": 24,
+      "html": "<p>true</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       143,
+       205
+      ],
+      "width": 71.152,
+      "height": 24,
+      "html": "<p>meta.note</p>",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       236.376,
+       205
+      ],
+      "width": 24.896,
+      "height": 24,
+      "html": "<p>null</p>",
+      "class": "label usecase-json-value"
+     },
+     {
+      "at": [
+       163.456,
+       237
+      ],
+      "width": 30.24,
+      "height": 24,
+      "html": "<p>tags</p>",
+      "class": "label usecase-json-key"
+     },
+     {
+      "at": [
+       244.376,
+       237
+      ],
+      "width": 8.896,
+      "height": 24,
+      "html": "<p>[]</p>",
+      "class": "label usecase-json-value"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 137
+     },
+     {
+      "x": 109,
+      "y": 137
+     },
+     {
+      "x": 134,
+      "y": 137
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     137,
+     88.167,
+     137,
+     92.333,
+     137,
+     100.667,
+     137,
+     108.333,
+     137,
+     116,
+     137,
+     123,
+     137,
+     126.5,
+     137,
+     130,
+     137
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

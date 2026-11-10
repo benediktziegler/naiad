@@ -73,11 +73,13 @@ wardley = ["dep:naiad-wardley"]
 ## Railroad diagrams (experimental, `railroad-beta` and its EBNF, ABNF and PEG dialects from
 ## Mermaid 12, not in `default`).
 railroad = ["dep:naiad-railroad"]
+## Use case diagrams (experimental, `usecase-beta` from Mermaid 12, not in `default`).
+usecase = ["dep:naiad-usecase"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin", "ishikawa", "venn", "wardley", "railroad"]
+experimental = ["gantt", "gitgraph", "xychart", "packet", "radar", "treemap", "sankey", "c4", "architecture", "block", "requirement", "kanban", "info", "mindmap", "cynefin", "ishikawa", "venn", "wardley", "railroad", "usecase"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -108,6 +110,7 @@ naiad-ishikawa = { workspace = true, optional = true }
 naiad-venn = { workspace = true, optional = true }
 naiad-wardley = { workspace = true, optional = true }
 naiad-railroad = { workspace = true, optional = true }
+naiad-usecase = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true

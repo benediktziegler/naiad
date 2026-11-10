@@ -1,0 +1,209 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "Benutzer",
+     "label": "Bénédicte 😀",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "Gr__e__ndern",
+     "label": "Größe ändern",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "Benutzer",
+     "end": "Gr__e__ndern",
+     "source": "Benutzer",
+     "target": "Gr__e__ndern",
+     "sourceLabel": "Bénédicte 😀",
+     "targetLabel": "Größe ändern",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 50,
+   "rankSpacing": 50,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 350.15 161",
+  "maxWidth": "350.15",
+  "title": null,
+  "nodes": [
+   {
+    "id": "Benutzer",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     58.075,
+     68.5
+    ],
+    "box": [
+     -50.075,
+     -60.5,
+     100.15,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       18,
+       98
+      ],
+      "width": 80.15,
+      "height": 21,
+      "html": "<p>Bénédicte 😀</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "Gr__e__ndern",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     238.15,
+     68.5
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       178.15,
+       59.5
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>Größe ändern</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 108.15,
+      "y": 68.5
+     },
+     {
+      "x": 133.15,
+      "y": 68.5
+     },
+     {
+      "x": 158.15,
+      "y": 68.5
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     108.15,
+     68.5,
+     112.317,
+     68.5,
+     116.483,
+     68.5,
+     124.817,
+     68.5,
+     132.483,
+     68.5,
+     140.15,
+     68.5,
+     147.15,
+     68.5,
+     150.65,
+     68.5,
+     154.15,
+     68.5
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   }
+  ]
+ }
+}

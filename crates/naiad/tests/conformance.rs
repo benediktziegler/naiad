@@ -307,6 +307,7 @@ fn enabled(diagram: &str) -> bool {
         "venn" => cfg!(feature = "venn"),
         "wardley" => cfg!(feature = "wardley"),
         "railroad" | "railroadEbnf" | "railroadAbnf" | "railroadPeg" => cfg!(feature = "railroad"),
+        "usecase" => cfg!(feature = "usecase"),
         _ => true,
     }
 }

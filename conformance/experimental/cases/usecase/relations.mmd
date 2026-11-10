@@ -1,0 +1,8 @@
+usecase-beta
+Checkout ..>:include Pay
+Checkout ..>:extend Coupon
+Checkout ..>:INCLUDE Verify
+actor User
+actor Admin
+Admin --|> User
+Pay --|> Process

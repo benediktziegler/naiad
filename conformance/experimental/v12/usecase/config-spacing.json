@@ -1,0 +1,457 @@
+{
+ "parse": {
+  "data": {
+   "nodes": [
+    {
+     "id": "A",
+     "label": "A",
+     "labelType": "text",
+     "shape": "usecaseActor",
+     "isGroup": false,
+     "padding": 10,
+     "colorIndex": 0,
+     "cssClasses": "default usecase-actor usecase-actor-normal",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "actorType": "normal",
+     "business": false,
+     "wrappingWidth": 120
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 1,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 2,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "labelType": "text",
+     "shape": "usecaseEllipse",
+     "isGroup": false,
+     "padding": 20,
+     "colorIndex": 3,
+     "cssClasses": "default usecase-element usecase-ellipse",
+     "cssStyles": [],
+     "cssCompiledStyles": [],
+     "business": false,
+     "wrappingWidth": 120,
+     "minWidth": 120,
+     "spreadPorts": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "edge-0",
+     "start": "A",
+     "end": "B",
+     "source": "A",
+     "target": "B",
+     "sourceLabel": "A",
+     "targetLabel": "B",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-1",
+     "start": "A",
+     "end": "C",
+     "source": "A",
+     "target": "C",
+     "sourceLabel": "A",
+     "targetLabel": "C",
+     "type": "edge",
+     "relationshipType": "association",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "solid",
+     "labelpos": "c",
+     "classes": "default relationship relationship-association",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    },
+    {
+     "id": "edge-2",
+     "start": "B",
+     "end": "D",
+     "source": "B",
+     "target": "D",
+     "sourceLabel": "B",
+     "targetLabel": "D",
+     "type": "edge",
+     "relationshipType": "include",
+     "internal": false,
+     "arrowTypeStart": "none",
+     "arrowTypeEnd": "arrow_point",
+     "pattern": "dotted",
+     "labelType": "text",
+     "label": "«include»",
+     "labelpos": "c",
+     "classes": "default relationship relationship-include",
+     "style": [],
+     "cssCompiledStyles": [],
+     "animate": false,
+     "thickness": "normal",
+     "minlen": 1,
+     "isUserDefinedId": false
+    }
+   ],
+   "type": "usecase",
+   "layoutAlgorithm": "dagre",
+   "direction": "LR",
+   "nodeSpacing": 80,
+   "rankSpacing": 30,
+   "actorFontSize": 14,
+   "actorFontFamily": "\"Open Sans\", sans-serif",
+   "actorFontWeight": "normal",
+   "usecaseFontSize": 12,
+   "usecaseFontFamily": "\"Open Sans\", sans-serif",
+   "usecaseFontWeight": "normal",
+   "diagramPadding": 20,
+   "useMaxWidth": true,
+   "markers": [
+    "point",
+    "circle",
+    "cross",
+    "extension"
+   ]
+  },
+  "accTitle": "",
+  "accDescr": ""
+ },
+ "layout": {
+  "viewBox": "-12 -12 538.8 236",
+  "maxWidth": "538.8",
+  "title": null,
+  "nodes": [
+   {
+    "id": "A",
+    "kind": "actor",
+    "class": "node default usecase-actor usecase-actor-normal usecase-actor-variant usecase-actor-normal",
+    "color": "color-0",
+    "at": [
+     46,
+     106
+    ],
+    "box": [
+     -38,
+     -60.5,
+     76,
+     121
+    ],
+    "labels": [
+     {
+      "at": [
+       41.331,
+       135.5
+      ],
+      "width": 9.338,
+      "height": 21,
+      "html": "<p>A</p>",
+      "class": "label actor-label usecase-actor-label"
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-1",
+    "at": [
+     194,
+     37
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       134,
+       28
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>B</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "C",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-2",
+    "at": [
+     194,
+     175
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       134,
+       166
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>C</p>",
+      "class": "label"
+     }
+    ]
+   },
+   {
+    "id": "D",
+    "kind": "usecase",
+    "class": "node default usecase-element usecase-ellipse",
+    "color": "color-3",
+    "at": [
+     426.8,
+     37
+    ],
+    "box": [
+     -80,
+     -29,
+     160,
+     58
+    ],
+    "labels": [
+     {
+      "at": [
+       366.8,
+       28
+      ],
+      "width": 120,
+      "height": 18,
+      "html": "<p>D</p>",
+      "class": "label"
+     }
+    ]
+   }
+  ],
+  "clusters": [],
+  "edges": [
+   {
+    "id": "edge-0",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 56.528301886792455
+     },
+     {
+      "x": 99,
+      "y": 37
+     },
+     {
+      "x": 114,
+      "y": 37
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     56.528,
+     86.5,
+     53.274,
+     89,
+     50.019,
+     94,
+     43.509,
+     98.333,
+     40.255,
+     102.667,
+     37,
+     106.333,
+     37,
+     108.167,
+     37,
+     110,
+     37
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-1",
+    "class": "edge-thickness-normal edge-pattern-solid default relationship relationship-association",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 84,
+      "y": 155.47169811320754
+     },
+     {
+      "x": 99,
+      "y": 175
+     },
+     {
+      "x": 114,
+      "y": 175
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     84,
+     155.472,
+     86.5,
+     158.726,
+     89,
+     161.981,
+     94,
+     168.491,
+     98.333,
+     171.745,
+     102.667,
+     175,
+     106.333,
+     175,
+     108.167,
+     175,
+     110,
+     175
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   },
+   {
+    "id": "edge-2",
+    "class": "edge-thickness-normal edge-pattern-dotted default relationship relationship-include",
+    "at": [
+     0,
+     0
+    ],
+    "points": [
+     {
+      "x": 274,
+      "y": 37
+     },
+     {
+      "x": 310.4,
+      "y": 37
+     },
+     {
+      "x": 346.8,
+      "y": 37
+     }
+    ],
+    "commands": "MLCCL",
+    "d": [
+     274,
+     37,
+     280.067,
+     37,
+     286.133,
+     37,
+     298.267,
+     37,
+     309.733,
+     37,
+     321.2,
+     37,
+     332,
+     37,
+     337.4,
+     37,
+     342.8,
+     37
+    ],
+    "markerStart": null,
+    "markerEnd": "url(#naiad_usecase-pointEnd-margin)"
+   }
+  ],
+  "edgeLabels": [
+   {
+    "id": "edge-0",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-1",
+    "at": [
+     0,
+     0
+    ],
+    "width": 0,
+    "height": 0,
+    "html": "",
+    "class": "label"
+   },
+   {
+    "id": "edge-2",
+    "at": [
+     289,
+     29.5
+    ],
+    "width": 42.8,
+    "height": 15,
+    "html": "<p>«include»</p>",
+    "class": "label"
+   }
+  ]
+ }
+}

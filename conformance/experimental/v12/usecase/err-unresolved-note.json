@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Note target 'Ghost' is unresolved at line 2, column 10 [22,27)"
+ }
+}

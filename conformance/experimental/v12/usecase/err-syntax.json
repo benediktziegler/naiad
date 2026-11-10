@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Error parsing usecase diagram: Expecting: one of these possible Token sequences:\n  1. [IDENTIFIER]\n  2. [PLAIN_STRING]\n  3. [MARKDOWN_STRING]\nbut found: '\n' at line 2, column 12 [24,25)"
+ }
+}

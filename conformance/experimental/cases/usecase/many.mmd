@@ -1,0 +1,17 @@
+usecase-beta
+actor Customer
+actor Clerk
+actor Manager
+systemBoundary POS[Point of sale]
+  Scan
+  Pay
+  Receipt
+  Void
+end
+Customer --> Pay
+Clerk --> Scan
+Clerk --> Void
+Manager --> Void
+Pay ..>:include Receipt
+Void ..>:extend Scan
+Manager --|> Clerk

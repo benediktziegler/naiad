@@ -1,0 +1,6 @@
+{
+  "usecase": {
+    "wrappingWidth": 60,
+    "minNodeWidth": 40
+  }
+}
