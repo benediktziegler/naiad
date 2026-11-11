@@ -1,0 +1,22 @@
+{
+  "columns": 24,
+  "rows": 11,
+  "warnings": [
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.lineColor value \"url(x)\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.mainBkg value \"red;\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.textColor value \"5\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.fontSize value \"huge\" is not allowed and was dropped."
+    }
+  ]
+}

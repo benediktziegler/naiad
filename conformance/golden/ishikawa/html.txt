@@ -1,0 +1,6 @@
+┌───────────┐
+│ Bold root │
+└─┬─────────┘
+  └── italic cause
+      ├── alert(1)x
+      └── a < b

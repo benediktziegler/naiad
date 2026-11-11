@@ -1,0 +1,13 @@
+┌───────────────┐
+│ Server outage │
+└─┬─────────────┘
+  ├── Infrastructure
+  │   ├── Network
+  │   │   ├── Switch failure
+  │   │   │   └── Firmware bug
+  │   │   │       └── Unpatched
+  │   │   └── DNS
+  │   └── Power
+  └── People
+      └── On call
+          └── Paging delay

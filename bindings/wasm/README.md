@@ -24,7 +24,7 @@ const text = renderAscii("flowchart LR\n  A --> B", { ascii: { charset: "ascii" 
 detect(source); // "pie", "flowchart", "gantt", … or undefined
 ```
 
-`renderAscii` draws flowcharts, sequence diagrams, ER, info, packet and kanban diagrams as text in character cells, as
+`renderAscii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "ascii"` for
 plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
 `renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.

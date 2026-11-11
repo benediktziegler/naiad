@@ -1,0 +1,6 @@
+┌───┐
+│ E │
+└─┬─┘
+  ├── Leaf one
+  ├── Leaf two
+  └── Leaf three

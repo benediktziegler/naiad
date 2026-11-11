@@ -67,6 +67,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-wardley (13.0.0-alpha.1, as info) the lexer, tokens, parser,
                              convert, normalise, model, config, layout (typesetter,
                              stages, links, bounds) and renderer
+  @mermaid-js/diagram-ishikawa (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
+                             tokens, keywords, parser, model, config, layout (metrics,
+                             geometry), renderer, labels and text renderer (outline)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -255,8 +258,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          requirementDb.ts, requirementRenderer.ts, styles.js), the
                          requirementBox shape, edges.js, intersect-rect.js, the dagre layout
                          adapter's self loops and the label sizing of createText.ts
-  crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
-                         ishikawaRenderer.ts geometry, ishikawaStyles.ts)
   crates/naiad-railroad  src/diagrams/railroad (railroadParser.ts, ebnfParser.ts,
                          abnfParser.ts, pegParser.ts, the detectors, railroadDb.ts,
                          railroadTypes.ts, railroadRenderer.ts geometry, styles.ts) and,

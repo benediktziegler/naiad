@@ -52,7 +52,7 @@ naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.3"
 `options` takes the same keys as naiad's JSON options, which follow Mermaid's config in
 camelCase. `id` is the render id, the prefix of element ids inside the SVG.
 
-`render_ascii` draws flowcharts, sequence diagrams, ER, info, packet and kanban diagrams as text in character cells, as
+`render_ascii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
 or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
 in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.

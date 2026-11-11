@@ -1,38 +1,35 @@
-//! Ishikawa (fishbone) diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! Ishikawa (fishbone) diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-ishikawa`): an effect at the head of a spine, and its causes on bones
+//! above and below it, each with its own causes along it.
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no ishikawa
-//! diagram yet, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's ishikawa diagram (its jison grammar, run from its own LALR tables, the DB,
-//! and the renderer's geometry) and draws it in Mermaid 13's SVG style. The tests check the
-//! parse model and the geometry against Mermaid 12; the SVG itself is naiad's own and may
-//! change when Mermaid 13 ships its ishikawa diagram.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. jison: Copyright (c)
-//! 2009-2014 Zachary Carter, MIT License. See `THIRD_PARTY_NOTICES` at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
+//! at the repository root.
 
+mod ascii;
 mod config;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod tables;
+mod tokens;
 
-pub use config::{DEFAULT_FONT_SIZE, IshikawaConfig, MAX_FONT_SIZE, MAX_PADDING};
+pub use config::{DIAGRAM_PADDING, IshikawaConfig};
 pub use layout::{
-    Baseline, Bounds, Fonts, HEAD_FONT_SIZE, Head, IshikawaLayout, Item, LineDraw, TextDraw,
-    layout_ishikawa, split_lines, wrap_text,
+    Arrow, Bone, CauseLayout, Head, IshikawaLayout, Kind, Line, Pair, Placed, Point, Rect, Segment,
+    SubCause, layout_ishikawa, metrics,
 };
-pub use model::{IshikawaModel, IshikawaNode};
-pub use parser::{DEPTH_LIMIT, NODE_LIMIT, detect, parse};
+pub use model::{Cause, EFFECT_ID, Effect, IshikawaModel, upper};
+pub use parser::{ISHIKAWA_EMPTY, ISHIKAWA_INDENT_CLAMPED, detect, parse};
 pub use render::render_ishikawa;
 
+use naiad_core::ascii::{AsciiOptions, TextRendered};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "ishikawa";
 
 /// Parses, lays out and renders an ishikawa diagram with the default theme.
@@ -70,12 +67,28 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// Parses `src` and builds the render's theme; the warnings so far.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(IshikawaModel, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre));
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::new(theme, id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -84,37 +97,41 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Ishikawa diagrams are experimental: Mermaid 13 has none yet, so naiad draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "ISHIKAWA_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
-    }
+    let (model, theme, warnings) = prepare(src, pre, theme, id)?;
     let family = theme.value("fontFamily");
-    let fonts = Fonts {
+    let laid = layout_ishikawa(
+        &model,
+        &family,
+        theme.number("fontSize"),
+        config.diagram_padding(),
         measurer,
-        family: &family,
-        size: theme.number("fontSize"),
-    };
-    let laid = layout_ishikawa(&model, config, &fonts);
-    let svg = render_ishikawa(&laid, config, &theme, id);
+    );
+    let b = laid.bounds;
+    if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]
+        .into_iter()
+        .find(|v| !v.is_finite())
+    {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let svg = render_ishikawa(&model, &laid, &theme, config, id);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses an ishikawa diagram and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    ascii: &AsciiOptions,
+    id: &str,
+) -> Result<TextRendered, Error> {
+    let (model, _theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let (text, dropped) = ascii::ascii(&model, ascii);
+    warnings.extend(dropped);
+    Ok(TextRendered::new(text, warnings))
 }

@@ -1,0 +1,11 @@
+┌───────────────┐
+│ Late delivery │
+└─┬─────────────┘
+  ├── People
+  │   ├── Training gaps
+  │   └── Too few drivers
+  ├── Process
+  │   └── Manual dispatch
+  │       └── No route planning
+  └── Tools
+      └── Old scanners

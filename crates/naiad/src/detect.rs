@@ -126,7 +126,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("eventmodeling", |b| starts(b, "eventmodeling")),
     other("treeView", |b| starts(b, "treeView-beta")),
     v13("radar", |b| starts(b, "radar-beta")),
-    other("ishikawa", |b| {
+    v13("ishikawa", |b| {
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
     }),
     v13("treemap", |b| starts(b, "treemap")),

@@ -1,0 +1,10 @@
+{
+  "columns": 0,
+  "rows": 0,
+  "warnings": [
+    {
+      "code": "ISHIKAWA_EMPTY",
+      "message": "The diagram has no effect, so nothing is drawn. Write the effect on the line after `ishikawa`."
+    }
+  ]
+}

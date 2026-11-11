@@ -34,6 +34,8 @@ const { parseVenn } = await mod('diagram-venn/dist/parser/index.js');
 const { parseGantt } = await mod('diagram-gantt/dist/parser/index.js');
 const { withCallbackClaims } = await mod('diagram-gantt/dist/parser/callbacks.js');
 const { parseWardley } = await mod('diagram-wardley/dist/parser/index.js');
+const { parseIshikawa } = await mod('diagram-ishikawa/dist/parser/index.js');
+const { eachCause } = await mod('diagram-ishikawa/dist/model.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2635,6 +2637,91 @@ for (const src of wardleySources) {
   });
 }
 
+// ---- ishikawa ----------------------------------------------------------------------------
+
+const ISHIKAWA_CURATED = [
+  'ishikawa',
+  'ishikawa\n',
+  'ishikawa-beta\nE',
+  'ISHIKAWA\nE\n  a',
+  'ishikawa-betax\nE',
+  'ishikawas\nE',
+  'flowchart\nE',
+  '%% c\n\nishikawa\nE\n  a',
+  '\n\n  ishikawa\nE',
+  'ishikawa E\n  a',
+  'ishikawa\nE\n  a\n    b\n  c\n    d\n      e',
+  'ishikawa\nE\n    a\n  b\n    c',
+  'ishikawa\nE\n      a\n    b\n  c\n' + Array.from({ length: 12 }, (_, i) => `  x${i}`).join('\n'),
+  'ishikawa\nE\n\n  a',
+  'ishikawa\nE\n\n\n  a',
+  'ishikawa\n\nE',
+  'ishikawa\n\n\nE',
+  'ishikawa\nE\n  a\n  %% c\n  b',
+  'ishikawa\nE\n  a\n  %% c\n  %% d\n  b',
+  'ishikawa\nE\n  a %% trailing\n    b',
+  'ishikawa\nE\n  a\n  %% c\u2028  b',
+  'ishikawa\nE\n  a\n  ishikawa\n  b',
+  'ishikawa\nE\n  ishikawa-beta x',
+  'ishikawa\nishikawa',
+  'ishikawa\n\tE\n\t\ta\n\t\t\tb',
+  'ishikawa\r\nE\r\n  a\r\n    b\r\n',
+  'ishikawa\rE\r  a\r    b',
+  'ishikawa\nFish #amp; chips\n  é😀 x\n  ' + 'y'.repeat(30),
+  '%%{init: {"theme": "dark"}}%%\nishikawa\nE\n%%{wrap}%%\n  a',
+  'ishikawa\nE\n  a%%{init: {}}%%b\n    c',
+  '---\ntitle: T\n---\nishikawa\nE\n  a',
+  '---\ntitle: T\n',
+  'ishikawa\nE\n  a;\n    b;c',
+  'ishikawa\nE\n  \n  a',
+  'ishikawa\n   \nE',
+  'ishikawa\nE\n  a\n\u00a0\u00a0b',
+  'ishikawa\nE\n  a\n' + ' '.repeat(40) + 'deep\n  b',
+];
+const ISHIKAWA_WORDS = ['a', 'B c', 'ishikawa', 'ishikawa-beta', '%%', '%% c', '%%{init: {}}%%', ';', '\t', '\u2028', 'é', '<b>x</b>', '#amp;', '"q"', ''];
+function randomIshikawa(valid) {
+  const lines = pick(0.95) ? [any(['ishikawa', 'ishikawa-beta', 'Ishikawa'])] : [];
+  const n = int(0, 12);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      if (i === 0) lines.push(any(['Effect', 'Late delivery', 'é']));
+      else if (pick(0.1)) lines.push(' '.repeat(int(0, 6)) + '%% c');
+      else lines.push(' '.repeat(int(1, 10)) + any(['a', 'Cause', 'Long cause text', 'x y']) + i);
+    } else {
+      const w = [];
+      for (let j = int(1, 3); j > 0; j--) w.push(any(ISHIKAWA_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.7) ? '' : ' '));
+      if (pick(0.15)) lines.push('');
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const ishikawaCases = [];
+const ishikawaSources = [...ISHIKAWA_CURATED];
+for (let c = 0; c < 300; c++) ishikawaSources.push(randomIshikawa(c % 2 === 0));
+for (const src of ishikawaSources) {
+  const r = parseIshikawa(src);
+  const m = r.model;
+  const causes = [];
+  eachCause(m.causes, (c, depth, last) =>
+    causes.push({ ast: c.ast, text: c.text, level: c.level, depth, last }),
+  );
+  ishikawaCases.push({
+    src,
+    model: {
+      effect: m.effect ? { ast: m.effect.ast, text: m.effect.text } : null,
+      causes,
+      title: m.title ?? null,
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2659,6 +2746,7 @@ writeFileSync(join(out, 'xychart.json'), JSON.stringify(xyCases, null, 1) + '\n'
 writeFileSync(join(out, 'venn.json'), JSON.stringify(vennCases, null, 1) + '\n');
 writeFileSync(join(out, 'gantt.json'), JSON.stringify(ganttCases, null, 1) + '\n');
 writeFileSync(join(out, 'wardley.json'), JSON.stringify(wardleyCases, null, 1) + '\n');
+writeFileSync(join(out, 'ishikawa.json'), JSON.stringify(ishikawaCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa and ${yamlCases.length} YAML cases`,
 );

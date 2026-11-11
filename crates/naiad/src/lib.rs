@@ -186,7 +186,7 @@ pub struct Options {
     #[cfg(feature = "kanban")]
     #[serde(deserialize_with = "null_is_default")]
     pub kanban: naiad_kanban::KanbanConfig,
-    /// The `ishikawa` config section (experimental).
+    /// The `ishikawa` config section.
     #[cfg(feature = "ishikawa")]
     #[serde(deserialize_with = "null_is_default")]
     pub ishikawa: naiad_ishikawa::IshikawaConfig,
@@ -834,15 +834,10 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         #[cfg(feature = "ishikawa")]
         naiad_ishikawa::ID => Some(|src, pre, o, theme| {
-            // The bones and lines are spaced by the root `fontSize`, as v12 lays them out.
-            let mut config = o.ishikawa.clone();
-            if let Some(size) = o.font_size.as_ref().and_then(serde_json::Value::as_f64) {
-                config.font_size = size;
-            }
             naiad_ishikawa::render_preprocessed(
                 src,
                 pre,
-                &config,
+                &o.ishikawa,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1042,6 +1037,10 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "ishikawa")]
+        naiad_ishikawa::ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_ishikawa::render_ascii_preprocessed(src, pre, &o.theme_config(), ascii, &o.id)
+        }),
         _ => None,
     }
 }
@@ -1113,7 +1112,7 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet and kanban
+/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa
 /// diagrams have a text form, as in Mermaid.
 ///
 /// ```
@@ -2225,25 +2224,25 @@ mod tests {
 
     #[cfg(feature = "ishikawa")]
     #[test]
-    fn ishikawas_are_experimental() {
+    fn ishikawas_render_as_in_mermaid_v13() {
         let src = "ishikawa\nLate delivery\n  People\n    Training\n  Process\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "ishikawa" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "ishikawa" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.contains("Training"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains(">Training</text>"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"ishikawa":{"diagramPadding":5,"nope":1}}"#).unwrap();
-        assert_eq!(o.ishikawa.diagram_padding, 5.0);
+        assert_eq!(o.ishikawa.diagram_padding(), 5.0);
         assert_eq!(o.unknown_keys(), ["ishikawa.nope"]);
-        // The root `fontSize` spaces the bones; front matter sets the padding.
-        let bigger = render(src, &Options::from_json(r#"{"fontSize":40}"#).unwrap()).unwrap();
-        assert_ne!(render(src, &Options::default()).unwrap(), bigger);
+        // Front matter sets the padding.
         let padded = format!("---\nconfig:\n  ishikawa:\n    diagramPadding: 0\n---\n{src}");
         let r = render_with_warnings(&padded, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"-1"), "{}", r.svg);
+        let text = render_ascii(src, &Options::default()).unwrap();
+        assert!(text.contains("Training"), "{text}");
     }
 
     #[cfg(feature = "venn")]

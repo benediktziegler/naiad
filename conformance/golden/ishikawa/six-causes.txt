@@ -1,0 +1,16 @@
+┌──────────────────┐
+│ Production delay │
+└─┬────────────────┘
+  ├── Man
+  │   ├── Training
+  │   └── Fatigue
+  ├── Machine
+  │   └── Breakdowns
+  ├── Method
+  │   └── No checklist
+  ├── Material
+  │   └── Late supplier
+  ├── Measurement
+  │   └── Wrong gauge
+  └── Environment
+      └── Heat

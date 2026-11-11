@@ -1,0 +1,17 @@
+┌──────────────┐
+│ Many clamped │
+└─┬────────────┘
+  ├── First
+  ├── Cause 1
+  ├── Cause 2
+  ├── Cause 3
+  ├── Cause 4
+  ├── Cause 5
+  ├── Cause 6
+  ├── Cause 7
+  ├── Cause 8
+  ├── Cause 9
+  ├── Cause 10
+  ├── Cause 11
+  ├── Cause 12
+  └── Cause 13

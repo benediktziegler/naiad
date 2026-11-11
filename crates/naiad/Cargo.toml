@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -66,7 +66,7 @@ info = ["dep:naiad-info"]
 mindmap = ["dep:naiad-mindmap"]
 ## Cynefin diagrams (`cynefin-beta`, the five Cynefin domains and transitions).
 cynefin = ["dep:naiad-cynefin"]
-## Ishikawa (fishbone) diagrams (experimental, from Mermaid 12, not in `default`).
+## Ishikawa (fishbone) diagrams (`ishikawa`, an effect and its causes).
 ishikawa = ["dep:naiad-ishikawa"]
 ## Venn diagrams (`venn-beta`, sets as area-proportional circles and their overlaps).
 venn = ["dep:naiad-venn"]
@@ -85,7 +85,7 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["c4", "architecture", "block", "requirement", "ishikawa", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
+experimental = ["c4", "architecture", "block", "requirement", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
 
 [dependencies]
 naiad-core.workspace = true

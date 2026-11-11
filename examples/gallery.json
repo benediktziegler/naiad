@@ -160,6 +160,13 @@
     ]
   },
   {
+    "heading": "Ishikawa diagrams",
+    "examples": [
+      { "file": "ishikawa/production", "title": "Causes in pairs above and below the spine", "alt": "Fishbone diagram of a production delay: six cause boxes on branches above and below the spine, each with sub-causes, leading to the problem in the head on the right" },
+      { "file": "ishikawa/outage", "title": "Nested causes, with a larger font", "alt": "Fishbone diagram of a server outage whose causes branch two and three levels deep, drawn with wider spacing" }
+    ]
+  },
+  {
     "heading": "C4 diagrams (experimental)",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
@@ -185,13 +192,6 @@
     "examples": [
       { "file": "requirement/safety", "title": "Requirements, elements and their relationships", "alt": "Requirement diagram of a braking requirement containing a response-time requirement and a no-lock constraint, satisfied by a brake controller and verified by a track test" },
       { "file": "requirement/styled", "title": "Left to right, with a title, markdown and styles", "alt": "Requirement diagram of a login requirement refined by a single sign-on requirement, both satisfied or traced by an auth service, with custom fills" }
-    ]
-  },
-  {
-    "heading": "Ishikawa diagrams (experimental)",
-    "examples": [
-      { "file": "ishikawa/production", "title": "Causes in pairs above and below the spine", "alt": "Fishbone diagram of a production delay: six cause boxes on branches above and below the spine, each with sub-causes, leading to the problem in the head on the right" },
-      { "file": "ishikawa/outage", "title": "Nested causes, with a larger root fontSize", "alt": "Fishbone diagram of a server outage whose causes branch two and three levels deep, drawn with wider spacing" }
     ]
   },
   {
@@ -243,7 +243,8 @@
       { "file": "text/login", "title": "A sequence diagram" },
       { "file": "text/orders", "title": "An ER diagram in plain ASCII" },
       { "file": "text/header", "title": "A packet diagram" },
-      { "file": "text/sprint", "title": "A kanban board" }
+      { "file": "text/sprint", "title": "A kanban board" },
+      { "file": "text/fishbone", "title": "An Ishikawa diagram as an outline" }
     ]
   },
   {

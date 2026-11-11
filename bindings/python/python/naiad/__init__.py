@@ -116,7 +116,7 @@ class UnsupportedDiagramError(NaiadError):
 
 class UnsupportedFormatError(NaiadError):
     """The diagram type has no text form (:func:`render_ascii` covers flowcharts,
-    sequence diagrams, ER, info, packet and kanban diagrams). See ``diagram`` and ``format``."""
+    sequence diagrams, ER, info, packet, kanban and ishikawa diagrams). See ``diagram`` and ``format``."""
 
     diagram: str
     format: str
@@ -261,8 +261,7 @@ def render(
     ``"depth"``) and ``layoutAlgorithm`` (Mermaid 12's, unused: the root ``layout`` picks the
     engine); ``cynefin``
     takes ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
-    ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
-    experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
+    ``boundaryAmplitude`` and ``seed``; ``ishikawa`` takes ``useMaxWidth`` and
     ``diagramPadding``; ``venn`` takes ``useMaxWidth``, ``width``, ``height``, ``padding``,
     ``useDebugLayout`` and ``theme`` (Mermaid 12's per-diagram theme, which beats the root
     ``theme``); ``wardley-beta`` takes ``useMaxWidth``, ``width``, ``height``,
@@ -338,7 +337,7 @@ def render_with_warnings(
 def render_ascii(source: str, options: Optional[Mapping[str, Any]] = None) -> str:
     """Draw a Mermaid diagram as text in character cells (Mermaid's ``format: 'ascii'``).
 
-    Flowcharts, sequence diagrams, ER, info, packet and kanban diagrams have a text form. ``options``
+    Flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams have a text form. ``options``
     takes the same keys as :func:`render`; the ``ascii`` section picks the glyphs (``{"charset": "ascii"}`` for pure
     ASCII, Unicode box drawing by default), the spacing (``{"padding": "roomy"}``) and a width
     budget in columns (``{"maxWidth": 80}``: the layout tightens and may turn left-to-right

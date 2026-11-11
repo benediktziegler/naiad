@@ -486,15 +486,13 @@ export interface Options {
     seed?: number | null;
   } | null;
   /**
-   * The `ishikawa` config section, read only by builds with the experimental `ishikawa`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
-   * `useMaxWidth` (true) and `diagramPadding` (20). The root `fontSize` spaces the lines and
-   * bones, as in Mermaid 12. A value of the wrong type falls back to the default with an
-   * `ISHIKAWA_CONFIG_IGNORED` warning.
+   * The `ishikawa` config section, with its defaults: `useMaxWidth` (true) and
+   * `diagramPadding` (20, at least 0; a number or a numeric string). A value that cannot be
+   * used falls back to the default, as in Mermaid.
    */
   ishikawa?: {
     useMaxWidth?: boolean | null;
-    diagramPadding?: number | null;
+    diagramPadding?: number | string | null;
   } | null;
   /**
    * The `venn` config section: `useMaxWidth` (true), `width` (800), `height` (450),
@@ -770,7 +768,7 @@ export function renderWithWarnings(source: string, options?: Options | null): Re
 
 /**
  * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
- * flowcharts, sequence diagrams, ER, info, packet and kanban diagrams. `\n` line ends, no trailing
+ * flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams. `\n` line ends, no trailing
  * spaces. The `ascii` options pick the glyphs, spacing and width.
  *
  * Throws a `NaiadError` as `render` does, with kind `"unsupported_format"` for a type

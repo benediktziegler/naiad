@@ -1,0 +1,11 @@
+┌─────┐
+│ Bug │
+└─┬───┘
+  ├── Code
+  │   ├── Logic
+  │   │   ├── Off by one
+  │   │   └── Wrong sign
+  │   └── Types
+  └── Tests
+      └── Coverage
+          └── Edge cases

@@ -1,0 +1,9 @@
+┌─────────────────┐
+│ Shipping errors │
+└─┬───────────────┘
+  ├── Picking
+  │   ├── Wrong shelf
+  │   └── Bad labels
+  ├── Packing
+  │   └── Rushed
+  └── Systems

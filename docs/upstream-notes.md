@@ -933,35 +933,41 @@ the drawn version is `mermaid`'s, `v13.0.0-alpha.2`.
   reads `textColor` and `fontFamily`.
 - Text output (`format: 'ascii'`) is the version line alone.
 
-## Ishikawa diagrams (experimental, from Mermaid 12)
+## Ishikawa diagrams
 
-Mermaid v13 has no ishikawa (fishbone) diagram, so `crates/naiad-ishikawa` ports
-`mermaid@12.3.0` (`src/diagrams/ishikawa/`), with its jison grammar run from v12's tables.
+`@mermaid-js/diagram-ishikawa` 13.0.0-alpha.1 (in Mermaid 13.0.0-alpha.3), ported in
+`crates/naiad-ishikawa`. It is v12's fishbone with a v13 lexer and parser, and its own layout,
+renderer and text output.
 
-- The detector is `/^\s*ishikawa(-beta)?\b/i`. The grammar is the header, then one node per
-  line: the first is the problem (the root, also the diagram title, which is not drawn), the
-  others are causes nested by indentation. The first cause's indentation is the base; a
-  shallower one is a cause too. The header may share its line with the problem
-  (`ishikawa Root`), but blank lines between them are a syntax error (`ishikawa stop` is a
-  whole diagram). Every line is text, so `%%` after text is kept and `title` is a cause; a
-  line starting with `ishikawa` is a syntax error. Labels go through `sanitizeText`
-  (DOMPurify) and are measured entity-encoded, like every v12 diagram.
-- Layout: the spine runs left from the head at y 250 (more when a side has more causes);
-  causes alternate above and below, in pairs, at 82° branches whose lengths share 500 px by
-  descendant count. Sub-causes alternate horizontal and diagonal bones, labels wrapped at 15
-  characters (the head at 110 / (0.6 × fontSize)). The root `fontSize` (16) spaces lines and
-  bones; the labels are drawn in the theme's font size, the head in 14px bold.
-- v12 sizes the head, the cause boxes and the viewBox with `getBBox`. The fixture generator
-  measures text with the table measurer and a path by its tight box
-  (`tools/geometry/ishikawa.mjs`); naiad measures the same way. The style sheet anchors the
-  head label in the middle over its `start` attribute; naiad writes the anchor and baselines
-  as attributes.
-- Without a root (only the header) v12 draws nothing and writes no viewBox; naiad writes
-  `0 0 0 0`. The hand-drawn look (roughjs) is not ported.
-- v12's dark theme draws in another font than v13's, so the geometry is checked in the
-  default theme and with `themeVariables.fontSize`.
-- naiad's own limits: 10,000 nodes (`NODE_LIMIT`), causes nested at most 100 deep
-  (`DEPTH_LIMIT`), a padding of at most 10,000 and a root `fontSize` of at most 1,000.
+- Detection: `/^ishikawa(?:-beta)?\b/i` at the diagram start, so `ishikawa-betax` is an
+  ishikawa diagram and `ishikawas` is not.
+- The lexer replays v12's `ishikawa.jison` (copying kanban's source mapping): no start
+  conditions, `\s*%%.*` first, the keyword wherever a token starts, `[\s]+[\n]` back to the
+  last line break of a blank run, then one line break, blanks, or the rest of the line. The
+  parser is the jison grammar: `stop` takes at most one blank or comment line, so blank lines
+  pair up, and a line after an even number of them (an odd number right after the header) is
+  an `UNEXPECTED` error, with a hint naming the pairs. A line starting with the keyword is an
+  error too. Unlike jison it reports every bad line.
+- The model is v12's DB: the first line is the effect; the first cause's indent is the
+  baseline and a cause's level is `max(1, indent − baseline + 1)`. Warnings: `ISHIKAWA_EMPTY`
+  (no effect and no error) and one `ISHIKAWA_INDENT_CLAMPED` per parse naming up to ten causes
+  indented less than the first. naiad keeps the causes flat (indices), as chains may run
+  thousands deep; upstream walks them with loops too.
+- Config: `useMaxWidth` (a boolean, else true) and `diagramPadding` (a finite number or a
+  non-blank numeric string, `Number()`-read so `"0x10"` is 16, at least 0, else 20). Nothing
+  warns. No theme table: it reads `lineColor`, `mainBkg`, `textColor`, `fontFamily` and
+  `fontSize`.
+- Layout: v12's geometry in `ISHIKAWA_METRICS` with two fixes: a cause's bone is long enough
+  that its box clears the spine, and a pair whose boxes reach over the head starts further
+  left. Labels use core's label layout with `keepWords` (v12 never split a word); the head is
+  14px weight 600 wrapped at 110 × 14 / 16, sub-causes wrap at 144 × fontSize / 16, causes
+  never. The bounds are the union of everything drawn, strokes included, plus the padding.
+- Render: the root's `<title>` is the front-matter title, else the effect as one line. Bones
+  are `edge` outlines (`<line>`, so line hops never apply), each with a filled triangle for its
+  arrowhead (none for a bone of no length); sub-cause labels are right-aligned in their box.
+- Text output: the effect in a box, the causes below as a `tree(1)` outline hanging from a tee
+  under the effect's first column; bold and italic text is dropped with one `ASCII_DROPPED`.
+  An empty body is its title alone, or nothing.
 
 ## Wardley maps
 

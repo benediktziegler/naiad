@@ -1,0 +1,10 @@
+{
+  "columns": 15,
+  "rows": 6,
+  "warnings": [
+    {
+      "code": "ISHIKAWA_INDENT_CLAMPED",
+      "message": "A cause is indented less than the first cause (`\"`- one` at line 3), so it is read as a top-level cause: `- two`\"` at line 4. Indent it at least as deep as the first cause to nest it."
+    }
+  ]
+}

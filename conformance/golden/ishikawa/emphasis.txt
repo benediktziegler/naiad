@@ -1,0 +1,6 @@
+┌──────────────────┐
+│ Effect with bold │
+└─┬────────────────┘
+  ├── Cause with italic
+  ├── "`**md** cause`"
+  └── Plain

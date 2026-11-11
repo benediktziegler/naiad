@@ -1,0 +1,6 @@
+┌───────────────────────────────────────────────────────────────────────────┐
+│ A very long effect text that has to wrap across several lines in the head │
+└─┬─────────────────────────────────────────────────────────────────────────┘
+  └── A cause with a long label that never wraps at all
+      └── A sub-cause with a long label that wraps at the sub wrap width here
+          └── Deeper with a long label that wraps too at the same width

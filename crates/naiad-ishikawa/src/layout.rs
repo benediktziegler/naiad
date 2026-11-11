@@ -1,738 +1,849 @@
-// Ported from mermaid 12.3.0, `src/diagrams/ishikawa/ishikawaRenderer.ts` (its geometry: the
-// spine, the head, the cause branches and their sub-branches, the text wrapping, and the
-// padded viewBox), with the text boxes its styles (`ishikawaStyles.ts`) give the labels.
+// Ported from @mermaid-js/diagram-ishikawa 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/metrics.ts`, `src/layout/side.ts` and `src/layout/geometry.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Lays out an ishikawa diagram as v12 draws it.
-//!
-//! v12 places the labels and sizes the head, the cause boxes and the viewBox with the
-//! browser's `getBBox`. naiad measures as the fixture generator does
-//! (`conformance/experimental/tools/geometry/ishikawa.mjs`): each line with the measurer, in
-//! the font v12's styles give it (the theme's font size; 14px and weight 600 for the head),
-//! anchored as the styles say, and centred on its y (`middle`), hanging from it (`hanging`)
-//! or sitting on it (the baseline). A path's box is its tight box, and markers are not part of
-//! any box.
+//! Lays out an ishikawa diagram in px: the spine along y = `spineY` ending at the head's back
+//! (x = 0), the head to its right, and the causes in pairs to the left, each pair's upper and
+//! lower cause on a diagonal bone with its sub-causes along it.
 
 use naiad_core::jsmath;
-use naiad_core::preprocess::is_space;
-use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::jsnum::{self, hypot};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
 
-use crate::config::IshikawaConfig;
-use crate::model::IshikawaModel;
+use crate::model::{IshikawaModel, upper};
 
-/// v12's default spine half-length.
-const SPINE_BASE_LENGTH: f64 = 250.0;
-/// A sub-branch without children.
-const BONE_STUB: f64 = 30.0;
-/// A sub-branch with children, before [`BONE_PER_CHILD`] per child.
-const BONE_BASE: f64 = 60.0;
-const BONE_PER_CHILD: f64 = 5.0;
-/// The head label's size and weight (`.ishikawa-head-label`).
-pub const HEAD_FONT_SIZE: f64 = 14.0;
-const HEAD_FONT_WEIGHT: u16 = 600;
-
-/// A box: left, top, right, bottom.
-pub type Bounds = [f64; 4];
-
-fn union(a: Option<Bounds>, b: Bounds) -> Option<Bounds> {
-    Some(match a {
-        None => b,
-        Some(a) => [
-            a[0].min(b[0]),
-            a[1].min(b[1]),
-            a[2].max(b[2]),
-            a[3].max(b[3]),
-        ],
-    })
+/// v12's lengths and stroke widths.
+pub mod metrics {
+    #![allow(missing_docs)]
+    pub const SPINE_BASE: f64 = 250.0;
+    pub const SIDE_POOL: f64 = 500.0;
+    pub const SIDE_MIN: f64 = 75.0;
+    pub const SLOT_FACTOR: f64 = 2.0;
+    pub const LEAF_FACTOR: f64 = 0.2;
+    pub const ANGLE_DEGREES: f64 = 82.0;
+    pub const BONE_STUB: f64 = 30.0;
+    pub const BONE_BASE: f64 = 60.0;
+    pub const BONE_PER_CHILD: f64 = 5.0;
+    pub const FIRST_PAIR_X: f64 = -20.0;
+    pub const LABEL_OFFSET: f64 = 11.0;
+    pub const BOX_PAD_X: f64 = 20.0;
+    pub const BOX_PAD_Y: f64 = 2.0;
+    pub const HEAD_MIN_WIDTH: f64 = 60.0;
+    pub const HEAD_MIN_HEIGHT: f64 = 40.0;
+    pub const HEAD_PAD_X: f64 = 6.0;
+    pub const HEAD_PAD_Y: f64 = 40.0;
+    pub const HEAD_LINES: f64 = 2.0;
+    pub const HEAD_CONTROL: f64 = 2.4;
+    pub const HEAD_TEXT_NUDGE: f64 = 3.0;
+    pub const HEAD_FONT_SIZE: f64 = 14.0;
+    pub const HEAD_WEIGHT: u16 = 600;
+    pub const LABEL_WEIGHT: u16 = 400;
+    pub const EFFECT_WRAP: f64 = 110.0;
+    pub const SUB_CAUSE_WRAP: f64 = 144.0;
+    pub const WRAP_REFERENCE_SIZE: f64 = 16.0;
+    pub const ARROW_SIZE: f64 = 6.0;
+    pub const BONE_STROKE: f64 = 2.0;
+    pub const SUB_BONE_STROKE: f64 = 1.0;
+    pub const OUTLINE_STROKE: f64 = 2.0;
 }
 
-fn shift(b: Bounds, dx: f64, dy: f64) -> Bounds {
-    [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
-}
+use metrics as m;
 
-/// How a label's lines sit on their y.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Baseline {
-    /// Centred on it (`dominant-baseline: middle`).
-    Middle,
-    /// Hanging from it (`hanging`).
-    Hanging,
-    /// Sitting on it (the alphabetic baseline).
-    Alphabetic,
-}
-
-/// A `<text>` of `<tspan>` lines.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TextDraw {
-    /// v12's class.
-    pub class: &'static str,
-    /// `start`, `middle` or `end`, as v12's styles anchor it.
-    pub anchor: &'static str,
-    /// How the lines sit on their y.
-    pub baseline: Baseline,
-    /// The x of every line.
-    pub x: f64,
-    /// The first line's y.
-    pub y: f64,
-    /// The distance between lines.
-    pub line_height: f64,
-    /// The lines, entity-encoded as v12 measures them.
-    pub lines: Vec<String>,
-    /// The font size.
-    pub size: f64,
-    /// The font weight.
-    pub weight: u16,
-    /// A `translate`, for the head label.
-    pub translate: Option<(f64, f64)>,
-}
-
-/// A `<line>`.
+/// A point.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct LineDraw {
-    /// v12's class: `ishikawa-spine`, `ishikawa-branch` or `ishikawa-sub-branch`.
-    pub class: &'static str,
-    /// Start.
+#[allow(missing_docs)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// A line segment from (x1, y1) to (x2, y2).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Segment {
     pub x1: f64,
-    /// Start.
     pub y1: f64,
-    /// End.
     pub x2: f64,
-    /// End.
     pub y2: f64,
 }
 
-/// What a pair of causes draws, in v12's order.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Item {
-    /// A cause's branch from the spine.
-    Branch(LineDraw),
-    /// A cause's label in its box (`x`, `y`, `width`, `height`).
-    Cause {
-        /// The box.
-        rect: [f64; 4],
-        /// The label.
-        text: TextDraw,
-    },
-    /// A sub-cause's branch and label.
-    Sub {
-        /// The branch.
-        line: LineDraw,
-        /// The label.
-        text: TextDraw,
-    },
+/// The spine.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Line {
+    /// Where it runs.
+    pub seg: Segment,
+    /// Its stroke width.
+    pub stroke: f64,
 }
 
-/// The fish's head, around the problem.
+/// A bone's arrowhead: a triangle with its tip at the bone's start.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct Arrow {
+    pub tip: Point,
+    pub left: Point,
+    pub right: Point,
+}
+
+/// A cause's or sub-cause's bone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bone {
+    /// Where it runs.
+    pub seg: Segment,
+    /// Its stroke width.
+    pub stroke: f64,
+    /// Its arrowhead.
+    pub arrow: Arrow,
+}
+
+/// A placed label: its box and its laid-out text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    /// The box.
+    pub rect: Rect,
+    /// The text.
+    pub text: LabelBox,
+}
+
+/// How a label sits at its bone's end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// A cause's label, centred under or over the bone's end.
+    Cause,
+    /// A horizontal sub-cause's label, left of the bone's end.
+    Align,
+    /// A diagonal sub-cause's label above the spine.
+    Up,
+    /// A diagonal sub-cause's label below the spine.
+    Down,
+}
+
+impl Kind {
+    /// The class upstream writes for it.
+    pub fn class(self) -> &'static str {
+        match self {
+            Kind::Cause => "cause",
+            Kind::Align => "align",
+            Kind::Up => "up",
+            Kind::Down => "down",
+        }
+    }
+}
+
+/// The head: the effect's outline and label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Head {
-    /// The group's y (on the spine).
-    pub y: f64,
-    /// The outline's path.
-    pub d: String,
-    /// The problem.
-    pub label: TextDraw,
+    /// The outline's top.
+    pub top: Point,
+    /// The outline's bottom.
+    pub bottom: Point,
+    /// The control point of its curve.
+    pub control: Point,
+    /// Its stroke width.
+    pub stroke: f64,
+    /// The label.
+    pub label: Placed,
+}
+
+/// A sub-cause.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SubCause {
+    /// The cause, an index into the model's causes.
+    pub cause: usize,
+    /// How its label sits.
+    pub kind: Kind,
+    /// Its bone.
+    pub bone: Bone,
+    /// Its label.
+    pub label: Placed,
+}
+
+/// A top-level cause with its sub-causes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CauseLayout {
+    /// The cause, an index into the model's causes.
+    pub cause: usize,
+    /// Its bone.
+    pub bone: Bone,
+    /// Its label.
+    pub label: Placed,
+    /// The box around the label.
+    pub boxed: Rect,
+    /// The box's stroke width.
+    pub box_stroke: f64,
+    /// Every cause under it, in v12's drawing order.
+    pub sub_causes: Vec<SubCause>,
+}
+
+/// An upper and a lower cause.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pair {
+    /// The causes, upper first.
+    pub causes: Vec<CauseLayout>,
 }
 
 /// A laid-out ishikawa diagram.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IshikawaLayout {
-    /// The spine; `None` for a diagram without a root.
-    pub spine: Option<LineDraw>,
-    /// The head.
+    /// The spine; none for an empty body.
+    pub spine: Option<Line>,
+    /// The head; none for an empty body.
     pub head: Option<Head>,
-    /// The pairs of causes (an upper one, then a lower one).
-    pub pairs: Vec<Vec<Item>>,
-    /// The padded viewBox; `None` (no viewBox, as in v12) without a root.
-    pub view_box: Option<[f64; 4]>,
+    /// The pairs, from the head leftwards.
+    pub pairs: Vec<Pair>,
+    /// The head's font size.
+    pub head_font_size: f64,
+    /// The labels' font size.
+    pub label_font_size: f64,
+    /// Everything drawn, strokes included, with the padding around it.
+    pub bounds: Rect,
 }
 
-/// The fonts and measurer the layout measures with.
-pub struct Fonts<'a> {
-    /// The measurer.
-    pub measurer: &'a dyn Measurer,
-    /// The theme's font family.
-    pub family: &'a str,
-    /// The theme's font size, which v12's styles give every label but the head.
-    pub size: f64,
-}
-
-/// The UTF-16 length.
-fn len16(s: &str) -> usize {
-    s.encode_utf16().count()
-}
-
-/// `text.split(/\s+/)`.
-fn split_space(text: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(i) = rest.find(is_space) {
-        out.push(&rest[..i]);
-        let after = &rest[i..];
-        rest = &after[after.find(|c| !is_space(c)).unwrap_or(after.len())..];
+fn points_box(points: &[Point]) -> Rect {
+    let (mut x0, mut y0) = (f64::INFINITY, f64::INFINITY);
+    let (mut x1, mut y1) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for p in points {
+        x0 = jsnum::min(x0, p.x);
+        y0 = jsnum::min(y0, p.y);
+        x1 = jsnum::max(x1, p.x);
+        y1 = jsnum::max(y1, p.y);
     }
-    out.push(rest);
-    out
-}
-
-/// v12's `wrapText`: words joined into lines of at most `max` UTF-16 units (a longer word on
-/// its own line), when the text is longer than that.
-pub fn wrap_text(text: &str, max: usize) -> String {
-    if len16(text) <= max {
-        return text.to_owned();
-    }
-    let mut lines: Vec<String> = Vec::new();
-    for word in split_space(text) {
-        match lines.last_mut() {
-            Some(last) if len16(last) + 1 + len16(word) <= max => {
-                last.push(' ');
-                last.push_str(word);
-            }
-            _ => lines.push(word.to_owned()),
-        }
-    }
-    lines.join("\n")
-}
-
-/// v12's `splitLines`: `text.split(/<br\s*\/?>|\n/)`.
-pub fn split_lines(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut from = 0;
-    let mut i = 0;
-    let b = text.as_bytes();
-    while i < b.len() {
-        if b[i] == b'\n' {
-            out.push(text[from..i].to_owned());
-            i += 1;
-            from = i;
-            continue;
-        }
-        if b[i..].starts_with(b"<br") {
-            let rest = &text[i + 3..];
-            let ws = rest.find(|c| !is_space(c)).unwrap_or(rest.len());
-            let after = &rest[ws..];
-            let end = if after.starts_with("/>") {
-                Some(2)
-            } else if after.starts_with('>') {
-                Some(1)
-            } else {
-                None
-            };
-            if let Some(e) = end {
-                out.push(text[from..i].to_owned());
-                i += 3 + ws + e;
-                from = i;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    out.push(text[from..].to_owned());
-    out
-}
-
-impl Fonts<'_> {
-    fn font(&self, size: f64, weight: u16) -> Font {
-        Font {
-            family: self.family.to_owned(),
-            size,
-            weight,
-        }
-    }
-
-    /// The box of `t` in its own user space (without its `translate`).
-    fn text_box(&self, t: &TextDraw) -> Bounds {
-        let font = self.font(t.size, t.weight);
-        let m = self.measurer.metrics(&font);
-        let mut left = f64::INFINITY;
-        let mut right = f64::NEG_INFINITY;
-        let mut y = t.y;
-        let mut first = None;
-        for (i, line) in t.lines.iter().enumerate() {
-            y += if i == 0 { 0.0 } else { t.line_height };
-            first.get_or_insert(y);
-            let w = self.measurer.width(line, &font, Style::NONE);
-            let start = match t.anchor {
-                "middle" => t.x - w / 2.0,
-                "end" => t.x - w,
-                _ => t.x,
-            };
-            left = left.min(start);
-            right = right.max(start + w);
-        }
-        let first = first.unwrap_or(t.y);
-        let (up, down) = match t.baseline {
-            Baseline::Middle => ((m.ascent + m.descent) / 2.0, (m.ascent + m.descent) / 2.0),
-            Baseline::Hanging => (0.0, m.ascent + m.descent),
-            Baseline::Alphabetic => (m.ascent, m.descent),
-        };
-        [left, first - up, right, y + down]
+    Rect {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
     }
 }
 
-/// v12's `drawMultilineText`: the lines centred on `y`, `line_height` apart.
-#[allow(clippy::too_many_arguments)]
-fn multiline(
-    text: &str,
-    x: f64,
-    y: f64,
-    class: &'static str,
-    anchor: &'static str,
-    baseline: Baseline,
-    font_size: f64,
-    fonts: &Fonts<'_>,
-) -> TextDraw {
-    let lines = split_lines(text);
-    let lh = font_size * 1.05;
-    TextDraw {
-        class,
-        anchor,
-        baseline,
-        x,
-        y: y - (lines.len() - 1) as f64 * lh / 2.0,
-        line_height: lh,
-        lines,
-        size: fonts.size,
-        weight: 400,
-        translate: None,
-    }
-}
-
-fn line(class: &'static str, x1: f64, y1: f64, x2: f64, y2: f64) -> LineDraw {
-    LineDraw {
-        class,
-        x1,
-        y1,
-        x2,
-        y2,
-    }
-}
-
-fn line_box(l: &LineDraw) -> Bounds {
+fn corners(r: &Rect) -> [Point; 2] {
     [
-        l.x1.min(l.x2),
-        l.y1.min(l.y2),
-        l.x1.max(l.x2),
-        l.y1.max(l.y2),
+        Point { x: r.x, y: r.y },
+        Point {
+            x: r.x + r.width,
+            y: r.y + r.height,
+        },
     ]
 }
 
-/// The number of descendants of every node (children come after their parent).
-fn descendants(model: &IshikawaModel) -> Vec<usize> {
-    let mut out = vec![0; model.nodes.len()];
-    for i in (0..model.nodes.len()).rev() {
-        out[i] = model.nodes[i].children.iter().map(|&c| 1 + out[c]).sum();
-    }
-    out
-}
-
-/// `sideStats`: the causes' descendants in all, and the most of one cause.
-fn side_stats(causes: &[usize], desc: &[usize]) -> (usize, usize) {
-    causes.iter().fold((0, 0), |(total, max), &c| {
-        (total + desc[c], max.max(desc[c]))
-    })
-}
-
-/// An entry of `flattenTree`.
-struct Entry {
-    depth: usize,
-    text: String,
-    /// `None` for the cause itself.
-    parent: Option<usize>,
-    child_count: usize,
-}
-
-/// `flattenTree`: the cause's descendants in drawing order, and the order of their ys.
-fn flatten(model: &IshikawaModel, children: &[usize], direction: f64) -> (Vec<Entry>, Vec<usize>) {
-    fn walk(
-        model: &IshikawaModel,
-        nodes: &[usize],
-        parent: Option<usize>,
-        depth: usize,
-        direction: f64,
-        entries: &mut Vec<Entry>,
-        order: &mut Vec<usize>,
-    ) {
-        let ordered: Vec<usize> = if direction == -1.0 {
-            nodes.iter().rev().copied().collect()
-        } else {
-            nodes.to_vec()
+fn box_union(boxes: &[Rect]) -> Rect {
+    if boxes.is_empty() {
+        return Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 0.0,
+            height: 0.0,
         };
-        for child in ordered {
-            let idx = entries.len();
-            let gc = &model.nodes[child].children;
-            entries.push(Entry {
-                depth,
-                text: wrap_text(&model.nodes[child].text, 15),
-                parent,
-                child_count: gc.len(),
+    }
+    let points: Vec<Point> = boxes.iter().flat_map(corners).collect();
+    points_box(&points)
+}
+
+fn grown(b: Rect, d: f64) -> Rect {
+    Rect {
+        x: b.x - d,
+        y: b.y - d,
+        width: b.width + 2.0 * d,
+        height: b.height + 2.0 * d,
+    }
+}
+
+fn segment_box(s: &Segment) -> Rect {
+    points_box(&[Point { x: s.x1, y: s.y1 }, Point { x: s.x2, y: s.y2 }])
+}
+
+/// The box of the quadratic from `p0` through control `c` to `p2`, its extremes included.
+fn quad_box(p0: Point, c: Point, p2: Point) -> Rect {
+    let mut points = vec![p0, p2];
+    for axis in 0..2 {
+        let get = |p: Point| if axis == 0 { p.x } else { p.y };
+        let den = get(p0) - 2.0 * get(c) + get(p2);
+        if den == 0.0 {
+            continue;
+        }
+        let t = (get(p0) - get(c)) / den;
+        if t > 0.0 && t < 1.0 {
+            let at = |a: f64, b: f64, d: f64| {
+                (1.0 - t) * (1.0 - t) * a + 2.0 * t * (1.0 - t) * b + t * t * d
+            };
+            points.push(Point {
+                x: at(p0.x, c.x, p2.x),
+                y: at(p0.y, c.y, p2.y),
             });
-            if depth.is_multiple_of(2) {
-                order.push(idx);
-                walk(model, gc, Some(idx), depth + 1, direction, entries, order);
-            } else {
-                walk(model, gc, Some(idx), depth + 1, direction, entries, order);
-                order.push(idx);
-            }
         }
     }
-    let mut entries = Vec::new();
-    let mut order = Vec::new();
-    walk(
-        model,
-        children,
-        None,
-        2,
-        direction,
-        &mut entries,
-        &mut order,
-    );
-    (entries, order)
+    points_box(&points)
 }
 
-/// A bone sub-branches start on.
-#[derive(Clone, Copy)]
-struct Bone {
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-    child_count: usize,
-    drawn: usize,
+/// The direction of a side in y: −1 above the spine (y grows down), 1 below.
+fn sign(up: bool) -> f64 {
+    if up { -1.0 } else { 1.0 }
+}
+
+/// v12's sub-cause bones: even depths are horizontal, odd depths diagonal.
+fn horizontal(depth: usize) -> bool {
+    depth.is_multiple_of(2)
 }
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
-/// Geometry shared by the branches.
-struct Branches<'a> {
-    model: &'a IshikawaModel,
-    fonts: &'a Fonts<'a>,
-    font_size: f64,
-    cos_a: f64,
-    sin_a: f64,
+struct Env<'a> {
+    measurer: &'a dyn Measurer,
+    head: Font,
+    label: Font,
+    cos: f64,
+    sin: f64,
 }
 
-impl Branches<'_> {
-    /// `drawBranch`: a cause's branch, label and sub-branches, into `out`.
-    #[allow(clippy::too_many_arguments)]
-    fn branch(
-        &self,
-        node: usize,
-        start_x: f64,
-        start_y: f64,
-        direction: f64,
-        length: f64,
-        out: &mut Vec<Item>,
-    ) {
-        let children = &self.model.nodes[node].children;
-        let line_len = length * if children.is_empty() { 0.2 } else { 1.0 };
-        let dx = -self.cos_a * line_len;
-        let dy = self.sin_a * line_len * direction;
-        let end_x = start_x + dx;
-        let end_y = start_y + dy;
-        out.push(Item::Branch(line(
-            "ishikawa-branch",
-            start_x,
-            start_y,
-            end_x,
-            end_y,
-        )));
-        // `drawCauseLabel`.
-        let text = multiline(
-            &self.model.nodes[node].text,
-            end_x,
-            end_y + 11.0 * direction,
-            "ishikawa-label cause",
-            "middle",
-            Baseline::Middle,
-            self.font_size,
-            self.fonts,
-        );
-        let tb = self.fonts.text_box(&text);
-        out.push(Item::Cause {
-            rect: [
-                tb[0] - 20.0,
-                tb[1] - 2.0,
-                tb[2] - tb[0] + 40.0,
-                tb[3] - tb[1] + 4.0,
-            ],
+impl Env<'_> {
+    /// v12's word wrap never split a word: keep one wider than the width whole.
+    fn measure(&self, text: &str, font: &Font, max_width: f64) -> LabelBox {
+        layout_label_with(
             text,
-        });
-        if children.is_empty() {
-            return;
-        }
-        let (entries, order) = flatten(self.model, children, direction);
-        let count = entries.len();
-        let mut ys = vec![0.0; count];
-        for (slot, &idx) in order.iter().enumerate() {
-            ys[idx] = start_y + dy * ((slot + 1) as f64 / (count + 1) as f64);
-        }
-        let mut cause = Bone {
-            x0: start_x,
-            y0: start_y,
-            x1: end_x,
-            y1: end_y,
-            child_count: children.len(),
-            drawn: 0,
-        };
-        let mut bones: Vec<Option<Bone>> = vec![None; count];
-        let diagonal_x = -self.cos_a;
-        let diagonal_y = self.sin_a * direction;
-        let odd_class = if direction < 0.0 {
-            "ishikawa-label up"
-        } else {
-            "ishikawa-label down"
-        };
-        for (i, e) in entries.iter().enumerate() {
-            let y = ys[i];
-            let par = match e.parent {
-                None => &mut cause,
-                Some(p) => bones[p]
-                    .as_mut()
-                    .expect("a parent with children has a bone"),
-            };
-            let (bx0, by0, bx1, l, text) = if e.depth.is_multiple_of(2) {
-                let dy_p = par.y1 - par.y0;
-                let t = if dy_p != 0.0 {
-                    (y - par.y0) / dy_p
-                } else {
-                    0.5
-                };
-                let bx0 = lerp(par.x0, par.x1, t);
-                let bx1 = bx0
-                    - if e.child_count > 0 {
-                        BONE_BASE + e.child_count as f64 * BONE_PER_CHILD
-                    } else {
-                        BONE_STUB
-                    };
-                (
-                    bx0,
-                    y,
-                    bx1,
-                    line("ishikawa-sub-branch", bx0, y, bx1, y),
-                    multiline(
-                        &e.text,
-                        bx1,
-                        y,
-                        "ishikawa-label align",
-                        "end",
-                        Baseline::Middle,
-                        self.font_size,
-                        self.fonts,
-                    ),
-                )
-            } else {
-                let k = par.drawn;
-                par.drawn += 1;
-                let bx0 = lerp(
-                    par.x0,
-                    par.x1,
-                    (par.child_count - k) as f64 / (par.child_count + 1) as f64,
-                );
-                let by0 = par.y0;
-                let bx1 = bx0 + diagonal_x * ((y - by0) / diagonal_y);
-                (
-                    bx0,
-                    by0,
-                    bx1,
-                    line("ishikawa-sub-branch", bx0, by0, bx1, y),
-                    multiline(
-                        &e.text,
-                        bx1,
-                        y,
-                        odd_class,
-                        "end",
-                        if direction < 0.0 {
-                            Baseline::Alphabetic
-                        } else {
-                            Baseline::Hanging
-                        },
-                        self.font_size,
-                        self.fonts,
-                    ),
-                )
-            };
-            out.push(Item::Sub { line: l, text });
-            if e.child_count > 0 {
-                bones[i] = Some(Bone {
-                    x0: bx0,
-                    y0: by0,
-                    x1: bx1,
-                    y1: y,
-                    child_count: e.child_count,
-                    drawn: 0,
-                });
-            }
-        }
+            font,
+            max_width,
+            self.measurer,
+            LabelOptions {
+                keep_words: true,
+                ..LabelOptions::default()
+            },
+        )
     }
 }
 
-/// Lays out `model` as v12 draws it.
+/// Lays out `model` with the theme's font family and size and the config's padding.
 pub fn layout_ishikawa(
     model: &IshikawaModel,
-    config: &IshikawaConfig,
-    fonts: &Fonts<'_>,
+    family: &str,
+    font_size: f64,
+    padding: f64,
+    measurer: &dyn Measurer,
 ) -> IshikawaLayout {
-    let Some(root) = model.root() else {
+    let angle = m::ANGLE_DEGREES * std::f64::consts::PI / 180.0;
+    let env = Env {
+        measurer,
+        head: Font {
+            family: family.to_owned(),
+            size: m::HEAD_FONT_SIZE,
+            weight: m::HEAD_WEIGHT,
+        },
+        label: Font {
+            family: family.to_owned(),
+            size: font_size,
+            weight: m::LABEL_WEIGHT,
+        },
+        cos: jsmath::cos(angle),
+        sin: jsmath::sin(angle),
+    };
+    let Some(effect) = &model.effect else {
+        // v12 drew nothing at all for an empty body.
         return IshikawaLayout {
             spine: None,
             head: None,
             pairs: Vec::new(),
-            view_box: None,
+            head_font_size: m::HEAD_FONT_SIZE,
+            label_font_size: font_size,
+            bounds: grown(box_union(&[]), padding),
         };
     };
-    let font_size = config.layout_font_size();
-    let angle = 82.0 * std::f64::consts::PI / 180.0;
-    let (cos_a, sin_a) = (jsmath::cos(angle), jsmath::sin(angle));
-
-    // `drawHead`.
-    let max_chars = 6f64.max((110.0 / (font_size * 0.6)).floor()) as usize;
-    let mut label = multiline(
-        &wrap_text(&root.text, max_chars),
-        0.0,
-        0.0,
-        "ishikawa-head-label",
-        "middle",
-        Baseline::Middle,
-        font_size,
-        fonts,
-    );
-    label.size = HEAD_FONT_SIZE;
-    label.weight = HEAD_FONT_WEIGHT;
-    let tb = fonts.text_box(&label);
-    let (tw, th) = (tb[2] - tb[0], tb[3] - tb[1]);
-    let w = 60f64.max(tw + 6.0);
-    let h = 40f64.max(th * 2.0 + 40.0);
-    let c = w * 2.4;
-    let d = format!(
-        "M 0 {} L 0 {} Q {} 0 0 {} Z",
-        js(-h / 2.0),
-        js(h / 2.0),
-        js(c),
-        js(-h / 2.0)
-    );
-    let translate = ((w - tw) / 2.0 - tb[0] + 3.0, -tb[1] - th / 2.0);
-    label.translate = Some(translate);
-    // The outline's tight box (its curve reaches half its control point's x) and the label.
-    let head_box = union(
-        Some([0.0, -h / 2.0, 0.5 * c, h / 2.0]),
-        shift(tb, translate.0, translate.1),
-    )
-    .expect("a box");
-
-    let causes = &root.children;
-    let mut spine_x = 0.0;
-    let mut spine_y = SPINE_BASE_LENGTH;
+    let causes = &model.roots;
+    let (upper_len, lower_len) = side_lengths(model, font_size);
+    let spine_y = jsnum::max(upper_len, m::SPINE_BASE);
+    // The effect wraps by the size it is drawn at, the same in every theme.
+    let head_wrap = m::EFFECT_WRAP * m::HEAD_FONT_SIZE / m::WRAP_REFERENCE_SIZE;
+    let head = place_head(env.measure(&effect.text, &env.head, head_wrap), spine_y);
+    let sub_wrap = m::SUB_CAUSE_WRAP * font_size / m::WRAP_REFERENCE_SIZE;
     let mut pairs = Vec::new();
-    let mut bounds = None;
-    if !causes.is_empty() {
-        spine_x -= 20.0;
-        let upper: Vec<usize> = causes.iter().copied().step_by(2).collect();
-        let lower: Vec<usize> = causes.iter().copied().skip(1).step_by(2).collect();
-        let desc = descendants(model);
-        let (upper_total, upper_max) = side_stats(&upper, &desc);
-        let (lower_total, lower_max) = side_stats(&lower, &desc);
-        let total = upper_total + lower_total;
-        let mut upper_len = SPINE_BASE_LENGTH;
-        let mut lower_len = SPINE_BASE_LENGTH;
-        if total > 0 {
-            let pool = SPINE_BASE_LENGTH * 2.0;
-            let min_len = SPINE_BASE_LENGTH * 0.3;
-            upper_len = min_len.max(pool * (upper_total as f64 / total as f64));
-            lower_len = min_len.max(pool * (lower_total as f64 / total as f64));
+    let mut spine_x = if causes.is_empty() {
+        0.0
+    } else {
+        m::FIRST_PAIR_X
+    };
+    let mut p = 0;
+    while p * 2 < causes.len() {
+        // Each cause's bone and label first: the pair may start further left, off the head.
+        let mut members = Vec::new();
+        for index in [p * 2, p * 2 + 1] {
+            let Some(&cause) = causes.get(index) else {
+                continue;
+            };
+            let up = upper(index);
+            let length = if up { upper_len } else { lower_len };
+            let text = env.measure(&model.causes[cause].text, &env.label, f64::INFINITY);
+            let start = Point {
+                x: spine_x,
+                y: spine_y,
+            };
+            members.push(cause_bone(&env, model, cause, up, length, text, start));
         }
-        let min_spacing = font_size * 2.0;
-        upper_len = upper_len.max(upper_max as f64 * min_spacing);
-        lower_len = lower_len.max(lower_max as f64 * min_spacing);
-        spine_y = upper_len.max(SPINE_BASE_LENGTH);
-        let branches = Branches {
-            model,
-            fonts,
-            font_size,
-            cos_a,
-            sin_a,
-        };
-        for pair in causes.chunks(2) {
-            let mut items = Vec::new();
-            branches.branch(pair[0], spine_x, spine_y, -1.0, upper_len, &mut items);
-            if let Some(&lower) = pair.get(1) {
-                branches.branch(lower, spine_x, spine_y, 1.0, lower_len, &mut items);
+        let over = over_head(&members, &head);
+        let laid: Vec<CauseLayout> = members
+            .into_iter()
+            .map(|member| place_cause(&env, model, member.shifted(-over), sub_wrap))
+            .collect();
+        let mut left = f64::INFINITY;
+        for c in &laid {
+            left = jsnum::min(left, c.label.rect.x);
+            for s in &c.sub_causes {
+                left = jsnum::min(left, s.label.rect.x);
             }
-            let mut left = f64::INFINITY;
-            for item in &items {
-                let b = match item {
-                    Item::Branch(l) => line_box(l),
-                    Item::Cause { rect, text } => {
-                        let t = fonts.text_box(text);
-                        left = left.min(t[0]);
-                        union(
-                            Some(t),
-                            [rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]],
-                        )
-                        .expect("a box")
-                    }
-                    Item::Sub { line: l, text } => {
-                        let t = fonts.text_box(text);
-                        left = left.min(t[0]);
-                        union(Some(t), line_box(l)).expect("a box")
-                    }
-                };
-                bounds = union(bounds, b);
-            }
-            spine_x = left;
-            pairs.push(items);
         }
+        pairs.push(Pair { causes: laid });
+        spine_x = left;
+        p += 1;
     }
-    let spine = line("ishikawa-spine", spine_x, spine_y, 0.0, spine_y);
-    bounds = union(bounds, line_box(&spine));
-    let b = union(bounds, shift(head_box, 0.0, spine_y)).expect("a box");
-    let pad = config.diagram_padding;
-    let view_box = [
-        b[0] - pad,
-        b[1] - pad,
-        b[2] - b[0] + pad * 2.0,
-        b[3] - b[1] + pad * 2.0,
-    ];
+    let spine = Line {
+        seg: Segment {
+            x1: spine_x,
+            y1: spine_y,
+            x2: 0.0,
+            y2: spine_y,
+        },
+        stroke: m::BONE_STROKE,
+    };
+    let bounds = grown(box_union(&drawn_boxes(&spine, &head, &pairs)), padding);
     IshikawaLayout {
         spine: Some(spine),
-        head: Some(Head {
-            y: spine_y,
-            d,
-            label,
-        }),
+        head: Some(head),
         pairs,
-        view_box: Some(view_box),
+        head_font_size: m::HEAD_FONT_SIZE,
+        label_font_size: font_size,
+        bounds,
     }
 }
 
-fn js(v: f64) -> String {
-    naiad_core::jsnum::to_string(v)
+/// Each side's length (v12 `sideStats`): with any descendants, `sidePool` shared by
+/// descendant count, at least `sideMin`; else `spineBase` each. Then at least
+/// `max × slotFactor × fontSize`.
+fn side_lengths(model: &IshikawaModel, font_size: f64) -> (f64, f64) {
+    // (total, max) per side, upper first.
+    let mut stats = [(0usize, 0usize); 2];
+    for (i, &cause) in model.roots.iter().enumerate() {
+        let side = &mut stats[usize::from(!upper(i))];
+        let n = model.cause_count(&model.causes[cause].causes);
+        side.0 += n;
+        side.1 = side.1.max(n);
+    }
+    let total = (stats[0].0 + stats[1].0) as f64;
+    let share = |n: usize| {
+        if total > 0.0 {
+            jsnum::max(m::SIDE_MIN, m::SIDE_POOL * (n as f64 / total))
+        } else {
+            m::SPINE_BASE
+        }
+    };
+    let slot = m::SLOT_FACTOR * font_size;
+    (
+        jsnum::max(share(stats[0].0), stats[0].1 as f64 * slot),
+        jsnum::max(share(stats[1].0), stats[1].1 as f64 * slot),
+    )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn wraps_and_splits_as_v12() {
-        assert_eq!(wrap_text("short", 15), "short");
-        assert_eq!(
-            wrap_text("Slow database queries under load", 15),
-            "Slow database\nqueries under\nload"
-        );
-        assert_eq!(
-            wrap_text("aaaaaaaaaaaaaaaaaaaa b", 15),
-            "aaaaaaaaaaaaaaaaaaaa\nb"
-        );
-        assert_eq!(
-            wrap_text(" leading space here!", 6),
-            "\nleading\nspace\nhere!"
-        );
-        assert_eq!(
-            split_lines("a<br>b<br/>c<br \t/>d\ne<br x>"),
-            ["a", "b", "c", "d", "e<br x>"]
-        );
-        assert_eq!(split_lines("<BR>"), ["<BR>"]);
+/// The head at `(0, spineY)` and its label (v12 `drawHead`).
+fn place_head(text: LabelBox, spine_y: f64) -> Head {
+    let width = jsnum::max(m::HEAD_MIN_WIDTH, text.width + m::HEAD_PAD_X);
+    let height = jsnum::max(
+        m::HEAD_MIN_HEIGHT,
+        text.height * m::HEAD_LINES + m::HEAD_PAD_Y,
+    );
+    Head {
+        top: Point {
+            x: 0.0,
+            y: spine_y - height / 2.0,
+        },
+        bottom: Point {
+            x: 0.0,
+            y: spine_y + height / 2.0,
+        },
+        control: Point {
+            x: width * m::HEAD_CONTROL,
+            y: spine_y,
+        },
+        stroke: m::OUTLINE_STROKE,
+        label: Placed {
+            rect: Rect {
+                x: (width - text.width) / 2.0 + m::HEAD_TEXT_NUDGE,
+                y: spine_y - text.height / 2.0,
+                width: text.width,
+                height: text.height,
+            },
+            text,
+        },
     }
+}
+
+/// A label of `kind` placed by its text point `anchor`, as v12's text attributes placed it.
+fn place_label(text: LabelBox, kind: Kind, anchor: Point) -> Placed {
+    let (width, height) = (text.width, text.height);
+    // v12 moved a label's first line up by half its extra lines.
+    let extra = jsnum::max(0.0, height - text.line_height) / 2.0;
+    let mut x = anchor.x - width;
+    let mut y = anchor.y - height / 2.0;
+    match kind {
+        Kind::Cause => x = anchor.x - width / 2.0,
+        Kind::Up => y = anchor.y - extra - text.baseline,
+        Kind::Down => y = anchor.y - extra,
+        Kind::Align => {}
+    }
+    Placed {
+        rect: Rect {
+            x,
+            y,
+            width,
+            height,
+        },
+        text,
+    }
+}
+
+/// v12's arrow marker as a triangle: its tip at the bone's start, `arrowSize × stroke` long and
+/// wide.
+fn arrow_of(s: &Segment, stroke: f64) -> Arrow {
+    let tip = Point { x: s.x1, y: s.y1 };
+    let len = hypot(s.x2 - s.x1, s.y2 - s.y1);
+    if len == 0.0 {
+        return Arrow {
+            tip,
+            left: tip,
+            right: tip,
+        };
+    }
+    let size = m::ARROW_SIZE * stroke;
+    let ux = (s.x2 - s.x1) / len;
+    let uy = (s.y2 - s.y1) / len;
+    let base = Point {
+        x: tip.x + ux * size,
+        y: tip.y + uy * size,
+    };
+    let px = (-uy * size) / 2.0;
+    let py = (ux * size) / 2.0;
+    Arrow {
+        tip,
+        left: Point {
+            x: base.x + px,
+            y: base.y + py,
+        },
+        right: Point {
+            x: base.x - px,
+            y: base.y - py,
+        },
+    }
+}
+
+fn bone(seg: Segment, stroke: f64) -> Bone {
+    Bone {
+        seg,
+        stroke,
+        arrow: arrow_of(&seg, stroke),
+    }
+}
+
+/// A top-level cause's bone and boxed label, before its sub-causes.
+struct Member {
+    cause: usize,
+    up: bool,
+    seg: Segment,
+    dy: f64,
+    label: Placed,
+    boxed: Rect,
+}
+
+impl Member {
+    /// Moved `dx` in x.
+    fn shifted(mut self, dx: f64) -> Self {
+        if dx == 0.0 {
+            return self;
+        }
+        self.seg.x1 += dx;
+        self.seg.x2 += dx;
+        self.label.rect.x += dx;
+        self.boxed.x += dx;
+        self
+    }
+}
+
+/// A cause's bone from `start` and its boxed label; the bone is long enough that the box
+/// clears the spine.
+fn cause_bone(
+    env: &Env<'_>,
+    model: &IshikawaModel,
+    cause: usize,
+    up: bool,
+    length: f64,
+    text: LabelBox,
+    start: Point,
+) -> Member {
+    let dir = sign(up);
+    let has_causes = !model.causes[cause].causes.is_empty();
+    let v12_len = length * if has_causes { 1.0 } else { m::LEAF_FACTOR };
+    let clear = (text.height / 2.0 + m::BOX_PAD_Y - m::LABEL_OFFSET) / env.sin;
+    let line_len = jsnum::max(v12_len, clear);
+    let dy = env.sin * line_len * dir;
+    let seg = Segment {
+        x1: start.x,
+        y1: start.y,
+        x2: start.x - env.cos * line_len,
+        y2: start.y + dy,
+    };
+    let label = place_label(
+        text,
+        Kind::Cause,
+        Point {
+            x: seg.x2,
+            y: seg.y2 + m::LABEL_OFFSET * dir,
+        },
+    );
+    let boxed = Rect {
+        x: label.rect.x - m::BOX_PAD_X,
+        y: label.rect.y - m::BOX_PAD_Y,
+        width: label.rect.width + 2.0 * m::BOX_PAD_X,
+        height: label.rect.height + 2.0 * m::BOX_PAD_Y,
+    };
+    Member {
+        cause,
+        up,
+        seg,
+        dy,
+        label,
+        boxed,
+    }
+}
+
+/// How far the pair's cause boxes reach over the head's back on the head's rows; 0 when they
+/// clear it.
+fn over_head(members: &[Member], head: &Head) -> f64 {
+    let mut over = 0.0;
+    for Member { boxed, .. } in members {
+        if boxed.y < head.bottom.y && boxed.y + boxed.height > head.top.y {
+            // The head's x is 0.
+            over = jsnum::max(over, boxed.x + boxed.width - 0.0);
+        }
+    }
+    over
+}
+
+/// One descendant of a cause, as v12 `flattenTree` lists it.
+struct Entry {
+    cause: usize,
+    depth: usize,
+    /// The entry it hangs from; none for the cause itself.
+    parent: Option<usize>,
+}
+
+/// v12 `flattenTree`: one entry per descendant (depth from 2), each sibling list reversed on
+/// the upper side, and each entry's slot along the cause's bone: even depths pre-order, odd
+/// depths post-order.
+fn flatten(model: &IshikawaModel, cause: usize, up: bool) -> (Vec<Entry>, Vec<usize>) {
+    struct List {
+        nodes: Vec<usize>,
+        at: usize,
+        owner: Option<usize>,
+        depth: usize,
+    }
+    let ordered = |nodes: &[usize]| -> Vec<usize> {
+        if up {
+            nodes.iter().rev().copied().collect()
+        } else {
+            nodes.to_vec()
+        }
+    };
+    let mut entries: Vec<Entry> = Vec::new();
+    let mut slots: Vec<usize> = Vec::new();
+    let mut next = 0;
+    let mut stack = vec![List {
+        nodes: ordered(&model.causes[cause].causes),
+        at: 0,
+        owner: None,
+        depth: 2,
+    }];
+    while let Some(list) = stack.last_mut() {
+        let Some(&child) = list.nodes.get(list.at) else {
+            let list = stack.pop().unwrap_or_else(|| unreachable!());
+            // The owner is at the depth above: odd when this list is even.
+            if horizontal(list.depth)
+                && let Some(owner) = list.owner
+            {
+                slots[owner] = next;
+                next += 1;
+            }
+            continue;
+        };
+        list.at += 1;
+        let depth = list.depth;
+        let index = entries.len();
+        entries.push(Entry {
+            cause: child,
+            depth,
+            parent: list.owner,
+        });
+        slots.push(0);
+        let flat = horizontal(depth);
+        if flat {
+            slots[index] = next;
+            next += 1;
+        }
+        let kids = &model.causes[child].causes;
+        if !kids.is_empty() {
+            stack.push(List {
+                nodes: ordered(kids),
+                at: 0,
+                owner: Some(index),
+                depth: depth + 1,
+            });
+        } else if !flat {
+            slots[index] = next;
+            next += 1;
+        }
+    }
+    (entries, slots)
+}
+
+/// A bone sub-causes hang from, and how many of its diagonal children are placed.
+#[derive(Clone, Copy)]
+struct Parent {
+    seg: Segment,
+    child_count: usize,
+    placed: usize,
+}
+
+/// A cause's bone, its boxed label, and its sub-causes (v12 `drawBranch`).
+fn place_cause(env: &Env<'_>, model: &IshikawaModel, member: Member, wrap: f64) -> CauseLayout {
+    let Member {
+        cause,
+        up,
+        seg,
+        dy,
+        label,
+        boxed,
+    } = member;
+    let dir = sign(up);
+    let (entries, slots) = flatten(model, cause, up);
+    let n = entries.len() as f64;
+    let slot_y = |slot: usize| seg.y1 + dy * ((slot as f64 + 1.0) / (n + 1.0));
+    let mut cause_parent = Parent {
+        seg,
+        child_count: model.causes[cause].causes.len(),
+        placed: 0,
+    };
+    let mut parents: Vec<Option<Parent>> = vec![None; entries.len()];
+    let odd_kind = if up { Kind::Up } else { Kind::Down };
+    let mut sub_causes = Vec::with_capacity(entries.len());
+    for (i, entry) in entries.iter().enumerate() {
+        let y = slot_y(slots[i]);
+        let parent: &mut Parent = match entry.parent {
+            None => &mut cause_parent,
+            Some(p) => match parents[p].as_mut() {
+                Some(p) => p,
+                None => unreachable!("a parent entry with causes is registered"),
+            },
+        };
+        let from = parent.seg;
+        let child_count = model.causes[entry.cause].causes.len();
+        let (sub, kind) = if horizontal(entry.depth) {
+            // On the parent's diagonal at the slot's y, reaching left.
+            let reach_y = from.y2 - from.y1;
+            let x0 = lerp(
+                from.x1,
+                from.x2,
+                if reach_y != 0.0 {
+                    (y - from.y1) / reach_y
+                } else {
+                    0.5
+                },
+            );
+            let len = if child_count > 0 {
+                m::BONE_BASE + child_count as f64 * m::BONE_PER_CHILD
+            } else {
+                m::BONE_STUB
+            };
+            (
+                Segment {
+                    x1: x0,
+                    y1: y,
+                    x2: x0 - len,
+                    y2: y,
+                },
+                Kind::Align,
+            )
+        } else {
+            // From evenly spaced points on the parent's horizontal, parallel to the cause's
+            // bone.
+            let nth = parent.placed;
+            parent.placed += 1;
+            let x0 = lerp(
+                from.x1,
+                from.x2,
+                (parent.child_count - nth) as f64 / (parent.child_count as f64 + 1.0),
+            );
+            (
+                Segment {
+                    x1: x0,
+                    y1: from.y1,
+                    x2: x0 - env.cos * ((y - from.y1) / (env.sin * dir)),
+                    y2: y,
+                },
+                odd_kind,
+            )
+        };
+        if child_count > 0 {
+            parents[i] = Some(Parent {
+                seg: sub,
+                child_count,
+                placed: 0,
+            });
+        }
+        let text = env.measure(&model.causes[entry.cause].text, &env.label, wrap);
+        sub_causes.push(SubCause {
+            cause: entry.cause,
+            kind,
+            bone: bone(sub, m::SUB_BONE_STROKE),
+            label: place_label(text, kind, Point { x: sub.x2, y }),
+        });
+    }
+    CauseLayout {
+        cause,
+        bone: bone(seg, m::BONE_STROKE),
+        label,
+        boxed,
+        box_stroke: m::OUTLINE_STROKE,
+        sub_causes,
+    }
+}
+
+/// Every box drawn, strokes included: the bounds are their union.
+fn drawn_boxes(spine: &Line, head: &Head, pairs: &[Pair]) -> Vec<Rect> {
+    let mut out = vec![grown(segment_box(&spine.seg), spine.stroke / 2.0)];
+    out.push(grown(
+        quad_box(head.bottom, head.control, head.top),
+        head.stroke / 2.0,
+    ));
+    out.push(head.label.rect);
+    let bone_boxes = |b: &Bone, out: &mut Vec<Rect>| {
+        out.push(grown(segment_box(&b.seg), b.stroke / 2.0));
+        out.push(points_box(&[b.arrow.tip, b.arrow.left, b.arrow.right]));
+    };
+    for pair in pairs {
+        for c in &pair.causes {
+            bone_boxes(&c.bone, &mut out);
+            out.push(grown(c.boxed, c.box_stroke / 2.0));
+            out.push(c.label.rect);
+            for s in &c.sub_causes {
+                bone_boxes(&s.bone, &mut out);
+                out.push(s.label.rect);
+            }
+        }
+    }
+    out
 }
