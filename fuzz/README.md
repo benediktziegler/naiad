@@ -18,6 +18,7 @@ successful render, a parse error without one.
 | `ascii` | text output as the bindings call it: `render_ascii_with_warnings` with options, and range conversion | as `render` |
 | `<name>` (`pie`, `flowchart`, `sequence`, `class`, `state`, `er`, `journey`, `timeline`, `quadrant`, `info`, `packet`, `sankey`, `cynefin`, `radar`, `mindmap`, `treemap`, `kanban`, `gitgraph`, `xychart`, `venn`, `gantt`, `wardley`, `ishikawa`, `eventmodeling`, `treeview`, `architecture`, `requirement`, `railroad`, `block`, `c4`, `usecase`, `agentflow`, and `swimlane`, a flowchart on the swimlane layout) | the crate `naiad-<name>`'s `render_preprocessed` with its default config and theme, without detection: lexer, parser, layout and renderer | a source |
 | `marked` | Mermaid 12's markdown labels: `naiad_marked`'s lexer, `to_html` with a small budget, and its label HTML pipeline (`html::purify`, `replace_icons`, `to_label`) | markdown text |
+| `docs` | `naiad check` and `naiad lsp` on documentation files: Mermaid blocks extracted from Markdown, reStructuredText, AsciiDoc and Org, checked as `naiad check` does, and the document highlighted with every Monarch grammar (`naiad_cli::fuzzing`) | a document |
 | `image` | PNG and JPEG output: `render_image_with_warnings` with options (the scale pinned to 0.25 so each input stays fast), the format picked by the input's length | as `render` |
 
 Each target's seed corpus comes from `conformance/`: the corpus, configured and experimental
@@ -26,7 +27,9 @@ diagram target the sources of `conformance/parse/<name>.json`. `render` is built
 `experimental` feature, so it reaches the experimental diagrams too. Its dictionary is `dict/core.dict`
 plus `dict/<name>.dict` (`render` and `image` use all of them and `dict/options.dict`; `ascii` uses those of
 the diagrams with text output, the options' and `dict/ascii.dict`). `ascii`'s seeds are the
-cases of every diagram with text goldens (`conformance/golden/<name>/*.txt`).
+cases of every diagram with text goldens (`conformance/golden/<name>/*.txt`). `docs`' seeds are the
+corpus cases inside a Markdown fence, an RST directive, an AsciiDoc block and an Org block;
+its dictionary is `dict/docs.dict`.
 
 ## Running
 

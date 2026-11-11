@@ -11,7 +11,8 @@
 # Needs a nightly toolchain (rustup toolchain install nightly), cargo-fuzz
 # (cargo install cargo-fuzz), jq, and a C++ compiler for libFuzzer. Targets: `render` (the
 # facade, input `<options JSON>\0<source>` or a source alone), `ascii` (text output, same
-# input), `image` (PNG and JPEG output, same input) and one per diagram crate,
+# input), `image` (PNG and JPEG output, same input), `docs` (`naiad check` and the language
+# server's highlighting on documentation files) and one per diagram crate,
 # named as the crate (`naiad-<name>`) and its conformance directories. See fuzz/README.md.
 set -euo pipefail
 shopt -s nullglob
@@ -75,6 +76,17 @@ seed() {
     for case in conformance/configured/*/*.mmd; do
       diagram=$(basename "$(dirname "$case")")
       with_options "$case" "$dir/$diagram-$(basename "$case")"
+    done
+  elif [[ "$target" == docs ]]; then
+    # Documentation files: every corpus case in a Markdown fence, an RST directive, an
+    # AsciiDoc block and an Org block.
+    for case in conformance/corpus/*/*.mmd; do
+      local name
+      name="$(basename "$(dirname "$case")")-$(basename "$case" .mmd)"
+      { printf '# Doc\n\n```mermaid\n'; cat "$case"; printf '```\n'; } >"$dir/$name.md"
+      { printf 'Doc\n===\n\n.. mermaid::\n\n'; sed 's/^/   /' "$case"; } >"$dir/$name.rst"
+      { printf '[mermaid]\n....\n'; cat "$case"; printf '....\n'; } >"$dir/$name.adoc"
+      { printf '#+begin_src mermaid\n'; cat "$case"; printf '#+end_src\n'; } >"$dir/$name.org"
     done
   elif [[ "$target" == marked ]]; then
     # Markdown labels: the inputs of the markdownToHTML and label HTML fixtures.

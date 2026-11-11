@@ -2131,6 +2131,7 @@ naiad render diagram.mmd -f ascii          # draws it as text (see below)
 naiad render diagram.mmd -o diagram.png --scale 2   # an image; the extension picks PNG or JPEG
 naiad detect diagram.mmd                   # prints the diagram type
 naiad check docs                           # checks diagrams, also in Markdown and RST (below)
+naiad lsp                                  # a language server for editors (below)
 ```
 
 Errors print as `file:line:column: error[CODE]: message` (or JSON with
@@ -2222,6 +2223,46 @@ repos:
         additional_dependencies: [pynaiad]
         files: \.(mmd|mermaid|md|markdown|mdx|qmd|rst|adoc|asciidoc|org)$
 ```
+
+### Editors
+
+`naiad lsp` is a language server on standard input and output, for Mermaid files and the
+Mermaid blocks of the documentation formats above. It reports what `naiad check` reports while
+you type (pulled diagnostics when the editor supports them, pushed otherwise), completes the
+diagram keyword and a flowchart's direction, explains the keyword on hover, and highlights
+diagrams with Mermaid's own Monarch grammars (the syntax highlighting Mermaid ships for
+Monaco, for 32 of its v13 diagram types) as semantic tokens. It reads the same settings files,
+and reloads them when they change.
+
+```lua
+-- Neovim 0.11+
+vim.lsp.config("naiad", {
+  cmd = { "naiad", "lsp" },
+  filetypes = { "mermaid", "markdown", "rst", "asciidoc", "org" },
+  root_markers = { "naiad.toml", "pyproject.toml", ".git" },
+})
+vim.lsp.enable("naiad")
+```
+
+```toml
+# Helix: languages.toml
+[language-server.naiad]
+command = "naiad"
+args = ["lsp"]
+
+[[language]]
+name = "markdown"
+language-servers = ["marksman", "naiad"]
+
+[[language]]
+name = "mermaid"
+scope = "source.mermaid"
+file-types = ["mmd", "mermaid"]
+language-servers = ["naiad"]
+```
+
+Any editor with a generic LSP client (Zed, Sublime Text's LSP package, Emacs eglot, VS Code
+with a generic client extension) runs it the same way: the command `naiad lsp`.
 
 ## Text output
 

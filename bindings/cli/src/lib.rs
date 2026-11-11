@@ -13,6 +13,7 @@
 //! naiad detect diagram.mmd
 //! naiad check docs/ README.md                # every diagram, also in Markdown, RST, AsciiDoc, Org
 //! naiad check --output-format github docs/   # annotations in GitHub Actions
+//! naiad lsp                                  # a language server for editors
 //! ```
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License (see
@@ -30,6 +31,11 @@ mod cache;
 mod check;
 mod check_command;
 mod extract;
+#[doc(hidden)]
+pub mod fuzzing;
+mod highlight;
+mod keywords;
+mod lsp;
 mod position;
 mod report;
 mod settings;
@@ -140,6 +146,18 @@ enum Command {
         /// `$NAIAD_CACHE_DIR`).
         #[arg(long, value_name = "DIR")]
         cache_dir: Option<PathBuf>,
+    },
+    /// Run a language server (LSP) on standard input and output, for editors: diagnostics
+    /// in Mermaid files and in the Mermaid blocks of Markdown, reStructuredText, AsciiDoc and
+    /// Org files, completion and hover of the diagram keyword, and syntax highlighting.
+    Lsp {
+        /// Render options as JSON, or `@path`; they replace the settings file's.
+        #[arg(long, value_name = "JSON")]
+        options: Option<String>,
+        /// Accepted for editors that pass it; the server always uses standard input and
+        /// output.
+        #[arg(long, hide = true)]
+        stdio: bool,
     },
     /// Print the diagram type of a source (`pie`, `flowchart`, …).
     Detect {
@@ -399,6 +417,16 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
             0 => Ok(()),
             code => Err(code),
         },
+        Command::Lsp { options, stdio: _ } => {
+            let options = options
+                .as_deref()
+                .map(|o| parse_options(Some(o)))
+                .transpose()?;
+            match lsp::run(options) {
+                0 => Ok(()),
+                code => Err(code),
+            }
+        }
         Command::Detect { input } => {
             let (_, src) = read_input(input.as_deref())?;
             match naiad::detect(&src) {

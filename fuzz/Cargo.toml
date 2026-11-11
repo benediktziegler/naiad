@@ -48,6 +48,7 @@ naiad-usecase = { path = "../crates/naiad-usecase" }
 naiad-agentflow = { path = "../crates/naiad-agentflow" }
 naiad-eventmodeling = { path = "../crates/naiad-eventmodeling" }
 naiad-treeview = { path = "../crates/naiad-treeview" }
+naiad-cli = { path = "../bindings/cli" }
 
 # Its own workspace, so that `cargo test --workspace` and the wasm32 build leave it out.
 [workspace]
@@ -319,6 +320,13 @@ bench = false
 [[bin]]
 name = "eventmodeling"
 path = "fuzz_targets/eventmodeling.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "docs"
+path = "fuzz_targets/docs.rs"
 test = false
 doc = false
 bench = false

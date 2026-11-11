@@ -1437,3 +1437,34 @@ and `removeBorderNodes`, which sizes each cluster to its border nodes.
   the node's right side around the dummy, with the label at the dummy. Mermaid 12's own
   wrapper splits self loops into helper nodes, but an edge it moves from a flow to a node
   inside it can become one.
+
+## Language service and highlighting (13.0.0-alpha.3)
+
+- v13 ships an editor stack: `@mermaid-js/language-service` (parse results with symbols,
+  statements, tokens and a probe; completion, hover and semantic tokens built on each diagram's
+  facets), `@mermaid-js/language-server` (LSP over it) and
+  `@mermaid-js/language-service-monaco`. naiad's `naiad lsp` takes only the highlighting so far:
+  navigation (definition, references) needs each diagram's symbol table, which the ports do not
+  expose yet.
+- The Monaco package carries a generated Monarch grammar per v13 diagram type
+  (`dist/generated/<id>.monarch.js`, 32 of them in alpha.3, named by the diagram id; alpha.2 had
+  22, alpha.3 adds agentflow, architecture, block, c4, eventmodeling, ishikawa, railroad,
+  requirement, treeView and usecase; swimlane, drawn by flowchart, has none): `tokenPostfix`,
+  `defaultToken: ""`, `includeLF: true`, `start: "frontMatterStart"`, `ignoreCase` on some, and
+  rules `[regex, {token, next?, switchTo?}]` only (no cases, groups, brackets or embedded
+  languages). Tokens: annotation, comment, keyword, string, delimiter, variable, constant,
+  operator, number, function and `""`. The semantic token legend of the language service
+  (`semantic-tokens.js`) maps categories as naiad maps the Monarch tokens: punctuation to
+  `operator`, constants to `enumMember`, meta (front matter, directives) to `macro`.
+- The sequence and state grammars use regex modifiers (`(?i:box)`), which Node 22 parses only
+  with `--js-regexp-modifiers` (`monarch.mjs` sets it); fancy-regex reads them as written.
+- alpha.3's requirement grammar starts its `direction` rules with a lookbehind of varying
+  length, `(?<=(?:^|\n)[^\S\n]*)`, which fancy-regex cannot compile. Since Monaco matches on
+  the rest of the line, such a leading lookbehind holds exactly when its pattern matches the
+  empty text, and the highlighter replaces it by that (nothing, or `(?!)`).
+- Monaco's Monarch lexer runs each rule as `^(?:…)` on the rest of the line (so lookbehinds
+  see nothing before the position), a rule starting with `^` only at column 0, merges
+  consecutive tokens of the same type, emits nothing for the line feed it appends, and throws
+  on an empty match that changes no state, on popping the last state and past 100 states;
+  `safeTokenize` then draws the line plain and keeps the state. Lines of 20,000 UTF-16 units
+  or more are not tokenized.

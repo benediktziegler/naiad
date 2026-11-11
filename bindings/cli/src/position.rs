@@ -12,6 +12,10 @@ pub(crate) struct LineIndex<'a> {
 pub(crate) enum Unit {
     /// Unicode scalar values (what people count, and what `human` output prints).
     Chars,
+    /// UTF-16 code units (LSP's default).
+    Utf16,
+    /// Bytes (LSP's `utf-8` position encoding).
+    Bytes,
 }
 
 /// A 0-based line and column.
@@ -42,8 +46,34 @@ impl<'a> LineIndex<'a> {
         let before = &self.text[self.starts[line]..offset];
         let column = match unit {
             Unit::Chars => before.chars().count(),
+            Unit::Utf16 => before.encode_utf16().count(),
+            Unit::Bytes => before.len(),
         };
         Position { line, column }
+    }
+
+    /// The byte offset of a position, clamped to the end of its line (or of the text).
+    pub fn offset(&self, position: Position, unit: Unit) -> usize {
+        let Some(&start) = self.starts.get(position.line) else {
+            return self.text.len();
+        };
+        let end = self
+            .starts
+            .get(position.line + 1)
+            .map_or(self.text.len(), |&next| next - 1);
+        let line = &self.text[start..end];
+        let mut counted = 0;
+        for (i, c) in line.char_indices() {
+            if counted >= position.column {
+                return start + i;
+            }
+            counted += match unit {
+                Unit::Chars => 1,
+                Unit::Utf16 => c.len_utf16(),
+                Unit::Bytes => c.len_utf8(),
+            };
+        }
+        end
     }
 }
 
@@ -59,12 +89,34 @@ mod tests {
             index.position(at_x, Unit::Chars),
             Position { line: 1, column: 1 }
         );
+        assert_eq!(index.position(at_x, Unit::Utf16).column, 2);
+        assert_eq!(index.position(at_x, Unit::Bytes).column, 4);
         // Inside the emoji: back to its start.
         assert_eq!(index.position(at_x - 1, Unit::Chars).column, 0);
         // Past the end: the end.
         assert_eq!(
             index.position(999, Unit::Chars),
             Position { line: 2, column: 0 }
+        );
+    }
+
+    #[test]
+    fn offsets_round_trip() {
+        let text = "ab\n😀x\nlast";
+        let index = LineIndex::new(text);
+        for unit in [Unit::Chars, Unit::Utf16, Unit::Bytes] {
+            for (offset, _) in text.char_indices() {
+                assert_eq!(index.offset(index.position(offset, unit), unit), offset);
+            }
+        }
+        // A column past the line's end stops at the line's end.
+        assert_eq!(
+            index.offset(Position { line: 0, column: 9 }, Unit::Chars),
+            2
+        );
+        assert_eq!(
+            index.offset(Position { line: 9, column: 0 }, Unit::Chars),
+            text.len()
         );
     }
 }

@@ -63,6 +63,18 @@ impl Format {
             _ => return None,
         })
     }
+
+    /// The format an LSP language id names, if any.
+    pub fn of_language_id(id: &str) -> Option<Self> {
+        Some(match id {
+            "mermaid" => Format::Mermaid,
+            "markdown" | "mdx" | "quarto" | "rmd" | "myst" => Format::Markdown,
+            "restructuredtext" | "rst" => Format::Rst,
+            "asciidoc" => Format::Asciidoc,
+            "org" => Format::Org,
+            _ => return None,
+        })
+    }
 }
 
 /// A diagram found in a host file.
@@ -102,6 +114,21 @@ impl Block {
             Some(&(text, host)) => host + offset.saturating_sub(text),
             None => self.opening.0,
         }
+    }
+
+    /// The block offset of host offset `offset`, if the block holds it.
+    pub fn to_text(&self, offset: usize) -> Option<usize> {
+        let i = self
+            .lines
+            .partition_point(|&(_, host)| host <= offset)
+            .checked_sub(1)?;
+        let (text, host) = self.lines[i];
+        let line_end = self
+            .lines
+            .get(i + 1)
+            .map_or(self.text.len(), |&(next, _)| next);
+        let at = text + (offset - host);
+        (at <= line_end).then_some(at)
     }
 }
 
@@ -254,6 +281,8 @@ mod tests {
         assert_eq!(b.text, "pie\n  \"A\" : 1\n");
         let a = b.text.find('A').unwrap();
         assert_eq!(&src[b.to_host(a)..b.to_host(a) + 1], "A");
+        assert_eq!(b.to_text(b.to_host(a)), Some(a));
+        assert_eq!(b.to_text(0), None);
     }
 
     #[test]

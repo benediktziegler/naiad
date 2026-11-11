@@ -6,7 +6,8 @@
 //!
 //! The translation keeps JavaScript's meaning where the two dialects differ: `.` stops at
 //! every JavaScript line terminator, `\s` is JavaScript's white space, `\w`, `\d` and `\b` are
-//! ASCII, and escaped punctuation is written as fancy-regex reads it.
+//! ASCII, and escaped punctuation is written as fancy-regex reads it. The CLI runs Mermaid's
+//! Monarch grammars (also JavaScript regular expressions) with it too.
 
 use fancy_regex::{Captures, Regex, RegexBuilder};
 

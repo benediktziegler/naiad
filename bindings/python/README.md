@@ -25,6 +25,7 @@ naiad render diagram.mmd -o diagram.svg
 naiad render diagram.mmd -o diagram.png --scale 2
 naiad render diagram.mmd --format ascii
 naiad check docs                     # checks the diagrams in Mermaid, Markdown, RST, ... files
+naiad lsp                            # a language server for editors
 python -m naiad detect diagram.mmd   # the same, without the script on PATH
 ```
 

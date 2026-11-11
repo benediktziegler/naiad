@@ -51,7 +51,9 @@ crates/
                      render_ascii(), render_image(); one cargo feature per diagram, plus
                      `raster`
 bindings/
-  cli/               `naiad` command line (clap): a library the binary and the Python package run
+  cli/               `naiad` command line (clap): a library the binary and the Python package run;
+                     `naiad check` (diagrams in Mermaid and documentation files, with a
+                     cache) and `naiad lsp` (diagnostics, completion, hover, highlighting)
   python/            PyO3 abi3 + maturin, PyPI `pynaiad`, import `naiad`
   wasm/              wasm-bindgen + wasm-pack, npm `@naiad/web`
   elixir/            Rustler NIF (own cargo workspace in native/naiad_nif) + rustler_precompiled, Hex `naiad`
@@ -230,12 +232,18 @@ never written by hand.
   warnings) or `<case>.ascii-error.json`, which the harness and the bindings compare.
   `ascii.mjs` writes the measurer's code point tables (`crates/naiad-core/src/ascii/tables.rs`)
   and `conformance/text/cells.json` (grapheme widths and junction merges).
+- Highlighting: `monarch.mjs` copies the Monarch grammars of
+  `@mermaid-js/language-service-monaco` into `bindings/cli/src/highlight/grammars.json` (the
+  semantic tokens of `naiad lsp`) and writes `conformance/highlight/<grammar>.json`: every
+  corpus and configured case of a diagram with a grammar, tokenized by Monaco's
+  own Monarch lexer, which the CLI's highlighter is checked against.
 - Theme cases: `configured/<diagram>/theme-<name>` renders a small diagram in every theme,
   plus `themeVariables` cases. A new diagram adds the same set.
 - Regenerate everything with
   ```sh
   cd conformance/tools && npm ci && npm run generate && node engine.mjs && node engine-graph.mjs \
-    && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs
+    && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs \
+    && node monarch.mjs
   ```
   CI reruns this and fails if the committed fixtures differ, so always commit regenerated
   fixtures. Renders use `deterministic: true`, the render id `naiad` and `now` =

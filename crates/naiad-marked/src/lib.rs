@@ -26,7 +26,7 @@
 
 pub mod html;
 mod html_tables;
-mod js;
+pub mod js;
 mod lexer;
 mod rules;
 
