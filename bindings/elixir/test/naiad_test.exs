@@ -72,9 +72,12 @@ defmodule NaiadTest do
     assert message =~ "Infinity"
   end
 
-  test "returns errors for unsupported and unknown diagrams" do
-    assert {:error, %Naiad.Error{kind: :unsupported_diagram, diagram: "eventmodeling"}} =
-             Naiad.render("eventmodeling\n  title T")
+  test "returns errors for unknown diagrams and renders experimental ones" do
+    # The package ships every diagram type, the experimental ones included, so no type is
+    # unsupported: an event model renders, or fails to parse as in Mermaid 12.
+    assert {:ok, "<svg" <> _} = Naiad.render("eventmodeling\n  tf 01 ui Cart")
+
+    assert {:error, %Naiad.Error{kind: :parse}} = Naiad.render("eventmodeling\n  title T")
 
     assert {:error, %Naiad.Error{kind: :unknown_diagram}} = Naiad.render("nope")
   end

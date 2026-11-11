@@ -80,11 +80,13 @@ usecase = ["dep:naiad-usecase"]
 swimlane = ["dep:naiad-swimlane"]
 ## Agentflow diagrams (experimental, `agentflow-beta` from Mermaid 12, not in `default`).
 agentflow = ["dep:naiad-agentflow"]
+## Event models (experimental, `eventmodeling` from Mermaid 12, not in `default`).
+eventmodeling = ["dep:naiad-eventmodeling"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "c4", "architecture", "block", "requirement", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane", "treeview", "agentflow"]
+experimental = ["gantt", "c4", "architecture", "block", "requirement", "ishikawa", "venn", "wardley", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
 
 [dependencies]
 naiad-core.workspace = true
@@ -119,6 +121,7 @@ naiad-railroad = { workspace = true, optional = true }
 naiad-usecase = { workspace = true, optional = true }
 naiad-swimlane = { workspace = true, optional = true }
 naiad-agentflow = { workspace = true, optional = true }
+naiad-eventmodeling = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }
 serde.workspace = true

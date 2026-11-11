@@ -1,0 +1,102 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "ast": {
+   "frames": [
+    {
+     "reset": false,
+     "name": "01",
+     "modelEntityType": "ui",
+     "entityIdentifier": "Cart",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    }
+   ],
+   "modelEntities": [],
+   "dataEntities": [],
+   "noteEntities": [],
+   "gwtEntities": []
+  },
+  "boxes": [
+   {
+    "frame": "01",
+    "x": 250,
+    "y": 25,
+    "r": 390,
+    "width": 130,
+    "height": 100,
+    "swimlane": 0,
+    "fill": "white",
+    "stroke": "#dbdada",
+    "text": "<b>Cart</b>"
+   }
+  ],
+  "swimlanes": [
+   {
+    "index": 0,
+    "label": "UI/Automation",
+    "y": 0,
+    "height": 130,
+    "r": 380,
+    "maxHeight": 100
+   }
+  ],
+  "relations": [],
+  "maxR": 390
+ },
+ "layout": {
+  "viewBox": "-50 -50 505 230",
+  "maxWidth": "505",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "0",
+      "width": "405",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "30",
+      "font-weight": "bold",
+      "text": "UI/Automation"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "250",
+      "y": "15",
+      "width": "130",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "260",
+      "y": "25",
+      "width": "110",
+      "height": "80",
+      "text": "Cart"
+     }
+    ]
+   }
+  ]
+ }
+}

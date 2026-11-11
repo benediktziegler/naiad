@@ -635,6 +635,22 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
+   * The `eventmodeling` config section, read only by builds with the experimental
+   * `eventmodeling` feature (not in the npm package's default build). Mermaid 12's keys:
+   * `useMaxWidth` (true), `padding` (30, a number from 0 to 1000) and `rowHeight` (32,
+   * unused, as in Mermaid 12). `theme`, `look`, `layout` and `useWidth` are accepted and
+   * unused.
+   */
+  eventmodeling?: {
+    useMaxWidth?: boolean | null;
+    padding?: number | null;
+    rowHeight?: number | null;
+    theme?: unknown;
+    look?: unknown;
+    layout?: unknown;
+    useWidth?: unknown;
+  } | null;
+  /**
    * The `treeView` config section, read only by builds with the experimental `treeview`
    * feature (not in the npm package's default build). Mermaid 12's keys: `rowIndent` (10),
    * `paddingX` (5), `paddingY` (5) and `lineThickness` (1), lengths from 0 to 1000;

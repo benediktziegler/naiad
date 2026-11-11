@@ -90,10 +90,12 @@ def test_unrenderable_options_raise_internal_error() -> None:
     assert "Infinity" in str(info.value)
 
 
-def test_unsupported_and_unknown() -> None:
-    with pytest.raises(naiad.UnsupportedDiagramError) as info:
+def test_unknown_and_experimental() -> None:
+    # The package ships every diagram type, the experimental ones included, so no type is
+    # unsupported: an event model renders, or fails to parse as in Mermaid 12.
+    assert naiad.render("eventmodeling\n  tf 01 ui Cart").startswith("<svg")
+    with pytest.raises(naiad.ParseError):
         naiad.render("eventmodeling\n  title T")
-    assert info.value.diagram == "eventmodeling"
     with pytest.raises(naiad.UnknownDiagramError):
         naiad.render("nope")
 

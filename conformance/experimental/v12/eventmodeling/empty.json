@@ -1,0 +1,25 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "ast": {
+   "frames": [],
+   "modelEntities": [],
+   "dataEntities": [],
+   "noteEntities": [],
+   "gwtEntities": []
+  },
+  "boxes": [],
+  "swimlanes": [],
+  "relations": [],
+  "maxR": 0
+ },
+ "layout": {
+  "viewBox": "-30 -30 60 60",
+  "maxWidth": "60",
+  "width": "100%",
+  "height": null,
+  "elements": []
+ }
+}

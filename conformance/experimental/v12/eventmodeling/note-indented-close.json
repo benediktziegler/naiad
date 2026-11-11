@@ -1,0 +1,5 @@
+{
+ "parse": {
+  "error": "Parsing failed: Lexer error on line 3, column 11: unexpected character: ->{<- at offset: 44, skipped 1 characters.\nLexer error on line 5, column 3: unexpected character: ->}<- at offset: 65, skipped 1 characters. Parse error on line 4, column 5: Expecting token of type 'EM_DATA_BLOCK' but found `Adds`."
+ }
+}

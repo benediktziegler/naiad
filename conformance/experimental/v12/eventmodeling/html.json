@@ -1,0 +1,271 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "ast": {
+   "frames": [
+    {
+     "reset": false,
+     "name": "01",
+     "modelEntityType": "ui",
+     "entityIdentifier": "Page",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": "{ <b>bold</b> & <i>italic</i> <br> next <script>x</script> }"
+    },
+    {
+     "reset": false,
+     "name": "02",
+     "modelEntityType": "evt",
+     "entityIdentifier": "Entity",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": "{ a ﬂ°°35¶ß b ﬂ°quot¶ß c }"
+    },
+    {
+     "reset": false,
+     "name": "03",
+     "modelEntityType": "cmd",
+     "entityIdentifier": "Lt",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": "{ a < b > c = d }"
+    }
+   ],
+   "modelEntities": [],
+   "dataEntities": [],
+   "noteEntities": [],
+   "gwtEntities": []
+  },
+  "boxes": [
+   {
+    "frame": "01",
+    "x": 250,
+    "y": 25,
+    "r": 584.3333333333333,
+    "width": 324.3333333333333,
+    "height": 104,
+    "swimlane": 0,
+    "fill": "white",
+    "stroke": "#dbdada",
+    "text": "<b>Page</b><br/><br/><code style=\"text-align: left; display: block;max-width:430px\">&nbsp;<b>bold</b>&nbsp;&amp;&nbsp;<i>italic</i>&nbsp;<br>&nbsp;next&nbsp;</code>"
+   },
+   {
+    "frame": "02",
+    "x": 504.33333333333326,
+    "y": 14025,
+    "r": 834.3333333333333,
+    "width": 320,
+    "height": 100,
+    "swimlane": 200,
+    "fill": "#ffb778",
+    "stroke": "#c19a0f",
+    "text": "<b>Entity</b><br/><br/><code style=\"text-align: left; display: block;max-width:430px\">a&nbsp;ﬂ°°35¶ß&nbsp;b&nbsp;ﬂ°quot¶ß&nbsp;c</code>"
+   },
+   {
+    "frame": "03",
+    "x": 754.3333333333333,
+    "y": 7025,
+    "r": 1100.6666666666665,
+    "width": 336.3333333333333,
+    "height": 100,
+    "swimlane": 100,
+    "fill": "#bcd6fe",
+    "stroke": "#679ac3",
+    "text": "<b>Lt</b><br/><br/><code style=\"text-align: left; display: block;max-width:430px\">a&nbsp;&lt;&nbsp;b&nbsp;&gt;&nbsp;c&nbsp;=&nbsp;d</code>"
+   }
+  ],
+  "swimlanes": [
+   {
+    "index": 0,
+    "label": "UI/Automation",
+    "y": 0,
+    "height": 134,
+    "r": 574.3333333333333,
+    "maxHeight": 104
+   },
+   {
+    "index": 100,
+    "label": "Command/Read Model",
+    "y": 144,
+    "height": 130,
+    "r": 1090.6666666666665,
+    "maxHeight": 100
+   },
+   {
+    "index": 200,
+    "label": "Events",
+    "y": 284,
+    "height": 130,
+    "r": 824.3333333333333,
+    "maxHeight": 100
+   }
+  ],
+  "relations": [
+   {
+    "source": "01",
+    "target": "02"
+   },
+   {
+    "source": "02",
+    "target": "03"
+   }
+  ],
+  "maxR": 1100.6666666666665
+ },
+ "layout": {
+  "viewBox": "-30 -30 1175.6666666666665 474",
+  "maxWidth": "1175.6666666666665",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "0",
+      "width": "1115.6666666666665",
+      "height": "134",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "30",
+      "font-weight": "bold",
+      "text": "UI/Automation"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "144",
+      "width": "1115.6666666666665",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "174",
+      "font-weight": "bold",
+      "text": "Command/Read Model"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "284",
+      "width": "1115.6666666666665",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "314",
+      "font-weight": "bold",
+      "text": "Events"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "250",
+      "y": "15",
+      "width": "324.3333333333333",
+      "height": "104",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "260",
+      "y": "25",
+      "width": "304.3333333333333",
+      "height": "84",
+      "text": "Page bold & italic  next "
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "504.33333333333326",
+      "y": "299",
+      "width": "320",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "514.3333333333333",
+      "y": "309",
+      "width": "300",
+      "height": "80",
+      "text": "Entitya # b \" c"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "754.3333333333333",
+      "y": "159",
+      "width": "336.3333333333333",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "764.3333333333333",
+      "y": "169",
+      "width": "316.3333333333333",
+      "height": "80",
+      "text": "Lta < b > c = d"
+     }
+    ]
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M466.2222222222222 119 L610.9999999999999 299",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M717.6666666666666 299 L866.4444444444443 259",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   }
+  ]
+ }
+}

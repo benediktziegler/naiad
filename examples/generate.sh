@@ -8,7 +8,7 @@
 # examples/requirement,
 # examples/ishikawa, examples/venn, examples/wardley,
 # examples/railroad, examples/usecase, examples/swimlane, examples/treeview,
-# examples/agentflow).
+# examples/agentflow, examples/eventmodeling).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail

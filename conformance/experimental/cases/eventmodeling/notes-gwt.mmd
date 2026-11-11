@@ -1,0 +1,12 @@
+eventmodeling
+  entity Cart
+  entity shop.Order
+  tf 01 cmd AddItem
+  tf 02 evt ItemAdded
+  note 01 {
+    Adds an item
+}
+  note 02 `md` {
+}
+  gwt 01 given evt ItemAdded when cmd AddItem then evt ItemAdded rmo Cart
+  gwt 02 given ui Screen pcr Robot then event Done

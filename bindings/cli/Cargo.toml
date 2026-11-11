@@ -62,6 +62,7 @@ railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 swimlane = ["naiad/swimlane"]
 agentflow = ["naiad/agentflow"]
+eventmodeling = ["naiad/eventmodeling"]
 treeview = ["naiad/treeview"]
 ## Every experimental diagram type (in `default`: this package ships them all).
 experimental = ["naiad/experimental"]

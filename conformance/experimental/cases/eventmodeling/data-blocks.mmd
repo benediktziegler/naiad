@@ -1,0 +1,17 @@
+eventmodeling
+  tf 01 ui Form [[FormData]]
+  tf 02 cmd Register [[RegisterData]]
+  tf 03 evt Registered [[Missing]]
+  tf 04 rmo Users [[FormData]] { "inline": true }
+
+data FormData {
+  { "name": "Alice",
+    "email": "alice@example.com" }
+}
+
+data RegisterData `json` {
+  {"id": 1}
+}
+data FormData {
+  shadowed
+}

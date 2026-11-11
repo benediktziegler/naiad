@@ -314,6 +314,7 @@ fn enabled(diagram: &str) -> bool {
         "usecase" => cfg!(feature = "usecase"),
         "swimlane" => cfg!(feature = "swimlane"),
         "agentflow" => cfg!(feature = "agentflow"),
+        "eventmodeling" => cfg!(feature = "eventmodeling"),
         _ => true,
     }
 }

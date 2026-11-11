@@ -1,0 +1,859 @@
+{
+ "parse": {
+  "title": "",
+  "accTitle": "",
+  "accDescr": "",
+  "ast": {
+   "frames": [
+    {
+     "reset": false,
+     "name": "01",
+     "modelEntityType": "ui",
+     "entityIdentifier": "shop.Cart",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "02",
+     "modelEntityType": "cmd",
+     "entityIdentifier": "shop.AddItem",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "03",
+     "modelEntityType": "evt",
+     "entityIdentifier": "cart.ItemAdded",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "04",
+     "modelEntityType": "evt",
+     "entityIdentifier": "order.Placed",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "05",
+     "modelEntityType": "rmo",
+     "entityIdentifier": "shop.Items",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "06",
+     "modelEntityType": "pcr",
+     "entityIdentifier": "billing.Charge",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "07",
+     "modelEntityType": "processor",
+     "entityIdentifier": "Robot",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "08",
+     "modelEntityType": "readmodel",
+     "entityIdentifier": "a.b.c",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "09",
+     "modelEntityType": "command",
+     "entityIdentifier": "order.Pay",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    },
+    {
+     "reset": false,
+     "name": "10",
+     "modelEntityType": "event",
+     "entityIdentifier": "cart.Removed",
+     "sourceFrames": [],
+     "dataReference": null,
+     "dataType": null,
+     "dataInlineValue": null
+    }
+   ],
+   "modelEntities": [],
+   "dataEntities": [],
+   "noteEntities": [],
+   "gwtEntities": []
+  },
+  "boxes": [
+   {
+    "frame": "01",
+    "x": 250,
+    "y": 95,
+    "r": 390,
+    "width": 130,
+    "height": 100,
+    "swimlane": 1,
+    "fill": "white",
+    "stroke": "#dbdada",
+    "text": "<b>Cart</b>"
+   },
+   {
+    "frame": "02",
+    "x": 310,
+    "y": 7095,
+    "r": 479,
+    "width": 159,
+    "height": 100,
+    "swimlane": 101,
+    "fill": "#bcd6fe",
+    "stroke": "#679ac3",
+    "text": "<b>AddItem</b>"
+   },
+   {
+    "frame": "03",
+    "x": 399,
+    "y": 14095,
+    "r": 586,
+    "width": 177,
+    "height": 100,
+    "swimlane": 201,
+    "fill": "#ffb778",
+    "stroke": "#c19a0f",
+    "text": "<b>ItemAdded</b>"
+   },
+   {
+    "frame": "04",
+    "x": 506,
+    "y": 14165,
+    "r": 665,
+    "width": 149,
+    "height": 100,
+    "swimlane": 202,
+    "fill": "#ffb778",
+    "stroke": "#c19a0f",
+    "text": "<b>Placed</b>"
+   },
+   {
+    "frame": "05",
+    "x": 585,
+    "y": 7165,
+    "r": 734,
+    "width": 139,
+    "height": 100,
+    "swimlane": 102,
+    "fill": "#d3f1a2",
+    "stroke": "#a3b732",
+    "text": "<b>Items</b>"
+   },
+   {
+    "frame": "06",
+    "x": 654,
+    "y": 165,
+    "r": 816,
+    "width": 152,
+    "height": 100,
+    "swimlane": 2,
+    "fill": "#edb3f6",
+    "stroke": "#b88cbf",
+    "text": "<b>Charge</b>"
+   },
+   {
+    "frame": "07",
+    "x": 736,
+    "y": 25,
+    "r": 888,
+    "width": 142,
+    "height": 100,
+    "swimlane": 0,
+    "fill": "#edb3f6",
+    "stroke": "#b88cbf",
+    "text": "<b>Robot</b>"
+   },
+   {
+    "frame": "08",
+    "x": 808,
+    "y": 7025,
+    "r": 952,
+    "width": 134,
+    "height": 100,
+    "swimlane": 100,
+    "fill": "#d3f1a2",
+    "stroke": "#a3b732",
+    "text": "<b>a.b.c</b>"
+   },
+   {
+    "frame": "09",
+    "x": 872,
+    "y": 7235,
+    "r": 1009,
+    "width": 127,
+    "height": 100,
+    "swimlane": 103,
+    "fill": "#bcd6fe",
+    "stroke": "#679ac3",
+    "text": "<b>Pay</b>"
+   },
+   {
+    "frame": "10",
+    "x": 929,
+    "y": 14235,
+    "r": 1107,
+    "width": 168,
+    "height": 100,
+    "swimlane": 203,
+    "fill": "#ffb778",
+    "stroke": "#c19a0f",
+    "text": "<b>Removed</b>"
+   }
+  ],
+  "swimlanes": [
+   {
+    "index": 0,
+    "label": "UI/Automation",
+    "y": 0,
+    "height": 130,
+    "r": 878,
+    "maxHeight": 100
+   },
+   {
+    "index": 1,
+    "label": "UI/A: shop",
+    "y": 140,
+    "height": 130,
+    "r": 380,
+    "maxHeight": 100
+   },
+   {
+    "index": 2,
+    "label": "UI/A: billing",
+    "y": 280,
+    "height": 130,
+    "r": 806,
+    "maxHeight": 100
+   },
+   {
+    "index": 100,
+    "label": "Command/Read Model",
+    "y": 420,
+    "height": 130,
+    "r": 942,
+    "maxHeight": 100
+   },
+   {
+    "index": 101,
+    "label": "C/RM: shop",
+    "y": 560,
+    "height": 130,
+    "r": 469,
+    "maxHeight": 100
+   },
+   {
+    "index": 102,
+    "label": "C/RM: shop",
+    "y": 700,
+    "height": 130,
+    "r": 724,
+    "maxHeight": 100
+   },
+   {
+    "index": 103,
+    "label": "C/RM: order",
+    "y": 840,
+    "height": 130,
+    "r": 999,
+    "maxHeight": 100
+   },
+   {
+    "index": 201,
+    "label": "Stream: cart",
+    "y": 980,
+    "height": 130,
+    "r": 576,
+    "maxHeight": 100
+   },
+   {
+    "index": 202,
+    "label": "Stream: order",
+    "y": 1120,
+    "height": 130,
+    "r": 655,
+    "maxHeight": 100
+   },
+   {
+    "index": 203,
+    "label": "Stream: cart",
+    "y": 1260,
+    "height": 130,
+    "r": 1097,
+    "maxHeight": 100
+   }
+  ],
+  "relations": [
+   {
+    "source": "01",
+    "target": "02"
+   },
+   {
+    "source": "02",
+    "target": "03"
+   },
+   {
+    "source": "03",
+    "target": "04"
+   },
+   {
+    "source": "04",
+    "target": "05"
+   },
+   {
+    "source": "05",
+    "target": "06"
+   },
+   {
+    "source": "06",
+    "target": "07"
+   },
+   {
+    "source": "07",
+    "target": "08"
+   },
+   {
+    "source": "08",
+    "target": "09"
+   },
+   {
+    "source": "09",
+    "target": "10"
+   }
+  ],
+  "maxR": 1107
+ },
+ "layout": {
+  "viewBox": "-30 -30 1182 1450",
+  "maxWidth": "1182",
+  "width": "100%",
+  "height": null,
+  "elements": [
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "0",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "30",
+      "font-weight": "bold",
+      "text": "UI/Automation"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "140",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "170",
+      "font-weight": "bold",
+      "text": "UI/A: shop"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "280",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "310",
+      "font-weight": "bold",
+      "text": "UI/A: billing"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "420",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "450",
+      "font-weight": "bold",
+      "text": "Command/Read Model"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "560",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "590",
+      "font-weight": "bold",
+      "text": "C/RM: shop"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "700",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "730",
+      "font-weight": "bold",
+      "text": "C/RM: shop"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "840",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "870",
+      "font-weight": "bold",
+      "text": "C/RM: order"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "980",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "1010",
+      "font-weight": "bold",
+      "text": "Stream: cart"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "1120",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "1150",
+      "font-weight": "bold",
+      "text": "Stream: order"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-swimlane",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "0",
+      "y": "1260",
+      "width": "1122",
+      "height": "130",
+      "rx": "3"
+     },
+     {
+      "tag": "text",
+      "x": "30",
+      "y": "1290",
+      "font-weight": "bold",
+      "text": "Stream: cart"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "250",
+      "y": "155",
+      "width": "130",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "260",
+      "y": "165",
+      "width": "110",
+      "height": "80",
+      "text": "Cart"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "310",
+      "y": "575",
+      "width": "159",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "320",
+      "y": "585",
+      "width": "139",
+      "height": "80",
+      "text": "AddItem"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "399",
+      "y": "995",
+      "width": "177",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "409",
+      "y": "1005",
+      "width": "157",
+      "height": "80",
+      "text": "ItemAdded"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "506",
+      "y": "1135",
+      "width": "149",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "516",
+      "y": "1145",
+      "width": "129",
+      "height": "80",
+      "text": "Placed"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "585",
+      "y": "715",
+      "width": "139",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "595",
+      "y": "725",
+      "width": "119",
+      "height": "80",
+      "text": "Items"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "654",
+      "y": "295",
+      "width": "152",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "664",
+      "y": "305",
+      "width": "132",
+      "height": "80",
+      "text": "Charge"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "736",
+      "y": "15",
+      "width": "142",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "746",
+      "y": "25",
+      "width": "122",
+      "height": "80",
+      "text": "Robot"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "808",
+      "y": "435",
+      "width": "134",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "818",
+      "y": "445",
+      "width": "114",
+      "height": "80",
+      "text": "a.b.c"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "872",
+      "y": "855",
+      "width": "127",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "882",
+      "y": "865",
+      "width": "107",
+      "height": "80",
+      "text": "Pay"
+     }
+    ]
+   },
+   {
+    "tag": "g",
+    "class": "em-box",
+    "children": [
+     {
+      "tag": "rect",
+      "x": "929",
+      "y": "1275",
+      "width": "168",
+      "height": "100",
+      "rx": "3"
+     },
+     {
+      "tag": "foreignObject",
+      "x": "939",
+      "y": "1285",
+      "width": "148",
+      "height": "80",
+      "text": "Removed"
+     }
+    ]
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M336.6666666666667 255 L363 575",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M416 675 L458 995",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M517 1095 L555.6666666666666 1135",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M605.3333333333334 1135 L631.3333333333334 815",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M677.6666666666666 715 L704.6666666666666 395",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M755.3333333333334 295 L783.3333333333334 115",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M830.6666666666666 115 L852.6666666666666 435",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M897.3333333333334 535 L914.3333333333334 855",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   },
+   {
+    "tag": "path",
+    "class": "em-relation",
+    "d": "M956.6666666666666 955 L985 1275",
+    "stroke-width": "1",
+    "marker-end": "url(#em-arrowhead-naiad)"
+   }
+  ]
+ }
+}

@@ -344,6 +344,7 @@ dependencies = [
  "naiad-core",
  "naiad-cynefin",
  "naiad-er",
+ "naiad-eventmodeling",
  "naiad-flowchart",
  "naiad-gantt",
  "naiad-gitgraph",
@@ -452,6 +453,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "naiad-eventmodeling"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "naiad-fcose"
 version = "0.0.0"
 dependencies = [
@@ -481,6 +492,7 @@ dependencies = [
  "naiad-core",
  "naiad-cynefin",
  "naiad-er",
+ "naiad-eventmodeling",
  "naiad-flowchart",
  "naiad-gantt",
  "naiad-gitgraph",

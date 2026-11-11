@@ -230,6 +230,13 @@
     ]
   },
   {
+    "heading": "Event models (experimental)",
+    "examples": [
+      { "file": "eventmodeling/cart", "title": "Frames in the UI, command and event swimlanes", "alt": "Event model of a shopping cart in three swimlanes, UI/Automation, Command/Read Model and Events: a cart screen leads to an AddItem command with its data, an ItemAdded event, a CartItems read model, the cart screen again, a Checkout command and a CheckedOut event, each box arrowed to the next" },
+      { "file": "eventmodeling/orders", "title": "Namespaces, data blocks and explicit sources", "alt": "Event model of an order in swimlanes per namespace: an order form showing its data in the shop UI lane, a PlaceOrder command, an OrderPlaced event in the orders stream, a Fulfilment processor fed by that event, a ShipOrder command, an OrderShipped event, and an OrderStatus read model fed by both events" }
+    ]
+  },
+  {
     "heading": "Text output (ASCII)",
     "examples": [
       { "file": "text/decision", "title": "A flowchart in Unicode box drawing" },

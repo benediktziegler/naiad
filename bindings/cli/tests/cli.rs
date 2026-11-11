@@ -90,8 +90,14 @@ fn reports_json_errors() {
     );
     assert_eq!(out.status.code(), Some(1));
     let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
-    assert_eq!(e["kind"], "unsupported_diagram");
-    assert_eq!(e["diagram"], "eventmodeling");
+    // Every type has a renderer; only a build without the feature lacks event models.
+    if cfg!(feature = "eventmodeling") {
+        assert_eq!(e["kind"], "parse");
+        assert_eq!(e["diagnostics"][0]["code"], "UNEXPECTED");
+    } else {
+        assert_eq!(e["kind"], "unsupported_diagram");
+        assert_eq!(e["diagram"], "eventmodeling");
+    }
 }
 
 #[test]
