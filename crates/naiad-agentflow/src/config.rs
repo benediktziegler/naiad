@@ -34,6 +34,9 @@ pub struct AgentflowConfig {
     pub use_max_width: bool,
     /// `securityLevel`: which links are kept.
     pub security_level: naiad_core::svg::SecurityLevel,
+    /// The look nodes and edges are drawn in: `neo`, the look of the redux themes v12 draws
+    /// agentflow diagrams in (it decides the edges' arrow margins and dash animation).
+    pub look: String,
 }
 
 impl Default for AgentflowConfig {
@@ -50,6 +53,7 @@ impl Default for AgentflowConfig {
             title_top_margin: 25.0,
             use_max_width: true,
             security_level: naiad_core::svg::SecurityLevel::default(),
+            look: "neo".into(),
         }
     }
 }

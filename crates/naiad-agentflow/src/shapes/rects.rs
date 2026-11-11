@@ -122,6 +122,9 @@ fn collapsed_group(ctx: &mut Ctx<'_>, n: &mut N<'_>) -> El {
         "collapsed-separator",
     );
     line.set("stroke-dasharray", "3, 3");
+    // The separator's `stroke` attribute (`getCollapsedStyle`), which no style sheet rule
+    // overrides.
+    line.set("container", if flow { "flow" } else { "group" });
     l.push(line);
     for i in -1..=1 {
         l.push(circle(

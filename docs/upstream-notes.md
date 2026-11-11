@@ -1179,9 +1179,22 @@ jison grammar (dumped tables), its DB and the layout its renderer asks for.
   crossing for a line straight through the centre (`r === 0` takes the last point outside).
 - A flow without children reaches `insertNode` with shape `flowGroup` and fails (`No such
   shape`); an edge to a name without a node (a connector) fails reading its shape.
-- On the 53 drawable cases and about 1,500 generated diagrams, naiad's layout matched v12's
+- On the 53 drawable cases and 3,000 generated diagrams, naiad's layout matched v12's
   geometry (every node box, flow frame, edge point, path and label position, and the view
   box).
+- The colours come from `styles.ts`. On a colour theme `genColor` gives each node kind a
+  slot of `borderColorArray` and `bkgColorArray` (`colorSlots.ts`: tool 0, task 1,
+  decision 2, input 3, refdoc 4, connector 5, action 6, matched by the `af-kind-<kind>`
+  class on rects, paths and polygons) and the flows the slots after them (`data-color-id`,
+  on the frame and on a collapsed flow's box). Otherwise `.node` shapes take `mainBkg` and
+  `nodeBorder`, and a flow's frame (`.flow-cluster rect`) is unfilled with `clusterBorder`
+  at 0.75 px. A collapsed flow's separator keeps the `stroke` attribute `collapsedGroup`
+  writes (`flowContainerStroke || secondaryBorderColor` for a flow), which no rule
+  overrides, and its three dots are `nodeBorder` at half opacity. The renderer inserts the
+  `point`, `circle`, `cross` and `hierarchy` markers and the title as
+  `agentflowTitleText`.
+- A self loop on a flow (`a --> main` inside `main`) is drawn by v12 as a path of one point
+  (`M…Z`): the three helper edges are cut at the flow's frame and nothing is left.
 
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 
