@@ -3,7 +3,7 @@
 How to work in this repository. Read this before changing code; keep it current when a
 convention changes (the PR that changes the convention updates this file).
 
-naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.2`). The goal is
+naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.3`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
 cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt and wardley), exposed through
@@ -13,7 +13,7 @@ a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 - **Port, don't invent.** Every behaviour comes from the upstream `dist` JavaScript, which is
   unminified and commented. Get it with
-  `npm pack @mermaid-js/core@13.0.0-alpha.2 @mermaid-js/diagram-<name>@13.0.0-alpha.2`
+  `npm pack @mermaid-js/core@13.0.0-alpha.3 @mermaid-js/diagram-<name>@13.0.0-alpha.3`
   (or from `conformance/tools/node_modules/@mermaid-js/` after `npm ci` there) and port it
   file by file. Upstream findings worth keeping go into `docs/upstream-notes.md`.
 - **Upstream output is the spec.** When naiad and upstream differ, naiad is wrong, even when
@@ -22,7 +22,7 @@ a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 - **License attribution.** Upstream is MIT. Every ported file starts with a header naming its
   upstream source and copyright, for example:
   ```rust
-  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/parser.ts`.
+  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.3, `src/parser.ts`.
   // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
   ```
   Code that upstream took from Pele also names Pele (see `crates/naiad-core/src/svg/escape.rs`).
@@ -84,7 +84,7 @@ Detection is the facade's job: `crates/naiad/src/detect.rs` ports upstream's det
 Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
 `naiad-flowchart` (graph layout, config) as templates.
 
-1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.2`; note the plugin's
+1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.3`; note the plugin's
    `{ id, detector, parse, layout, render, configDefaults }` and add findings to
    `docs/upstream-notes.md`.
 2. **Crate** `crates/naiad-<name>/` with the workspace `[package]` fields, `[lints] workspace =
@@ -138,13 +138,13 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
 
 ## Experimental diagrams (types naiad draws from Mermaid 12)
 
-Mermaid v13 does not ship every Mermaid 12 type yet (architecture, block, c4, …). naiad
-ports them from **`mermaid@12.3.0`** as experimental crates. There is no v13 output, so the
-byte-identical rule does not apply. Since `13.0.0-alpha.2`, v13 ships gantt, gitGraph, info,
-kanban, cynefin, mindmap, radar, sankey, packet, treemap, xychart, wardley and venn as
-rewrites, and naiad ports all of them from v13 now. When a later v13 release adds a type
-naiad has as a v12 port, that crate stays experimental (`in_mermaid_v13: false`) until it is
-ported from v13 as a normal diagram (last bullet). For the v12 ports:
+Before v13 shipped them, naiad ported the Mermaid 12 types v13 lacked (architecture, block,
+c4, …) from **`mermaid@12.3.0`** as experimental crates. There is no v13 output for them, so
+the byte-identical rule does not apply. Since `13.0.0-alpha.3`, v13 ships every type in the
+detect table (agentflow, architecture, block, c4, eventmodeling, ishikawa, railroad,
+requirement, treeView and usecase as new plugins, swimlane as a flowchart with core's
+swimlane layout). A crate that is still a v12 port stays experimental (`in_mermaid_v13:
+false`) until it is ported from v13 as a normal diagram (last bullet). For the v12 ports:
 
 - **Port v12.** The parser, DB and geometry come from v12's `src/diagrams/<name>/` (in
   `conformance/experimental/tools/node_modules/mermaid` after `npm ci`), and the libraries it

@@ -1005,7 +1005,7 @@ pub fn detect(source: &str) -> Option<String> {
     naiad::detect(source).map(str::to_owned)
 }
 
-/// The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.2"`.
+/// The Mermaid release whose output naiad reproduces, such as `"13.0.0-alpha.3"`.
 #[wasm_bindgen(js_name = upstreamMermaidVersion)]
 pub fn upstream_mermaid_version() -> String {
     naiad::UPSTREAM_MERMAID_VERSION.to_owned()

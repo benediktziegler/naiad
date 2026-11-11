@@ -2,8 +2,9 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.2` (2026-11-09)
-since; what that release changed is under "Mermaid 13.0.0-alpha.2" below.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.3` (2026-11-11)
+since; what alpha.2 and alpha.3 changed is under "Mermaid 13.0.0-alpha.2" and "Mermaid
+13.0.0-alpha.3" below.
 
 ## Pipeline
 
@@ -115,6 +116,43 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   mindmap), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
   limit (1.5M steps, `LAYOUT_LIMIT`), `keepWords` in label wrapping, `RenderOptions.now` and the
   icon state `'pending'`.
+
+## Mermaid 13.0.0-alpha.3
+
+Released 2026-11-11. Of the 23 plugins alpha.2 shipped, only core, flowchart and sequence
+changed in `dist` (the others got a version bump only), and of 2,346 goldens only two changed
+besides `data-mermaid-version`. What changed, and what naiad does about it:
+
+- **Detection.** Every row of the detector table now names its plugin: v13 ships every type
+  naiad detects. The `c4` pattern is anchored and ends at a word boundary
+  (`/^\s*C4(Context|Container|Component|Dynamic|Deployment)\b/`); before, `C4Container` and
+  the others matched anywhere, so `A[C4Container]` in a flowchart was a c4 diagram
+  (`detect/c4-pattern-in-*` are flowcharts now). `swimlane-beta` is flowchart's plugin with
+  the `swimlane` layout as its default and the config sections `[swimlane, flowchart]`, highest
+  first (D534: keys both sections' schemas have are resolved and written into each);
+  `flowchart-elk` names the `elk` layout.
+- **Flowchart text output** (#603): the plain border cells either side of a group title are
+  the ones beside the title's first line, not the whole label block, so a wider second line no
+  longer cuts the border (`flowchart/subgraph-title-*`). Ported in `ascii/draw.rs`.
+- **Theme.** `actorBkg` and `actorBorder` moved from sequence's table to core's spec (usecase
+  reads them too); `softBorder` is core's. The DSL gains `slot(p, n, b)`: palette `p`'s entry
+  `n` as a literal colour when the palette is non-empty, else `b` (D474, used by usecase). No
+  visible change for the existing diagrams.
+- **Config.** New root key `lineHops` (default `false`) and a `swimlane` section
+  (`useMaxWidth`, `theme`, `layout: swimlane`, `lineHops: arc`, `ignoreCrossLaneEdges`,
+  `optimizeRanksByCrossings`, `automaticLaneOrdering`).
+- **Core layout additions**, not ported yet: `layout/compass` (architecture's grid engine,
+  about 1,500 lines), `layout/swimlane` (about 3,900 lines), `layout/hops` (line hops at edge
+  crossings, applied as a wrapper around the SVG writer when `lineHops` is on), and
+  `layered/sides.js` (`honourSides`, a post-pass that reroutes edge ends to the sides an edge
+  asks for; sides are hints, D503). A node may carry `anchorY`.
+- **New plugins** (all `13.0.0-alpha.1`, about 53k lines of JS): agentflow, architecture,
+  block, c4, eventmodeling, ishikawa, railroad, requirement, treeView and usecase. All but
+  architecture and eventmodeling have text output. naiad's v12 ports of them (and of
+  swimlane) match none of about 690 alpha.3 renders of `conformance/experimental/cases`,
+  though every case upstream rejects but five is rejected by naiad too. They stay experimental
+  until each is ported from v13, one PR each.
+- ASCII measurer: a fast path for printable ASCII and box drawing (same result).
 
 ## Config from the diagram text
 

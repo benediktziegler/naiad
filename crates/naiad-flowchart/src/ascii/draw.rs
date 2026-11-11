@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/draw.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.3, `src/ascii/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Draws a flowchart laid out in cells onto the text grid: groups outermost first with the
@@ -55,6 +55,22 @@ pub fn write_label(
         };
         draw_text(canvas, at.floor() as i64, y + i as i64, &text);
     }
+}
+
+/// The two border cells beside a group title's first line as written (on the border), not the
+/// whole block: a wider line below it would otherwise leave a gap beside a corner, cut off from
+/// the border (upstream #603). A left-aligned block starts where [`write_label`] puts it, the
+/// line at its own indent.
+fn title_gaps(label: &LabelBox, x: i64, y: i64, width: i64) -> [(i64, i64); 2] {
+    let first = label.widths.first().copied().unwrap_or(width as f64);
+    let block =
+        x as f64 + ((width as f64 - if label.left { label.width } else { first }) / 2.0).floor();
+    let start = if label.left {
+        block + label.indents.first().copied().unwrap_or(0.0)
+    } else {
+        block
+    };
+    [(start as i64 - 1, y), ((block + first) as i64, y)]
 }
 
 /// An edge end, for markers and tees.
@@ -181,8 +197,7 @@ pub fn draw_flowchart(
         }
         let at = cell_rect(b.title.x, b.title.y, g.label.width, g.label.height.max(1.0));
         write_label(&mut canvas, &g.label, at.x, at.y, at.width, glyphs);
-        gaps.push((at.x - 1, at.y));
-        gaps.push((at.x + at.width, at.y));
+        gaps.extend(title_gaps(&g.label, at.x, at.y, at.width));
     }
     let mut ends: Vec<End> = Vec::new();
     for e in &flow.edges {

@@ -71,8 +71,8 @@
   {
     "heading": "Info diagrams",
     "examples": [
-      { "file": "info/version", "title": "The version of Mermaid it matches", "alt": "Info diagram showing the text v13.0.0-alpha.2" },
-      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v13.0.0-alpha.2 in teal" }
+      { "file": "info/version", "title": "The version of Mermaid it matches", "alt": "Info diagram showing the text v13.0.0-alpha.3" },
+      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v13.0.0-alpha.3 in teal" }
     ]
   },
   {

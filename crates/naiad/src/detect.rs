@@ -85,18 +85,22 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
 /// Every diagram type upstream detects, in detection order: the first match wins.
 ///
 /// The patterns are upstream's regular expressions, tested on the source from the diagram
-/// keyword on, with white space skipped. The `c4` pattern is upstream's as written: only
-/// `C4Context` is anchored, so `C4Container` and the others match anywhere in the source.
+/// keyword on, with white space skipped.
 pub const DIAGRAMS: &[Diagram] = &[
     v13("flowchart", |b| starts(b, "flowchart-elk")),
     v13("mindmap", |b| starts(b, "mindmap")),
     other("architecture", |b| starts(b, "architecture")),
     other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
     other("c4", |b| {
-        starts(b, "C4Context")
-            || ["C4Container", "C4Component", "C4Dynamic", "C4Deployment"]
-                .iter()
-                .any(|w| b.contains(w))
+        [
+            "C4Context",
+            "C4Container",
+            "C4Component",
+            "C4Dynamic",
+            "C4Deployment",
+        ]
+        .iter()
+        .any(|w| starts_word(b, w, false))
     }),
     v13("kanban", |b| starts(b, "kanban")),
     v13("class", |b| starts(b, "classDiagram")),
@@ -170,8 +174,10 @@ mod tests {
         assert_eq!(id("cynefin-beta:"), Some("cynefin"));
         assert_eq!(id("cynefin-betaX"), None);
         assert_eq!(id("nope"), None);
-        // Upstream's c4 pattern is unanchored after its first alternative.
-        assert_eq!(id("flowchart TD\n A[C4Container]"), Some("c4"));
+        // Since 13.0.0-alpha.3 every c4 keyword is anchored and ends at a word boundary.
+        assert_eq!(id("flowchart TD\n A[C4Container]"), Some("flowchart"));
+        assert_eq!(id("C4Deployment"), Some("c4"));
+        assert_eq!(id("C4Dynamics"), None);
     }
 
     #[test]
