@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn and gantt are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (all thirteen are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -913,38 +913,39 @@ Mermaid v13 has no ishikawa (fishbone) diagram, so `crates/naiad-ishikawa` ports
 - naiad's own limits: 10,000 nodes (`NODE_LIMIT`), causes nested at most 100 deep
   (`DEPTH_LIMIT`), a padding of at most 10,000 and a root `fontSize` of at most 1,000.
 
-## Wardley maps (experimental, from Mermaid 12)
+## Wardley maps
 
-Mermaid v13 has no wardley map, so `crates/naiad-wardley` ports `mermaid@12.3.0`
-(`src/diagrams/wardley/`) and its Langium grammar from `@mermaid-js/parser` 2.0.1.
+`@mermaid-js/diagram-wardley` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles)
+rewrites v12's wardley map: a hand-written lexer and recursive-descent parser that keep the
+Langium grammar's tokens, then `normalise` (v12's `populateDb` order), a custom layout and an
+SVG renderer. `crates/naiad-wardley` ports it file by file. The plugin id is `wardley`, the
+header and the config section are `wardley-beta`, so the facade maps the id to that section
+for front matter, `%%{init}%%` and the section's `theme`.
 
-- The detector ignores case (`/^\s*wardley-beta/i`), the grammar does not: `WARDLEY-BETA`
-  is detected and then fails to parse. Statements may follow the header on its line.
-- Chevrotain takes the first token type that matches, not the longest, and the `KW_*`
-  words and `STRATEGY` are plain prefixes: `components` lexes as `component` and the name
-  `s`, `buyer` as the strategy `buy`. A name (`NAME_WITH_SPACES`) runs over blanks into the
-  next word (`Cup of Tea`), so a link without an arrow needs quoted names, and `A (build)`
-  is one name: a decorator only follows the coordinates. Entity placeholders
-  (`#35;`) are lexing errors in a bare name, fine in strings, titles and link labels.
-- Coordinates are `[visibility, evolution]`; `toPercent` reads a value up to 1 as a
-  fraction and anything else as a percentage, and throws outside 0 to 100
-  (`WARDLEY_COORDINATE`). An anchor takes no `label [x, y]`. A pipeline's parent must be
-  declared (`WARDLEY_PIPELINE_PARENT`); its components get the ids `<parent>_<name>` and
-  the parent's visibility. Links resolve names by id, then by the first node with that
-  label (so a pipeline component can be linked by name); `evolve` looks up the id only.
-  Statements apply kind by kind (anchors, components, notes, pipelines, links, trends,
-  annotations, accelerators), so order in the source does not matter.
-- v12's config schema has no `wardley-beta` section, so `sanitizeDirective` deletes it
-  from front matter and `%%{init}%%`: v12 only honours it from `mermaid.initialize`. v13's
-  schema has the section, and naiad's facade applies source config to it.
-- The renderer writes `NaN` for a link between two nodes at the same place (and its label);
-  naiad leaves them out. v12's style sheet overrides some of the renderer's attributes:
-  every circle in a node takes the component fill (strategy overlays and market dots
-  included), node labels take the label colour, and dashed links are `4 4` rather than the
-  `6 6` the renderer writes; naiad draws what the style sheet shows. The annotations box
-  is sized with `getComputedTextLength` of the text before entities are decoded.
-- naiad's own limits: a `size` and label offsets of at most 10,000 (`WARDLEY_SIZE` warns),
-  config numbers within 0 to 10,000.
+- The lexer keeps Chevrotain's first-match order: keywords have no word boundary
+  (`notebook` is `note` and the name `book`), `STRATEGY` matches the start of a longer name,
+  and a name runs over blanks into the next word (`Cup of Tea`). An unquoted name is ASCII
+  letters, digits, `_`, `-`, `&` and parentheses; anything else must be quoted. Coordinates
+  are decimals (`1.0`, not `1`) in `[visibility, evolution]`, read as fractions up to 1 and
+  as percentages above; outside 0 to 100 is `WARDLEY_OUT_OF_RANGE`, an error.
+- Messages are `Expected X, got Y; hint.` from the parser's expected-token table (at most five
+  names). A pipeline block recovers inside its braces (`UNCLOSED_PIPELINE`). An anchor takes no
+  `label`; a pipeline needs at least one component and a declared parent
+  (`WARDLEY_UNKNOWN_PARENT`, an error).
+- Warnings, each code once, at its earliest place, then all diagnostics sorted by start:
+  `WARDLEY_COORDINATE_AMBIGUOUS` (a value between 1 and 2, read as a percentage),
+  `WARDLEY_UNKNOWN_TARGET` (`evolve` of an unknown node), `WARDLEY_LINK_DROPPED` (an end
+  that names no node, or a link from a node to itself; the layout adds it for ends at the same
+  place only when the parse raised none), `WARDLEY_PIPELINE_REPLACED` (a second pipeline for
+  a parent). Links resolve names by id, then by the first label; a later `evolve` of the same
+  node replaces the earlier one; only the first `annotations` box counts.
+- Config: null values are unset. A length is a finite number or a numeric string in range,
+  else its default with `WARDLEY_CONFIG_INVALID` (once per key); `size [w, h]` beats `width`
+  and `height`; `useMaxWidth` and `showGrid` are JavaScript truthiness. Custom stage
+  boundaries outside 0 to 1 are clamped (`WARDLEY_STAGE_CLAMPED`). A number that is not finite in the SVG is
+  upstream's `Cannot write the number … into SVG`, naiad's `Error::Internal`.
+- The renderer reads its paints from the theme table in a fixed order (the ones a map does not
+  use are skipped) and draws labels with the theme's font.
 
 ## Railroad diagrams (experimental, from Mermaid 12)
 

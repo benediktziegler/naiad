@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Component \"A\" visibility must be between 0-1 (decimal) or 0-100 (percentage). Received: 150"
- }
-}

@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 4, column 4: Expecting: one of these possible Token sequences:\n  1. [STRING]\n  2. [ID]\n  3. [NAME_WITH_SPACES]\nbut found: '\n'"
- }
-}

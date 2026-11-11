@@ -153,6 +153,13 @@
     ]
   },
   {
+    "heading": "Wardley maps",
+    "examples": [
+      { "file": "wardley/tea", "title": "A value chain with trends, sourcing and inertia", "alt": "Wardley map of a tea shop: anchors for business and public at the top, components linked down the value chain from cup of tea to power, red dashed evolution arrows, and sourcing circles around two components" },
+      { "file": "wardley/platform", "title": "Custom stages, a pipeline, flows and annotations, with a grid", "alt": "Wardley map of an online shop with four custom stages, a pipeline box for hosting options, labelled flow arrows and numbered annotations listed in a box" }
+    ]
+  },
+  {
     "heading": "C4 diagrams (experimental)",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
@@ -185,13 +192,6 @@
     "examples": [
       { "file": "ishikawa/production", "title": "Causes in pairs above and below the spine", "alt": "Fishbone diagram of a production delay: six cause boxes on branches above and below the spine, each with sub-causes, leading to the problem in the head on the right" },
       { "file": "ishikawa/outage", "title": "Nested causes, with a larger root fontSize", "alt": "Fishbone diagram of a server outage whose causes branch two and three levels deep, drawn with wider spacing" }
-    ]
-  },
-  {
-    "heading": "Wardley maps (experimental)",
-    "examples": [
-      { "file": "wardley/tea", "title": "A value chain with trends, sourcing and inertia", "alt": "Wardley map of a tea shop: anchors for business and public at the top, components linked down the value chain from cup of tea to power, red dashed evolution arrows, and sourcing circles around two components" },
-      { "file": "wardley/platform", "title": "Custom stages, a pipeline, flows and annotations, with a grid", "alt": "Wardley map of an online shop with four custom stages, a pipeline box for hosting options, labelled flow arrows and numbered annotations listed in a box" }
     ]
   },
   {

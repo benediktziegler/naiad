@@ -18,10 +18,17 @@ pub struct Diagram {
     /// for the types naiad draws from Mermaid 12 (experimental) or not at all, including
     /// those Mermaid v13 ships since `13.0.0-alpha.2` that naiad has not ported from v13 yet.
     pub in_mermaid_v13: bool,
+    section: &'static str,
     matches: fn(&str) -> bool,
 }
 
 impl Diagram {
+    /// Its config section (upstream's plugin `configSection`): the id, but `wardley-beta` for
+    /// wardley maps. Front matter, `%%{init}%%` and a section's `theme` are read from it.
+    pub fn config_section(&self) -> &'static str {
+        self.section
+    }
+
     /// Whether this build of naiad renders it (its cargo feature is on).
     pub fn supported(&self) -> bool {
         crate::renderer(self.id).is_some()
@@ -29,9 +36,15 @@ impl Diagram {
 }
 
 const fn v13(id: &'static str, matches: fn(&str) -> bool) -> Diagram {
+    v13_in(id, id, matches)
+}
+
+/// A v13 type whose config section is not its id.
+const fn v13_in(id: &'static str, section: &'static str, matches: fn(&str) -> bool) -> Diagram {
     Diagram {
         id,
         in_mermaid_v13: true,
+        section,
         matches,
     }
 }
@@ -40,6 +53,7 @@ const fn other(id: &'static str, matches: fn(&str) -> bool) -> Diagram {
     Diagram {
         id,
         in_mermaid_v13: false,
+        section: id,
         matches,
     }
 }
@@ -117,7 +131,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("railroadAbnf", |b| starts_ci(b, "railroad-abnf-beta")),
     other("railroadPeg", |b| starts_ci(b, "railroad-peg-beta")),
     v13("venn", |b| starts(b, "venn-beta")),
-    other("wardley", |b| starts_ci(b, "wardley-beta")),
+    v13_in("wardley", "wardley-beta", |b| starts_ci(b, "wardley-beta")),
     v13("cynefin", |b| {
         b.strip_prefix("cynefin-beta").is_some_and(|rest| {
             rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
@@ -189,6 +203,7 @@ mod tests {
             "xychart",
             "venn",
             "gantt",
+            "wardley",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

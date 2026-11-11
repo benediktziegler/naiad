@@ -693,6 +693,50 @@ pub static GANTT: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-wardley` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static WARDLEY: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "wardleyAnnotationFill", alias: "waf", kind: Kind::Color },
+        Def { name: "wardleyAnnotationStroke", alias: "was", kind: Kind::Color },
+        Def { name: "wardleyAnnotationTextColor", alias: "wtc", kind: Kind::Color },
+        Def { name: "wardleyAxisColor", alias: "wax", kind: Kind::Color },
+        Def { name: "wardleyAxisTextColor", alias: "wat", kind: Kind::Color },
+        Def { name: "wardleyBackgroundColor", alias: "wbg", kind: Kind::Color },
+        Def { name: "wardleyComponentFill", alias: "wcf", kind: Kind::Color },
+        Def { name: "wardleyComponentLabelColor", alias: "wcl", kind: Kind::Color },
+        Def { name: "wardleyComponentStroke", alias: "wcs", kind: Kind::Color },
+        Def { name: "wardleyEvolutionColor", alias: "wec", kind: Kind::Color },
+        Def { name: "wardleyEvolutionStroke", alias: "wes", kind: Kind::Color },
+        Def { name: "wardleyGridColor", alias: "wgr", kind: Kind::Color },
+        Def { name: "wardleyLinkStroke", alias: "wls", kind: Kind::Color },
+    ],
+    section: Some("wardley"),
+    nested: &[("wardleyBackgroundColor", "backgroundColor"), ("wardleyAxisColor", "axisColor"), ("wardleyAxisTextColor", "axisTextColor"), ("wardleyGridColor", "gridColor"), ("wardleyComponentFill", "componentFill"), ("wardleyComponentStroke", "componentStroke"), ("wardleyComponentLabelColor", "componentLabelColor"), ("wardleyLinkStroke", "linkStroke"), ("wardleyEvolutionStroke", "evolutionStroke"), ("wardleyAnnotationStroke", "annotationStroke"), ("wardleyAnnotationTextColor", "annotationTextColor"), ("wardleyAnnotationFill", "annotationFill")],
+    light: &[("wardleyBackgroundColor", "background"), ("wardleyAxisColor", "lineColor"), ("wardleyAxisTextColor", "primaryTextColor"), ("wardleyGridColor", "lightgrey"), ("wardleyComponentFill", "background"), ("wardleyComponentStroke", "lineColor"), ("wardleyComponentLabelColor", "primaryTextColor"), ("wardleyLinkStroke", "lineColor"), ("wardleyEvolutionColor", "#dc3545"), ("wardleyEvolutionStroke", "wardleyEvolutionColor"), ("wardleyAnnotationStroke", "lineColor"), ("wardleyAnnotationTextColor", "primaryTextColor"), ("wardleyAnnotationFill", "background")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[("wardleyComponentFill", "mainBkg"), ("wardleyAnnotationFill", "mainBkg")], values: &[("wardleyEvolutionColor", "#ff6b6b")], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -714,6 +758,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "xychart" => &XYCHART,
         "venn" => &VENN,
         "gantt" => &GANTT,
+        "wardley" => &WARDLEY,
         _ => return None,
     })
 }

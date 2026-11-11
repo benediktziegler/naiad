@@ -506,12 +506,11 @@ export interface Options {
     theme?: string | null;
   } | null;
   /**
-   * The `wardley-beta` config section, read only by builds with the experimental `wardley`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
-   * `useMaxWidth` (true), `width` (900), `height` (600; a `size [w, h]` in the source wins),
-   * `padding` (48), `nodeRadius` (6), `nodeLabelOffset` (8), `axisFontSize` (12),
-   * `labelFontSize` (10) and `showGrid` (false). A value of the wrong type or out of range
-   * falls back to the default with a `WARDLEY_CONFIG_IGNORED` warning.
+   * The `wardley-beta` config section. Its keys and defaults: `useMaxWidth` (true),
+   * `width` (900), `height` (600; a `size [w, h]` in the source wins), `padding` (48),
+   * `nodeRadius` (6), `nodeLabelOffset` (8), `axisFontSize` (12), `labelFontSize` (10),
+   * `showGrid` (false) and `theme` (beats the root `theme`). A length that is not a number
+   * in range falls back to the default with a `WARDLEY_CONFIG_INVALID` warning.
    */
   "wardley-beta"?: {
     useMaxWidth?: boolean | null;
@@ -523,6 +522,7 @@ export interface Options {
     axisFontSize?: number | null;
     labelFontSize?: number | null;
     showGrid?: boolean | null;
+    theme?: string | null;
   } | null;
   /**
    * The `railroad` config section, read by every railroad dialect (`railroad-beta`,

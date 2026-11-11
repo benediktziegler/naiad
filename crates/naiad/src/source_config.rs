@@ -40,11 +40,12 @@ pub(crate) struct Resolved {
 /// `elk` when the source starts with `flowchart-elk`, which asks for the `elk` layout below
 /// the author's config.
 pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options) -> Resolved {
+    let id = config_section(id);
     let sources = text_config(pre, Some(id));
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
     // Without config in the source only the theme and layout are read from the site layer:
-    // the root `theme` and `layout`, and a section's `theme` (read for `venn` and `gantt`, whose `theme`
+    // the root `theme` and `layout`, and a section's `theme` (read for `venn`, `gantt` and `wardley-beta`, whose `theme`
     // beats the root's), so the options are not serialized: that would be most of a small
     // render's time.
     let scoped = section_theme(options, id);
@@ -148,9 +149,20 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     }
 }
 
+/// The config section of the diagram `id` (see [`crate::Diagram::config_section`]).
+fn config_section(id: &str) -> &str {
+    crate::DIAGRAMS
+        .iter()
+        .find(|d| d.id == id)
+        .map_or(id, |d| d.config_section())
+}
+
 /// The `theme` of `id`'s config section, when it is a string (v12's per-diagram theme, which
 /// upstream's `resolveAppearance` puts above the root `theme` of the same layer).
-#[cfg_attr(not(any(feature = "venn", feature = "gantt")), allow(unused_variables))]
+#[cfg_attr(
+    not(any(feature = "venn", feature = "gantt", feature = "wardley")),
+    allow(unused_variables)
+)]
 fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     #[cfg(feature = "venn")]
     if id == naiad_venn::ID {
@@ -164,6 +176,14 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     if id == naiad_gantt::ID {
         return options
             .gantt
+            .theme
+            .as_ref()
+            .filter(|theme| theme.is_string());
+    }
+    #[cfg(feature = "wardley")]
+    if id == naiad_wardley::SECTION {
+        return options
+            .wardley
             .theme
             .as_ref()
             .filter(|theme| theme.is_string());

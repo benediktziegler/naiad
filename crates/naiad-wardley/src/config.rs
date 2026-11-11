@@ -1,108 +1,249 @@
-// Ported from mermaid 12.3.0, the `wardley-beta` section of `src/schemas/config.schema.yaml`
-// as `src/diagrams/wardley/wardleyRenderer.ts` (`getConfigValues`) reads it.
+// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `wardley-beta` config section.
+//! The `wardley-beta` config section. It keeps the values as given (so front matter and
+//! `%%{init}%%` round-trip), and reads them as upstream does: a length is a number, or a
+//! string that reads as one, in its range, else its default with a `WARDLEY_CONFIG_INVALID`
+//! warning; a flag is the value's truth.
 
+use naiad_core::jsnum::{json_stringify, parse_number, to_string as js_string};
+use naiad_core::preprocess::js_trim;
+use naiad_core::{Diagnostic, Range};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest width, height, padding, radius, offset or font size naiad draws (Mermaid 12
-/// has no limit). A `size [w, h]` in the source is clamped to it too.
-pub const MAX_SIZE: f64 = 10_000.0;
+use crate::model::Size;
 
-/// The `wardley-beta` config section, with the renderer's defaults. Read leniently: `null`
-/// or a value of the wrong type means the default (with a `WARDLEY_CONFIG_IGNORED` warning
-/// for a wrong type). Numbers must be finite, at least 0 and at most [`MAX_SIZE`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct WardleyConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The map's width (900), unless the source sets a `size`.
-    pub width: f64,
-    /// Its height (600).
-    pub height: f64,
-    /// The space around the axes (48).
-    pub padding: f64,
-    /// A component's radius (6).
-    pub node_radius: f64,
-    /// How far a component's label sits from it (8).
-    pub node_label_offset: f64,
-    /// The axis labels' font size (12); stage labels are 2 smaller, the title 5 % larger.
-    pub axis_font_size: f64,
-    /// The node and link labels' font size (10).
-    pub label_font_size: f64,
-    /// Draw a grid of quarters.
-    pub show_grid: bool,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
+/// A `wardley-beta` option or a `size` the layout cannot draw, replaced by a default.
+pub const WARDLEY_CONFIG_INVALID: &str = "WARDLEY_CONFIG_INVALID";
 
-impl Default for WardleyConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
+/// The config section's name: v12's.
+pub const SECTION: &str = "wardley-beta";
 
-/// [`WardleyConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `wardley-beta` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    width: Option<Value>,
-    height: Option<Value>,
-    padding: Option<Value>,
-    node_radius: Option<Value>,
-    node_label_offset: Option<Value>,
-    axis_font_size: Option<Value>,
-    label_font_size: Option<Value>,
-    show_grid: Option<Value>,
+pub struct WardleyConfig {
+    /// Scale the SVG to its container (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// v12's per-diagram theme, which wins over the root `theme`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<Value>,
+    /// The canvas width (900 px), unless the map has a `size`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<Value>,
+    /// The canvas height (600 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<Value>,
+    /// The space around the chart (48 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
+    /// A component's radius (6 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_radius: Option<Value>,
+    /// How far a component's label sits from it (8 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_label_offset: Option<Value>,
+    /// The axis labels' font size (12 px); stage labels are 2 smaller, the title 5 % larger.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub axis_font_size: Option<Value>,
+    /// The node and link labels' font size (10 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label_font_size: Option<Value>,
+    /// Draw the grid of quarters (false).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_grid: Option<Value>,
 }
 
-struct Reader(Vec<String>);
+/// The options the layout reads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LayoutConfig {
+    /// The canvas width.
+    pub width: f64,
+    /// The canvas height.
+    pub height: f64,
+    /// The space around the chart.
+    pub padding: f64,
+    /// A component's radius.
+    pub node_radius: f64,
+    /// A component label's offset.
+    pub node_label_offset: f64,
+    /// The axis font size.
+    pub axis_font_size: f64,
+    /// The label font size.
+    pub label_font_size: f64,
+    /// Draw the grid.
+    pub show_grid: bool,
+}
 
-impl Reader {
-    fn number(&mut self, key: &str, v: Option<Value>, default: f64) -> f64 {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && (0.0..=MAX_SIZE).contains(&x) => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
-        }
+/// JavaScript's `Boolean(value)`.
+fn truth(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0 && !x.is_nan()),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(_) | Value::Object(_) => true,
     }
+}
 
-    fn flag(&mut self, key: &str, v: Option<Value>, default: bool) -> bool {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Bool(b)) => b,
-            Some(_) => self.refuse(key, default),
-        }
+/// A finite number, or a string that reads as one.
+fn config_number(v: &Value) -> Option<f64> {
+    let n = match v {
+        Value::Number(n) => n.as_f64()?,
+        Value::String(s) if !js_trim(s).is_empty() => parse_number(s),
+        _ => return None,
+    };
+    n.is_finite().then_some(n)
+}
+
+/// How a value is named in a warning.
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => format!("\"{s}\""),
+        _ => json_stringify(v),
     }
+}
 
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("wardley-beta.{key}"));
+/// The range a length must be in: its minimum, whether it is exclusive, and what it says.
+#[derive(Clone, Copy)]
+struct Bound(f64, bool, &'static str);
+
+const AT_LEAST_1: Bound = Bound(1.0, false, "a number of 1 or more");
+const AT_LEAST_0: Bound = Bound(0.0, false, "a number of 0 or more");
+const ABOVE_0: Bound = Bound(0.0, true, "a number above 0");
+
+fn in_range(n: f64, b: Bound) -> bool {
+    if b.1 { n > b.0 } else { n >= b.0 }
+}
+
+const DEFAULT_PADDING: f64 = 48.0;
+
+/// Reads lengths, recording which keys it warned about.
+struct Reader<'a> {
+    warn: &'a mut Vec<Diagnostic>,
+    warned: Vec<&'static str>,
+}
+
+impl Reader<'_> {
+    fn length(&mut self, key: &'static str, v: Option<&Value>, b: Bound, default: f64) -> f64 {
+        let Some(v) = v else {
+            return default;
+        };
+        if let Some(n) = config_number(v).filter(|&n| in_range(n, b)) {
+            return n;
+        }
+        self.warned.push(key);
+        self.warning(format!(
+            "{SECTION}.{key} is {}, not {}; using the default {}",
+            shown(v),
+            b.2,
+            js_string(default)
+        ));
         default
     }
+
+    fn warning(&mut self, message: String) {
+        self.warn.push(Diagnostic::warning(
+            WARDLEY_CONFIG_INVALID,
+            message,
+            Range::default(),
+        ));
+    }
 }
 
-impl From<RawConfig> for WardleyConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        Self {
-            use_max_width: rd.flag("useMaxWidth", r.use_max_width, true),
-            width: rd.number("width", r.width, 900.0),
-            height: rd.number("height", r.height, 600.0),
-            padding: rd.number("padding", r.padding, 48.0),
-            node_radius: rd.number("nodeRadius", r.node_radius, 6.0),
-            node_label_offset: rd.number("nodeLabelOffset", r.node_label_offset, 8.0),
-            axis_font_size: rd.number("axisFontSize", r.axis_font_size, 12.0),
-            label_font_size: rd.number("labelFontSize", r.label_font_size, 10.0),
-            show_grid: rd.flag("showGrid", r.show_grid, false),
-            refused: rd.0,
+impl WardleyConfig {
+    /// `useMaxWidth`, as v12 read it: unset or truthy scales to the container.
+    pub fn use_max_width(&self) -> bool {
+        self.use_max_width.as_ref().is_none_or(truth)
+    }
+
+    /// The layout's options from the section and the map's `size`, each checked: the canvas
+    /// is the `size`'s, else the config's. Warns about what it replaces.
+    pub fn layout(&self, size: Option<&Size>, warn: &mut Vec<Diagnostic>) -> LayoutConfig {
+        let mut r = Reader {
+            warn,
+            warned: Vec::new(),
+        };
+        let mut width = r.length("width", self.width.as_ref(), AT_LEAST_1, 900.0);
+        let mut height = r.length("height", self.height.as_ref(), AT_LEAST_1, 600.0);
+        if let Some(size) = size {
+            let mut bad = Vec::new();
+            if in_range(size.width, AT_LEAST_1) {
+                width = size.width;
+            } else {
+                bad.push("width");
+            }
+            if in_range(size.height, AT_LEAST_1) {
+                height = size.height;
+            } else {
+                bad.push("height");
+            }
+            if !bad.is_empty() {
+                r.warning(format!(
+                    "size [{}, {}] has a {} below 1; using {} × {}",
+                    js_string(size.width),
+                    js_string(size.height),
+                    bad.join(" and a "),
+                    js_string(width),
+                    js_string(height)
+                ));
+            }
+        }
+        let given = r.length(
+            "padding",
+            self.padding.as_ref(),
+            AT_LEAST_0,
+            DEFAULT_PADDING,
+        );
+        // A padding that leaves a chart: as given, else the default, else 0.
+        let fits = |p: f64| p * 2.0 < width.min(height);
+        let padding = if fits(given) {
+            given
+        } else {
+            let used = if fits(DEFAULT_PADDING) {
+                DEFAULT_PADDING
+            } else {
+                0.0
+            };
+            // One warning per key: a padding already reported falls back without a second.
+            if !r.warned.contains(&"padding") {
+                r.warning(format!(
+                    "the padding {} leaves no chart on a {} × {} canvas; using {}",
+                    js_string(given),
+                    js_string(width),
+                    js_string(height),
+                    js_string(used)
+                ));
+            }
+            used
+        };
+        LayoutConfig {
+            width,
+            height,
+            padding,
+            node_radius: r.length("nodeRadius", self.node_radius.as_ref(), ABOVE_0, 6.0),
+            node_label_offset: r.length(
+                "nodeLabelOffset",
+                self.node_label_offset.as_ref(),
+                AT_LEAST_0,
+                8.0,
+            ),
+            axis_font_size: r.length(
+                "axisFontSize",
+                self.axis_font_size.as_ref(),
+                AT_LEAST_0,
+                12.0,
+            ),
+            label_font_size: r.length(
+                "labelFontSize",
+                self.label_font_size.as_ref(),
+                AT_LEAST_0,
+                10.0,
+            ),
+            show_grid: self.show_grid.as_ref().is_some_and(truth),
         }
     }
 }
@@ -110,34 +251,30 @@ impl From<RawConfig> for WardleyConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn reads_leniently() {
-        let c: WardleyConfig = serde_json::from_value(serde_json::json!({
-            "width": -1,
-            "height": null,
-            "padding": "wide",
-            "nodeRadius": 3.5,
-            "showGrid": true,
+        let c: WardleyConfig = serde_json::from_value(json!({
+            "useMaxWidth": "",
+            "width": "300",
+            "height": 0,
+            "padding": 400,
+            "showGrid": "no",
         }))
         .unwrap();
-        assert_eq!(c.width, 900.0);
-        assert_eq!(c.height, 600.0);
-        assert_eq!(c.padding, 48.0);
-        assert_eq!(c.node_radius, 3.5);
-        assert!(c.show_grid);
-        assert_eq!(c.refused, ["wardley-beta.width", "wardley-beta.padding"]);
-    }
-
-    #[test]
-    fn round_trips() {
-        let c = WardleyConfig {
-            width: 500.0,
-            show_grid: true,
-            ..WardleyConfig::default()
-        };
-        let back: WardleyConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        assert!(!c.use_max_width());
+        let mut w = Vec::new();
+        let o = c.layout(None, &mut w);
+        assert_eq!((o.width, o.height, o.padding), (300.0, 600.0, 48.0));
+        assert!(o.show_grid);
+        let codes: Vec<&str> = w.iter().map(|d| d.message.as_str()).collect();
+        assert_eq!(
+            codes,
+            [
+                "wardley-beta.height is 0, not a number of 1 or more; using the default 600",
+                "the padding 400 leaves no chart on a 300 × 600 canvas; using 48"
+            ]
+        );
     }
 }

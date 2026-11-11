@@ -1,308 +1,313 @@
-// Ported from mermaid 12.3.0, `src/diagrams/wardley/wardleyBuilder.ts` and `wardleyDb.ts`.
+// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parse model of a wardley map, as v12's builder holds it.
+//! The Wardley map model, as v12's builder held it: nodes in first-insertion order, the links,
+//! trends, pipelines, notes, annotations and (de)accelerators. Coordinates are percentages
+//! (0–100) of the axes: `x` the evolution, `y` the visibility.
 
-use std::collections::{BTreeSet, HashMap};
+use serde_json::{Map, Value, json};
 
-/// A component's sourcing strategy (`(build)`, `(buy)`, `(outsource)`, `(market)`).
+/// What a node is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Strategy {
-    /// `build`.
-    Build,
-    /// `buy`.
-    Buy,
-    /// `outsource`.
-    Outsource,
-    /// `market`.
-    Market,
+pub enum NodeClass {
+    /// An `anchor`: a user need, drawn as its bold label.
+    Anchor,
+    /// A `component`.
+    Component,
+    /// A component inside a `pipeline { … }`.
+    PipelineComponent,
 }
 
-impl Strategy {
-    /// The name as written in the source.
+impl NodeClass {
+    /// Its name in the model and in the SVG classes.
     pub fn as_str(self) -> &'static str {
         match self {
-            Strategy::Build => "build",
-            Strategy::Buy => "buy",
-            Strategy::Outsource => "outsource",
-            Strategy::Market => "market",
+            Self::Anchor => "anchor",
+            Self::Component => "component",
+            Self::PipelineComponent => "pipeline-component",
         }
-    }
-
-    /// The strategy a `STRATEGY` token names.
-    pub fn parse(s: &str) -> Option<Strategy> {
-        Some(match s {
-            "build" => Strategy::Build,
-            "buy" => Strategy::Buy,
-            "outsource" => Strategy::Outsource,
-            "market" => Strategy::Market,
-            _ => return None,
-        })
     }
 }
 
-/// Which way a link's flow arrows point.
+/// An anchor or a component.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    /// Its id: the name, or `<parent>_<name>` in a pipeline.
+    pub id: String,
+    /// The name as drawn.
+    pub label: String,
+    /// The evolution, in percent.
+    pub x: f64,
+    /// The visibility, in percent.
+    pub y: f64,
+    /// What it is.
+    pub class: NodeClass,
+    /// `label [x, y]`: where its label goes, in px from the node.
+    pub label_offset_x: Option<f64>,
+    /// `label [x, y]`'s y.
+    pub label_offset_y: Option<f64>,
+    /// `inertia`.
+    pub inertia: bool,
+    /// `(build)`, `(buy)`, `(outsource)` or `(market)`.
+    pub source_strategy: Option<String>,
+    /// A component of a pipeline.
+    pub in_pipeline: bool,
+    /// The parent of a pipeline.
+    pub is_pipeline_parent: bool,
+    /// The AST id, `node:<id>`.
+    pub ast_id: String,
+}
+
+/// Which way a link flows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Flow {
-    /// An arrow at the target.
+    /// `+>`: an arrowhead at the target.
     Forward,
-    /// An arrow at the source.
+    /// `+<`: at the source.
     Backward,
-    /// Arrows at both ends.
+    /// `+<>`: at both ends.
     Bidirectional,
 }
 
 impl Flow {
-    /// v12's name.
-    pub fn as_str(self) -> &'static str {
+    fn as_str(self) -> &'static str {
         match self {
-            Flow::Forward => "forward",
-            Flow::Backward => "backward",
-            Flow::Bidirectional => "bidirectional",
+            Self::Forward => "forward",
+            Self::Backward => "backward",
+            Self::Bidirectional => "bidirectional",
         }
     }
 }
 
-/// A node: an anchor, a component or a pipeline component.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Node {
-    /// The id: the name, or `<parent>_<name>` for a pipeline component.
-    pub id: String,
-    /// The label.
-    pub label: String,
-    /// Evolution, 0 to 100.
-    pub x: f64,
-    /// Visibility, 0 to 100.
-    pub y: f64,
-    /// `anchor`, `component` or `pipeline-component`.
-    pub class_name: Option<String>,
-    /// The label's offset from the node, if the source sets one.
-    pub label_offset_x: Option<f64>,
-    /// The label's vertical offset, if the source sets one.
-    pub label_offset_y: Option<f64>,
-    /// Whether it is a component of a pipeline.
-    pub in_pipeline: bool,
-    /// Whether it heads a pipeline (drawn as a square).
-    pub is_pipeline_parent: bool,
-    /// Whether it has inertia.
-    pub inertia: bool,
-    /// Its sourcing strategy.
-    pub source_strategy: Option<Strategy>,
-}
-
-/// A link between two nodes (or names that are not nodes; those are not drawn).
+/// A link between two nodes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
-    /// The source's id.
+    /// The source node's id (or the name, when it names none).
     pub source: String,
-    /// The target's id.
+    /// The target's.
     pub target: String,
-    /// Whether it is dashed (`-.->`).
+    /// `-.->`.
     pub dashed: bool,
-    /// Its label.
+    /// The `; label` or `+'label'>`.
     pub label: Option<String>,
-    /// Its flow arrows.
+    /// Its flow.
     pub flow: Option<Flow>,
+    /// The AST id.
+    pub ast_id: String,
 }
 
-/// An `evolve` arrow.
+/// An `evolve`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Trend {
-    /// The node it starts at.
+    /// The node.
     pub node_id: String,
-    /// The target evolution, 0 to 100.
+    /// Where it evolves to, in percent.
     pub target_x: f64,
     /// The node's visibility.
     pub target_y: f64,
+    /// The AST id.
+    pub ast_id: String,
 }
 
-/// A pipeline: its parent and its components' ids.
+/// A `pipeline`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pipeline {
-    /// The parent node's id.
+    /// The parent node.
     pub node_id: String,
-    /// The components' ids, in source order.
+    /// Its components' node ids.
     pub component_ids: Vec<String>,
+    /// The AST id (the last block's).
+    pub ast_id: String,
 }
 
-/// A numbered annotation.
+/// A `note`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    /// The text.
+    pub text: String,
+    /// The evolution.
+    pub x: f64,
+    /// The visibility.
+    pub y: f64,
+    /// The AST id.
+    pub ast_id: String,
+}
+
+/// An `annotation`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Annotation {
     /// Its number.
     pub number: f64,
-    /// Where it is drawn, as (evolution, visibility).
-    pub coordinates: Vec<(f64, f64)>,
-    /// Its text in the annotations box.
+    /// The evolution.
+    pub x: f64,
+    /// The visibility.
+    pub y: f64,
+    /// The text.
     pub text: String,
+    /// The AST id.
+    pub ast_id: String,
 }
 
-/// A note, an accelerator or a deaccelerator: a text at a position.
+/// A point with an AST id: the `annotations` box.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placed {
-    /// The text or name.
-    pub text: String,
-    /// Evolution, 0 to 100.
+    /// The evolution.
     pub x: f64,
-    /// Visibility, 0 to 100.
+    /// The visibility.
     pub y: f64,
+    /// The AST id.
+    pub ast_id: String,
 }
 
-/// A wardley map, as v12's builder returns it.
+/// An `accelerator` or a `deaccelerator`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Accelerator {
+    /// Its name.
+    pub name: String,
+    /// The evolution.
+    pub x: f64,
+    /// The visibility.
+    pub y: f64,
+    /// The AST id.
+    pub ast_id: String,
+}
+
+/// The `evolution` stages.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Evolution {
+    /// The stage names (`A / B` for a dual name).
+    pub stages: Vec<String>,
+    /// The `@` boundaries given.
+    pub boundaries: Vec<f64>,
+    /// The AST id.
+    pub ast_id: String,
+}
+
+/// A `size [w, h]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Size {
+    /// The width.
+    pub width: f64,
+    /// The height.
+    pub height: f64,
+    /// The AST id.
+    pub ast_id: String,
+}
+
+/// A parsed Wardley map.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WardleyModel {
-    /// The title (`title`, or the front matter's).
-    pub title: String,
+    /// The nodes, in first-insertion order.
+    pub nodes: Vec<Node>,
+    /// The links.
+    pub links: Vec<Link>,
+    /// The trends, one per node.
+    pub trends: Vec<Trend>,
+    /// The pipelines, one per parent.
+    pub pipelines: Vec<Pipeline>,
+    /// The notes.
+    pub notes: Vec<Note>,
+    /// The annotations.
+    pub annotations: Vec<Annotation>,
+    /// The `annotations` box.
+    pub annotations_box: Option<Placed>,
+    /// The accelerators.
+    pub accelerators: Vec<Accelerator>,
+    /// The deaccelerators.
+    pub deaccelerators: Vec<Accelerator>,
+    /// The stages.
+    pub evolution: Option<Evolution>,
+    /// The `size`.
+    pub size: Option<Size>,
     /// The accessible title.
     pub acc_title: String,
     /// The accessible description.
     pub acc_descr: String,
-    /// The nodes, in the order they were first declared.
-    pub nodes: Vec<Node>,
-    /// The links.
-    pub links: Vec<Link>,
-    /// The trends, one per node, in the order the node first evolved.
-    pub trends: Vec<Trend>,
-    /// The pipelines, one per parent.
-    pub pipelines: Vec<Pipeline>,
-    /// The annotations.
-    pub annotations: Vec<Annotation>,
-    /// The notes.
-    pub notes: Vec<Placed>,
-    /// The accelerators.
-    pub accelerators: Vec<Placed>,
-    /// The deaccelerators.
-    pub deaccelerators: Vec<Placed>,
-    /// Where the annotations box goes, as (evolution, visibility).
-    pub annotations_box: Option<(f64, f64)>,
-    /// The evolution stages' names, if the source sets them.
-    pub stages: Option<Vec<String>>,
-    /// The stages' boundaries (those that have one), with the stages.
-    pub stage_boundaries: Option<Vec<f64>>,
-    /// The size the source sets (`size [w, h]`).
-    pub size: Option<(f64, f64)>,
+    /// The title (the text's, else the front matter's).
+    pub title: Option<String>,
+    /// The AST id of the `title` statement.
+    pub title_ast_id: Option<String>,
+    /// The codes of the parse's warnings.
+    pub warnings: Vec<String>,
 }
 
-/// What `addNode` takes.
-pub(crate) struct NewNode {
-    pub id: String,
-    pub label: String,
-    pub x: f64,
-    pub y: f64,
-    pub class_name: &'static str,
-    pub label_offset_x: Option<f64>,
-    pub label_offset_y: Option<f64>,
-    pub inertia: bool,
-    pub source_strategy: Option<Strategy>,
+fn with(mut o: Map<String, Value>, key: &str, v: Option<Value>) -> Map<String, Value> {
+    if let Some(v) = v {
+        o.insert(key.into(), v);
+    }
+    o
 }
 
-/// v12's `WardleyBuilder`, with indexes so lookups stay fast.
-#[derive(Default)]
-pub(crate) struct Builder {
-    pub model: WardleyModel,
-    by_id: HashMap<String, usize>,
-    by_label: HashMap<String, BTreeSet<usize>>,
-    trend_at: HashMap<String, usize>,
-    pipeline_at: HashMap<String, usize>,
-}
-
-impl Builder {
-    /// `addNode`: a node declared again keeps its place and its class and label offsets
-    /// unless the new declaration sets them; the rest is replaced.
-    pub fn add_node(&mut self, n: NewNode) {
-        match self.by_id.get(&n.id) {
-            Some(&i) => {
-                let old = &mut self.model.nodes[i];
-                if old.label != n.label {
-                    if let Some(set) = self.by_label.get_mut(&old.label) {
-                        set.remove(&i);
-                    }
-                    self.by_label.entry(n.label.clone()).or_default().insert(i);
-                }
-                old.label = n.label;
-                old.x = n.x;
-                old.y = n.y;
-                old.class_name = Some(n.class_name.to_owned());
-                old.label_offset_x = n.label_offset_x.or(old.label_offset_x);
-                old.label_offset_y = n.label_offset_y.or(old.label_offset_y);
-                old.inertia = n.inertia;
-                old.source_strategy = n.source_strategy;
-            }
-            None => {
-                let i = self.model.nodes.len();
-                self.by_id.insert(n.id.clone(), i);
-                self.by_label.entry(n.label.clone()).or_default().insert(i);
-                self.model.nodes.push(Node {
-                    id: n.id,
-                    label: n.label,
-                    x: n.x,
-                    y: n.y,
-                    class_name: Some(n.class_name.to_owned()),
-                    label_offset_x: n.label_offset_x,
-                    label_offset_y: n.label_offset_y,
-                    in_pipeline: false,
-                    is_pipeline_parent: false,
-                    inertia: n.inertia,
-                    source_strategy: n.source_strategy,
+impl WardleyModel {
+    /// The model as upstream's JSON (without its warnings), for the parse fixtures.
+    pub fn to_json(&self) -> Value {
+        let nodes: Vec<Value> = self
+            .nodes
+            .iter()
+            .map(|n| {
+                let o = json!({
+                    "id": n.id, "label": n.label, "x": n.x, "y": n.y,
+                    "className": n.class.as_str(), "inertia": n.inertia,
+                    "inPipeline": n.in_pipeline, "isPipelineParent": n.is_pipeline_parent,
+                    "astId": n.ast_id,
                 });
-            }
+                let Value::Object(o) = o else { unreachable!() };
+                let o = with(o, "labelOffsetX", n.label_offset_x.map(Value::from));
+                let o = with(o, "labelOffsetY", n.label_offset_y.map(Value::from));
+                Value::Object(with(
+                    o,
+                    "sourceStrategy",
+                    n.source_strategy.clone().map(Value::from),
+                ))
+            })
+            .collect();
+        let links: Vec<Value> = self
+            .links
+            .iter()
+            .map(|l| {
+                let o = json!({"source": l.source, "target": l.target, "dashed": l.dashed, "astId": l.ast_id});
+                let Value::Object(o) = o else { unreachable!() };
+                let o = with(o, "label", l.label.clone().map(Value::from));
+                Value::Object(with(o, "flow", l.flow.map(|f| f.as_str().into())))
+            })
+            .collect();
+        let placed = |x: f64, y: f64, id: &str| json!({"x": x, "y": y, "astId": id});
+        let accel =
+            |a: &Accelerator| json!({"name": a.name, "x": a.x, "y": a.y, "astId": a.ast_id});
+        let mut o = json!({
+            "nodes": nodes,
+            "links": links,
+            "trends": self.trends.iter().map(|t| json!({"nodeId": t.node_id, "targetX": t.target_x, "targetY": t.target_y, "astId": t.ast_id})).collect::<Vec<_>>(),
+            "pipelines": self.pipelines.iter().map(|p| json!({"nodeId": p.node_id, "componentIds": p.component_ids, "astId": p.ast_id})).collect::<Vec<_>>(),
+            "notes": self.notes.iter().map(|n| json!({"text": n.text, "x": n.x, "y": n.y, "astId": n.ast_id})).collect::<Vec<_>>(),
+            "annotations": self.annotations.iter().map(|a| json!({"number": a.number, "x": a.x, "y": a.y, "text": a.text, "astId": a.ast_id})).collect::<Vec<_>>(),
+            "accelerators": self.accelerators.iter().map(accel).collect::<Vec<_>>(),
+            "deaccelerators": self.deaccelerators.iter().map(accel).collect::<Vec<_>>(),
+            "accTitle": self.acc_title,
+            "accDescr": self.acc_descr,
+        });
+        let m = o.as_object_mut().expect("object");
+        if let Some(b) = &self.annotations_box {
+            m.insert("annotationsBox".into(), placed(b.x, b.y, &b.ast_id));
         }
-    }
-
-    /// `getNode`.
-    pub fn node(&self, id: &str) -> Option<&Node> {
-        self.by_id.get(id).map(|&i| &self.model.nodes[i])
-    }
-
-    /// `resolveNodeId`: the id itself if a node has it, else the first node labelled so,
-    /// else the name.
-    pub fn resolve(&self, name: &str) -> String {
-        if self.by_id.contains_key(name) {
-            return name.to_owned();
+        if let Some(e) = &self.evolution {
+            m.insert(
+                "evolution".into(),
+                json!({"stages": e.stages, "boundaries": e.boundaries, "astId": e.ast_id}),
+            );
         }
-        match self.by_label.get(name).and_then(|s| s.first()) {
-            Some(&i) => self.model.nodes[i].id.clone(),
-            None => name.to_owned(),
+        if let Some(s) = &self.size {
+            m.insert(
+                "size".into(),
+                json!({"width": s.width, "height": s.height, "astId": s.ast_id}),
+            );
         }
-    }
-
-    /// `addTrend`: one per node, a later one replacing it in place.
-    pub fn add_trend(&mut self, t: Trend) {
-        match self.trend_at.get(&t.node_id) {
-            Some(&i) => self.model.trends[i] = t,
-            None => {
-                self.trend_at
-                    .insert(t.node_id.clone(), self.model.trends.len());
-                self.model.trends.push(t);
-            }
+        if let Some(t) = &self.title {
+            m.insert("title".into(), t.clone().into());
         }
-    }
-
-    /// `startPipeline`: an empty pipeline (replacing one the node already heads).
-    pub fn start_pipeline(&mut self, node_id: &str) {
-        let p = Pipeline {
-            node_id: node_id.to_owned(),
-            component_ids: Vec::new(),
-        };
-        match self.pipeline_at.get(node_id) {
-            Some(&i) => self.model.pipelines[i] = p,
-            None => {
-                self.pipeline_at
-                    .insert(node_id.to_owned(), self.model.pipelines.len());
-                self.model.pipelines.push(p);
-            }
+        if let Some(t) = &self.title_ast_id {
+            m.insert("titleAstId".into(), t.clone().into());
         }
-        if let Some(&i) = self.by_id.get(node_id) {
-            self.model.nodes[i].is_pipeline_parent = true;
-        }
-    }
-
-    /// `addPipelineComponent`.
-    pub fn add_pipeline_component(&mut self, parent: &str, id: &str) {
-        if let Some(&i) = self.pipeline_at.get(parent) {
-            self.model.pipelines[i].component_ids.push(id.to_owned());
-        }
-        if let Some(&i) = self.by_id.get(id) {
-            self.model.nodes[i].in_pipeline = true;
-        }
+        o
     }
 }

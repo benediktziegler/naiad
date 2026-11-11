@@ -1,0 +1,24 @@
+wardley-beta
+  title Tea shop
+  evolution Genesis -> Custom -> Product -> Commodity
+  anchor Business [0.95, 0.63]
+  component Cup of Tea [0.79, 0.61] label [19, -4]
+  component Tea [0.63, 0.81] (buy)
+  component Hot Water [0.52, 0.80]
+  component Kettle [0.43, 0.35] inertia
+  component Power [0.1, 0.7] (outsource)
+  pipeline Kettle {
+    component Electric [0.5]
+    component Campfire [0.2]
+  }
+  Business -> Cup of Tea
+  Cup of Tea -> Tea ; limited by
+  Cup of Tea +'brew'> Hot Water
+  Hot Water -.-> Kettle
+  Kettle -> Power
+  evolve Kettle 0.62
+  note "Standardise power" [0.12, 0.42]
+  annotation 1, [0.48, 0.22] "Differentiator"
+  annotations [0.97, 0.03]
+  accelerator Open source [0.45, 0.1]
+  deaccelerator Lock-in [0.3, 0.85]

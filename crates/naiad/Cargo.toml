@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -34,6 +34,8 @@ timeline = ["dep:naiad-timeline"]
 quadrant = ["dep:naiad-quadrant"]
 ## Gantt charts (tasks in sections on a time axis).
 gantt = ["dep:naiad-gantt"]
+## Wardley maps (`wardley-beta`, components by visibility and evolution).
+wardley = ["dep:naiad-wardley"]
 ## Git graphs (`gitGraph`, commits on branches).
 gitgraph = ["dep:naiad-gitgraph"]
 ## XY charts (`xychart`, bar and line plots over two axes).
@@ -68,8 +70,6 @@ cynefin = ["dep:naiad-cynefin"]
 ishikawa = ["dep:naiad-ishikawa"]
 ## Venn diagrams (`venn-beta`, sets as area-proportional circles and their overlaps).
 venn = ["dep:naiad-venn"]
-## Wardley maps (experimental, `wardley-beta` from Mermaid 12, not in `default`).
-wardley = ["dep:naiad-wardley"]
 ## Railroad diagrams (experimental, `railroad-beta` and its EBNF, ABNF and PEG dialects from
 ## Mermaid 12, not in `default`).
 railroad = ["dep:naiad-railroad"]
@@ -85,7 +85,7 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["c4", "architecture", "block", "requirement", "ishikawa", "wardley", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
+experimental = ["c4", "architecture", "block", "requirement", "ishikawa", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
 
 [dependencies]
 naiad-core.workspace = true

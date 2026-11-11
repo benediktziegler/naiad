@@ -188,7 +188,7 @@ pub struct Options {
     #[cfg(feature = "venn")]
     #[serde(deserialize_with = "null_is_default")]
     pub venn: naiad_venn::VennConfig,
-    /// The `wardley-beta` config section (experimental).
+    /// The `wardley-beta` config section.
     #[cfg(feature = "wardley")]
     #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
     pub wardley: naiad_wardley::WardleyConfig,
@@ -2261,25 +2261,28 @@ mod tests {
 
     #[cfg(feature = "wardley")]
     #[test]
-    fn wardleys_are_experimental() {
+    fn wardleys_render_as_in_mermaid_v13() {
         let src =
             "wardley-beta\n  anchor User [0.95, 0.6]\n  component Tea [0.6, 0.8]\n  User -> Tea\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "wardley" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "wardley" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains(">Tea</text>"), "{}", r.svg);
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"wardley-beta":{"width":400,"nope":1}}"#).unwrap();
-        assert_eq!(o.wardley.width, 400.0);
+        assert_eq!(o.wardley.width, Some(serde_json::json!(400)));
         assert_eq!(o.unknown_keys(), ["wardley-beta.nope"]);
-        // Front matter sets the size.
+        // Front matter sets the size, and an init directive's `config` goes to the section.
         let sized =
             format!("---\nconfig:\n  wardley-beta:\n    width: 400\n    height: 300\n---\n{src}");
         let r = render_with_warnings(&sized, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
+        let init = format!("%%{{init: {{\"config\": {{\"width\": 500}}}}}}%%\n{src}");
+        let r = render_with_warnings(&init, &Options::default()).unwrap();
+        assert!(r.svg.contains("viewBox=\"0 0 500 600\""), "{}", r.svg);
     }
 
     #[cfg(feature = "railroad")]

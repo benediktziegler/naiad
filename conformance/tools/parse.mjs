@@ -33,6 +33,7 @@ const { parseXyChart } = await mod('diagram-xychart/dist/parser/index.js');
 const { parseVenn } = await mod('diagram-venn/dist/parser/index.js');
 const { parseGantt } = await mod('diagram-gantt/dist/parser/index.js');
 const { withCallbackClaims } = await mod('diagram-gantt/dist/parser/callbacks.js');
+const { parseWardley } = await mod('diagram-wardley/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2538,6 +2539,102 @@ for (const src of ganttSources) {
   });
 }
 
+// ---- wardley ----------------------------------------------------------------------------
+
+const WARDLEY_CURATED = [
+  'wardley-beta',
+  'wardley-beta\n',
+  'wardley-betax\n  anchor A [0.5, 0.5]',
+  'WARDLEY-BETA\n  anchor A [0.5, 0.5]',
+  'wardley-beta extra',
+  'wardley-beta\n  title Tea shop\n  anchor Business [0.95, 0.63]\n  component Cup of Tea [0.79, 0.61] label [19, -4]\n  component Tea [0.63, 0.81]\n  Business -> Cup of Tea\n  Cup of Tea -> Tea ; limited by\n  evolve Tea 0.9',
+  'wardley-beta\n  size [1000, 800]\n  evolution Genesis -> Custom -> Product -> Commodity',
+  'wardley-beta\n  evolution Uncharted@0.2 -> Chaotic / Wild -> Stable@0.8 -> Ordered',
+  'wardley-beta\n  component A [0.5, 0.5] (build)\n  component B [0.5, 0.6] (buy) inertia\n  component C [0.5, 0.7] (outsource)\n  component D [0.5, 0.8] (market)\n  component builder [0.1, 0.1]',
+  'wardley-beta\n  component A [0.5, 0.5]\n  component B [0.4, 0.4]\n  A +> B\n  A +< B\n  A +<> B\n  A +\'flow\'> B\n  A +\'x\'<> B\n  A --> B\n  A -.-> B\n  A > B',
+  'wardley-beta\n  component Kettle [0.43, 0.35]\n  pipeline Kettle {\n    component Electric [0.5]\n    component Campfire [0.2]\n  }\n  pipeline Missing {\n  }',
+  'wardley-beta\n  pipeline A {\n    component x [0.5]',
+  'wardley-beta\n  note "A note" [0.3, 0.4]\n  note \'single\' [0.2, 0.1]\n  note bare [0.2, 0.1]',
+  'wardley-beta\n  annotations [0.97, 0.03]\n  annotation 1, [0.5, 0.5] "First"\n  annotation 2, [[0.4, 0.4], [0.3, 0.3]] "Second"\n  annotations [0.1, 0.1]',
+  'wardley-beta\n  accelerator Faster [0.3, 0.4]\n  deaccelerator Slower [0.6, 0.7]',
+  'wardley-beta\n  accTitle: The title\n  accDescr: One line\n  accDescr {\n    two\n    lines\n  }',
+  'wardley-beta\n  accDescr {\n    unclosed',
+  'wardley-beta\n  component A [1.5, 0.5]\n  component B [0.5, -0.1]\n  component C [50, 50]\n  component D [0, 1]',
+  'wardley-beta\n  component A [1, 0]\n  component B [0.5, 1]',
+  'wardley-beta\n  component A [0.5 0.5]\n  component B [0.5,\n  component C 0.5, 0.5]',
+  'wardley-beta\n  A -> B\n  component A [0.5, 0.5]\n  A -> C',
+  'wardley-beta\n  component A [0.5, 0.5]\n  component A [0.6, 0.6]\n  evolve A 0.7\n  evolve A 0.8\n  evolve Z 0.1',
+  'wardley-beta\n  component A [0.5, 0.5]\n  A -> A\n  A -> A ; again',
+  'wardley-beta\n  %% comment\n  component A [0.5, 0.5] %% trailing\n  ---\n  yaml: block\n  ---\n  component B [0.4, 0.4]',
+  'wardley-beta\n  component #quot;Q#quot; [0.5, 0.5]\n  component x #35; y [0.4, 0.4]\n  component &amp; [0.3, 0.3]',
+  'wardley-beta\n  component "Hot water" [0.5, 0.5]\n  component \'Cold\\\' water\' [0.4, 0.4]\n  "Hot water" -> \'Cold\\\' water\'',
+  'wardley-beta\r\n  component CRLF [0.5, 0.5]\r\n',
+  'wardley-beta\n  Component A [0.5, 0.5]\n  ANCHOR B [0.5, 0.5]',
+  'wardley-beta\n  notebook [0.5, 0.5]\n  labelled [0.4, 0.4]\n  sizes [1, 2]',
+  'wardley-beta\n  component A [0.5, 0.5] label [x, 1]\n  anchor B [0.5, 0.5] label [1, 2]',
+  'wardley-beta\n  size [0, 0]\n  size [10]\n  size 100, 100',
+  'wardley-beta\n  title\n  title A %% not\n  title B',
+  'wardley-beta\n  ¤\n  component é [0.5, 0.5]\n  component 任务 [0.4, 0.4]',
+  'wardley-beta\n  component __proto__ [0.5, 0.5]\n  component constructor [0.4, 0.4]\n  __proto__ -> constructor',
+  '%%{init: {"config": {"width": 500}}}%%\nwardley-beta\n  component A [0.5, 0.5]',
+  '---\ntitle: Front\n---\nwardley-beta\n  component A [0.5, 0.5]',
+  '---\ntitle: Front\n---\nwardley-beta\n  title Own',
+  'anchor A [0.5, 0.5]\nwardley-beta',
+  'wardley-beta\n  component A [50, 50]\n  component B [5, 0.5]\n  component C [100, 100]',
+  'wardley-beta\n  component A [0.5, 0.5]\n  component B [0.5, 0.5]\n  A -> B\n  B -> A',
+];
+const WARDLEY_WORDS = ['wardley-beta', 'title', 'size', 'evolution', 'anchor', 'component', 'label', 'inertia', 'evolve', 'pipeline', 'note', 'annotations', 'annotation', 'accelerator', 'deaccelerator', 'accTitle:', 'accDescr', '(build)', '(market)', 'build', '[', ']', ',', '{', '}', '(', ')', '@', '/', '->', '-->', '-.->', '+>', '+<>', "+'x'>", '>', ';', 'A', 'Tea', 'B c', '"q"', "'s'", '0.5', '0', '1', '0.25', '-3', '12', '%%', '#', '---', '¤', 'é', ''];
+function randomWardley(valid) {
+  const lines = pick(0.95) ? ['wardley-beta'] : [];
+  const names = ['A', 'B', 'Tea', 'Hot water', 'x_y', '"é"', '"Q q"', 'a-b'];
+  const num = () => (pick(0.9) ? any(['0.5', '0.1', '0.95', '0.0', '1.0', '0.333', '0.72']) : any(['0', '1', '1.5', '50.0', '7']));
+  const coords = () => `[${num()}, ${num()}]`;
+  const n = int(0, 10);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      const name = any(names);
+      if (r < 0.04) lines.push(`  title ${any(['Map', 'A b c', '', 'x%%y'])}`);
+      else if (r < 0.07) lines.push(`  size [${any(['900', '400', '0', '1200'])}, ${any(['600', '300', '0'])}]`);
+      else if (r < 0.1) lines.push(`  evolution ${any(['G -> C -> P -> Co', 'A@0.2 -> B@0.6 -> C', 'One -> Two / Dual -> Three -> Four'])}`);
+      else if (r < 0.16) lines.push(`  anchor ${name} ${coords()}`);
+      else if (r < 0.42) lines.push(`  component ${name} ${coords()}${pick(0.2) ? ` label [${int(-30, 30)}, ${int(-30, 30)}]` : ''}${pick(0.15) ? ` (${any(['build', 'buy', 'outsource', 'market'])})` : ''}${pick(0.15) ? ' inertia' : ''}`);
+      else if (r < 0.62) lines.push(`  ${name} ${any(['->', '-->', '-.->', '+>', '+<', '+<>', "+'f'>", "+'g'<>", '>'])} ${any(names)}${pick(0.3) ? ' ; ' + any(['label', 'a b', 'x']) : ''}`);
+      else if (r < 0.7) lines.push(`  evolve ${name} ${num()}`);
+      else if (r < 0.76) lines.push(`  pipeline ${name} {\n    component ${any(names)} [${num()}]\n    component ${any(names)} [${num()}]\n  }`);
+      else if (r < 0.81) lines.push(`  note ${any(['"n"', "'m m'"])} ${coords()}`);
+      else if (r < 0.85) lines.push(`  annotations ${coords()}`);
+      else if (r < 0.9) lines.push(`  annotation ${int(0, 4)}, ${pick(0.3) ? `[${coords()}, ${coords()}]` : coords()} "${any(['a', 'b c'])}"`);
+      else if (r < 0.94) lines.push(`  ${any(['accelerator', 'deaccelerator'])} ${name} ${coords()}`);
+      else if (r < 0.97) lines.push(`  ${any(['accTitle: t', 'accDescr: d', 'accDescr {\n  multi\n  }'])}`);
+      else lines.push('  %% c');
+    } else {
+      const w = [];
+      for (let j = int(1, 7); j > 0; j--) w.push(any(WARDLEY_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const wardleyCases = [];
+const wardleySources = [...WARDLEY_CURATED];
+for (let c = 0; c < 400; c++) wardleySources.push(randomWardley(c % 3 !== 0));
+for (const src of wardleySources) {
+  const r = parseWardley(src);
+  // The model's `warnings` repeat the parse's warning diagnostics.
+  const { warnings: _, ...model } = r.model;
+  wardleyCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2561,6 +2658,7 @@ writeFileSync(join(out, 'gitgraph.json'), JSON.stringify(gitCases, null, 1) + '\
 writeFileSync(join(out, 'xychart.json'), JSON.stringify(xyCases, null, 1) + '\n');
 writeFileSync(join(out, 'venn.json'), JSON.stringify(vennCases, null, 1) + '\n');
 writeFileSync(join(out, 'gantt.json'), JSON.stringify(ganttCases, null, 1) + '\n');
+writeFileSync(join(out, 'wardley.json'), JSON.stringify(wardleyCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley and ${yamlCases.length} YAML cases`,
 );

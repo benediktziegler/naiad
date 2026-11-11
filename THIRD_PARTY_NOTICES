@@ -64,6 +64,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              dates and axis (its ports of Pele's dayjs and d3-time code,
                              below), schedule, layout (metrics, env, chart, bars, parts)
                              and renderer (paint)
+  @mermaid-js/diagram-wardley (13.0.0-alpha.1, as info) the lexer, tokens, parser,
+                             convert, normalise, model, config, layout (typesetter,
+                             stages, links, bounds) and renderer
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -254,10 +257,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          adapter's self loops and the label sizing of createText.ts
   crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
                          ishikawaRenderer.ts geometry, ishikawaStyles.ts)
-  crates/naiad-wardley   src/diagrams/wardley (wardleyParser.ts, wardleyBuilder.ts,
-                         wardleyDb.ts, wardleyRenderer.ts geometry, styles.ts colours) and,
-                         from @mermaid-js/parser 2.0.1, src/language/wardley (the grammar,
-                         valueConverter.ts)
   crates/naiad-railroad  src/diagrams/railroad (railroadParser.ts, ebnfParser.ts,
                          abnfParser.ts, pegParser.ts, the detectors, railroadDb.ts,
                          railroadTypes.ts, railroadRenderer.ts geometry, styles.ts) and,

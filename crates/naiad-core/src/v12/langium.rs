@@ -378,9 +378,15 @@ pub fn common_value(kind: Common, image: &str) -> String {
                 .find('{')
                 .and_then(|open| rest.get(open + 1..rest.len().saturating_sub(1)))
                 .unwrap_or("");
-            collapse_breaks(&collapse_blanks(&drop_line_ends(&drop_line_indents(body))))
+            block_value(body)
         }
     }
+}
+
+/// The body of an `accDescr { … }` block as Langium reads it: line indents and line ends
+/// dropped, blank runs as one space, runs of line breaks as one.
+pub fn block_value(body: &str) -> String {
+    collapse_breaks(&collapse_blanks(&drop_line_ends(&drop_line_indents(body))))
 }
 
 #[cfg(test)]
