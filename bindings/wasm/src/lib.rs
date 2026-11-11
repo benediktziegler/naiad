@@ -274,9 +274,8 @@ export interface Options {
     parallelCommits?: boolean | null;
   } | null;
   /**
-   * The `xyChart` config section, read only by builds with the experimental `xychart`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults; a value
-   * of the wrong type falls back to the default with an `XYCHART_CONFIG_IGNORED` warning.
+   * The `xyChart` config section. Numbers may also be numeric strings; a value of the wrong
+   * type falls back to the default with an `XYCHART_CONFIG_INVALID` warning.
    */
   xyChart?: {
     useMaxWidth?: boolean | null;

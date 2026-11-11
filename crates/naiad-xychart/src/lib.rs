@@ -1,14 +1,10 @@
-//! XY charts for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! XY charts for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-xychart`): bar and line plots over a category or number axis and a
+//! number axis, drawn vertically or horizontally, with a title and a legend.
 //!
-//! **Experimental.** Mermaid 13 ships an XY chart of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-xychart`), a rewrite that draws differently. Until naiad ports it, this
-//! crate draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's XY chart (its jison grammar, run from the tables jison generated, its DB
-//! and its chart builder) and draws it in Mermaid 13's SVG style. The tests check the parse model
-//! and the geometry against Mermaid 12; the SVG itself is naiad's own.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
-//! at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. The layout re-implements
+//! parts of d3 (Copyright 2010-2026 Mike Bostock, ISC License). See `THIRD_PARTY_NOTICES` at
+//! the repository root.
 
 mod config;
 mod layout;
@@ -16,22 +12,26 @@ mod lexer;
 mod model;
 mod parser;
 mod render;
-mod tables;
+mod tokens;
 
-pub use config::{AxisConfig, Orientation, XyChartConfig};
+pub use config::{AxisOptions, Options, XYCHART_CONFIG_INVALID, XYCHART_SECTION, XyChartConfig};
 pub use layout::{
-    DataLabel, Fonts, HPos, Node, Paint, Path, Rect, Text, VPos, XyChartLayout, layout_xychart,
+    Anchor, AxisLayout, Bar, Baseline, LegendRow, PlotLayout, Point, Position, Rect, Segment, Tick,
+    XYCHART_EMPTY_RANGE, XYCHART_LABEL_TOO_SMALL, XYCHART_MISSING_VALUE, XyChartLayout, XyText,
+    layout_xy_chart,
 };
-pub use model::{Axis, Plot, PlotKind, XyChartModel};
-pub use parser::{NODE_LIMIT, detect, parse};
-pub use render::{PALETTE, render_xychart};
+pub use model::{Datum, Orientation, Plot, PlotKind, XAxis, XyChartModel, YAxis};
+pub use parser::{
+    XYCHART_NO_PLOT, XYCHART_PLOT_BEFORE_AXIS, XYCHART_UNCLOSED_DESCRIPTION, detect, parse,
+};
+pub use render::render_xy_chart;
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
+use naiad_core::{Error, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "xychart";
 
 /// Parses, lays out and renders an XY chart with the default theme.
@@ -69,13 +69,12 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, or when Mermaid 12 could
-/// not draw the chart (`XYCHART_LAYOUT`: no plots, or data labels it cannot write).
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a number is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -84,44 +83,26 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), config);
+    let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "XY charts are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's chart in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "XYCHART_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
     }
-    let family = theme.value("fontFamily");
-    let fonts = Fonts {
+    let theme = Theme::with_tables(theme, &[&tables::XYCHART], id, &mut diagnostics);
+    let options = config.options(&mut diagnostics);
+    let laid = layout_xy_chart(
+        &model,
+        &options,
+        &theme.value("fontFamily"),
         measurer,
-        family: &family,
-    };
-    let laid = layout_xychart(&model, config, &fonts).map_err(|d| {
-        let mut diagnostics: Vec<Diagnostic> = warnings
-            .iter()
-            .filter(|w| w.code != "EXPERIMENTAL_DIAGRAM")
-            .cloned()
-            .collect();
-        diagnostics.push(d);
-        Error::Parse { diagnostics }
-    })?;
-    let svg = render_xychart(&model, &laid, config, &theme, id);
-    Ok(Rendered { svg, warnings })
+        &mut diagnostics,
+    );
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let svg = render_xy_chart(&model, &laid, &theme, id);
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
 }

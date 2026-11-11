@@ -605,6 +605,33 @@ pub static GITGRAPH: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-xychart` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static XYCHART: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "xyChartBackgroundColor", alias: "xyb", kind: Kind::Color },
+        Def { name: "xyChartDataLabelColor", alias: "xyd", kind: Kind::Color },
+        Def { name: "xyChartLegendTextColor", alias: "xyl", kind: Kind::Color },
+        Def { name: "xyChartPlotColorPalette", alias: "xyp", kind: Kind::Palette },
+        Def { name: "xyChartTitleColor", alias: "xyt", kind: Kind::Color },
+        Def { name: "xyChartXAxisLabelColor", alias: "xal", kind: Kind::Color },
+        Def { name: "xyChartXAxisLineColor", alias: "xan", kind: Kind::Color },
+        Def { name: "xyChartXAxisTickColor", alias: "xak", kind: Kind::Color },
+        Def { name: "xyChartXAxisTitleColor", alias: "xat", kind: Kind::Color },
+        Def { name: "xyChartYAxisLabelColor", alias: "yal", kind: Kind::Color },
+        Def { name: "xyChartYAxisLineColor", alias: "yan", kind: Kind::Color },
+        Def { name: "xyChartYAxisTickColor", alias: "yak", kind: Kind::Color },
+        Def { name: "xyChartYAxisTitleColor", alias: "yat", kind: Kind::Color },
+    ],
+    section: Some("xyChart"),
+    nested: &[("xyChartBackgroundColor", "backgroundColor"), ("xyChartTitleColor", "titleColor"), ("xyChartDataLabelColor", "dataLabelColor"), ("xyChartLegendTextColor", "legendTextColor"), ("xyChartXAxisTitleColor", "xAxisTitleColor"), ("xyChartXAxisLabelColor", "xAxisLabelColor"), ("xyChartXAxisTickColor", "xAxisTickColor"), ("xyChartXAxisLineColor", "xAxisLineColor"), ("xyChartYAxisTitleColor", "yAxisTitleColor"), ("xyChartYAxisLabelColor", "yAxisLabelColor"), ("xyChartYAxisTickColor", "yAxisTickColor"), ("xyChartYAxisLineColor", "yAxisLineColor"), ("xyChartPlotColorPalette", "plotColorPalette")],
+    light: &[("xyChartBackgroundColor", "background"), ("xyChartTitleColor", "primaryTextColor"), ("xyChartDataLabelColor", "primaryTextColor"), ("xyChartLegendTextColor", "primaryTextColor"), ("xyChartXAxisTitleColor", "primaryTextColor"), ("xyChartXAxisLabelColor", "primaryTextColor"), ("xyChartXAxisTickColor", "primaryTextColor"), ("xyChartXAxisLineColor", "primaryTextColor"), ("xyChartYAxisTitleColor", "primaryTextColor"), ("xyChartYAxisLabelColor", "primaryTextColor"), ("xyChartYAxisTickColor", "primaryTextColor"), ("xyChartYAxisLineColor", "primaryTextColor"), ("xyChartPlotColorPalette", "plotColorArray")],
+    dark: &[],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -623,6 +650,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "treemap" => &TREEMAP,
         "kanban" => &KANBAN,
         "gitgraph" => &GITGRAPH,
+        "xychart" => &XYCHART,
         _ => return None,
     })
 }

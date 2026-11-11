@@ -29,6 +29,7 @@ const { parseMindmap } = await mod('diagram-mindmap/dist/parser/index.js');
 const { parseTreemap } = await mod('diagram-treemap/dist/parser/index.js');
 const { parseKanban } = await mod('diagram-kanban/dist/parser/index.js');
 const { parseGitGraph } = await mod('diagram-gitgraph/dist/parser/index.js');
+const { parseXyChart } = await mod('diagram-xychart/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2224,6 +2225,123 @@ for (const [k, src] of gitSources.entries()) {
   });
 }
 
+// ---- xychart ----------------------------------------------------------------------------
+
+const XY_CURATED = [
+  'xychart',
+  'xychart-beta',
+  'xychart\n',
+  'xychartx\n  bar [1]',
+  'xychart horizontal\n  bar [1, 2]',
+  'xychart vertical\n  bar [1, 2]',
+  'xychart verticalx\n  bar [1]',
+  'xychart horizontal vertical\n  bar [1]',
+  'xychart\n  title "Sales"\n  x-axis [a, b, c]\n  y-axis "Value" 0 --> 10\n  bar [1, 2, 3]\n  line [3, 2, 1]',
+  'xychart\n  title Unquoted words here\n  bar [1]',
+  'xychart\n  title\n  bar [1]',
+  'xychart\n  title ""\n  bar [1]',
+  'xychart\n  title "a" "b"\n  bar [1]',
+  'xychart\n  title "unclosed\n  bar [1]',
+  'xychart\n  title "`md`"\n  bar [1]',
+  'xychart\n  x-axis "title only"\n  bar [1, 2]',
+  'xychart\n  x-axis title [a, "b c", d]\n  bar [1, 2, 3]',
+  'xychart\n  x-axis 5 --> 1\n  line [1, 2, 3]',
+  'xychart\n  x-axis -1.5 --> .5\n  bar [1, 2]',
+  'xychart\n  x-axis []\n  bar [1]',
+  'xychart\n  x-axis [a, a, b]\n  bar [1, 2, 3]',
+  'xychart\n  x-axis [a, b, c]\n  bar [1]',
+  'xychart\n  x-axis [a]\n  bar [1, 2, 3]',
+  'xychart\n  bar [1, 2]\n  x-axis [a, b]',
+  'xychart\n  bar [1, 2]\n  y-axis 0 --> 5\n  line [9]',
+  'xychart\n  y-axis "only title"\n  bar [-3, 7]',
+  'xychart\n  y-axis 10 --> 0\n  bar [1, 2]',
+  'xychart\n  y-axis 1 --> 1\n  bar [1]',
+  'xychart\n  y-axis 0 --> 1e400\n  bar [1]',
+  'xychart\n  bar "named" [1, 2]\n  line "other" [2, 1]',
+  'xychart\n  bar named [1]',
+  'xychart\n  bar []',
+  'xychart\n  bar [1,]',
+  'xychart\n  bar [1 2]',
+  'xychart\n  bar [a]',
+  'xychart\n  bar [+1, -2, .5, 1.25]',
+  'xychart\n  line [1 "one", 2, 3 "three"]',
+  'xychart\n  line [1 "", 2 ""]',
+  'xychart\n  bar [1 "label"]',
+  'xychart\n  line [1, 2',
+  'xychart\n  bar [1]; line [2]',
+  'xychart\n  bar [1] %% comment\n  %% line\n  line [2]',
+  'xychart\n  accTitle: The title\n  accDescr: The description\n  bar [1]',
+  'xychart\n  accDescr {\n    multi\n    line\n  }\n  bar [1]',
+  'xychart\n  accDescr {\n    never closed\n  bar [1]',
+  '---\ntitle: Front\n---\nxychart\n  bar [1]',
+  '---\ntitle: Front\n---\nxychart\n  title Inline\n  bar [1]',
+  '%%{init: {"xyChart": {"width": 400}}}%%\nxychart\n  bar [1]',
+  'xychart\r\n  x-axis [a, b]\r\n  bar [1, 2]\r\n',
+  'xychart\n\tbar\t[1,\t2]',
+  'xychart\n  title "é😀 <b>x</b> &amp;"\n  x-axis ["é", "😀"]\n  bar [1, 2]',
+  'XYCHART\n  bar [1]',
+  'xychart\n  BAR [1]\n  Line [2]',
+  'xychart\n  x-axis\n  bar [1]',
+  'xychart\n  y-axis 1 -->\n  bar [1]',
+  'xychart\n  y-axis --> 2\n  bar [1]',
+  'xychart\n  x-axis a --> b\n  bar [1]',
+  'xychart\n  title x-axis\n  bar [1]',
+  'xychart\n  ¤\n  bar [1]',
+  'xychart\n  bar [1] bar [2]',
+  'xychart\n  x-axis [a, b] [c]\n  bar [1, 2]',
+  'xychart\n  x-axis "t" 0 --> 10 "u"\n  bar [1]',
+  'xychart\n  bar "a" "b" [1]',
+  'xychart\n  title "Words: with: colons"\n  bar [1]',
+  'xychart\n  title A + B = C * D # E _ F . G & H - I 1\n  bar [1]',
+];
+const XY_WORDS = ['xychart', 'title', 'x-axis', 'y-axis', 'bar', 'line', '[', ']', '[1, 2]', '"q"', '"', '-->', '1', '-2.5', '.5', 'horizontal', 'vertical', 'accTitle:', 'accDescr', '{', '}', ':', ',', ';', '%%', '¤', 'é', 'a', '`', '#', ''];
+function randomXy(valid) {
+  const lines = pick(0.95) ? [`${any(['xychart', 'xychart', 'xychart-beta'])}${any(['', '', ' horizontal', ' vertical'])}`] : [];
+  const n = int(0, 8);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      const nums = () => Array.from({ length: int(0, 6) }, () => any(['1', '2.5', '-3', '0', '10', '.5', '1e3', '+4']));
+      const cats = () => Array.from({ length: int(0, 6) }, () => any(['a', 'b', '"c d"', 'jan', '1', 'é']));
+      if (r < 0.1) lines.push(`  title ${any(['"Title"', 'Plain words', '""', '"x"'])}`);
+      else if (r < 0.25) {
+        const t = pick(0.4) ? `"${any(['X', 'Month', ''])}" ` : '';
+        lines.push(`  x-axis ${t}${pick(0.6) ? `[${cats().join(', ')}]` : pick(0.7) ? `${any(['0', '-5', '10'])} --> ${any(['10', '0', '100'])}` : ''}`);
+      } else if (r < 0.37) {
+        const t = pick(0.4) ? `"${any(['Y', 'Value'])}" ` : '';
+        lines.push(`  y-axis ${t}${pick(0.7) ? `${any(['0', '-5', '10'])} --> ${any(['10', '0', '100'])}` : ''}`);
+      } else if (r < 0.7) lines.push(`  bar ${pick(0.3) ? `"${any(['A', 'B', ''])}" ` : ''}[${nums().join(', ')}]`);
+      else if (r < 0.95) {
+        const vs = nums().map((v) => (pick(0.2) ? `${v} "${any(['p', 'q', ''])}"` : v));
+        lines.push(`  line ${pick(0.3) ? `"${any(['L', 'M'])}" ` : ''}[${vs.join(', ')}]`);
+      } else lines.push(any(['  accTitle: t', '  accDescr: d', '  %% c']));
+    } else {
+      const w = [];
+      for (let j = int(1, 5); j > 0; j--) w.push(any(XY_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const xyCases = [];
+const xySources = [...XY_CURATED];
+for (let c = 0; c < 300; c++) xySources.push(randomXy(c % 3 !== 0));
+for (const src of xySources) {
+  const r = parseXyChart(src);
+  // The model's own `warnings` repeat the parse's warning diagnostics.
+  const { warnings: _, ...model } = r.model;
+  xyCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2244,6 +2362,7 @@ writeFileSync(join(out, 'mindmap.json'), JSON.stringify(mindmapCases, null, 1) +
 writeFileSync(join(out, 'treemap.json'), JSON.stringify(treemapCases, null, 1) + '\n');
 writeFileSync(join(out, 'kanban.json'), JSON.stringify(kanbanCases, null, 1) + '\n');
 writeFileSync(join(out, 'gitgraph.json'), JSON.stringify(gitCases, null, 1) + '\n');
+writeFileSync(join(out, 'xychart.json'), JSON.stringify(xyCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart and ${yamlCases.length} YAML cases`,
 );

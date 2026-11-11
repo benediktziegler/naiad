@@ -37,7 +37,7 @@ const { version } = JSON.parse(
 
 // The diagram plugins with a theme table (`DiagramPlugin.theme`), by their Rust name.
 const TABLES = [];
-for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant', 'packet', 'cynefin', 'radar', 'mindmap', 'treemap', 'kanban', 'gitgraph']) {
+for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline', 'quadrant', 'packet', 'cynefin', 'radar', 'mindmap', 'treemap', 'kanban', 'gitgraph', 'xychart']) {
   const { theme } = await plugin(d, 'theme/table.js');
   TABLES.push([d, theme]);
 }
@@ -45,7 +45,7 @@ for (const d of ['pie', 'sequence', 'class', 'state', 'er', 'journey', 'timeline
 const str = (s) => JSON.stringify(s);
 const KIND = {
   color: 'Color', length: 'Length', padding: 'Padding', font: 'Font', filter: 'Filter',
-  weight: 'Weight', flag: 'Flag', opacity: 'Opacity',
+  weight: 'Weight', flag: 'Flag', opacity: 'Opacity', palette: 'Palette',
 };
 
 // ---- specs.rs -----------------------------------------------------------------------------
@@ -260,7 +260,7 @@ function randomVariables(n, table) {
       out[pick(['bogus', 'nodeSpacing', '__proto__x'])] = pick(POOL.color);
     } else {
       const name = pick(pool);
-      out[name] = pick(POOL[all[name].kind]);
+      out[name] = pick(all[name].kind === 'palette' ? PALETTE_VALUES : POOL[all[name].kind]);
     }
   }
   return out;
@@ -289,7 +289,10 @@ async function run(theme, themeVariables, diagram) {
     values[name] = [t.value(name), t.rgba(name) ?? null];
   }
   const palettes = {};
-  if (!table) for (const p of PALETTE_VARIABLES) palettes[p] = [t.palette(p), t.paletteRgba(p).map((c) => c ?? null)];
+  const paletteNames = table
+    ? sorted(table.vars).filter((name) => table.vars[name].kind === 'palette')
+    : PALETTE_VARIABLES;
+  for (const p of paletteNames) palettes[p] = [t.palette(p), t.paletteRgba(p).map((c) => c ?? null)];
   // A second render reads a few colours only, in a random order.
   const u = make(undefined);
   const some = [];

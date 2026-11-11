@@ -20,7 +20,7 @@ name = "naiad_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -43,6 +43,7 @@ quadrant = ["naiad/quadrant"]
 gantt = ["naiad/gantt"]
 ## Git graphs.
 gitgraph = ["naiad/gitgraph"]
+## XY charts.
 xychart = ["naiad/xychart"]
 packet = ["naiad/packet"]
 radar = ["naiad/radar"]
@@ -74,7 +75,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 # The tests render the whole conformance corpus, so they need every diagram.
-naiad = { workspace = true, features = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph"] }
+naiad = { workspace = true, features = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart"] }
 
 # A C ABI needs `unsafe`, so this crate does not take the workspace's `forbid(unsafe_code)`.
 [lints.rust]

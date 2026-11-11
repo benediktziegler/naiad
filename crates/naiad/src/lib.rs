@@ -147,7 +147,7 @@ pub struct Options {
     #[cfg(feature = "gitgraph")]
     #[serde(rename = "gitGraph", deserialize_with = "null_is_default")]
     pub git_graph: naiad_gitgraph::GitGraphConfig,
-    /// The `xyChart` config section (experimental).
+    /// The `xyChart` config section.
     #[cfg(feature = "xychart")]
     #[serde(rename = "xyChart", deserialize_with = "null_is_default")]
     pub xy_chart: naiad_xychart::XyChartConfig,
@@ -1703,30 +1703,22 @@ mod tests {
 
     #[cfg(feature = "xychart")]
     #[test]
-    fn xy_charts_are_experimental() {
+    fn xy_charts_render_as_in_mermaid_v13() {
         let src = "xychart\n  x-axis [a, b, c]\n  bar [1, 3, 2]\n  line [2, 1, 3]";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "xychart" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "xychart" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
-        let o = Options::from_json(
-            r#"{"xyChart":{"width":900,"nope":1,"xAxis":{"showTick":false,"nada":2}}}"#,
-        )
-        .unwrap();
-        assert_eq!(o.xy_chart.width, 900.0);
-        assert!(!o.xy_chart.x_axis.show_tick);
-        assert_eq!(o.unknown_keys(), ["xyChart.nope", "xyChart.xAxis.nada"]);
-        let o = Options::from_json(r#"{"xyChart":{"xAxis":7}}"#).unwrap();
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let o = Options::from_json(r#"{"xyChart":{"width":900,"nope":1}}"#).unwrap();
+        assert_eq!(o.xy_chart.width, Some(serde_json::json!(900)));
+        assert_eq!(o.unknown_keys(), ["xyChart.nope"]);
+        let o = Options::from_json(r#"{"xyChart":{"width":"wide"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
-        assert!(
-            r.warnings
-                .iter()
-                .any(|w| w.code == "XYCHART_CONFIG_IGNORED")
-        );
+        assert_eq!(r.warnings[0].code, "XYCHART_CONFIG_INVALID");
         let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();
         assert_ne!(dark, render(src, &Options::default()).unwrap());
     }

@@ -6,7 +6,7 @@ convention changes (the PR that changes the convention updates this file).
 naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.2`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
-cynefin, radar, mindmap, treemap, kanban, gitGraph, and the four other types of `13.0.0-alpha.2` still to port, see below), exposed through
+cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, and the three other types of `13.0.0-alpha.2` still to port, see below), exposed through
 a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules
@@ -142,7 +142,7 @@ Mermaid v13 does not ship every Mermaid 12 type yet (architecture, block, c4, â€
 ports them from **`mermaid@12.3.0`** as experimental crates. There is no v13 output, so the
 byte-identical rule does not apply. Since `13.0.0-alpha.2`, v13 ships gantt, gitGraph, info,
 kanban, cynefin, mindmap, radar, sankey, packet, treemap, xychart, wardley and venn as
-rewrites. info, packet, sankey, cynefin, radar, mindmap, treemap, kanban and gitGraph are ported from v13 now; naiad's crates for the
+rewrites. info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph and xychart are ported from v13 now; naiad's crates for the
 others are still the v12 ports, experimental with `in_mermaid_v13: false`, until each is ported from v13 as a normal diagram (last bullet).
 For the v12 ports:
 
@@ -161,10 +161,10 @@ For the v12 ports:
   rather than porting them again.
 - **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with
   `node conformance/experimental/tools/jison-tables.mjs <chunk name> <crate>/src/tables.rs`
-  (for example `xychartDiagram`; add the command to the `tables` script in
+  (for example `c4Diagram`; add the command to the `tables` script in
   `conformance/experimental/tools/package.json` and the file to the fixture paths CI checks),
   drive them with `naiad_core::v12::jison::parse`, and port only the lexer rules and the
-  productions' actions (`naiad-xychart` is the template).
+  productions' actions (`naiad-c4` is the template).
 - **Draw in the v13 style**: `naiad_core::svg::open_root`, the theme's aliases, `var(--_ff)`,
   and diagram colours as `--_alias:var(--mermaid-<v12 variable>,<v12 redux-color value>)`.
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the

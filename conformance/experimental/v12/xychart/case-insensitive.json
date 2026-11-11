@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "No diagram type detected matching given configuration for text: XYCHART\n  TITLE \"Upper\"\n  X-AXIS [a, b]\n  BAR [1, 2]\n  LINE [2, 1]\n"
- }
-}

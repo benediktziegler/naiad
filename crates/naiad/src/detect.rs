@@ -103,7 +103,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("quadrantChart", |b| starts(b, "quadrantChart")),
     v13("sankey", |b| starts(b, "sankey")),
     v13("packet", |b| starts(b, "packet")),
-    other("xychart", |b| starts(b, "xychart")),
+    v13("xychart", |b| starts(b, "xychart")),
     other("block", |b| starts(b, "block")),
     other("eventmodeling", |b| starts(b, "eventmodeling")),
     other("treeView", |b| starts(b, "treeView-beta")),
@@ -186,6 +186,7 @@ mod tests {
             "treemap",
             "kanban",
             "gitGraph",
+            "xychart",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

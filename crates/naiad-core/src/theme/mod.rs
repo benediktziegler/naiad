@@ -54,6 +54,8 @@ pub(crate) enum Kind {
     Weight,
     Flag,
     Opacity,
+    /// A list of colours (a diagram table's palette), read with [`Theme::palette`].
+    Palette,
 }
 
 /// A theme variable: its v12 name, its private alias and its kind.
@@ -219,7 +221,6 @@ impl Defs {
     }
 
     /// Every variable, in index order.
-    #[cfg(test)]
     fn iter(&self) -> impl Iterator<Item = &'static Def> + '_ {
         specs::VARIABLES
             .iter()
@@ -361,6 +362,8 @@ fn check_value(kind: Kind, raw: &Value) -> Option<String> {
             (f == "true" || f == "false").then_some(f)
         }
         Kind::Opacity => (re_size(v).is_some() && parse_number(v) <= 1.0).then(|| v.to_owned()),
+        // A palette is a list, checked with the palettes (`palette_source`).
+        Kind::Palette => None,
     }
 }
 
@@ -456,8 +459,8 @@ impl Palettes {
     }
 }
 
-/// A palette entry: the palette's index in [`PALETTE_VARIABLES`] and the entry's.
-type PaletteEntry = (usize, usize);
+/// A palette entry: the palette's name and the entry's index.
+type PaletteEntry = (&'static str, usize);
 
 /// What the theme writes beyond its spec's base, tokens and values: the diagram tables' family
 /// values and tokens, which beat every rule as spec values do, and which variables the spec's
@@ -482,7 +485,7 @@ struct Resolver {
     /// `inline()` reads: each variable as the theme wrote it.
     written: RefCell<Vec<Option<Rc<Res>>>>,
     written_active: RefCell<Vec<bool>>,
-    /// Palette entries resolved so far, by palette (its index in [`PALETTE_VARIABLES`]) and entry.
+    /// Palette entries resolved so far, by palette and entry.
     slots: RefCell<Vec<(PaletteEntry, Option<Rc<Res>>)>>,
 }
 
@@ -557,10 +560,7 @@ impl Resolver {
     /// Entry `i` of a palette: the author's numbered override, else the author's list, else
     /// the theme's colour or rule, else for the series v12 theme-base's derivation.
     fn slot(&self, p: &'static str, i: usize) -> Option<Rc<Res>> {
-        let at = (
-            PALETTE_VARIABLES.iter().position(|n| *n == p).unwrap_or(0),
-            i,
-        );
+        let at = (p, i);
         if let Some((_, r)) = self.slots.borrow().iter().find(|(k, _)| *k == at) {
             return r.clone();
         }
@@ -593,8 +593,31 @@ impl Resolver {
         r
     }
 
+    /// A palette's entries. A diagram table's palette the author did not set reads the core
+    /// palette its rule names (`xyChartPlotColorPalette` reads `plotColorArray`).
     fn palette(&self, p: &'static str) -> Vec<Option<Rc<Res>>> {
-        (0..self.palettes.len(p)).map(|i| self.slot(p, i)).collect()
+        let reads = self
+            .defs
+            .index(p)
+            .filter(|&i| self.defs.get(i).kind == Kind::Palette && self.palettes.user(p).is_none())
+            .and_then(|i| self.rule(i));
+        let source = reads
+            .and_then(|r| PALETTE_VARIABLES.iter().find(|n| **n == r).copied())
+            .unwrap_or(p);
+        (0..self.palettes.len(source))
+            .map(|i| self.slot(source, i))
+            .collect()
+    }
+
+    /// A palette's colours, each `currentColor` where it is not a safe colour.
+    fn palette_colors(&self, p: &'static str) -> Vec<String> {
+        self.palette(p)
+            .into_iter()
+            .map(|r| {
+                r.and_then(|r| check_color(&r.lit))
+                    .unwrap_or_else(|| "currentColor".into())
+            })
+            .collect()
     }
 
     /// The spec's own value, or a diagram family's, ignoring overrides.
@@ -709,6 +732,11 @@ impl Resolver {
 
     fn compute(&self, i: usize) -> Res {
         let kind = self.defs.get(i).kind;
+        if kind == Kind::Palette {
+            // A palette has no CSS variable: its value is its colours, comma-separated.
+            let lit = self.palette_colors(self.defs.get(i).name).join(",");
+            return Res::text(lit.clone(), lit);
+        }
         if let Some(user) = &self.overrides[i] {
             let mut r = self.literal(kind, user);
             // A colour naiad cannot compute (oklch, var()) keeps the theme's for derivation.
@@ -1154,7 +1182,8 @@ fn check_overrides(
         let Some(i) = defs.index(name) else {
             continue;
         };
-        if raw.is_null() || raw.as_str() == Some("") {
+        // A palette variable is a list, checked with the palettes (`palette_source`).
+        if defs.get(i).kind == Kind::Palette || raw.is_null() || raw.as_str() == Some("") {
             continue;
         }
         match check_value(defs.get(i).kind, raw) {
@@ -1205,6 +1234,7 @@ fn palette_source(
     spec: &'static Spec,
     vars: Option<&Map<String, Value>>,
     dark_mode: bool,
+    table_palettes: &[&'static str],
     mut warnings: Option<&mut Vec<Diagnostic>>,
 ) -> Palettes {
     // A theme that leaves the chart palette out reads v12 theme-base's.
@@ -1230,7 +1260,7 @@ fn palette_source(
             w.push(dropped(name, raw));
         }
     };
-    for &name in PALETTE_VARIABLES {
+    for &name in PALETTE_VARIABLES.iter().chain(table_palettes) {
         let Some(raw) = vars.get(name).filter(|v| !v.is_null()) else {
             continue;
         };
@@ -1244,7 +1274,7 @@ fn palette_source(
         match items {
             Some(l) if l.len() <= MAX_PALETTE && l.iter().all(Option::is_some) => {
                 // An empty chart palette is unset, as an empty value is.
-                if !l.is_empty() || name != PLOT {
+                if !l.is_empty() || (name != PLOT && !table_palettes.contains(&name)) {
                     out.user.push((name, l.into_iter().flatten().collect()));
                 }
             }
@@ -1389,11 +1419,16 @@ impl Theme {
             .and_then(|v| v.get("darkMode"))
             .is_some_and(|d| *d == Value::Bool(true) || d.as_str() == Some("true"));
         let dark = spec.dark || author_dark;
-        let palettes = palette_source(spec, vars, author_dark, Some(warnings));
+        let table_palettes: Vec<&'static str> = defs
+            .iter()
+            .filter(|d| d.kind == Kind::Palette)
+            .map(|d| d.name)
+            .collect();
+        let palettes = palette_source(spec, vars, author_dark, &table_palettes, Some(warnings));
         // The dark spec's own palettes, so a series slot read follows it there.
         let night = night.filter(|_| !config.literal).map(|n| {
             let s = spec_of(n);
-            let p = palette_source(s, vars, author_dark, None);
+            let p = palette_source(s, vars, author_dark, &table_palettes, None);
             Resolver::new(s, Rc::clone(&defs), true, Rc::clone(&overrides), p)
         });
         Theme {
@@ -1542,35 +1577,32 @@ impl Theme {
         })
     }
 
-    fn palette_name(name: &str) -> &'static str {
-        PALETTE_VARIABLES
-            .iter()
-            .find(|p| **p == name)
-            .unwrap_or_else(|| panic!("unknown palette {name}"))
+    /// A core palette, or a palette variable of the diagram's tables. Names come from
+    /// diagram code, so an unknown one is a bug in naiad.
+    fn palette_name(&self, name: &str) -> &'static str {
+        if let Some(p) = PALETTE_VARIABLES.iter().find(|p| **p == name) {
+            return p;
+        }
+        match self.defs.index(name).map(|i| self.defs.get(i)) {
+            Some(d) if d.kind == Kind::Palette => d.name,
+            _ => panic!("unknown palette {name}"),
+        }
     }
 
     /// A palette's colours (`borderColorArray`, `cScale`, …); empty when the theme has none.
     pub fn palette(&self, name: &str) -> Vec<String> {
-        let p = Self::palette_name(name);
+        let p = self.palette_name(name);
         if let Some((_, l)) = self.palettes.borrow().iter().find(|(n, _)| *n == p) {
             return l.clone();
         }
-        let list: Vec<String> = self
-            .main
-            .palette(p)
-            .into_iter()
-            .map(|r| {
-                r.and_then(|r| check_color(&r.lit))
-                    .unwrap_or_else(|| "currentColor".into())
-            })
-            .collect();
+        let list = self.main.palette_colors(p);
         self.palettes.borrow_mut().push((p, list.clone()));
         list
     }
 
     /// A palette's colours as channels, where they can be computed.
     pub fn palette_rgba(&self, name: &str) -> Vec<Option<Rgba>> {
-        let p = Self::palette_name(name);
+        let p = self.palette_name(name);
         self.main
             .palette(p)
             .into_iter()

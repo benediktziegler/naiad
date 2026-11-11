@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban and gitGraph are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph and xychart are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -403,47 +403,51 @@ AGENTS.md, "Experimental diagrams").
   Any `style`, `classDef` or `class` statement warns `ASCII_DROPPED`, as does any
   `accTitle`/`accDescr` statement, even an empty one.
 
-## XY charts (experimental, from Mermaid 12)
+## XY charts
 
-Mermaid v13 has no XY chart, so `crates/naiad-xychart` ports `mermaid@12.3.0`
-(`src/diagrams/xychart/`: the jison grammar, `xychartDb.ts`, `chartBuilder/` and
-`xychartRenderer.ts`) and draws it in v13's style.
+`crates/naiad-xychart` ports `@mermaid-js/diagram-xychart` 13.0.0-alpha.2: v12's jison
+grammar and DB as a hand-written lexer and recursive-descent parser, and v12's chart builder
+as a custom layout (`layoutKind: 'custom'`), drawn in v13's style. SVG only. The config
+section is `xyChart`; the plugin id is `xychart`.
 
-- The grammar is jison. Rather than rewrite it, naiad runs jison's own LALR tables:
-  `conformance/experimental/tools/jison-tables.mjs <chunk> <out.rs>` dumps a v12 parser's
-  symbols, productions, table and default actions into a `tables.rs`, and
-  `naiad_core::v12::jison` is jison's parse loop over them. Only the lexer and the
-  productions' actions are written by hand. The lexer tries its rules in order, first match
-  wins, all case-insensitive; `COLON` is not a grammar symbol, so a `:` outside the
-  accessibility statements is a parse error. Rule 26 (meant for markdown strings) is broken
-  in v12: its regex is a long literal that never occurs. The `xychart` detector is
-  case-sensitive (`/^\s*xychart(-beta)?/`), the keywords are not.
-- Unquoted text is the concatenation of its tokens without the spaces between them
-  (`x-axis my axis` titles the axis `myaxis`). Whitespace before a line break swallows the
-  break (the `\s+` rule matches both), which joins some statements. Numbers have no
-  exponent. Text goes through `sanitizeText` after a trim; it is left as written unless it
-  has a `<` (the same gap as the git graph: naiad does not run DOMPurify). naiad also skips
-  v12's `encodeEntities`, which turns `#name;` into placeholder characters before the parse
-  (so v12 rejects `title a#k;` with a lexical error, and naiad reads it).
-- Data without an x axis spreads over `1..n` (a linear axis of `min(prev, 1)..max(prev, n)`,
-  which then counts as set); data longer than the band axis's categories is cut, and the y
-  range comes from the data unless the chart gives one. On a linear x axis the points' x
-  values are `min + i * step`, written as JavaScript writes numbers. Plot colours are
-  `i == 0 ? 0 : i % 10` of the 10-colour palette.
-- Layout: the plot first gets `plotReservedSpacePercent` of each side, then the title, the
-  axes and the legend take what they need (the legend only if it fits), and the plot grows
-  into what is left. Band axes are d3 `scaleBand` with inner padding 1 and the unique
-  categories (an unknown value maps to the range start); linear axes are `scaleLinear`
-  (the left axis's domain reversed) with `ticks(10)`; lines are d3 `line()` rounded to 3
-  digits. Text is measured with `getBoundingClientRect` of a tspan; the generator installs a
-  polyfill (table measurer at the element's font size, height = ascent + descent) that naiad
-  mirrors. v12 always sets `max-width` (it ignores `useMaxWidth`); naiad honours it.
-- Data labels (`showDataLabel`) write the *first* plot's values on every bar plot, with one
-  font size per plot found by shrinking 1px at a time (naiad: closed form). v12 throws when a
-  bar plot has more points than the first plot, and on a chart without plots; naiad reports
-  `XYCHART_LAYOUT`.
-- naiad's own limit (v12 has none): 10,000 data points and categories together
-  (`NODE_LIMIT`); a linear axis draws at most 1,000 ticks.
+- The lexer reproduces v12's jison lexer, rule for rule and in its start conditions, on the
+  text v12 saw: front matter located first, directives cut out as v12's regex finds them
+  (`v12-text`), entities decoded. All rules are case-insensitive; `vertical` and
+  `horizontal` need no boundary (`verticalx` is two tokens); v12's broken `md_string` rules
+  (a literal that never matches by accident) are kept as dead tokens. Numbers have no
+  exponent. Unquoted text joins its tokens without the spaces between them.
+- Parse errors are `UNEXPECTED` (with hints), `UNEXPECTED_CHARACTER` and `UNCLOSED_STRING`;
+  the parser recovers at the next statement. `XYCHART_NO_PLOT` (an error) is a chart without
+  a `bar` or `line` (v12 threw while drawing it). Warnings: `XYCHART_UNCLOSED_DESCRIPTION`
+  (an `accDescr {` without `}`: no description) and `XYCHART_PLOT_BEFORE_AXIS` (plots before
+  an `x-axis` keep the x values they had, with each such plot as a related range).
+  Diagnostics are sorted by start. A `xychart` header with another letter case is not
+  detected (`UNSUPPORTED_DIAGRAM`).
+- The model is v12's DB after the same statements: an x axis without data spreads plots over
+  `1..n`, the y range comes from the plots read before a `y-axis` gives one, a band axis cuts
+  a plot to its category count and leaves a missing value without `y`.
+- Config: every number may also be a numeric string; a value of the wrong type (or a number
+  that is not finite) keeps the default with an `XYCHART_CONFIG_INVALID` warning, worded
+  `xyChart.width is "wide", not a number; using the default 700`. Negative and zero lengths
+  are taken. `chartOrientation` other than `vertical` or `horizontal` warns and is vertical;
+  the chart's own header wins over it. `labelRotation` outside ±90 is 0. Upstream warns in
+  key order: the top-level keys, the orientation, then the x and y axes.
+- Layout is v12's builder: the plot reserves its share, then the title, the axes and the
+  legend (only when it fits) take what they need and the plot grows into the rest. Values are
+  held to ±1e300; an axis range of min = max draws at the middle (`XYCHART_EMPTY_RANGE`), a
+  plot with fewer values than categories leaves those points out (`XYCHART_MISSING_VALUE`).
+  The `viewBox` grows to cover everything drawn. Data labels each use their own plot's values
+  (v12 used the first plot's); the font size steps down from a start until every label fits
+  (`XYCHART_LABEL_TOO_SMALL` when none does). On an infinite start upstream loops for ever;
+  naiad gives up (no labels). A non-finite length throws (`INTERNAL`), as `width: 1e308`
+  does.
+- Text is core's label layout (`<br>`, `<b>`, …) and core's measurer; a label that is one
+  plain run is written as v12's single `<text>` with `dominant-baseline` and
+  `translate(x,y) rotate(r)`, otherwise through core's label writer in the same frame.
+- Paint: the plugin's theme table (12 colours and the palette `xyChartPlotColorPalette`,
+  from `plotColorArray`, nested under `themeVariables.xyChart`). Plot `i` takes palette slot
+  `i mod length`. Each colour is read only when something drawn uses it, so only those
+  aliases are declared. Theme tables can hold palettes now (`Kind::Palette` in core).
 
 ## Packet diagrams
 

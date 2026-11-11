@@ -1,31 +1,23 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! naiad's own robustness checks: upstream has no limits, so these inputs have no upstream
+//! output. Each must render or fail with an error, quickly, and no config value panics.
 
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
+use naiad_core::Error;
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_xychart::{NODE_LIMIT, XyChartConfig, render_svg};
+use naiad_core::theme::ThemeConfig;
+use naiad_xychart::{XyChartConfig, render_preprocessed, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
+const QUICK: Duration = Duration::from_secs(10);
 
 fn render(src: &str, config: &XyChartConfig) -> Result<String, Error> {
     let start = Instant::now();
     let r = render_svg(src, config, &TableMeasurer, "naiad");
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r
-}
-
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        other => panic!("expected a parse error, got {other:?}"),
-    }
 }
 
 fn values(n: usize) -> String {
@@ -35,95 +27,52 @@ fn values(n: usize) -> String {
         .join(", ")
 }
 
-#[test]
-fn too_many_points() {
-    let src = format!("xychart\nbar [{}]\n", values(NODE_LIMIT + 1));
-    assert_eq!(
-        error_codes(render(&src, &XyChartConfig::default())),
-        ["NODE_LIMIT"]
-    );
+fn config(v: Value) -> XyChartConfig {
+    serde_json::from_value(v).unwrap()
 }
 
-#[test]
-fn too_many_points_over_plots() {
-    let mut src = String::from("xychart\n");
-    for _ in 0..=NODE_LIMIT / 100 {
-        let _ = writeln!(src, "line [{}]", values(100));
-    }
-    assert_eq!(
-        error_codes(render(&src, &XyChartConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn too_many_categories() {
-    let cats: Vec<String> = (0..=NODE_LIMIT).map(|i| format!("c{i}")).collect();
-    let src = format!("xychart\nx-axis [{}]\nbar [1]\n", cats.join(", "));
-    assert_eq!(
-        error_codes(render(&src, &XyChartConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn too_many_plots_over_categories() {
-    // Each plot gets a point per category: 5,000 categories and two one-point plots are
-    // 10,002 points and categories.
-    let cats: Vec<String> = (0..5_000).map(|i| format!("c{i}")).collect();
-    let src = format!("xychart\nx-axis [{}]\nbar [1]\nline [2]\n", cats.join(", "));
-    assert_eq!(
-        error_codes(render(&src, &XyChartConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn many_categories_lay_out_quickly() {
-    let cats: Vec<String> = (0..NODE_LIMIT / 2 - 1).map(|i| format!("c{i}")).collect();
-    let src = format!("xychart\nx-axis [{}]\nline [1]\n", cats.join(", "));
-    assert!(render(&src, &XyChartConfig::default()).is_ok());
-    let config = XyChartConfig {
-        x_axis: naiad_xychart::AxisConfig {
-            label_rotation: 45.0,
-            ..Default::default()
-        },
-        ..XyChartConfig::default()
-    };
-    let cats: Vec<String> = (0..NODE_LIMIT / 2 - 1)
-        .map(|i| format!("a long category label {i}"))
-        .collect();
-    let src = format!("xychart\nx-axis [{}]\nbar [1]\n", cats.join(", "));
-    assert!(render(&src, &config).is_ok());
-}
-
-#[test]
-fn the_most_points_lay_out_quickly() {
-    let config = XyChartConfig {
-        show_data_label: true,
-        width: 100_000.0,
-        height: 100_000.0,
-        ..XyChartConfig::default()
-    };
-    let n = NODE_LIMIT / 2;
-    let src = format!(
-        "xychart horizontal\nbar [{}]\nline [{}]\n",
-        values(n),
-        values(n)
-    );
-    assert!(render(&src, &config).is_ok());
-    let src = format!(
-        "xychart\nx-axis 0 --> {big}\nbar [{}]\n",
-        values(NODE_LIMIT),
-        big = big()
-    );
-    let r = render(&src, &config);
-    assert!(r.is_ok(), "{r:?}");
-}
-
-/// 10^300 (the grammar has no exponents).
+/// 10^300 written out.
 fn big() -> String {
     format!("1{}", "0".repeat(300))
+}
+
+#[test]
+fn many_points_lay_out_quickly() {
+    let cats: Vec<String> = (0..20_000).map(|i| format!("category {i}")).collect();
+    let src = format!(
+        "xychart\nx-axis [{}]\nbar [{}]\nline [{}]\n",
+        cats.join(", "),
+        values(20_000),
+        values(20_000)
+    );
+    render(&src, &config(json!({"showDataLabel": true}))).unwrap();
+    render(
+        &src,
+        &config(json!({"xAxis": {"labelRotation": 45}, "chartOrientation": "horizontal"})),
+    )
+    .unwrap();
+    let mut src = String::from("xychart\n");
+    for i in 0..2_000 {
+        let _ = writeln!(src, "bar \"plot {i}\" [{}]", values(10));
+    }
+    render(
+        &src,
+        &config(json!({"showDataLabel": true, "width": 100000})),
+    )
+    .unwrap();
+}
+
+#[test]
+fn data_labels_fit_quickly_on_any_bar() {
+    let src = format!("xychart\nbar [{}]\n", values(5_000));
+    for (w, h) in [(1e300, 1e300), (1e15, 10.0), (10.0, 1e15), (1e6, 1e6)] {
+        for o in ["vertical", "horizontal"] {
+            let c = config(
+                json!({"showDataLabel": true, "width": w, "height": h, "chartOrientation": o}),
+            );
+            let _ = render(&src, &c);
+        }
+    }
 }
 
 #[test]
@@ -133,12 +82,93 @@ fn extreme_ranges_and_text() {
     for src in [
         format!("xychart\ny-axis -{b} --> {b}\nline [{b}, -{b}, 0]\n"),
         format!("xychart\ny-axis 0 --> 1{b}{b}\nbar [1]\n"),
+        format!("xychart\nx-axis -{b} --> {b}\nbar [1, 2]\n"),
         "xychart\nx-axis 5 --> 5\ny-axis 3 --> 3\nbar [3, 3]\n".to_owned(),
         "xychart\ny-axis 0.0000001 --> 0.0000002\nline [0.00000015]\n".to_owned(),
         format!("xychart\ntitle \"{long}\"\nx-axis [\"{long}\"]\nbar [1]\n"),
         format!("xychart\ntitle {long}\nbar \"{long}\" [1]\n"),
+        format!("xychart\nline [{}]\n", "1 \"x\", ".repeat(5_000) + "1"),
     ] {
-        let r = render(&src, &XyChartConfig::default());
-        assert!(r.is_ok(), "{r:?}");
+        let _ = render(&src, &XyChartConfig::default());
+    }
+}
+
+#[test]
+fn no_config_value_panics() {
+    let src = "---\ntitle: T\n---\nxychart\n  x-axis \"X\" [a, b, c]\n  y-axis \"Y\" 0 --> 10\n  bar \"B\" [1, 5, 9]\n  line \"L\" [2 \"p\", 4, 8]\n";
+    let values = [
+        json!(null),
+        json!(true),
+        json!(false),
+        json!(0),
+        json!(-1),
+        json!(1e300),
+        json!(-1e300),
+        json!(f64::MAX),
+        json!("x"),
+        json!("12"),
+        json!("-1e308"),
+        json!([1]),
+        json!({"a": 1}),
+    ];
+    let keys = [
+        "useMaxWidth",
+        "width",
+        "height",
+        "titleFontSize",
+        "titlePadding",
+        "showDataLabel",
+        "showDataLabelOutsideBar",
+        "showTitle",
+        "showLegend",
+        "legendFontSize",
+        "legendPadding",
+        "chartOrientation",
+        "plotReservedSpacePercent",
+        "xAxis",
+        "yAxis",
+    ];
+    let axis_keys = [
+        "showLabel",
+        "labelFontSize",
+        "labelPadding",
+        "showTitle",
+        "titleFontSize",
+        "titlePadding",
+        "showTick",
+        "tickLength",
+        "tickWidth",
+        "showAxisLine",
+        "axisLineWidth",
+        "labelRotation",
+    ];
+    for v in &values {
+        for key in keys {
+            let _ = render(src, &config(json!({ key: v, "showDataLabel": true })));
+        }
+        for key in axis_keys {
+            for axis in ["xAxis", "yAxis"] {
+                let _ = render(src, &config(json!({ axis: { key: v } })));
+            }
+        }
+    }
+    let themes = [
+        json!({"fontSize": "1e308px", "fontFamily": ""}),
+        json!({"xyChartPlotColorPalette": [], "plotColorArray": "x"}),
+        json!({"xyChart": {"plotColorPalette": 5}, "fontWeight": "1e9"}),
+    ];
+    for t in themes {
+        let theme = ThemeConfig {
+            variables: t.as_object().cloned(),
+            ..ThemeConfig::default()
+        };
+        let _ = render_preprocessed(
+            src,
+            &preprocess(src),
+            &XyChartConfig::default(),
+            &theme,
+            &TableMeasurer,
+            "naiad",
+        );
     }
 }

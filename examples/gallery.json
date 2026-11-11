@@ -132,17 +132,17 @@
     ]
   },
   {
+    "heading": "XY charts",
+    "examples": [
+      { "file": "xychart/revenue", "title": "Bars and a line, with a legend", "alt": "XY chart of monthly sales revenue as bars with a target line and a legend" },
+      { "file": "xychart/horizontal", "title": "Horizontal bars", "alt": "Horizontal bar chart of stars per programming language" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
       { "file": "gantt/sprint", "title": "Compact mode with daily ticks", "alt": "Compact gantt chart of a sprint with daily ticks" }
-    ]
-  },
-  {
-    "heading": "XY charts (experimental)",
-    "examples": [
-      { "file": "xychart/revenue", "title": "Bars and a line, with a legend", "alt": "XY chart of monthly sales revenue as bars with a target line and a legend" },
-      { "file": "xychart/horizontal", "title": "Horizontal bars", "alt": "Horizontal bar chart of stars per programming language" }
     ]
   },
   {

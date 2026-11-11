@@ -232,9 +232,10 @@ def render(
     ``tickInterval``, ``topAxis`` and ``displayMode``; ``gitGraph`` takes ``useMaxWidth``,
     ``titleTopMargin``, ``diagramPadding``, ``mainBranchName``, ``mainBranchOrder``,
     ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``;
-    ``xyChart``, read only by builds with the experimental ``xychart`` feature, takes Mermaid
-    12's keys such as ``width``, ``height``, ``showDataLabel``, ``chartOrientation``,
-    ``xAxis`` and ``yAxis``; ``packet`` takes ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
+    ``xyChart`` takes ``useMaxWidth``, ``width``, ``height``, ``titleFontSize``,
+    ``titlePadding``, ``showDataLabel``, ``showDataLabelOutsideBar``, ``showTitle``,
+    ``showLegend``, ``legendFontSize``, ``legendPadding``, ``chartOrientation``,
+    ``plotReservedSpacePercent``, ``xAxis`` and ``yAxis``; ``packet`` takes ``useMaxWidth``, ``rowHeight``, ``bitWidth``,
     ``bitsPerRow``, ``showBits``, ``bitOrder``, ``paddingX`` and ``paddingY``; ``radar`` takes
     ``useMaxWidth``, ``width``, ``height``, ``marginTop``, ``marginRight``, ``marginBottom``,
     ``marginLeft``, ``axisScaleFactor``, ``axisLabelFactor`` and ``curveTension``;

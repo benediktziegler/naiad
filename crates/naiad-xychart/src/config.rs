@@ -1,444 +1,341 @@
-// Ported from mermaid 12.3.0, the `xyChart` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/xychart/xychartDb.ts` and its chart builder read it.
+// Ported from @mermaid-js/diagram-xychart 13.0.0-alpha.2, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `xyChart` config section.
+//! The `xyChart` config section. It keeps the values as given (so front matter and
+//! `%%{init}%%` round-trip), and reads them as upstream does: a number or boolean key when it
+//! has its default's type (a number also as a numeric string); any other value warns once and
+//! keeps the default.
 
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::{Diagnostic, Range};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-/// The largest width or height naiad draws (Mermaid 12 has no limit).
-pub const MAX_SIZE: f64 = 100_000.0;
+use crate::model::Orientation;
 
-/// Which way the bars go.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Orientation {
-    /// Categories along the bottom, values up the left.
-    #[default]
-    Vertical,
-    /// Categories down the left, values along the top.
-    Horizontal,
+/// A config value the chart cannot use: it draws with the default instead.
+pub const XYCHART_CONFIG_INVALID: &str = "XYCHART_CONFIG_INVALID";
+
+/// v12's config section name (the diagram's id is `xychart`).
+pub const XYCHART_SECTION: &str = "xyChart";
+
+/// The `xyChart` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct XyChartConfig {
+    /// Scale the SVG to its container (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The canvas width (700 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<Value>,
+    /// The canvas height (500 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<Value>,
+    /// The title's font size (20 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_font_size: Option<Value>,
+    /// The space above and below the title (10 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_padding: Option<Value>,
+    /// Write each bar's value on it (false).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_data_label: Option<Value>,
+    /// Write the values past the bars' ends (false).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_data_label_outside_bar: Option<Value>,
+    /// Draw the title (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_title: Option<Value>,
+    /// Draw the legend of named plots (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_legend: Option<Value>,
+    /// The legend's font size (14 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub legend_font_size: Option<Value>,
+    /// The space around the legend (10 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub legend_padding: Option<Value>,
+    /// The x axis (an object of [`AxisOptions`] keys).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub x_axis: Option<Value>,
+    /// The y axis (an object of [`AxisOptions`] keys).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub y_axis: Option<Value>,
+    /// `vertical` (the default) or `horizontal`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chart_orientation: Option<Value>,
+    /// The share of the canvas the plot reserves before the rest is laid out (50 %).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plot_reserved_space_percent: Option<Value>,
 }
 
-/// An axis's part of the config (`xAxis`, `yAxis`), with Mermaid 12's defaults.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AxisConfig {
+/// An axis's options.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AxisOptions {
     /// Draw the tick labels.
     pub show_label: bool,
-    /// The tick labels' font size (14).
+    /// The tick labels' font size.
     pub label_font_size: f64,
-    /// The space around the tick labels (5).
+    /// The space around the tick labels.
     pub label_padding: f64,
     /// Draw the axis title.
     pub show_title: bool,
-    /// The axis title's font size (16).
+    /// The axis title's font size.
     pub title_font_size: f64,
-    /// The space around the axis title (5).
+    /// The space around the axis title.
     pub title_padding: f64,
     /// Draw the ticks.
     pub show_tick: bool,
-    /// The ticks' length (5).
+    /// The ticks' length.
     pub tick_length: f64,
-    /// The ticks' stroke width (2).
+    /// The ticks' stroke width.
     pub tick_width: f64,
     /// Draw the axis line.
     pub show_axis_line: bool,
-    /// The axis line's stroke width (2).
+    /// The axis line's stroke width.
     pub axis_line_width: f64,
-    /// The bottom axis labels' rotation in degrees (0; outside -90 to 90 means 0).
+    /// The labels' rotation in degrees, within ±90 (else 0).
     pub label_rotation: f64,
 }
 
-impl Default for AxisConfig {
-    fn default() -> Self {
-        Self {
-            show_label: true,
-            label_font_size: 14.0,
-            label_padding: 5.0,
-            show_title: true,
-            title_font_size: 16.0,
-            title_padding: 5.0,
-            show_tick: true,
-            tick_length: 5.0,
-            tick_width: 2.0,
-            show_axis_line: true,
-            axis_line_width: 2.0,
-            label_rotation: 0.0,
-        }
-    }
-}
-
-/// The `xyChart` config section, with Mermaid 12's defaults. Read leniently: `null` or a value
-/// of the wrong type means the default (with an `XYCHART_CONFIG_IGNORED` warning for a wrong
-/// type), lengths must be finite and at least 0, and the width and height at most
-/// [`MAX_SIZE`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct XyChartConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
+/// The options the layout reads, each checked.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Options {
+    /// `useMaxWidth`.
     pub use_max_width: bool,
-    /// The chart's width (700).
+    /// `width`.
     pub width: f64,
-    /// The chart's height (500).
+    /// `height`.
     pub height: f64,
-    /// The chart title's font size (20).
+    /// `titleFontSize`.
     pub title_font_size: f64,
-    /// The space around the chart title (10).
+    /// `titlePadding`.
     pub title_padding: f64,
-    /// Write each bar's value on it.
+    /// `showDataLabel`.
     pub show_data_label: bool,
-    /// Write the values beside the bars rather than in them.
+    /// `showDataLabelOutsideBar`.
     pub show_data_label_outside_bar: bool,
-    /// Draw the chart title.
+    /// `showTitle`.
     pub show_title: bool,
-    /// Draw a legend for the plots that have titles.
+    /// `showLegend`.
     pub show_legend: bool,
-    /// The legend's font size (14).
+    /// `legendFontSize`.
     pub legend_font_size: f64,
-    /// The space around the legend (10).
+    /// `legendPadding`.
     pub legend_padding: f64,
-    /// The x axis (the categories).
-    pub x_axis: AxisConfig,
-    /// The y axis (the values).
-    pub y_axis: AxisConfig,
-    /// Which way the bars go, unless the chart says (`vertical`).
-    pub chart_orientation: Orientation,
-    /// The share of the width and height first given to the plot, in percent (50).
+    /// `plotReservedSpacePercent`.
     pub plot_reserved_space_percent: f64,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
+    /// `chartOrientation`.
+    pub chart_orientation: Orientation,
+    /// `xAxis`.
+    pub x_axis: AxisOptions,
+    /// `yAxis`.
+    pub y_axis: AxisOptions,
 }
 
-impl Default for XyChartConfig {
-    fn default() -> Self {
-        from_map(&Map::new())
-    }
+/// A default: a boolean or a number.
+#[derive(Clone, Copy)]
+enum D {
+    B(bool),
+    N(f64),
 }
 
-/// Declares a struct of the keys a section has, each kept as written, so that the facade sees
-/// the keys it does not know; `entries` gives them back as a JSON object.
-macro_rules! raw {
-    ($(#[$m:meta])* $name:ident { $($field:ident: $key:literal),* $(,)? }) => {
-        $(#[$m])*
-        #[derive(Deserialize, Default)]
-        #[serde(default)]
-        struct $name {
-            $(#[serde(rename = $key)] $field: Option<Value>,)*
-        }
-
-        impl $name {
-            fn entries(self) -> Map<String, Value> {
-                let mut m = Map::new();
-                $(if let Some(v) = self.$field {
-                    m.insert($key.to_owned(), v);
-                })*
-                m
-            }
-        }
-    };
-}
-
-raw!(
-    /// An [`AxisConfig`] as written.
-    RawAxisKeys {
-        show_label: "showLabel",
-        label_font_size: "labelFontSize",
-        label_padding: "labelPadding",
-        show_title: "showTitle",
-        title_font_size: "titleFontSize",
-        title_padding: "titlePadding",
-        show_tick: "showTick",
-        tick_length: "tickLength",
-        tick_width: "tickWidth",
-        show_axis_line: "showAxisLine",
-        axis_line_width: "axisLineWidth",
-        label_rotation: "labelRotation",
-    }
-);
-
-/// An axis section as written: an object is read key by key (so unknown keys are seen), any
-/// other value is kept to be refused.
-#[derive(Default)]
-struct RawAxis(Option<Value>);
-
-impl<'de> Deserialize<'de> for RawAxis {
-    fn deserialize<D: serde::Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        struct Visit;
-        impl<'de> serde::de::Visitor<'de> for Visit {
-            type Value = RawAxis;
-
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("an axis section")
-            }
-
-            fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<RawAxis, A::Error> {
-                let keys =
-                    RawAxisKeys::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                Ok(RawAxis(Some(Value::Object(keys.entries()))))
-            }
-
-            fn visit_unit<E>(self) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Null)))
-            }
-
-            fn visit_none<E>(self) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Null)))
-            }
-
-            fn visit_some<D: serde::Deserializer<'de>>(self, de: D) -> Result<RawAxis, D::Error> {
-                de.deserialize_any(self)
-            }
-
-            fn visit_bool<E>(self, _: bool) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-
-            fn visit_i64<E>(self, _: i64) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-
-            fn visit_u64<E>(self, _: u64) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-
-            fn visit_f64<E>(self, _: f64) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-
-            fn visit_str<E>(self, _: &str) -> Result<RawAxis, E> {
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-
-            fn visit_seq<A: serde::de::SeqAccess<'de>>(
-                self,
-                mut seq: A,
-            ) -> Result<RawAxis, A::Error> {
-                while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
-                Ok(RawAxis(Some(Value::Bool(false))))
-            }
-        }
-        de.deserialize_any(Visit)
-    }
-}
-
-const SCALARS: [&str; 13] = [
-    "useMaxWidth",
-    "width",
-    "height",
-    "titleFontSize",
-    "titlePadding",
-    "showDataLabel",
-    "showDataLabelOutsideBar",
-    "showTitle",
-    "showLegend",
-    "legendFontSize",
-    "legendPadding",
-    "chartOrientation",
-    "plotReservedSpacePercent",
+const TOP: [(&str, D); 12] = [
+    ("useMaxWidth", D::B(true)),
+    ("width", D::N(700.0)),
+    ("height", D::N(500.0)),
+    ("titleFontSize", D::N(20.0)),
+    ("titlePadding", D::N(10.0)),
+    ("showDataLabel", D::B(false)),
+    ("showDataLabelOutsideBar", D::B(false)),
+    ("showTitle", D::B(true)),
+    ("showLegend", D::B(true)),
+    ("legendFontSize", D::N(14.0)),
+    ("legendPadding", D::N(10.0)),
+    ("plotReservedSpacePercent", D::N(50.0)),
 ];
 
-/// [`XyChartConfig`] as written (no `flatten`, so the facade sees the unknown keys).
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    width: Option<Value>,
-    height: Option<Value>,
-    title_font_size: Option<Value>,
-    title_padding: Option<Value>,
-    show_data_label: Option<Value>,
-    show_data_label_outside_bar: Option<Value>,
-    show_title: Option<Value>,
-    show_legend: Option<Value>,
-    legend_font_size: Option<Value>,
-    legend_padding: Option<Value>,
-    chart_orientation: Option<Value>,
-    plot_reserved_space_percent: Option<Value>,
-    x_axis: RawAxis,
-    y_axis: RawAxis,
-}
+const AXIS: [(&str, D); 12] = [
+    ("showLabel", D::B(true)),
+    ("labelFontSize", D::N(14.0)),
+    ("labelPadding", D::N(5.0)),
+    ("showTitle", D::B(true)),
+    ("titleFontSize", D::N(16.0)),
+    ("titlePadding", D::N(5.0)),
+    ("showTick", D::B(true)),
+    ("tickLength", D::N(5.0)),
+    ("tickWidth", D::N(2.0)),
+    ("showAxisLine", D::B(true)),
+    ("axisLineWidth", D::N(2.0)),
+    ("labelRotation", D::N(0.0)),
+];
 
-impl From<RawConfig> for XyChartConfig {
-    fn from(raw: RawConfig) -> Self {
-        let scalars = [
-            raw.use_max_width,
-            raw.width,
-            raw.height,
-            raw.title_font_size,
-            raw.title_padding,
-            raw.show_data_label,
-            raw.show_data_label_outside_bar,
-            raw.show_title,
-            raw.show_legend,
-            raw.legend_font_size,
-            raw.legend_padding,
-            raw.chart_orientation,
-            raw.plot_reserved_space_percent,
-        ];
-        let mut m: Map<String, Value> = SCALARS
-            .iter()
-            .zip(scalars)
-            .filter_map(|(k, v)| Some(((*k).to_owned(), v?)))
-            .collect();
-        for (key, axis) in [("xAxis", raw.x_axis), ("yAxis", raw.y_axis)] {
-            if let Some(v) = axis.0 {
-                m.insert(key.to_owned(), v);
-            }
-        }
-        from_map(&m)
-    }
-}
-
-struct Reader(Vec<String>);
-
-impl Reader {
-    fn number(
-        &mut self,
-        m: &Map<String, Value>,
-        key: &str,
-        path: &str,
-        default: f64,
-        range: (f64, f64),
-    ) -> f64 {
-        match m.get(key) {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && x >= range.0 && x <= range.1 => x,
-                _ => self.refuse(path, key, default),
-            },
-            Some(_) => self.refuse(path, key, default),
-        }
-    }
-
-    fn flag(&mut self, m: &Map<String, Value>, key: &str, path: &str, default: bool) -> bool {
-        match m.get(key) {
-            None | Some(Value::Null) => default,
-            Some(Value::Bool(b)) => *b,
-            Some(_) => self.refuse(path, key, default),
-        }
-    }
-
-    fn refuse<T>(&mut self, path: &str, key: &str, default: T) -> T {
-        self.0.push(format!("{path}.{key}"));
-        default
-    }
-
-    fn axis(&mut self, m: &Map<String, Value>, key: &str) -> AxisConfig {
-        let d = AxisConfig::default();
-        let path = format!("xyChart.{key}");
-        let empty = Map::new();
-        let a = match m.get(key) {
-            None | Some(Value::Null) => &empty,
-            Some(Value::Object(a)) => a,
-            Some(_) => {
-                self.0.push(path.clone());
-                &empty
-            }
-        };
-        let len = (0.0, f64::INFINITY);
-        AxisConfig {
-            show_label: self.flag(a, "showLabel", &path, d.show_label),
-            label_font_size: self.number(a, "labelFontSize", &path, d.label_font_size, len),
-            label_padding: self.number(a, "labelPadding", &path, d.label_padding, len),
-            show_title: self.flag(a, "showTitle", &path, d.show_title),
-            title_font_size: self.number(a, "titleFontSize", &path, d.title_font_size, len),
-            title_padding: self.number(a, "titlePadding", &path, d.title_padding, len),
-            show_tick: self.flag(a, "showTick", &path, d.show_tick),
-            tick_length: self.number(a, "tickLength", &path, d.tick_length, len),
-            tick_width: self.number(a, "tickWidth", &path, d.tick_width, len),
-            show_axis_line: self.flag(a, "showAxisLine", &path, d.show_axis_line),
-            axis_line_width: self.number(a, "axisLineWidth", &path, d.axis_line_width, len),
-            label_rotation: self.number(
-                a,
-                "labelRotation",
-                &path,
-                d.label_rotation,
-                (f64::NEG_INFINITY, f64::INFINITY),
-            ),
-        }
-    }
-}
-
-fn from_map(m: &Map<String, Value>) -> XyChartConfig {
-    let mut rd = Reader(Vec::new());
-    let p = "xyChart";
-    let len = (0.0, f64::INFINITY);
-    let size = (0.0, MAX_SIZE);
-    let chart_orientation = match m.get("chartOrientation") {
-        None | Some(Value::Null) => Orientation::Vertical,
-        Some(Value::String(s)) if s == "vertical" => Orientation::Vertical,
-        Some(Value::String(s)) if s == "horizontal" => Orientation::Horizontal,
-        Some(_) => rd.refuse(p, "chartOrientation", Orientation::Vertical),
+/// A finite number, or a string that reads as one; else `None`.
+pub fn config_number(value: &Value) -> Option<f64> {
+    let n = match value {
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) if !js_trim(s).is_empty() => jsnum::parse_number(s),
+        _ => f64::NAN,
     };
-    XyChartConfig {
-        use_max_width: rd.flag(m, "useMaxWidth", p, true),
-        width: rd.number(m, "width", p, 700.0, size),
-        height: rd.number(m, "height", p, 500.0, size),
-        title_font_size: rd.number(m, "titleFontSize", p, 20.0, len),
-        title_padding: rd.number(m, "titlePadding", p, 10.0, len),
-        show_data_label: rd.flag(m, "showDataLabel", p, false),
-        show_data_label_outside_bar: rd.flag(m, "showDataLabelOutsideBar", p, false),
-        show_title: rd.flag(m, "showTitle", p, true),
-        show_legend: rd.flag(m, "showLegend", p, true),
-        legend_font_size: rd.number(m, "legendFontSize", p, 14.0, len),
-        legend_padding: rd.number(m, "legendPadding", p, 10.0, len),
-        x_axis: rd.axis(m, "xAxis"),
-        y_axis: rd.axis(m, "yAxis"),
-        chart_orientation,
-        plot_reserved_space_percent: rd.number(
-            m,
-            "plotReservedSpacePercent",
-            p,
-            50.0,
-            (0.0, 100.0),
-        ),
-        refused: rd.0,
+    n.is_finite().then_some(n)
+}
+
+/// A value as a warning quotes it.
+fn quoted(value: &Value) -> String {
+    match value {
+        Value::String(s) => format!("\"{s}\""),
+        other => jsnum::json_stringify(other),
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// One `XYCHART_CONFIG_INVALID` warning: `path` is `value`, not `wants`; `fallback` is drawn.
+fn invalid(path: &str, value: &Value, wants: &str, fallback: &str) -> Diagnostic {
+    Diagnostic::warning(
+        XYCHART_CONFIG_INVALID,
+        format!("{path} is {}, not {wants}; using {fallback}", quoted(value)),
+        Range::default(),
+    )
+}
 
-    #[test]
-    fn reads_leniently() {
-        let c: XyChartConfig = serde_json::from_value(serde_json::json!({
-            "width": -1,
-            "height": 1e9,
-            "showTitle": null,
-            "chartOrientation": "horizontal",
-            "xAxis": {"labelFontSize": "big", "labelRotation": -45},
-            "yAxis": 3,
-        }))
-        .unwrap();
-        assert_eq!((c.width, c.height), (700.0, 500.0));
-        assert!(c.show_title);
-        assert_eq!(c.chart_orientation, Orientation::Horizontal);
-        assert_eq!(c.x_axis.label_font_size, 14.0);
-        assert_eq!(c.x_axis.label_rotation, -45.0);
-        assert_eq!(
-            c.refused,
-            [
-                "xyChart.width",
-                "xyChart.height",
-                "xyChart.xAxis.labelFontSize",
-                "xyChart.yAxis"
-            ]
-        );
+/// `defaults` with each key of `given` taken when it has the default's type; any other value
+/// warns once and keeps the default.
+fn read<const N: usize>(
+    defaults: &[(&str, D); N],
+    given: Option<&Map<String, Value>>,
+    path: &str,
+    warnings: &mut Vec<Diagnostic>,
+) -> [D; N] {
+    let mut out = defaults.map(|(_, d)| d);
+    let Some(given) = given else {
+        return out;
+    };
+    for (slot, &(key, d)) in out.iter_mut().zip(defaults) {
+        let Some(v) = given.get(key).filter(|v| !v.is_null()) else {
+            continue;
+        };
+        match (d, v) {
+            (D::B(_), Value::Bool(b)) => *slot = D::B(*b),
+            (D::N(_), _) if config_number(v).is_some() => {
+                *slot = D::N(config_number(v).unwrap_or(0.0));
+            }
+            (D::B(b), _) => warnings.push(invalid(
+                &format!("{path}.{key}"),
+                v,
+                "a boolean",
+                &format!("the default {b}"),
+            )),
+            (D::N(n), _) => warnings.push(invalid(
+                &format!("{path}.{key}"),
+                v,
+                "a number",
+                &format!("the default {}", jsnum::to_string(n)),
+            )),
+        }
+    }
+    out
+}
+
+fn b(d: D) -> bool {
+    matches!(d, D::B(true))
+}
+
+fn n(d: D) -> f64 {
+    match d {
+        D::N(n) => n,
+        D::B(_) => 0.0,
+    }
+}
+
+/// A value upstream sees: the core drops a `null` before the plugin reads the section.
+fn given(v: &Option<Value>) -> Option<&Value> {
+    v.as_ref().filter(|v| !v.is_null())
+}
+
+impl XyChartConfig {
+    /// The section as a JSON object, its keys as given.
+    fn as_map(&self) -> Map<String, Value> {
+        match serde_json::to_value(self) {
+            Ok(Value::Object(m)) => m,
+            _ => Map::new(),
+        }
     }
 
-    #[test]
-    fn round_trips() {
-        let c = XyChartConfig {
-            width: 900.0,
-            chart_orientation: Orientation::Horizontal,
-            ..XyChartConfig::default()
+    /// The layout's options from the section, with a warning for each value it cannot use.
+    pub fn options(&self, warnings: &mut Vec<Diagnostic>) -> Options {
+        let section = self.as_map();
+        let top = read(&TOP, Some(&section), XYCHART_SECTION, warnings);
+        let orientation = given(&self.chart_orientation);
+        if let Some(v) = orientation
+            && v.as_str() != Some("vertical")
+            && v.as_str() != Some("horizontal")
+        {
+            warnings.push(invalid(
+                &format!("{XYCHART_SECTION}.chartOrientation"),
+                v,
+                "\"vertical\" or \"horizontal\"",
+                "\"vertical\"",
+            ));
+        }
+        let chart_orientation = if orientation.and_then(Value::as_str) == Some("horizontal") {
+            Orientation::Horizontal
+        } else {
+            Orientation::Vertical
         };
-        let back: XyChartConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        let mut axis = |key: &str, v: &Option<Value>| -> AxisOptions {
+            let path = format!("{XYCHART_SECTION}.{key}");
+            let map = match given(v) {
+                None => None,
+                Some(Value::Object(m)) => Some(m),
+                // An array is an object to JavaScript: no warning, and no keys.
+                Some(Value::Array(_)) => None,
+                Some(other) => {
+                    warnings.push(invalid(&path, other, "an object", "the defaults"));
+                    None
+                }
+            };
+            let a = read(&AXIS, map, &path, warnings);
+            let rotation = n(a[11]);
+            AxisOptions {
+                show_label: b(a[0]),
+                label_font_size: n(a[1]),
+                label_padding: n(a[2]),
+                show_title: b(a[3]),
+                title_font_size: n(a[4]),
+                title_padding: n(a[5]),
+                show_tick: b(a[6]),
+                tick_length: n(a[7]),
+                tick_width: n(a[8]),
+                show_axis_line: b(a[9]),
+                axis_line_width: n(a[10]),
+                // v12's rotation rule: inside ±90 as given, else 0.
+                label_rotation: if (-90.0..=90.0).contains(&rotation) {
+                    rotation
+                } else {
+                    0.0
+                },
+            }
+        };
+        let x_axis = axis("xAxis", &self.x_axis);
+        let y_axis = axis("yAxis", &self.y_axis);
+        Options {
+            use_max_width: b(top[0]),
+            width: n(top[1]),
+            height: n(top[2]),
+            title_font_size: n(top[3]),
+            title_padding: n(top[4]),
+            show_data_label: b(top[5]),
+            show_data_label_outside_bar: b(top[6]),
+            show_title: b(top[7]),
+            show_legend: b(top[8]),
+            legend_font_size: n(top[9]),
+            legend_padding: n(top[10]),
+            plot_reserved_space_percent: n(top[11]),
+            chart_orientation,
+            x_axis,
+            y_axis,
+        }
     }
 }

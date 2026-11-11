@@ -1,4 +1,4 @@
-# xychart (experimental)
+# xychart
 "xychart"
 "xychart-beta"
 "xychart horizontal"
@@ -21,3 +21,14 @@
 "NaN"
 "horizontal"
 "vertical"
+"accTitle:"
+"accDescr:"
+"accDescr {"
+"}"
+""""
+"%%"
+";"
+"`"
+"<br>"
+".5"
+"+1"

@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parse error on line 1:\nxychart horizontal vertical  bar [1]\n-------------------^\nExpecting 'XYCHART', 'title', 'X_AXIS', 'Y_AXIS', 'LINE', 'BAR', 'acc_title', 'acc_descr', 'acc_descr_multiline_value', 'NEWLINE', 'SEMI', 'EOF', got 'CHART_ORIENTATION'"
- }
-}

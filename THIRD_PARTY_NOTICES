@@ -54,6 +54,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-gitgraph (13.0.0-alpha.1, as info) the lexer, tokens, parser,
                              convert, model builder, config, layout (metrics, env, place,
                              labels, arrows) and renderer (paint, variables)
+  @mermaid-js/diagram-xychart (13.0.0-alpha.2) the v12 text reader, lexer, tokens, parser,
+                             model builder, config, layout (axes, legend, text, scales,
+                             walk) and renderer (paint)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -224,8 +227,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
 
   crates/naiad-gantt     src/diagrams/gantt (ganttDb.js, the jison grammar, ganttRenderer.js
                          geometry, styles.js colours) and src/preprocess.ts
-  crates/naiad-xychart   src/diagrams/xychart (the jison grammar's tables, xychartDb.ts, the
-                         chartBuilder and xychartRenderer.ts geometry)
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
                          c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
                          and the shapes of src/rendering-util/rendering-elements/shapes
@@ -311,8 +312,8 @@ crates/naiad-gantt/src/d3time.rs ports the parts of d3-time 3.1, d3-time-format 
 d3-scale 4.0 and d3-array 3.2 (https://github.com/d3) that Mermaid 12's gantt axis uses: time
 intervals, tick selection, the time scale and time formatting.
 crates/naiad-xychart/src/layout.rs ports the parts of d3-scale 4.0 (band and linear scales)
-and d3-shape 3.2 (line) that Mermaid 12's XY charts use, and crates/naiad-core/src/v12/d3.rs
-the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/tiles.rs ports the
+and d3-shape 3.2 (line) that Mermaid v13's XY charts re-implement, and
+crates/naiad-core/src/v12/d3.rs the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/tiles.rs ports the
 hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1, as Mermaid v13's treemap
 re-implements them, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
 default locale, which crates/naiad-treemap/src/format.rs uses as Mermaid v13's treemap does. crates/naiad-sankey/src/layout.rs uses the Tableau10 scheme of
