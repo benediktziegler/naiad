@@ -336,6 +336,7 @@ dependencies = [
 name = "naiad"
 version = "0.0.0"
 dependencies = [
+ "naiad-agentflow",
  "naiad-architecture",
  "naiad-block",
  "naiad-c4",
@@ -371,6 +372,16 @@ dependencies = [
  "naiad-xychart",
  "serde",
  "serde_ignored",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-agentflow"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "naiad-marked",
+ "serde",
  "serde_json",
 ]
 
@@ -462,6 +473,7 @@ version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "naiad",
+ "naiad-agentflow",
  "naiad-architecture",
  "naiad-block",
  "naiad-c4",

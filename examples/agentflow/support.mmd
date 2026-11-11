@@ -1,0 +1,13 @@
+agentflow-beta
+  connector crm["CRM"]
+  flow answer["Answer a ticket"]
+    ticket["New ticket"]@{ shape: input }
+    ticket --> triage["Read the ticket"]@{ shape: task }
+    triage --> known{"Known issue?"}
+    known -->|yes| kb["Help centre article"]@{ shape: refdoc }
+    known -->|no| lookup["Look up the customer"]@{ shape: tool }
+    lookup --> draft["Draft a reply"]@{ shape: task }
+    kb --> draft
+  end
+  lookup --> crm
+  draft --> send["Send the reply"]@{ shape: action }

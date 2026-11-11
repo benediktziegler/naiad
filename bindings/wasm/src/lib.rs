@@ -614,6 +614,28 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
+   * The `agentflow` config section, read only by builds with the experimental `agentflow`
+   * feature (not in the npm package's default build). Mermaid 12's keys: `nodeSpacing` (50),
+   * `rankSpacing` (50), `wrappingWidth` (120), `minNodeWidth` (120), `diagramPadding` (8),
+   * `titleTopMargin` (25) and `useMaxWidth` (true); a length that is not a number from 0
+   * below 10000 keeps its default. Agentflow diagrams also read `padding`, `curve` and
+   * `inheritDir` from the `flowchart` section, as Mermaid 12 does. `theme`, `look`, `layout`
+   * and `useWidth` are accepted and unused.
+   */
+  agentflow?: {
+    nodeSpacing?: number | null;
+    rankSpacing?: number | null;
+    wrappingWidth?: number | null;
+    minNodeWidth?: number | null;
+    diagramPadding?: number | null;
+    titleTopMargin?: number | null;
+    useMaxWidth?: boolean | null;
+    theme?: unknown;
+    look?: unknown;
+    layout?: unknown;
+    useWidth?: unknown;
+  } | null;
+  /**
    * The `treeView` config section, read only by builds with the experimental `treeview`
    * feature (not in the npm package's default build). Mermaid 12's keys: `rowIndent` (10),
    * `paddingX` (5), `paddingY` (5) and `lineThickness` (1), lengths from 0 to 1000;

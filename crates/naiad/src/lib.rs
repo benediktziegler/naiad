@@ -202,6 +202,11 @@ pub struct Options {
     #[cfg(feature = "swimlane")]
     #[serde(deserialize_with = "null_is_default")]
     pub swimlane: naiad_swimlane::SwimlaneSection,
+    /// The `agentflow` config section (experimental). Agentflow diagrams also read
+    /// `padding`, `curve` and `inheritDir` from the `flowchart` section, as Mermaid 12 does.
+    #[cfg(feature = "agentflow")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub agentflow: naiad_agentflow::AgentflowSection,
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
@@ -385,6 +390,8 @@ impl Default for Options {
             usecase: naiad_usecase::UsecaseConfig::default(),
             #[cfg(feature = "swimlane")]
             swimlane: naiad_swimlane::SwimlaneSection::default(),
+            #[cfg(feature = "agentflow")]
+            agentflow: naiad_agentflow::AgentflowSection::default(),
             unknown_keys: Vec::new(),
         }
     }
@@ -874,6 +881,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "agentflow")]
+        naiad_agentflow::ID => Some(|src, pre, o, theme| {
+            naiad_agentflow::render_preprocessed(
+                src,
+                pre,
+                &agentflow_config(o),
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -887,6 +905,18 @@ fn swimlane_config(o: &Options) -> naiad_swimlane::SwimlaneConfig {
     let flowchart = serde_json::Value::Null;
     let swimlane = serde_json::to_value(&o.swimlane).unwrap_or_default();
     naiad_swimlane::SwimlaneConfig::from_json(&flowchart, &swimlane)
+}
+
+/// The agentflow diagram's settings: Mermaid 12 reads the `flowchart` and `agentflow`
+/// sections.
+#[cfg(feature = "agentflow")]
+fn agentflow_config(o: &Options) -> naiad_agentflow::AgentflowConfig {
+    #[cfg(feature = "flowchart")]
+    let flowchart = serde_json::to_value(&o.flowchart).unwrap_or_default();
+    #[cfg(not(feature = "flowchart"))]
+    let flowchart = serde_json::Value::Null;
+    let agentflow = serde_json::to_value(&o.agentflow).unwrap_or_default();
+    naiad_agentflow::AgentflowConfig::from_json(&flowchart, &agentflow)
 }
 
 /// The requirement diagram's settings: Mermaid 12 reads them from the `state` section.
@@ -2284,6 +2314,33 @@ mod tests {
         #[cfg(feature = "flowchart")]
         assert_ne!(wide.svg, r.svg);
         let _ = wide;
+    }
+
+    #[cfg(feature = "agentflow")]
+    #[test]
+    fn agentflows_are_experimental() {
+        let src = "agentflow-beta\n  flow plan[Plan]\n    a[Ask] --> b[Answer]\n  end\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "agentflow" && !d.in_mermaid_v13 && d.supported())
+        );
+        assert_eq!(detect(src).unwrap(), "agentflow");
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(
+            r.svg.contains("aria-roledescription=\"agentflow\""),
+            "{}",
+            r.svg
+        );
+        assert!(r.svg.contains(">Plan<"), "{}", r.svg);
+        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        let o = Options::from_json(r#"{"agentflow":{"nodeSpacing":90,"nope":1}}"#).unwrap();
+        assert_eq!(o.unknown_keys(), ["agentflow.nope"]);
+        assert_eq!(agentflow_config(&o).node_spacing, 90.0);
+        // Front matter sets the section too.
+        let padded = format!("---\nconfig:\n  agentflow:\n    diagramPadding: 40\n---\n{src}");
+        let wide = render_with_warnings(&padded, &Options::default()).unwrap();
+        assert_ne!(wide.svg, r.svg);
     }
 
     #[cfg(feature = "info")]

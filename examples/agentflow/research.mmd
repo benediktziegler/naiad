@@ -1,0 +1,14 @@
+agentflow-beta LR
+  question["Research question"]@{ shape: input }
+  question --> plan
+  flow research["Research"]
+    plan["Plan searches"]@{ shape: task } --> search["Web search"]@{ shape: tool }
+    search --> read["Read sources"]@{ shape: task }
+    read --> enough{"Enough evidence?"}
+    enough -->|no| plan
+  end
+  flow writing["Write up"]@{ view: collapsed }
+    outline --> report
+  end
+  enough -->|yes| writing
+  writing --> answer["Report"]@{ shape: action }

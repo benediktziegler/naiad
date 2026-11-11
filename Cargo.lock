@@ -430,6 +430,7 @@ dependencies = [
 name = "naiad"
 version = "0.0.0"
 dependencies = [
+ "naiad-agentflow",
  "naiad-architecture",
  "naiad-block",
  "naiad-c4",

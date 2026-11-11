@@ -63,6 +63,7 @@ wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 swimlane = ["naiad/swimlane"]
+agentflow = ["naiad/agentflow"]
 treeview = ["naiad/treeview"]
 ## PNG and JPEG output (`renderImage`). Not in `default`: it adds resvg and the Liberation
 ## Sans fonts (about 2.5 MB); browsers can draw the SVG to a canvas instead.
