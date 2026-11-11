@@ -260,9 +260,9 @@ def render(
     takes ``useMaxWidth``, ``width``, ``height``, ``padding``, ``showDomainDescriptions``,
     ``boundaryAmplitude`` and ``seed``; ``ishikawa``, read only by builds with the
     experimental ``ishikawa`` feature, takes Mermaid 12's keys ``useMaxWidth`` and
-    ``diagramPadding``; ``venn``, read only by builds with the experimental ``venn`` feature,
-    takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``, ``padding`` and
-    ``useDebugLayout``; ``wardley-beta``, read only by builds with the experimental
+    ``diagramPadding``; ``venn`` takes ``useMaxWidth``, ``width``, ``height``, ``padding``,
+    ``useDebugLayout`` and ``theme`` (Mermaid 12's per-diagram theme, which beats the root
+    ``theme``); ``wardley-beta``, read only by builds with the experimental
     ``wardley`` feature, takes Mermaid 12's keys ``useMaxWidth``, ``width``, ``height``,
     ``padding``, ``nodeRadius``, ``nodeLabelOffset``, ``axisFontSize``, ``labelFontSize`` and
     ``showGrid``; ``railroad``, read by every railroad dialect in builds with the

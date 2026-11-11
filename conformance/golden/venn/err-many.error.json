@@ -1,0 +1,10 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNEXPECTED",
+    "UNEXPECTED_CHARACTER",
+    "VENN_UNION_ONE_SET",
+    "VENN_UNKNOWN_SET",
+    "UNEXPECTED"
+  ]
+}

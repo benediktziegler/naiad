@@ -139,6 +139,13 @@
     ]
   },
   {
+    "heading": "Venn diagrams",
+    "examples": [
+      { "file": "venn/team", "title": "Three sets with labelled overlaps and a custom fill", "alt": "Venn diagram of team skills: three overlapping circles for Frontend, Backend and Ops, with the Frontend and Backend overlap labelled Full stack and the centre labelled Unicorns" },
+      { "file": "venn/pets", "title": "Text nodes inside the areas, at a smaller size", "alt": "Venn diagram of what cats and dogs do: two overlapping circles with short text items inside each circle and in the overlap" }
+    ]
+  },
+  {
     "heading": "Gantt charts (experimental)",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
@@ -178,13 +185,6 @@
     "examples": [
       { "file": "ishikawa/production", "title": "Causes in pairs above and below the spine", "alt": "Fishbone diagram of a production delay: six cause boxes on branches above and below the spine, each with sub-causes, leading to the problem in the head on the right" },
       { "file": "ishikawa/outage", "title": "Nested causes, with a larger root fontSize", "alt": "Fishbone diagram of a server outage whose causes branch two and three levels deep, drawn with wider spacing" }
-    ]
-  },
-  {
-    "heading": "Venn diagrams (experimental)",
-    "examples": [
-      { "file": "venn/team", "title": "Three sets with labelled overlaps and a custom fill", "alt": "Venn diagram of team skills: three overlapping circles for Frontend, Backend and Ops, with the Frontend and Backend overlap labelled Full stack and the centre labelled Unicorns" },
-      { "file": "venn/pets", "title": "Text nodes inside the areas, at a smaller size", "alt": "Venn diagram of what cats and dogs do: two overlapping circles with short text items inside each circle and in the overlap" }
     ]
   },
   {

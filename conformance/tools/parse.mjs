@@ -30,6 +30,7 @@ const { parseTreemap } = await mod('diagram-treemap/dist/parser/index.js');
 const { parseKanban } = await mod('diagram-kanban/dist/parser/index.js');
 const { parseGitGraph } = await mod('diagram-gitgraph/dist/parser/index.js');
 const { parseXyChart } = await mod('diagram-xychart/dist/parser/index.js');
+const { parseVenn } = await mod('diagram-venn/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2342,6 +2343,108 @@ for (const src of xySources) {
   });
 }
 
+// ---- venn -------------------------------------------------------------------------------
+
+const VENN_CURATED = [
+  'venn-beta',
+  'venn-beta\n',
+  'venn',
+  'venn-betax\n  set A',
+  'venn-beta extra\n  set A',
+  'VENN-BETA\n  set A',
+  'venn-beta\n  set A\n  set B\n  union A,B',
+  'venn-beta\n  set A:10\n  set B:8.5\n  union A,B:3',
+  'venn-beta\n  set A["Label A"]:4\n  set B[Plain words]\n  union A,B["both"]:1',
+  'venn-beta\n  set A\n  set A\n  union A,B',
+  'venn-beta\n  set A\n  union A',
+  'venn-beta\n  set A\n  union A,A',
+  'venn-beta\n  set A\n  set B\n  union B,A\n  union A,B',
+  'venn-beta\n  set A:0\n  set B:-1\n  set C:abc\n  set D:1e3',
+  'venn-beta\n  set A:\n  set B',
+  'venn-beta\n  set A\n    text t1\n    text t2["two"]\n  set B\n    text t1',
+  'venn-beta\n  text t1',
+  'venn-beta\n  set A\n  set B\n  union A,B\n    text "quoted text"\n    text plain words',
+  'venn-beta\n  set A\n  text A t1',
+  'venn-beta\n  set A\n  set B\n  text A,B t1',
+  'venn-beta\n  set A\n  style A fill:red, stroke:#f00\n  style B color:blue',
+  'venn-beta\n  set A\n  set B\n  union A,B\n  style A,B fill:rgba(1,2,3,0.5)\n  style A fill:rgb(1, 2, 3)',
+  'venn-beta\n  set A\n  style A fill',
+  'venn-beta\n  set A\n  style A',
+  'venn-beta\n  set A\n  style A fill:#abc, fill:#def',
+  'venn-beta\n  title Plain title\n  set A',
+  'venn-beta\n  title "Quoted title"\n  set A',
+  'venn-beta\n  title\n  set A',
+  '---\ntitle: Front\n---\nvenn-beta\n  set A',
+  '---\ntitle: Front\n---\nvenn-beta\n  title Inline\n  set A',
+  '%%{init: {"venn": {"width": 400}}}%%\nvenn-beta\n  set A',
+  'venn-beta\n  %% comment\n  set A %% trailing\n  set B',
+  'venn-beta\r\n  set A\r\n  set B\r\n  union A,B\r\n',
+  'venn-beta\n\tset\tA\n\tset B',
+  'venn-beta\n  set "é😀"\n  set 😀\n  union "é😀",😀',
+  'venn-beta\n  set A["a #quot; b #35; c"]',
+  'venn-beta\n  set a-b_c.d\n  set 1x',
+  'venn-beta\n  set A\n  ¤',
+  'venn-beta\n  set A\n  @@@',
+  'venn-beta\n  set A[unclosed',
+  'venn-beta\n  set A["never',
+  'venn-beta\n  set A B',
+  'venn-beta\n  set A,B',
+  'venn-beta\n  union',
+  'venn-beta\n  union A,',
+  'venn-beta\n  set A\n  set B\n  union A,B,C',
+  'venn-beta\n  set A\n  set B\n  set C\n  union A,B,C:1\n  union A,C:2\n  union B,C',
+  'venn-beta\n  set A\n      text deep\n  set B',
+  'venn-beta\n    text t\n  set A',
+  'venn-beta\n  SET A\n  Union A,B',
+  'venn-beta\n  set text\n  set style\n  set title',
+  'venn-beta\n  set A:1:2',
+  'venn-beta\n  set A[x]["y"]',
+  'venn-beta\n  accTitle: t\n  set A',
+];
+const VENN_WORDS = ['venn-beta', 'set', 'union', 'text', 'style', 'title', 'A', 'B', 'C', ',', ':', '3', '-1', '1.5', '["L"]', '[x]', '"q"', '"', '[', ']', 'fill:red', 'stroke:#abc', 'rgba(1,2,3,.5)', '%%', '¤', 'é', '#quot;', ''];
+function randomVenn(valid) {
+  const lines = pick(0.95) ? ['venn-beta'] : [];
+  const sets = ['A', 'B', 'C', 'D', '"e f"'];
+  const n = int(0, 9);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      const size = () => (pick(0.5) ? `:${any(['1', '2.5', '10', '0', '-2', 'x'])}` : '');
+      const label = () => (pick(0.3) ? `[${any(['"L"', 'plain', '""', '"a b"'])}]` : '');
+      const members = () => Array.from({ length: int(1, 3) }, () => any(sets)).join(',');
+      if (r < 0.08) lines.push(`  title ${any(['"Title"', 'Plain words', 'x'])}`);
+      else if (r < 0.45) lines.push(`  set ${any(sets)}${label()}${size()}`);
+      else if (r < 0.65) lines.push(`  union ${members()}${label()}${size()}`);
+      else if (r < 0.82) lines.push(`${pick(0.7) ? '    ' : '  '}text ${pick(0.3) ? members() + ' ' : ''}${any(['t1', 't2', '"q t"', 'w'])}${label()}`);
+      else if (r < 0.97) lines.push(`  style ${members()} ${any(['fill:red', 'stroke:#abc', 'color:blue, fill:rgb(1,2,3)', 'stroke-width:3', 'fill'])}`);
+      else lines.push('  %% c');
+    } else {
+      const w = [];
+      for (let j = int(1, 5); j > 0; j--) w.push(any(VENN_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const vennCases = [];
+const vennSources = [...VENN_CURATED];
+for (let c = 0; c < 300; c++) vennSources.push(randomVenn(c % 3 !== 0));
+for (const src of vennSources) {
+  const r = parseVenn(src);
+  // The model's own `warnings` repeat the parse's warning diagnostics.
+  const { warnings: _, ...model } = r.model;
+  vennCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2363,6 +2466,7 @@ writeFileSync(join(out, 'treemap.json'), JSON.stringify(treemapCases, null, 1) +
 writeFileSync(join(out, 'kanban.json'), JSON.stringify(kanbanCases, null, 1) + '\n');
 writeFileSync(join(out, 'gitgraph.json'), JSON.stringify(gitCases, null, 1) + '\n');
 writeFileSync(join(out, 'xychart.json'), JSON.stringify(xyCases, null, 1) + '\n');
+writeFileSync(join(out, 'venn.json'), JSON.stringify(vennCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn and ${yamlCases.length} YAML cases`,
 );

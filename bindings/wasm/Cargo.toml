@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -59,6 +59,7 @@ info = ["naiad/info"]
 mindmap = ["naiad/mindmap"]
 cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
+## Venn diagrams.
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]

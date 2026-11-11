@@ -110,7 +110,7 @@ goldens() {
   cd "$root/conformance/experimental/tools"
   npm ci && npm run generate
   cd "$root"
-  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/v12 crates/naiad-c4/src/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs crates/naiad-block/src/tables.rs crates/naiad-requirement/src/tables.rs conformance/experimental/dagre.json crates/naiad-ishikawa/src/tables.rs crates/naiad-venn/src/tables.rs crates/naiad-swimlane/src/tables.rs crates/naiad-agentflow/src/tables.rs"
+  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/v12 crates/naiad-c4/src/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs crates/naiad-block/src/tables.rs crates/naiad-requirement/src/tables.rs conformance/experimental/dagre.json crates/naiad-ishikawa/src/tables.rs crates/naiad-swimlane/src/tables.rs crates/naiad-agentflow/src/tables.rs"
   # shellcheck disable=SC2086
   git diff --exit-code $paths
   local untracked

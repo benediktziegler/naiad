@@ -632,6 +632,35 @@ pub static XYCHART: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-venn` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static VENN: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "venn1", alias: "vn1", kind: Kind::Color },
+        Def { name: "venn2", alias: "vn2", kind: Kind::Color },
+        Def { name: "venn3", alias: "vn3", kind: Kind::Color },
+        Def { name: "venn4", alias: "vn4", kind: Kind::Color },
+        Def { name: "venn5", alias: "vn5", kind: Kind::Color },
+        Def { name: "venn6", alias: "vn6", kind: Kind::Color },
+        Def { name: "venn7", alias: "vn7", kind: Kind::Color },
+        Def { name: "venn8", alias: "vn8", kind: Kind::Color },
+        Def { name: "vennSetTextColor", alias: "vns", kind: Kind::Color },
+        Def { name: "vennTitleTextColor", alias: "vnt", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("vennTitleTextColor", "ifSet(titleColor, inline(titleColor, ifSet(tertiaryTextColor, inline(tertiaryTextColor, invert(tertiaryColor)))))"), ("vennSetTextColor", "textColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[("venn1", "darkenHsl(primaryColor, 30%)"), ("venn2", "darkenHsl(secondaryColor, 30%)"), ("venn3", "darkenHsl(tertiaryColor, 40%)"), ("venn4", "literal(darkenHsl(adjustHue(primaryColor, 60), 30%))"), ("venn5", "literal(darkenHsl(adjustHue(primaryColor, -60), 30%))"), ("venn6", "literal(darkenHsl(adjustHue(secondaryColor, 60), 30%))"), ("venn7", "literal(darkenHsl(adjustHue(primaryColor, 120), 30%))"), ("venn8", "literal(darkenHsl(adjustHue(secondaryColor, 120), 30%))")], values: &[], tokens: &[] },
+            dark: Level { rules: &[("venn1", "literal(lightenHsl(cScale0, 30%))"), ("venn2", "literal(lightenHsl(cScale1, 30%))"), ("venn3", "literal(lightenHsl(cScale2, 30%))"), ("venn4", "literal(lightenHsl(cScale3, 30%))"), ("venn5", "literal(lightenHsl(cScale4, 30%))"), ("venn6", "literal(lightenHsl(cScale5, 30%))"), ("venn7", "literal(lightenHsl(cScale6, 30%))"), ("venn8", "literal(lightenHsl(cScale7, 30%))")], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -651,6 +680,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "kanban" => &KANBAN,
         "gitgraph" => &GITGRAPH,
         "xychart" => &XYCHART,
+        "venn" => &VENN,
         _ => return None,
     })
 }

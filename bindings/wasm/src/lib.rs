@@ -487,18 +487,19 @@ export interface Options {
     diagramPadding?: number | null;
   } | null;
   /**
-   * The `venn` config section, read only by builds with the experimental `venn` feature
-   * (not in the npm package's default build). Mermaid 12's keys and defaults: `useMaxWidth`
-   * (true), `width` (800), `height` (450), `padding` (8, around the text nodes' layout) and
-   * `useDebugLayout` (false). A value of the wrong type or out of range falls back to the
-   * default with a `VENN_CONFIG_IGNORED` warning.
+   * The `venn` config section: `useMaxWidth` (true), `width` (800), `height` (450),
+   * `padding` (15, around the circles) and `useDebugLayout` (false). A length may be a
+   * numeric string; a value of the wrong type or below its minimum (1, or 0 for `padding`)
+   * is the default, without a warning. `theme` (Mermaid 12's per-diagram theme), when a
+   * string, beats the root `theme`.
    */
   venn?: {
     useMaxWidth?: boolean | null;
-    width?: number | null;
-    height?: number | null;
-    padding?: number | null;
+    width?: number | string | null;
+    height?: number | string | null;
+    padding?: number | string | null;
     useDebugLayout?: boolean | null;
+    theme?: string | null;
   } | null;
   /**
    * The `wardley-beta` config section, read only by builds with the experimental `wardley`

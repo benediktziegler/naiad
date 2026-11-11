@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "VENN_UNION_ONE_SET"
+  ]
+}

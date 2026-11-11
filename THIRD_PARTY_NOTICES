@@ -57,6 +57,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-xychart (13.0.0-alpha.2) the v12 text reader, lexer, tokens, parser,
                              model builder, config, layout (axes, legend, text, scales,
                              walk) and renderer (paint)
+  @mermaid-js/diagram-venn (13.0.0-alpha.2) the lexer, tokens, parser, model, config,
+                             solver (its venn.js and fmin port, below), layout, renderer
+                             and colours
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -247,8 +250,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          adapter's self loops and the label sizing of createText.ts
   crates/naiad-ishikawa  src/diagrams/ishikawa (the jison grammar's tables, ishikawaDb.ts,
                          ishikawaRenderer.ts geometry, ishikawaStyles.ts)
-  crates/naiad-venn      src/diagrams/venn (the jison grammar's tables, vennDB.ts,
-                         vennRenderer.ts geometry, styles.ts colours)
   crates/naiad-wardley   src/diagrams/wardley (wardleyParser.ts, wardleyBuilder.ts,
                          wardleyDb.ts, wardleyRenderer.ts geometry, styles.ts colours) and,
                          from @mermaid-js/parser 2.0.1, src/language/wardley (the grammar,
@@ -381,8 +382,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 venn.js and fmin
 ----------------
 
-crates/naiad-venn/src/venn.rs and layout.rs port @upsetjs/venn.js 2.0.0
-(https://github.com/upsetjs/venn.js), which Mermaid 12's venn diagram lays out with: its
+crates/naiad-venn/src/solver.rs ports @mermaid-js/diagram-venn's port of @upsetjs/venn.js
+2.0.0 (https://github.com/upsetjs/venn.js), which Mermaid's venn diagram lays out with: its
 layout (src/layout.js), circle intersections (src/circleintersection.js) and label placement
 (src/diagram.js). venn.js is used under the MIT License:
 
@@ -409,7 +410,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-venn.rs also ports the parts of fmin 0.0.4 (https://github.com/benfred/fmin) that venn.js
+solver.rs also ports the parts of fmin 0.0.4 (https://github.com/benfred/fmin) that venn.js
 bundles (nelderMead, bisect, conjugateGradient, wolfeLineSearch). fmin is used under the
 BSD 3-Clause License:
 

@@ -43,15 +43,22 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let sources = text_config(pre, Some(id));
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
-    // Without config in the source only the layout is read from the site layer, and only
-    // the root `theme` and `layout` take part in that (no diagram section has either key),
-    // so the options are not serialized: that would be most of a small render's time.
+    // Without config in the source only the theme and layout are read from the site layer:
+    // the root `theme` and `layout`, and a section's own (only `venn` has one, `theme`, which
+    // beats the root's), so the options are not serialized: that would be most of a small
+    // render's time.
+    let scoped = section_theme(options, id);
     let mut site = if sources.is_empty() {
         let mut site = Object::new();
         for (key, value) in [("theme", &options.theme), ("layout", &options.layout)] {
             if let Some(value) = value {
                 site.insert(key.into(), value.clone());
             }
+        }
+        if let Some(theme) = scoped {
+            let mut section = Object::new();
+            section.insert("theme".into(), theme.clone());
+            site.insert(id.into(), Value::Object(section));
         }
         site
     } else {
@@ -94,7 +101,14 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let layers = [&text, &site, &plugin, &defaults];
 
     let options = if sources.is_empty() {
-        None
+        // A section's `theme` lands on the top level.
+        scoped
+            .filter(|theme| options.theme.as_ref() != Some(*theme))
+            .map(|theme| {
+                let mut resolved = options.clone();
+                resolved.theme = Some(theme.clone());
+                resolved
+            })
     } else {
         let mut merged = site.clone();
         merge(&mut merged, &text);
@@ -132,6 +146,21 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         },
         layout: layout.to_owned(),
     }
+}
+
+/// The `theme` of `id`'s config section, when it is a string (v12's per-diagram theme, which
+/// upstream's `resolveAppearance` puts above the root `theme` of the same layer).
+#[cfg_attr(not(feature = "venn"), allow(unused_variables))]
+fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
+    #[cfg(feature = "venn")]
+    if id == naiad_venn::ID {
+        return options
+            .venn
+            .theme
+            .as_ref()
+            .filter(|theme| theme.is_string());
+    }
+    None
 }
 
 /// The warning for a layout naiad does not have: it lays out with the diagram's own engine

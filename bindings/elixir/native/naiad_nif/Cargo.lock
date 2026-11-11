@@ -664,7 +664,6 @@ name = "naiad-venn"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
- "naiad-marked",
  "serde",
  "serde_json",
 ]

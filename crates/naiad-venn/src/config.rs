@@ -1,99 +1,80 @@
-// Ported from mermaid 12.3.0, the `venn` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/venn/vennRenderer.ts` reads it.
+// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `venn` config section.
+//! The `venn` config section. It keeps the values as given (so front matter and `%%{init}%%`
+//! round-trip), and reads them as upstream does, without a warning: a length is a number, or
+//! a numeric string as its number, at least the schema's minimum, else its default; a flag is a
+//! boolean, else its default.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest width, height and padding naiad draws (Mermaid 12 has no limit).
-pub const MAX_SIZE: f64 = 10_000.0;
-
-/// The `venn` config section, with Mermaid 12's defaults. Read leniently: `null` or a value
-/// of the wrong type means the default (with a `VENN_CONFIG_IGNORED` warning for a wrong
-/// type). The width and height must be finite, more than 0 and at most [`MAX_SIZE`]; the
-/// padding at least 0 and at most [`MAX_SIZE`]. Other keys of the section (`theme`, `look`,
-/// …) are not read.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct VennConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The drawing's width (800).
-    pub width: f64,
-    /// The drawing's height (450).
-    pub height: f64,
-    /// The space the layout of the text nodes leaves around the circles (8; the circles
-    /// themselves keep venn.js's own 15).
-    pub padding: f64,
-    /// Outline the text nodes' areas and cells.
-    pub use_debug_layout: bool,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
-
-impl Default for VennConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
-
-/// [`VennConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `venn` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    width: Option<Value>,
-    height: Option<Value>,
-    padding: Option<Value>,
-    use_debug_layout: Option<Value>,
+pub struct VennConfig {
+    /// Scale the SVG to its container (true; only `false` turns it off).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// v12's per-diagram theme (`redux-color`); not read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub theme: Option<Value>,
+    /// The canvas width (800 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<Value>,
+    /// The canvas height (450 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<Value>,
+    /// The margin the circles are laid out within (15 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
+    /// Outline the text nodes' areas and cells (false).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_debug_layout: Option<Value>,
 }
 
-fn flag(v: Option<Value>, default: bool, key: &str, refused: &mut Vec<String>) -> bool {
-    match v {
-        None | Some(Value::Null) => default,
-        Some(Value::Bool(b)) => b,
-        Some(_) => {
-            refused.push(format!("venn.{key}"));
-            default
-        }
-    }
+/// The options the layout reads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Options {
+    /// The canvas width.
+    pub width: f64,
+    /// The canvas height.
+    pub height: f64,
+    /// The margin of the solve.
+    pub padding: f64,
+    /// Draw the debug shapes.
+    pub use_debug_layout: bool,
+    /// `width="100%"` and a `max-width`.
+    pub use_max_width: bool,
 }
 
-fn number(v: Option<Value>, default: f64, key: &str, zero: bool, refused: &mut Vec<String>) -> f64 {
-    match v {
-        None | Some(Value::Null) => default,
-        Some(Value::Number(n))
-            if n.as_f64().is_some_and(|x| {
-                x.is_finite() && x <= MAX_SIZE && (x > 0.0 || (zero && x == 0.0))
-            }) =>
-        {
-            n.as_f64().unwrap_or(default)
+/// A finite number, or a string that reads as one.
+fn config_number(v: Option<&Value>) -> Option<f64> {
+    let n = match v? {
+        Value::Number(n) => n.as_f64()?,
+        Value::String(s) if !naiad_core::preprocess::js_trim(s).is_empty() => {
+            naiad_core::jsnum::parse_number(s)
         }
-        Some(_) => {
-            refused.push(format!("venn.{key}"));
-            default
-        }
-    }
+        _ => return None,
+    };
+    n.is_finite().then_some(n)
 }
 
-impl From<RawConfig> for VennConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut refused = Vec::new();
-        let use_max_width = flag(r.use_max_width, true, "useMaxWidth", &mut refused);
-        let width = number(r.width, 800.0, "width", false, &mut refused);
-        let height = number(r.height, 450.0, "height", false, &mut refused);
-        let padding = number(r.padding, 8.0, "padding", true, &mut refused);
-        let use_debug_layout = flag(r.use_debug_layout, false, "useDebugLayout", &mut refused);
-        Self {
-            use_max_width,
-            width,
-            height,
-            padding,
-            use_debug_layout,
-            refused,
+impl VennConfig {
+    /// The layout's options.
+    pub fn options(&self) -> Options {
+        let length = |v: &Option<Value>, min: f64, default: f64| {
+            config_number(v.as_ref())
+                .filter(|&n| n >= min)
+                .unwrap_or(default)
+        };
+        Options {
+            width: length(&self.width, 1.0, 800.0),
+            height: length(&self.height, 1.0, 450.0),
+            padding: length(&self.padding, 0.0, 15.0),
+            use_debug_layout: matches!(self.use_debug_layout, Some(Value::Bool(true))),
+            use_max_width: !matches!(self.use_max_width, Some(Value::Bool(false))),
         }
     }
 }
@@ -106,18 +87,17 @@ mod tests {
     fn reads_leniently() {
         let c: VennConfig = serde_json::from_value(serde_json::json!({
             "useMaxWidth": "no",
-            "width": -1,
-            "height": 300,
-            "padding": 0,
-            "useDebugLayout": true,
-            "theme": "dark",
+            "width": "300",
+            "height": 0,
+            "padding": -1,
+            "useDebugLayout": "yes",
         }))
         .unwrap();
-        assert!(c.use_max_width);
-        assert_eq!((c.width, c.height, c.padding), (800.0, 300.0, 0.0));
-        assert!(c.use_debug_layout);
-        assert_eq!(c.refused, ["venn.useMaxWidth", "venn.width"]);
-        let c: VennConfig = serde_json::from_value(serde_json::json!({"width": null})).unwrap();
-        assert_eq!(c, VennConfig::default());
+        let o = c.options();
+        assert!(o.use_max_width);
+        assert_eq!((o.width, o.height, o.padding), (300.0, 450.0, 15.0));
+        assert!(!o.use_debug_layout);
+        let c: VennConfig = serde_json::from_value(serde_json::json!({"width": " "})).unwrap();
+        assert_eq!(c.options().width, 800.0);
     }
 }

@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph and xychart are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart and venn are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -448,6 +448,48 @@ section is `xyChart`; the plugin id is `xychart`.
   from `plotColorArray`, nested under `themeVariables.xyChart`). Plot `i` takes palette slot
   `i mod length`. Each colour is read only when something drawn uses it, so only those
   aliases are declared. Theme tables can hold palettes now (`Kind::Palette` in core).
+
+## Venn diagrams
+
+`crates/naiad-venn` ports `@mermaid-js/diagram-venn` 13.0.0-alpha.2: v12's jison grammar and
+DB as a hand-written lexer and recursive-descent parser, and a custom layout
+(`layoutKind: 'custom'`) built on the plugin's own port of @upsetjs/venn.js and fmin, drawn
+in v13's style. SVG only. The plugin id and config section are `venn`; the header is
+`venn-beta` (case-sensitive).
+
+- The lexer is v12's on the text v12 saw (`v12-text`: CR to LF, entities masked, directives
+  cut out), with v12's indent mode: a line indented under a `set` or `union` is a text node
+  of that area. Keywords are case-insensitive. Statements need no separator.
+- Parse errors are `UNEXPECTED` (with hints), `UNEXPECTED_CHARACTER`, `UNCLOSED_LABEL` and
+  `UNCLOSED_STRING`; the parser recovers at the next statement. v12's two DB errors are
+  error diagnostics too (`VENN_UNION_ONE_SET`, `VENN_UNKNOWN_SET`), as is a diagram without
+  sets (`VENN_EMPTY`). Warnings: `VENN_DUPLICATE` (each copy is drawn, the last size counts),
+  `VENN_INVALID_SIZE` (below 0, laid out as 0), `VENN_UNKNOWN_TARGET` (a `style` naming no
+  area) and, from the layout, `VENN_ZERO_SET` (a set of size 0 is not drawn, nor any overlap
+  with it). Each warning lists every place in one message. Diagnostics are sorted by start.
+- The model keeps every declaration in order; ids sort in UTF-16 order (`union B,A` is
+  `A+B`). The default size is 10 for a set and 10 / n² for an overlap of n sets.
+- Config (`width` 800, `height` 450, `padding` 15, `useDebugLayout`, `useMaxWidth`) is read
+  without warnings: a length is a number or a numeric string at least its minimum (1, 1, 0),
+  else its default. A string `venn.theme` (v12's per-diagram theme) beats the root `theme`,
+  as core's `resolveAppearance` does for any section's `theme`; naiad's facade does that for
+  options too, not only for config in the text.
+- Layout: the missing pairwise overlaps are added, the circles solved once (greedy start,
+  and from 8 areas on a constrained MDS start: conjugate gradient
+  from points drawn by mulberry32 with seed `0x2f6b5a1d`; then Nelder-Mead on the loss), turned to π/2, packed and scaled into the box. Lengths
+  are v12's at a 1600 px reference, scaled by `width / 1600`. Labels keep at most three lines
+  (lines past the second join the third), wrap at the narrowest width that keeps them to
+  three (found by halving), and move down off the labels before them. Text nodes sit in a grid inside the circle venn.js finds for their area.
+  Positions are rounded as upstream writes them (`Math.floor` for labels), so naiad uses
+  `naiad_core::jsmath` (V8's `atan2`, `acos`, `hypot`).
+- naiad's own: a work budget for the solver (`LAYOUT_LIMIT`, an error); a layout that would
+  draw a non-finite number fails with `INTERNAL`, as upstream throws.
+- Paint: the plugin's theme table. Set `i` takes slot `i mod n` of the slots `venn1`-`venn8`
+  that have a value (an author's `venn<k>`, else the palette `borderColorArray`'s entry, else
+  the theme's; `currentColor` slots are skipped), else `primaryColor`. Set labels are the
+  set's colour lightened (dark background) or darkened by 30 HSL points. `style` properties
+  merge per area in order; `fill`, `stroke`, `color` and the font keys are checked with
+  core's `checkColor` / `checkStyle` once per target.
 
 ## Packet diagrams
 
@@ -871,44 +913,6 @@ Mermaid v13 has no ishikawa (fishbone) diagram, so `crates/naiad-ishikawa` ports
   default theme and with `themeVariables.fontSize`.
 - naiad's own limits: 10,000 nodes (`NODE_LIMIT`), causes nested at most 100 deep
   (`DEPTH_LIMIT`), a padding of at most 10,000 and a root `fontSize` of at most 1,000.
-
-## Venn diagrams (experimental, from Mermaid 12)
-
-Mermaid v13 has no venn diagram, so `crates/naiad-venn` ports `mermaid@12.3.0`
-(`src/diagrams/venn/`), with its jison grammar run from v12's tables, and the layout library
-it draws with, @upsetjs/venn.js 2.0.0 and the fmin optimizers it bundles.
-
-- The detector is case-sensitive (`venn-beta` at the start); the lexer is not (`SET`,
-  `Union`). Statements are `title`, `set A["Label"]:size`, `union A,B["Label"]:size`, `text
-  A,B id["Label"]` and `style A,B key: value, ...`; a line indented under a `set` or `union`
-  is a text node of that area. `%%` comments must follow whitespace: `x%%` is a lexing error.
-  A union needs two sets that were declared before (`VENN_UNION`, `VENN_UNKNOWN_SET`), and so
-  does a text node's area. Sets and unions keep every declaration in order (a set declared
-  twice is two subsets); the default size is 10 / n² for n sets (10 for a set, 2.5 for a
-  pair).
-- The renderer adds the missing pairwise unions, then lays out twice: venn.js's
-  `VennDiagram` (padding 15) on the subsets without any set of size 0 for the circles and
-  labels, and `venn.layout` on all of them with `venn.padding` (8) for the text nodes, which
-  sit in a grid inside the circle venn.js finds for their area's label. Both layouts draw
-  from `Math.random`; the fixture generator seeds it with mulberry32(1), and naiad uses the
-  same generator and seed.
-- Label positions are `Math.floor`ed, so a last-bit difference in `atan2` or `acos` moves a
-  label by a pixel: `naiad_core::jsmath` ports V8's `atan`, `atan2`, `acos` and `hypot`
-  (Rust's differ from V8's on about 17% and 8% of inputs).
-- venn.js wraps labels with `getComputedTextLength`, which is 0 for the detached nodes it
-  measures, so labels never wrap: their words are joined by single spaces.
-- JavaScript object key order drives the layout's iteration (integer-like keys first), and
-  set names that are members of `Object.prototype` answer `in` before they are set:
-  `JsMap` and `PROTO_KEYS` reproduce both. A set named like one (`toString`) without a label
-  throws in v12 (`label.split is not a function`); naiad fails with `VENN_LAYOUT`, as for
-  `__proto__` and a diagram without sets.
-- A negative size draws `NaN`s in v12 where it reaches a layout (a set later redeclared with
-  size 0 is left out of the chart and does not); naiad fails with `VENN_SIZE` when anything
-  it would draw is not a number. A custom `fill` that is not a colour, without a `color`,
-  throws in v12's khroma; naiad fails with `VENN_COLOR`.
-- naiad's own limits: 1,000 statements and 100 sets per statement (`NODE_LIMIT`), a
-  width, height and padding of at most 10,000, and a work budget for the layouts
-  (`LAYOUT_LIMIT`).
 
 ## Wardley maps (experimental, from Mermaid 12)
 

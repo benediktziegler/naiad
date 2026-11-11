@@ -1,42 +1,41 @@
-//! Venn diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! Venn diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-venn`): area-proportional circles for sets (`venn-beta`), their
+//! overlaps, labels, text nodes placed inside the areas and per-area styles.
 //!
-//! **Experimental.** Mermaid 13 ships a venn diagram of its own since `13.0.0-alpha.2`
-//! (`@mermaid-js/diagram-venn`), a rewrite that draws differently. Until naiad ports it, this crate
-//! draws Mermaid 12's, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's venn diagram (`venn-beta`: its jison grammar, run from its own LALR tables, the
-//! DB, and the renderer's geometry, laid out with a port of @upsetjs/venn.js) and draws it in
-//! Mermaid 13's SVG style. The tests check the parse model and the geometry against Mermaid 12; the
-//! SVG itself is naiad's own.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. jison: Copyright (c)
-//! 2009-2014 Zachary Carter, MIT License. venn.js: Copyright (c) 2013 Ben Frederickson,
-//! Copyright (c) 2021 Samuel Gratzl, MIT License. fmin: Copyright (c) 2016, Ben Frederickson,
-//! BSD-3-Clause License. See `THIRD_PARTY_NOTICES` at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. venn.js: Copyright (c)
+//! 2013 Ben Frederickson, Copyright (c) 2021 Samuel Gratzl, MIT License. fmin: Copyright (c)
+//! 2016, Ben Frederickson, BSD-3-Clause License. See `THIRD_PARTY_NOTICES` at the repository
+//! root.
 
+mod colour;
 mod config;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod tables;
-pub mod venn;
+pub mod solver;
+mod text;
+mod tokens;
 
-pub use config::{MAX_SIZE, VennConfig};
+pub use config::{Options, VennConfig};
 pub use layout::{
-    AreaDraw, Outline, REFERENCE_WIDTH, SEED, TextArea, TextItem, VennLayout,
-    ensure_pairwise_subsets, layout_venn,
+    AreaKind, AreaLayout, Debug, Fonts, Placed, REFERENCE_WIDTH, Rect, SetCircle, TextArea,
+    TextNodeLayout, VENN_SLOTS, VENN_ZERO_SET, VennLayout, layout_venn,
 };
-pub use model::{StyleEntry, Subset, TextNode, VennModel};
-pub use parser::{NAME_LIMIT, NODE_LIMIT, detect, parse};
+pub use model::{Properties, Style, Subset, TextNode, VennModel};
+pub use parser::{
+    VENN_DUPLICATE, VENN_EMPTY, VENN_INVALID_SIZE, VENN_UNION_ONE_SET, VENN_UNKNOWN_SET,
+    VENN_UNKNOWN_TARGET, detect, parse,
+};
 pub use render::render_venn;
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "venn";
 
 /// Parses, lays out and renders a venn diagram with the default theme.
@@ -56,8 +55,7 @@ pub const ID: &str = "venn";
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source has errors or cannot be laid out; warnings alone do not
-/// fail.
+/// [`Error::Parse`] when the source has errors; warnings alone do not fail.
 pub fn render_svg(
     src: &str,
     config: &VennConfig,
@@ -75,14 +73,13 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, and when the diagram
-/// cannot be laid out or painted where Mermaid 12 fails too (no sets, a `fill` that is not a
-/// colour, …), or would take too long to lay out (`LAYOUT_LIMIT`).
+/// [`Error::Parse`] when the source or its preprocessing has errors, or when the circles would
+/// take too long to lay out (`LAYOUT_LIMIT`, naiad's own), and [`Error::Internal`] when a
+/// number is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -93,41 +90,47 @@ pub fn render_preprocessed(
 ) -> Result<Rendered, Error> {
     let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Venn diagrams are experimental: naiad has not ported Mermaid 13's yet, so it draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "VENN_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
     }
-    let fail = |d: Diagnostic, mut warnings: Vec<Diagnostic>| {
-        warnings.push(d);
-        Error::Parse {
-            diagnostics: warnings,
+    let authored = |name: &str| {
+        theme
+            .variables
+            .as_ref()
+            .is_some_and(|v| v.contains_key(name))
+    };
+    let theme = Theme::with_tables(theme, &[&tables::VENN], id, &mut diagnostics);
+    let options = config.options();
+    let laid = match layout_venn(
+        &model,
+        &options,
+        &theme.value("fontFamily"),
+        measurer,
+        &mut diagnostics,
+    ) {
+        Ok(l) => l,
+        Err(solver::LayoutError::Thrown(message)) => return Err(Error::Internal { message }),
+        Err(solver::LayoutError::TooMuchWork) => {
+            diagnostics.push(Diagnostic::error(
+                "LAYOUT_LIMIT",
+                "The diagram is too large to lay out: naiad stops the layout after a bounded \
+                 amount of work.",
+                Range::default(),
+            ));
+            return Err(Error::Parse { diagnostics });
         }
     };
-    let laid = match layout_venn(&model, config, &mut venn::Random::new(SEED)) {
-        Ok(l) => l,
-        Err(d) => return Err(fail(d, warnings)),
-    };
-    let svg = match render_venn(&model, &laid, config, &theme, measurer, id, &mut warnings) {
-        Ok(svg) => svg,
-        Err(d) => return Err(fail(d, warnings)),
-    };
-    Ok(Rendered { svg, warnings })
+    let svg = render_venn(
+        &model,
+        &laid,
+        &theme,
+        &authored,
+        options.use_max_width,
+        id,
+        &mut diagnostics,
+    )?;
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
 }

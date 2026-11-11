@@ -17,7 +17,7 @@ name = "naiad"
 path = "src/main.rs"
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "experimental"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "experimental"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -56,6 +56,7 @@ info = ["naiad/info"]
 mindmap = ["naiad/mindmap"]
 cynefin = ["naiad/cynefin"]
 ishikawa = ["naiad/ishikawa"]
+## Venn diagrams.
 venn = ["naiad/venn"]
 wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]

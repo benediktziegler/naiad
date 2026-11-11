@@ -184,7 +184,7 @@ pub struct Options {
     #[cfg(feature = "ishikawa")]
     #[serde(deserialize_with = "null_is_default")]
     pub ishikawa: naiad_ishikawa::IshikawaConfig,
-    /// The `venn` config section (experimental).
+    /// The `venn` config section.
     #[cfg(feature = "venn")]
     #[serde(deserialize_with = "null_is_default")]
     pub venn: naiad_venn::VennConfig,
@@ -2240,18 +2240,18 @@ mod tests {
 
     #[cfg(feature = "venn")]
     #[test]
-    fn venns_are_experimental() {
+    fn venns_render_as_in_mermaid_v13() {
         let src = "venn-beta\n  set A[\"Apples\"]:10\n  set B:8\n  union A,B[\"Both\"]:3\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "venn" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "venn" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains(">Both</text>"), "{}", r.svg);
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"venn":{"width":400,"nope":1}}"#).unwrap();
-        assert_eq!(o.venn.width, 400.0);
+        assert_eq!(o.venn.width, Some(serde_json::json!(400)));
         assert_eq!(o.unknown_keys(), ["venn.nope"]);
         // Front matter sets the size.
         let sized = format!("---\nconfig:\n  venn:\n    width: 400\n    height: 300\n---\n{src}");

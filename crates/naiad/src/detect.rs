@@ -116,7 +116,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     other("railroadEbnf", |b| starts_ci(b, "railroad-ebnf-beta")),
     other("railroadAbnf", |b| starts_ci(b, "railroad-abnf-beta")),
     other("railroadPeg", |b| starts_ci(b, "railroad-peg-beta")),
-    other("venn", |b| starts(b, "venn-beta")),
+    v13("venn", |b| starts(b, "venn-beta")),
     other("wardley", |b| starts_ci(b, "wardley-beta")),
     v13("cynefin", |b| {
         b.strip_prefix("cynefin-beta").is_some_and(|rest| {
@@ -187,6 +187,7 @@ mod tests {
             "kanban",
             "gitGraph",
             "xychart",
+            "venn",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

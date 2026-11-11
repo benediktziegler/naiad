@@ -6,7 +6,7 @@ of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v
 for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs and XY charts. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts and venn diagrams. Mermaid v13 itself is an alpha.
 
 ```sh
 npm install @naiad/web

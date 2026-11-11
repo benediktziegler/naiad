@@ -1,467 +1,656 @@
-// Ported from mermaid 12.3.0, `src/diagrams/venn/parser/venn.jison` (its lexer, as jison
-// generates it: rules tried in order, the first match wins, case-insensitive, with the `bol`
-// start condition after each line break).
+// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The venn lexer, one token at a time, as the parser asks for them. The lexer and the
-//! parser share the DB's indent mode: a `set` or `union` statement turns it on, and an
-//! indented `text` line after it then reads as a text node of that set.
+//! Venn lexer: a state machine mirroring the start conditions and rule order of v12's
+//! `venn.jison`. It lexes the text v12 lexed (comments and directives cut out, line breaks as
+//! LF, each `#name;` entity as an opaque run, each `"` v12 turned into `'` as `'`) and maps
+//! each token back to its range in the source. Offsets are UTF-16.
+//!
+//! The first rule in order wins; the lexer is case-insensitive (ASCII letters only) and each
+//! keyword ends in `\b`; the two comment rules come first in both states, and the second
+//! (`[^\}]\%\%[^\n]*`) eats the character before a `%%`; `title\s` takes one `\s` of any kind,
+//! a line break too; `[^\n]` stops at LF only. In the `bol` state (entered by every run of line
+//! breaks) blanks before `text` are `INDENT_TEXT` while indent mode is on (from a `set` or
+//! `union` to the next line that starts with anything else), else skipped. Where no rule
+//! matches, the lexer writes a one-code-point error token and goes on in the same state.
 
-use std::cell::Cell;
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cu,
+    first_hole, is_digit, is_space, is_word, kind, local_offset,
+};
 
-use naiad_core::preprocess::{is_space, js_trim};
-use naiad_core::v12::jison::EOF;
+use crate::tokens as t;
 
-/// Token numbers (the grammar's symbols).
-pub mod sym {
-    /// `venn-beta`.
-    pub const VENN: u16 = 5;
-    /// The end of the text (before jison's own end of input).
-    pub const EOF_TOKEN: u16 = 7;
-    /// Line breaks.
-    pub const NEWLINE: u16 = 8;
-    /// `title …`, to the end of the line.
-    pub const TITLE: u16 = 11;
-    /// `set`.
-    pub const SET: u16 = 12;
-    /// A label in brackets (the brackets dropped).
-    pub const BRACKET_LABEL: u16 = 14;
-    /// `:`.
-    pub const COLON: u16 = 15;
-    /// A number.
-    pub const NUMERIC: u16 = 16;
-    /// `union`.
-    pub const UNION: u16 = 17;
-    /// `text`.
-    pub const TEXT: u16 = 19;
-    /// A name.
-    pub const IDENTIFIER: u16 = 20;
-    /// A string in double quotes (the quotes kept).
-    pub const STRING: u16 = 21;
-    /// The indentation before `text`, in indent mode.
-    pub const INDENT_TEXT: u16 = 22;
-    /// `style`.
-    pub const STYLE: u16 = 24;
-    /// `,`.
-    pub const COMMA: u16 = 27;
-    /// `#` and three to eight hex digits.
-    pub const HEXCOLOR: u16 = 31;
-    /// `rgb(…)`.
-    pub const RGBCOLOR: u16 = 32;
-    /// `rgba(…)`.
-    pub const RGBACOLOR: u16 = 33;
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum S {
+    Initial,
+    Bol,
 }
 
-/// A token: its text (as the lexer's action leaves it) and its byte span.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Token {
-    /// The text.
-    pub text: String,
-    /// Start.
-    pub start: usize,
-    /// End.
-    pub end: usize,
+const LF: u32 = 10;
+const CR: u16 = 13;
+const DQUOTE: u32 = b'"' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LBRACE: u32 = b'{' as u32;
+const RBRACE: u32 = b'}' as u32;
+const LBRACKET: u32 = b'[' as u32;
+const RBRACKET: u32 = b']' as u32;
+const HASH: u32 = b'#' as u32;
+const SEMI: u32 = b';' as u32;
+const DOT: u32 = b'.' as u32;
+const DASH: u32 = b'-' as u32;
+const PLUS: u32 = b'+' as u32;
+const COMMA: u32 = b',' as u32;
+const COLON: u32 = b':' as u32;
+const RPAREN: u32 = b')' as u32;
+const UNDERSCORE: u32 = b'_' as u32;
+
+fn lower(c: u32) -> u32 {
+    if (65..=90).contains(&c) { c + 32 } else { c }
 }
 
-/// jison's lexer over the venn rules.
-pub struct Lexer<'a> {
-    text: &'a str,
-    at: usize,
-    done: bool,
-    /// In the `bol` start condition (at the start of a line).
-    bol: bool,
-    /// The DB's indent mode, which the parser's actions set.
-    indent_mode: &'a Cell<bool>,
-    /// `yy.consumeIndentText`: the next `text` keyword follows an `INDENT_TEXT`.
-    consume_indent_text: bool,
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-/// The length of the longest prefix of `s` whose characters satisfy `f`.
-fn run(s: &str, f: impl Fn(char) -> bool) -> usize {
-    s.find(|c| !f(c)).unwrap_or(s.len())
+fn is_letter(c: u32) -> bool {
+    (65..=90).contains(&c) || (97..=122).contains(&c)
 }
 
-fn word_char(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
+fn is_hex(c: u32) -> bool {
+    is_digit(c) || (65..=70).contains(&c) || (97..=102).contains(&c)
 }
 
-/// `<word>\b`, case-insensitive (ASCII only, as JavaScript's `/i` without `u`).
-fn keyword(s: &str, word: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() >= word.len()
-        && b[..word.len()].eq_ignore_ascii_case(word.as_bytes())
-        && !b.get(word.len()).copied().is_some_and(word_char)
+/// Not in `[^#\n;]` (a title).
+fn is_title_stop(c: u32) -> bool {
+    c == HASH || c == LF || c == SEMI
 }
 
-fn tabs(s: &str) -> usize {
-    run(s, |c| c == ' ' || c == '\t')
+/// In `[0-9.]` (a number of `rgb(…)`).
+fn is_rgb_digit(c: u32) -> bool {
+    is_digit(c) || c == DOT
 }
 
-/// `%%(?!\{)[^\n]*`.
-fn comment(s: &str) -> Option<usize> {
-    (s.starts_with("%%") && !s[2..].starts_with('{')).then(|| 2 + run(&s[2..], |c| c != '\n'))
+/// Lexes the venn body `src[from…]`; `view` is its source view.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    let mut lexer = VennLexer::new(src, from, view);
+    lexer.run();
+    let len = src.len();
+    lexer.w.finish(len)
 }
 
-/// `[^\}]%%[^\n]*` (the class matches one UTF-16 unit, so not a character outside the BMP).
-fn glued_comment(s: &str) -> Option<usize> {
-    let c = s
-        .chars()
-        .next()
-        .filter(|&c| c != '}' && c.len_utf16() == 1)?;
-    let rest = &s[c.len_utf8()..];
-    rest.starts_with("%%")
-        .then(|| c.len_utf8() + 2 + run(&rest[2..], |c| c != '\n'))
+struct VennLexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed (see the module comment), plus the line break v12 appended.
+    text: Vec<u16>,
+    /// The length of v12's text without the appended line break.
+    len: usize,
+    n: usize,
+    /// `at[i]` is the view-text offset of `text[i]`, when a CR made the two differ.
+    at: Option<Vec<u32>>,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    /// The end of the last token's source range.
+    covered: usize,
+    w: TokenWriter,
+    state: S,
+    /// Indent mode: on from a `set` or `union` until a line starts with anything else.
+    indent: bool,
+    p: usize,
+    /// The next `"` at or after the last lookup (-2: not looked up; -1: none).
+    next_quote: i64,
+    /// The next `]` or `"` at or after the last lookup (-2: not looked up).
+    next_label_stop: i64,
 }
 
-/// `title\s[^#\n;]+`.
-fn title(s: &str) -> Option<usize> {
-    let b = s.as_bytes();
-    if b.len() < 5 || !b[..5].eq_ignore_ascii_case(b"title") {
-        return None;
+impl<'a> VennLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let offsets = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+        let start = local_offset(view, from);
+        let mut lexer = Self {
+            src,
+            text: Vec::new(),
+            len: 0,
+            n: 0,
+            at: None,
+            offsets,
+            view,
+            hole: first_hole(view, from),
+            covered: 0,
+            w: TokenWriter::new(8),
+            state: S::Initial,
+            indent: false,
+            p: start,
+            next_quote: -2,
+            next_label_stop: -2,
+        };
+        let (text, at) = lexer.v12_text(&view.text, start);
+        lexer.at = at;
+        lexer.len = text.len();
+        let mut text = lexer.placeholders(text);
+        text.push(10);
+        lexer.n = text.len();
+        lexer.text = text;
+        lexer.w = TokenWriter::new((lexer.len.saturating_sub(start) >> 2) + 8);
+        lexer
     }
-    let c = s[5..].chars().next().filter(|&c| is_space(c))?;
-    let start = 5 + c.len_utf8();
-    let n = run(&s[start..], |c| !matches!(c, '#' | '\n' | ';'));
-    (n > 0).then_some(start + n)
-}
 
-/// `\["[^\"]*"\]` and `\[[^\]\"]+\]`: the length and the label.
-fn bracket(s: &str) -> Option<(usize, String)> {
-    let rest = s.strip_prefix('[')?;
-    if let Some(inner) = rest.strip_prefix('"') {
-        let n = run(inner, |c| c != '"');
-        if inner[n..].starts_with("\"]") {
-            return Some((n + 4, inner[..n].to_owned()));
+    /// `raw` with every CRLF and lone CR as one LF, as v12 had it, and where each character
+    /// came from. A CR and an LF that a removed span left side by side are two line ends.
+    fn v12_text(&mut self, raw: &[u16], start: usize) -> (Vec<u16>, Option<Vec<u32>>) {
+        if !raw[start.min(raw.len())..].contains(&CR) {
+            return (raw.to_vec(), None);
         }
-    }
-    let n = run(rest, |c| c != ']' && c != '"');
-    (n > 0 && rest[n..].starts_with(']')).then(|| (n + 2, js_trim(&rest[..n]).to_owned()))
-}
-
-fn digits(s: &str) -> usize {
-    run(s, |c| c.is_ascii_digit())
-}
-
-/// `[+-]?(\d+(\.\d+)?|\.\d+)`.
-fn number(s: &str) -> Option<usize> {
-    let sign = usize::from(s.starts_with(['+', '-']));
-    let rest = &s[sign..];
-    let int = digits(rest);
-    if int > 0 {
-        let frac = rest[int..]
-            .strip_prefix('.')
-            .map_or(0, |f| match digits(f) {
-                0 => 0,
-                n => n + 1,
-            });
-        return Some(sign + int + frac);
-    }
-    let f = rest.strip_prefix('.')?;
-    let n = digits(f);
-    (n > 0).then_some(sign + 1 + n)
-}
-
-/// `#[0-9a-fA-F]{3,8}`.
-fn hex(s: &str) -> Option<usize> {
-    let rest = s.strip_prefix('#')?;
-    let n = run(rest, |c| c.is_ascii_hexdigit()).min(8);
-    (n >= 3).then_some(n + 1)
-}
-
-/// `rgb\(\s*[0-9.]+\s*[,]\s*[0-9.]+\s*[,]\s*[0-9.]+\s*\)` with `n` numbers (`rgba` for 4).
-fn rgb(s: &str, name: &str, n: usize) -> Option<usize> {
-    let b = s.as_bytes();
-    if b.len() < name.len() + 1
-        || !b[..name.len()].eq_ignore_ascii_case(name.as_bytes())
-        || b[name.len()] != b'('
-    {
-        return None;
-    }
-    let mut at = name.len() + 1;
-    for i in 0..n {
-        at += run(&s[at..], is_space);
-        let k = run(&s[at..], |c| c.is_ascii_digit() || c == '.');
-        if k == 0 {
-            return None;
-        }
-        at += k;
-        at += run(&s[at..], is_space);
-        let sep = if i + 1 == n { ')' } else { ',' };
-        if !s[at..].starts_with(sep) {
-            return None;
-        }
-        at += 1;
-    }
-    Some(at)
-}
-
-/// `[A-Za-z_][A-Za-z0-9\-_]*`.
-fn identifier(s: &str) -> Option<usize> {
-    let first = *s.as_bytes().first()?;
-    (first.is_ascii_alphabetic() || first == b'_').then(|| {
-        1 + run(&s[1..], |c| {
-            c.is_ascii_alphanumeric() || c == '-' || c == '_'
-        })
-    })
-}
-
-/// `"[^\"]*"`.
-fn string(s: &str) -> Option<usize> {
-    let rest = s.strip_prefix('"')?;
-    let n = run(rest, |c| c != '"');
-    rest[n..].starts_with('"').then_some(n + 2)
-}
-
-/// What a rule does with its match.
-enum Rule {
-    /// Skips it.
-    Skip(usize),
-    /// Returns a token (with the text the action leaves).
-    Token(usize, u16, Option<String>),
-    /// `[^ \t\n\r]` at the start of a line: indent mode off, back to `INITIAL`, and the
-    /// character put back.
-    LineStart,
-    /// `[ \t]+(?=text\b)`.
-    IndentText(usize),
-    /// `text`.
-    Text(usize),
-    /// `[\n\r]+`.
-    Newline(usize),
-}
-
-impl<'a> Lexer<'a> {
-    /// A lexer at the start of `text`, sharing the DB's indent mode.
-    pub fn new(text: &'a str, indent_mode: &'a Cell<bool>) -> Self {
-        Self {
-            text,
-            at: 0,
-            done: false,
-            bol: false,
-            indent_mode,
-            consume_indent_text: false,
-        }
-    }
-
-    /// The next token: its symbol and text.
-    ///
-    /// # Errors
-    ///
-    /// The byte offset of the text no rule matches (jison's lexical error).
-    pub fn next_token(&mut self) -> Result<(Option<u16>, Token), usize> {
-        loop {
-            let start = self.at;
-            if self.done {
-                return Ok((Some(EOF), self.token(start, start, None)));
+        let mut at = Vec::with_capacity(raw.len() + 1);
+        let mut out = Vec::with_capacity(raw.len());
+        let mut q = 0;
+        while q < raw.len() {
+            at.push(q as u32);
+            if raw[q] != CR {
+                out.push(raw[q]);
+                q += 1;
+                continue;
             }
-            let rest = &self.text[start..];
-            if rest.is_empty() {
-                self.done = true;
+            out.push(10);
+            if q >= start && raw.get(q + 1) == Some(&10) && self.adjacent(q) {
+                q += 1;
             }
-            let Some(rule) = self.rule(rest) else {
-                return Err(start);
-            };
-            match rule {
-                Rule::Skip(n) => self.at += n,
-                Rule::Token(n, symbol, text) => {
-                    self.at += n;
-                    return Ok((Some(symbol), self.token(start, start + n, text)));
-                }
-                Rule::LineStart => {
-                    self.indent_mode.set(false);
-                    self.bol = false;
-                }
-                Rule::IndentText(n) => {
-                    self.at += n;
-                    if self.indent_mode.get() {
-                        self.consume_indent_text = true;
-                        self.bol = false;
-                        return Ok((Some(sym::INDENT_TEXT), self.token(start, start + n, None)));
-                    }
-                }
-                Rule::Text(n) => {
-                    self.at += n;
-                    if self.consume_indent_text {
-                        self.consume_indent_text = false;
-                    } else {
-                        return Ok((Some(sym::TEXT), self.token(start, start + n, None)));
-                    }
-                }
-                Rule::Newline(n) => {
-                    self.at += n;
-                    self.bol = true;
-                    return Ok((Some(sym::NEWLINE), self.token(start, start + n, None)));
-                }
+            q += 1;
+        }
+        at.push(raw.len() as u32);
+        (out, Some(at))
+    }
+
+    /// Whether view-text offsets `q` and `q + 1` are next to each other in the source.
+    fn adjacent(&mut self, q: usize) -> bool {
+        match self.offsets.as_mut() {
+            None => true,
+            Some(o) => {
+                let b = o.source(q + 1);
+                let a = o.source(q);
+                b == a + 1
             }
         }
     }
 
-    fn token(&self, start: usize, end: usize, text: Option<String>) -> Token {
-        Token {
-            text: text.unwrap_or_else(|| self.text[start..end].to_owned()),
-            start,
-            end,
+    /// `text` with v12's other rewrites, each in place: a `"` that v12's `cleanupText` turned
+    /// into `'` reads `'`, and each `#name;` entity reads `ﬂname¶`.
+    fn placeholders(&mut self, mut text: Vec<u16>) -> Vec<u16> {
+        if self.view.mask.is_some() {
+            for (i, c) in text.iter_mut().enumerate() {
+                if *c != u16::from(b'"') {
+                    continue;
+                }
+                let s = self.source(i);
+                if self
+                    .view
+                    .mask
+                    .as_ref()
+                    .and_then(|m| m.get(s))
+                    .is_some_and(|&m| m & QUOTE != 0)
+                {
+                    *c = u16::from(b'\'');
+                }
+            }
+        }
+        let mut i = 0;
+        while i < text.len() {
+            if text[i] == u16::from(b'#') {
+                let mut j = i + 1;
+                while j < text.len() && is_word(text[j].into()) {
+                    j += 1;
+                }
+                if j > i + 1 && text.get(j) == Some(&u16::from(b';')) {
+                    text[i] = 0xfb02;
+                    text[j] = 0xb6;
+                    i = j + 1;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        text
+    }
+
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
+
+    fn run(&mut self) {
+        // v12 trimmed leading blanks (after removing comments) before lexing.
+        while self.p < self.len && is_space(self.ch(self.p)) {
+            self.p += 1;
+        }
+        while self.p < self.n {
+            let c = self.ch(self.p);
+            self.step(c);
+        }
+        // `<<EOF>>` is in every start condition.
+        self.emit(t::EOF, self.len, self.len);
+        self.trivia(self.src.len() + 1);
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    fn view_at(&self, i: usize) -> usize {
+        match &self.at {
+            Some(at) => at.get(i).map_or(0, |&v| v as usize),
+            None => i,
         }
     }
 
-    /// The first rule of the current start condition that matches at `rest`.
-    fn rule(&self, rest: &str) -> Option<Rule> {
-        use sym::*;
-        if let Some(n) = comment(rest).or_else(|| glued_comment(rest)) {
-            return Some(Rule::Skip(n));
+    /// The source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
         }
-        if self.bol {
-            let n = tabs(rest);
-            if n > 0 {
-                if rest[n..].starts_with(['\n', '\r']) {
-                    return Some(Rule::Skip(n));
-                }
-                if keyword(&rest[n..], "text") {
-                    return Some(Rule::IndentText(n));
-                }
-                return Some(Rule::Skip(n));
-            }
-            if rest
-                .chars()
-                .next()
-                .is_some_and(|c| !matches!(c, ' ' | '\t' | '\n' | '\r'))
-            {
-                return Some(Rule::LineStart);
-            }
-        }
-        let n = run(rest, |c| c == '\n' || c == '\r');
-        if n > 0 {
-            return Some(Rule::Newline(n));
-        }
-        if let Some(after) = rest.strip_prefix("%%") {
-            return Some(Rule::Skip(2 + run(after, |c| c != '\n')));
-        }
-        let n = tabs(rest);
-        if n > 0 {
-            return Some(Rule::Skip(n));
-        }
-        if rest.is_empty() {
-            return Some(Rule::Token(0, EOF_TOKEN, None));
-        }
-        let token = |n: usize, s: u16| Some(Rule::Token(n, s, None));
-        if let Some(n) = title(rest) {
-            return token(n, TITLE);
-        }
-        if keyword(rest, "venn-beta") {
-            return token(9, VENN);
-        }
-        if keyword(rest, "set") {
-            return token(3, SET);
-        }
-        if keyword(rest, "union") {
-            return token(5, UNION);
-        }
-        if keyword(rest, "text") {
-            return Some(Rule::Text(4));
-        }
-        if keyword(rest, "style") {
-            return token(5, STYLE);
-        }
-        if let Some((n, label)) = bracket(rest) {
-            return Some(Rule::Token(n, BRACKET_LABEL, Some(label)));
-        }
-        if let Some(n) = number(rest) {
-            return token(n, NUMERIC);
-        }
-        if let Some(n) = hex(rest) {
-            return token(n, HEXCOLOR);
-        }
-        if let Some(n) = rgb(rest, "rgba", 4) {
-            return token(n, RGBACOLOR);
-        }
-        if let Some(n) = rgb(rest, "rgb", 3) {
-            return token(n, RGBCOLOR);
-        }
-        if let Some(n) = identifier(rest) {
-            return token(n, IDENTIFIER);
-        }
-        if let Some(n) = string(rest) {
-            return token(n, STRING);
-        }
-        match rest.as_bytes()[0] {
-            b',' => token(1, COMMA),
-            b':' => token(1, COLON),
-            _ => None,
+        let v = self.view_at(i);
+        match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
         }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    /// The source offset just past the last source character of `text[i]` (a CRLF's LF).
+    fn source_end(&mut self, i: usize) -> usize {
+        let v = self.view_at(i + 1) - 1;
+        (match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
+        }) + 1
+    }
 
-    fn symbols(text: &str, indent: bool) -> Vec<(u16, String)> {
-        let mode = Cell::new(indent);
-        let mut l = Lexer::new(text, &mode);
-        let mut out = Vec::new();
-        for _ in 0..60 {
-            let (s, t) = l.next_token().unwrap();
-            let s = s.unwrap();
-            out.push((s, t.text));
-            if s == EOF {
+    /// Writes the removed spans that start before `at` as trivia; a dropped `;` no token's
+    /// range took is a `Space` token of its own.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
                 break;
             }
-            // The parser turns indent mode on after a set.
-            if s == sym::NEWLINE {
-                mode.set(indent);
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {
+                    if h.start >= self.covered {
+                        self.w.push(kind::SPACE, h.start, h.end);
+                    }
+                }
             }
+            self.hole += 1;
         }
-        out
     }
 
-    #[test]
-    fn lexes_as_jison_does() {
-        use sym::*;
-        let s: Vec<u16> = symbols(
-            "VENN-BETA\nset A[\"x\"]:1.5\n  text t1\nunion A,\"B\" [ y ]\n",
-            true,
-        )
-        .into_iter()
-        .map(|(s, _)| s)
-        .collect();
-        assert_eq!(
-            s,
-            [
-                VENN,
-                NEWLINE,
-                SET,
-                IDENTIFIER,
-                BRACKET_LABEL,
-                COLON,
-                NUMERIC,
-                NEWLINE,
-                INDENT_TEXT,
-                IDENTIFIER,
-                NEWLINE,
-                UNION,
-                IDENTIFIER,
-                COMMA,
-                STRING,
-                BRACKET_LABEL,
-                NEWLINE,
-                EOF_TOKEN,
-                EOF
-            ]
-        );
-        let t = symbols("venn-beta\nunion A [ y ]", false);
-        assert_eq!(t[4], (BRACKET_LABEL, "y".to_owned()));
-        // A comment glued to a character eats it (here the line break before it).
-        let t = symbols("venn-beta\n%% c\nset A", false);
-        assert_eq!(t[1].0, NEWLINE);
-        let t = symbols("venn-beta\nset A%%x\n", false);
-        assert_eq!(t[2].0, SET);
-        assert_eq!(t[3].0, NEWLINE);
-        // Without indent mode, an indented `text` is a plain `text` statement.
-        let t = symbols("venn-beta\n  text A x\n", false);
-        assert_eq!(t[2].0, TEXT);
-        assert_eq!(number("1."), Some(1));
-        assert_eq!(number("-.5x"), Some(3));
-        assert_eq!(hex("#abcdef0123"), Some(9));
-        assert_eq!(rgb("RGBA( 1 ,2,3, .5 )x", "rgba", 4), Some(18));
-        assert_eq!(title("title\nx"), Some(7));
+    /// Writes the token `text[s, end)` with its source range and moves to `end`.
+    fn emit(&mut self, k: u16, s: usize, end: usize) {
+        let a = self.source(s);
+        let last = end.min(self.len);
+        let mut b = if last > s {
+            self.source_end(last - 1)
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+        if b > self.covered {
+            self.covered = b;
+        }
+        self.p = end;
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The end of the run of `[ \t]` from `q`.
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_blank(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `\s` from `q`.
+    fn spaces(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The first LF at or after `q` (the appended one at the latest).
+    fn line_end(&self, q: usize) -> usize {
+        let mut e = q;
+        while e < self.n && self.ch(e) != LF {
+            e += 1;
+        }
+        e
+    }
+
+    /// The first `"` at or after `q`, or -1. `q` never decreases between calls.
+    fn quote(&mut self, q: usize) -> i64 {
+        let mut e = self.next_quote;
+        if e == -2 || (e != -1 && e < q as i64) {
+            e = self.text[q.min(self.n)..]
+                .iter()
+                .position(|&c| u32::from(c) == DQUOTE)
+                .map_or(-1, |i| (q + i) as i64);
+            self.next_quote = e;
+        }
+        e
+    }
+
+    /// The first `]` or `"` at or after `q`, or the end. `q` never decreases between calls.
+    fn label_stop(&mut self, q: usize) -> usize {
+        let mut e = self.next_label_stop;
+        if e == -2 || e < q as i64 {
+            let mut k = q;
+            while k < self.n {
+                let c = self.ch(k);
+                if c == RBRACKET || c == DQUOTE {
+                    break;
+                }
+                k += 1;
+            }
+            e = k as i64;
+            self.next_label_stop = e;
+        }
+        e as usize
+    }
+
+    /// Whether the case-insensitive literal `word` (lower case) is at `q`.
+    fn literal(&self, word: &str, q: usize) -> bool {
+        if q + word.len() > self.n {
+            return false;
+        }
+        word.bytes()
+            .enumerate()
+            .all(|(k, b)| lower(self.ch(q + k)) == u32::from(b))
+    }
+
+    /// Whether the keyword `word` (lower case) is at `q`, followed by `\b`.
+    fn keyword(&self, word: &str, q: usize) -> bool {
+        self.literal(word, q) && !is_word(self.ch(q + word.len()))
+    }
+
+    // --- rules ------------------------------------------------------------------------------
+
+    fn step(&mut self, c: u32) {
+        let p = self.p;
+        let d = self.ch(p + 1);
+        // `\%\%(?!\{)[^\n]*`, then `[^\}]\%\%[^\n]*` (it eats the character before the `%%`).
+        if (c == PERCENT && d == PERCENT && self.ch(p + 2) != LBRACE)
+            || (c != RBRACE && d == PERCENT && self.ch(p + 2) == PERCENT)
+        {
+            let e = self.line_end(p + 1);
+            return self.emit(kind::COMMENT, p, e);
+        }
+        if self.state == S::Bol && self.bol(c) {
+            return;
+        }
+        // `[\n\r]+` (CRs are LFs by now) enters `bol`.
+        if c == LF {
+            let mut e = p + 1;
+            while self.ch(e) == LF {
+                e += 1;
+            }
+            self.emit(kind::NEWLINE, p, e);
+            self.state = S::Bol;
+            return;
+        }
+        // `\%\%[^\n]*`: a `%%{` the first comment rule left.
+        if c == PERCENT && d == PERCENT {
+            let e = self.line_end(p + 2);
+            return self.emit(kind::COMMENT, p, e);
+        }
+        // `[ \t]+`: skipped.
+        if is_blank(c) {
+            self.p = self.blanks(p);
+            return;
+        }
+        if !self.word(c) && !self.punctuation(c) {
+            let e = code_point_end(&self.text, p);
+            self.emit(kind::ERROR, p, e);
+        }
+    }
+
+    /// The `<bol>` rules. False when none applies (a line break).
+    fn bol(&mut self, c: u32) -> bool {
+        let p = self.p;
+        if is_blank(c) {
+            let b = self.blanks(p);
+            // `[ \t]+(?=text\b)` with indent mode on: INDENT_TEXT, and the `text` returns
+            // nothing.
+            if self.indent && self.keyword("text", b) {
+                self.emit(t::INDENT_TEXT, p, b);
+                self.emit(t::INDENT_TEXT_KEYWORD, b, b + 4);
+                self.state = S::Initial;
+                return true;
+            }
+            self.p = b;
+            return true;
+        }
+        if c == LF {
+            return false;
+        }
+        // `[^ \t\n\r]`: indent mode off, back to INITIAL, nothing consumed (jison's `unput`).
+        self.indent = false;
+        self.state = S::Initial;
+        true
+    }
+
+    /// The keyword and word rules, in jison's order. False when none matches.
+    fn word(&mut self, c: u32) -> bool {
+        let p = self.p;
+        if self.keywords(c) {
+            return true;
+        }
+        if c == LBRACKET {
+            return self.label();
+        }
+        let num = self.numeric(c);
+        if num > p {
+            self.emit(t::NUMERIC, p, num);
+            return true;
+        }
+        if c == HASH {
+            return self.hex();
+        }
+        if lower(c) == 0x72 && self.rgb() {
+            return true;
+        }
+        // `[A-Za-z_][A-Za-z0-9\-_]*`.
+        if is_letter(c) || c == UNDERSCORE {
+            let mut e = p + 1;
+            while is_word(self.ch(e)) || self.ch(e) == DASH {
+                e += 1;
+            }
+            self.emit(t::IDENTIFIER, p, e);
+            return true;
+        }
+        false
+    }
+
+    /// `"title"\s[^#\n;]+`, then the keywords, each with `\b`.
+    fn keywords(&mut self, c: u32) -> bool {
+        let p = self.p;
+        let lc = lower(c);
+        if lc == 0x74
+            && self.literal("title", p)
+            && is_space(self.ch(p + 5))
+            && p + 6 < self.n
+            && !is_title_stop(self.ch(p + 6))
+        {
+            let mut e = p + 7;
+            while e < self.n && !is_title_stop(self.ch(e)) {
+                e += 1;
+            }
+            self.emit(t::TITLE, p, e);
+            return true;
+        }
+        if lc == 0x76 && self.keyword("venn-beta", p) {
+            return self.token(t::VENN, 9);
+        }
+        if lc == 0x73 && self.keyword("set", p) {
+            self.indent = true;
+            return self.token(t::SET, 3);
+        }
+        if lc == 0x75 && self.keyword("union", p) {
+            self.indent = true;
+            return self.token(t::UNION, 5);
+        }
+        if lc == 0x74 && self.keyword("text", p) {
+            return self.token(t::TEXT, 4);
+        }
+        if lc == 0x73 && self.keyword("style", p) {
+            return self.token(t::STYLE, 5);
+        }
+        false
+    }
+
+    /// `\[\"[^\"]*\"\]`, then `\[[^\]\"]+\]`, at a `[`.
+    fn label(&mut self) -> bool {
+        let p = self.p;
+        if self.ch(p + 1) == DQUOTE {
+            let q = self.quote(p + 2);
+            if q == -1 || self.ch(q as usize + 1) != RBRACKET {
+                return false;
+            }
+            self.emit(t::QUOTED_LABEL, p, q as usize + 2);
+            return true;
+        }
+        let e = self.label_stop(p + 1);
+        if e == p + 1 || self.ch(e) != RBRACKET {
+            return false;
+        }
+        self.emit(t::LABEL, p, e + 1);
+        true
+    }
+
+    /// `\#[0-9a-fA-F]{3,8}`, at a `#`.
+    fn hex(&mut self) -> bool {
+        let p = self.p;
+        let mut e = p + 1;
+        while e < p + 9 && is_hex(self.ch(e)) {
+            e += 1;
+        }
+        if e < p + 4 {
+            return false;
+        }
+        self.emit(t::HEX_COLOR, p, e);
+        true
+    }
+
+    /// `rgba(…)` with four numbers, then `rgb(…)` with three, at an `r`.
+    fn rgb(&mut self) -> bool {
+        let p = self.p;
+        let four = self.literal("rgba(", p);
+        if !four && !self.literal("rgb(", p) {
+            return false;
+        }
+        let e = if four {
+            self.numbers(p + 5, 4)
+        } else {
+            self.numbers(p + 4, 3)
+        };
+        let Some(e) = e else { return false };
+        self.emit(if four { t::RGBA_COLOR } else { t::RGB_COLOR }, p, e);
+        true
+    }
+
+    /// `"[^"]*"`, `,` and `:`. False when none matches.
+    fn punctuation(&mut self, c: u32) -> bool {
+        let p = self.p;
+        if c == DQUOTE {
+            let q = self.quote(p + 1);
+            if q == -1 {
+                return false;
+            }
+            self.emit(t::STRING, p, q as usize + 1);
+            return true;
+        }
+        if c == COMMA {
+            return self.token(t::COMMA, 1);
+        }
+        if c == COLON {
+            return self.token(t::COLON, 1);
+        }
+        false
+    }
+
+    /// Writes a token of `length` code units at `p`.
+    fn token(&mut self, k: u16, length: usize) -> bool {
+        self.emit(k, self.p, self.p + length);
+        true
+    }
+
+    /// The end of `(\.\d+)?` at `at`.
+    fn fraction(&self, at: usize) -> usize {
+        if self.ch(at) == DOT && is_digit(self.ch(at + 1)) {
+            self.digits(at + 2)
+        } else {
+            at
+        }
+    }
+
+    fn digits(&self, from: usize) -> usize {
+        let mut e = from;
+        while is_digit(self.ch(e)) {
+            e += 1;
+        }
+        e
+    }
+
+    /// The end of `[+-]?(\d+(\.\d+)?|\.\d+)` at `p`, or `p`.
+    fn numeric(&self, c: u32) -> usize {
+        let p = self.p;
+        let start = if c == PLUS || c == DASH { p + 1 } else { p };
+        if is_digit(self.ch(start)) {
+            return self.fraction(self.digits(start));
+        }
+        let e = self.fraction(start);
+        if e > start { e } else { p }
+    }
+
+    /// The end of `count` numbers `\s*[0-9.]+\s*` separated by `,` and closed by `)`, from
+    /// `from` (just past `rgb(` or `rgba(`).
+    fn numbers(&self, from: usize, count: usize) -> Option<usize> {
+        let mut q = from;
+        for k in 0..count {
+            q = self.spaces(q);
+            if !is_rgb_digit(self.ch(q)) {
+                return None;
+            }
+            while is_rgb_digit(self.ch(q)) {
+                q += 1;
+            }
+            q = self.spaces(q);
+            let sep = self.ch(q);
+            if sep != if k == count - 1 { RPAREN } else { COMMA } {
+                return None;
+            }
+            q += 1;
+        }
+        Some(q)
     }
 }

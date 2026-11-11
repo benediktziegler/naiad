@@ -1,0 +1,14 @@
+---
+title: Fruit baskets
+---
+venn-beta
+  set A["Apples"]:20
+    text a1["Gala"]
+    text a2
+  set B["Bananas"]:16
+  set C:12
+  union A,B["Both"]:5
+  union B,C:3
+  union A,B,C:1
+  style A,B fill:#ffcc00, color:#333333
+  style C stroke-width:8px

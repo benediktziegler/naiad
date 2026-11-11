@@ -1,4 +1,4 @@
-# venn (experimental)
+# venn
 "venn-beta"
 "VENN-BETA"
 "title"
@@ -32,3 +32,6 @@
 "toString"
 "#35;"
 "<br>"
+"font-size"
+"stroke-dasharray"
+"venn-beta\x0a  set A\x0a  set B\x0a  union A,B\x0a    text t"

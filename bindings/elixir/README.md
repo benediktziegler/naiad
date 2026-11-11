@@ -5,7 +5,7 @@ Node or a DOM. This package wraps [naiad](https://github.com/benediktziegler/nai
 port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs and XY charts. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts and venn diagrams. Mermaid v13 itself is an alpha.
 >
 > The package also draws the types Mermaid v13 does not have yet (gantt charts, git graphs, C4, architecture, block and requirement diagrams, and more), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
 
