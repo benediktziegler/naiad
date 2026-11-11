@@ -44,7 +44,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
     // Without config in the source only the theme and layout are read from the site layer:
-    // the root `theme` and `layout`, and a section's own (only `venn` has one, `theme`, which
+    // the root `theme` and `layout`, and a section's `theme` (read for `venn` and `gantt`, whose `theme`
     // beats the root's), so the options are not serialized: that would be most of a small
     // render's time.
     let scoped = section_theme(options, id);
@@ -150,12 +150,20 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
 
 /// The `theme` of `id`'s config section, when it is a string (v12's per-diagram theme, which
 /// upstream's `resolveAppearance` puts above the root `theme` of the same layer).
-#[cfg_attr(not(feature = "venn"), allow(unused_variables))]
+#[cfg_attr(not(any(feature = "venn", feature = "gantt")), allow(unused_variables))]
 fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     #[cfg(feature = "venn")]
     if id == naiad_venn::ID {
         return options
             .venn
+            .theme
+            .as_ref()
+            .filter(|theme| theme.is_string());
+    }
+    #[cfg(feature = "gantt")]
+    if id == naiad_gantt::ID {
+        return options
+            .gantt
             .theme
             .as_ref()
             .filter(|theme| theme.is_string());

@@ -1,4 +1,4 @@
-# gantt (experimental)
+# gantt
 "gantt"
 "title"
 "dateFormat"
@@ -58,3 +58,13 @@
 "saturday"
 "1day"
 "1month"
+"accTitle: "
+"accDescr {"
+"}"
+"%%"
+"#quot;"
+"<br>"
+"9000d"
+"Jan 5 2024"
+"2024-01-01T10:00"
+"[monday]"

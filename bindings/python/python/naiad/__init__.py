@@ -227,9 +227,12 @@ def render(
     ``xAxisLabelFontSize``, ``yAxisLabelFontSize``, ``quadrantLabelFontSize``,
     ``quadrantTextTopPadding``, ``pointTextPadding``, ``pointLabelFontSize``, ``pointRadius``,
     ``xAxisPosition``, ``yAxisPosition``, ``quadrantInternalBorderStrokeWidth`` and
-    ``quadrantExternalBorderStrokeWidth``; ``gantt``, read only by builds with the experimental
-    ``gantt`` feature, takes Mermaid 12's keys such as ``barHeight``, ``axisFormat``,
-    ``tickInterval``, ``topAxis`` and ``displayMode``; ``gitGraph`` takes ``useMaxWidth``,
+    ``quadrantExternalBorderStrokeWidth``; ``gantt`` takes ``useMaxWidth``, ``useWidth`` (the
+    chart's width, 1200), ``titleTopMargin``, ``barHeight``, ``barGap``, ``topPadding``,
+    ``rightPadding``, ``leftPadding``, ``gridLineStartPadding``, ``fontSize``,
+    ``sectionFontSize``, ``numberSectionStyles``, ``axisFormat``, ``tickInterval``, ``topAxis``,
+    ``displayMode``, ``weekday`` and ``theme`` (which beats the root ``theme``), and charts
+    are scheduled at 2000-01-01T00:00:00Z, in UTC; ``gitGraph`` takes ``useMaxWidth``,
     ``titleTopMargin``, ``diagramPadding``, ``mainBranchName``, ``mainBranchOrder``,
     ``showBranches``, ``showCommitLabel``, ``rotateCommitLabel`` and ``parallelCommits``;
     ``xyChart`` takes ``useMaxWidth``, ``width``, ``height``, ``titleFontSize``,

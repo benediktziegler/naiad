@@ -3,8 +3,7 @@
 # <name>.json as render options when it exists, screenshots each SVG to <name>.png, draws every
 # examples/text/<name>.mmd as text into <name>.txt (`-f ascii`), and writes
 # the gallery in README.md (examples/gallery.json lists the examples and their headings). The CLI
-# is built with the experimental diagram types (examples/gantt,
-# examples/c4, examples/architecture, examples/block,
+# is built with the experimental diagram types (examples/c4, examples/architecture, examples/block,
 # examples/requirement,
 # examples/ishikawa, examples/wardley,
 # examples/railroad, examples/usecase, examples/swimlane, examples/treeview,

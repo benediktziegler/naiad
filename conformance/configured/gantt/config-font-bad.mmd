@@ -1,0 +1,21 @@
+gantt
+  title Release plan
+  dateFormat YYYY-MM-DD
+  excludes weekends
+  section Build
+    Design      :done, d1, 1999-12-20, 5d
+    Code        :active, c1, after d1, 8d
+    Review      :crit, r1, after c1, 2d
+  section Ship
+    Release     :milestone, m1, after r1, 0d
+    Freeze      :vert, v1, 2000-01-05, 0d
+    Docs        :crit, done, 1999-12-28, 3d
+    Launch      :crit, active, 2000-01-06, 2d
+    Linked      :l1, 2000-01-07, 2d
+  section Third
+    Later       :t1, 2000-01-10, 3d
+  section Fourth
+    Last        :t2, 2000-01-12, 2d
+  section Fifth
+    Wrap        :t3, 2000-01-13, 2d
+  click l1 href "https://example.com/x?a=1&b=2"

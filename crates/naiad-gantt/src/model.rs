@@ -1,134 +1,152 @@
-// Ported from mermaid 12.3.0, `src/diagrams/gantt/ganttDb.js`: what the DB holds after parsing
-// and `getTasks()`.
+// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The gantt model.
+//! The gantt model: what v12's DB stored, unscheduled.
 
 use naiad_core::Range;
 use serde::Serialize;
 
-use crate::time::Time;
-
-/// The day a week starts on for `tickInterval` weeks (`weekday …`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+/// A parsed gantt chart.
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum Weekday {
-    /// `weekday monday`.
-    Monday,
-    /// `weekday tuesday`.
-    Tuesday,
-    /// `weekday wednesday`.
-    Wednesday,
-    /// `weekday thursday`.
-    Thursday,
-    /// `weekday friday`.
-    Friday,
-    /// `weekday saturday`.
-    Saturday,
-    /// The default.
-    #[default]
-    Sunday,
+pub struct GanttModel {
+    /// The accessible title.
+    pub acc_title: String,
+    /// The accessible description.
+    pub acc_descr: String,
+    /// `dateFormat`, as written after the keyword (`''` when unset).
+    pub date_format: String,
+    /// `axisFormat`, as written (`''` when unset).
+    pub axis_format: String,
+    /// `todayMarker`, as written (`''` when unset).
+    pub today_marker: String,
+    /// `includes`: lower-case tokens, each once.
+    pub includes: Vec<String>,
+    /// `excludes`: lower-case tokens, each once.
+    pub excludes: Vec<String>,
+    /// `inclusiveEndDates`.
+    pub inclusive_end_dates: bool,
+    /// `topAxis`.
+    pub top_axis: bool,
+    /// `weekend friday|saturday` (`saturday` by default).
+    pub weekend: String,
+    /// Section statements in source order.
+    pub sections: Vec<Section>,
+    /// Tasks in source order.
+    pub tasks: Vec<Task>,
+    /// `click` statements in source order.
+    pub clicks: Vec<Click>,
+    /// `tickInterval`, as written.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tick_interval: Option<String>,
+    /// `weekday <day>`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weekday: Option<String>,
+    /// The last `title`, else the front-matter title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The AST id of the last `title` statement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title_ast: Option<String>,
 }
 
-impl Weekday {
-    /// 0 (Sunday) – 6.
-    pub fn index(self) -> u8 {
-        match self {
-            Weekday::Sunday => 0,
-            Weekday::Monday => 1,
-            Weekday::Tuesday => 2,
-            Weekday::Wednesday => 3,
-            Weekday::Thursday => 4,
-            Weekday::Friday => 5,
-            Weekday::Saturday => 6,
-        }
-    }
-
-    /// The lower-case name.
-    pub fn name(self) -> &'static str {
-        match self {
-            Weekday::Sunday => "sunday",
-            Weekday::Monday => "monday",
-            Weekday::Tuesday => "tuesday",
-            Weekday::Wednesday => "wednesday",
-            Weekday::Thursday => "thursday",
-            Weekday::Friday => "friday",
-            Weekday::Saturday => "saturday",
+impl Default for GanttModel {
+    fn default() -> Self {
+        Self {
+            acc_title: String::new(),
+            acc_descr: String::new(),
+            date_format: String::new(),
+            axis_format: String::new(),
+            today_marker: String::new(),
+            includes: Vec::new(),
+            excludes: Vec::new(),
+            inclusive_end_dates: false,
+            top_axis: false,
+            weekend: "saturday".into(),
+            sections: Vec::new(),
+            tasks: Vec::new(),
+            clicks: Vec::new(),
+            tick_interval: None,
+            weekday: None,
+            title: None,
+            title_ast: None,
         }
     }
 }
 
-/// A task (a bar, a milestone or a vertical marker), with its dates resolved.
+/// A `section` statement.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Section {
+    /// AST id, such as `s:Planning`.
+    pub ast: String,
+    /// The name as written after `section `.
+    pub text: String,
+}
+
+/// A task, as written.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Task {
-    /// The id: written, or `task<n>`.
+    /// AST id: `t:<id>`, `t:<id>@<n>` for a repeated id, or a statement id.
+    pub ast: String,
+    /// Its id: written, `task<n>`, or `''` (more than three fields).
     pub id: String,
-    /// The section the task is in; empty before the first `section`.
-    pub section: String,
-    /// The task text as written before the `:`, untrimmed.
-    pub task: String,
-    /// The start.
-    pub start_time: Time,
-    /// The end.
-    pub end_time: Time,
-    /// Where the bar ends when `excludes` moved the end past excluded days.
-    pub render_end_time: Option<Time>,
-    /// The end was a `YYYY-MM-DD` date, so `excludes` does not move it.
-    pub manual_end_time: bool,
-    /// Classes from `click` statements (`clickable`).
-    pub classes: Vec<String>,
-    /// `active`.
-    pub active: bool,
-    /// `done`.
-    pub done: bool,
-    /// `crit`.
-    pub crit: bool,
-    /// `milestone`.
-    pub milestone: bool,
-    /// `vert`: a vertical marker line.
-    pub vert: bool,
-    /// The row: declaration order, `-1` for markers.
-    pub order: i64,
-    /// The task's line in the source.
+    /// The task text as written.
+    pub text: String,
+    /// Its tags (`active`, `done`, `crit`, `milestone`, `vert`), each once.
+    pub tags: Vec<String>,
+    /// The data fields after the tags, trimmed.
+    pub fields: Vec<String>,
+    /// The end or duration field.
+    pub end: String,
+    /// The start field, when there are at least two fields.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    /// The index of the section it is under.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub section: Option<usize>,
+    /// The previous task's id, for a task with no start.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prev_id: Option<String>,
+    /// The text and data in the source.
+    #[serde(skip)]
+    pub range: Range,
+    /// The data in the source.
+    #[serde(skip)]
+    pub data_range: Range,
+}
+
+impl Task {
+    /// Whether it has `tag`.
+    pub fn has(&self, tag: &str) -> bool {
+        self.tags.iter().any(|t| t == tag)
+    }
+}
+
+/// A `click` statement.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Click {
+    /// AST id, such as `click:1`.
+    pub ast: String,
+    /// The task ids, split at `,`.
+    pub ids: Vec<String>,
+    /// `href "<url>"`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// `call <name>(<args>)`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub call: Option<Call>,
+    /// The statement in the source.
     #[serde(skip)]
     pub range: Range,
 }
 
-/// A parsed gantt chart.
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct GanttModel {
-    /// `title`, or the front matter's.
-    pub title: String,
-    /// `accTitle`.
-    pub acc_title: String,
-    /// `accDescr`.
-    pub acc_descr: String,
-    /// `dateFormat`, as written (untrimmed); empty when unset.
-    pub date_format: String,
-    /// `axisFormat`, as written; empty when unset.
-    pub axis_format: String,
-    /// `tickInterval`, as written.
-    pub tick_interval: Option<String>,
-    /// `todayMarker`, as written. naiad draws no today marker.
-    pub today_marker: String,
-    /// `includes`, lower case.
-    pub includes: Vec<String>,
-    /// `excludes`, lower case.
-    pub excludes: Vec<String>,
-    /// `inclusiveEndDates`.
-    pub inclusive_end_dates: bool,
-    /// `weekday`.
-    pub weekday: Weekday,
-    /// `weekend friday` (else Saturday).
-    pub weekend_friday: bool,
-    /// The front matter's `displayMode`.
-    pub display_mode: String,
-    /// The sections, in order (repeats kept).
-    pub sections: Vec<String>,
-    /// Task links (`click … href`), by task id.
-    pub links: Vec<(String, String)>,
-    /// The tasks, in declaration order.
-    pub tasks: Vec<Task>,
+/// A `call` of a click.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Call {
+    /// The function name.
+    pub name: String,
+    /// The arguments as written, when there are parentheses with something in them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub args: Option<String>,
 }

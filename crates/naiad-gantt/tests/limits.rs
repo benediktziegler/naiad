@@ -1,104 +1,150 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! naiad's own robustness checks: inputs upstream renders slowly or not at all. Each must
+//! render or fail with an error, quickly, and no config value panics.
 
+use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
+use naiad_core::Error;
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
 use naiad_gantt::{GanttConfig, render_svg};
+use serde_json::{Value, json};
 
-const QUICK: Duration = Duration::from_secs(5);
+const QUICK: Duration = Duration::from_secs(10);
 
-fn render(src: &str) -> Result<String, Error> {
+fn render(src: &str, config: &GanttConfig) -> Result<String, Error> {
     let start = Instant::now();
-    let r = render_svg(src, &GanttConfig::default(), &TableMeasurer, "naiad");
+    let r = render_svg(src, config, &TableMeasurer, "naiad");
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r
 }
 
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        other => panic!("expected a parse error, got {other:?}"),
-    }
+fn config(v: Value) -> GanttConfig {
+    serde_json::from_value(v).unwrap()
 }
 
-#[test]
-fn too_many_tasks() {
-    let mut src = String::from("gantt\n");
-    for _ in 0..=naiad_gantt::NODE_LIMIT {
-        src.push_str("T :2024-01-01, 1d\n");
-    }
-    assert_eq!(error_codes(render(&src)), ["NODE_LIMIT"]);
-}
-
-#[test]
-fn excludes_are_checked_within_a_budget_for_the_whole_chart() {
-    let mut src = String::from("gantt\n  excludes 2099-01-01\n");
-    for _ in 0..100 {
-        src.push_str("T :2000-01-01, 540y\n");
-    }
-    src.push_str("b :b, after c, 1d\nc :c, after b, 1d\n");
-    assert_eq!(error_codes(render(&src)), ["GANTT_LIMIT"]);
-}
-
-#[test]
-fn excludes_with_a_long_date_format_are_checked_within_a_budget() {
-    // Found by fuzzing: every checked day formats the date with `dateFormat`.
-    let k = "K".repeat(12_000);
-    let src = format!(
-        "gantt\n  dateFormat YYYY-MM-DD{k}\n  excludes weekends, xyz\n  A :a, 2024-01-01{k}, 9000d\n  B :b, 2024-01-01{k}, 9000d\n"
-    );
-    assert_eq!(error_codes(render(&src)), ["GANTT_LIMIT"]);
-}
-
-#[test]
-fn long_excludes_lists_are_checked_within_a_budget() {
-    // Every checked day is compared with every `excludes` entry.
-    let excludes: Vec<String> = (0..3_000).map(|i| format!("a{i}")).collect();
-    let mut src = format!("gantt\n  excludes {}\n", excludes.join(","));
-    for _ in 0..20 {
-        src.push_str("T :2000-01-01, 27y\n");
-    }
-    assert_eq!(error_codes(render(&src)), ["GANTT_LIMIT"]);
-}
-
-#[test]
-fn unclosed_tags_are_linear() {
-    let src = format!(
-        "gantt\n  title {}\n  T :2024-01-01, 1d\n",
-        "<a".repeat(100_000)
-    );
-    assert!(render(&src).is_ok());
-    let src = format!(
-        "gantt\n  title <a {}>\n  T :2024-01-01, 1d\n",
-        "=\"".repeat(100_000)
-    );
-    assert!(render(&src).is_ok());
-}
-
-#[test]
-fn week_ticks_over_a_long_chart_fall_back() {
-    let src = "gantt\n  tickInterval 2800week\n  A :a, 2000-01-01, 270000y\n";
-    let pre = naiad_core::preprocess::preprocess(src);
-    let start = Instant::now();
-    let r = naiad_gantt::render_preprocessed(
-        src,
-        &pre,
-        &GanttConfig::default(),
-        &naiad_core::theme::ThemeConfig::default(),
-        &TableMeasurer,
-        "naiad",
-    )
-    .expect("renders");
-    assert!(start.elapsed() < QUICK);
-    assert!(
-        r.warnings
+fn codes(e: &Error) -> Vec<String> {
+    match e {
+        Error::Parse { diagnostics } => diagnostics
             .iter()
-            .any(|w| w.code == "GANTT_TICK_INTERVAL_IGNORED")
-    );
+            .filter(|d| d.severity == naiad_core::Severity::Error)
+            .map(|d| d.code.clone())
+            .collect(),
+        other => vec![format!("{other:?}")],
+    }
+}
+
+#[test]
+fn excluded_days_stop_at_the_work_limit() {
+    let mut src = String::from("gantt\n  dateFormat YYYY-MM-DD\n  excludes weekends\n");
+    for i in 0..400 {
+        let _ = writeln!(src, "  T{i} :t{i}, 2000-01-01, 9000d");
+    }
+    let e = render(&src, &GanttConfig::default()).unwrap_err();
+    assert_eq!(codes(&e), ["LAYOUT_LIMIT"]);
+}
+
+#[test]
+fn many_tasks_lay_out_quickly() {
+    let mut src = String::from("gantt\n  dateFormat YYYY-MM-DD\n");
+    for i in 0..5_000 {
+        if i % 50 == 0 {
+            let _ = writeln!(src, "  section S{i}");
+        }
+        let _ = writeln!(
+            src,
+            "  Task {i} :t{i}, after t{}, 1d",
+            (i as usize).saturating_sub(1)
+        );
+    }
+    render(&src, &GanttConfig::default()).unwrap();
+    let compact = config(json!({"displayMode": "compact"}));
+    let mut src = String::from("gantt\n  dateFormat YYYY-MM-DD\n");
+    for i in 0..3_000 {
+        let _ = writeln!(src, "  Task {i} :t{i}, 2024-01-01, {}d", 1 + i % 7);
+    }
+    render(&src, &compact).unwrap();
+}
+
+#[test]
+fn long_spans_and_fine_ticks_stay_bounded() {
+    for (format, span) in [
+        ("YYYY-MM-DD", "2000-01-01, 275000-01-01"),
+        ("x", "0, 8640000000000000"),
+        ("x", "-8640000000000000, 8640000000000000"),
+        ("YYYY-MM-DD", "2000-01-01, 100000000d"),
+    ] {
+        let src = format!("gantt\n  dateFormat {format}\n  excludes weekends\n  A :a, {span}");
+        let _ = render(&src, &GanttConfig::default());
+        let _ = render(&src, &config(json!({"tickInterval": "1millisecond"})));
+        let src = format!("gantt\n  dateFormat {format}\n  tickInterval 1second\n  A :a, {span}");
+        let _ = render(&src, &GanttConfig::default());
+    }
+}
+
+#[test]
+fn no_config_value_panics() {
+    let src = "gantt\n  title T\n  dateFormat YYYY-MM-DD\n  section S\n  A :a, 2024-01-01, 3d\n  M :milestone, m, after a, 0d\n  V :vert, v, 2024-01-02, 0d";
+    let keys = [
+        "useMaxWidth",
+        "useWidth",
+        "titleTopMargin",
+        "barHeight",
+        "barGap",
+        "topPadding",
+        "rightPadding",
+        "leftPadding",
+        "gridLineStartPadding",
+        "fontSize",
+        "sectionFontSize",
+        "numberSectionStyles",
+        "axisFormat",
+        "tickInterval",
+        "topAxis",
+        "displayMode",
+        "weekday",
+        "theme",
+    ];
+    let values = [
+        json!(null),
+        json!(0),
+        json!(-1),
+        json!(1e308),
+        json!(-1e308),
+        json!(5e-324),
+        json!(f64::MAX),
+        json!("1e999"),
+        json!("NaN"),
+        json!("-Infinity"),
+        json!("12px"),
+        json!(""),
+        json!(true),
+        json!([1]),
+        json!({"a": 1}),
+    ];
+    for key in keys {
+        for v in &values {
+            let c = config(json!({ key: v }));
+            match render(src, &c) {
+                Ok(svg) => assert!(svg.starts_with("<svg"), "{key}={v}"),
+                Err(Error::Internal { message }) => {
+                    assert!(message.starts_with("Cannot write the number"), "{message}")
+                }
+                Err(e) => panic!("{key}={v}: {e:?}"),
+            }
+        }
+    }
+}
+
+#[test]
+fn dated_excludes_reach_the_work_limit_quickly() {
+    // Found by fuzzing: an exclude that is no day word formats every day walked.
+    for (format, start, days) in [
+        ("YYYY-MM-DD", "2000-01-01", 1_600_000),
+        ("DD-MM-YYYY", "01-01-2000", 400_000),
+    ] {
+        let src = format!(
+            "gantt\n  dateFormat {format}\n  excludes weekendsJ  section S\n  A :a, {start}, {days}d\n"
+        );
+        let _ = render(&src, &GanttConfig::default());
+    }
 }

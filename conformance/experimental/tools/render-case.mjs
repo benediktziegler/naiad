@@ -65,7 +65,6 @@ mermaid.initialize({
   logLevel: 5,
   ...(geometryModule.defaults ?? {}),
   ...config,
-  gantt: { useWidth: 1200, ...(config.gantt ?? {}) },
 });
 
 const { model } = modelModule;

@@ -1,0 +1,10 @@
+gantt
+  dateFormat YYYY-MM-DD
+  section S
+  A :a, 2024-01-01, 2d
+  B :b, after a, 2d
+  C :c, after b, 2d
+  click a href "javascript:alert(1)"
+  click b href "https://ok.example"
+  click c,b href "https://ok.example"
+  click a call cb()

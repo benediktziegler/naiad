@@ -9,7 +9,8 @@
 // `naiad::Options`; its goldens go to the same `golden/<diagram>/`. The bindings' tests run
 // `corpus/` alone, without options.
 // Renders run with `deterministic: true`, so text is measured from the font tables, and with
-// the render id `naiad`, which the Rust harness uses too.
+// the render id `naiad`, which the Rust harness uses too. Gantt charts are scheduled at
+// `now` = 2000-01-01T00:00:00Z in UTC, naiad's fixed clock (`REFERENCE_NOW`).
 //
 // The diagrams in ASCII (those naiad draws as text) are also rendered with `format: 'ascii'`:
 // `<case>.txt` is the drawing and `<case>.ascii.json` its size and warnings, or
@@ -18,6 +19,10 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mermaid from 'mermaid';
+
+// Gantt charts read the local time zone; naiad works in UTC.
+process.env.TZ = 'UTC';
+const NOW = 946684800000;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -47,7 +52,7 @@ for (const diagram of [...diagrams].sort()) {
       const src = readFileSync(join(inputs, file), 'utf8');
       const config = dir === 'configured' ? JSON.parse(readFileSync(join(inputs, `${name}.json`), 'utf8')) : {};
       try {
-        const { svg } = await mermaid.render('naiad', src, { config: { ...config, deterministic: true } });
+        const { svg } = await mermaid.render('naiad', src, { now: NOW, config: { ...config, deterministic: true } });
         writeFileSync(join(out, `${name}.svg`), svg + '\n');
       } catch (e) {
         const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
@@ -56,7 +61,7 @@ for (const diagram of [...diagrams].sort()) {
       count++;
       if (!ASCII.has(diagram)) continue;
       try {
-        const r = await mermaid.render('naiad', src, { format: 'ascii', config: { ...config, deterministic: true } });
+        const r = await mermaid.render('naiad', src, { format: 'ascii', now: NOW, config: { ...config, deterministic: true } });
         const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
         writeFileSync(join(out, `${name}.txt`), r.text + '\n');
         writeFileSync(join(out, `${name}.ascii.json`), JSON.stringify({ columns: r.columns, rows: r.rows, warnings }, null, 2) + '\n');

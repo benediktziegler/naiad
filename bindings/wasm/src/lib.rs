@@ -227,12 +227,15 @@ export interface Options {
     quadrantExternalBorderStrokeWidth?: number | string | null;
   } | null;
   /**
-   * The `gantt` config section, read only by builds with the experimental `gantt` feature
-   * (not in the npm package's default build). Mermaid 12's keys and defaults; a value of the
-   * wrong type falls back to the default with a `GANTT_CONFIG_IGNORED` warning.
+   * The `gantt` config section. Charts are scheduled at 2000-01-01T00:00:00Z, in UTC. A
+   * length that is not a number of at least 0 (`numberSectionStyles`: 1), or a font size
+   * that is neither a number nor a CSS size, falls back to the default with a
+   * `GANTT_CONFIG_IGNORED` warning. `theme` (Mermaid 12's per-diagram theme), when a string,
+   * beats the root `theme`.
    */
   gantt?: {
     useMaxWidth?: boolean | null;
+    theme?: string | null;
     /** The chart's width, px (default 1200). */
     useWidth?: number | null;
     titleTopMargin?: number | null;
@@ -242,15 +245,16 @@ export interface Options {
     rightPadding?: number | null;
     leftPadding?: number | null;
     gridLineStartPadding?: number | null;
-    fontSize?: number | null;
-    sectionFontSize?: number | null;
+    fontSize?: number | string | null;
+    sectionFontSize?: number | string | null;
     numberSectionStyles?: number | null;
     /** A d3 time format for the axis labels (default `%Y-%m-%d`). */
     axisFormat?: string | null;
     /** `1day`, `2week`, … */
     tickInterval?: string | null;
     topAxis?: boolean | null;
-    displayMode?: "compact" | "" | null;
+    /** `compact` packs tasks into fewer rows. */
+    displayMode?: string | null;
     weekday?: string | null;
   } | null;
   /**

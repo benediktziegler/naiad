@@ -108,7 +108,7 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   treemap, xychart, wardley and venn have v13 plugins now (rewrites, about 45k lines of JS;
   text output for info, kanban and packet). naiad's v12 ports of them match none of about 540
   v13 renders, so they stay experimental (`in_mermaid_v13: false`) until each is ported from
-  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart and venn are done, see their sections). The corpus case `detect/info` is now a
+  v13, one PR each (info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn and gantt are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
 - **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
@@ -311,50 +311,49 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   lines. The `viewBox` starts at `0 0 chartWidth chartHeight` and grows over labels and points
   drawn past it (it can start at negative coordinates).
 
-## Gantt charts (experimental, from Mermaid 12)
+## Gantt charts
 
-Mermaid v13 has no gantt chart, so `crates/naiad-gantt` ports `mermaid@12.3.0`
-(`src/diagrams/gantt/`: the jison grammar, `ganttDb.js`, `ganttRenderer.js`, `styles.js`) and
-draws it in v13's style. Tests compare the parse model and the geometry with v12 (see
-AGENTS.md, "Experimental diagrams").
+`@mermaid-js/diagram-gantt` is a rewrite of v12's gantt chart that keeps v12's schedule and
+geometry: its lexer and parser replace the jison grammar, `schedule/` is `ganttDb.js`'s
+`getTasks()`, `layout/` places what `ganttRenderer.js` drew, and `dates/` is Pele's port of
+the dayjs and d3-time code v12 called. `crates/naiad-gantt` ports it file by file.
 
-- v12 preprocesses before the parser: CRLF to LF, `="x"` inside `<tag …>` to `='x'`, front
-  matter and directives removed, whole-line `%%` comments removed, then `trimStart`. The lexer
-  is jison's: rules in order, the first match wins, all with the `i` flag (so `DATEFORMAT`
-  works after the header, but the detector `/^\s*gantt/` is case-sensitive). The front matter
-  must have a body in v12 (`---\n---` is an error there); naiad's v13 preprocessor accepts it.
-- Task data is split at `,`; tags (`active`, `done`, `crit`, `milestone`, `vert`) come first.
-  With one field it is the end, with two the start and the end, with three the id, start and
-  end; more is an error. A first task without a start (nothing before it to follow) is an
-  error. `after a b` starts at the latest end of the known ids (else today), `until a b` ends
-  at the earliest start. `getTasks()` resolves in up to 11 passes; a task left unresolved
-  (a cycle) is never drawn in v12 and is a `GANTT_UNRESOLVED` error in naiad.
-- Dates use dayjs strict parsing (parse, format back, compare), with v12's fallbacks: `x`/`X`
-  timestamps, then an ISO date. Durations are `<n><ms|s|m|h|d|w|M|y>`, added in calendar units
-  for months and years. An invalid date throws (`GANTT_INVALID_DATE`); dayjs tokens dayjs
-  cannot format (`w`, `ww`, `wo`, `gggg`, `z`, `zzz`) throw too (`GANTT_DATE_FORMAT`).
-- v12 computes dates in the browser's time zone and reads the clock for "today"; naiad uses UTC
-  and `REFERENCE_NOW` (2000-01-01T00:00:00Z) and draws no today line (`todayMarker` other than
-  `off` warns `GANTT_TODAY_MARKER`). The width is v12's container width; naiad uses
-  `gantt.useWidth`, default 1200.
-- `excludes` moves a task's end past excluded days (unless the end was a plain date), and the
-  bar ends at `renderEndTime`. Excluded days are drawn only when the chart spans at most five
-  years (`GANTT_EXCLUDES_NOT_DRAWN`).
-- naiad's own limits (v12 has none): 5,000 tasks (`NODE_LIMIT`), 200,000 days checked against
-  `excludes` in all, or 4 MB of `dateFormat` and `includes`/`excludes` worked through by those checks (`GANTT_LIMIT`), and a `tickInterval` of several weeks over more than a
-  million weeks falls back to automatic ticks (`GANTT_TICK_INTERVAL_IGNORED`, which v12's own
-  too-many-ticks case also warns with).
-- Rows: one per task in declaration order, or, with `displayMode: compact` (front matter or
-  config), tasks of a section that do not overlap share a row. Sections are listed in
-  `Object.keys` order, so a section named like an array index (`1`, `20`) comes first.
-- The axis is d3's: `scaleTime().rangeRound`, ticks from `tickInterval`
-  (`/^([1-9]\d*)(millisecond|second|minute|hour|day|week|month)$/`, ignored when it would make
-  more than 10,000 ticks; weeks start on `weekday`) or d3's automatic ticks, labels with
-  d3-time-format (`axisFormat`, else `%d` for `dateFormat D`, else `gantt.axisFormat`). A
-  `topAxis` statement is a syntax error in v12's grammar; the config key works.
-- Text classes and positions follow `ganttRenderer.js`: a label wider than its bar goes right
-  of it, or left when it would pass the chart's right edge; `vert` markers are thin bars over
-  all rows with their label below the rows.
+- The chart is scheduled at the render's `now` (`RenderOptions.now`, else `Date.now()`) in the
+  process's local time zone. naiad fixes both: `REFERENCE_NOW` (2000-01-01T00:00:00Z) and UTC,
+  and `conformance/tools/generate.mjs` renders with `now` and `TZ=UTC` to match. The today line
+  is drawn when `now` falls in the chart (unless `todayMarker off`); its style is
+  `todayMarker` split at `,`, checked like any style (`STYLE_*` warnings).
+- Start dates that are not in `dateFormat` fall back to `new Date(string)`, V8's parser: the
+  ECMAScript date time string format, then V8's legacy reading (`Jan 5 2024`, `2024/01/05`;
+  `Jan 5` and `5/6` take the year 2001, V8's default); `crates/naiad-gantt/src/v8date.rs`
+  ports it.
+- Schedule errors are `SEMANTIC` with a diagnostic at the task's data (`GANTT_INVALID_DATE`,
+  `GANTT_NO_START`, `GANTT_TOO_MANY_FIELDS`, `GANTT_EXCLUDED_ALL` after 10,000 pushed days),
+  naiad's `Error::Parse`. Walking days against `excludes` counts against
+  `limits.maxLayoutWork` (1,500,000 steps by default, one counter for the schedule and the
+  drawn excluded ranges): upstream's `LIMIT`, naiad's `LAYOUT_LIMIT`.
+- Warnings, in this order: the config values the layout cannot use (`GANTT_CONFIG_IGNORED`:
+  a length that is not a number of at least 0, `numberSectionStyles` below 1, a font size that
+  is neither a number nor a CSS size), unknown ids (`GANTT_UNKNOWN_TASK`, one warning listing
+  `after`, `until` and click ids), ends that are neither a date nor a duration
+  (`GANTT_BAD_DURATION`), excluded days not drawn over more than 72 months
+  (`GANTT_EXCLUDES_NOT_DRAWN`), an unusable `tickInterval` (`GANTT_TICK_INTERVAL_IGNORED`),
+  then the render's (`URL_REFUSED`, style warnings). `click … call` warns `CALLBACK_IGNORED`
+  at the first such click, at parse time.
+- `byStart` sorts with a comparator that treats unresolved tasks as equal to everything, which
+  is not consistent, so the order is whatever V8's `Array.prototype.sort` (TimSort: binary
+  insertion below 32 elements, runs and merges above) makes of it; naiad ports that.
+- The `gantt` section's `theme`, when a string, beats the root `theme` (core's
+  `resolveAppearance`, as for venn).
+- Colours come from the plugin's theme table (v12 theme-base's derivations, the same in every
+  theme; dark themes fill done tasks with `lightenHsl(mainBkg, 16%)`). Slots at or past 4
+  (`numberSectionStyles` above 4) get no state colours (`textColor`); a clickable label is
+  `#003163` in every theme. A linked task's bar and label go into one `<a href>` (no `target`)
+  after all the others; an unsafe URL draws it unlinked.
+- A label is one `<text>` with v12's anchor when it is one plain run, else the core label
+  writer; section titles break at v12's `<br>` forms only, other markup is shown as written.
+  A section statement with no title of its own (a repeated name, no rows) is an empty
+  `<g class="sectionTitle">` with its `data-ast`.
 
 ## Text output
 

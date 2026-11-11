@@ -1,471 +1,547 @@
-// Draws what mermaid 12.3.0's `src/diagrams/gantt/ganttRenderer.js` draws, with the colours
-// of `src/diagrams/gantt/styles.js` under the `redux-color` theme, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/render/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out gantt chart. Mermaid 13 has no gantt chart yet,
-//! so this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document of a laid-out gantt chart.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use naiad_core::Diagnostic;
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{
-    Attr, Root, SecurityLevel, SvgWriter, Value, check_link_target, check_url, open_root, translate,
+    Attr, Root, SecurityLevel, SvgWriter, Value, check_style, check_url, open_root, rotate, scale,
+    transforms, translate,
 };
+use naiad_core::text::{LabelBox, Style};
 use naiad_core::theme::Theme;
 
-use crate::config::GanttConfig;
-use crate::layout::{BarKind, GanttLayout, Placement};
-use crate::model::{GanttModel, Task};
+use crate::layout::metrics as m;
+use crate::layout::{Anchor, Axis, Bar, BarKind, GanttLayout, SectionTitle, Side};
+use crate::model::GanttModel;
+use crate::paint::{Paints, paints, state_of};
 
-/// The title's size (v12 `.titleText { font-size: 18px }`).
-const TITLE_SIZE: f64 = 18.0;
-/// The axis labels' size (v12 `font-size: 10`).
-const TICK_SIZE: f64 = 10.0;
-/// A marker label's size (v12 `.vertText { font-size: 15px }`).
-const VERT_SIZE: f64 = 15.0;
-/// Bars' corner radius (v12 `rx`, `ry`).
-const BAR_RADIUS: f64 = 3.0;
-/// Bars' outline (v12 `.task { stroke-width: 2 }`).
-const BAR_STROKE: f64 = 2.0;
-/// Row bands' opacity (v12 `.section0 { opacity: 0.2 }`).
-const ROW_OPACITY: f64 = 0.2;
-/// Grid lines' opacity (v12 `.grid .tick { opacity: 0.8 }`).
-const GRID_OPACITY: f64 = 0.8;
-/// A milestone's square is drawn at this scale (v12 `.milestone { scale(0.8) }`).
-const MILESTONE_SCALE: f64 = 0.8;
-
-/// The gantt colours, as Mermaid 12 names them, and what they fall back to: a theme variable
-/// (so the chart follows the theme) or a fixed colour. Each is drawn as
-/// `var(--mermaid-<name>,<fallback>)`, so a page can restyle the chart.
-enum Fallback {
-    /// A theme variable.
-    Theme(&'static str),
-    /// A colour of the theme's `cScale` palette.
-    Scale(usize),
-    /// A fixed colour (Mermaid 12's, the same in all its themes).
-    Fixed(&'static str),
-}
-
-const COLOURS: &[(&str, Fallback)] = &[
-    ("taskBkgColor", Fallback::Theme("fillType0")),
-    ("taskBorderColor", Fallback::Theme("primaryBorderColor")),
-    ("taskTextColor", Fallback::Theme("textColor")),
-    ("taskTextOutsideColor", Fallback::Theme("textColor")),
-    ("taskTextClickableColor", Fallback::Fixed("#003163")),
-    ("activeTaskBkgColor", Fallback::Theme("mainBkg")),
-    (
-        "activeTaskBorderColor",
-        Fallback::Theme("primaryBorderColor"),
-    ),
-    ("doneTaskBkgColor", Fallback::Theme("secondaryColor")),
-    (
-        "doneTaskBorderColor",
-        Fallback::Theme("secondaryBorderColor"),
-    ),
-    ("critBkgColor", Fallback::Fixed("red")),
-    ("critBorderColor", Fallback::Fixed("#ff8888")),
-    ("excludeBkgColor", Fallback::Theme("altBackground")),
-    ("gridColor", Fallback::Theme("clusterBorder")),
-    ("sectionBkgColor", Fallback::Scale(0)),
-    ("altSectionBkgColor", Fallback::Theme("background")),
-    ("sectionBkgColor2", Fallback::Scale(1)),
-    ("vertLineColor", Fallback::Theme("primaryBorderColor")),
-];
-
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
-}
-
-fn n(v: f64) -> Option<Value> {
+fn num(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-/// What [`render_gantt`] needs besides the model and layout.
-pub struct RenderContext<'a> {
-    /// The theme.
-    pub theme: &'a Theme,
-    /// The config.
-    pub config: &'a GanttConfig,
-    /// The render id.
-    pub id: &'a str,
-    /// Which link URLs are allowed.
-    pub security_level: SecurityLevel,
+fn st(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
 }
 
-/// Every colour the drawing uses, read before the root is written so that it declares the
-/// theme aliases they refer to.
-struct Paint {
-    text: String,
-    title: String,
-    font: String,
-    font_size: String,
-    colours: Vec<(&'static str, String)>,
+/// The writer, and the first number that is not finite in the order the SVG writes them
+/// (upstream's writer throws on it).
+struct Out {
+    w: SvgWriter,
+    bad: Option<f64>,
 }
 
-impl Paint {
-    fn new(theme: &Theme) -> Self {
-        let colours = COLOURS
-            .iter()
-            .map(|(name, fallback)| {
-                let fallback = match fallback {
-                    Fallback::Theme(v) => theme.color(v),
-                    Fallback::Scale(i) => {
-                        let scale = theme.palette("cScale");
-                        if scale.is_empty() {
-                            theme.color("primaryColor")
-                        } else {
-                            scale[i % scale.len()].clone()
-                        }
-                    }
-                    Fallback::Fixed(c) => (*c).to_owned(),
-                };
-                (*name, format!("var(--mermaid-{name},{fallback})"))
-            })
-            .collect();
-        Self {
-            text: theme.color("textColor"),
-            title: theme.color("titleColor"),
-            font: theme.font(),
-            font_size: theme.length("fontSize"),
-            colours,
+impl Out {
+    fn check(&mut self, v: f64) {
+        if !v.is_finite() && self.bad.is_none() {
+            self.bad = Some(v);
         }
     }
 
-    /// The colour `name` of [`COLOURS`].
-    fn var(&self, name: &str) -> String {
-        self.colours
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(_, c)| c.clone())
-            .unwrap_or_else(|| panic!("unknown gantt colour {name}"))
+    fn scan(&mut self, attrs: &[Attr]) {
+        for (_, v) in attrs {
+            match v {
+                Some(Value::Num(n)) => self.check(*n),
+                Some(Value::Nums(ns)) => {
+                    for n in ns {
+                        self.check(*n);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
+        self.scan(attrs);
+        self.w.open(tag, attrs);
+    }
+
+    fn leaf(&mut self, tag: &'static str, attrs: &[Attr]) {
+        self.scan(attrs);
+        self.w.leaf(tag, attrs);
+    }
+
+    fn close(&mut self) {
+        self.w.close();
+    }
+
+    fn text(&mut self, t: &str) {
+        self.w.text(t);
+    }
+
+    fn label(&mut self, b: &LabelBox, cx: f64, cy: f64, attrs: &[Attr]) {
+        self.scan(attrs);
+        for v in [cx, cy, b.width, b.height, b.baseline, b.line_height] {
+            self.check(v);
+        }
+        self.w.label(b, cx, cy, attrs);
     }
 }
 
-/// The fill and outline of a bar, by its v12 state classes.
-fn bar_paint(t: &Task, p: &Paint) -> (String, String) {
-    let (fill, stroke) = if t.active {
-        ("activeTaskBkgColor", "activeTaskBorderColor")
-    } else if t.done {
-        ("doneTaskBkgColor", "doneTaskBorderColor")
-    } else if t.crit {
-        ("critBkgColor", "critBorderColor")
-    } else {
-        ("taskBkgColor", "taskBorderColor")
-    };
-    let stroke = if t.crit { "critBorderColor" } else { stroke };
-    (p.var(fill), p.var(stroke))
+struct Scene<'a> {
+    out: Out,
+    model: &'a GanttModel,
+    layout: &'a GanttLayout,
+    paint: Paints,
 }
 
-/// The row band's colour for section style `i` (v12: sections 0 and 2 coloured, 1 and 3 not).
-fn row_fill(i: usize, p: &Paint) -> String {
-    p.var(match i % 4 {
-        0 => "sectionBkgColor",
-        2 => "sectionBkgColor2",
-        _ => "altSectionBkgColor",
-    })
-}
-
-/// Writes the chart as an SVG document.
+/// Writes the whole `<svg>` document for a laid-out gantt chart. Fails with the first number
+/// that is not finite, as upstream's writer does.
 pub fn render_gantt(
     model: &GanttModel,
     layout: &GanttLayout,
-    ctx: &RenderContext<'_>,
+    theme: &Theme,
+    use_max_width: bool,
+    id: &str,
     warnings: &mut Vec<Diagnostic>,
-) -> String {
-    let theme = ctx.theme;
-    let config = ctx.config;
-    let p = Paint::new(theme);
-    let mut w = SvgWriter::new();
+) -> Result<String, naiad_core::Error> {
+    let paint = paints(theme, layout);
+    let mut s = Scene {
+        out: Out {
+            w: SvgWriter::new(),
+            bad: None,
+        },
+        model,
+        layout,
+        paint,
+    };
+    open(&mut s, theme, use_max_width, id);
+    draw_excludes(&mut s);
+    draw_axis(&mut s, &layout.bottom_axis);
+    if let Some(a) = &layout.top_axis {
+        draw_axis(&mut s, a);
+    }
+    draw_bands(&mut s);
+    draw_tasks(&mut s, warnings);
+    draw_sections(&mut s);
+    draw_today(&mut s, warnings);
+    draw_title(&mut s);
+    s.out.close();
+    if let Some(v) = s.out.bad {
+        return Err(naiad_core::svg::non_finite_error(v));
+    }
+    Ok(s.out.w.finish())
+}
+
+/// The `<svg>` root with its title and description.
+fn open(s: &mut Scene<'_>, theme: &Theme, use_max_width: bool, id: &str) {
+    let b = s.layout.bounds;
+    // `Math.max(1, Math.ceil(v))`: NaN stays NaN.
+    let size = |v: f64| if v.is_nan() { v } else { v.ceil().max(1.0) };
+    let width = size(b.width);
+    let height = size(b.height);
+    for v in [b.x, b.y, width, height] {
+        s.out.check(v);
+    }
+    // Read before the root style is written, so it declares their aliases.
+    let font = theme.font();
+    let font_size = theme.length("fontSize");
     open_root(
-        &mut w,
+        &mut s.out.w,
         &Root {
             class: "mermaid-gantt",
             roledescription: "gantt",
-            view_box: [0.0, 0.0, layout.width, layout.height],
-            use_max_width: config.use_max_width,
-            id: ctx.id,
-            title: js_trim(&model.acc_title),
-            desc: js_trim(&model.acc_descr),
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
+            id,
+            title: js_trim(&s.model.acc_title),
+            desc: js_trim(&s.model.acc_descr),
             theme,
-            font_family: &p.font,
-            font_size: Some(&p.font_size),
+            font_family: &font,
+            font_size: Some(&font_size),
         },
     );
+}
 
-    draw_axes(layout, &p, &mut w);
-    draw_rows(layout, &p, &mut w);
-    draw_excludes(layout, &p, &mut w);
-    draw_tasks(model, layout, ctx, &p, &mut w, warnings);
-    draw_sections(layout, config, &p, &mut w);
+/// A measured label at its anchor and first baseline. A one-line label of one plain run is one
+/// `<text>` with v12's `text-anchor`; a label of several lines or runs goes through the
+/// writer's label layout, centred on the same box.
+fn draw_text(out: &mut Out, x: f64, y: f64, anchor: Anchor, t: &LabelBox, attrs: &[Attr]) {
+    if t.lines.is_empty() {
+        return;
+    }
+    let run = (t.lines.len() == 1 && t.lines[0].len() == 1).then(|| &t.lines[0][0]);
+    if let Some(run) = run.filter(|r| !r.style.has(Style::MONO) && !r.style.has(Style::UNDERLINE)) {
+        let mut a = attrs.to_vec();
+        a.extend([
+            ("x", num(x)),
+            ("y", num(y)),
+            ("text-anchor", st(anchor.as_str())),
+            (
+                "font-weight",
+                run.style.has(Style::BOLD).then(|| "bold".into()),
+            ),
+            (
+                "font-style",
+                run.style.has(Style::ITALIC).then(|| "italic".into()),
+            ),
+        ]);
+        out.open("text", &a);
+        out.text(&run.text);
+        out.close();
+        return;
+    }
+    let shift = match anchor {
+        Anchor::Start => t.width / 2.0,
+        Anchor::Middle => 0.0,
+        Anchor::End => -t.width / 2.0,
+    };
+    let cy = y - t.baseline + t.height / 2.0;
+    if anchor == Anchor::Middle {
+        out.label(t, x + shift, cy, attrs);
+    } else {
+        let mut left = t.clone();
+        left.left = true;
+        out.label(&left, x + shift, cy, attrs);
+    }
+}
 
-    let title = js_trim(&model.title);
-    if !title.is_empty() {
-        let (x, y) = layout.title;
-        w.open(
+/// v12 `drawExcludeDays`: one `exclude-range` rectangle per run of excluded days.
+fn draw_excludes(s: &mut Scene<'_>) {
+    if s.layout.excludes.is_empty() {
+        return;
+    }
+    s.out.open("g", &[]);
+    for r in &s.layout.excludes {
+        s.out.leaf(
+            "rect",
+            &[
+                ("class", st("exclude-range")),
+                ("x", num(r.x)),
+                ("y", num(r.y)),
+                ("width", num(r.width)),
+                ("height", num(r.height)),
+                ("fill", st(&s.paint.exclude)),
+            ],
+        );
+    }
+    s.out.close();
+}
+
+/// v12 `makeGrid`: a `grid` group of ticks, each a line across the plot and its label.
+fn draw_axis(s: &mut Scene<'_>, axis: &Axis) {
+    if axis.ticks.is_empty() {
+        return;
+    }
+    s.out.open("g", &[("class", st("grid"))]);
+    for t in &axis.ticks {
+        s.out.open(
+            "g",
+            &[("class", st("tick")), ("opacity", num(m::TICK_OPACITY))],
+        );
+        s.out.leaf(
+            "line",
+            &[
+                ("x1", num(t.x)),
+                ("y1", num(axis.y1)),
+                ("x2", num(t.x)),
+                ("y2", num(axis.y2)),
+                ("stroke", st(&s.paint.grid)),
+            ],
+        );
+        s.out.open(
             "text",
             &[
-                ("class", s("titleText")),
-                ("x", n(x)),
-                ("y", n(y)),
-                ("text-anchor", s("middle")),
-                ("fill", s(&p.title)),
-                ("font-size", n(TITLE_SIZE)),
+                ("x", num(t.x)),
+                ("y", num(axis.label_y)),
+                ("fill", st(&s.paint.tick_text)),
+                ("font-size", num(m::TICK_FONT_SIZE)),
+                ("text-anchor", st("middle")),
             ],
         );
-        w.text(title);
-        w.close();
+        s.out.text(&t.label);
+        s.out.close();
+        s.out.close();
     }
-    w.close();
-    w.finish()
+    s.out.close();
 }
 
-/// The grid: one group per axis, a line and a label per tick.
-fn draw_axes(layout: &GanttLayout, p: &Paint, w: &mut SvgWriter) {
-    for axis in &layout.axes {
-        w.open(
-            "g",
+/// One band per row (v12 `section sectionN`).
+fn draw_bands(s: &mut Scene<'_>) {
+    if s.layout.bands.is_empty() {
+        return;
+    }
+    s.out.open("g", &[]);
+    for (i, b) in s.layout.bands.iter().enumerate() {
+        s.out.leaf(
+            "rect",
             &[
-                ("class", s(if axis.top { "grid top" } else { "grid" })),
-                ("transform", s(translate(axis.at.0, axis.at.1))),
+                ("class", Some(format!("section section{}", b.slot).into())),
+                ("x", num(b.rect.x)),
+                ("y", num(b.rect.y)),
+                ("width", num(b.rect.width)),
+                ("height", num(b.rect.height)),
+                ("fill", st(&s.paint.bands[i])),
+                ("stroke", st("none")),
+                ("opacity", num(m::BAND_OPACITY)),
             ],
         );
-        for tick in &axis.ticks {
-            w.open(
-                "g",
-                &[
-                    ("class", s("tick")),
-                    ("transform", s(translate(tick.x, 0.0))),
-                ],
-            );
-            w.leaf(
-                "line",
-                &[
-                    ("y2", n(axis.y2)),
-                    ("stroke", s(p.var("gridColor"))),
-                    ("opacity", n(GRID_OPACITY)),
-                ],
-            );
-            w.open(
-                "text",
-                &[
-                    ("y", n(axis.text_y)),
-                    ("dy", s(if axis.top { "0em" } else { "0.71em" })),
-                    ("text-anchor", s("middle")),
-                    ("fill", s(&p.text)),
-                    ("font-size", n(TICK_SIZE)),
-                ],
-            );
-            w.text(&tick.label);
-            w.close();
-            w.close();
+    }
+    s.out.close();
+}
+
+/// Each linked bar's checked URL, by bar index, in bar order. One check, and at most one
+/// warning, per URL however many bars carry it.
+fn links_of(layout: &GanttLayout, warnings: &mut Vec<Diagnostic>) -> BTreeMap<usize, String> {
+    let mut urls: HashMap<&str, Option<String>> = HashMap::new();
+    let mut out = BTreeMap::new();
+    for (i, b) in layout.bars.iter().enumerate() {
+        let Some(href) = &b.href else { continue };
+        let url = urls
+            .entry(href.as_str())
+            .or_insert_with(|| check_url(href, SecurityLevel::Default, None, warnings));
+        if let Some(url) = url {
+            out.insert(i, url.clone());
         }
-        w.close();
     }
+    out
 }
 
-fn draw_rows(layout: &GanttLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout.rows.is_empty() {
-        return;
-    }
-    w.open("g", &[("class", s("rows"))]);
-    for row in &layout.rows {
-        let r = &row.rect;
-        w.leaf(
-            "rect",
-            &[
-                ("class", s(&row.class)),
-                ("x", n(r.x)),
-                ("y", n(r.y)),
-                ("width", n(r.width)),
-                ("height", n(r.height)),
-                ("fill", s(row_fill(row.style, p))),
-                ("opacity", n(ROW_OPACITY)),
-            ],
-        );
-    }
-    w.close();
+fn classes(names: &[Option<String>]) -> String {
+    names
+        .iter()
+        .flatten()
+        .filter(|n| !n.is_empty())
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
-fn draw_excludes(layout: &GanttLayout, p: &Paint, w: &mut SvgWriter) {
-    if layout.excludes.is_empty() {
-        return;
-    }
-    w.open("g", &[("class", s("excludes"))]);
-    for e in &layout.excludes {
-        let r = &e.rect;
-        w.leaf(
-            "rect",
-            &[
-                ("class", s("exclude-range")),
-                ("data-day", s(&e.day)),
-                ("x", n(r.x)),
-                ("y", n(r.y)),
-                ("width", n(r.width)),
-                ("height", n(r.height)),
-                ("fill", s(p.var("excludeBkgColor"))),
-            ],
-        );
-    }
-    w.close();
+/// v12's bar classes: `task`, `vert`/`milestone`, the state and slot, `clickable`.
+fn bar_class(b: &Bar) -> String {
+    classes(&[
+        Some("task".into()),
+        (b.kind == BarKind::Vert).then(|| "vert".into()),
+        b.milestone.then(|| "milestone".into()),
+        Some(format!("{}{}", state_of(b), b.slot)),
+        b.clickable.then(|| "clickable".into()),
+    ])
 }
 
-fn draw_tasks(
-    model: &GanttModel,
-    layout: &GanttLayout,
-    ctx: &RenderContext<'_>,
-    p: &Paint,
-    w: &mut SvgWriter,
-    warnings: &mut Vec<Diagnostic>,
-) {
+/// v12's label classes: the side and slot, then the state text classes.
+fn label_class(b: &Bar) -> String {
+    let n = b.slot;
+    let side = match b.label.side {
+        Side::Inside => "taskText",
+        Side::Right => "taskTextOutsideRight",
+        Side::Left => "taskTextOutsideLeft",
+    };
+    let slotted = if b.label.side == Side::Inside {
+        format!("taskText{n}")
+    } else {
+        format!("taskTextOutside{n}")
+    };
+    classes(&[
+        b.clickable.then(|| "clickable".into()),
+        Some(side.into()),
+        Some(slotted),
+        b.active.then(|| {
+            if b.crit {
+                format!("activeCritText{n}")
+            } else {
+                format!("activeText{n}")
+            }
+        }),
+        b.done.then(|| {
+            if b.crit {
+                format!("doneCritText{n}")
+            } else {
+                format!("doneText{n}")
+            }
+        }),
+        (!b.done && b.crit).then(|| format!("critText{n}")),
+        b.milestone.then(|| "milestoneText".into()),
+        (b.kind == BarKind::Vert).then(|| "vertText".into()),
+    ])
+}
+
+fn draw_bar(s: &mut Scene<'_>, b: &Bar, i: usize) {
+    let p = &s.paint.bars[i];
+    let transform = b.pivot.map(|(k, o)| {
+        transforms(&[
+            &rotate(m::MILESTONE_ROTATION, Some(o)),
+            &translate(o.0, o.1),
+            &scale(k, k),
+            &translate(-o.0, -o.1),
+        ])
+    });
+    let attrs = [
+        ("class", Some(bar_class(b).into())),
+        ("data-id", st(&b.id)),
+        ("data-ast", st(&b.ast)),
+        ("x", num(b.rect.x)),
+        ("y", num(b.rect.y)),
+        ("width", num(b.rect.width)),
+        ("height", num(b.rect.height)),
+        ("rx", num(b.radius)),
+        ("ry", num(b.radius)),
+        ("fill", st(&p.fill)),
+        ("stroke", p.stroke.as_deref().and_then(st)),
+        (
+            "stroke-width",
+            p.stroke.as_ref().and(num(m::BAR_STROKE_WIDTH)),
+        ),
+        ("transform", transform.map(Value::Str)),
+    ];
+    s.out.scan(&attrs);
+    // The transform's numbers are written last.
+    if let Some((k, o)) = b.pivot {
+        for v in [o.0, o.1, k] {
+            s.out.check(v);
+        }
+    }
+    s.out.w.leaf("rect", &attrs);
+}
+
+fn draw_label(s: &mut Scene<'_>, b: &Bar, i: usize) {
+    let size = if b.kind == BarKind::Vert {
+        m::VERT_FONT_SIZE
+    } else {
+        s.layout.font_size
+    };
+    let attrs = [
+        ("class", Some(label_class(b).into())),
+        ("data-id", st(&b.id)),
+        ("fill", st(&s.paint.labels[i])),
+        ("font-size", num(size)),
+    ];
+    let l = &b.label;
+    draw_text(&mut s.out, l.x, l.y, l.anchor, &l.text, &attrs);
+}
+
+/// v12 `drawRects`: every bar, then every label; a linked task's bar and label after them in
+/// one `<a href>`, with no `target`. An unsafe URL draws the task unlinked (`URL_REFUSED`).
+fn draw_tasks(s: &mut Scene<'_>, warnings: &mut Vec<Diagnostic>) {
+    let layout = s.layout;
     if layout.bars.is_empty() {
         return;
     }
-    let c = ctx.config;
-    w.open("g", &[("class", s("tasks"))]);
-    for (bar, label) in layout.bars.iter().zip(&layout.labels) {
-        let t = &model.tasks[bar.task];
-        w.open("g", &[("class", s(&bar.class)), ("data-id", s(&bar.id))]);
-        let href = model
-            .links
-            .iter()
-            .find(|(id, _)| *id == t.id)
-            .and_then(|(_, url)| check_url(url, ctx.security_level, None, warnings));
-        if let Some(href) = &href {
-            let target = check_link_target(Some("_top"), warnings);
-            w.open(
-                "a",
-                &[
-                    ("href", s(href.clone())),
-                    ("target", target.map(Value::Str)),
-                ],
-            );
+    let links = links_of(layout, warnings);
+    s.out.open("g", &[]);
+    for (i, b) in layout.bars.iter().enumerate() {
+        if !links.contains_key(&i) {
+            draw_bar(s, b, i);
         }
-        let r = &bar.rect;
-        match bar.kind {
-            BarKind::Task => {
-                let (fill, stroke) = bar_paint(t, p);
-                w.leaf(
-                    "rect",
-                    &[
-                        ("id", s(format!("{}-{}", ctx.id, bar.id))),
-                        ("x", n(r.x)),
-                        ("y", n(r.y)),
-                        ("width", n(r.width)),
-                        ("height", n(r.height)),
-                        ("rx", n(BAR_RADIUS)),
-                        ("ry", n(BAR_RADIUS)),
-                        ("fill", s(fill)),
-                        ("stroke", s(stroke)),
-                        ("stroke-width", n(BAR_STROKE)),
-                    ],
-                );
-            }
-            BarKind::Milestone => {
-                let (fill, stroke) = bar_paint(t, p);
-                let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
-                let half = r.height * MILESTONE_SCALE * std::f64::consts::FRAC_1_SQRT_2;
-                w.leaf(
-                    "polygon",
-                    &[
-                        ("id", s(format!("{}-{}", ctx.id, bar.id))),
-                        (
-                            "points",
-                            Some(Value::Points(vec![
-                                cx,
-                                cy - half,
-                                cx + half,
-                                cy,
-                                cx,
-                                cy + half,
-                                cx - half,
-                                cy,
-                            ])),
-                        ),
-                        ("fill", s(fill)),
-                        ("stroke", s(stroke)),
-                        ("stroke-width", n(BAR_STROKE)),
-                    ],
-                );
-            }
-            BarKind::Vert => {
-                w.leaf(
-                    "rect",
-                    &[
-                        ("id", s(format!("{}-{}", ctx.id, bar.id))),
-                        ("x", n(r.x)),
-                        ("y", n(r.y)),
-                        ("width", n(r.width)),
-                        ("height", n(r.height)),
-                        ("fill", s(p.var("vertLineColor"))),
-                    ],
-                );
-            }
-        }
-        let clickable = t.classes.iter().any(|c| c == "clickable");
-        let (anchor, fill, size) = match (bar.kind, label.placement) {
-            (BarKind::Vert, _) => ("middle", p.var("vertLineColor"), VERT_SIZE),
-            (_, Placement::Inside) => ("middle", p.var("taskTextColor"), c.font_size),
-            (_, Placement::Left) => ("end", p.var("taskTextOutsideColor"), c.font_size),
-            (_, Placement::Right) => ("start", p.var("taskTextOutsideColor"), c.font_size),
-        };
-        let fill = if clickable && bar.kind != BarKind::Vert {
-            p.var("taskTextClickableColor")
-        } else {
-            fill
-        };
-        let attrs: Vec<Attr> = vec![
-            ("id", s(format!("{}-{}-text", ctx.id, label.id))),
-            ("x", n(label.x)),
-            ("y", n(label.y)),
-            ("text-anchor", s(anchor)),
-            ("fill", s(fill)),
-            ("font-size", n(size)),
-            ("font-weight", clickable.then(|| Value::Str("bold".into()))),
-        ];
-        w.open("text", &attrs);
-        w.text(&label.text);
-        w.close();
-        if href.is_some() {
-            w.close();
-        }
-        w.close();
     }
-    w.close();
+    for (i, b) in layout.bars.iter().enumerate() {
+        if !links.contains_key(&i) {
+            draw_label(s, b, i);
+        }
+    }
+    for (&i, href) in &links {
+        let b = &layout.bars[i];
+        s.out.open("a", &[("href", st(href))]);
+        draw_bar(s, b, i);
+        draw_label(s, b, i);
+        s.out.close();
+    }
+    s.out.close();
 }
 
-fn draw_sections(layout: &GanttLayout, c: &GanttConfig, p: &Paint, w: &mut SvgWriter) {
-    if layout.sections.is_empty() {
+/// v12 `vertLabels`: a section title's lines, 1em apart, each centred on its own line, the
+/// block centred on the section's rows.
+fn draw_section(s: &mut Scene<'_>, t: &SectionTitle, i: usize) {
+    let text = &t.text;
+    if text.lines.is_empty() {
         return;
     }
-    w.open("g", &[("class", s("sections"))]);
-    for sec in &layout.sections {
-        w.open(
-            "text",
+    let pitch = t.line_height;
+    let b = LabelBox {
+        lines: text.lines.clone(),
+        indents: text.indents.clone(),
+        widths: text.widths.clone(),
+        width: text.width,
+        height: text.lines.len() as f64 * pitch,
+        line_height: pitch,
+        baseline: pitch / 2.0 + text.baseline - text.line_height / 2.0,
+        left: true,
+    };
+    let attrs = [
+        (
+            "class",
+            Some(format!("sectionTitle sectionTitle{}", t.slot).into()),
+        ),
+        ("data-id", st(&t.section)),
+        ("data-ast", t.ast.as_deref().and_then(st)),
+        ("fill", st(&s.paint.sections[i])),
+        ("font-size", num(s.layout.section_font_size)),
+    ];
+    s.out.label(&b, t.x + text.width / 2.0, t.y, &attrs);
+}
+
+/// The section titles, one per name as v12 drew them. A section statement with no title of its
+/// own gets an empty `<g class="sectionTitle">` with its `data-ast`, so every section maps to
+/// one element.
+fn draw_sections(s: &mut Scene<'_>) {
+    let layout = s.layout;
+    let titled: HashSet<&str> = layout
+        .sections
+        .iter()
+        .filter(|t| !t.text.lines.is_empty())
+        .filter_map(|t| t.ast.as_deref().filter(|a| !a.is_empty()))
+        .collect();
+    let markers: Vec<_> = s
+        .model
+        .sections
+        .iter()
+        .filter(|t| !titled.contains(t.ast.as_str()))
+        .collect();
+    if titled.is_empty() && markers.is_empty() {
+        return;
+    }
+    s.out.open("g", &[]);
+    for (i, t) in layout.sections.iter().enumerate() {
+        draw_section(s, t, i);
+    }
+    for t in markers {
+        s.out.leaf(
+            "g",
             &[
-                ("class", s(&sec.class)),
-                ("x", n(sec.x)),
-                ("y", n(sec.y)),
-                (
-                    "dy",
-                    s(format!("{}em", naiad_core::jsnum::to_string(sec.dy))),
-                ),
-                ("dominant-baseline", s("central")),
-                ("fill", s(&p.text)),
-                ("font-size", n(c.section_font_size)),
+                ("class", st("sectionTitle")),
+                ("data-id", st(&t.text)),
+                ("data-ast", st(&t.ast)),
             ],
         );
-        for (j, row) in sec.rows.iter().enumerate() {
-            w.open(
-                "tspan",
-                &[
-                    ("x", n(sec.x)),
-                    ("dy", (j > 0).then(|| Value::Str("1em".into()))),
-                ],
-            );
-            w.text(row);
-            w.close();
-        }
-        w.close();
     }
-    w.close();
+    s.out.close();
+}
+
+/// v12 `drawToday`: `todayMarker` split on `,`, checked.
+fn draw_today(s: &mut Scene<'_>, warnings: &mut Vec<Diagnostic>) {
+    let Some(t) = &s.layout.today else { return };
+    let style = t.style.as_ref().map(|st| {
+        let parts: Vec<String> = st.split(',').map(str::to_owned).collect();
+        check_style(&parts, warnings)
+    });
+    s.out.open("g", &[("class", st("today"))]);
+    let mut attrs = naiad_core::svg::Attrs(vec![
+        ("class", st("today")),
+        ("x1", num(t.x)),
+        ("y1", num(t.y1)),
+        ("x2", num(t.x)),
+        ("y2", num(t.y2)),
+        ("fill", st("none")),
+        ("stroke", st(&s.paint.today)),
+        ("stroke-width", num(m::TODAY_STROKE_WIDTH)),
+    ]);
+    if let Some(style) = &style {
+        attrs.extend(&style.shape);
+    }
+    s.out.leaf("line", &attrs);
+    s.out.close();
+}
+
+/// The title, centred, v12 `.titleText { font-size: 18px }`.
+fn draw_title(s: &mut Scene<'_>) {
+    let Some(t) = &s.layout.title else { return };
+    let attrs = [
+        ("class", st("titleText")),
+        ("fill", st(&s.paint.title)),
+        ("font-size", num(m::TITLE_FONT_SIZE)),
+    ];
+    draw_text(&mut s.out, t.x, t.y, Anchor::Middle, &t.text, &attrs);
 }

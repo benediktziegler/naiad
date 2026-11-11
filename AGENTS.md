@@ -6,7 +6,7 @@ convention changes (the PR that changes the convention updates this file).
 naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.2`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
-cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, and the two other types of `13.0.0-alpha.2` still to port, see below), exposed through
+cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, and wardley, the last type of `13.0.0-alpha.2` still to port, see below), exposed through
 a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules
@@ -142,7 +142,7 @@ Mermaid v13 does not ship every Mermaid 12 type yet (architecture, block, c4, â€
 ports them from **`mermaid@12.3.0`** as experimental crates. There is no v13 output, so the
 byte-identical rule does not apply. Since `13.0.0-alpha.2`, v13 ships gantt, gitGraph, info,
 kanban, cynefin, mindmap, radar, sankey, packet, treemap, xychart, wardley and venn as
-rewrites. info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart and venn are ported from v13 now; naiad's crates for the
+rewrites. info, packet, sankey, cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn and gantt are ported from v13 now; naiad's crates for the
 others are still the v12 ports, experimental with `in_mermaid_v13: false`, until each is ported from v13 as a normal diagram (last bullet).
 For the v12 ports:
 
@@ -237,7 +237,8 @@ never written by hand.
     && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs
   ```
   CI reruns this and fails if the committed fixtures differ, so always commit regenerated
-  fixtures. Renders use `deterministic: true` and the render id `naiad`.
+  fixtures. Renders use `deterministic: true`, the render id `naiad` and `now` =
+  2000-01-01T00:00:00Z in UTC (`REFERENCE_NOW`, which gantt charts are scheduled at).
 - The Rust harness is `crates/naiad/tests/conformance.rs`. `NAIAD_BLESS=1 cargo test -p naiad
   --test conformance` writes `<case>.actual.svg` next to each failing golden for diffing
   (do not commit those).

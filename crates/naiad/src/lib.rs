@@ -139,7 +139,7 @@ pub struct Options {
     #[cfg(feature = "mindmap")]
     #[serde(deserialize_with = "null_is_default")]
     pub mindmap: naiad_mindmap::MindmapConfig,
-    /// The `gantt` config section (experimental).
+    /// The `gantt` config section.
     #[cfg(feature = "gantt")]
     #[serde(deserialize_with = "null_is_default")]
     pub gantt: naiad_gantt::GanttConfig,
@@ -1672,18 +1672,18 @@ mod tests {
 
     #[cfg(feature = "gantt")]
     #[test]
-    fn gantt_charts_are_experimental() {
+    fn gantt_charts_render_as_in_mermaid_v13() {
         let src = "gantt\n  dateFormat YYYY-MM-DD\n  Task :a1, 2024-01-01, 3d";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "gantt" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "gantt" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"gantt":{"barHeight":30,"nope":1}}"#).unwrap();
-        assert_eq!(o.gantt.bar_height, 30.0);
+        assert_eq!(o.gantt.bar_height, Some(serde_json::json!(30)));
         assert_eq!(o.unknown_keys(), ["gantt.nope"]);
         // The chart follows the theme.
         let dark = render(src, &Options::from_json(r#"{"theme":"dark"}"#).unwrap()).unwrap();

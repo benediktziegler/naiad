@@ -87,7 +87,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("kanban", |b| starts(b, "kanban")),
     v13("class", |b| starts(b, "classDiagram")),
     v13("er", |b| starts(b, "erDiagram")),
-    other("gantt", |b| starts(b, "gantt")),
+    v13("gantt", |b| starts(b, "gantt")),
     v13("info", |b| starts(b, "info")),
     v13("pie", |b| starts(b, "pie")),
     other("requirement", |b| starts(b, "requirement")),
@@ -188,6 +188,7 @@ mod tests {
             "gitGraph",
             "xychart",
             "venn",
+            "gantt",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

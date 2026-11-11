@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -32,8 +32,7 @@ journey = ["dep:naiad-journey"]
 timeline = ["dep:naiad-timeline"]
 ## Quadrant charts.
 quadrant = ["dep:naiad-quadrant"]
-## Gantt charts (experimental: Mermaid 13 has none yet; ported from Mermaid 12, drawn in
-## naiad's own Mermaid 13 style). Not in `default`.
+## Gantt charts (tasks in sections on a time axis).
 gantt = ["dep:naiad-gantt"]
 ## Git graphs (`gitGraph`, commits on branches).
 gitgraph = ["dep:naiad-gitgraph"]
@@ -43,25 +42,25 @@ xychart = ["dep:naiad-xychart"]
 packet = ["dep:naiad-packet"]
 ## Radar charts (`radar-beta`, values on axes around a centre).
 radar = ["dep:naiad-radar"]
-## Treemaps (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Treemaps (experimental, from Mermaid 12). Not in `default`.
 treemap = ["dep:naiad-treemap"]
 treeview = ["dep:naiad-treeview"]
 ## Sankey diagrams (`sankey`, flows between nodes laid out with d3-sankey).
 sankey = ["dep:naiad-sankey"]
-## C4 diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## C4 diagrams (experimental, from Mermaid 12). Not in `default`.
 c4 = ["dep:naiad-c4"]
-## Architecture diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Architecture diagrams (experimental, from Mermaid 12). Not in `default`.
 architecture = ["dep:naiad-architecture"]
-## Block diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Block diagrams (experimental, from Mermaid 12). Not in `default`.
 block = ["dep:naiad-block"]
-## Requirement diagrams (experimental, from Mermaid 12 like `gantt`). Not in `default`. They
+## Requirement diagrams (experimental, from Mermaid 12). Not in `default`. They
 ## read their settings from the `state` section, as Mermaid 12 does, so they bring `state`.
 requirement = ["dep:naiad-requirement", "state"]
 ## Kanban boards (`kanban`, columns of cards).
 kanban = ["dep:naiad-kanban"]
 ## Info diagrams (`info`, prints the Mermaid version).
 info = ["dep:naiad-info"]
-## Mindmaps (experimental, from Mermaid 12 like `gantt`). Not in `default`.
+## Mindmaps (experimental, from Mermaid 12). Not in `default`.
 mindmap = ["dep:naiad-mindmap"]
 ## Cynefin diagrams (`cynefin-beta`, the five Cynefin domains and transitions).
 cynefin = ["dep:naiad-cynefin"]
@@ -86,7 +85,7 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["gantt", "c4", "architecture", "block", "requirement", "ishikawa", "wardley", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
+experimental = ["c4", "architecture", "block", "requirement", "ishikawa", "wardley", "railroad", "usecase", "swimlane", "treeview", "agentflow", "eventmodeling"]
 
 [dependencies]
 naiad-core.workspace = true

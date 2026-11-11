@@ -31,6 +31,8 @@ const { parseKanban } = await mod('diagram-kanban/dist/parser/index.js');
 const { parseGitGraph } = await mod('diagram-gitgraph/dist/parser/index.js');
 const { parseXyChart } = await mod('diagram-xychart/dist/parser/index.js');
 const { parseVenn } = await mod('diagram-venn/dist/parser/index.js');
+const { parseGantt } = await mod('diagram-gantt/dist/parser/index.js');
+const { withCallbackClaims } = await mod('diagram-gantt/dist/parser/callbacks.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2445,6 +2447,97 @@ for (const src of vennSources) {
   });
 }
 
+// ---- gantt ------------------------------------------------------------------------------
+
+const GANTT_CURATED = [
+  'gantt',
+  'gantt\n',
+  'ganttx\n  title x',
+  'GANTT\n  title x',
+  'gantt extra\n  title x',
+  'gantt\n  title A title\n  dateFormat YYYY-MM-DD\n  section S\n  A :a, 2024-01-01, 3d\n  B :after a, 2d',
+  'gantt\n  dateFormat  YYYY-MM-DD HH:mm\n  axisFormat %H:%M\n  tickInterval 1hour\n  weekday monday\n  topAxis\n  inclusiveEndDates\n  todayMarker off',
+  'gantt\n  excludes weekends, 2024-01-01\n  includes 2024-01-06\n  weekend friday\n  weekend saturday',
+  'gantt\n  section A\n  section A\n  section\n  section  B<br>C',
+  'gantt\n  Task one :done, crit, active, milestone, vert, t1, 2024-01-01, 1d',
+  'gantt\n  A :a1, 2024-01-01, 2d\n  B :a1, 2024-01-02, 3d\n  C : 1d\n  D :\n  E :,,',
+  'gantt\n  A :a, after b c, until d',
+  'gantt\n  click a href "https://x"\n  click a,b call f("1", 2)\n  click a call g()\n  click a href "u" call h(x)\n  click a call k',
+  'gantt\n  click\n  click a\n  click a href\n  click a call',
+  'gantt\n  accTitle: The title\n  accDescr: One line\n  accDescr {\n    two\n    lines\n  }',
+  'gantt\n  accDescr {\n    unclosed',
+  'gantt\n  accTitle\n  accDescr',
+  'gantt\n  %% comment\n  title x %% not a comment\n  section S;A :a, 2024-01-01, 1d;B :b, after a, 1d',
+  'gantt\n  #quot; :a, 2024-01-01, 1d\n  x #35; y :b, 2024-01-01, 1d',
+  'gantt\n  dateFormat\n  axisFormat\n  tickInterval\n  excludes\n  includes\n  todayMarker',
+  'gantt\n  title\n  section\n  :a, 1d',
+  'gantt\r\n  title CRLF\r\n  section S\r\n  A :a, 2024-01-01, 1d\r\n',
+  'gantt\n  A task with a very long name and spaces   :   a ,  2024-01-01 , 2d  ',
+  'gantt\n  weekday tuesday\n  weekday Friday\n  weekend sunday',
+  '%%{init: {"gantt": {"barHeight": 40}}}%%\ngantt\n  title x',
+  '---\ntitle: Front\n---\ngantt\n  section S',
+  '---\ntitle: Front\n---\ngantt\n  title Own',
+  'gantt\n  title a\n  title b',
+  'gantt\n  dateFormat YYYY\n  dateFormat MM',
+  'gantt\n  :',
+  'gantt\n  A :a, 2024-01-01, 2d\n  @@@',
+  'gantt\n  section S\n    Nested indentation :a, 2024-01-01, 1d\n\t\tTabs :b, 1d',
+  'gantt\n  ¤ :a, 1d\n  é :é, 1d\n  任务 :任务, 2024-01-01, 1d',
+  'gantt\n  A :__proto__, 2024-01-01, 1d\n  B :constructor, after __proto__, 1d',
+];
+const GANTT_WORDS = ['gantt', 'title', 'section', 'dateFormat', 'axisFormat', 'tickInterval', 'excludes', 'includes', 'todayMarker', 'topAxis', 'inclusiveEndDates', 'weekday', 'weekend', 'click', 'href', 'call', 'accTitle:', 'accDescr', '{', '}', ':', ',', ';', 'after', 'until', 'done', 'crit', 'active', 'milestone', 'vert', 'a1', 'b2', '2024-01-01', '3d', '1w', '"x"', '(', ')', '%%', '#', '¤', 'é', ''];
+function randomGantt(valid) {
+  const lines = pick(0.95) ? ['gantt'] : [];
+  const ids = ['a', 'b', 'c', 'id1', 'x-y', 'é'];
+  const n = int(0, 10);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const r = rand();
+      const tags = () => Array.from({ length: int(0, 2) }, () => any(['done', 'crit', 'active', 'milestone', 'vert']) + ', ').join('');
+      const start = () => any(['2024-01-01', '2024-02-29', `after ${any(ids)}`, `after ${any(ids)} ${any(ids)}`, '']);
+      const end = () => any(['3d', '1w', '2h', '30m', '0d', '2024-03-01', `until ${any(ids)}`, 'x']);
+      if (r < 0.06) lines.push(`  title ${any(['Plan', 'A b c', '', 'x%%y'])}`);
+      else if (r < 0.1) lines.push(`  dateFormat ${any(['YYYY-MM-DD', 'DD.MM.YYYY', 'x', 'HH:mm'])}`);
+      else if (r < 0.13) lines.push(`  ${any(['axisFormat %d', 'tickInterval 2day', 'topAxis', 'inclusiveEndDates', 'todayMarker off', 'weekday monday', 'weekend friday'])}`);
+      else if (r < 0.17) lines.push(`  ${any(['excludes', 'includes'])} ${any(['weekends', '2024-01-02', 'monday, 2024-01-03', 'sunday'])}`);
+      else if (r < 0.3) lines.push(`  section ${any(['S', 'Two words', 'a<br>b', ''])}`);
+      else if (r < 0.85) lines.push(`  ${any(['Task', 'A b', 'x:y', 'é'])} :${tags()}${pick(0.7) ? any(ids) + ', ' : ''}${start()}${pick(0.8) ? ', ' + end() : ''}`);
+      else if (r < 0.92) lines.push(`  click ${any(ids)}${pick(0.3) ? ',' + any(ids) : ''} ${any(['href "https://x"', 'call f()', 'call g(1, "2")', 'href "u" call h()'])}`);
+      else if (r < 0.96) lines.push(`  ${any(['accTitle: t', 'accDescr: d', 'accDescr {\n  multi\n  }'])}`);
+      else lines.push('  %% c');
+    } else {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(GANTT_WORDS));
+      lines.push(' '.repeat(int(0, 6)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const ganttCases = [];
+const ganttSources = [...GANTT_CURATED];
+for (let c = 0; c < 300; c++) ganttSources.push(randomGantt(c % 3 !== 0));
+for (const src of ganttSources) {
+  const r = withCallbackClaims(parseGantt(src));
+  // The model's `warnings` repeat the parse's warning diagnostics; ranges are compared apart.
+  const { warnings: _, source: __, ...model } = r.model;
+  const tasks = model.tasks.map(({ range, dataRange, ...t }) => t);
+  const clicks = model.clicks.map(({ range, ...c }) => c);
+  ganttCases.push({
+    src,
+    model: JSON.parse(JSON.stringify({ ...model, tasks, clicks })),
+    ranges: {
+      tasks: r.model.tasks.map((t) => [t.range.start, t.range.end, t.dataRange.start, t.dataRange.end]),
+      clicks: r.model.clicks.map((c) => [c.range.start, c.range.end]),
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2467,6 +2560,7 @@ writeFileSync(join(out, 'kanban.json'), JSON.stringify(kanbanCases, null, 1) + '
 writeFileSync(join(out, 'gitgraph.json'), JSON.stringify(gitCases, null, 1) + '\n');
 writeFileSync(join(out, 'xychart.json'), JSON.stringify(xyCases, null, 1) + '\n');
 writeFileSync(join(out, 'venn.json'), JSON.stringify(vennCases, null, 1) + '\n');
+writeFileSync(join(out, 'gantt.json'), JSON.stringify(ganttCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt and ${yamlCases.length} YAML cases`,
 );

@@ -661,6 +661,38 @@ pub static VENN: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-gantt` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static GANTT: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "activeTaskBkgColor", alias: "gab", kind: Kind::Color },
+        Def { name: "activeTaskBorderColor", alias: "gao", kind: Kind::Color },
+        Def { name: "altSectionBkgColor", alias: "gb1", kind: Kind::Color },
+        Def { name: "critBkgColor", alias: "gcb", kind: Kind::Color },
+        Def { name: "critBorderColor", alias: "gco", kind: Kind::Color },
+        Def { name: "doneTaskBkgColor", alias: "gdb", kind: Kind::Color },
+        Def { name: "doneTaskBorderColor", alias: "gdo", kind: Kind::Color },
+        Def { name: "excludeBkgColor", alias: "gxb", kind: Kind::Color },
+        Def { name: "gridColor", alias: "ggc", kind: Kind::Color },
+        Def { name: "sectionBkgColor", alias: "gb0", kind: Kind::Color },
+        Def { name: "sectionBkgColor2", alias: "gb2", kind: Kind::Color },
+        Def { name: "taskBkgColor", alias: "gtb", kind: Kind::Color },
+        Def { name: "taskBorderColor", alias: "gto", kind: Kind::Color },
+        Def { name: "taskTextColor", alias: "gtt", kind: Kind::Color },
+        Def { name: "taskTextDarkColor", alias: "gtd", kind: Kind::Color },
+        Def { name: "taskTextOutsideColor", alias: "gtx", kind: Kind::Color },
+        Def { name: "todayLineColor", alias: "gtl", kind: Kind::Color },
+        Def { name: "vertLineColor", alias: "gvl", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("sectionBkgColor", "tertiaryColor"), ("altSectionBkgColor", "white"), ("sectionBkgColor2", "primaryColor"), ("excludeBkgColor", "#eeeeee"), ("taskBorderColor", "primaryBorderColor"), ("taskBkgColor", "primaryColor"), ("activeTaskBorderColor", "primaryColor"), ("activeTaskBkgColor", "lightenHsl(primaryColor, 23%)"), ("gridColor", "lightgrey"), ("doneTaskBkgColor", "lightgrey"), ("doneTaskBorderColor", "grey"), ("critBorderColor", "#ff8888"), ("critBkgColor", "red"), ("todayLineColor", "red"), ("vertLineColor", "primaryBorderColor"), ("taskTextColor", "textColor"), ("taskTextOutsideColor", "textColor"), ("taskTextDarkColor", "textColor")],
+    dark: &[("doneTaskBkgColor", "lightenHsl(mainBkg, 16%)")],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -681,6 +713,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "gitgraph" => &GITGRAPH,
         "xychart" => &XYCHART,
         "venn" => &VENN,
+        "gantt" => &GANTT,
         _ => return None,
     })
 }

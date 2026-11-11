@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -39,7 +39,7 @@ journey = ["naiad/journey"]
 timeline = ["naiad/timeline"]
 ## Quadrant charts.
 quadrant = ["naiad/quadrant"]
-## Gantt charts (experimental, not in `default`).
+## Gantt charts.
 gantt = ["naiad/gantt"]
 ## Git graphs.
 gitgraph = ["naiad/gitgraph"]

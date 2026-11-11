@@ -146,7 +146,7 @@
     ]
   },
   {
-    "heading": "Gantt charts (experimental)",
+    "heading": "Gantt charts",
     "examples": [
       { "file": "gantt/release-plan", "title": "Done, active and critical tasks, a milestone and a marker", "alt": "Gantt chart of a release plan with done, active and critical tasks, a milestone and a marker" },
       { "file": "gantt/sprint", "title": "Compact mode with daily ticks", "alt": "Compact gantt chart of a sprint with daily ticks" }

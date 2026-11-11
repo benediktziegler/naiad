@@ -16,11 +16,9 @@ pub const MS_MINUTE: f64 = 60.0 * MS_SECOND;
 pub const MS_HOUR: f64 = 60.0 * MS_MINUTE;
 /// Milliseconds in a day.
 pub const MS_DAY: f64 = 24.0 * MS_HOUR;
-/// Milliseconds in a week.
-pub const MS_WEEK: f64 = 7.0 * MS_DAY;
 
-/// The date naiad uses wherever Mermaid 12 reads the clock (`new Date()`): 2000-01-01T00:00:00Z.
-/// The conformance fixtures are generated with the clock frozen at the same instant.
+/// The `now` naiad schedules every chart at (upstream's `RenderOptions.now`):
+/// 2000-01-01T00:00:00Z. The conformance fixtures are rendered at the same instant, in UTC.
 pub const REFERENCE_NOW: Time = 946_684_800_000.0;
 
 /// `ToIntegerOrInfinity`.
@@ -181,11 +179,6 @@ pub fn set_hours(t: Time, h: f64, m: f64, s: f64, ms: f64) -> Time {
     ))
 }
 
-/// The number of days in month `m` (0–11) of year `y`.
-pub fn days_in_month(y: f64, m: f64) -> f64 {
-    make_day(y, m + 1.0, 1.0) - make_day(y, m, 1.0)
-}
-
 /// JavaScript `Math.round`.
 pub fn js_round(v: f64) -> f64 {
     (v + 0.5).floor()
@@ -217,7 +210,6 @@ mod tests {
         );
         assert_eq!(fields(-1.0).unwrap().year, 1969.0);
         assert!(utc(1e9, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0).is_nan());
-        assert_eq!(days_in_month(2024.0, 1.0), 29.0);
         assert_eq!(js_round(-2.5), -2.0);
     }
 }

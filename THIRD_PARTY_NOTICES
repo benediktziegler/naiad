@@ -60,6 +60,10 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-venn (13.0.0-alpha.2) the lexer, tokens, parser, model, config,
                              solver (its venn.js and fmin port, below), layout, renderer
                              and colours
+  @mermaid-js/diagram-gantt (13.0.0-alpha.2) the lexer, tokens, parser, model, config,
+                             dates and axis (its ports of Pele's dayjs and d3-time code,
+                             below), schedule, layout (metrics, env, chart, bars, parts)
+                             and renderer (paint)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
@@ -113,6 +117,8 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-core/src/parser_kit/mod.rs   (upstream src/parser-kit, whose character
                                              classes come from Pele's src/util/chars.ts
                                              and src/util/unicode.ts at 3a2f075)
+  crates/naiad-gantt/src/dates.rs          (Pele's src/diagrams/gantt/dates.ts)
+  crates/naiad-gantt/src/axis.rs           (Pele's src/diagrams/gantt/axis.ts)
   crates/naiad-flowchart/src/lexer.rs       (Pele's src/diagrams/flowchart/lexer.ts)
   crates/naiad-flowchart/src/parser.rs      (Pele's src/diagrams/flowchart/parser.ts)
   crates/naiad-flowchart/src/model.rs       (Pele's src/diagrams/flowchart/db.ts)
@@ -228,8 +234,6 @@ The experimental diagram crates port diagram types Mermaid v13 does not ship yet
 12 (the npm package `mermaid` at 12.3.0, https://github.com/mermaid-js/mermaid), under the
 same MIT License and copyright as Mermaid above. Ported so far:
 
-  crates/naiad-gantt     src/diagrams/gantt (ganttDb.js, the jison grammar, ganttRenderer.js
-                         geometry, styles.js colours) and src/preprocess.ts
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
                          c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
                          and the shapes of src/rendering-util/rendering-elements/shapes
@@ -279,9 +283,11 @@ The fixtures in conformance/experimental/v12 are output of that release.
 Day.js
 ------
 
-crates/naiad-gantt/src/dayjs.rs ports the parts of Day.js (https://github.com/iamkun/dayjs,
-1.11) that Mermaid 12's gantt charts call: parsing with customParseFormat, formatting with
-advancedFormat and isoWeek, and date arithmetic. Day.js is used under the MIT License:
+crates/naiad-gantt/src/dates.rs ports @mermaid-js/diagram-gantt's dates.ts, which is ported
+from Pele (src/diagrams/gantt/dates.ts, Copyright (c) 2026 kepano, MIT License, see the Pele
+notice) and follows the parts of Day.js (https://github.com/iamkun/dayjs, 1.11) that
+Mermaid's gantt charts call: parsing with customParseFormat, formatting with advancedFormat
+and isoWeek, and date arithmetic. Day.js is used under the MIT License:
 
 MIT License
 
@@ -309,9 +315,10 @@ SOFTWARE.
 D3
 --
 
-crates/naiad-gantt/src/d3time.rs ports the parts of d3-time 3.1, d3-time-format 4.1,
-d3-scale 4.0 and d3-array 3.2 (https://github.com/d3) that Mermaid 12's gantt axis uses: time
-intervals, tick selection, the time scale and time formatting.
+crates/naiad-gantt/src/axis.rs ports @mermaid-js/diagram-gantt's axis.ts, which is ported
+from Pele (src/diagrams/gantt/axis.ts, Copyright (c) 2026 kepano, MIT License) and follows the
+parts of d3-time 3.1 and d3-time-format 4.1 (https://github.com/d3) that Mermaid's gantt axis
+uses: time intervals, tick selection and time formatting.
 crates/naiad-xychart/src/layout.rs ports the parts of d3-scale 4.0 (band and linear scales)
 and d3-shape 3.2 (line) that Mermaid v13's XY charts re-implement, and
 crates/naiad-core/src/v12/d3.rs the ticks of d3-array 3.2 that both use. crates/naiad-treemap/src/tiles.rs ports the
@@ -714,7 +721,9 @@ crates/naiad-fcose/src/fdlibm.rs ports `Math.log` and `Math.pow` from V8 12.4
 cooling schedule is computed to the last bit as in Node; crates/naiad-core/src/jsmath.rs
 ports `sin`, `cos`, `log`, `pow`, `atan`, `atan2` and `acos` from the same file and
 `Math.hypot` (src/builtins/math.tq) for the layouts of the venn diagram, the radar chart and
-the mindmap's outlines. V8 is used under the BSD 3-Clause License:
+the mindmap's outlines. crates/naiad-gantt/src/v8date.rs ports V8's date parser
+(src/date/dateparser.h, dateparser-inl.h and dateparser.cc), which `new Date(string)` uses for
+the gantt chart's start dates. V8 is used under the BSD 3-Clause License:
 
 Copyright 2006-2011, the V8 project authors. All rights reserved.
 Redistribution and use in source and binary forms, with or without

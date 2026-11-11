@@ -1,6 +1,6 @@
 [package]
 name = "naiad-gantt"
-description = "Gantt charts for naiad (experimental: a port of Mermaid 12, which v13 does not have yet)."
+description = "Gantt charts for naiad, a Rust port of Mermaid v13."
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
