@@ -70,7 +70,11 @@ experimental = ["naiad/experimental"]
 [dependencies]
 naiad = { workspace = true, features = ["raster"] }
 clap.workspace = true
+globset.workspace = true
+ignore.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
 naiad = { workspace = true, features = ["pie", "raster"] }

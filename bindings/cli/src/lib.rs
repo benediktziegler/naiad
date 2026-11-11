@@ -11,6 +11,8 @@
 //! cat diagram.mmd | naiad render > diagram.svg
 //! naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
 //! naiad detect diagram.mmd
+//! naiad check docs/ README.md                # every diagram, also in Markdown, RST, AsciiDoc, Org
+//! naiad check --output-format github docs/   # annotations in GitHub Actions
 //! ```
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License (see
@@ -22,7 +24,18 @@ use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
 use clap::{Parser, Subcommand, ValueEnum};
-use naiad::{Diagnostic, Error, Options, Severity};
+use naiad::{Diagnostic, Error, Options};
+
+mod cache;
+mod check;
+mod check_command;
+mod extract;
+mod position;
+mod report;
+mod settings;
+
+use extract::Format as DocFormat;
+use report::OutputFormat;
 
 /// Render Mermaid diagrams to SVG, text, PNG or JPEG, without a browser.
 #[derive(Parser)]
@@ -83,6 +96,51 @@ enum Command {
         #[arg(short, long)]
         quiet: bool,
     },
+    /// Check diagrams for errors and warnings: `.mmd` files, and every Mermaid block in
+    /// Markdown (MyST, Quarto, MDX), reStructuredText (Sphinx), AsciiDoc and Org files.
+    ///
+    /// Settings come from the nearest `naiad.toml` or `[tool.naiad]` in `pyproject.toml`.
+    /// Exits with 0 when nothing is wrong, 1 when a diagram has an error (or a warning, with
+    /// `--deny-warnings`), and 2 for a usage error or a file that cannot be read.
+    Check {
+        /// Files and folders to check (folders are walked, respecting `.gitignore`); `-` or
+        /// nothing reads standard input.
+        inputs: Vec<PathBuf>,
+        /// How to print what is found.
+        #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+        output_format: OutputFormat,
+        /// The format of standard input, and of files whose extension names none.
+        #[arg(long, value_name = "FORMAT", value_parser = parse_format)]
+        lang: Option<DocFormat>,
+        /// The name of standard input in the output; its extension picks its format.
+        #[arg(long, value_name = "PATH")]
+        stdin_filename: Option<PathBuf>,
+        /// Render options as JSON, or `@path`; they replace the settings file's.
+        #[arg(long, value_name = "JSON")]
+        options: Option<String>,
+        /// The settings file to use (`naiad.toml`, or `pyproject.toml` for `[tool.naiad]`).
+        #[arg(long, value_name = "FILE", conflicts_with = "isolated")]
+        config: Option<PathBuf>,
+        /// Ignore settings files.
+        #[arg(long)]
+        isolated: bool,
+        /// A warning code not to report, such as `PIE_DUPLICATE_SLICE`. Repeatable.
+        #[arg(long, value_name = "CODE")]
+        allow: Vec<String>,
+        /// Fail on warnings too.
+        #[arg(long)]
+        deny_warnings: bool,
+        /// Do not print the summary line on standard error.
+        #[arg(short, long)]
+        quiet: bool,
+        /// Check every file, without reading or writing the cache.
+        #[arg(long)]
+        no_cache: bool,
+        /// Where to keep the cache (default: `.naiad_cache` next to the settings file, or
+        /// `$NAIAD_CACHE_DIR`).
+        #[arg(long, value_name = "DIR")]
+        cache_dir: Option<PathBuf>,
+    },
     /// Print the diagram type of a source (`pie`, `flowchart`, …).
     Detect {
         /// The diagram source; `-` or nothing reads standard input.
@@ -136,9 +194,14 @@ enum ErrorFormat {
     Json,
 }
 
+/// A `--lang` value.
+fn parse_format(name: &str) -> Result<DocFormat, String> {
+    DocFormat::from_name(name).ok_or_else(|| format!("use one of {}", settings::format_names()))
+}
+
 /// Exit codes.
-const EXIT_INVALID_DIAGRAM: u8 = 1;
-const EXIT_USAGE: u8 = 2;
+pub(crate) const EXIT_INVALID_DIAGRAM: u8 = 1;
+pub(crate) const EXIT_USAGE: u8 = 2;
 
 /// Runs the command line on `args` (the program name first, as `std::env::args_os` gives
 /// it) and returns the process exit code: 0 on success, 1 for a diagram that does not render
@@ -306,6 +369,36 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 }
             }
         }
+        Command::Check {
+            inputs,
+            output_format,
+            lang,
+            stdin_filename,
+            options,
+            config,
+            isolated,
+            allow,
+            deny_warnings,
+            quiet,
+            no_cache,
+            cache_dir,
+        } => match check_command::run(check_command::Args {
+            inputs,
+            output_format,
+            lang,
+            stdin_filename,
+            options,
+            config,
+            isolated,
+            allow,
+            deny_warnings,
+            quiet,
+            no_cache,
+            cache_dir,
+        }) {
+            0 => Ok(()),
+            code => Err(code),
+        },
         Command::Detect { input } => {
             let (_, src) = read_input(input.as_deref())?;
             match naiad::detect(&src) {
@@ -343,7 +436,7 @@ fn read_input(path: Option<&Path>) -> Result<(String, String), u8> {
     Ok((path.display().to_string(), src))
 }
 
-fn parse_options(arg: Option<&str>) -> Result<Options, u8> {
+pub(crate) fn parse_options(arg: Option<&str>) -> Result<Options, u8> {
     let Some(arg) = arg else {
         return Ok(Options::default());
     };
@@ -392,7 +485,7 @@ fn report(name: &str, src: &str, e: &Error, format: ErrorFormat) {
         ErrorFormat::Human => match e {
             Error::Parse { diagnostics } => {
                 for d in diagnostics {
-                    eprintln!("{}", human(name, src, d));
+                    eprintln!("{}", report::human(name, src, d));
                 }
             }
             other => eprintln!("{name}: error: {other}"),
@@ -413,22 +506,6 @@ fn report_warning(name: &str, src: &str, d: &Diagnostic, format: ErrorFormat) {
         ErrorFormat::Human if d.code.starts_with("OPTION_") || d.code.starts_with("RASTER_") => {
             eprintln!("<options>: warning[{}]: {}", d.code, d.message);
         }
-        ErrorFormat::Human => eprintln!("{}", human(name, src, d)),
+        ErrorFormat::Human => eprintln!("{}", report::human(name, src, d)),
     }
-}
-
-/// `name:line:column: error[CODE]: message`, with a 1-based line and column in characters.
-fn human(name: &str, src: &str, d: &Diagnostic) -> String {
-    let at = d.range.start.min(src.len());
-    let before = src.get(..at).unwrap_or(src);
-    let line = before.matches('\n').count() + 1;
-    let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
-    let severity = match d.severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-    };
-    format!(
-        "{name}:{line}:{column}: {severity}[{}]: {}",
-        d.code, d.message
-    )
 }

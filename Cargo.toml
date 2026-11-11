@@ -53,6 +53,9 @@ naiad-mindmap = { path = "crates/naiad-mindmap", version = "0.0.0" }
 naiad = { path = "crates/naiad", version = "0.0.0", default-features = false }
 naiad-cli = { path = "bindings/cli", version = "0.0.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
+globset = "0.4"
+ignore = "0.4"
+toml = "0.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 serde_ignored = "0.1"

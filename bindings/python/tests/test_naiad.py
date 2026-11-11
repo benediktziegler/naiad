@@ -241,6 +241,17 @@ def test_cli_exit_codes() -> None:
     assert b"render" in run_cli("--help").stdout
 
 
+def test_cli_checks_documentation_files(tmp_path: pathlib.Path) -> None:
+    doc = tmp_path / "pets.md"
+    doc.write_text("# Pets\n\n```mermaid\npie\n  \"Dogs\" 386\n```\n")
+    out = run_cli("check", "--no-cache", "--isolated", "--output-format", "json", str(doc))
+    assert out.returncode == 1, out.stderr
+    (finding,) = [json.loads(line) for line in out.stdout.decode().splitlines()]
+    assert (finding["code"], finding["start"]["line"], finding["diagram"]) == ("UNEXPECTED", 5, 0)
+    doc.write_text("# Pets\n\n```mermaid\n" + PETS + "\n```\n")
+    assert run_cli("check", "--no-cache", "--isolated", "-q", str(doc)).returncode == 0
+
+
 def test_cli_main_takes_arguments(capfd: pytest.CaptureFixture[str]) -> None:
     from naiad.__main__ import main
 
