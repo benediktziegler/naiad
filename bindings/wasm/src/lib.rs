@@ -644,15 +644,14 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
-   * The `eventmodeling` config section, read only by builds with the experimental
-   * `eventmodeling` feature (not in the npm package's default build). Mermaid 12's keys:
-   * `useMaxWidth` (true), `padding` (30, a number from 0 to 1000) and `rowHeight` (32,
-   * unused, as in Mermaid 12). `theme`, `look`, `layout` and `useWidth` are accepted and
-   * unused.
+   * The `eventmodeling` config section: `useMaxWidth` (true) and `padding` (30, a number of
+   * 0 or more, or a string that reads as one; anything else is the default with an
+   * `EVENTMODELING_CONFIG_INVALID` warning), and `rowHeight` (32, read by nothing).
+   * `theme`, `look`, `layout` and `useWidth` are accepted and unused.
    */
   eventmodeling?: {
     useMaxWidth?: boolean | null;
-    padding?: number | null;
+    padding?: number | string | null;
     rowHeight?: number | null;
     theme?: unknown;
     look?: unknown;

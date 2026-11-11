@@ -1,40 +1,29 @@
-// Draws what mermaid 12.3.0's `src/diagrams/eventmodeling/renderer.ts` draws, with the colours
-// of the `em*` theme variables (`src/themes/theme-*.js`), in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/render/render.ts` and
+// `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for an event model. Mermaid 13 has no event models yet, so this
-//! output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's. Where v12
-//! puts each box's label in a `<foreignObject>` as HTML, naiad writes SVG text: the name in
-//! bold, centred, and the data below it, left-aligned in a monospace font.
+//! Writes the `<svg>` document of a laid-out event model: the lanes, the boxes, then the
+//! relations with their arrowheads.
 
-use naiad_core::svg::{Root, SvgWriter, Value, open_root};
-use naiad_core::text::Style;
+use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root};
+use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
-use naiad_core::v12::decode_entities;
-use naiad_core::v12::html::{Run, lines};
 
-use crate::config::EventModelingConfig;
-use crate::layout::{BOX_PADDING, EventModelLayout, SWIMLANE_PADDING};
+use crate::layout::{BoxLayout, EventModelLayout, LaneLayout, PlacedLabel, RelationLayout};
 use crate::model::EventModel;
-use crate::text::FONT_SIZE;
 
-fn s(v: impl Into<String>) -> Option<Value> {
-    Some(Value::Str(v.into()))
-}
-
-fn n(v: f64) -> Option<Value> {
+fn num(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-/// The font size of the data lines.
-const DATA_FONT_SIZE: f64 = 12.0;
+fn st(v: &str) -> Option<Value> {
+    Some(Value::Str(v.to_owned()))
+}
 
-/// The colours of v12's `em*` theme variables, as CSS variables with v12's values as the
-/// fallback (its dark theme's for a dark theme), and naiad's theme for text and lines.
-struct Paint {
-    /// Fill and stroke by entity group: UI, processor, read model, command, event.
-    kinds: [(String, String); 5],
+/// Every paint the diagram uses, read before the root is written so that it declares them.
+struct Paints {
+    /// Fill and stroke by kind: ui, pcr, rmo, cmd, evt.
+    kinds: [(&'static str, String, String); 5],
     lane_fill: String,
     lane_stroke: String,
     relation: String,
@@ -42,239 +31,198 @@ struct Paint {
     text: String,
 }
 
-impl Paint {
-    fn new(theme: &Theme) -> Self {
-        let var = |name: &str, fallback: &str| format!("var(--mermaid-{name},{fallback})");
-        let dark = theme.dark();
-        let pick =
-            |light: &'static str, dark_value: &'static str| if dark { dark_value } else { light };
-        let pair = |kind: &str,
-                    fill: (&'static str, &'static str),
-                    stroke: (&'static str, &'static str)| {
-            (
-                var(&format!("em{kind}Fill"), pick(fill.0, fill.1)),
-                var(&format!("em{kind}Stroke"), pick(stroke.0, stroke.1)),
-            )
-        };
-        let line = theme.color("lineColor");
+impl Paints {
+    fn of(theme: &Theme) -> Self {
+        let pair = |k: &'static str, f: &str, s: &str| (k, theme.color(f), theme.color(s));
         Self {
             kinds: [
-                pair("Ui", ("white", "#2d2d2d"), ("#dbdada", "#555")),
-                pair("Processor", ("#edb3f6", "#78517b"), ("#b88cbf", "#8a6d8c")),
-                pair("ReadModel", ("#d3f1a2", "#547c3e"), ("#a3b732", "#6d8c5c")),
-                pair("Command", ("#bcd6fe", "#3e547c"), ("#679ac3", "#5c6d8c")),
-                pair("Event", ("#ffb778", "#7c5f3e"), ("#c19a0f", "#8c755c")),
+                pair("ui", "emUiFill", "emUiStroke"),
+                pair("pcr", "emProcessorFill", "emProcessorStroke"),
+                pair("rmo", "emReadModelFill", "emReadModelStroke"),
+                pair("cmd", "emCommandFill", "emCommandStroke"),
+                pair("evt", "emEventFill", "emEventStroke"),
             ],
-            lane_fill: var(
-                "emSwimlaneBackgroundOdd",
-                pick("rgb(250,250,250)", "#404040"),
-            ),
-            lane_stroke: var(
-                "emSwimlaneBackgroundStroke",
-                pick("rgb(240,240,240)", "#525252"),
-            ),
-            relation: var("emRelationStroke", &line),
-            arrowhead: var("emArrowhead", &line),
-            text: theme.color("textColor"),
+            lane_fill: theme.color("emSwimlaneBackgroundOdd"),
+            lane_stroke: theme.color("emSwimlaneBackgroundStroke"),
+            relation: theme.color("emRelationStroke"),
+            arrowhead: theme.color("emArrowhead"),
+            text: theme.color("emTextColor"),
         }
     }
 
-    /// `calculateEntityVisualProps`.
-    fn kind(&self, entity_type: &str) -> &(String, String) {
-        match entity_type {
-            "ui" => &self.kinds[0],
-            "pcr" | "processor" => &self.kinds[1],
-            "rmo" | "readmodel" => &self.kinds[2],
-            "cmd" | "command" => &self.kinds[3],
-            _ => &self.kinds[4],
-        }
+    fn kind(&self, kind: &str) -> (&str, &str) {
+        let k = self
+            .kinds
+            .iter()
+            .find(|(n, _, _)| *n == kind)
+            .unwrap_or(&self.kinds[4]);
+        (&k.1, &k.2)
     }
 }
 
-/// A label's lines as the browser shows them.
-fn label_lines(html: &str) -> Vec<Vec<Run>> {
-    lines(&decode_entities(html))
-}
-
-fn runs(w: &mut SvgWriter, line: &[Run], bold: bool) {
-    for r in line {
-        let b = bold || r.style.0 & Style::BOLD.0 != 0;
-        let i = r.style.0 & Style::ITALIC.0 != 0;
-        if r.style == Style::NONE || (bold && !i && r.style == Style::BOLD) {
-            w.text(&r.text);
-            continue;
-        }
-        w.open(
-            "tspan",
-            &[
-                ("font-weight", b.then(|| Value::Str("bold".into()))),
-                ("font-style", i.then(|| Value::Str("italic".into()))),
-            ],
-        );
-        w.text(&r.text);
-        w.close();
-    }
-}
-
-/// Writes the event model as an SVG document.
+/// Writes the whole `<svg>` document for a laid-out event model; `use_max_width` is the
+/// checked `eventmodeling.useMaxWidth`.
 pub fn render_event_model(
     model: &EventModel,
     layout: &EventModelLayout,
-    config: &EventModelingConfig,
     theme: &Theme,
+    use_max_width: bool,
     id: &str,
 ) -> String {
-    // Every theme variable is referenced before the root writes their declarations.
-    let p = Paint::new(theme);
+    let paint = Paints::of(theme);
+    let mut w = SvgWriter::with_line_hops(theme.line_hops());
+    let b = layout.bounds;
+    let width = b.width.ceil().max(1.0);
+    let height = b.height.ceil().max(1.0);
+    let title = naiad_core::preprocess::js_trim(&model.acc_title);
+    let desc = naiad_core::preprocess::js_trim(&model.acc_descr);
     let font = theme.font();
-    let mut w = SvgWriter::new();
     open_root(
         &mut w,
         &Root {
             class: "mermaid-eventmodeling",
             roledescription: "eventmodeling",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
+            view_box: [b.x, b.y, width, height],
+            use_max_width,
             id,
-            title: &model.acc_title,
-            desc: &model.acc_descr,
+            title,
+            desc,
             theme,
             font_family: &font,
             font_size: None,
         },
     );
-    let marker = format!("em-arrowhead-{id}");
-    w.open("defs", &[]);
-    w.open(
-        "marker",
-        &[
-            ("id", s(&marker)),
-            ("markerWidth", n(10.0)),
-            ("markerHeight", n(7.0)),
-            ("refX", n(10.0)),
-            ("refY", n(3.5)),
-            ("orient", s("auto")),
-        ],
-    );
-    w.leaf(
-        "polygon",
-        &[("points", s("0 0, 10 3.5, 0 7")), ("fill", s(&p.arrowhead))],
-    );
-    w.close();
-    w.close();
-    for lane in &layout.swimlanes {
-        w.open("g", &[("class", s("em-swimlane"))]);
-        w.leaf(
-            "rect",
-            &[
-                ("x", n(0.0)),
-                ("y", n(lane.y)),
-                ("rx", n(3.0)),
-                ("width", n(layout.max_r + SWIMLANE_PADDING)),
-                ("height", n(lane.height)),
-                ("fill", s(&p.lane_fill)),
-                ("stroke", s(&p.lane_stroke)),
-            ],
-        );
-        w.open(
-            "text",
-            &[
-                ("font-weight", s("bold")),
-                ("x", n(30.0)),
-                ("y", n(lane.y + 30.0)),
-                ("font-size", n(FONT_SIZE)),
-                ("fill", s(&p.text)),
-                ("xml:space", s("preserve")),
-            ],
-        );
-        w.text(&lane.label);
-        w.close();
-        w.close();
+    let size = layout.font.size;
+    for lane in &layout.lanes {
+        draw_lane(&mut w, lane, layout.radius, &paint, size);
     }
     for b in &layout.boxes {
-        let frame = &model.frames[b.frame];
-        let (fill, stroke) = p.kind(&frame.entity_type);
-        let y = layout.box_y(b);
-        w.open("g", &[("class", s("em-box"))]);
-        w.leaf(
-            "rect",
-            &[
-                ("x", n(b.x)),
-                ("y", n(y)),
-                ("rx", n(3.0)),
-                ("width", n(b.width)),
-                ("height", n(b.height)),
-                ("stroke", s(stroke)),
-                ("fill", s(fill)),
-            ],
-        );
-        let name = label_lines(&b.name);
-        let data = b.data.as_deref().map(label_lines).unwrap_or_default();
-        let gap = usize::from(!data.is_empty());
-        let count = name.len() + gap + data.len();
-        let top = y + (b.height - count as f64 * FONT_SIZE) / 2.0 + FONT_SIZE / 2.0;
-        for (k, line) in name.iter().enumerate() {
-            w.open(
-                "text",
-                &[
-                    ("class", s("em-box-name")),
-                    ("x", n(b.x + b.width / 2.0)),
-                    ("y", n(top + k as f64 * FONT_SIZE)),
-                    ("text-anchor", s("middle")),
-                    ("dominant-baseline", s("middle")),
-                    ("font-size", n(FONT_SIZE)),
-                    ("font-weight", s("bold")),
-                    ("fill", s(&p.text)),
-                    ("xml:space", s("preserve")),
-                ],
-            );
-            runs(&mut w, line, true);
-            w.close();
-        }
-        for (k, line) in data.iter().enumerate() {
-            if line.is_empty() {
-                continue;
-            }
-            w.open(
-                "text",
-                &[
-                    ("class", s("em-box-data")),
-                    ("x", n(b.x + BOX_PADDING)),
-                    ("y", n(top + (name.len() + gap + k) as f64 * FONT_SIZE)),
-                    ("dominant-baseline", s("middle")),
-                    ("font-family", s("monospace")),
-                    ("font-size", n(DATA_FONT_SIZE)),
-                    ("fill", s(&p.text)),
-                    ("xml:space", s("preserve")),
-                ],
-            );
-            runs(&mut w, line, false);
-            w.close();
-        }
-        w.close();
+        draw_box(&mut w, b, layout.radius, &paint, size);
     }
     for r in &layout.relations {
-        w.leaf(
-            "path",
-            &[
-                ("class", s("em-relation")),
-                ("fill", s("none")),
-                ("stroke", s(&p.relation)),
-                ("stroke-width", n(1.0)),
-                ("marker-end", s(format!("url(#{marker})"))),
-                (
-                    "d",
-                    s(format!(
-                        "M{} {} L{} {}",
-                        naiad_core::jsnum::to_string(r.from.0),
-                        naiad_core::jsnum::to_string(r.from.1),
-                        naiad_core::jsnum::to_string(r.to.0),
-                        naiad_core::jsnum::to_string(r.to.1)
-                    )),
-                ),
-            ],
-        );
+        draw_relation(&mut w, r, &paint);
     }
     w.close();
     w.finish()
+}
+
+/// A placed label, centred on its box, as core's label layout set it.
+fn label(w: &mut SvgWriter, p: &PlacedLabel, attrs: &[Attr]) {
+    w.label(
+        &p.text,
+        p.rect.x + p.rect.width / 2.0,
+        p.rect.y + p.rect.height / 2.0,
+        attrs,
+    );
+}
+
+/// A lane: the rect from x 0, then the bold label from (30, y + 30).
+fn draw_lane(w: &mut SvgWriter, lane: &LaneLayout, radius: f64, paint: &Paints, size: f64) {
+    let id = lane.id.as_str();
+    w.open("g", &[("class", st("em-swimlane")), ("data-id", st(id))]);
+    let r = lane.rect;
+    w.outline(
+        "group",
+        "rect",
+        &[
+            ("data-id", st(id)),
+            ("x", num(r.x)),
+            ("y", num(r.y)),
+            ("rx", num(radius)),
+            ("width", num(r.width)),
+            ("height", num(r.height)),
+            ("fill", st(&paint.lane_fill)),
+            ("stroke", st(&paint.lane_stroke)),
+        ],
+    );
+    // v12's start-anchored label: its left edge at `label_at.x`.
+    let text = &lane.label.text;
+    let left = LabelBox {
+        left: true,
+        ..text.clone()
+    };
+    w.label(
+        &left,
+        lane.label_at.x + text.width / 2.0,
+        lane.label.rect.y + text.height / 2.0,
+        &[
+            ("data-id", st(id)),
+            ("fill", st(&paint.text)),
+            ("font-size", num(size)),
+        ],
+    );
+    w.close();
+}
+
+/// A box: the rect in its kind's colours, the bold name, then the data.
+fn draw_box(w: &mut SvgWriter, b: &BoxLayout, radius: f64, paint: &Paints, size: f64) {
+    let id = b.ast.as_str();
+    let (fill, stroke) = paint.kind(b.kind);
+    w.open(
+        "g",
+        &[
+            ("class", st("em-box")),
+            ("data-id", st(id)),
+            ("data-ast", st(id)),
+        ],
+    );
+    let r = b.rect;
+    w.outline(
+        "node",
+        "rect",
+        &[
+            ("data-id", st(id)),
+            ("x", num(r.x)),
+            ("y", num(r.y)),
+            ("rx", num(radius)),
+            ("width", num(r.width)),
+            ("height", num(r.height)),
+            ("fill", st(fill)),
+            ("stroke", st(stroke)),
+        ],
+    );
+    let ink = [
+        ("data-id", st(id)),
+        ("fill", st(&paint.text)),
+        ("font-size", num(size)),
+    ];
+    label(w, &b.name, &ink);
+    if let Some(d) = &b.data {
+        label(w, d, &ink);
+    }
+    w.close();
+}
+
+/// A relation: the line, and v12's marker as an inline polygon.
+fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints) {
+    let mut d = PathBuilder::new();
+    for (i, p) in r.points.iter().enumerate() {
+        d = if i == 0 {
+            d.move_to(p.x, p.y)
+        } else {
+            d.line_to(p.x, p.y)
+        };
+    }
+    w.outline(
+        "edge",
+        "path",
+        &[
+            ("class", st("em-relation")),
+            ("data-id", st(&r.id)),
+            ("data-ast", r.ast_id.as_deref().and_then(st)),
+            ("d", st(&d.done())),
+            ("fill", st("none")),
+            ("stroke", st(&paint.relation)),
+            ("stroke-width", num(1.0)),
+        ],
+    );
+    let points: Vec<f64> = r.head.iter().flat_map(|p| [p.x, p.y]).collect();
+    w.leaf(
+        "polygon",
+        &[
+            ("data-id", st(&r.id)),
+            ("points", Some(Value::Points(points))),
+            ("fill", st(&paint.arrowhead)),
+        ],
+    );
 }

@@ -1,34 +1,40 @@
-//! Event models (`eventmodeling`) for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 has no event models yet, so there is no upstream output to
-//! match byte for byte. This crate ports Mermaid 12.3.0's event model (its Langium grammar from
-//! `@mermaid-js/parser` 2.0.1, the DB that places swimlanes, boxes and relations, and the
-//! renderer's geometry) and draws it in Mermaid 13's SVG style. The tests check the parse
-//! model and the geometry against Mermaid 12; the SVG itself is naiad's own.
+//! Event models (`eventmodeling`) for naiad, a Rust port of [Mermaid](https://mermaid.js.org)
+//! v13 (`@mermaid-js/diagram-eventmodeling`): time frames of UI, processor, command, read
+//! model and event boxes in swimlanes, with the relations between them.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
 mod config;
+mod convert;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod text;
+mod structure;
+mod tokens;
+mod view;
 
-pub use config::{EventModelingConfig, MAX_PADDING};
-pub use layout::{EventModelLayout, FrameBox, Relation, Swimlane, layout_event_model};
-pub use model::{DataEntity, EventModel, Frame, Gwt, Note};
-pub use parser::{NODE_LIMIT, TEXT_LIMIT, detect, parse};
+pub use config::{DEFAULT_PADDING, EVENTMODELING_CONFIG_INVALID, EventModelingConfig};
+pub use layout::{
+    BoxLayout, EventModelLayout, LaneLayout, PlacedLabel, Point, Rect, RelationLayout, Route,
+    layout_event_model, metrics,
+};
+pub use model::{Data, DataBlock, Entity, EventModel, Frame, Gwt, Note, Step};
+pub use parser::{
+    EVENTMODELING_DUPLICATE_FRAME, EVENTMODELING_INVALID_SOURCE, EVENTMODELING_UNKNOWN_DATA,
+    EVENTMODELING_UNKNOWN_FRAME, EVENTMODELING_UNKNOWN_SOURCE, detect, parse,
+};
 pub use render::render_event_model;
+pub use structure::Band;
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
+use naiad_core::{Error, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "eventmodeling";
 
 /// Parses, lays out and renders an event model with the default theme.
@@ -40,7 +46,7 @@ pub const ID: &str = "eventmodeling";
 ///     "eventmodeling\n  tf 01 ui Cart\n  tf 02 cmd AddItem\n  tf 03 evt ItemAdded",
 ///     &naiad_eventmodeling::EventModelingConfig::default(),
 ///     &TableMeasurer,
-///     "shop",
+///     "em",
 /// )
 /// .unwrap();
 /// assert!(svg.starts_with("<svg"));
@@ -66,12 +72,12 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -82,29 +88,29 @@ pub fn render_preprocessed(
 ) -> Result<Rendered, Error> {
     let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Event models are experimental: Mermaid 13 does not have them yet, so naiad draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "EVENTMODELING_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
     }
-    let laid = layout_event_model(&model, config, measurer);
-    let svg = render_event_model(&model, &laid, config, &theme, id);
-    Ok(Rendered { svg, warnings })
+    let theme = Theme::with_tables(theme, &[&tables::EVENTMODELING], id, &mut diagnostics);
+    let padding = config.padding(&mut diagnostics);
+    let laid = layout_event_model(
+        &model,
+        &theme.value("fontFamily"),
+        theme.number("fontSize"),
+        padding,
+        measurer,
+    );
+    let b = laid.bounds;
+    if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]
+        .into_iter()
+        .find(|v| !v.is_finite())
+    {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let use_max_width = config.use_max_width(&mut diagnostics);
+    let svg = render_event_model(&model, &laid, &theme, use_max_width, id);
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
 }

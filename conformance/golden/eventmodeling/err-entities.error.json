@@ -1,0 +1,8 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNEXPECTED_CHARACTER",
+    "UNEXPECTED_CHARACTER",
+    "UNCLOSED_DATA"
+  ]
+}

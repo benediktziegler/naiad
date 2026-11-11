@@ -6,7 +6,7 @@
 # is built with the experimental diagram types (examples/c4, examples/architecture, examples/block,
 # examples/requirement,
 # examples/railroad, examples/usecase, examples/swimlane, examples/treeview,
-# examples/agentflow, examples/eventmodeling).
+# examples/agentflow).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only
 set -euo pipefail

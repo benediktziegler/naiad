@@ -161,7 +161,7 @@ pub struct Options {
     #[cfg(feature = "treemap")]
     #[serde(deserialize_with = "null_is_default")]
     pub treemap: naiad_treemap::TreemapConfig,
-    /// The `eventmodeling` config section (experimental).
+    /// The `eventmodeling` config section.
     #[cfg(feature = "eventmodeling")]
     #[serde(deserialize_with = "null_is_default")]
     pub eventmodeling: naiad_eventmodeling::EventModelingConfig,
@@ -1343,14 +1343,14 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         // Every type has a renderer; a build without one of the features lacks it.
-        let r = render("eventmodeling\n  tf 01 ui Cart", &o);
-        if cfg!(feature = "eventmodeling") {
+        let r = render("treeView-beta\n  a", &o);
+        if cfg!(feature = "treeview") {
             assert!(r.is_ok(), "{r:?}");
         } else {
             assert_eq!(
                 r,
                 Err(Error::UnsupportedDiagram {
-                    diagram: "eventmodeling".into()
+                    diagram: "treeView".into()
                 })
             );
         }
@@ -1360,14 +1360,14 @@ mod tests {
     #[test]
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
-        assert_eq!(detect("eventmodeling"), Some("eventmodeling"));
+        assert_eq!(detect("treeView-beta"), Some("treeView"));
         assert_eq!(
             DIAGRAMS
                 .iter()
-                .find(|d| d.id == "eventmodeling")
+                .find(|d| d.id == "treeView")
                 .unwrap()
                 .supported(),
-            cfg!(feature = "eventmodeling")
+            cfg!(feature = "treeview")
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
         assert_eq!(
@@ -1835,45 +1835,30 @@ mod tests {
 
     #[cfg(feature = "eventmodeling")]
     #[test]
-    fn event_models_are_experimental() {
+    fn event_models_render_as_in_mermaid_v13() {
         let src = "eventmodeling\n  tf 01 ui Cart\n  tf 02 cmd AddItem\n  tf 03 evt ItemAdded";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "eventmodeling" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "eventmodeling" && d.in_mermaid_v13 && d.supported())
         );
         assert_eq!(detect(src).unwrap(), "eventmodeling");
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains("aria-roledescription=\"eventmodeling\""));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"eventmodeling":{"padding":5,"nope":1}}"#).unwrap();
-        assert_eq!(o.eventmodeling.padding, 5.0);
+        assert_eq!(o.eventmodeling.padding(&mut Vec::new()), 5.0);
         assert_eq!(o.unknown_keys(), ["eventmodeling.nope"]);
         let o = Options::from_json(r#"{"eventmodeling":{"padding":"x"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
         assert!(
             r.warnings
                 .iter()
-                .any(|w| w.code == "EVENTMODELING_CONFIG_IGNORED")
+                .any(|w| w.code == "EVENTMODELING_CONFIG_INVALID")
         );
         let padded = format!("---\nconfig:\n  eventmodeling:\n    padding: 40\n---\n{src}");
         let r = render_with_warnings(&padded, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"-40 -40 "), "{}", r.svg);
-        // Every config key is in the key tree.
-        let keys =
-            serde_json::to_value(naiad_eventmodeling::EventModelingConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  eventmodeling:\n{yaml}---\n{src}");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert_eq!(keys.len(), 3);
-        let o = Options::from_json(r#"{"eventmodeling":{"look":"neo","useWidth":1}}"#).unwrap();
-        assert!(o.unknown_keys().is_empty());
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
     }
 
     #[cfg(feature = "treeview")]

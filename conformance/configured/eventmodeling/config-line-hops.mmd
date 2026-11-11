@@ -1,0 +1,9 @@
+eventmodeling
+  tf 01 ui Start
+  tf 02 evt Early
+  tf 03 cmd Middle ->> 01
+  tf 04 rmo View ->> 02
+  tf 05 ui Screen ->> 04
+  tf 06 evt Late
+  tf 07 cmd Final ->> 05
+  tf 08 rmo Board ->> 06 ->> 02

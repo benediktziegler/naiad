@@ -1,355 +1,640 @@
-// Ported from @mermaid-js/parser 2.0.1 (the parser mermaid 12.3.0 uses),
-// `src/language/eventmodeling/eventmodeling.langium` and its token builder, with the token
-// order Langium 4 and Chevrotain give them.
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The event model lexer. Mermaid 12 lexes with Chevrotain: at each position the first token
-//! type whose pattern matches wins, in this order: the keywords (each word keyword gives way
-//! to a longer `EM_ID`; `eventmodeling` only before white space, `%%` or the end), `EM_ID`
-//! (`[_a-zA-Z][\w_]*`), `EM_FID` (`\d{1,3}`), `EM_DATA_INLINE` (`{…}`, `"…"` or `'…'` on one
-//! line), `EM_DATA_BLOCK`, `EM_ACC_DESCR`, `EM_ACC_TITLE` and `EM_TITLE` (which take the
-//! spaces before them, so they only match after spaces on a line: a line break and the next
-//! line's indentation go to the hidden `EM_WS` first), then the hidden white space, front
-//! matter, directives and comments.
+//! Event modeling lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`,
+//! built from `event-modeling.langium`), in its order:
+//!
+//!   the keywords, longest first (`eventmodeling` … `rf`, with `->>`, `[[`, `]]`, the backtick
+//!   and `.` among them), EM_ID, EM_FID, EM_DATA_INLINE, EM_DATA_BLOCK, EM_ACC_DESCR,
+//!   EM_ACC_TITLE, EM_TITLE, EM_WS (skipped), EM_YAML, EM_DIRECTIVE, EM_SINGLE_LINE_COMMENT,
+//!   EM_ML_COMMENT, EM_SL_COMMENT (hidden).
+//!
+//! Every word keyword has EM_ID as its longer alternative, so a word is a keyword only as a
+//! whole `[_a-zA-Z]\w*` run, and `eventmodeling` only before `%%`, a `\s` character or the end.
+//! EM_ID comes before the title and accessibility rules, so they match only where blanks start
+//! them. EM_DATA_INLINE is greedy to the last closer on its line and comes before
+//! EM_DATA_BLOCK, whose first closing `}` after a line break in the body wins. Where no rule
+//! matches it writes one `Error` token over the characters up to the next offset where one
+//! does.
+//!
+//! It lexes the text v12 lexed (`crate::view`: the directives cut, the comment lines kept, tag
+//! quotes read as `'`); every token maps back to its range in the source. Offsets are UTF-16.
+//! Every scan is linear in the text: each search for a closer serves every later start before
+//! what it found.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::langium::{acc_descr, acc_title, comment, directive, line_end, title, yaml};
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cu,
+    first_hole, index_of, index_of_unit, is_digit, is_line_end, is_space, is_word, kind,
+    local_offset, starts_with,
+};
 
-/// A token's type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// A keyword (its text is the token's text).
-    Keyword,
-    /// `EM_ID`.
-    Id,
-    /// `EM_FID`: one to three digits.
-    Fid,
-    /// `EM_DATA_INLINE`.
-    DataInline,
-    /// `EM_DATA_BLOCK`.
-    DataBlock,
-    /// `EM_ACC_DESCR`.
-    AccDescr,
-    /// `EM_ACC_TITLE`.
-    AccTitle,
-    /// `EM_TITLE`.
-    Title,
-    /// The end of the text.
-    Eof,
+use crate::tokens as t;
+
+const LF: u32 = 10;
+const CR: u32 = 13;
+const COLON: u32 = b':' as u32;
+const DASH: u32 = b'-' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LBRACE: u32 = b'{' as u32;
+const RBRACE: u32 = b'}' as u32;
+const LBRACKET: u32 = b'[' as u32;
+const RBRACKET: u32 = b']' as u32;
+const BACKTICK: u32 = b'`' as u32;
+const DOT: u32 = b'.' as u32;
+const DQUOTE: u32 = b'"' as u32;
+const APOSTROPHE: u32 = b'\'' as u32;
+const SLASH: u32 = b'/' as u32;
+const STAR: u32 = b'*' as u32;
+const UNDERSCORE: u32 = b'_' as u32;
+
+const HEADER: &str = "eventmodeling";
+
+/// The `kind` of a rule that matched and writes no token (EM_WS).
+const SKIP: u16 = u16::MAX;
+
+/// EM_DATA_INLINE's openers; their closers are the same characters but `}`.
+const OPENERS: [u32; 3] = [LBRACE, DQUOTE, APOSTROPHE];
+const CLOSERS: [u16; 3] = [b'}' as u16, b'"' as u16, b'\'' as u16];
+
+/// What a rule found: its end, no match although the character starts it, or no rule.
+enum Symbol {
+    End(usize),
+    Fail,
+    None,
 }
 
-/// A token: its type and its byte span in the lexed text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Token {
-    /// The type.
-    pub kind: Kind,
-    /// Start and end, in bytes.
-    pub span: (usize, usize),
+fn is_break(c: u32) -> bool {
+    c == LF || c == CR
 }
 
-/// A character no token starts with: Chevrotain reports it and the parse fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// Where the unexpected character is.
-    pub at: usize,
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-/// The grammar's word keywords.
-const WORDS: &[&str] = &[
-    "eventmodeling",
-    "resetframe",
-    "readmodel",
-    "processor",
-    "timeframe",
-    "command",
-    "entity",
-    "event",
-    "jsobj",
-    "figma",
-    "given",
-    "json",
-    "salt",
-    "html",
-    "text",
-    "data",
-    "note",
-    "when",
-    "then",
-    "rmo",
-    "cmd",
-    "evt",
-    "pcr",
-    "uri",
-    "gwt",
-    "ui",
-    "md",
-    "tf",
-    "rf",
-];
-
-/// The grammar's other keywords.
-const MARKS: &[&str] = &["->>", "[[", "]]", "`", "."];
-
-fn word(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
+fn is_letter(c: u32) -> bool {
+    (u32::from(b'a')..=u32::from(b'z')).contains(&c)
+        || (u32::from(b'A')..=u32::from(b'Z')).contains(&c)
 }
 
-/// A word keyword or `EM_ID` at `i` (which starts with a letter or `_`).
-fn word_token(text: &str, i: usize) -> (Kind, usize) {
-    let s = text.as_bytes();
-    let mut e = i + 1;
-    while e < s.len() && word(s[e]) {
-        e += 1;
-    }
-    let w = &text[i..e];
-    if w == "eventmodeling" {
-        let followed = text[e..].chars().next().is_none_or(is_space) || s[e..].starts_with(b"%%");
-        return (if followed { Kind::Keyword } else { Kind::Id }, e);
-    }
-    if WORDS.contains(&w) {
-        (Kind::Keyword, e)
-    } else {
-        (Kind::Id, e)
+/// The length of the line break at `p`: 2 for CRLF, 1 for LF or CR, else 0.
+fn newline_at(s: &[u16], p: usize) -> usize {
+    match cu(s, p) {
+        LF => 1,
+        CR if cu(s, p + 1) == LF => 2,
+        CR => 1,
+        _ => 0,
     }
 }
 
-/// `\{(.*)\}|"(.*)"|'(.*)'`: from the opening character to the last closing one on its line.
-fn data_inline(s: &[u8], i: usize) -> Option<usize> {
-    let close = match s[i] {
-        b'{' => b'}',
-        b'"' => b'"',
-        b'\'' => b'\'',
-        _ => return None,
-    };
-    // `.` stops at `\n`, `\r`, U+2028 and U+2029.
-    let mut end = i + 1;
-    while end < s.len() && !matches!(s[end], b'\n' | b'\r') {
-        if s[end..].starts_with("\u{2028}".as_bytes())
-            || s[end..].starts_with("\u{2029}".as_bytes())
-        {
-            break;
+/// A memoised search: where it last started and what it found.
+type Memo = Option<(usize, Option<usize>)>;
+
+/// The memo's answer for a search from `q`, when it holds one.
+fn recall(memo: Memo, q: usize) -> Option<Option<usize>> {
+    let (from, at) = memo?;
+    (q >= from && at.is_none_or(|a| q <= a)).then_some(at)
+}
+
+/// Lexes the event modeling body `src[from…]`; `view` comes from `crate::view`.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    EventModelingLexer::new(src, from, view).run()
+}
+
+/// The last closer on a line, memoised per closer.
+#[derive(Clone, Copy)]
+struct LastOnLine {
+    end: usize,
+    from: usize,
+    last: Option<usize>,
+}
+
+struct EventModelingLexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed (tag quotes as `'`), plus the line break v12 appended.
+    text: Vec<u16>,
+    /// Length of `text` without the appended line break.
+    len: usize,
+    n: usize,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    w: TokenWriter,
+    p: usize,
+    /// The kind of the last match of `scan`.
+    kind: u16,
+    line_ends: Memo,
+    last_on_line: [Option<LastOnLine>; 3],
+    block_closers: Memo,
+    braces: Memo,
+    comment_ends: Memo,
+    yaml_closers: Memo,
+    /// A directive whose body starts at or after this has no closing `}%%`.
+    directive_fails: usize,
+}
+
+impl<'a> EventModelingLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let mut text = tag_quotes(view);
+        let len = text.len();
+        text.push(10);
+        let n = text.len();
+        let p = local_offset(view, from);
+        Self {
+            src,
+            text,
+            len,
+            n,
+            offsets: view.runs.as_deref().map(|r| SourceOffsets::new(r, 0)),
+            view,
+            hole: first_hole(view, from),
+            w: TokenWriter::new((len.saturating_sub(p) >> 2) + 8),
+            p,
+            kind: SKIP,
+            line_ends: None,
+            last_on_line: [None; 3],
+            block_closers: None,
+            braces: None,
+            comment_ends: None,
+            yaml_closers: None,
+            directive_fails: usize::MAX,
         }
-        end += 1;
     }
-    s[i + 1..end]
-        .iter()
-        .rposition(|&c| c == close)
-        .map(|p| i + 1 + p + 1)
-}
 
-/// `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))`. The optional group is tried first, so
-/// the block ends at the first `}` that starts a line after the opening one and is followed by
-/// white space or the end; only without one may it close right after the opening line.
-fn data_block(text: &str, i: usize) -> Option<usize> {
-    let s = text.as_bytes();
-    if s[i] != b'{' {
-        return None;
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
     }
-    let mut j = i + 1;
-    while j < s.len() && (s[j] == b' ' || s[j] == b'\t') {
-        j += 1;
+
+    fn run(mut self) -> TokenStream {
+        let mut error: Option<usize> = None;
+        while self.p < self.n {
+            let p = self.p;
+            match self.scan(p) {
+                None => {
+                    // No rule matches: skip to the next offset where one does.
+                    error.get_or_insert(p);
+                    self.p = code_point_end(&self.text, p);
+                }
+                Some(end) => {
+                    if let Some(e) = error.take() {
+                        self.emit(kind::ERROR, e, p);
+                    }
+                    if self.kind != SKIP {
+                        self.emit(self.kind, p, end);
+                    }
+                    self.p = end.max(p + 1);
+                }
+            }
+        }
+        self.trivia(self.src.len() + 1);
+        self.w.finish(self.src.len())
     }
-    if s.get(j) == Some(&b'\r') {
-        j += 1;
+
+    fn matched(&mut self, k: u16, end: usize) -> Option<usize> {
+        self.kind = k;
+        Some(end)
     }
-    if s.get(j) != Some(&b'\n') {
-        return None;
+
+    /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
+    fn scan(&mut self, p: usize) -> Option<usize> {
+        let c = self.ch(p);
+        if is_letter(c) || c == UNDERSCORE {
+            return self.word(p);
+        }
+        match self.symbol(p, c) {
+            Symbol::End(e) => return Some(e),
+            Symbol::Fail => return None,
+            Symbol::None => {}
+        }
+        if is_space(c) {
+            let found = if is_blank(c) {
+                self.accessibility(p)
+            } else {
+                None
+            };
+            return match found {
+                Some(e) => Some(e),
+                None => {
+                    let e = self.spaces(p);
+                    self.matched(SKIP, e)
+                }
+            };
+        }
+        self.hidden(p, c)
     }
-    let start = j + 1;
-    // The end of a closing `}` at `k`, if what follows lets it close.
-    let close = |k: usize| -> Option<usize> {
-        if s.get(k) != Some(&b'}') {
+
+    /// The keywords that are symbols, EM_FID and the data rules at `p` (`c`).
+    fn symbol(&mut self, p: usize, c: u32) -> Symbol {
+        let to = |e: Option<usize>| e.map_or(Symbol::Fail, Symbol::End);
+        if c == DASH {
+            if starts_with(&self.text, p, "->>") {
+                return to(self.matched(t::ARROW, p + 3));
+            }
+            return to(self.yaml(p));
+        }
+        if c == LBRACKET || c == RBRACKET {
+            if self.ch(p + 1) != c {
+                return Symbol::Fail;
+            }
+            let k = if c == LBRACKET {
+                t::OPEN_REF
+            } else {
+                t::CLOSE_REF
+            };
+            return to(self.matched(k, p + 2));
+        }
+        if c == BACKTICK {
+            return to(self.matched(t::BACKTICK, p + 1));
+        }
+        if c == DOT {
+            return to(self.matched(t::DOT, p + 1));
+        }
+        if is_digit(c) {
+            let mut j = p + 1;
+            while j < p + 3 && is_digit(self.ch(j)) {
+                j += 1;
+            }
+            return to(self.matched(t::FRAME_ID, j));
+        }
+        let Some(which) = OPENERS.iter().position(|&o| o == c) else {
+            return Symbol::None;
+        };
+        let e = self.inline(p, which);
+        if e.is_some() || c != LBRACE {
+            return to(e);
+        }
+        to(self.block(p))
+    }
+
+    /// The hidden rules after EM_WS: `%%` directives and comments, `/* */` and `//`.
+    fn hidden(&mut self, p: usize, c: u32) -> Option<usize> {
+        let d = self.ch(p + 1);
+        if c == PERCENT && d == PERCENT {
+            if let Some(e) = self.directive(p) {
+                return Some(e);
+            }
+            let e = self.line_end(p + 2);
+            return self.matched(kind::COMMENT, e);
+        }
+        if c != SLASH {
             return None;
         }
-        let e = k + 1;
-        if s.get(e) == Some(&b'\n') {
-            return Some(e + 1);
+        if d == STAR {
+            return self.block_comment(p);
         }
-        if s.get(e) == Some(&b'\r') && s.get(e + 1) == Some(&b'\n') {
-            return Some(e + 2);
+        if d == SLASH {
+            let e = self.line_end(p + 2);
+            return self.matched(t::LINE_COMMENT, e);
         }
-        text[e..].chars().next().is_none_or(is_space).then_some(e)
-    };
-    let mut at = start;
-    while let Some(p) = s[at..].iter().position(|&c| c == b'\n') {
-        if let Some(e) = close(at + p + 1) {
-            return Some(e);
-        }
-        at += p + 1;
+        None
     }
-    close(start)
-}
 
-/// `/\*[\s\S]*?\*/`.
-fn block_comment(s: &[u8], i: usize) -> Option<usize> {
-    if !s[i..].starts_with(b"/*") {
-        return None;
-    }
-    s[i + 2..]
-        .windows(2)
-        .position(|w| w == b"*/")
-        .map(|p| i + 2 + p + 2)
-}
+    // --- rules ------------------------------------------------------------------------------
 
-/// What matches at `i`: the token (`None` for hidden text) and its end.
-fn next(text: &str, i: usize, directives: &[(usize, usize)]) -> Option<(Option<Kind>, usize)> {
-    let s = text.as_bytes();
-    let c = s[i];
-    if let Some(m) = MARKS.iter().find(|m| s[i..].starts_with(m.as_bytes())) {
-        return Some((Some(Kind::Keyword), i + m.len()));
-    }
-    if c.is_ascii_alphabetic() || c == b'_' {
-        let (kind, e) = word_token(text, i);
-        return Some((Some(kind), e));
-    }
-    if c.is_ascii_digit() {
-        let mut e = i + 1;
-        while e < s.len() && e < i + 3 && s[e].is_ascii_digit() {
-            e += 1;
+    /// A word run from a letter or `_`: the keyword it equals, else EM_ID.
+    fn word(&mut self, p: usize) -> Option<usize> {
+        let mut j = p + 1;
+        while is_word(self.ch(j)) {
+            j += 1;
         }
-        return Some((Some(Kind::Fid), e));
+        let word = &self.text[p..j];
+        let k = if word.len() == HEADER.len() && starts_with(word, 0, HEADER) {
+            let c = self.ch(j);
+            let ok = j >= self.n || is_space(c) || (c == PERCENT && self.ch(j + 1) == PERCENT);
+            if ok { t::HEADER } else { t::ID }
+        } else {
+            t::keyword(word).unwrap_or(t::ID)
+        };
+        self.matched(k, j)
     }
-    if let Some(e) = data_inline(s, i) {
-        return Some((Some(Kind::DataInline), e));
-    }
-    if let Some(e) = data_block(text, i) {
-        return Some((Some(Kind::DataBlock), e));
-    }
-    if c == b' ' || c == b'\t' {
-        if let Some(e) = acc_descr(text, i) {
-            return Some((Some(Kind::AccDescr), e));
+
+    /// EM_DATA_INLINE from `p`, to the last closer of its kind on the line.
+    fn inline(&mut self, p: usize, which: usize) -> Option<usize> {
+        let end = self.line_end_of(p + 1);
+        let memo = match self.last_on_line[which] {
+            Some(m) if m.end == end && p >= m.from => m,
+            _ => {
+                let closer = CLOSERS[which];
+                let last = (p + 1..end).rev().find(|&j| self.text[j] == closer);
+                let m = LastOnLine { end, from: p, last };
+                self.last_on_line[which] = Some(m);
+                m
+            }
+        };
+        match memo.last {
+            Some(l) if l > p => self.matched(t::DATA_INLINE, l + 1),
+            _ => None,
         }
-        if let Some(e) = acc_title(s, i) {
-            return Some((Some(Kind::AccTitle), e));
-        }
-        if let Some(e) = title(s, i) {
-            return Some((Some(Kind::Title), e));
-        }
     }
-    let first = text[i..].chars().next()?;
-    if is_space(first) {
-        let mut e = i;
-        for ch in text[i..].chars() {
-            if !is_space(ch) {
+
+    /// EM_DATA_BLOCK: `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))`.
+    fn block(&mut self, p: usize) -> Option<usize> {
+        let b = self.blanks(p + 1);
+        let nl = self.newline(b);
+        if nl == 0 {
+            return None;
+        }
+        let body = b + nl;
+        if let Some(q) = self.block_closer(body + 1) {
+            let e = self.closer(q + 1)?;
+            return self.matched(t::DATA_BLOCK, e);
+        }
+        if self.ch(body) != RBRACE {
+            return None;
+        }
+        let e = self.closer(body + 1)?;
+        self.matched(t::DATA_BLOCK, e)
+    }
+
+    /// The first `}` at or after `q` that follows a line break and is followed by a line
+    /// break, a `\s` character or the end.
+    fn block_closer(&mut self, q: usize) -> Option<usize> {
+        if let Some(at) = recall(self.block_closers, q) {
+            return at;
+        }
+        let mut found = None;
+        let mut k = index_of_unit(&self.text, b'}' as u16, q);
+        while let Some(i) = k {
+            if is_break(self.ch(i.wrapping_sub(1))) && self.closer(i + 1).is_some() {
+                found = Some(i);
                 break;
             }
-            e += ch.len_utf8();
+            k = index_of_unit(&self.text, b'}' as u16, i + 1);
         }
-        return Some((None, e));
+        self.block_closers = Some((q, found));
+        found
     }
-    if let Some(e) = yaml(text, i) {
-        return Some((None, e));
+
+    /// EM_ACC_DESCR, EM_ACC_TITLE and EM_TITLE at a blank `p`.
+    fn accessibility(&mut self, p: usize) -> Option<usize> {
+        let q = self.blanks(p);
+        if starts_with(&self.text, q, "accDescr")
+            && let Some(e) = self.acc_descr(q + 8)
+        {
+            return self.matched(t::ACC_DESCR, e);
+        }
+        if starts_with(&self.text, q, "accTitle") {
+            let r = self.blanks(q + 8);
+            if self.ch(r) == COLON {
+                let e = self.line_tail(r + 1);
+                return self.matched(t::ACC_TITLE, e);
+            }
+        }
+        if starts_with(&self.text, q, "title") {
+            let r = q + 5;
+            let e = if is_blank(self.ch(r)) {
+                self.line_tail(r + 1)
+            } else {
+                r
+            };
+            return self.matched(t::TITLE, e);
+        }
+        None
     }
-    if let Some(e) = directive(text, i, directives) {
-        return Some((None, e));
+
+    /// After `accDescr`: `[\t ]*:` and a line tail, or `\s*{[^}]*}`.
+    fn acc_descr(&mut self, r: usize) -> Option<usize> {
+        let colon = self.blanks(r);
+        if self.ch(colon) == COLON {
+            return Some(self.line_tail(colon + 1));
+        }
+        let b = self.spaces(r);
+        if self.ch(b) != LBRACE {
+            return None;
+        }
+        let close = match recall(self.braces, b + 1) {
+            Some(at) => at,
+            None => {
+                let at = index_of_unit(&self.text, b'}' as u16, b + 1);
+                self.braces = Some((b + 1, at));
+                at
+            }
+        };
+        close.map(|c| c + 1)
     }
-    if let Some(e) = comment(s, i) {
-        return Some((None, e));
+
+    /// EM_ML_COMMENT: `/\*[\s\S]*?\*\/` from `p`.
+    fn block_comment(&mut self, p: usize) -> Option<usize> {
+        let close = match recall(self.comment_ends, p + 2) {
+            Some(at) => at,
+            None => {
+                let at = index_of(&self.text, "*/", p + 2);
+                self.comment_ends = Some((p + 2, at));
+                at
+            }
+        };
+        let close = close?;
+        self.matched(t::BLOCK_COMMENT, close + 2)
     }
-    if let Some(e) = block_comment(s, i) {
-        return Some((None, e));
+
+    /// EM_YAML: `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))`.
+    fn yaml(&mut self, p: usize) -> Option<usize> {
+        if !starts_with(&self.text, p, "---") {
+            return None;
+        }
+        let b = self.blanks(p + 3);
+        let nl = self.newline(b);
+        if nl == 0 {
+            return None;
+        }
+        let body = b + nl;
+        let from = body + 1;
+        let k = match recall(self.yaml_closers, from) {
+            Some(at) => at,
+            None => {
+                let mut found = None;
+                let mut j = index_of(&self.text, "---", from);
+                while let Some(i) = j {
+                    if is_break(self.ch(i.wrapping_sub(1))) && self.closer(i + 3).is_some() {
+                        found = Some(i);
+                        break;
+                    }
+                    j = index_of(&self.text, "---", i + 1);
+                }
+                self.yaml_closers = Some((from, found));
+                found
+            }
+        };
+        if let Some(k) = k {
+            let e = self.closer(k + 3)?;
+            return self.matched(t::YAML, e);
+        }
+        if !starts_with(&self.text, body, "---") {
+            return None;
+        }
+        let e = self.closer(body + 3)?;
+        self.matched(t::YAML, e)
     }
-    if s[i..].starts_with(b"//") {
-        return Some((None, line_end(s, i)));
+
+    /// EM_DIRECTIVE: `%%{[\S\s]*?}%%(?:\r?\n|(?!\S))`.
+    fn directive(&mut self, p: usize) -> Option<usize> {
+        if self.ch(p + 2) != LBRACE {
+            return None;
+        }
+        let body = p + 3;
+        if body >= self.directive_fails {
+            return None;
+        }
+        let mut k = index_of(&self.text, "}%%", body);
+        while let Some(i) = k {
+            if let Some(e) = self.closer(i + 3) {
+                return self.matched(kind::DIRECTIVE, e);
+            }
+            k = index_of(&self.text, "}%%", i + 1);
+        }
+        self.directive_fails = body;
+        None
     }
-    None
+
+    /// `(?:\r?\n|(?!\S))` at `q`: its end.
+    fn closer(&self, q: usize) -> Option<usize> {
+        let nl = self.newline(q);
+        if nl > 0 {
+            return Some(q + nl);
+        }
+        (q >= self.n || is_space(self.ch(q))).then_some(q)
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The first line terminator of regex `.` at or after `q`.
+    fn line_end_of(&mut self, q: usize) -> usize {
+        if let Some(Some(at)) = recall(self.line_ends, q) {
+            return at;
+        }
+        let mut j = q;
+        while j < self.n && !is_line_end(self.ch(j)) {
+            j += 1;
+        }
+        self.line_ends = Some((q, Some(j)));
+        j
+    }
+
+    /// The length of the line break at `q`; a CR that ends the source is one on its own.
+    fn newline(&self, q: usize) -> usize {
+        let nl = newline_at(&self.text, q);
+        if nl == 2 && q + 1 == self.len { 1 } else { nl }
+    }
+
+    /// The end of the run of `[\t ]` from `q`.
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_blank(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `\s` from `q`.
+    fn spaces(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of `[^\n\r]` from `q`.
+    fn line_end(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && !is_break(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// `[^\n\r]*?(?=%%)|[^\n\r]*` from `q`: the first `%%` on the line, else the line end.
+    fn line_tail(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n {
+            let c = self.ch(j);
+            if is_break(c) || (c == PERCENT && self.ch(j + 1) == PERCENT) {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    /// Source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        match self.offsets.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        }
+    }
+
+    /// Writes the removed spans that start before `at` (a source offset) as trivia.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {}
+            }
+            self.hole += 1;
+        }
+    }
+
+    /// Writes the token `text[s, e)` with its source range.
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.source(s);
+        let last = e.min(self.len);
+        let mut b = if last > s {
+            self.source(last - 1) + 1
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+    }
+
+    /// The end of the character v12 dropped at `b`, which belongs to the token before it.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
+    }
 }
 
-/// Lexes `text`, ending with [`Kind::Eof`]. Fails at the first character no token matches.
-pub fn lex(text: &str) -> Result<Vec<Token>, LexError> {
-    let directives = naiad_core::v12::langium::directive_ends(text);
-    let mut tokens = Vec::new();
-    let mut i = 0;
-    while i < text.len() {
-        let (kind, end) = next(text, i, &directives).ok_or(LexError { at: i })?;
-        if let Some(kind) = kind {
-            tokens.push(Token {
-                kind,
-                span: (i, end),
-            });
+/// The view's text with the tag-attribute quotes v12 turned into `'` turned so too.
+fn tag_quotes(view: &SourceView) -> Vec<u16> {
+    let mut text = view.text.clone();
+    let Some(mask) = &view.mask else {
+        return text;
+    };
+    let mut at = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+    for (i, c) in text.iter_mut().enumerate() {
+        if *c != u16::from(b'"') {
+            continue;
         }
-        i = end;
+        let s = match at.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        };
+        if mask.get(s).is_some_and(|&m| m & QUOTE != 0) {
+            *c = u16::from(b'\'');
+        }
     }
-    tokens.push(Token {
-        kind: Kind::Eof,
-        span: (text.len(), text.len()),
-    });
-    Ok(tokens)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn images(text: &str) -> Vec<(Kind, &str)> {
-        lex(text)
-            .unwrap()
-            .into_iter()
-            .map(|t| (t.kind, &text[t.span.0..t.span.1]))
-            .collect()
-    }
-
-    #[test]
-    fn lexes_as_chevrotain_does() {
-        use Kind::*;
-        assert_eq!(
-            images("eventmodeling title A\n  tf 01 ui a.b ->> 1234 [[d]] `json` {x}"),
-            [
-                (Keyword, "eventmodeling"),
-                (Title, " title A"),
-                (Keyword, "tf"),
-                (Fid, "01"),
-                (Keyword, "ui"),
-                (Id, "a"),
-                (Keyword, "."),
-                (Id, "b"),
-                (Keyword, "->>"),
-                (Fid, "123"),
-                (Fid, "4"),
-                (Keyword, "[["),
-                (Id, "d"),
-                (Keyword, "]]"),
-                (Keyword, "`"),
-                (Keyword, "json"),
-                (Keyword, "`"),
-                (DataInline, "{x}"),
-                (Eof, ""),
-            ]
-        );
-        assert_eq!(
-            images("events tfx\n  title x"),
-            [
-                (Id, "events"),
-                (Id, "tfx"),
-                (Id, "title"),
-                (Id, "x"),
-                (Eof, "")
-            ]
-        );
-        assert_eq!(
-            images("eventmodeling."),
-            [(Id, "eventmodeling"), (Keyword, "."), (Eof, "")]
-        );
-    }
-
-    #[test]
-    fn blocks_end_at_a_closing_line() {
-        use Kind::*;
-        assert_eq!(
-            images("{\n}\n x\n}\n"),
-            [(DataBlock, "{\n}\n x\n}\n"), (Eof, "")]
-        );
-        assert_eq!(images("{\n}\n"), [(DataBlock, "{\n}\n"), (Eof, "")]);
-        assert_eq!(
-            images("{ \n a }\n}"),
-            [(DataBlock, "{ \n a }\n}"), (Eof, "")]
-        );
-        assert_eq!(lex("{\n  }"), Err(LexError { at: 0 }));
-    }
-
-    #[test]
-    fn stray_characters_fail() {
-        assert_eq!(lex("é"), Err(LexError { at: 0 }));
-        assert_eq!(lex("a - b"), Err(LexError { at: 2 }));
-    }
+    text
 }

@@ -1,0 +1,6 @@
+eventmodeling
+  tf 01 ui Cart
+  tf 02 cmd AddItem { "sku": 1 }
+  tf 03 evt ItemAdded
+  tf 04 rmo CartItems
+  tf 05 pcr Mailer ->> 04

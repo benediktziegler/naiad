@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "EVENTMODELING_DUPLICATE_FRAME"
+  ]
+}

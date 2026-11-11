@@ -111,12 +111,12 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.match(e.message, /Infinity/);
     });
 
-    // The npm package leaves the experimental diagram types out, so event models are
+    // The npm package leaves the experimental diagram types out, so tree views are
     // unsupported here.
     it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("eventmodeling\n  title T"));
+      const unsupported = thrown(() => naiad.render("treeView-beta\n  a"));
       assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "eventmodeling");
+      assert.equal(unsupported.diagram, "treeView");
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

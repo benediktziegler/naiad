@@ -1,98 +1,83 @@
-// Ported from mermaid 12.3.0, the `eventmodeling` section of `src/schemas/config.schema.yaml`
-// (its defaults) as `src/diagrams/eventmodeling/renderer.ts` reads it.
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `eventmodeling` config section.
+//! The `eventmodeling` config section. It keeps the values as given (so front matter and
+//! `%%{init}%%` round-trip), and reads them as upstream does: an invalid `padding` or
+//! `useMaxWidth` is replaced by its default with one `EVENTMODELING_CONFIG_INVALID` warning.
 
+use naiad_core::jsnum::{json_stringify, parse_number};
+use naiad_core::preprocess::js_trim;
+use naiad_core::{Diagnostic, Range};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest padding naiad takes. Mermaid 12 has no limit.
-pub const MAX_PADDING: f64 = 1_000.0;
+/// An `eventmodeling.padding` or `useMaxWidth` that is replaced by its default.
+pub const EVENTMODELING_CONFIG_INVALID: &str = "EVENTMODELING_CONFIG_INVALID";
 
-/// The `eventmodeling` config section, with Mermaid 12's defaults. Read leniently: `null` means
-/// the default, and a value of the wrong type or a padding that is not a finite number from 0
-/// to [`MAX_PADDING`] means the default with an `EVENTMODELING_CONFIG_IGNORED` warning.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct EventModelingConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The space around the diagram (30).
-    pub padding: f64,
-    /// Declared by Mermaid 12's schema (32) but not read by its renderer.
-    pub row_height: f64,
-    /// Accepted and unused, as in Mermaid's schema (`theme`, `look`, `layout`, `useWidth`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub theme: Option<Value>,
-    /// Accepted and unused.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub look: Option<Value>,
-    /// Accepted and unused.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub layout: Option<Value>,
-    /// Accepted and unused.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub use_width: Option<Value>,
-    /// Keys whose values were refused.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
+/// The default `padding`.
+pub const DEFAULT_PADDING: f64 = 30.0;
 
-impl Default for EventModelingConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
+/// The padding must stay finite times this, so no sum of the bounds overflows.
+const PADDING_HEADROOM: f64 = 4.0;
 
-/// [`EventModelingConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `eventmodeling` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    padding: Option<Value>,
-    row_height: Option<Value>,
-    theme: Option<Value>,
-    look: Option<Value>,
-    layout: Option<Value>,
-    use_width: Option<Value>,
+pub struct EventModelingConfig {
+    /// Scale the SVG to its container (true).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The margin around the content (30 px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
+    /// In the schema (32), read by nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub row_height: Option<Value>,
 }
 
-fn length(v: Option<Value>, default: f64, key: &str, refused: &mut Vec<String>) -> f64 {
-    match v {
-        None | Some(Value::Null) => default,
-        Some(Value::Number(n)) if n.as_f64().is_some_and(|n| (0.0..=MAX_PADDING).contains(&n)) => {
-            n.as_f64().unwrap_or(default)
+impl EventModelingConfig {
+    /// `padding`, checked: a number (or a string that reads as one) of 0 or more that keeps
+    /// the diagram finite, else the default with a warning.
+    pub fn padding(&self, warn: &mut Vec<Diagnostic>) -> f64 {
+        let Some(given) = &self.padding else {
+            return DEFAULT_PADDING;
+        };
+        let n = match given {
+            Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+            Value::String(s) if !js_trim(s).is_empty() => parse_number(s),
+            _ => f64::NAN,
+        };
+        if n >= 0.0 && (n * PADDING_HEADROOM).is_finite() {
+            return n;
         }
-        Some(_) => {
-            refused.push(format!("eventmodeling.{key}"));
-            default
-        }
+        warn.push(Diagnostic::warning(
+            EVENTMODELING_CONFIG_INVALID,
+            format!(
+                "Ignored eventmodeling.padding: {} is not a number of 0 or more that keeps the diagram finite; using 30",
+                json_stringify(given)
+            ),
+            Range::default(),
+        ));
+        DEFAULT_PADDING
     }
-}
 
-impl From<RawConfig> for EventModelingConfig {
-    fn from(raw: RawConfig) -> Self {
-        let mut refused = Vec::new();
-        let use_max_width = match raw.use_max_width {
-            None | Some(Value::Null) => true,
-            Some(Value::Bool(b)) => b,
-            Some(_) => {
-                refused.push("eventmodeling.useMaxWidth".to_owned());
+    /// `useMaxWidth`: a boolean as given; anything else is true with a warning.
+    pub fn use_max_width(&self, warn: &mut Vec<Diagnostic>) -> bool {
+        match &self.use_max_width {
+            None => true,
+            Some(Value::Bool(b)) => *b,
+            Some(given) => {
+                warn.push(Diagnostic::warning(
+                    EVENTMODELING_CONFIG_INVALID,
+                    format!(
+                        "Ignored eventmodeling.useMaxWidth: {} is not true or false; using true",
+                        json_stringify(given)
+                    ),
+                    Range::default(),
+                ));
                 true
             }
-        };
-        let padding = length(raw.padding, 30.0, "padding", &mut refused);
-        let row_height = length(raw.row_height, 32.0, "rowHeight", &mut refused);
-        Self {
-            use_max_width,
-            padding,
-            row_height,
-            theme: raw.theme.filter(|v| !v.is_null()),
-            look: raw.look.filter(|v| !v.is_null()),
-            layout: raw.layout.filter(|v| !v.is_null()),
-            use_width: raw.use_width.filter(|v| !v.is_null()),
-            refused,
         }
     }
 }
@@ -100,19 +85,23 @@ impl From<RawConfig> for EventModelingConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn reads_leniently() {
         let c: EventModelingConfig =
-            serde_json::from_str(r#"{"padding": -1, "useMaxWidth": false, "rowHeight": null}"#)
-                .unwrap();
-        assert_eq!(c.padding, 30.0);
-        assert!(!c.use_max_width);
-        assert_eq!(c.refused, ["eventmodeling.padding"]);
-        let c: EventModelingConfig = serde_json::from_str(r#"{"padding": 5}"#).unwrap();
-        assert_eq!(c.padding, 5.0);
-        let back: EventModelingConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+            serde_json::from_value(json!({"padding": " 12 ", "useMaxWidth": "no"})).unwrap();
+        let mut w = Vec::new();
+        assert_eq!(c.padding(&mut w), 12.0);
+        assert!(c.use_max_width(&mut w));
+        assert_eq!(w.len(), 1);
+        let c: EventModelingConfig =
+            serde_json::from_value(json!({"padding": 1e308, "useMaxWidth": false})).unwrap();
+        assert_eq!(c.padding(&mut w), 30.0);
+        assert!(!c.use_max_width(&mut w));
+        assert_eq!(
+            w[1].message,
+            "Ignored eventmodeling.padding: 1e+308 is not a number of 0 or more that keeps the diagram finite; using 30"
+        );
     }
 }

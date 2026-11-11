@@ -735,6 +735,52 @@ pub static WARDLEY: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-eventmodeling` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static EVENTMODELING: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "emArrowhead", alias: "eah", kind: Kind::Color },
+        Def { name: "emCommandFill", alias: "ecf", kind: Kind::Color },
+        Def { name: "emCommandStroke", alias: "ecs", kind: Kind::Color },
+        Def { name: "emEventFill", alias: "eef", kind: Kind::Color },
+        Def { name: "emEventStroke", alias: "ees", kind: Kind::Color },
+        Def { name: "emProcessorFill", alias: "epf", kind: Kind::Color },
+        Def { name: "emProcessorStroke", alias: "eps", kind: Kind::Color },
+        Def { name: "emReadModelFill", alias: "erf", kind: Kind::Color },
+        Def { name: "emReadModelStroke", alias: "ers", kind: Kind::Color },
+        Def { name: "emRelationStroke", alias: "erl", kind: Kind::Color },
+        Def { name: "emSwimlaneBackgroundOdd", alias: "elb", kind: Kind::Color },
+        Def { name: "emSwimlaneBackgroundStroke", alias: "els", kind: Kind::Color },
+        Def { name: "emTextColor", alias: "etx", kind: Kind::Color },
+        Def { name: "emUiFill", alias: "euf", kind: Kind::Color },
+        Def { name: "emUiStroke", alias: "eus", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("emUiFill", "#ffffff"), ("emUiStroke", "#dbdada"), ("emProcessorFill", "#edb3f6"), ("emProcessorStroke", "#b88cbf"), ("emReadModelFill", "#d3f1a2"), ("emReadModelStroke", "#a3b732"), ("emCommandFill", "#bcd6fe"), ("emCommandStroke", "#679ac3"), ("emEventFill", "#ffb778"), ("emEventStroke", "#c19a0f"), ("emSwimlaneBackgroundOdd", "#fafafa"), ("emSwimlaneBackgroundStroke", "#f0f0f0"), ("emRelationStroke", "lineColor"), ("emArrowhead", "lineColor"), ("emTextColor", "textColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[("emSwimlaneBackgroundOdd", "lightenHsl(background, 5%)"), ("emSwimlaneBackgroundStroke", "lightenHsl(background, 12%)")], values: &[("emUiFill", "#2d2d2d"), ("emUiStroke", "#555555"), ("emProcessorFill", "#78517b"), ("emProcessorStroke", "#8a6d8c"), ("emReadModelFill", "#547c3e"), ("emReadModelStroke", "#6d8c5c"), ("emCommandFill", "#3e547c"), ("emCommandStroke", "#5c6d8c"), ("emEventFill", "#7c5f3e"), ("emEventStroke", "#8c755c")], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("classic"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -757,6 +803,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "venn" => &VENN,
         "gantt" => &GANTT,
         "wardley" => &WARDLEY,
+        "eventmodeling" => &EVENTMODELING,
         _ => return None,
     })
 }

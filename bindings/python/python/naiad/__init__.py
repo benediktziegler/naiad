@@ -289,8 +289,8 @@ def render(
     ``nodeSpacing``, ``rankSpacing``, ``wrappingWidth``, ``minNodeWidth``,
     ``diagramPadding``, ``titleTopMargin`` and ``useMaxWidth``, and agentflow diagrams read
     ``padding``, ``curve`` and ``inheritDir`` from the ``flowchart`` section;
-    ``eventmodeling``, read only by builds with the experimental ``eventmodeling`` feature,
-    takes Mermaid 12's keys ``useMaxWidth``, ``padding`` and ``rowHeight``).
+    ``eventmodeling`` takes ``useMaxWidth`` and ``padding``, and ``rowHeight``, which
+    nothing reads).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

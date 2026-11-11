@@ -1,4 +1,4 @@
-# eventmodeling (experimental): Mermaid 12's Langium grammar for event models
+# eventmodeling: event models (Mermaid v13's port of v12's Langium grammar)
 "eventmodeling"
 "tf"
 "timeframe"

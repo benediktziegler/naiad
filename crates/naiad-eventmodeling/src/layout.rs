@@ -1,404 +1,659 @@
-// Ported from mermaid 12.3.0, `src/diagrams/eventmodeling/db.ts` (`getState`, the deciders
-// and evolvers, `calculateTextProps`, `calculateSwimlaneProps`, `calculateX`) and the geometry
-// of `src/diagrams/eventmodeling/renderer.ts` (box and relation positions, `setupGraphViewbox`).
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Where Mermaid 12 puts an event model's swimlanes, boxes and relations. Its DB places the
-//! frames one by one: each box goes into its swimlane (one per entity group, and a new one for
-//! every namespaced frame, since v12 never records a swimlane's namespace), right of the
-//! previous box, overlapping it unless they share a swimlane; then the swimlanes are stacked.
-//! A box's size comes from measuring its label's HTML as text, tags and all.
+//! The event modeling layout, in px: boxes sized from their text and placed left to right,
+//! each in its lane; lanes stacked in index order; relations between box edges.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::rc::Rc;
+use naiad_core::jsnum;
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 
-use naiad_core::text::Measurer;
-use naiad_marked::html::purify;
+use crate::convert::expand_tabs;
+use crate::model::EventModel;
+use crate::structure::{Band, event_model_structure};
 
-use crate::config::EventModelingConfig;
-use crate::model::{EventModel, Frame};
-use crate::text::{Texts, index_of, last_index_of, substring};
+/// Upstream's `EVENTMODELING_METRICS`.
+pub mod metrics {
+    /// A lane's least height.
+    pub const LANE_MIN_HEIGHT: f64 = 70.0;
+    /// Inside a lane, around its boxes.
+    pub const LANE_PADDING: f64 = 15.0;
+    /// Between lanes.
+    pub const LANE_GAP: f64 = 10.0;
+    /// Around a box's rectangle.
+    pub const BOX_PADDING: f64 = 10.0;
+    /// How far a box reaches back under the one before it.
+    pub const BOX_OVERLAP: f64 = 90.0;
+    /// A box's least width.
+    pub const BOX_MIN_WIDTH: f64 = 80.0;
+    /// A box's greatest width.
+    pub const BOX_MAX_WIDTH: f64 = 450.0;
+    /// A box's least height.
+    pub const BOX_MIN_HEIGHT: f64 = 80.0;
+    /// A box's greatest height.
+    pub const BOX_MAX_HEIGHT: f64 = 750.0;
+    /// Where the first box starts.
+    pub const CONTENT_START_X: f64 = 250.0;
+    /// Where box text wraps.
+    pub const TEXT_WRAP: f64 = 430.0;
+    /// Inside a box, around its text.
+    pub const BOX_TEXT_PADDING: f64 = 10.0;
+    /// A lane label's left edge.
+    pub const LANE_LABEL_X: f64 = 30.0;
+    /// A lane label's first baseline, below the lane's top.
+    pub const LANE_LABEL_Y: f64 = 30.0;
+    /// Corner radius of lanes and boxes.
+    pub const RADIUS: f64 = 3.0;
+    /// The arrowhead's length.
+    pub const HEAD_LENGTH: f64 = 10.0;
+    /// The arrowhead's width.
+    pub const HEAD_WIDTH: f64 = 7.0;
+    /// How far a self loop rises over its box.
+    pub const SELF_LOOP_RISE: f64 = 10.0;
+    /// A self loop's width.
+    pub const SELF_LOOP_WIDTH: f64 = 10.0;
+    /// A self loop's distance from the box's right edge.
+    pub const SELF_LOOP_INSET: f64 = 10.0;
+}
 
-/// The smallest swimlane height.
-pub const SWIMLANE_MIN_HEIGHT: f64 = 70.0;
-/// The space above and below the boxes in a swimlane.
-pub const SWIMLANE_PADDING: f64 = 15.0;
-/// The space between swimlanes.
-pub const SWIMLANE_GAP: f64 = 10.0;
-/// The space around a box's text, and between boxes.
-pub const BOX_PADDING: f64 = 10.0;
-/// How far a box reaches back under the previous one in another swimlane.
-pub const BOX_OVERLAP: f64 = 90.0;
-/// Where the first box starts.
-pub const CONTENT_START_X: f64 = 250.0;
-/// The widest a label's lines are wrapped to.
-pub const TEXT_MAX_WIDTH: f64 = 430.0;
+use metrics as m;
 
-/// A swimlane.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Swimlane {
-    /// Its index: 0 for the UI and automation lane, 100 for commands and read models, 200 for
-    /// events, the numbers after them for namespaced frames.
-    pub index: i64,
-    /// Its label.
-    pub label: String,
-    /// The right edge of its last box.
-    pub r: f64,
-    /// Its top.
+/// Text is measured at the theme font's normal weight.
+const FONT_WEIGHT: u16 = 400;
+
+/// A point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Point {
+    /// x.
+    pub x: f64,
+    /// y.
     pub y: f64,
-    /// Its height.
+}
+
+/// A rectangle, its top-left corner at `x`, `y`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Rect {
+    /// x.
+    pub x: f64,
+    /// y.
+    pub y: f64,
+    /// Width.
+    pub width: f64,
+    /// Height.
     pub height: f64,
-    /// The height of its tallest box.
-    pub max_height: f64,
+}
+
+/// A measured label and the box it is drawn in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlacedLabel {
+    /// The label's own size, at its place.
+    pub rect: Rect,
+    /// The label.
+    pub text: LabelBox,
+}
+
+/// A lane.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LaneLayout {
+    /// Where it is.
+    pub rect: Rect,
+    /// v12's swimlane index.
+    pub index: usize,
+    /// Its band.
+    pub band: Band,
+    /// Its namespace.
+    pub namespace: Option<String>,
+    /// `lane:<index>`.
+    pub id: String,
+    /// The label's left edge and first baseline.
+    pub label_at: Point,
+    /// The label, bold, not wrapped.
+    pub label: PlacedLabel,
 }
 
 /// A frame's box.
 #[derive(Debug, Clone, PartialEq)]
-pub struct FrameBox {
-    /// The frame's index in the model.
+pub struct BoxLayout {
+    /// Where it is.
+    pub rect: Rect,
+    /// The frame's index.
     pub frame: usize,
-    /// Its left edge.
-    pub x: f64,
-    /// Its top when it was placed (the swimlanes move later; the renderer reads the final
-    /// swimlane instead).
-    pub y: f64,
-    /// Its right edge plus the box padding.
-    pub r: f64,
-    /// Its width.
-    pub width: f64,
-    /// Its height.
-    pub height: f64,
-    /// Its swimlane's index.
-    pub swimlane: i64,
-    /// The name, wrapped (lines joined by `<br/>`).
-    pub name: String,
-    /// The data, wrapped, with no-break spaces as `&nbsp;` (shared by the frames that name
-    /// the same data block).
-    pub data: Option<Rc<str>>,
+    /// `frame:<id>`.
+    pub ast: String,
+    /// The kind's short form.
+    pub kind: &'static str,
+    /// Index into the lanes.
+    pub lane: usize,
+    /// The bold name.
+    pub name: PlacedLabel,
+    /// The data in mono, left-aligned, under the name.
+    pub data: Option<PlacedLabel>,
+    /// Lines were left out.
+    pub clipped: bool,
 }
 
-/// What v12 writes before the data in a box's label.
-const CODE_OPEN: &str =
-    "<br/><br/><code style=\"text-align: left; display: block;max-width:430px\">";
-
-impl FrameBox {
-    /// The label's HTML, as v12's `calculateTextProps` writes it.
-    pub fn html(&self) -> String {
-        let mut out = format!("<b>{}</b>", self.name);
-        if let Some(d) = &self.data {
-            out.push_str(CODE_OPEN);
-            out.push_str(d);
-            out.push_str("</code>");
-        }
-        out
-    }
+/// How a relation runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    /// Down to a lower lane.
+    Down,
+    /// Up to a higher lane.
+    Up,
+    /// Along a lane.
+    Along,
+    /// A loop over the top of its box.
+    SelfLoop,
 }
 
-/// An arrow between two boxes.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Relation {
-    /// The source box.
+/// A relation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RelationLayout {
+    /// Frame index.
     pub source: usize,
-    /// The target box.
+    /// Frame index.
     pub target: usize,
-    /// Start point.
-    pub from: (f64, f64),
-    /// End point.
-    pub to: (f64, f64),
+    /// Inferred from the frame order.
+    pub inferred: bool,
+    /// The path's `data-id`.
+    pub id: String,
+    /// The `->>`'s AST id.
+    pub ast_id: Option<String>,
+    /// How it runs.
+    pub route: Route,
+    /// The line: two points, or four for a self loop.
+    pub points: Vec<Point>,
+    /// The arrowhead: base corner, tip, base corner.
+    pub head: [Point; 3],
 }
 
-/// An event model laid out.
-#[derive(Debug, Clone, PartialEq, Default)]
+/// The laid-out event model.
+#[derive(Debug, Clone, PartialEq)]
 pub struct EventModelLayout {
-    /// The swimlanes, by index.
-    pub swimlanes: Vec<Swimlane>,
-    /// The boxes, one per frame, in order.
-    pub boxes: Vec<FrameBox>,
-    /// The relations.
-    pub relations: Vec<Relation>,
-    /// The right edge the swimlanes reach (minus their padding).
-    pub max_r: f64,
-    /// The viewBox: `x`, `y`, width and height.
-    pub view_box: [f64; 4],
+    /// The font every text was measured in.
+    pub font: Font,
+    /// Corner radius of lanes and boxes.
+    pub radius: f64,
+    /// Top to bottom.
+    pub lanes: Vec<LaneLayout>,
+    /// One per frame, left to right.
+    pub boxes: Vec<BoxLayout>,
+    /// In v12's order.
+    pub relations: Vec<RelationLayout>,
+    /// The margin around the content.
+    pub padding: f64,
+    /// What is drawn, `padding` around it.
+    pub bounds: Rect,
 }
 
-impl EventModelLayout {
-    /// The final top of a box: its swimlane's top plus the padding.
-    pub fn box_y(&self, b: &FrameBox) -> f64 {
-        self.swimlanes
-            .iter()
-            .find(|s| s.index == b.swimlane)
-            .map_or(0.0, |s| s.y)
-            + SWIMLANE_PADDING
+struct Env<'a> {
+    font: &'a Font,
+    measurer: &'a dyn Measurer,
+}
+
+impl Env<'_> {
+    fn label(&self, text: &str, wrap: f64, style: Style) -> LabelBox {
+        layout_label_with(
+            text,
+            self.font,
+            wrap,
+            self.measurer,
+            LabelOptions {
+                style,
+                ..LabelOptions::default()
+            },
+        )
+    }
+
+    fn mono_width(&self, text: &str) -> f64 {
+        self.measurer.width(text, self.font, Style::MONO)
     }
 }
 
-/// `extractNamespace`: the first part of a name of exactly two parts.
-fn namespace(entity: &str) -> Option<&str> {
-    let mut parts = entity.split('.');
-    let (a, _b) = (parts.next()?, parts.next()?);
-    parts.next().is_none().then_some(a)
+/// A box's text: the name, the data, the gap between them and their size.
+struct BoxText {
+    name: LabelBox,
+    data: Option<LabelBox>,
+    gap: f64,
+    width: f64,
+    height: f64,
+    clipped: bool,
 }
 
-/// `extractName`: the second part of a name of exactly two parts, else the name.
-fn name(entity: &str) -> &str {
-    let mut parts = entity.split('.');
-    match (parts.next(), parts.next(), parts.next()) {
-        (Some(_), Some(b), None) => b,
-        _ => entity,
-    }
+fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
+    jsnum::max(lo, jsnum::min(hi, v))
 }
 
-/// `findNextAvailableIndex`: one more than the largest index strictly between the bounds, or
-/// than the lower bound.
-fn next_index(lanes: &BTreeMap<i64, Swimlane>, min: i64, max: i64) -> i64 {
-    lanes
-        .keys()
-        .copied()
-        .filter(|&k| k > min && k < max)
-        .fold(min, i64::max)
-        + 1
-}
-
-/// `calculateSwimlaneProps`. v12 looks a namespace's swimlane up by a `namespace` field its
-/// swimlanes never get, so a namespaced frame always opens a new swimlane.
-fn swimlane_props(frame: &Frame, lanes: &BTreeMap<i64, Swimlane>) -> (i64, String) {
-    let ns = namespace(&frame.entity);
-    let (base, label, prefix) = match frame.entity_type.as_str() {
-        "ui" | "pcr" | "processor" => (0, "UI/Automation", "UI/A: "),
-        "rmo" | "readmodel" | "cmd" | "command" => (100, "Command/Read Model", "C/RM: "),
-        _ => (200, "Events", "Stream: "),
-    };
-    match ns {
-        Some(ns) => (next_index(lanes, base, base + 100), format!("{prefix}{ns}")),
-        None => (base, label.to_owned()),
-    }
-}
-
-/// The data text of `calculateTextProps`: cut as v12 cuts it (in UTF-16 units, the character
-/// before the last `}` dropped too), sanitized, wrapped, spaces made `&nbsp;`.
-fn data_html(t: &Texts, value: &str, open: &str, block: bool) -> String {
-    let u: Vec<u16> = value.encode_utf16().collect();
-    let u = substring(
-        &u,
-        index_of(&u, open) + open.encode_utf16().count() as i64,
-        None,
-    );
-    let u = substring(&u, 0, Some(last_index_of(&u, u16::from(b'}')) - 1));
-    let text = purify(&String::from_utf16_lossy(&u));
-    let mut html = t.wrap_label(&text, TEXT_MAX_WIDTH).replace(' ', "&nbsp;");
-    if block {
-        html.push_str("<br/>");
-    }
-    html
-}
-
-/// Lays out an event model as Mermaid 12 does.
-pub fn layout_event_model(
-    model: &EventModel,
-    config: &EventModelingConfig,
-    measurer: &dyn Measurer,
-) -> EventModelLayout {
-    let t = Texts { measurer };
-    // The first data entity of each name, and its HTML once computed (v12 memoizes wrapping).
-    let mut data_by_name: HashMap<&str, usize> = HashMap::new();
-    for (i, d) in model.data.iter().enumerate() {
-        data_by_name.entry(d.name.as_str()).or_insert(i);
-    }
-    // Each data block's HTML and the size of the label's lines from `<code …>` on, once
-    // computed (v12 memoizes wrapping and measuring).
-    let mut data_cache: HashMap<usize, (Rc<str>, (f64, f64))> = HashMap::new();
-    let mut box_by_name: HashMap<&str, usize> = HashMap::new();
-
-    let mut lanes: BTreeMap<i64, Swimlane> = BTreeMap::new();
-    let mut boxes: Vec<FrameBox> = Vec::new();
-    let mut relations: Vec<(usize, usize)> = Vec::new();
-    let mut previous: Option<i64> = None;
-    let mut max_r = 0.0;
-
-    for (index, frame) in model.frames.iter().enumerate() {
-        // calculateTextProps.
-        let name = t.wrap_label(&purify(name(&frame.entity)), TEXT_MAX_WIDTH);
-        // The label is `<b>name</b>`, then `<br/><br/>` and the data in a `<code>`; measured
-        // in parts, as each line's width is rounded and the widest kept.
-        let code_dims = |t: &Texts, d: &str| t.dims(&format!("{}{d}</code>", &CODE_OPEN[10..]));
-        let mut data: Option<(Rc<str>, (f64, f64))> = frame.data_inline.as_deref().map(|v| {
-            let d = data_html(&t, v, "{", false);
-            let dims = code_dims(&t, &d);
-            (Rc::from(d), dims)
-        });
-        if let Some(&d) = frame
-            .data_reference
-            .as_deref()
-            .and_then(|r| data_by_name.get(r))
-        {
-            let entry = data_cache.entry(d).or_insert_with(|| {
-                let html = data_html(&t, &model.data[d].block, "{\n", true);
-                let dims = code_dims(&t, &html);
-                (Rc::from(html), dims)
-            });
-            data = Some(entry.clone());
-        }
-        let (mut w, mut h) = t.dims(&format!("<b>{name}</b>"));
-        if let Some((_, (cw, ch))) = &data {
-            // The empty line between the name and the data.
-            w = w
-                .max(naiad_core::jsnum::round(t.width("\u{200b}")))
-                .max(*cw);
-            h += crate::text::FONT_SIZE + ch;
-        }
-        let data = data.map(|(d, _)| d);
-        let text_width = if data.is_some() { w / 3.0 } else { w };
-        let dimension = (text_width + 2.0 * BOX_PADDING, h + 2.0 * BOX_PADDING);
-
-        // evolveFramePositioned.
-        let (lane_index, label) = swimlane_props(frame, &lanes);
-        let width = dimension.0.clamp(80.0, 450.0) + 2.0 * BOX_PADDING;
-        let height = dimension.1.clamp(80.0, 750.0) + 2.0 * BOX_PADDING;
-        let (lane_r, lane_y) = lanes.get(&lane_index).map_or(
-            (0.0, lane_index as f64 * SWIMLANE_MIN_HEIGHT + SWIMLANE_GAP),
-            |l| (l.r, l.y),
-        );
-        // calculateX (a swimlane's `r` counts when it is not 0).
-        let x = match (previous, boxes.last()) {
-            (None, _) => CONTENT_START_X,
-            (Some(p), _) if p == lane_index && lane_r != 0.0 => lane_r + BOX_PADDING,
-            (_, None) => CONTENT_START_X,
-            (_, Some(b)) => b.r - BOX_OVERLAP + BOX_PADDING,
-        };
-        let r = x + width + BOX_PADDING;
-        // calculateMaxRight: the right edges of the swimlanes so far (this one's before this
-        // box) and this box's.
-        max_r = lanes.values().map(|l| l.r).fold(r, f64::max);
-        let lane = lanes.entry(lane_index).or_insert_with(|| Swimlane {
-            index: lane_index,
-            label,
-            r: 0.0,
-            y: lane_y,
-            height: SWIMLANE_MIN_HEIGHT,
-            max_height: SWIMLANE_MIN_HEIGHT,
-        });
-        let y = SWIMLANE_PADDING + lane.y;
-        lane.r = x + width;
-        lane.max_height = lane.max_height.max(height);
-        lane.height = SWIMLANE_MIN_HEIGHT.max(lane.max_height) + 2.0 * SWIMLANE_PADDING;
-        boxes.push(FrameBox {
-            frame: index,
+fn placed(text: LabelBox, x: f64, y: f64) -> PlacedLabel {
+    PlacedLabel {
+        rect: Rect {
             x,
             y,
-            r,
-            width,
-            height,
-            swimlane: lane_index,
-            name,
-            data,
-        });
-        previous = Some(lane_index);
-        let mut y = 0.0;
-        for (k, l) in lanes.values_mut().enumerate() {
-            l.y = if k == 0 { 0.0 } else { y };
-            y = l.y + l.height + SWIMLANE_GAP;
-        }
-        box_by_name.entry(frame.name.as_str()).or_insert(index);
-
-        // The relations.
-        if !frame.sources.is_empty() {
-            let wanted: HashSet<&str> = frame.sources.iter().map(String::as_str).collect();
-            for source in model
-                .frames
-                .iter()
-                .filter(|f| wanted.contains(f.name.as_str()))
-            {
-                if let Some(&s) = box_by_name.get(source.name.as_str()) {
-                    relations.push((s, index));
-                }
-            }
-        } else if index > 0 && !frame.reset {
-            let lane = boxes[index].swimlane;
-            if let Some(s) = (0..index).rev().find(|&i| boxes[i].swimlane != lane) {
-                relations.push((s, index));
-            }
-        }
-    }
-    let mut layout = EventModelLayout {
-        swimlanes: lanes.into_values().collect(),
-        boxes,
-        relations: Vec::new(),
-        max_r,
-        view_box: [0.0; 4],
-    };
-    layout.relations = relations
-        .into_iter()
-        .map(|(s, t)| relation(&layout, s, t))
-        .collect();
-    layout.view_box = view_box(&layout, config, measurer);
-    layout
-}
-
-/// `renderD3Relation`: from two thirds across the source to one third across the target, from
-/// the source's bottom to the target's top, or top to bottom when the target is higher.
-fn relation(layout: &EventModelLayout, source: usize, target: usize) -> Relation {
-    let (s, t) = (&layout.boxes[source], &layout.boxes[target]);
-    let (sy, ty) = (layout.box_y(s), layout.box_y(t));
-    let sx = s.x + s.width * 2.0 / 3.0;
-    let tx = t.x + t.width / 3.0;
-    let (from_y, to_y) = if sy > ty {
-        (sy, ty + t.height)
-    } else {
-        (sy + s.height, ty)
-    };
-    Relation {
-        source,
-        target,
-        from: (sx, from_y),
-        to: (tx, to_y),
+            width: text.width,
+            height: text.height,
+        },
+        text,
     }
 }
 
-/// `setupGraphViewbox` over the drawing's bounding box (as `tools/geometry/eventmodeling.mjs`
-/// measures it: the rectangles, the label boxes, the relations, and each swimlane label as
-/// its measured width over the 16 px above its baseline).
-fn view_box(
-    layout: &EventModelLayout,
-    config: &EventModelingConfig,
+/// Lays out an event model in px; `padding` is the checked `eventmodeling.padding`.
+pub fn layout_event_model(
+    model: &EventModel,
+    family: &str,
+    font_size: f64,
+    padding: f64,
     measurer: &dyn Measurer,
-) -> [f64; 4] {
-    let t = Texts { measurer };
-    let mut b = [
-        f64::INFINITY,
-        f64::INFINITY,
-        f64::NEG_INFINITY,
-        f64::NEG_INFINITY,
-    ];
-    let mut add = |x: f64, y: f64, w: f64, h: f64| {
-        b[0] = b[0].min(x);
-        b[1] = b[1].min(y);
-        b[2] = b[2].max(x + w);
-        b[3] = b[3].max(y + h);
+) -> EventModelLayout {
+    let font = Font {
+        family: family.to_owned(),
+        size: font_size,
+        weight: FONT_WEIGHT,
     };
-    for s in &layout.swimlanes {
-        add(0.0, s.y, layout.max_r + SWIMLANE_PADDING, s.height);
-        add(30.0, s.y + 30.0 - 16.0, t.width(&s.label), 16.0);
-    }
-    for bx in &layout.boxes {
-        let y = layout.box_y(bx);
-        add(bx.x, y, bx.width, bx.height);
-        add(
-            bx.x + BOX_PADDING,
-            y + 10.0,
-            bx.width - 2.0 * BOX_PADDING,
-            bx.height - 2.0 * BOX_PADDING,
+    let env = Env {
+        font: &font,
+        measurer,
+    };
+    let structure = event_model_structure(model);
+    let mut lane_right: Vec<Option<f64>> = vec![None; structure.lanes.len()];
+    let mut lane_tallest = vec![0.0f64; structure.lanes.len()];
+    let mut sized = Vec::with_capacity(structure.boxes.len());
+    let mut previous: Option<(f64, f64)> = None;
+    for b in &structure.boxes {
+        let frame = &model.frames[b.frame];
+        let text = box_text(&env, &b.name, b.data.as_deref());
+        let width = clamp(
+            text.width + 2.0 * m::BOX_TEXT_PADDING,
+            m::BOX_MIN_WIDTH,
+            m::BOX_MAX_WIDTH,
         );
+        let height = clamp(
+            text.height + 2.0 * m::BOX_TEXT_PADDING,
+            m::BOX_MIN_HEIGHT,
+            m::BOX_MAX_HEIGHT,
+        );
+        let w = width + 2.0 * m::BOX_PADDING;
+        let h = height + 2.0 * m::BOX_PADDING;
+        let right = lane_right[b.lane];
+        let mut x = m::CONTENT_START_X;
+        if let Some((px, pw)) = previous {
+            let stagger = px + pw + 2.0 * m::BOX_PADDING - m::BOX_OVERLAP;
+            x = match right {
+                None => stagger,
+                Some(r) => jsnum::max(stagger, r + m::BOX_PADDING),
+            };
+        }
+        lane_right[b.lane] = Some(x + w);
+        lane_tallest[b.lane] = jsnum::max(lane_tallest[b.lane], h);
+        previous = Some((x, w));
+        sized.push((
+            b.frame,
+            frame.ast_id.clone(),
+            frame.kind,
+            b.lane,
+            x,
+            w,
+            h,
+            text,
+        ));
     }
-    for r in &layout.relations {
-        add(r.from.0, r.from.1, 0.0, 0.0);
-        add(r.to.0, r.to.1, 0.0, 0.0);
+    let mut max_r = 0.0f64;
+    for s in &sized {
+        max_r = jsnum::max(max_r, s.4 + s.5 + m::BOX_PADDING);
     }
-    let [x, y, w, h] = if b[0].is_finite() {
-        [b[0], b[1], b[2] - b[0], b[3] - b[1]]
+    let mut lanes = Vec::with_capacity(structure.lanes.len());
+    let mut y = 0.0;
+    for (k, lane) in structure.lanes.iter().enumerate() {
+        let height = jsnum::max(m::LANE_MIN_HEIGHT, lane_tallest[k]) + 2.0 * m::LANE_PADDING;
+        let text = env.label(&lane.label, f64::INFINITY, Style::BOLD);
+        let label_at = Point {
+            x: m::LANE_LABEL_X,
+            y: y + m::LANE_LABEL_Y,
+        };
+        let baseline = text.baseline;
+        lanes.push(LaneLayout {
+            rect: Rect {
+                x: 0.0,
+                y,
+                width: max_r + m::LANE_PADDING,
+                height,
+            },
+            index: lane.index,
+            band: lane.band,
+            namespace: lane.namespace.clone(),
+            id: format!("lane:{}", lane.index),
+            label_at,
+            label: placed(text, label_at.x, label_at.y - baseline),
+        });
+        y += height + m::LANE_GAP;
+    }
+    let boxes: Vec<BoxLayout> = sized
+        .into_iter()
+        .map(|(frame, ast, kind, lane, x, width, height, text)| {
+            let top = lanes.get(lane).map_or(0.0, |l| l.rect.y) + m::LANE_PADDING;
+            let rect = Rect {
+                x,
+                y: top,
+                width,
+                height,
+            };
+            let clipped = text.clipped;
+            let (name, data) = place_text(text, rect);
+            BoxLayout {
+                rect,
+                frame,
+                ast,
+                kind,
+                lane,
+                name,
+                data,
+                clipped,
+            }
+        })
+        .collect();
+    let relations: Vec<RelationLayout> = structure
+        .relations
+        .iter()
+        .map(|r| relation_of(r, &boxes, &lanes))
+        .collect();
+    let bounds = inflate(union(&drawn(&lanes, &boxes, &relations)), padding);
+    EventModelLayout {
+        font,
+        radius: m::RADIUS,
+        lanes,
+        boxes,
+        relations,
+        padding,
+        bounds,
+    }
+}
+
+/// The name (bold) and data (mono), each wrapped at 430, and lines past what the greatest box
+/// holds left out: the data's from the end first, then the name's.
+fn box_text(env: &Env<'_>, name: &str, data: Option<&str>) -> BoxText {
+    let room = m::BOX_MAX_HEIGHT - 2.0 * m::BOX_TEXT_PADDING;
+    let full_name = env.label(name, m::TEXT_WRAP, Style::BOLD);
+    let name_label = up_to(&full_name, room);
+    let gap = name_label.line_height;
+    let full_data = data.filter(|d| !d.is_empty()).map(|d| data_label(env, d));
+    let fit = full_data
+        .as_ref()
+        .map(|d| up_to(d, room - name_label.height - gap));
+    let shown = fit.filter(|f| !f.lines.is_empty());
+    let shown_lines = shown.as_ref().map_or(0, |s| s.lines.len());
+    let clipped = name_label.lines.len() < full_name.lines.len()
+        || full_data
+            .as_ref()
+            .is_some_and(|d| shown_lines < d.lines.len());
+    let width = jsnum::max(name_label.width, shown.as_ref().map_or(0.0, |s| s.width));
+    let height = if clipped {
+        room
     } else {
-        [0.0; 4]
+        name_label.height + shown.as_ref().map_or(0.0, |s| gap + s.height)
     };
-    let p = config.padding;
-    [x - p, y - p, w + 2.0 * p, h + 2.0 * p]
+    BoxText {
+        name: name_label,
+        data: shown,
+        gap,
+        width,
+        height,
+        clipped,
+    }
+}
+
+/// `text` as written, through core's label layout: `&`, `<` and `\` as character references,
+/// each blank a no-break space.
+fn literal(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '\\' => out.push_str("&#92;"),
+            ' ' | '\t' => out.push('\u{a0}'),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// The data as one left-aligned label in mono: each source line laid out on its own, wrapped
+/// at 430 less its indentation.
+fn data_label(env: &Env<'_>, text: &str) -> LabelBox {
+    let mut lines = Vec::new();
+    let mut indents = Vec::new();
+    let mut widths = Vec::new();
+    let mut line_height = 0.0;
+    let mut baseline = 0.0;
+    for written in text.split('\n') {
+        let source = expand_tabs(written);
+        let body = source.trim_start_matches(naiad_core::preprocess::is_space);
+        let lead = &source[..source.len() - body.len()];
+        let indent = if lead.is_empty() {
+            0.0
+        } else {
+            jsnum::min(env.mono_width(lead), m::TEXT_WRAP / 2.0)
+        };
+        let label = env.label(&literal(body), m::TEXT_WRAP - indent, Style::MONO);
+        line_height = label.line_height;
+        baseline = label.baseline;
+        if label.lines.is_empty() {
+            lines.push(Vec::new());
+            indents.push(0.0);
+            widths.push(0.0);
+            continue;
+        }
+        for (i, line) in label.lines.into_iter().enumerate() {
+            lines.push(line);
+            indents.push(indent + label.indents.get(i).copied().unwrap_or(0.0));
+            widths.push(indent + label.widths.get(i).copied().unwrap_or(0.0));
+        }
+    }
+    measured(lines, indents, widths, line_height, baseline, true)
+}
+
+fn measured(
+    lines: Vec<Vec<naiad_core::text::Run>>,
+    indents: Vec<f64>,
+    widths: Vec<f64>,
+    line_height: f64,
+    baseline: f64,
+    left: bool,
+) -> LabelBox {
+    let mut width = 0.0f64;
+    for &w in &widths {
+        width = jsnum::max(width, w);
+    }
+    LabelBox {
+        height: lines.len() as f64 * line_height,
+        lines,
+        indents,
+        widths,
+        width,
+        line_height,
+        baseline,
+        left,
+    }
+}
+
+/// `label` with only the lines that fit in `room`.
+fn up_to(label: &LabelBox, room: f64) -> LabelBox {
+    if label.height <= room {
+        return label.clone();
+    }
+    let n = if label.line_height > 0.0 {
+        jsnum::max(0.0, (room / label.line_height).floor())
+    } else {
+        0.0
+    };
+    let n = (n as usize).min(label.lines.len());
+    measured(
+        label.lines[..n].to_vec(),
+        label.indents[..n.min(label.indents.len())].to_vec(),
+        label.widths[..n.min(label.widths.len())].to_vec(),
+        label.line_height,
+        label.baseline,
+        label.left,
+    )
+}
+
+/// The text block centred in the box: the name centred, the data at the text area's left.
+fn place_text(text: BoxText, r: Rect) -> (PlacedLabel, Option<PlacedLabel>) {
+    let inset = m::BOX_PADDING + m::BOX_TEXT_PADDING;
+    let top = r.y + (r.height - text.height) / 2.0;
+    let name_height = text.name.height;
+    let nx = r.x + (r.width - text.name.width) / 2.0;
+    let name = placed(text.name, nx, top);
+    let data = text
+        .data
+        .map(|d| placed(d, r.x + inset, top + name_height + text.gap));
+    (name, data)
+}
+
+fn relation_of(
+    r: &crate::structure::StructRelation,
+    boxes: &[BoxLayout],
+    lanes: &[LaneLayout],
+) -> RelationLayout {
+    let s = &boxes[r.source].rect;
+    let t = &boxes[r.target].rect;
+    let (route, points) = if r.source == r.target {
+        let to = s.x + s.width - m::SELF_LOOP_INSET;
+        let from = to - m::SELF_LOOP_WIDTH;
+        let over = s.y - m::SELF_LOOP_RISE;
+        (
+            Route::SelfLoop,
+            vec![
+                Point { x: from, y: s.y },
+                Point { x: from, y: over },
+                Point { x: to, y: over },
+                Point { x: to, y: s.y },
+            ],
+        )
+    } else if boxes[r.source].lane == boxes[r.target].lane {
+        (
+            Route::Along,
+            vec![
+                Point {
+                    x: s.x + s.width,
+                    y: s.y + s.height / 2.0,
+                },
+                Point {
+                    x: t.x,
+                    y: t.y + t.height / 2.0,
+                },
+            ],
+        )
+    } else {
+        let lane_y = |l: usize| lanes.get(l).map_or(0.0, |l| l.rect.y);
+        let up = lane_y(boxes[r.source].lane) > lane_y(boxes[r.target].lane);
+        (
+            if up { Route::Up } else { Route::Down },
+            vec![
+                Point {
+                    x: s.x + (s.width * 2.0) / 3.0,
+                    y: if up { s.y } else { s.y + s.height },
+                },
+                Point {
+                    x: t.x + t.width / 3.0,
+                    y: if up { t.y + t.height } else { t.y },
+                },
+            ],
+        )
+    };
+    let head = head_of(&points);
+    RelationLayout {
+        source: r.source,
+        target: r.target,
+        inferred: r.inferred,
+        id: r.id.clone(),
+        ast_id: r.ast_id.clone(),
+        route,
+        points,
+        head,
+    }
+}
+
+/// v12's arrowhead (`0 0, 10 3.5, 0 7`, tip at the line's end) along the last segment.
+fn head_of(points: &[Point]) -> [Point; 3] {
+    let tip = points[points.len() - 1];
+    let from = if points.len() >= 2 {
+        points[points.len() - 2]
+    } else {
+        tip
+    };
+    let dx = tip.x - from.x;
+    let dy = tip.y - from.y;
+    let length = jsnum::hypot(dx, dy);
+    let ux = if length > 0.0 { dx / length } else { 0.0 };
+    let uy = if length > 0.0 { dy / length } else { 1.0 };
+    let bx = tip.x - ux * m::HEAD_LENGTH;
+    let by = tip.y - uy * m::HEAD_LENGTH;
+    let half = m::HEAD_WIDTH / 2.0;
+    [
+        Point {
+            x: bx - uy * half,
+            y: by + ux * half,
+        },
+        tip,
+        Point {
+            x: bx + uy * half,
+            y: by - ux * half,
+        },
+    ]
+}
+
+/// Every drawn part as a rectangle.
+fn drawn(lanes: &[LaneLayout], boxes: &[BoxLayout], relations: &[RelationLayout]) -> Vec<Rect> {
+    let mut out = Vec::new();
+    for lane in lanes {
+        out.push(lane.rect);
+        out.push(lane.label.rect);
+    }
+    for b in boxes {
+        out.push(b.rect);
+        out.push(b.name.rect);
+        if let Some(d) = &b.data {
+            out.push(d.rect);
+        }
+    }
+    for r in relations {
+        for p in r.points.iter().chain(&r.head) {
+            out.push(Rect {
+                x: p.x,
+                y: p.y,
+                width: 0.0,
+                height: 0.0,
+            });
+        }
+    }
+    out
+}
+
+/// The smallest rectangle holding every one of `rects`; a zero box at the origin for none.
+fn union(rects: &[Rect]) -> Rect {
+    if rects.is_empty() {
+        return Rect::default();
+    }
+    let (mut x1, mut y1) = (f64::INFINITY, f64::INFINITY);
+    let (mut x2, mut y2) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for r in rects {
+        x1 = jsnum::min(x1, r.x);
+        y1 = jsnum::min(y1, r.y);
+        x2 = jsnum::max(x2, r.x + r.width);
+        y2 = jsnum::max(y2, r.y + r.height);
+    }
+    Rect {
+        x: x1,
+        y: y1,
+        width: x2 - x1,
+        height: y2 - y1,
+    }
+}
+
+fn inflate(r: Rect, by: f64) -> Rect {
+    Rect {
+        x: r.x - by,
+        y: r.y - by,
+        width: r.width + 2.0 * by,
+        height: r.height + 2.0 * by,
+    }
 }

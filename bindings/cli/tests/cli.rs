@@ -84,19 +84,18 @@ fn reports_diagnostics_with_positions() {
 
 #[test]
 fn reports_json_errors() {
-    let out = naiad(
-        &["render", "--error-format", "json"],
-        "eventmodeling\n  title T",
-    );
+    let out = naiad(&["render", "--error-format", "json"], "pie\n\"a\" : -1");
     assert_eq!(out.status.code(), Some(1));
     let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
-    // Every type has a renderer; only a build without the feature lacks event models.
-    if cfg!(feature = "eventmodeling") {
-        assert_eq!(e["kind"], "parse");
-        assert_eq!(e["diagnostics"][0]["code"], "UNEXPECTED");
-    } else {
+    assert_eq!(e["kind"], "parse");
+    assert_eq!(e["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
+    // Every type has a renderer; only a build without the feature lacks tree views.
+    if !cfg!(feature = "treeview") {
+        let out = naiad(&["render", "--error-format", "json"], "treeView-beta\n  a");
+        assert_eq!(out.status.code(), Some(1));
+        let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
         assert_eq!(e["kind"], "unsupported_diagram");
-        assert_eq!(e["diagram"], "eventmodeling");
+        assert_eq!(e["diagram"], "treeView");
     }
 }
 

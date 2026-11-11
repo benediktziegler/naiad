@@ -2,7 +2,7 @@
 #   prek install --install-hooks   # installs the pre-commit and commit-msg hooks
 #   prek run --all-files
 default_install_hook_types: [pre-commit, commit-msg]
-exclude: ^conformance/(corpus/(info|sankey|cynefin|mindmap|kanban|wardley|ishikawa)|golden|engine|parse|text|experimental/(cases|v12|snapshots))/
+exclude: ^conformance/(corpus/(info|sankey|cynefin|mindmap|kanban|wardley|ishikawa|eventmodeling)|golden|engine|parse|text|experimental/(cases|v12|snapshots))/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

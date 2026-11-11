@@ -969,6 +969,53 @@ renderer and text output.
   under the effect's first column; bold and italic text is dropped with one `ASCII_DROPPED`.
   An empty body is its title alone, or nothing.
 
+## Event models
+
+`@mermaid-js/diagram-eventmodeling` 13.0.0-alpha.1 (in Mermaid 13.0.0-alpha.3), ported in
+`crates/naiad-eventmodeling`. It keeps v12's Langium grammar with a hand-written lexer and
+recursive-descent parser, and has its own layout and renderer. SVG only.
+
+- Detection: `eventmodeling` at the diagram start, no boundary and case-sensitive, so
+  `eventmodelingX` and `eventmodeling-beta` are detected and then rejected by the parser.
+- The text the lexer reads is core's source view with the `%%` comment lines kept (v12's DB
+  set `preserveCommentsWhenParsing`): the view is taken of a copy whose comment `%`s are
+  replaced, and its text read back from the source. Tokens follow Chevrotain's order: word
+  keywords only as whole `[_a-zA-Z]\w*` runs (`tf01` is a name), `eventmodeling` only before
+  `%%`, white space or the end, `EM_FID` one to three digits, inline data greedy to the last
+  closer of its kind on the line, then a data block (`{`, a line break, up to a `}` that
+  starts a line, so an indented closing `}` does not close it). `title`, `accTitle:` and
+  `accDescr` need a blank before them on their line: at a line start they are names, and the
+  parser says so in its hint.
+- Statements need no separators (`eventmodeling tf 01 ui A tf 02 cmd B` is two frames).
+  Errors: `UNEXPECTED` (`Expected X, got Y; hint.`), `UNCLOSED_STRING`, `UNCLOSED_DATA`,
+  `UNEXPECTED_CHARACTER`, and `EVENTMODELING_DUPLICATE_FRAME` (v12's thrown error). The
+  parser recovers at the next statement keyword that is followed by what it takes. Warnings,
+  one per kind at its first case: `EVENTMODELING_INVALID_SOURCE` (v12's validator rules),
+  `EVENTMODELING_UNKNOWN_SOURCE` (no such frame, or a later one), `EVENTMODELING_UNKNOWN_DATA`
+  and `EVENTMODELING_UNKNOWN_FRAME`. None of them changes the drawing.
+- Values: `title`, `accTitle` and `accDescr` as the common Langium converter reads them;
+  data is the text between its braces or quotes with tabs expanded to stops of 4, blank first
+  and last lines dropped, trailing blanks trimmed and the common indent removed. Text is
+  shown as written: `#name;` codes decode, `&`, `<` and `\` stay literal.
+- Structure: v12's bands (UI/Automation at 0, Command/Read Model at 100, Events at 200), one
+  more lane per namespace (the first part of a two-part name) in each band. A frame with
+  `->>` sources gets a relation from each earlier (or the same) frame it names, the first
+  `->>` naming it giving the AST id; one without gets an inferred relation from the nearest
+  earlier box in another lane, except the first frame and `rf` frames. A `[[ref]]` to a
+  defined block (the first of that name) wins over inline data.
+- Layout: text in the theme's font at weight 400, the name bold and the data mono, both
+  wrapped at 430 (data lines one by one, keeping their indent, up to 215); lines past a box
+  of 750 are left out. Boxes: text plus 2 × 10, clamped to 80–450 by 80–750, plus 2 × 10,
+  placed from x 250, each `previous right − 70` or right of its lane's last box plus 10.
+  Lanes: `max(70, tallest) + 30` high, 10 apart, as wide as the boxes plus 15. Relations run
+  from ⅔ across the source to ⅓ across the target between lanes, edge to edge along a lane,
+  and over the top right corner for a self loop; the arrowhead is a 10 × 7 polygon.
+- Config: `padding` (30; a number or a non-blank numeric string, at least 0 and finite times
+  4) and `useMaxWidth` (a boolean); anything else is the default with
+  `EVENTMODELING_CONFIG_INVALID`. `rowHeight` is in the schema and read by nothing. The theme
+  table is v12's 14 `em*` variables (only the classic dark themes change them) and the new
+  `emTextColor`.
+
 ## Wardley maps
 
 `@mermaid-js/diagram-wardley` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles)
@@ -1259,72 +1306,6 @@ jison grammar (dumped tables), its DB and the layout its renderer asks for.
   `agentflowTitleText`.
 - A self loop on a flow (`a --> main` inside `main`) is drawn by v12 as a path of one point
   (`M…Z`): the three helper edges are cut at the flow's frame and nothing is left.
-
-## Event models (experimental, from Mermaid 12)
-
-Mermaid 12's `eventmodeling` diagram parses with a Langium grammar (`@mermaid-js/parser`
-2.0.1), keeps comments (`preserveCommentsWhenParsing`), and lets its DB place everything:
-`getState` dispatches one "position frame" and one or more "position relation" commands per
-frame, and the renderer draws what the state holds. `crates/naiad-eventmodeling` ports the
-grammar, the DB and the renderer's geometry and draws in v13's style.
-
-- Tokens, as Chevrotain orders them: the keywords (each word keyword gives way to a longer
-  `EM_ID`, so `events` is a name but `data` in `data.Cart` is the keyword and fails;
-  `eventmodeling` only before white space, `%%` or the end), `EM_ID`, `EM_FID` (`\d{1,3}`,
-  so `1234` lexes `123` and `4`), `EM_DATA_INLINE` (`{…}`, `"…"` or `'…'` to the last
-  closing character on the line), `EM_DATA_BLOCK`, then `EM_ACC_DESCR`, `EM_ACC_TITLE` and
-  `EM_TITLE`, which start with `[\t ]*` but come after `EM_ID`: at a line start the hidden
-  `EM_WS` has already taken the line break and the indentation, so `title X` on its own line
-  lexes as two names and fails. Only `eventmodeling title X` (or a title after other tokens on
-  the same line) works, and then the title runs to the end of the line, `accTitle:` and all.
-- Mermaid's value converter knows none of the `EM_*` terminals, so every value is the token's
-  text: the title keeps ` title ` in front, a data block keeps its braces and line breaks,
-  and `QualifiedName` joins its parts without the white space between them (`shop . Cart` is
-  `shop.Cart`).
-- `EM_DATA_BLOCK` is `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))`: the optional
-  group is tried first, so a block ends at the first `}` that starts a later line and is
-  followed by white space or the end, even past an empty block's own `}` (`data D {\n}\n …`
-  swallows the following lines up to the next such `}`). A closing `}` after spaces fails.
-- `setAst` rejects a frame id used twice. Nothing else is checked: sources, data references
-  and `gwt` frames that do not exist are ignored.
-- `calculateTextProps` writes the label as HTML (`<b>name</b>`, then
-  `<br/><br/><code style="…max-width:430px">data</code>`) and measures that string, tags and
-  all, with `calculateTextDimensions` (lines split at `<br>`); with data, the width is divided
-  by 3. Inline data is cut after the first `{` and before the character that precedes the
-  last `}` (JavaScript `substring`: `{ab}` gives `a`, and `"text"` and `'text'` give empty
-  data); a referenced block after its first `{\n` the same way, with `<br/>` appended. The data is sanitized (DOMPurify), wrapped at 430 px with
-  `wrapLabel` (words at spaces, a too-long word hyphenated) and its spaces made `&nbsp;`.
-- Box size: the text size plus 2 × 10, clamped to 80–450 by 80–750, plus 2 × 10.
-- Swimlanes: UI and processors at index 0, commands and read models at 100, events at 200. A
-  name of exactly two parts (`ns.Name`) is namespaced: v12 looks its swimlane up by a
-  `namespace` field it never sets, so every namespaced frame opens a new swimlane, one more
-  than the largest index in its range (past 99 namespaced UI frames that reaches 100, the
-  command lane). The lanes are stacked by index with a gap of 10, each `max(70, tallest box) +
-  30` high.
-- A box goes right of the previous one in its lane (`r + 10`) when the previous frame was in
-  the same lane, else under the previous box's end (`r - 90 + 10`); the first at x 250. A box
-  remembers its lane's y at the time (`index * 70 + 10` for a new lane), stale once the lanes
-  are restacked; the renderer uses the lane's final y. The lane width is the last frame's
-  `maxR` (the lanes' right edges before that frame and that frame's right edge plus 10) plus
-  15.
-- Relations: a frame with `->>` sources gets one per earlier frame it names (later frames
-  have no box yet; a frame may name itself); a frame without sources gets one from the
-  nearest earlier box in another lane, except the first frame and reset frames (`rf`). The
-  arrow runs from two thirds across the source to one third across the target, bottom to top,
-  or top to bottom when the target lane is higher.
-- `setupGraphViewbox` reads the `<svg>`'s `getBBox`, which jsdom lacks:
-  `tools/geometry/eventmodeling.mjs` gives the root the union of the rectangles, foreign
-  objects, relation end points and lane labels (`{x, y - 16, width, 16}`), and naiad computes
-  the same. The padding is `eventmodeling.padding` (30).
-- naiad draws each label as SVG text (the name bold and centred, the data in a 12 px
-  monospace font from the left), and colours from v12's `em*` theme variables
-  (`var(--mermaid-emUiFill,white)`, …, with its dark theme's values on dark themes; relations
-  and arrowheads in the theme's line colour). v12 does not draw the title.
-- naiad's own limits: a frame id has at most three digits, so a model has at most 1,110
-  distinct frames; `NODE_LIMIT` (5,000 frames) is a guard. The boxes may show at most
-  2,000,000 bytes of data in all (`TEXT_LIMIT`, a block counting once per frame that names
-  it). Each data block is wrapped and measured once, and long words are broken by galloping
-  search, so large data stays fast.
 
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 

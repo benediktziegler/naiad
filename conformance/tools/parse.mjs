@@ -36,6 +36,7 @@ const { withCallbackClaims } = await mod('diagram-gantt/dist/parser/callbacks.js
 const { parseWardley } = await mod('diagram-wardley/dist/parser/index.js');
 const { parseIshikawa } = await mod('diagram-ishikawa/dist/parser/index.js');
 const { eachCause } = await mod('diagram-ishikawa/dist/model.js');
+const { parseEventModel } = await mod('diagram-eventmodeling/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2722,6 +2723,135 @@ for (const src of ishikawaSources) {
   });
 }
 
+// ---- eventmodeling -----------------------------------------------------------------------
+
+const EM_CURATED = [
+  'eventmodeling',
+  'eventmodeling\n',
+  '',
+  'eventmodelingX\n  tf 01 ui A',
+  'eventmodeling-beta\n  tf 01 ui A',
+  'EventModeling\n  tf 01 ui A',
+  'eventmodeling%%x\n  tf 01 ui A',
+  'eventmodeling tf 01 ui A tf 02 cmd B tf 03 evt C',
+  'eventmodeling\n  tf 01 ui Cart\n  tf 02 cmd AddItem\n  tf 03 evt ItemAdded\n  tf 04 rmo CartItems\n  tf 05 ui Cart',
+  'eventmodeling\n  timeframe 01 processor P\n  resetframe 02 command C\n  rf 03 readmodel R\n  tf 04 event E',
+  'eventmodeling\n  tf 01 ui shop.Cart\n  tf 02 cmd a.b.c\n  tf 03 evt x.\n  tf 04 evt .y',
+  'eventmodeling\n  tf 01 ui A ->> 01\n  tf 02 cmd B ->> 01 ->> 01 ->> 03\n  tf 03 evt C ->> 2 ->> 02',
+  'eventmodeling\n  tf 01 ui A [[D]]\n  tf 02 cmd B [[Nope]] { "x": 1 }\n  data D {\n  a\n    b\n}\n  data D `json` {\n  c\n}',
+  'eventmodeling\n  tf 01 ui A `json` { "a": 1 }\n  tf 02 cmd B "quoted" \'single\'\n  tf 03 evt C `md` \'x\'',
+  'eventmodeling\n  tf 01 ui A { unclosed\n  tf 02 cmd B',
+  'eventmodeling\n  tf 01 ui A "unclosed\n  tf 02 cmd B',
+  "eventmodeling\n  tf 01 ui A 'unclosed\n  tf 02 cmd B",
+  'eventmodeling\n  tf 01 ui A {\n  block\n}\n  tf 02 cmd B',
+  'eventmodeling\n  note 01 {\n  x\n}\n  tf 01 cmd A\n  note 01 `md` {\n}\n  note 02 {\n  y\n}',
+  'eventmodeling\n  note 01 { inline }',
+  'eventmodeling\n  tf 01 cmd A\n  gwt 01 given evt E when cmd C then evt F rmo R\n  gwt 01 given ui U then pcr P\n  gwt 09 given evt X then evt Y',
+  'eventmodeling\n  tf 01 cmd A\n  gwt 01 given evt E\n  tf 02 evt B',
+  'eventmodeling\n  tf 01 cmd A\n  gwt 01 given evt a.b then evt c',
+  'eventmodeling\n  tf 01 cmd A\n  gwt 01 when cmd C then evt F',
+  'eventmodeling\n  entity Cart\n  entity shop.Order\n  entity Cart',
+  'eventmodeling\n  tf 01 ui A\n  tf 01 cmd B\n  rf 01 evt C',
+  'eventmodeling\n  tf 01 ui A ->> 02 ->> 05\n  tf 02 cmd B ->> 01\n  tf 03 evt C ->> 03',
+  'eventmodeling\n  tf 01 evt A\n  tf 02 evt B ->> 01\n  tf 03 rmo C ->> 01\n  tf 04 ui D ->> 03\n  tf 05 pcr E ->> 04\n  tf 06 cmd F ->> 05\n  tf 07 evt G ->> 06',
+  'eventmodeling\n  tf 1234 ui A',
+  'eventmodeling\n  tf 01 ui 9lives',
+  'eventmodeling\n  tf 01 ui note',
+  'eventmodeling\n  tf 01 ui A { "x" } ->> 01',
+  'eventmodeling\n  tf 01 ui A [[D]] ->> 01',
+  'eventmodeling\n  tf 01 ui A `json`',
+  'eventmodeling\n  tf 01 ui A `nope` { }',
+  'eventmodeling\n  tf 01 ui A `json` {\n  x\n}',
+  'eventmodeling\n  TF 01 ui A\n  Tf 02 cmd B',
+  'eventmodeling\ntitle My model\n  tf 01 ui A',
+  'eventmodeling title My   model\n  tf 01 ui A title Second',
+  'eventmodeling accTitle: An   accessible title\n  tf 01 ui A accDescr: One line',
+  'eventmodeling\n  tf 01 ui A accDescr {\n    two\n      lines\n\n  }',
+  'eventmodeling\n  tf 01 ui A accDescr {\n    unclosed',
+  'eventmodeling\n  tf 01 ui A titleBar',
+  'eventmodeling\n  tf 01 ui A title',
+  'eventmodeling\naccTitle: x',
+  'eventmodeling\n  /* block\n  comment */ tf 01 ui A // line\n  tf 02 cmd B %% comment\n  ---\n  yaml: x\n---\n  tf 03 evt C',
+  'eventmodeling\n  /* unclosed\n  tf 01 ui A',
+  'eventmodeling\n  ---\n  unclosed yaml\n  tf 01 ui A',
+  'eventmodeling\n  %%{init: {"theme": "dark"}}%%\n  tf 01 ui A %%{init: {}}%%\n  tf 02 cmd B',
+  '%%{init: {"theme": "dark"}}%%\neventmodeling\n  tf 01 ui A',
+  'eventmodeling\n  %%{unclosed\n  tf 01 ui A',
+  'eventmodeling\n  %% comment \u2028 %% more\n  tf 01 ui A',
+  'eventmodeling\n  tf 01 ui A %% x %% y\n  tf 02 cmd B',
+  '---\ntitle: Front\n---\neventmodeling\n  tf 01 ui A',
+  '---\ntitle: Front\n---\neventmodeling title Inner\n  tf 01 ui A',
+  '---\ntitle: T\n',
+  'eventmodeling\n  tf 01 ui A é',
+  'eventmodeling\n  tf 01 ui A @@@\n  tf 02 cmd B',
+  'eventmodeling\n  tf 01 ui A "Fish #amp; chips &amp; #35; #y;"',
+  'eventmodeling\n  tf 01 ui A "<b class="x">b</b>"',
+  'eventmodeling\n  tf 01 ui A [[D]]\n  data D {\n\tindented\n\t\tmore\n  \tmixed\n}',
+  'eventmodeling\n  tf 01 ui A { a } b }\n  tf 02 cmd B " x " y "',
+  'eventmodeling\r\n  tf 01 ui A\r\n  tf 02 cmd B [[D]]\r\n  data D {\r\n  x\r\n}\r\n',
+  'eventmodeling\r  tf 01 ui A\r  data D {\r  x\r}',
+  'eventmodeling\n  data D {\n}\n  data E {   \n  x\n}  \n  tf 01 ui A [[D]] [[E]]',
+  'eventmodeling\n  data D\n  tf 01 ui A',
+  'eventmodeling\n  tf 01 data A\n  tf 02 evt B',
+  'eventmodeling\n  tf 01 evt data tf 02 cmd B',
+  'eventmodeling\n  tf 01 ui A ->> tf 02 cmd B',
+  'eventmodeling\n  eventmodeling\n  tf 01 ui A',
+  'eventmodeling\n  tf 01 ui A.',
+  'eventmodeling\n  tf\n  tf 01\n  tf 01 ui\n  tf 02 ui B',
+  'eventmodeling\n  ]] [[ ` .',
+  'eventmodeling\n  tf 01 ui A\n  ' + 'x'.repeat(40),
+  'eventmodeling\n  tf 01 ui ' + 'LongName'.repeat(10) + ' { ' + 'data '.repeat(30) + '}',
+];
+const EM_WORDS = ['tf', 'rf', 'timeframe', 'resetframe', 'ui', 'pcr', 'cmd', 'rmo', 'evt', 'command', 'event', 'readmodel', 'processor', 'entity', 'data', 'note', 'gwt', 'given', 'when', 'then', '->>', '[[', ']]', '`', '`json`', '.', 'A', 'b.c', '01', '02', '1', '123', '{ x }', '"q"', "'s'", '{\n  x\n}', '%%', '%% c', '//', '/*', '*/', 'title', 'accTitle:', 'accDescr', '\t', 'é', '#amp;', '{', '}', '"', '---', ''];
+const KINDS = ['ui', 'pcr', 'cmd', 'rmo', 'evt', 'command', 'event', 'readmodel', 'processor'];
+function randomEm(valid) {
+  const lines = pick(0.95) ? [any(['eventmodeling', 'eventmodeling', 'eventModeling'])] : [];
+  const n = int(0, 10);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const id = String(int(1, 12)).padStart(2, '0');
+      const r = rand();
+      if (r < 0.6) {
+        let line = `  ${any(['tf', 'tf', 'rf', 'timeframe'])} ${id} ${any(KINDS)} ${any(['A', 'Cart', 'shop.Cart', 'B_2', 'x.y'])}`;
+        for (let k = int(0, 2); k > 0; k--) line += ` ->> ${String(int(1, 12)).padStart(2, '0')}`;
+        if (pick(0.2)) line += ` [[${any(['D', 'E'])}]]`;
+        if (pick(0.3)) line += ` ${pick(0.3) ? '`json` ' : ''}${any(['{ "a": 1 }', '"text"', "'x y'", '{}'])}`;
+        lines.push(line);
+      } else if (r < 0.75) {
+        lines.push(`  data ${any(['D', 'E'])} {`, `  ${any(['x', '"a": 1', '  nested'])}`, '}');
+      } else if (r < 0.85) {
+        lines.push(`  note ${id} {`, '  text', '}');
+      } else if (r < 0.95) {
+        lines.push(`  gwt ${id} given ${any(KINDS)} A ${pick(0.5) ? `when cmd B ` : ''}then evt C`);
+      } else {
+        lines.push(`  entity ${any(['Cart', 'shop.Order'])}`);
+      }
+    } else {
+      const w = [];
+      for (let j = int(1, 5); j > 0; j--) w.push(any(EM_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.8) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const emCases = [];
+const emSources = [...EM_CURATED];
+for (let c = 0; c < 400; c++) emSources.push(randomEm(c % 2 === 0));
+for (const src of emSources) {
+  const r = parseEventModel(src);
+  const model = JSON.parse(JSON.stringify({ ...r.model, warnings: r.model.warnings.map((w) => w.code) }));
+  emCases.push({
+    src,
+    model,
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2747,6 +2877,7 @@ writeFileSync(join(out, 'venn.json'), JSON.stringify(vennCases, null, 1) + '\n')
 writeFileSync(join(out, 'gantt.json'), JSON.stringify(ganttCases, null, 1) + '\n');
 writeFileSync(join(out, 'wardley.json'), JSON.stringify(wardleyCases, null, 1) + '\n');
 writeFileSync(join(out, 'ishikawa.json'), JSON.stringify(ishikawaCases, null, 1) + '\n');
+writeFileSync(join(out, 'eventmodeling.json'), JSON.stringify(emCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling and ${yamlCases.length} YAML cases`,
 );

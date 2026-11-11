@@ -70,6 +70,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-ishikawa (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
                              tokens, keywords, parser, model, config, layout (metrics,
                              geometry), renderer, labels and text renderer (outline)
+  @mermaid-js/diagram-eventmodeling (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
+                             view, tokens, parser, convert, normalise, model, structure,
+                             config, layout (metrics) and renderer (paint)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from

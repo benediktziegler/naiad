@@ -1,83 +1,85 @@
-//! naiad's own limits: Mermaid 12 has none, so these inputs have no upstream output. Each
-//! must fail with a diagnostic or render, quickly.
+//! Large and odd inputs: the parser and layout stay linear and never panic.
 
-use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
+use naiad_core::Error;
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_core::{Error, Severity};
-use naiad_eventmodeling::{EventModelingConfig, render_svg};
+use naiad_core::theme::ThemeConfig;
+use naiad_eventmodeling::{EventModelingConfig, parse, render_preprocessed, render_svg};
 
-const QUICK: Duration = Duration::from_secs(5);
-
-fn render(src: &str) -> Result<String, Error> {
+fn quick(src: &str) -> Result<String, Error> {
     let start = Instant::now();
-    let r = render_svg(
-        src,
-        &EventModelingConfig::default(),
-        &TableMeasurer,
-        "naiad",
-    );
-    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
+    let r = render_svg(src, &EventModelingConfig::default(), &TableMeasurer, "em");
+    assert!(start.elapsed() < Duration::from_secs(20), "slow");
     r
 }
 
 #[test]
-fn every_frame_id_renders() {
-    // Ids have at most three digits: 1,110 distinct ones, `0` to `999`, `00` to `99` and
-    // `000` to `099`… `1`, `01` and `001` all differ.
+fn many_frames() {
     let mut src = String::from("eventmodeling\n");
-    let mut n = 0;
-    for width in 1..=3 {
-        for i in 0..10usize.pow(width) {
-            let kind = ["ui", "cmd", "evt", "rmo"][i % 4];
-            let _ = writeln!(
-                src,
-                "  tf {i:0width$} {kind} n{i}.F{i}",
-                width = width as usize
-            );
-            n += 1;
-        }
+    for k in 0..3000 {
+        let kind = ["ui", "cmd", "evt", "rmo", "pcr"][k % 5];
+        src.push_str(&format!(
+            "  tf {:03} {kind} N{k} ->> {:03}\n",
+            k % 1000,
+            (k + 7) % 1000
+        ));
     }
-    assert_eq!(n, 1_110);
-    assert!(render(&src).is_ok());
+    // Ids repeat after 999: duplicates are errors, reported once each.
+    let (_, diagnostics) = parse(&src, None);
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d.code == "EVENTMODELING_DUPLICATE_FRAME")
+    );
+    let mut ok = String::from("eventmodeling\n");
+    for k in 0..999 {
+        ok.push_str(&format!("  tf {k:03} evt N{k}\n"));
+    }
+    assert!(quick(&ok).unwrap().contains("data-id=\"frame:998\""));
 }
 
-fn error_codes(r: Result<String, Error>) -> Vec<String> {
-    match r {
-        Err(Error::Parse { diagnostics }) => diagnostics
-            .into_iter()
-            .filter(|d| d.severity == Severity::Error)
-            .map(|d| d.code)
-            .collect(),
-        other => panic!("expected a parse error, got {other:?}"),
+#[test]
+fn many_sources_in_one_frame() {
+    let mut src = String::from("eventmodeling\n  tf 01 cmd A\n  tf 02 evt B");
+    for _ in 0..20_000 {
+        src.push_str(" ->> 01 ->> 02 ->> 03");
+    }
+    let svg = quick(&src).unwrap();
+    assert!(svg.contains("relation:01-&gt;02"));
+}
+
+#[test]
+fn long_and_unclosed_text() {
+    let data = "word ".repeat(20_000);
+    quick(&format!("eventmodeling\n  tf 01 ui A {{ {data} }}")).unwrap();
+    let lines: String = (0..20_000).map(|k| format!("line {k}\n")).collect();
+    quick(&format!(
+        "eventmodeling\n  tf 01 ui A [[D]]\n  data D {{\n{lines}}}"
+    ))
+    .unwrap();
+    for open in ["{", "\"", "'", "/*", "accDescr {", "%%{", "---\n"] {
+        let src = format!(
+            "eventmodeling\n{}",
+            format!("  tf 01 ui A {open}\n").repeat(5_000)
+        );
+        let _ = quick(&src);
     }
 }
 
 #[test]
-fn data_is_limited() {
-    let word = "W".repeat(200_000);
-    let data = format!("data D {{\n{word} {}\n}}\n", "a b ".repeat(20_000));
-    let mut src = format!("eventmodeling\n{data}");
-    for i in 0..3 {
-        let _ = writeln!(src, "  tf {i} ui F [[D]]");
-    }
-    assert!(render(&src).is_ok());
-    for i in 3..1_000 {
-        let _ = writeln!(src, "  tf {i} ui F [[D]]");
-    }
-    assert_eq!(error_codes(render(&src)), ["TEXT_LIMIT"]);
-}
-
-#[test]
-fn many_sources_are_quick() {
-    let mut src = String::from("eventmodeling\n");
-    for i in 0..1_000 {
-        let _ = write!(src, "  tf {i} evt F");
-        for j in 0..300 {
-            let _ = write!(src, " ->> {j}");
-        }
-        src.push('\n');
-    }
-    assert!(render(&src).is_ok());
+fn padding_at_the_edge_stays_finite() {
+    let config: EventModelingConfig =
+        serde_json::from_value(serde_json::json!({"padding": 1e307})).unwrap();
+    let src = "eventmodeling\n  tf 01 ui A\n  tf 02 cmd B";
+    let r = render_preprocessed(
+        src,
+        &preprocess(src),
+        &config,
+        &ThemeConfig::default(),
+        &TableMeasurer,
+        "em",
+    );
+    assert!(r.is_ok(), "{r:?}");
 }

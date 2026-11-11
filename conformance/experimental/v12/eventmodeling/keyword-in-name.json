@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 2, column 12: Expecting token of type 'EM_ID' but found `data`.\nParse error on line 2, column 16: Expecting token of type 'EM_ID' but found `.`.\nParse error on line ?, column ?: Expecting token of type 'EM_DATA_BLOCK' but found ``."
- }
-}

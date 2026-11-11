@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 2, column 10: Expecting token of type 'EM_DATA_BLOCK' but found `{\"a\": 1}`."
- }
-}

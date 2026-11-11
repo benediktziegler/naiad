@@ -124,13 +124,13 @@ fn render_errors_are_json() {
     assert_eq!(error["kind"], "parse");
     assert_eq!(error["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
     // Every type has a renderer; a build without the experimental features (the default)
-    // lacks event models.
-    if !cfg!(feature = "eventmodeling") {
-        let (code, json) = render("eventmodeling\n  title T", None);
+    // lacks tree views.
+    if !cfg!(feature = "treeview") {
+        let (code, json) = render("treeView-beta\n  a", None);
         assert_eq!(code, NAIAD_RENDER_ERROR);
         assert_eq!(
             json,
-            r#"{"kind":"unsupported_diagram","diagram":"eventmodeling"}"#
+            r#"{"kind":"unsupported_diagram","diagram":"treeView"}"#
         );
     }
 }

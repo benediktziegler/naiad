@@ -1,0 +1,9 @@
+eventmodeling
+  tf 01 evt A ->> 05 ->> 02
+  tf 02 evt B ->> 01
+  tf 03 ui C [[Nope]]
+  note 09 {
+    lost
+}
+  gwt 08 given evt A then evt B
+  tf 04 cmd D ->> 04 ->> 01
