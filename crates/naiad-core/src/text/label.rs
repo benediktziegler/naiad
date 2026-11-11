@@ -205,7 +205,7 @@ fn markdown_lines(text: &str) -> Vec<(String, Option<usize>)> {
     let mut from = 0;
     while i < b.len() {
         let len = match b[i] {
-            b'<' => br_at(b, i),
+            b'<' => br_at(text, i),
             b'\r' if b.get(i + 1) == Some(&b'\n') => 2,
             b'\r' => 1,
             _ => 0,
@@ -262,21 +262,22 @@ fn skip_units(s: &str, units: usize) -> usize {
     s.len()
 }
 
-/// Splits at `\n` (two characters), CRLF, CR, LF and `<br>`, `<br/>`, `<br />` (any case).
-fn plain_lines(text: &str) -> Vec<&str> {
+/// Splits at `\n` (two characters, either case), CRLF, CR, LF and `<br>`, `<br/>`, `<br />`
+/// (any case): upstream's `/\\n|\r\n?|\n|<br\s*\/?>/i`, the line breaks of a plain label.
+pub fn plain_lines(text: &str) -> Vec<&str> {
     let b = text.as_bytes();
     let mut out = Vec::new();
     let mut from = 0;
     let mut i = 0;
     while i < b.len() {
-        let len = if b[i] == b'\\' && b.get(i + 1) == Some(&b'n') {
+        let len = if b[i] == b'\\' && matches!(b.get(i + 1), Some(b'n' | b'N')) {
             2
         } else if b[i] == b'\r' {
             if b.get(i + 1) == Some(&b'\n') { 2 } else { 1 }
         } else if b[i] == b'\n' {
             1
         } else if b[i] == b'<' {
-            br_at(b, i)
+            br_at(text, i)
         } else {
             0
         };
@@ -292,14 +293,19 @@ fn plain_lines(text: &str) -> Vec<&str> {
     out
 }
 
-/// The length of `<br\s*/?>` at `i`, or 0.
-fn br_at(b: &[u8], i: usize) -> usize {
+/// The length of `<br\s*/?>` at `i` (a `<`), or 0. `\s` is JavaScript's white space.
+fn br_at(text: &str, i: usize) -> usize {
+    let b = text.as_bytes();
     if b.len() < i + 3 || !b[i + 1..i + 3].eq_ignore_ascii_case(b"br") {
         return 0;
     }
+    // `<br` is ASCII, so `i + 3` starts a character; only the blanks after it are read.
     let mut j = i + 3;
-    while j < b.len() && b[j].is_ascii_whitespace() {
-        j += 1;
+    for c in text[j..].chars() {
+        if !is_space(c) {
+            break;
+        }
+        j += c.len_utf8();
     }
     if b.get(j) == Some(&b'/') {
         j += 1;
