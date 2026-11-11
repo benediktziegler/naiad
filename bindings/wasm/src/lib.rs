@@ -44,6 +44,12 @@ export interface Options {
   layout?: string | null;
   /** Mermaid's root `wrap`: `true` wraps sequence diagram labels. */
   wrap?: boolean | null;
+  /**
+   * Mermaid's root `lineHops` (default `false`): where two edge lines of a flowchart, class,
+   * state or ER diagram or mindmap cross on straight runs, one hops over the other with a small
+   * arc (`true`, `"arc"`) or a break (`"gap"`). Text output ignores it.
+   */
+  lineHops?: boolean | "arc" | "gap" | null;
   /** The `ascii` config section, read by `renderAscii`. */
   ascii?: {
     /** `unicode` box drawing (default) or pure `ascii`. */

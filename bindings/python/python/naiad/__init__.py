@@ -299,8 +299,9 @@ def render(
     ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``layout`` names the
     layout of flowcharts, class, state and ER diagrams and mindmaps (``"layered"``, alias
     ``"dagre"``, is built in, and mindmaps' default ``"tree"``; others warn and use the
-    diagram's default), and ``wrap`` (``True``) wraps sequence diagram
-    labels. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
+    diagram's default), ``wrap`` (``True``) wraps sequence diagram
+    labels, and ``lineHops`` (``True``, ``"arc"`` or ``"gap"``) makes crossing edge lines
+    hop over each other. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
     merged over ``options``, as Mermaid merges it. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.

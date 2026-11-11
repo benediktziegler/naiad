@@ -73,6 +73,12 @@ pub struct Options {
     /// `%%{wrap}%%` sets it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrap: Option<serde_json::Value>,
+    /// Mermaid's root `lineHops` (default `false`): where two edge lines of a flowchart,
+    /// class, state, ER diagram or mindmap cross on straight runs, the one that gives way
+    /// draws a small arc (`true` or `"arc"`) or a break (`"gap"`). Read as JavaScript reads
+    /// it: any other value that is not false, `0` or `""` draws arcs. Text output ignores it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_hops: Option<serde_json::Value>,
     /// The `ascii` config section, read by [`render_ascii`]: `charset` (`unicode` or `ascii`),
     /// `padding` (`compact` or `roomy`) and `maxWidth` (columns). SVG output ignores it.
     #[serde(deserialize_with = "null_is_default")]
@@ -280,6 +286,7 @@ impl Options {
             variables,
             warnings: Vec::new(),
             literal: false,
+            line_hops: naiad_core::svg::HopStyle::of(self.line_hops.as_ref()),
         }
     }
 
@@ -333,6 +340,7 @@ impl Default for Options {
             font_family: None,
             layout: None,
             wrap: None,
+            line_hops: None,
             ascii: AsciiConfig::default(),
             #[cfg(feature = "raster")]
             raster: RasterConfig::default(),

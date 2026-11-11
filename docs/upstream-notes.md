@@ -141,9 +141,21 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
 - **Config.** New root key `lineHops` (default `false`) and a `swimlane` section
   (`useMaxWidth`, `theme`, `layout: swimlane`, `lineHops: arc`, `ignoreCrossLaneEdges`,
   `optimizeRanksByCrossings`, `automaticLaneOrdering`).
+- **Line hops** (`layout/hops`, D537), ported in `naiad_core::svg::hops` and
+  `SvgWriter::set_line_hops`: with the root `lineHops` on, the draw step wraps the writer so
+  every `outline('edge', 'path')` line is recorded with its coordinate frame (the nearest
+  element with a `transform`); at `finish`, straight `L` runs of lines in one frame that cross
+  (not at their ends) make one line give way (the horizontal one of a horizontal and a vertical
+  run, else the later line) with an arc of radius 6 (`A6,6 0 0,<sweep>`, sweep 1 for runs going
+  right or down) or a break (`gap`), shrunk to fit the run (2 px clearance, dropped below 3.6),
+  and the new `d` replaces the old one in the markup, searched in drawing order. Curves (`C`),
+  corners (`A`, `Q`) and the default `basis` curve never hop. The value is read for its
+  JavaScript truthiness: `"gap"` is a break, any other truthy value (`true`, `"arc"`, `1`,
+  `"x"`) an arc, and no value is warned about. An engine section's own `lineHops` (`elk`,
+  `swimlane`) beats it; naiad has neither engine yet. Edges are outlined by flowchart, class,
+  state, ER and mindmap.
 - **Core layout additions**, not ported yet: `layout/compass` (architecture's grid engine,
-  about 1,500 lines), `layout/swimlane` (about 3,900 lines), `layout/hops` (line hops at edge
-  crossings, applied as a wrapper around the SVG writer when `lineHops` is on), and
+  about 1,500 lines), `layout/swimlane` (about 3,900 lines), and
   `layered/sides.js` (`honourSides`, a post-pass that reroutes edge ends to the sides an edge
   asks for; sides are hints, D503). A node may carry `anchorY`.
 - **New plugins** (all `13.0.0-alpha.1`, about 53k lines of JS): agentflow, architecture,

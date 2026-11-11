@@ -1,5 +1,6 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/writer.ts`, `src/svg/encode.ts` and
-// `src/svg/style.ts` (the streaming backing only).
+// `src/svg/style.ts` (the streaming backing only), and @mermaid-js/core 13.0.0-alpha.3,
+// `src/layout/hops/writer.ts` (the line-hop wrapper).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! A streaming SVG writer.
@@ -7,7 +8,8 @@
 //! Not ported yet: the element and attribute allow-list checks, the tree backing used for
 //! `postRender` hooks, outlines and labels with inline boxes.
 
-use super::escape::{esc, esc_attr_into, esc_into, num_into};
+use super::escape::{esc, esc_attr, esc_attr_into, esc_into, num_into};
+use super::hops::HopStyle;
 use crate::text::{LabelBox, Run, Style};
 
 /// An attribute value.
@@ -131,6 +133,86 @@ pub struct SvgWriter {
     referred: bool,
     /// The render's user-space gradients, made on the first [`linear_gradient`](Self::linear_gradient).
     user: Option<UserGradients>,
+    /// Line hops, when on: the style and what upstream's `hopWriter` tracks.
+    hops: Option<Hops>,
+}
+
+/// What the line-hop wrapper (upstream's `hopWriter`) records while a render is written: the
+/// coordinate frame of each open element and the edge lines, each with its frame.
+#[derive(Debug)]
+struct Hops {
+    style: HopStyle,
+    frames: Vec<usize>,
+    next: usize,
+    lines: Vec<(String, usize)>,
+}
+
+impl Hops {
+    fn top(&self) -> usize {
+        self.frames.last().copied().unwrap_or(0)
+    }
+
+    /// The frame of an element with `attrs`: its own when it has a `transform`.
+    fn frame_of(&mut self, attrs: &[Attr]) -> usize {
+        if attrs.iter().any(|(n, v)| *n == "transform" && v.is_some()) {
+            self.next += 1;
+            self.next
+        } else {
+            self.top()
+        }
+    }
+
+    /// `svg` with the hopped lines' new path data. The lines are in the markup in drawing
+    /// order: each is looked for after the one before.
+    fn apply(self, svg: String) -> String {
+        if self.lines.len() < 2 {
+            return svg;
+        }
+        let mut hopped: Vec<Option<String>> = vec![None; self.lines.len()];
+        let mut frames: Vec<(usize, Vec<usize>)> = Vec::new();
+        for (i, (_, frame)) in self.lines.iter().enumerate() {
+            match frames.iter_mut().find(|(f, _)| f == frame) {
+                Some((_, list)) => list.push(i),
+                None => frames.push((*frame, vec![i])),
+            }
+        }
+        let mut any = false;
+        for (_, list) in &frames {
+            let paths: Vec<&str> = list.iter().map(|&i| self.lines[i].0.as_str()).collect();
+            for (k, d) in super::hops::hop_paths(&paths, self.style)
+                .into_iter()
+                .enumerate()
+            {
+                if d.is_some() {
+                    any = true;
+                    hopped[list[k]] = d;
+                }
+            }
+        }
+        if !any {
+            return svg;
+        }
+        let mut out = String::with_capacity(svg.len());
+        let mut at = 0;
+        for ((d, _), new) in self.lines.iter().zip(&hopped) {
+            let written = format!(" d=\"{}\"", esc_attr(d));
+            let Some(i) = svg[at..].find(&written).map(|i| i + at) else {
+                continue;
+            };
+            out.push_str(&svg[at..i]);
+            match new {
+                Some(n) => {
+                    out.push_str(" d=\"");
+                    esc_attr_into(&mut out, n);
+                    out.push('"');
+                }
+                None => out.push_str(&written),
+            }
+            at = i + written.len();
+        }
+        out.push_str(&svg[at..]);
+        out
+    }
 }
 
 /// A user-space `<linearGradient>` along y = `y`, from `from` at `x1` to `to` at `x2`.
@@ -172,12 +254,32 @@ impl SvgWriter {
         Self::default()
     }
 
+    /// An empty writer with line hops in `style` ([`set_line_hops`](Self::set_line_hops)).
+    pub fn with_line_hops(style: Option<HopStyle>) -> Self {
+        let mut w = Self::default();
+        w.set_line_hops(style);
+        w
+    }
+
     /// Sets the theme's gradient. When a `fill` or `stroke` refers to it, [`finish`](Self::finish)
     /// writes its `<defs>` as the root's first child.
     pub fn set_gradient(&mut self, gradient: Option<crate::theme::Gradient>) {
         self.gradient = gradient.map(|g| {
             let r = format!("url(#{})", g.id);
             (g, r)
+        });
+    }
+
+    /// Turns line hops on (upstream's `hopWriter`, D537) or off: edge lines written with
+    /// [`outline`](Self::outline) (role `edge`, a `path` with string `d`) that cross another in
+    /// the same coordinate frame (the space under the nearest element with a `transform`) hop
+    /// over it in [`finish`](Self::finish). Call it before writing anything.
+    pub fn set_line_hops(&mut self, style: Option<HopStyle>) {
+        self.hops = style.map(|style| Hops {
+            style,
+            frames: vec![0],
+            next: 0,
+            lines: Vec::new(),
         });
     }
 
@@ -286,6 +388,10 @@ impl SvgWriter {
 
     /// Opens `<tag …>`; written as `<tag …/>` if closed with nothing inside.
     pub fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
+        if let Some(h) = &mut self.hops {
+            let f = h.frame_of(attrs);
+            h.frames.push(f);
+        }
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
@@ -301,6 +407,9 @@ impl SvgWriter {
     /// Without a matching [`open`](Self::open).
     pub fn close(&mut self) {
         let tag = self.stack.pop().expect("close() without a matching open()");
+        if let Some(h) = &mut self.hops {
+            h.frames.pop();
+        }
         if self.pending {
             self.out.push_str("/>");
             self.pending = false;
@@ -322,9 +431,17 @@ impl SvgWriter {
 
     /// Writes an outline: a shape a host's outline drawer may replace (`role` names it), else
     /// the plain element. naiad has no outline drawers yet, so this is always the plain
-    /// element; the call keeps upstream's call sites and their roles.
+    /// element; the call keeps upstream's call sites and their roles. With line hops on
+    /// ([`set_line_hops`](Self::set_line_hops)), an `edge` path is one of the lines that hop.
     pub fn outline(&mut self, role: &'static str, tag: &'static str, attrs: &[Attr]) {
-        let _ = role;
+        if let Some(h) = &mut self.hops
+            && role == "edge"
+            && tag == "path"
+            && let Some((_, Some(Value::Str(d)))) = attrs.iter().find(|(n, _)| *n == "d")
+        {
+            let frame = h.frame_of(attrs);
+            h.lines.push((d.clone(), frame));
+        }
         self.leaf(tag, attrs);
     }
 
@@ -413,7 +530,11 @@ impl SvgWriter {
             _ => None,
         };
         let user = self.user.map(|u| u.markup);
-        with_defs(self.out, theme.as_ref(), user.as_deref())
+        let svg = with_defs(self.out, theme.as_ref(), user.as_deref());
+        match self.hops {
+            Some(h) => h.apply(svg),
+            None => svg,
+        }
     }
 }
 

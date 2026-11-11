@@ -227,7 +227,7 @@ pub fn render_state(
     let p = &laid.state;
     let paint = paints(ctx.theme, model, p);
     let mut sc = Scene {
-        w: SvgWriter::new(),
+        w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
         laid,
         ctx,
         paint,

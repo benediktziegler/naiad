@@ -200,7 +200,7 @@ pub fn render_class(
     let p = &laid.class;
     let paint = paints(ctx.theme, p);
     let mut sc = Scene {
-        w: SvgWriter::new(),
+        w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
         layout: &laid.model,
         p,
         ctx,

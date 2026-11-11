@@ -411,7 +411,7 @@ pub fn render_flowchart(
     let flow = &laid.flow;
     let paint = paints(ctx.theme, flow);
     let mut scene = Scene {
-        w: SvgWriter::new(),
+        w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
         layout: &laid.model,
         flow,
         ctx,

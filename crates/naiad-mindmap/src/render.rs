@@ -226,7 +226,7 @@ pub fn render_mindmap(
     let height = jsmax1(layout.laid.height.ceil());
     let font = theme.font();
     let font_size = theme.length("fontSize");
-    let mut w = SvgWriter::new();
+    let mut w = SvgWriter::with_line_hops(theme.line_hops());
     open_root(
         &mut w,
         &Root {

@@ -5,6 +5,7 @@
 //! upstream's streaming writer for the same calls.
 
 mod escape;
+mod hops;
 mod path;
 mod root;
 mod style;
@@ -12,6 +13,7 @@ mod url;
 mod writer;
 
 pub use escape::{esc, esc_attr, non_finite_error, num};
+pub use hops::{HopStyle, hop_paths};
 pub use path::{PathBuilder, rotate, scale, transforms, translate};
 pub use root::{Root, open_root, open_root_with};
 pub use style::{

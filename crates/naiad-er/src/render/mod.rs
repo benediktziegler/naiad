@@ -227,7 +227,7 @@ pub fn render_er(model: &ErModel, laid: &ErLayout<'_>, ctx: &RenderContext<'_>) 
         .collect();
     let ends = edge_ends(er, &edges);
     let mut sc = Scene {
-        w: SvgWriter::new(),
+        w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
         laid,
         ctx,
         paint,

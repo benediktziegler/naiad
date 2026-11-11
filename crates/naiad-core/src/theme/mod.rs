@@ -1326,6 +1326,9 @@ pub struct ThemeConfig {
     /// sheet: for renderers that know neither `--mermaid-*` overrides, relative colours nor
     /// `prefers-color-scheme`, such as naiad's rasterizer. Not upstream's output.
     pub literal: bool,
+    /// The render's line-hop style (the root `lineHops` option, D537), which a diagram that
+    /// draws edge lines gives its writer with [`Theme::line_hops`].
+    pub line_hops: Option<crate::svg::HopStyle>,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1349,6 +1352,7 @@ pub struct Theme {
     used: RefCell<Vec<usize>>,
     palettes: RefCell<Vec<(&'static str, Vec<String>)>>,
     literal: bool,
+    line_hops: Option<crate::svg::HopStyle>,
     defs: Rc<Defs>,
 }
 
@@ -1371,6 +1375,11 @@ impl Theme {
     /// The default theme, `redux-color`, without overrides.
     pub fn redux_color() -> Self {
         Self::new(&ThemeConfig::default(), "mermaid", &mut Vec::new())
+    }
+
+    /// The render's line-hop style, for [`SvgWriter::set_line_hops`](crate::svg::SvgWriter::set_line_hops).
+    pub fn line_hops(&self) -> Option<crate::svg::HopStyle> {
+        self.line_hops
     }
 
     /// The theme `config` asks for, for the render `id` (its gradient's id), with core's
@@ -1439,6 +1448,7 @@ impl Theme {
             used: RefCell::new(Vec::new()),
             palettes: RefCell::new(Vec::new()),
             literal: config.literal,
+            line_hops: config.line_hops,
             defs,
         }
     }
