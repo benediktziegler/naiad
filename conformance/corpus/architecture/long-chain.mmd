@@ -1,0 +1,16 @@
+architecture-beta
+    service s1(server)[S1]
+    service s2(server)[S2]
+    service s3(server)[S3]
+    service s4(server)[S4]
+    service s5(server)[S5]
+    service s6(server)[S6]
+    service s7(server)[S7]
+    service s8(server)[S8]
+    s1:R -- L:s2
+    s2:B -- T:s3
+    s3:L -- R:s4
+    s4:B -- T:s5
+    s5:R -- L:s6
+    s6:R -- L:s7
+    s7:T -- B:s8

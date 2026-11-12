@@ -1,4 +1,4 @@
-//! The architecture diagram: lexer, parser, fcose layout, drawing and renderer (see
+//! The architecture diagram: lexer, parser, compass layout and renderer (see
 //! `naiad_fuzz::diagram_target`).
 #![no_main]
 

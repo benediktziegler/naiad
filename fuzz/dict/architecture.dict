@@ -1,4 +1,4 @@
-# architecture (experimental)
+# architecture
 "architecture-beta"
 "architecture"
 "group"
@@ -35,3 +35,8 @@
 "\"text\""
 "<br/>"
 "%%"
+"align"
+"row"
+"column"
+"-[label]->"
+"<-[label]-"

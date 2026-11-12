@@ -1,52 +1,57 @@
-// Ported from mermaid 12.3.0, the `architecture` section of `src/schemas/config.schema.yaml`
-// (its defaults) as `src/diagrams/architecture/architectureRenderer.ts` reads it.
+// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1: `src/generated/config-defaults.ts`
+// and the config reads of `src/layout/prepare.ts`, `src/layout/config-length.ts` and
+// `src/render/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The `architecture` config section.
 
+use naiad_core::Diagnostic;
+use naiad_core::config::{ConfigLength, ConfigLengths};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest length naiad accepts for `padding`, `iconSize`, `fontSize` and
-/// `nodeSeparation` (Mermaid 12 has no limit).
-pub const MAX_SIZE: f64 = 10_000.0;
+/// The default `padding`.
+pub const PADDING: f64 = 40.0;
+/// The default `iconSize`.
+pub const ICON_SIZE: f64 = 80.0;
 
-/// The largest `idealEdgeLengthMultiplier` and `edgeElasticity` (Mermaid 12 has no limit).
-pub const MAX_FACTOR: f64 = 100.0;
-
-/// The most layout iterations naiad runs (`numIter`; Mermaid 12 has no limit).
-pub const MAX_ITERATIONS: f64 = 100_000.0;
-
-/// The `architecture` config section, with Mermaid 12's defaults. Read leniently: `null` or a
-/// value of the wrong type or out of range means the default, with an
-/// `ARCHITECTURE_CONFIG_IGNORED` warning.
+/// The `architecture` config section, read as upstream reads it. `iconSize` and `padding` are
+/// numbers or numeric strings (`"40"`) from 0 up to 10000; any other value draws with the
+/// default and warns (`ARCHITECTURE_CONFIG_IGNORED`). A JSON `null` is a missing key.
+/// `fontSize` and v12's fcose keys (`randomize`, `nodeSeparation`,
+/// `idealEdgeLengthMultiplier`, `edgeElasticity`, `numIter`, `seed`) are kept as written and
+/// read by nothing, as upstream: labels use the global font and `compass` lays out.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", from = "RawConfig")]
 pub struct ArchitectureConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
+    /// Scale the SVG to its container (`width="100%"` and a `max-width`); only `false`
+    /// turns it off.
     pub use_max_width: bool,
-    /// The space around the diagram and inside groups (40).
-    pub padding: f64,
-    /// The size of a service's icon (80).
-    pub icon_size: f64,
-    /// The labels' font size (16).
-    pub font_size: f64,
-    /// Start the layout from random positions (false). naiad does not port fcose's spectral
-    /// start, so it lays out as if this were false and warns.
-    pub randomize: bool,
-    /// The separation between nodes the layout keeps (75).
-    pub node_separation: f64,
-    /// An edge's ideal length, in icon sizes (1.5).
-    pub ideal_edge_length_multiplier: f64,
-    /// How strongly edges pull (0.45).
-    pub edge_elasticity: f64,
-    /// The layout's iterations (2500).
-    pub num_iter: f64,
-    /// The layout's random seed (1; 0 leaves the layout unseeded, which naiad treats as 1).
-    pub seed: f64,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
+    /// Room inside a group's border and round the drawing, in px (40).
+    pub padding: ConfigLength,
+    /// A service's icon and a junction's box are this square, in px (80).
+    pub icon_size: ConfigLength,
+    /// Not read (v12's labels used the global font size).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_size: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub randomize: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_separation: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ideal_edge_length_multiplier: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edge_elasticity: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub num_iter: Option<Value>,
+    /// Not read (v12's fcose layout).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<Value>,
 }
 
 impl Default for ArchitectureConfig {
@@ -71,92 +76,34 @@ struct RawConfig {
     seed: Option<Value>,
 }
 
-struct Reader(Vec<String>);
-
-impl Reader {
-    fn number(&mut self, key: &str, v: Option<Value>, default: f64, range: (f64, f64)) -> f64 {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && x >= range.0 && x <= range.1 => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
-        }
-    }
-
-    fn flag(&mut self, key: &str, v: Option<Value>, default: bool) -> bool {
-        match v {
-            None | Some(Value::Null) => default,
-            Some(Value::Bool(b)) => b,
-            Some(_) => self.refuse(key, default),
-        }
-    }
-
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("architecture.{key}"));
-        default
-    }
-}
-
 impl From<RawConfig> for ArchitectureConfig {
     fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        let len = (0.0, MAX_SIZE);
-        let factor = (0.0, MAX_FACTOR);
+        let kept = |v: Option<Value>| v.filter(|v| !v.is_null());
         Self {
-            use_max_width: rd.flag("useMaxWidth", r.use_max_width, true),
-            padding: rd.number("padding", r.padding, 40.0, len),
-            icon_size: rd.number("iconSize", r.icon_size, 80.0, (1.0, MAX_SIZE)),
-            font_size: rd.number("fontSize", r.font_size, 16.0, (1.0, MAX_SIZE)),
-            randomize: rd.flag("randomize", r.randomize, false),
-            node_separation: rd.number("nodeSeparation", r.node_separation, 75.0, len),
-            ideal_edge_length_multiplier: rd.number(
-                "idealEdgeLengthMultiplier",
-                r.ideal_edge_length_multiplier,
-                1.5,
-                factor,
-            ),
-            edge_elasticity: rd.number("edgeElasticity", r.edge_elasticity, 0.45, factor),
-            num_iter: rd.number("numIter", r.num_iter, 2500.0, (0.0, MAX_ITERATIONS)),
-            seed: rd.number("seed", r.seed, 1.0, (-4_294_967_296.0, 4_294_967_296.0)),
-            refused: rd.0,
+            use_max_width: !matches!(r.use_max_width, Some(Value::Bool(false))),
+            padding: ConfigLength::from_value(r.padding),
+            icon_size: ConfigLength::from_value(r.icon_size),
+            font_size: kept(r.font_size),
+            randomize: kept(r.randomize),
+            node_separation: kept(r.node_separation),
+            ideal_edge_length_multiplier: kept(r.ideal_edge_length_multiplier),
+            edge_elasticity: kept(r.edge_elasticity),
+            num_iter: kept(r.num_iter),
+            seed: kept(r.seed),
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_leniently() {
-        let c: ArchitectureConfig = serde_json::from_value(serde_json::json!({
-            "padding": -1,
-            "iconSize": null,
-            "seed": 7,
-            "useMaxWidth": "no",
-        }))
-        .unwrap();
-        assert_eq!(c.padding, 40.0);
-        assert_eq!(c.icon_size, 80.0);
-        assert_eq!(c.seed, 7.0);
-        assert!(c.use_max_width);
-        assert_eq!(
-            c.refused,
-            ["architecture.useMaxWidth", "architecture.padding"]
-        );
-    }
-
-    #[test]
-    fn round_trips() {
-        let c = ArchitectureConfig {
-            padding: 10.0,
-            seed: 3.0,
-            ..ArchitectureConfig::default()
-        };
-        let back: ArchitectureConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+impl ArchitectureConfig {
+    /// `iconSize` and `padding`, read in upstream's order, each refused one warning once.
+    pub fn lengths(&self, warnings: &mut Vec<Diagnostic>) -> (f64, f64) {
+        let mut r = ConfigLengths::new("architecture", crate::ARCHITECTURE_CONFIG_IGNORED);
+        let icon = r
+            .get("iconSize", &self.icon_size, Some(ICON_SIZE), warnings)
+            .unwrap_or(ICON_SIZE);
+        let padding = r
+            .get("padding", &self.padding, Some(PADDING), warnings)
+            .unwrap_or(PADDING);
+        (icon, padding)
     }
 }

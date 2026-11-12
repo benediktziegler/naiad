@@ -250,10 +250,10 @@ def render(
     ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with
     the experimental ``c4`` feature, takes Mermaid 12's keys such as ``c4ShapeMargin``,
     ``c4ShapePadding``, ``width``, ``wrap``, ``personFontSize`` and ``person_bg_color``;
-    ``architecture``, read only by builds with the experimental ``architecture`` feature,
-    takes Mermaid 12's keys ``useMaxWidth``, ``padding``, ``iconSize``, ``fontSize``,
-    ``randomize`` (naiad lays out from a fixed start and warns), ``nodeSeparation``,
-    ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``; ``block``,
+    ``architecture`` takes ``useMaxWidth``, ``padding`` and ``iconSize`` (and accepts
+    ``fontSize`` and Mermaid 12's ``randomize``, ``nodeSeparation``,
+    ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``, unused);
+    ``block``,
     read only by builds with the experimental ``block`` feature, takes Mermaid 12's keys
     ``useMaxWidth`` and ``padding``; ``kanban`` takes ``useMaxWidth``, ``padding``,
     ``sectionWidth`` and ``ticketBaseUrl``; ``mindmap``

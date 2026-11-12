@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.

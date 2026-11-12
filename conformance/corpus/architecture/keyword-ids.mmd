@@ -1,0 +1,8 @@
+architecture-beta
+    service group1(server)[G]
+    service servicex(server)[S]
+    service inside(server)[I]
+    service L(server)[L]
+    group1:R -- L:servicex
+    servicex:R -- L:inside
+    inside:B -- T:L

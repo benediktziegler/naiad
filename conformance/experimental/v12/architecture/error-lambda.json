@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 2, column 13: Expecting token of type 'ID' but found `L`."
- }
-}

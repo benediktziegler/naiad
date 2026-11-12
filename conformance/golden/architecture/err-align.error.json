@@ -1,0 +1,7 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "ARCHITECTURE_ALIGN_REPEAT",
+    "ARCHITECTURE_ALIGN_MEMBER"
+  ]
+}

@@ -1,0 +1,8 @@
+architecture-beta
+    service a(server)["a \"quoted\" label"]
+    service b(server)['single \'quoted\' label']
+    service c(server)[  spaced   ]
+    service d(server)[]
+    a:R -- L:b
+    b:R -- L:c
+    c:R -- L:d

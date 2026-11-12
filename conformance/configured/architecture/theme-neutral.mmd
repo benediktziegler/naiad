@@ -1,0 +1,9 @@
+architecture-beta
+    group api(cloud)[API]
+    service db(database)[Database] in api
+    service server(server)[Server] in api
+    junction j in api
+    service web(internet)[Web]
+    db:L -- R:server
+    server:B --> T:j
+    web{group}:R -[calls]-> L:server{group}

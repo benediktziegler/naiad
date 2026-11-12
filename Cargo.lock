@@ -486,8 +486,6 @@ name = "naiad-architecture"
 version = "0.0.0"
 dependencies = [
  "naiad-core",
- "naiad-fcose",
- "naiad-marked",
  "serde",
  "serde_json",
 ]
@@ -563,13 +561,6 @@ dependencies = [
  "naiad-core",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "naiad-fcose"
-version = "0.0.0"
-dependencies = [
- "naiad-core",
 ]
 
 [[package]]

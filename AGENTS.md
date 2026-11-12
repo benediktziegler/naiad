@@ -6,7 +6,7 @@ convention changes (the PR that changes the convention updates this file).
 naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.3`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
-cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling and treeView), exposed through
+cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling, treeView and architecture), exposed through
 a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules
@@ -45,7 +45,6 @@ crates/
   naiad-core/        @mermaid-js/core: preprocess, parser_kit, yaml, layout (layered + compound),
                      text (measurer, labels), svg (writer, escape, url, style), theme, jsnum
   naiad-<diagram>/   one crate per upstream diagram plugin (@mermaid-js/diagram-<diagram>)
-  naiad-fcose/       a layout library a diagram depends on (cytoscape-fcose, for architecture)
   naiad-raster/      PNG and JPEG output (naiad's own, not a port): substitutes the SVG's
                      CSS variables and draws it with resvg, with embedded Liberation Sans
   naiad/             facade: Options, detect(), render(), render_with_warnings(),
@@ -155,8 +154,8 @@ false`) until it is ported from v13 as a normal diagram (last bullet). For the v
 - **Shared v12 helpers** (cleaning, `sanitizeText`, the HTML label reader `v12::html`, d3
   pieces, and `dagre`, the dagre-d3-es layout v12 draws graph diagrams with) live in
   `naiad_core::v12`; reuse them.
-  A layout library that is large and stands on its own (fcose) gets its own crate
-  (`crates/naiad-fcose`), which the diagram crate may depend on besides `naiad-core`.
+  A layout library that is large and stands on its own gets its own crate, which the
+  diagram crate may depend on besides `naiad-core`.
   Diagrams with markdown labels (`marked` and DOMPurify in v12) depend on `naiad-marked`
   rather than porting them again.
 - **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with

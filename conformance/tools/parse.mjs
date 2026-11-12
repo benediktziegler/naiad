@@ -38,6 +38,7 @@ const { parseIshikawa } = await mod('diagram-ishikawa/dist/parser/index.js');
 const { eachCause } = await mod('diagram-ishikawa/dist/model.js');
 const { parseEventModel } = await mod('diagram-eventmodeling/dist/parser/index.js');
 const { parseTreeView } = await mod('diagram-treeview/dist/parser/index.js');
+const { parseArchitecture } = await mod('diagram-architecture/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3003,6 +3004,155 @@ for (const src of tvSources) {
   });
 }
 
+// ---- architecture ------------------------------------------------------------------------
+
+const ARCH_CURATED = [
+  'architecture-beta',
+  'architecture-beta\n',
+  'architecture\n  service a(server)[A]',
+  'architecture-betax\n  service a',
+  'architecture-beta \n  service a',
+  'architecture-beta %% c\n  service a',
+  'Architecture-beta\n  service a',
+  '  architecture-beta\n  service a',
+  'architecture-beta service a',
+  'architecture-beta\n  service a(server)[A]\n  service b(database)[B]\n  a:R -- L:b',
+  'architecture-beta\n  group g(cloud)[G]\n  service a(server)[A] in g\n  junction j in g\n  a:B -- T:j',
+  'architecture-beta\n  group outer[O]\n  group inner[I] in outer\n  service a in inner',
+  'architecture-beta\n  service a\n  service b\n  a:R --> L:b\n  a:T <-- B:b\n  a:L <--> R:b\n  a:B -[x]- T:b\n  a:R -[y]-> L:b\n  a:R <-[z]-> L:b',
+  'architecture-beta\n  service a in g\n  group g',
+  'architecture-beta\n  service a\n  service a',
+  'architecture-beta\n  group a\n  service a',
+  'architecture-beta\n  service a in a',
+  'architecture-beta\n  group g\n  group g2 in g2',
+  'architecture-beta\n  service a\n  service b in a',
+  'architecture-beta\n  service a\n  a:R -- L:nope',
+  'architecture-beta\n  group g\n  service a in g\n  g:R -- L:a',
+  'architecture-beta\n  group g\n  service a in g\n  service b in g\n  a{group}:R -- L:b{group}',
+  'architecture-beta\n  service a\n  service b\n  a{group}:R -- L:b',
+  'architecture-beta\n  service a\n  service b\n  a:X -- L:b',
+  'architecture-beta\n  service a\n  service b\n  a -- b',
+  'architecture-beta\n  service a\n  service b\n  a:R - L:b',
+  'architecture-beta\n  service a\n  service b\n  a:R -[unclosed L:b',
+  'architecture-beta\n  service a\n  service b\n  service c\n  align row a b\n  align column a c',
+  'architecture-beta\n  service a\n  align row a',
+  'architecture-beta\n  service a\n  service b\n  align row a a b',
+  'architecture-beta\n  service a\n  align row a nope',
+  'architecture-beta\n  service a\n  service b\n  align row a b\n  align row a b',
+  'architecture-beta\n  service a\n  service b\n  align diagonal a b',
+  'architecture-beta\n  group g\n  service a\n  align row g a',
+  'architecture-beta\n  service a(server)[A',
+  'architecture-beta\n  service a(server\n  service b',
+  'architecture-beta\n  service a "unclosed\n  service b',
+  'architecture-beta\n  service a "icon text"[A]',
+  'architecture-beta\n  service a ""[A]',
+  'architecture-beta\n  service a(server)[]',
+  'architecture-beta\n  service a(server)["q \\"x\\" y"]',
+  "architecture-beta\n  service a(server)['s \\'x\\' y']",
+  'architecture-beta\n  service a(server)[  spaced  ]',
+  'architecture-beta\n  service a(logos:aws)[A]\n  service b(a:b:c)[B]\n  service c()[C]',
+  'architecture-beta\n  service a(server)[A] ;',
+  'architecture-beta\n  service é(server)[Ü]',
+  'architecture-beta\n  service a(server)[日本語 🚀]',
+  'architecture-beta\n  service group1\n  service servicex\n  service inside\n  service L',
+  'architecture-beta\n  service a service b',
+  'architecture-beta\n  service a\n  junction',
+  'architecture-beta\n  group',
+  'architecture-beta\n  service a\n  a:Lambda -- R:a',
+  'architecture-beta\ntitle My   title\naccTitle: Acc  title\naccDescr: one   line\n  service a',
+  'architecture-beta\naccDescr {\n  multi\n\n  line\n}\n  service a',
+  'architecture-beta\naccDescr {\n  unclosed\n  service a',
+  'architecture-beta\ntitle\n  service a',
+  'architecture-beta\n  service a\ntitle late',
+  'architecture-beta\n%% comment\n  service a %% trailing\n  %% indented\n  service b',
+  '%%{init: {"theme": "dark"}}%%\narchitecture-beta\n  service a',
+  'archi%%{init: {}}%%tecture-beta\n  service a',
+  'architecture-beta\n  %%{init: {}}%%\n  service a',
+  '---\ntitle: Front\n---\narchitecture-beta\n  service a',
+  '---\ntitle: Front\n---\narchitecture-beta\ntitle Inner\n  service a',
+  'architecture-beta\r\n  service a\r\n  service b\r\n  a:R -- L:b\r\n',
+  'architecture-beta\r  service a\r',
+  'architecture-beta\n\tservice a\n\tservice b\n\ta:R--L:b',
+  'architecture-beta\n  service a\n  service b\n  a:R--L:b\n  a :R -- L: b',
+  'architecture-beta\n  service a\n  service b\n  a:r -- l:b',
+  'architecture-beta\n  ---\n  service a',
+  'architecture-beta\n  service a\n  service b\n  a:R -- L:b\n  b:L -- R:a\n  a:R -- L:b',
+  'architecture-beta\n' + Array.from({ length: 20 }, (_, i) => `  service s${i}(server)[S${i}]`).join('\n') + '\n' + Array.from({ length: 19 }, (_, i) => `  s${i}:R -- L:s${i + 1}`).join('\n'),
+];
+const ARCH_WORDS = ['service', 'group', 'junction', 'in', 'align', 'row', 'column', 'a', 'b', 'g', '(server)', '(cloud)', '(x:y)', '(', ')', '[A]', '[', ']', '"t"', '"', ':', 'L', 'R', 'T', 'B', '--', '-->', '<--', '<-->', '-[l]-', '-[l]->', '{group}', 'title', 'accTitle:', 'accDescr', '{', '}', '%%', 'architecture-beta', 'é', ';', ''];
+function randomArch(valid) {
+  const lines = pick(0.95) ? ['architecture-beta'] : [];
+  const n = int(0, 10);
+  const ids = [];
+  const groups = [];
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const kind = int(0, 9);
+      const icon = pick(0.6) ? `(${any(['server', 'database', 'disk', 'cloud', 'internet', 'blank', 'x', 'p:n'])})` : '';
+      const label = pick(0.7) ? `[${any(['A', 'Long label here', '"q"', 'é ü'])}]` : '';
+      const parent = groups.length && pick(0.4) ? ` in ${any(groups)}` : '';
+      if (kind < 2) {
+        const id = `g${i}`;
+        lines.push(`  group ${id}${icon}${label}${parent}`);
+        groups.push(id);
+      } else if (kind < 5) {
+        const id = `s${i}`;
+        lines.push(`  service ${id}${pick(0.15) ? ' "txt"' : icon}${label}${parent}`);
+        ids.push(id);
+      } else if (kind < 6) {
+        const id = `j${i}`;
+        lines.push(`  junction ${id}${parent}`);
+        ids.push(id);
+      } else if (kind < 9 && ids.length >= 2) {
+        const side = () => any(['L', 'R', 'T', 'B']);
+        const grp = () => (pick(0.15) ? '{group}' : '');
+        const arrow = any(['--', '-->', '<--', '<-->', '-[lbl]-', '-[lbl]->', '<-[lbl]->']);
+        lines.push(`  ${any(ids)}${grp()}:${side()} ${arrow} ${side()}:${any(ids)}${grp()}`);
+      } else if (ids.length >= 2) {
+        lines.push(`  align ${any(['row', 'column'])} ${any(ids)} ${any(ids)}`);
+      }
+    } else {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(ARCH_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const archCases = [];
+const archSources = [...ARCH_CURATED];
+for (let c = 0; c < 400; c++) archSources.push(randomArch(c % 2 === 0));
+const opt = (v) => v ?? null;
+for (const src of archSources) {
+  const r = parseArchitecture(src);
+  const m = r.model;
+  archCases.push({
+    src,
+    model: {
+      groups: m.groups.map((g) => ({ id: g.id, icon: opt(g.icon), title: opt(g.title), in: opt(g.in), astId: g.astId })),
+      services: m.services.map((s) => ({ id: s.id, icon: opt(s.icon), iconText: opt(s.iconText), title: opt(s.title), in: opt(s.in), astId: s.astId })),
+      junctions: m.junctions.map((j) => ({ id: j.id, in: opt(j.in), astId: j.astId })),
+      edges: m.edges.map((e) => ({
+        lhsId: e.lhsId, lhsDir: e.lhsDir, lhsInto: e.lhsInto, lhsGroup: e.lhsGroup,
+        rhsId: e.rhsId, rhsDir: e.rhsDir, rhsInto: e.rhsInto, rhsGroup: e.rhsGroup,
+        title: opt(e.title), astId: e.astId,
+      })),
+      alignments: m.alignments.map((a) => ({ direction: a.direction, members: [...a.members], astId: a.astId })),
+      title: opt(m.title),
+      titleAstId: opt(m.titleAstId),
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+      warnings: m.warnings.map((w) => w.code),
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3030,6 +3180,7 @@ writeFileSync(join(out, 'wardley.json'), JSON.stringify(wardleyCases, null, 1) +
 writeFileSync(join(out, 'ishikawa.json'), JSON.stringify(ishikawaCases, null, 1) + '\n');
 writeFileSync(join(out, 'eventmodeling.json'), JSON.stringify(emCases, null, 1) + '\n');
 writeFileSync(join(out, 'treeview.json'), JSON.stringify(tvCases, null, 1) + '\n');
+writeFileSync(join(out, 'architecture.json'), JSON.stringify(archCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture and ${yamlCases.length} YAML cases`,
 );

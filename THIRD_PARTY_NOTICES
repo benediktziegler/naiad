@@ -77,6 +77,10 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              box-drawing pass, tokens, parser, convert, model, config,
                              icons, layout (metrics), renderer (paint, glyphs) and text
                              renderer
+  @mermaid-js/diagram-architecture (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
+                             tokens, parser, convert, normalise, model, config, layout
+                             (metrics, prepare) and renderer (edges, assets, built-in
+                             icons, paint)
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree), the
                              compass engine (src/layout/compass) and layered's named
                              sides (src/layout/layered/sides)
@@ -255,12 +259,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
                          c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
                          and the shapes of src/rendering-util/rendering-elements/shapes
-  crates/naiad-architecture
-                         src/diagrams/architecture (architectureDb.ts, architectureTypes.ts,
-                         architectureRenderer.ts layout, svgDraw.ts, architectureIcons.ts,
-                         architectureStyles.ts), src/utils/seededRandom.ts, the createText,
-                         splitText and icon helpers of src/rendering-util, and the
-                         architecture grammar of @mermaid-js/parser 2.0.1
   crates/naiad-block     src/diagrams/block (the jison grammar's tables, blockDB.ts,
                          layout.ts, renderHelpers.ts, blockRenderer.ts geometry) and the
                          shapes, intersections, edges and labels of src/rendering-util and
@@ -605,96 +603,6 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING N
 OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
 
-Cytoscape.js
-------------
-
-crates/naiad-architecture/src/cyto.rs ports the parts of Cytoscape.js 3.34.4
-(https://github.com/cytoscape/cytoscape.js) that Mermaid 12's architecture diagram depends
-on: compound node bounds, edge endpoints and control points (straight, segments and
-self-loop beziers), label sizes and bounding boxes. Cytoscape.js is used under the MIT
-License:
-
-Copyright (c) 2016-2025, The Cytoscape Consortium.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-cytoscape-fcose, cose-base and layout-base
-------------------------------------------
-
-crates/naiad-fcose ports the path Mermaid 12's architecture layout takes through
-cytoscape-fcose 2.2.0 (https://github.com/iVis-at-Bilkent/cytoscape.js-fcose), cose-base 2.2.0
-(https://github.com/iVis-at-Bilkent/cose-base) and layout-base 2.0.1
-(https://github.com/iVis-at-Bilkent/layout-base): the CoSE spring embedder, its graph
-structures and the enforcement of alignment and relative placement constraints. They are
-used under the MIT License:
-
-Copyright (c) 2018 - present, iVis-at-Bilkent. (cytoscape-fcose)
-Copyright (c) 2019 - present, iVis@Bilkent. (cose-base)
-Copyright (c) 2019 iVis@Bilkent (layout-base)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-ts-dedent
----------
-
-crates/naiad-architecture/src/text.rs ports ts-dedent 2.2 (https://github.com/tamino-martinius/
-node-ts-dedent), which Mermaid 12 runs over labels. It is used under the MIT License:
-
-Copyright (c) 2018 Tamino Martinius
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
 roughjs and path-data-parser
 ----------------------------
 
@@ -728,10 +636,8 @@ SOFTWARE.
 V8 and fdlibm
 -------------
 
-crates/naiad-fcose/src/fdlibm.rs ports `Math.log` and `Math.pow` from V8 12.4
-(src/base/ieee754.cc, https://github.com/v8/v8), which adapts fdlibm, so that the layout's
-cooling schedule is computed to the last bit as in Node; crates/naiad-core/src/jsmath.rs
-ports `sin`, `cos`, `log`, `pow`, `atan`, `atan2` and `acos` from the same file and
+crates/naiad-core/src/jsmath.rs ports `sin`, `cos`, `log`, `pow`, `atan`, `atan2` and `acos`
+from V8 12.4 (src/base/ieee754.cc, https://github.com/v8/v8), which adapts fdlibm, and
 `Math.hypot` (src/builtins/math.tq) for the layouts of the venn diagram, the radar chart and
 the mindmap's outlines. crates/naiad-gantt/src/v8date.rs ports V8's date parser
 (src/date/dateparser.h, dateparser-inl.h and dateparser.cc), which `new Date(string)` uses for

@@ -45,7 +45,6 @@ naiad-agentflow = { path = "crates/naiad-agentflow", version = "0.0.0" }
 naiad-marked = { path = "crates/naiad-marked", version = "0.0.0" }
 fancy-regex = { version = "0.20", default-features = false, features = ["std", "unicode", "perf"] }
 naiad-architecture = { path = "crates/naiad-architecture", version = "0.0.0" }
-naiad-fcose = { path = "crates/naiad-fcose", version = "0.0.0" }
 naiad-requirement = { path = "crates/naiad-requirement", version = "0.0.0" }
 naiad-info = { path = "crates/naiad-info", version = "0.0.0" }
 naiad-cynefin = { path = "crates/naiad-cynefin", version = "0.0.0" }

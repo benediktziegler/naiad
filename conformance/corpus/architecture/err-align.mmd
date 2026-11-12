@@ -1,0 +1,9 @@
+architecture-beta
+    service a(server)[A]
+    service b(server)[B]
+    service c(server)[C]
+    a:R -- L:b
+    align column a a b
+    align row a nope
+    align row b c
+    align row b c

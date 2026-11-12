@@ -174,7 +174,7 @@ pub struct Options {
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
     pub c4: naiad_c4::C4Config,
-    /// The `architecture` config section (experimental).
+    /// The `architecture` config section.
     #[cfg(feature = "architecture")]
     #[serde(deserialize_with = "null_is_default")]
     pub architecture: naiad_architecture::ArchitectureConfig,
@@ -783,13 +783,15 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         #[cfg(feature = "architecture")]
         naiad_architecture::ID => Some(|src, pre, o, theme| {
-            naiad_architecture::render_preprocessed(
+            let layout = o.layout.as_ref().and_then(serde_json::Value::as_str);
+            naiad_architecture::render_with_engine(
                 src,
                 pre,
                 &o.architecture,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
+                naiad_architecture::engine_for(layout),
             )
         }),
         #[cfg(feature = "block")]
@@ -2090,19 +2092,22 @@ mod tests {
 
     #[cfg(feature = "architecture")]
     #[test]
-    fn architectures_are_experimental() {
+    fn architectures_render_as_in_mermaid_v13() {
         let src =
             "architecture-beta\n  service a(server)[A]\n  service b(database)[B]\n  a:R --> L:b\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "architecture" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "architecture" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains("mermaid-architecture"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"architecture":{"iconSize":60,"nope":1}}"#).unwrap();
-        assert_eq!(o.architecture.icon_size, 60.0);
+        assert_eq!(
+            o.architecture.icon_size,
+            naiad_core::config::ConfigLength::Px(60.0)
+        );
         assert_eq!(o.unknown_keys(), ["architecture.nope"]);
         let o = Options::from_json(r#"{"architecture":{"padding":"wide"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
@@ -2118,14 +2123,28 @@ mod tests {
             "{:?}",
             r.warnings
         );
-        assert!(r.svg.contains("width=\"50\" height=\"50\""), "{}", r.svg);
+        assert!(r.svg.contains("scale(0.63,0.63)"), "{}", r.svg);
+        // `layered` lays it out with the layered engine; other names warn and use `compass`.
+        let o = Options::from_json(r#"{"layout":"layered"}"#).unwrap();
+        let layered = render_with_warnings(src, &o).unwrap();
+        assert!(layered.warnings.is_empty(), "{:?}", layered.warnings);
+        let o = Options::from_json(r#"{"layout":"tidy"}"#).unwrap();
+        let r = render_with_warnings(src, &o).unwrap();
+        assert_eq!(r.warnings[0].code, "LAYOUT_UNKNOWN");
+        assert!(
+            r.warnings[0]
+                .message
+                .ends_with("using the built-in compass engine.")
+        );
         // Every config key is in the key tree.
-        let keys = serde_json::to_value(naiad_architecture::ArchitectureConfig::default()).unwrap();
+        let all = r#"{"useMaxWidth":true,"padding":40,"iconSize":80,"fontSize":16,"randomize":false,"nodeSeparation":75,"idealEdgeLengthMultiplier":1.5,"edgeElasticity":0.45,"numIter":2500,"seed":1}"#;
+        let config: naiad_architecture::ArchitectureConfig = serde_json::from_str(all).unwrap();
+        let keys = serde_json::to_value(config).unwrap();
         let keys = keys.as_object().unwrap();
         let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
         let src = format!("---\nconfig:\n  architecture:\n{yaml}---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(keys.len() >= 10);
+        assert_eq!(keys.len(), 10);
         assert!(
             r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
             "{:?}",

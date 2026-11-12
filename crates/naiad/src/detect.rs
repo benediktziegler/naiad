@@ -82,6 +82,26 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
         .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
+/// `architecture`, with the directives inside the keyword cut out, as upstream's detector
+/// reads the text (`archi%%{init: {}}%%tecture-beta` is an architecture diagram).
+fn architecture(body: &str) -> bool {
+    const HEADER: &str = "architecture";
+    let mut text = String::new();
+    let mut rest = body;
+    while text.len() < HEADER.len() {
+        if rest.starts_with("%%{")
+            && let Some(end) = rest[3..].find("}%%")
+        {
+            rest = &rest[3 + end + 3..];
+            continue;
+        }
+        let Some(c) = rest.chars().next() else { break };
+        text.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    text.starts_with(HEADER)
+}
+
 /// Every diagram type upstream detects, in detection order: the first match wins.
 ///
 /// The patterns are upstream's regular expressions, tested on the source from the diagram
@@ -89,7 +109,7 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
 pub const DIAGRAMS: &[Diagram] = &[
     v13("flowchart", |b| starts(b, "flowchart-elk")),
     v13("mindmap", |b| starts(b, "mindmap")),
-    other("architecture", |b| starts(b, "architecture")),
+    v13("architecture", architecture),
     other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
     other("c4", |b| {
         [
@@ -178,6 +198,9 @@ mod tests {
         assert_eq!(id("flowchart TD\n A[C4Container]"), Some("flowchart"));
         assert_eq!(id("C4Deployment"), Some("c4"));
         assert_eq!(id("C4Dynamics"), None);
+        assert_eq!(id("architecture-beta"), Some("architecture"));
+        assert_eq!(id("archi%%{init: {}}%%tecture-beta"), Some("architecture"));
+        assert_eq!(id("archi tecture-beta"), None);
     }
 
     #[test]

@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "ARCHITECTURE_PARENT_NOT_GROUP"
+  ]
+}

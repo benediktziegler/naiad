@@ -412,16 +412,17 @@ export interface Options {
     [key: string]: unknown;
   } | null;
   /**
-   * The `architecture` config section, read only by builds with the experimental
-   * `architecture` feature (not in the npm package's default build). Mermaid 12's keys and
-   * defaults; naiad does not port the layout's random start, so `randomize: true` lays out as
-   * `false` with an `ARCHITECTURE_RANDOMIZE_IGNORED` warning. A value of the wrong type falls
-   * back to the default with an `ARCHITECTURE_CONFIG_IGNORED` warning.
+   * The `architecture` config section: `iconSize` (80, a service's icon and a junction's
+   * box) and `padding` (40, inside groups and round the drawing), numbers or numeric strings
+   * from 0 to 10,000; another value draws with the default and warns
+   * `ARCHITECTURE_CONFIG_IGNORED`. The root `layout` picks the engine (`compass` by default,
+   * `layered`/`dagre` the layered one). `fontSize` and Mermaid 12's fcose keys are accepted
+   * and unused.
    */
   architecture?: {
     useMaxWidth?: boolean | null;
-    padding?: number | null;
-    iconSize?: number | null;
+    padding?: number | string | null;
+    iconSize?: number | string | null;
     fontSize?: number | null;
     randomize?: boolean | null;
     nodeSeparation?: number | null;

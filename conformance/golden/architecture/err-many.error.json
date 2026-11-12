@@ -1,0 +1,9 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNCLOSED_LABEL",
+    "ARCHITECTURE_UNKNOWN_PARENT",
+    "UNEXPECTED",
+    "UNEXPECTED"
+  ]
+}

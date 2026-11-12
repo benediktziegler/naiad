@@ -819,6 +819,42 @@ pub static TREEVIEW: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-architecture` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static ARCHITECTURE: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "archEdgeArrowColor", alias: "aea", kind: Kind::Color },
+        Def { name: "archEdgeColor", alias: "aec", kind: Kind::Color },
+        Def { name: "archEdgeWidth", alias: "aew", kind: Kind::Length },
+        Def { name: "archGroupBorderColor", alias: "agc", kind: Kind::Color },
+        Def { name: "archGroupBorderWidth", alias: "agw", kind: Kind::Length },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("archEdgeColor", "lineColor"), ("archEdgeArrowColor", "lineColor"), ("archGroupBorderColor", "inline(calloutBorder, primaryBorderColor)")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("archEdgeWidth", "3"), ("archGroupBorderWidth", "2")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("archEdgeWidth", "3"), ("archGroupBorderWidth", "2")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -843,6 +879,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "wardley" => &WARDLEY,
         "eventmodeling" => &EVENTMODELING,
         "treeview" => &TREEVIEW,
+        "architecture" => &ARCHITECTURE,
         _ => return None,
     })
 }

@@ -1,0 +1,13 @@
+---
+title: Configured
+config:
+  architecture:
+    iconSize: 40
+    padding: 10
+  layout: layered
+---
+architecture-beta
+    group g(cloud)[G]
+    service a(server)[A] in g
+    service b(database)[B] in g
+    a:R -- L:b

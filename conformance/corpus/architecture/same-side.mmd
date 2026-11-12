@@ -1,0 +1,7 @@
+architecture-beta
+    service a(server)[A]
+    service b(server)[B]
+    service c(server)[C]
+    a:R -- R:b
+    a:T -- T:c
+    b:B -- B:c

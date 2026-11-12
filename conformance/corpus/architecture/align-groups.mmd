@@ -1,0 +1,12 @@
+architecture-beta
+    group g1(cloud)[One]
+    group g2(cloud)[Two]
+    service a(server)[A] in g1
+    service b(database)[B] in g1
+    service c(disk)[C] in g2
+    service d(internet)[D] in g2
+    a:R -- L:b
+    c:R -- L:d
+    a:B -- T:c
+    align column a c
+    align column b d

@@ -7,7 +7,7 @@
 
 //! Mermaid 12's markdown labels for naiad's experimental diagrams.
 //!
-//! Mermaid 12 turns the markdown of kanban, mindmap, block and architecture labels into HTML
+//! Mermaid 12 turns the markdown of kanban, mindmap and block labels into HTML
 //! with [marked](https://marked.js.org)'s lexer and its own `markdownToHTML`. This crate
 //! ports both: [`Marked::lex`] gives marked's tokens, [`Marked::to_html`] the HTML Mermaid 12
 //! writes into the label. marked's regular expressions are kept as marked writes them

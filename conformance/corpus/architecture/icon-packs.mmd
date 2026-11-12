@@ -1,0 +1,9 @@
+architecture-beta
+    group g(logos:aws)[AWS]
+    service a(mdi:server)[A] in g
+    service b(fa:database)[B] in g
+    service c(mermaid-architecture:disk)[C] in g
+    service d(:)[D]
+    a:R -- L:b
+    b:R -- L:c
+    c:B -- T:d

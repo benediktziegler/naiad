@@ -1,44 +1,68 @@
-//! Architecture diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no
-//! architecture diagram yet, so there is no upstream output to match byte for byte. This crate
-//! ports Mermaid 12.3.0's architecture diagram (its Langium grammar from `@mermaid-js/parser`
-//! 2.0.1, the DB, and the renderer with its cytoscape and fcose layout) and draws it in
-//! Mermaid 13's SVG style.
+//! Architecture diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-architecture`): services, junctions and groups joined by edges that
+//! name the sides they meet, laid out on a grid by core's `compass` engine.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod builtins;
 mod config;
-mod cyto;
-mod draw;
+mod convert;
 mod layout;
 mod lexer;
 mod model;
+mod normalise;
 mod parser;
 mod render;
-mod text;
+mod tokens;
 
-pub use config::{ArchitectureConfig, MAX_FACTOR, MAX_ITERATIONS, MAX_SIZE};
-pub use cyto::Bounds;
-pub use draw::{ArchitectureDrawing, Element, draw_architecture};
-pub use layout::{ArchitectureLayout, PlacedEdge, PlacedGroup, PlacedNode, layout_architecture};
-pub use model::*;
-pub use parser::{EDGE_LIMIT, NODE_LIMIT, detect, parse};
-pub use render::render_architecture;
+pub use builtins::BUILTIN_PACK;
+pub use config::{ArchitectureConfig, ICON_SIZE, PADDING};
+pub use layout::{
+    ArchitectureLayout, EdgeView, GroupView, METRICS, Metrics, NodeKind, NodeView, Sizes,
+    layout_architecture, sizes,
+};
+pub use model::{
+    AlignDirection, Alignment, ArchitectureModel, Edge, Group, Junction, Service, Side,
+};
+pub use normalise::{
+    ARCHITECTURE_ALIGN_MEMBER, ARCHITECTURE_ALIGN_REPEAT, ARCHITECTURE_ALIGN_SHORT,
+    ARCHITECTURE_DUPLICATE_ID, ARCHITECTURE_GROUP_EDGE_END, ARCHITECTURE_GROUP_EDGE_SAME_GROUP,
+    ARCHITECTURE_GROUP_EDGE_UNGROUPED, ARCHITECTURE_PARENT_NOT_GROUP, ARCHITECTURE_SELF_PARENT,
+    ARCHITECTURE_UNKNOWN_ID, ARCHITECTURE_UNKNOWN_PARENT,
+};
+pub use parser::{detect, parse};
+pub use render::{
+    ARCHITECTURE_ARROW_SHRUNK, ARCHITECTURE_EDGE_NOT_DRAWN, ICON_NOT_RENDERED, render_architecture,
+};
 
+use naiad_core::layout::GraphEngine;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "architecture";
 
-/// Renders an architecture diagram to SVG with the default theme.
+/// `architecture.iconSize` or `architecture.padding` is not a number from 0 up to 10000.
+pub const ARCHITECTURE_CONFIG_IGNORED: &str = "ARCHITECTURE_CONFIG_IGNORED";
+
+/// The engine a `layout` name lays an architecture diagram out with: the layered engine for
+/// `layered` and `dagre`, else `compass` (the default, and the stand-in for ELK and unknown
+/// names).
+pub fn engine_for(layout: Option<&str>) -> GraphEngine {
+    match layout {
+        Some("layered" | "dagre") => GraphEngine::Layered,
+        _ => GraphEngine::Compass,
+    }
+}
+
+/// Parses, lays out and renders an architecture diagram with the default theme.
 ///
 /// ```
 /// use naiad_core::text::TableMeasurer;
+///
 /// let svg = naiad_architecture::render_svg(
 ///     "architecture-beta\n  service db(database)[Database]\n  service api(server)[API]\n  db:L -- R:api",
 ///     &naiad_architecture::ArchitectureConfig::default(),
@@ -69,16 +93,13 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// [`render_svg`] for a source that is already preprocessed, with the warnings, laid out
+/// with `compass`.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, and when Mermaid 12
-/// could not lay the diagram out either: an edge whose id is taken
-/// (`ARCHITECTURE_DUPLICATE_ID`), contradicting directions (`ARCHITECTURE_LAYOUT`), or a
-/// diagram past the layout's limit (`LAYOUT_LIMIT`), or a title Mermaid 12 cannot wrap
-/// (`ARCHITECTURE_LABEL`).
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -87,57 +108,67 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
+    render_with_engine(src, pre, config, theme, measurer, id, GraphEngine::Compass)
+}
+
+/// [`render_preprocessed`] with the layout engine `layout` asks for ([`engine_for`]).
+///
+/// # Errors
+///
+/// As [`render_preprocessed`].
+pub fn render_with_engine(
+    src: &str,
+    pre: &Preprocessed,
+    config: &ArchitectureConfig,
+    theme: &ThemeConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+    engine: GraphEngine,
+) -> Result<Rendered, Error> {
     let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Architecture diagrams are experimental: Mermaid 13 has none yet, so naiad draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let (icon_size, padding) = config.lengths(&mut diagnostics);
+    let theme = Theme::with_tables(theme, &[&tables::ARCHITECTURE], id, &mut diagnostics);
+    let laid =
+        layout_architecture(&model, icon_size, padding, engine, &theme, measurer).map_err(|e| {
+            Error::Internal {
+                message: e.to_string(),
+            }
+        })?;
+    if let Some(bad) = first_non_finite(&laid) {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let (svg, warnings) =
+        render_architecture(&model, &laid, &theme, measurer, config.use_max_width, id);
+    diagnostics.extend(
+        warnings
+            .into_iter()
+            .map(|(code, message)| Diagnostic::warning(code, message, Range::default())),
     );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "ARCHITECTURE_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
-    }
-    if config.randomize {
-        warnings.push(Diagnostic::warning(
-            "ARCHITECTURE_RANDOMIZE_IGNORED",
-            "naiad does not port the layout's random start (`randomize`), so it lays the \
-             diagram out from its fixed start.",
-            Range::default(),
-        ));
-    }
-    let family = theme.value("fontFamily");
-    let laid = match layout_architecture(&model, config, measurer, &family) {
-        Ok(l) => l,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
-        }
-    };
-    let drawing = match draw_architecture(&model, &laid, config, measurer, &family, id) {
-        Ok(d) => d,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
-        }
-    };
-    let svg = render_architecture(&model, &drawing, config, &theme, id);
-    Ok(Rendered { svg, warnings })
+    Ok(Rendered {
+        svg,
+        warnings: diagnostics,
+    })
+}
+
+/// The first length of the layout that is not finite.
+fn first_non_finite(laid: &ArchitectureLayout) -> Option<f64> {
+    let m = &laid.laid;
+    [m.width, m.height]
+        .into_iter()
+        .chain(m.nodes.iter().flat_map(|n| [n.x, n.y, n.width, n.height]))
+        .chain(
+            m.edges
+                .iter()
+                .flat_map(|e| e.points.iter().flat_map(|p| [p.x, p.y])),
+        )
+        .chain(
+            m.groups
+                .iter()
+                .flat_map(|g| [g.x, g.y, g.width, g.height, g.title.x, g.title.y]),
+        )
+        .find(|v| !v.is_finite())
 }

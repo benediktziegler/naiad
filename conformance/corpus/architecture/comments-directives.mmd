@@ -1,0 +1,6 @@
+architecture-beta
+    %% a comment
+    service a(server)[A] %% trailing
+    %%{init: {"architecture": {"iconSize": 60}}}%%
+    service b(server)[B]
+    a:R -- L:b
