@@ -41,6 +41,7 @@ const { parseTreeView } = await mod('diagram-treeview/dist/parser/index.js');
 const { parseArchitecture } = await mod('diagram-architecture/dist/parser/index.js');
 const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js');
 const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
+const { parseBlock } = await mod('diagram-block/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3490,6 +3491,145 @@ for (const src of rrSources) {
   });
 }
 
+// ---- block -------------------------------------------------------------------------------
+
+const BLOCK_CURATED = [
+  'block',
+  'block-beta',
+  'block-beta\n',
+  'blocks\na',
+  'block-betax\na',
+  'BLOCK\na',
+  '%% c\nblock-beta\n  a',
+  'block-beta\n  a b c',
+  'block\n  columns 3\n  a b c d',
+  'block-beta\n  columns auto\n  a\n  columns 0\n  b',
+  'block-beta\n  columns 03\n  a:0 b:2 c:5000',
+  'block-beta\n  a["A"] b("B") c(("C")) d>"D"] e{"E"} f{{"F"}} g(["G"]) h[["H"]] i[("I")] j((("J"))) k[/"K"/] l[\\"L"\\] m[/"M"\\] n[\\"N"/]',
+  'block-beta\n  a["x"} b(("y"]',
+  'block-beta\n  a<["A"]>(right) b<["B"]>(left, up) c<["C"]>( x , y ) d<["D"]>(down)',
+  'block-beta\n  a<["A"]>()',
+  'block-beta\n  a<["A"]>(right',
+  'block-beta\n  a<["A',
+  'block-beta\n  a<[`md`]>(right)',
+  'block-beta\n  a --> b\n  b --- c\n  c -.- d\n  d ==> e\n  e x--x f\n  f o--o g\n  g <--> h',
+  'block-beta\n  a -- "label" --> b\n  b -. "dotted" .-> c\n  c == "thick" ==> d',
+  'block-beta\n  a -- "label',
+  'block-beta\n  a -- "label" b',
+  'block-beta\n  a -- b',
+  'block-beta\n  a -->',
+  'block-beta\n  a --> b --> c\n  a --> b',
+  'block-beta\n  a:2 --> b',
+  'block-beta\n  space\n  space:3\n  space:0\n  space:200000',
+  'block-beta\n  block:g1\n    a b\n  end\n  block:g2:2\n    columns 2\n    c d\n  end',
+  'block-beta\n  block\n    a\n  end',
+  'block-beta\n  block:g["Group"]\n    a\n  end',
+  'block-beta\n  block:g\n  end',
+  'block-beta\n  block:\n    a\n  end',
+  'block-beta\n  block:g\n    a',
+  'block-beta\n  end',
+  'block-beta\n  a\n  end',
+  'block-beta\n  block:a --> b\n    c\n  end',
+  'block-beta\n  a\n  block:a\n    b\n  end\n  a(("round"))',
+  'block-beta\n  block:a\n    block:b\n      block:c\n        d\n      end\n    end\n  end',
+  'block-beta\n  classDef red fill:#f00,color:#fff;\n  class a red\n  a b\n  class a,b red',
+  'block-beta\n  classDef DEFAULT fill:#f00\n  a',
+  'block-beta\n  classDef\n  a',
+  'block-beta\n  classDef red\n  a',
+  'block-beta\n  classDef red fill:#f00\n  classDef red stroke:#0f0\n  a',
+  'block-beta\n  class , red\n  a',
+  'block-beta\n  style a fill:#f00,stroke:#333\n  a\n  style zz fill:red\n  style yy,zz color:blue',
+  'block-beta\n  style\n  a',
+  'block-beta\n  style a\n',
+  'block-beta\n  accTitle: T\n  a',
+  'block-beta\n  accDescr: D\n  a',
+  'block-beta\n  accDescr {\n multi\n }\n  a',
+  'block-beta\n  default\n  linkStyle\n  interpolate',
+  'block-beta\n  a["unclosed',
+  'block-beta\n  a["x"',
+  'block-beta\n  a[x]',
+  'block-beta\n  a["`md`"]',
+  'block-beta\n  "text"',
+  'block-beta\n  :3',
+  'block-beta\n  ["x"]',
+  'block-beta\n  -->',
+  'block-beta\n  a %% c\n  b',
+  'block-beta\n  a;\n  b;',
+  'block-beta\n  a["a&amp;b #35; <b>x</b>"]',
+  'block-beta\n  a["<a href="x">q</a>"]',
+  'block-beta\r\n  a\r\n  b --> c\r\n',
+  'block-beta\n  a@b#c%d>e --> f',
+  'block-beta\n  a.b~c\'d --> e',
+  'block-beta\n  a\u2028b',
+  'block-beta\n  \u{1F600}["emoji"]',
+  'block-beta\n  a["x"]:3 b',
+  'block-beta\n  block:g:0\n    a\n  end',
+  'block-beta\n  block:g --> h\n    a\n  end\n  h',
+  'block-beta\n  columns 1\n  block\n    columns 2\n    a b\n  end\n  block\n    c\n  end',
+  'block-beta\n  a ~~~ b',
+  'block-beta\n  a --x b\n  b --o c\n  c <-- d',
+  'block-beta\n  a .-> b',
+  'block-beta\n  a -.-> b\n  b -..-> c',
+  'block-beta\n  a === b\n  b ==x c',
+  '---\ntitle: T\n---\nblock-beta\n  a',
+  '%%{init: {"theme": "dark"}}%%\nblock-beta\n  a',
+  'block-beta\n  %%{init: {}}%%\n  a',
+];
+const BLOCK_WORDS = ['a', 'b', 'c', 'id1', '["t"]', '("r")', '(("c"))', '{"d"}', '<["x"]>(right)', '-->', '---', '-.-', '==>', '-- "l" -->', ':2', ':0', 'space', 'space:2', 'columns 2', 'columns auto', 'block:g', 'block', 'end', 'classDef c fill:#f00', 'class a c', 'style a fill:red', '%% c', '"', '[', ']', '(', ')', '{', '}', '<', '>', ':', ',', 'accTitle: x', ''];
+function randomBlock(valid) {
+  const lines = pick(0.95) ? [any(['block-beta', 'block'])] : [];
+  const n = int(0, 10);
+  let depth = 0;
+  const ids = ['a', 'b', 'c', 'd', 'e', 'id1'];
+  const node = () => `${any(ids)}${pick(0.3) ? any(['["t"]', '("r")', '(("c"))', '{"d"}', '[["s"]]', '<["x"]>(right)', '>"f"]', '[/"l"/]']) : ''}`;
+  for (let i = 0; i < n; i++) {
+    const pad = ' '.repeat(2 + 2 * depth);
+    if (!valid) {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(BLOCK_WORDS));
+      lines.push(pad + w.join(pick(0.7) ? ' ' : ''));
+      continue;
+    }
+    const k = int(0, 9);
+    if (k <= 3) {
+      const parts = [node() + (pick(0.2) ? `:${int(0, 4)}` : '')];
+      for (let j = int(0, 2); j > 0; j--) parts.push(any(['-->', '---', '-.->', '==>', '-- "l" -->', 'x--x', '<-->']), node());
+      lines.push(pad + parts.join(' '));
+    } else if (k === 4) lines.push(pad + any(['columns 2', 'columns 3', 'columns auto', 'columns 1']));
+    else if (k === 5) lines.push(pad + any(['space', 'space:2']));
+    else if (k === 6 && depth < 3) {
+      lines.push(pad + (pick(0.7) ? `block:g${i}${pick(0.3) ? ':2' : ''}` : 'block'));
+      depth++;
+    } else if (k === 7 && depth > 0) {
+      depth--;
+      lines.push(' '.repeat(2 + 2 * depth) + 'end');
+    } else if (k === 8) lines.push(pad + any(['classDef c fill:#f00,color:#fff', `class ${any(ids)} c`, `style ${any(ids)} fill:#0f0`]));
+    else lines.push(pad + node());
+  }
+  while (valid && depth > 0 && pick(0.8)) {
+    depth--;
+    lines.push(' '.repeat(2 + 2 * depth) + 'end');
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const blockCases = [];
+const blockSources = [...BLOCK_CURATED];
+for (let c = 0; c < 600; c++) blockSources.push(randomBlock(c % 2 === 0));
+for (const src of blockSources) {
+  const r = parseBlock(src);
+  const { warnings: _w, ...model } = r.model;
+  blockCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3520,6 +3660,7 @@ writeFileSync(join(out, 'treeview.json'), JSON.stringify(tvCases, null, 1) + '\n
 writeFileSync(join(out, 'architecture.json'), JSON.stringify(archCases, null, 1) + '\n');
 writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) + '\n');
 writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n');
+writeFileSync(join(out, 'block.json'), JSON.stringify(blockCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block and ${yamlCases.length} YAML cases`,
 );

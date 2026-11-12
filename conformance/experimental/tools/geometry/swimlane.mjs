@@ -8,7 +8,7 @@
 
 import { readdirSync } from 'node:fs';
 
-import { htmlLines, pathBox } from './block.mjs';
+import { htmlLines, pathBox } from './svg.mjs';
 
 // The layout data after v12's swimlane layout ran: each node's box and each edge's points,
 // recorded by a layout that wraps v12's.

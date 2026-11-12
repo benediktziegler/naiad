@@ -1,0 +1,10 @@
+{
+  "columns": 80,
+  "rows": 23,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: rect_left_inv_arrow, lean_right."
+    }
+  ]
+}

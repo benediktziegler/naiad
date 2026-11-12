@@ -1,0 +1,18 @@
+{
+  "columns": 47,
+  "rows": 4,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no bold and italic text; dropped."
+    },
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: rect_left_inv_arrow."
+    }
+  ]
+}

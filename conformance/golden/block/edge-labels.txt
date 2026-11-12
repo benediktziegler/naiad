@@ -1,0 +1,9 @@
+        a much longer label that wraps
+   ┌───┐             ┌───┐
+   │ a ├─── sends ──►│ b │
+   └───┘             └─┬─┘
+     ▲                 │
+back │                 ▼
+   ┌─┴─┐             ┌───┐
+   │ c │             │ d │
+   └───┘             └───┘

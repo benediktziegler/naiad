@@ -1,118 +1,75 @@
-// Ported from mermaid 12.3.0, the `block` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/block/` reads it.
+// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/generated/config-defaults.ts`,
+// `src/codes.ts` and `blockPadding` of `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `block` config section.
+//! The `block` config section. It keeps the values as given, so front matter and
+//! `%%{init}%%` round-trip, and [`BlockConfig::padding`] reads `padding` as upstream does.
 
+use naiad_core::jsnum;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest padding naiad lays out with (Mermaid 12 has no limit).
-pub const MAX_PADDING: f64 = 1_000.0;
+/// `block.padding` that is not a finite number of 0 or more, or over 1,000.
+pub const BLOCK_CONFIG_INVALID: &str = "BLOCK_CONFIG_INVALID";
 
-/// The `block` config section, with Mermaid 12's defaults. Read leniently: `null` or a value
-/// of the wrong type means the default (with a `BLOCK_CONFIG_IGNORED` warning for a wrong
-/// type); the padding must be finite, at least 0 and at most [`MAX_PADDING`].
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
-pub struct BlockConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The space between blocks, and inside them around their labels (8).
-    pub padding: f64,
-    /// The edge curve. v12 reads it from the `flowchart` section (`flowchart.curve`); the
-    /// facade copies it here when it is built with the `flowchart` feature. Every curve of
-    /// v12's `insertEdge` is drawn; unset or unknown, edges are `basis` B-splines.
-    #[serde(skip)]
-    pub curve: Option<String>,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
-}
+/// The default padding between cells.
+pub const DEFAULT_PADDING: f64 = 8.0;
+/// The largest padding laid out.
+pub const MAX_PADDING: f64 = 1000.0;
 
-impl Default for BlockConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
-    }
-}
-
-/// [`BlockConfig`] as written.
-#[derive(Deserialize, Default)]
+/// The `block` config section as given; unset keys take upstream's defaults.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    padding: Option<Value>,
+pub struct BlockConfig {
+    /// Scale the SVG to its container; only `false` turns it off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_max_width: Option<Value>,
+    /// The space between cells and around a composite's grid (8).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub padding: Option<Value>,
 }
 
-impl From<RawConfig> for BlockConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut refused = Vec::new();
-        let use_max_width = match r.use_max_width {
-            None | Some(Value::Null) => true,
-            Some(Value::Bool(b)) => b,
-            Some(_) => {
-                refused.push("block.useMaxWidth".to_owned());
-                true
-            }
-        };
-        let padding = match r.padding {
-            None | Some(Value::Null) => 8.0,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && (0.0..=MAX_PADDING).contains(&x) => x,
-                _ => {
-                    refused.push("block.padding".to_owned());
-                    8.0
-                }
-            },
-            Some(_) => {
-                refused.push("block.padding".to_owned());
-                8.0
-            }
-        };
-        Self {
-            use_max_width,
-            padding,
-            curve: None,
-            refused,
-        }
+/// A config value as upstream's messages show it.
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => format!("\"{s}\""),
+        Value::Number(n) => n.as_f64().map_or_else(|| n.to_string(), jsnum::to_string),
+        other => serde_json::to_string(other).unwrap_or_default(),
     }
 }
 
 impl BlockConfig {
-    /// The edge curve, as v12's `insertEdge` picks it from `flowchart.curve`.
-    pub fn curve(&self) -> naiad_core::v12::curve::Curve {
-        naiad_core::v12::curve::Curve::from_name(self.curve.as_deref())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_leniently() {
-        let c: BlockConfig = serde_json::from_value(serde_json::json!({
-            "useMaxWidth": "no",
-            "padding": -1,
-        }))
-        .unwrap();
-        assert!(c.use_max_width);
-        assert_eq!(c.padding, 8.0);
-        assert_eq!(c.refused, ["block.useMaxWidth", "block.padding"]);
-        let c: BlockConfig =
-            serde_json::from_value(serde_json::json!({"padding": 3, "useMaxWidth": null})).unwrap();
-        assert_eq!(c.padding, 3.0);
-        assert!(c.refused.is_empty());
+    /// Whether the SVG scales to its container.
+    pub fn use_max_width(&self) -> bool {
+        self.use_max_width != Some(Value::Bool(false))
     }
 
-    #[test]
-    fn round_trips() {
-        let c = BlockConfig {
-            padding: 12.5,
-            use_max_width: false,
-            ..BlockConfig::default()
+    /// The padding laid out, and the warning when the given one cannot be used.
+    pub fn padding(&self) -> (f64, Option<String>) {
+        let Some(p) = &self.padding else {
+            return (DEFAULT_PADDING, None);
         };
-        let back: BlockConfig = serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        match p.as_f64().filter(|_| p.is_number()) {
+            Some(v) if v.is_finite() && v >= 0.0 => {
+                if v > MAX_PADDING {
+                    (
+                        MAX_PADDING,
+                        Some(format!(
+                            "block.padding is {}, over 1000; using 1000",
+                            jsnum::to_string(v)
+                        )),
+                    )
+                } else {
+                    (v, None)
+                }
+            }
+            _ => (
+                DEFAULT_PADDING,
+                Some(format!(
+                    "block.padding is {}, not a finite number of 0 or more; using 8",
+                    shown(p)
+                )),
+            ),
+        }
     }
 }

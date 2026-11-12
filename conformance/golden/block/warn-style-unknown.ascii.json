@@ -1,0 +1,14 @@
+{
+  "columns": 14,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "BLOCK_STYLE_UNKNOWN",
+      "message": "`style` names blocks the diagram does not have: `zz` and `yy`. Declare them, or check the spelling."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

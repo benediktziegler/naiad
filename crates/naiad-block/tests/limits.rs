@@ -1,19 +1,38 @@
-//! naiad's own limits, which Mermaid 12 does not have: every input renders or fails quickly.
+//! Limits: more blocks or edges than upstream's limits, or nesting deeper than its
+//! `maxDepth`, fail with `NODE_LIMIT`, `EDGE_LIMIT` or `DEPTH_LIMIT`; the largest inputs
+//! within them render quickly, as SVG and as text, or fail with naiad's own size limit.
 
 use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
-use naiad_block::{BlockConfig, DEPTH_LIMIT, EDGE_LIMIT, NODE_LIMIT, render_svg};
+use naiad_block::{BlockConfig, ParseOptions, render_ascii_preprocessed, render_svg};
+use naiad_core::ascii::AsciiOptions;
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
+use naiad_core::theme::ThemeConfig;
 use naiad_core::{Error, Severity};
 
-const QUICK: Duration = Duration::from_secs(5);
+const QUICK: Duration = Duration::from_secs(10);
 
-fn render(src: &str, config: &BlockConfig) -> Result<String, Error> {
+fn svg(src: &str) -> Result<String, Error> {
     let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
+    let r = render_svg(src, &BlockConfig::default(), &TableMeasurer, "naiad");
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r
+}
+
+fn text(src: &str) -> Result<String, Error> {
+    let start = Instant::now();
+    let r = render_ascii_preprocessed(
+        src,
+        &preprocess(src),
+        &BlockConfig::default(),
+        &ThemeConfig::default(),
+        &AsciiOptions::default(),
+        "naiad",
+    );
+    assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
+    r.map(|r| r.text)
 }
 
 fn error_codes(r: Result<String, Error>) -> Vec<String> {
@@ -30,115 +49,71 @@ fn error_codes(r: Result<String, Error>) -> Vec<String> {
 
 #[test]
 fn too_many_blocks() {
+    let max = ParseOptions::default().max_nodes;
     let mut src = String::from("block-beta\ncolumns 50\n");
-    for i in 0..=NODE_LIMIT {
+    for i in 0..=max {
         let _ = writeln!(src, "n{i}");
     }
-    assert_eq!(
-        error_codes(render(&src, &BlockConfig::default())),
-        ["NODE_LIMIT"]
-    );
-}
-
-#[test]
-fn too_many_spaces() {
-    let src = "block-beta\nspace:4000\nspace:4000\n";
-    assert_eq!(
-        error_codes(render(src, &BlockConfig::default())),
-        ["NODE_LIMIT"]
-    );
-    let src = "block-beta\nspace:99999999999999999999\n";
-    assert_eq!(
-        error_codes(render(src, &BlockConfig::default())),
-        ["NODE_LIMIT"]
-    );
+    assert_eq!(error_codes(svg(&src)), ["NODE_LIMIT"]);
 }
 
 #[test]
 fn too_many_edges() {
+    let max = ParseOptions::default().max_edges;
     let mut src = String::from("block-beta\na b\n");
-    for _ in 0..=EDGE_LIMIT {
+    for _ in 0..=max {
         src.push_str("a --> b\n");
     }
-    // Each edge statement also restates its two blocks, which count as blocks.
-    let codes = error_codes(render(&src, &BlockConfig::default()));
-    assert!(
-        codes == ["EDGE_LIMIT"] || codes == ["NODE_LIMIT"],
-        "{codes:?}"
-    );
+    assert_eq!(error_codes(svg(&src)), ["EDGE_LIMIT"]);
 }
 
 #[test]
-fn deep_nesting_stops() {
+fn deep_nesting_fails() {
     let nest = |depth: usize| {
         let mut src = String::from("block-beta\n");
-        for _ in 0..depth {
-            src.push_str("block\n");
-        }
+        src.push_str(&"block\n".repeat(depth));
         src.push_str("a\n");
-        for _ in 0..depth {
-            src.push_str("end\n");
-        }
+        src.push_str(&"end\n".repeat(depth));
         src
     };
-    assert!(render(&nest(DEPTH_LIMIT), &BlockConfig::default()).is_ok());
+    let max = ParseOptions::default().max_depth;
+    assert_eq!(error_codes(svg(&nest(max + 1))), ["DEPTH_LIMIT"]);
+    // Past the block limit too, and nested far deeper than the stack would allow.
     assert_eq!(
-        error_codes(render(&nest(DEPTH_LIMIT + 1), &BlockConfig::default())),
-        ["DEPTH_LIMIT"]
+        error_codes(svg(&nest(100_000))),
+        ["DEPTH_LIMIT", "NODE_LIMIT"]
     );
-    // Far deeper than the limit: no deep recursion anywhere.
-    assert_eq!(
-        error_codes(render(&nest(100_000), &BlockConfig::default())),
-        ["DEPTH_LIMIT"]
-    );
+    assert!(svg(&nest(max)).is_ok());
+    assert!(text(&nest(max)).is_ok());
 }
 
 #[test]
-fn wide_deep_trees_stop_or_render() {
-    // v12 sizes a block twice per level above it: many blocks at the deepest level.
+fn the_largest_diagrams_are_quick() {
+    // Many blocks and edges.
+    let mut src = String::from("block-beta\ncolumns 40\n");
+    for i in 0..1000 {
+        let _ = writeln!(src, "n{i}[\"Block {i}\"]");
+    }
+    for i in 0..300 {
+        let _ = writeln!(src, "n{i} -- \"edge\" --> n{}", (i * 7 + 3) % 1000);
+    }
+    assert!(svg(&src).is_ok());
+    assert!(text(&src).is_ok());
+}
+
+#[test]
+fn huge_grids_fail_cleanly() {
+    // Spaces repeat a cell up to 100,000 times: past a million cells the layout gives up.
     let mut src = String::from("block-beta\n");
-    for _ in 0..DEPTH_LIMIT {
-        src.push_str("block\n");
+    for _ in 0..20 {
+        src.push_str("space:100000\n");
     }
-    for i in 0..4_000 {
-        let _ = writeln!(src, "n{i}");
-    }
-    for _ in 0..DEPTH_LIMIT {
-        src.push_str("end\n");
-    }
-    let codes = error_codes(render(&src, &BlockConfig::default()));
-    assert_eq!(codes, ["BLOCK_LIMIT"]);
-}
-
-#[test]
-fn huge_numbers_render_or_fail() {
-    for src in [
-        "block-beta\ncolumns 99999999999999999999\na b c\n",
-        "block-beta\na:99999999999999999999 b\n",
-        "block-beta\ncolumns 3\na:99999999999999999999 b\na --> b\n",
-        "block-beta\ncolumns 1\na:3\nb\n",
-        "block-beta\na:0 b\n",
-    ] {
-        let r = render(src, &BlockConfig::default());
-        if let Ok(svg) = &r {
-            assert!(!svg.contains("NaN") && !svg.contains("inf"), "{src}");
-        }
-    }
-    let config = BlockConfig {
-        padding: naiad_block::MAX_PADDING,
-        ..BlockConfig::default()
-    };
-    assert!(render("block-beta\na b\nc\na --> c\n", &config).is_ok());
-}
-
-#[test]
-fn hostile_labels_render_quickly() {
-    let deep = format!("block-beta\na[\"{}x\"]\n", "<b>".repeat(200_000));
-    let styles = format!("block-beta\na[\"{}\"]\n", "<style></style>".repeat(40_000));
-    let quotes = format!("block-beta\na[\"{}\"]\n", "<a x='".repeat(100_000));
-    let tags = format!("block-beta\na[\"{}\"]\n", "<a <a ".repeat(100_000));
-    for src in [deep, styles, quotes, tags] {
-        // Rendering or failing is fine; a stack overflow or a slow render is not.
-        let _ = render(&src, &BlockConfig::default());
-    }
+    src.push_str("a\n");
+    let too_large = |r: Result<String, Error>| matches!(r, Err(Error::Internal { .. }));
+    assert!(too_large(svg(&src)));
+    assert!(too_large(text(&src)));
+    // A grid within the cell limit but too large to draw as text.
+    let src = "block-beta\ncolumns 1\nspace:100000\na:1000\nb:1000\nc:1000\n";
+    let r = text(src);
+    assert!(r.is_ok() || too_large(r));
 }

@@ -1,0 +1,10 @@
+{
+  "columns": 80,
+  "rows": 18,
+  "warnings": [
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: doublecircle, lean_right, lean_left, trapezoid, inv_trapezoid, rect_left_inv_arrow."
+    }
+  ]
+}

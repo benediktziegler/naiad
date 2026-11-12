@@ -1437,48 +1437,43 @@ diagnostics, `prepare` (sizes the model into a `LayoutGraph`) and core's `compas
   `ICON_NOT_RENDERED` once, listing the names. Icon text is wrapped to the square less 1 px,
   cut to the lines that fit, the last kept line ending in an ellipsis.
 
-## Block diagrams (experimental, from Mermaid 12)
+## Block diagrams
 
-Mermaid v13 has no block diagram, so `crates/naiad-block` ports `mermaid@12.3.0`
-(`src/diagrams/block/`: the jison grammar, run from its own tables, `blockDB.ts`, `layout.ts`,
-`renderHelpers.ts`, `blockRenderer.ts`) with the shapes, intersections, edges and labels of
-`src/dagre-wrapper` and `src/rendering-util` it draws with. v13's config schema already has the
-`block` section (`useMaxWidth`, `padding`, default 8).
+`crates/naiad-block` ports `@mermaid-js/diagram-block@13.0.0-alpha.3` (lexer, recursive-descent
+parser, builder, px layout, render, ascii). It replaced naiad's Mermaid 12 port.
 
-- The detector is `/^\s*block/` (so `blocks` is detected and fails to parse). In the grammar,
-  `block` without a colon is the diagram keyword's token, which also opens an anonymous
-  composite block; `block:id` opens a named one. The white space rule comes before the link
-  rules, so link text is `--> `, not ` --> `. A chain `a --> b --> c` makes an edge with an
-  `undefined` end, which v12 skips when drawing.
-- The DB keeps a map of blocks and a tree, and they can hold different objects for one id (a
-  `class` on an id first seen in an edge, say); sizes are stored on the objects, so naiad keeps
-  the objects in an arena. A composite's class is written twice (`node X X`).
-- Layout: every block is drawn once to measure it, `setBlockSizes` sizes the tree (each level
-  sizes its children twice, so wide deep trees grow exponentially), `layoutBlocks` places the
-  blocks in their columns and `findBounds` gives the bounds. A `columns` of 0 or not an integer
-  throws `Columns must be an integer !== 0.`, and a block that spans part of a column throws
-  `Position must be a non-negative integer.` (`BLOCK_LAYOUT` in naiad).
-- Edges join the centres of their ends' DB objects through a midpoint; when both ends have an
-  intersect closure, the ends move to the outlines. The diamond's intersect calls
-  `this.calcIntersect`, which is undefined, so an edge between a diamond and another drawn
-  block makes v12 fail (naiad: `BLOCK_LAYOUT`). A polygon intersect that misses returns the
-  node itself, and `btoa(JSON.stringify(points))` then fails on labels beyond Latin-1 (`Invalid
-  character`). Points with a `NaN` y are dropped, `fixCorners` runs, the marker offsets are
-  applied and d3's `line` draws them with `curveBasis` (`curveLinear` when `flowchart.curve` is
-  `linear`, and every other d3 curve `insertEdge` names; `rounded` skips `fixCorners` and draws
-  `generateRoundedPath`). In naiad the curve comes from `flowchart.curve` only in builds with
-  the `flowchart` feature, as for class diagrams. Edge labels are centred on the midpoint, at
-  most 200px wide. A path with `NaN` (padding 0 with touching blocks) is not drawn in naiad.
-- Labels go through `sanitizeText` and `createText` (HTML labels): naiad approximates DOMPurify
-  and the browser's HTML parser (`naiad_core::v12::html`; Blink's nesting limit of 512 elements
-  included); exotic markup can differ. Font Awesome `fa:` names become `<i>` elements. KaTeX is
-  not supported. Node label widths are clamped to at least 0 (`withMinWidth`).
-- The viewBox is the drawing's bounding box plus 5 on each side; the height is `h + max(1,
-  round(0.125 w / h)) + 10`. stadium and the odd shape are drawn by roughjs in v12 and as
-  polygons in naiad.
-- naiad's own limits: 5,000 blocks (`NODE_LIMIT`), 5,000 edges (`EDGE_LIMIT`), 12 levels of
-  nesting (`DEPTH_LIMIT`), 4,000,000 steps of layout work (`BLOCK_LIMIT`) and a padding of at
-  most 1,000.
+- Detection is `/^\s*block(-beta)?/`, so `blocks` is detected and fails to parse. The plugin has
+  no theme table; it paints with core's aliases and `borderColorArray`/`bkgColorArray` slots
+  for composites, numbered in declaration order.
+- The parser keeps v12's `block.jison` rule for rule but recovers per statement (to the next
+  statement on a later line); nesting is a stack of open composites. Composites deeper than
+  `maxDepth` (100) report `DEPTH_LIMIT` once and the parse carries on, so the model can nest as
+  deep as the source: naiad drops `Block` without recursion. Limits: 10,000 blocks
+  (`NODE_LIMIT`), 5,000 edges (`EDGE_LIMIT`).
+- The builder is v12's DB with v13's fixes: a later mention merges into the first, a chain
+  declares every block and draws every edge, `class` and `style` apply to ids declared later.
+  `columns 0` reads as `auto` and `:0` as `:1` (`BLOCK_SIZE_INVALID`); a span is cut to 1,000
+  columns and a `space` to 100,000 cells (`BLOCK_TRUNCATED`); `style` on an undeclared id warns
+  `BLOCK_STYLE_UNKNOWN`. AST ids are `block:<id>` and `edge:<a>-><b>`, `@2`, `@3` on repeats.
+- Layout: every leaf at its shape's natural size, then v12's grid (`setBlockSizes`, which sizes
+  a block at depth d 2^d times; v13 caps a block with children at 16 sizings, which keeps it
+  linear), then the edges, straight between the centres and clipped at the outlines, a
+  self-loop a cubic to the top right. v12's falsy tests (`!node.w`, `|| 0`) are kept.
+  naiad stops past 1,000,000 grid cells (spaces repeat a cell) with an internal error.
+- Config: `useMaxWidth` (only `false` turns it off) and `padding` (8): not a finite number of 0
+  or more is 8, over 1,000 is 1,000, with `BLOCK_CONFIG_INVALID`. Text output ignores it.
+- Text output lays the model out again in cells (`ascii/grid.ts`): one column width per
+  container (its widest child's, labels cut at 40 cells), rows as tall as their tallest child,
+  frames grown to hold their widest row. Edges are routed in model order by an A* search
+  (`ascii/route.ts`) with turn, frame and crossing costs, in windows of 4 and 12 cells around
+  the two boxes and then the whole board, at most 200,000 states each; a self-loop tries pairs
+  of sides; an edge with no free route is drawn as a knee and warns `ASCII_ROUTE`. The search
+  bookkeeping is arrays for a window of up to 500,000 cells and a map past that (same result),
+  and naiad refuses a board over core's 16,000,000 cells. Labels go on a straight run of their
+  own line, else on free cells within 10 of its middle. Warnings: `ASCII_DROPPED` for styles
+  and for bold or italic text, `ASCII_SHAPE` for shapes drawn as plain boxes, and core's
+  inline-feature warnings (`fa:fa-…` icons, `$$…$$` math) once each, in the order labels
+  are read.
 
 ## Requirement diagrams
 

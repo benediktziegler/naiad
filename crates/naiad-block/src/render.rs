@@ -1,382 +1,704 @@
-// Draws what mermaid 12.3.0's `src/diagrams/block/blockRenderer.ts` draws (through
-// `renderHelpers.ts` and the shapes it calls), in Mermaid 13's SVG style (`@mermaid-js/core`
-// 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/render/render.ts`,
+// `src/render/paint.ts`, `src/render/edges.ts`, `src/render/arrowheads.ts`,
+// `src/render/metrics.ts` and `src/shapes/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out block diagram. Mermaid 13 has no block diagram
-//! yet, so this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
+//! Writes the `<svg>` document for a laid-out block diagram, with v12's structure and class
+//! names: `g.block` holding every block in pre-order (each a `g.node` translated to its
+//! centre: its shape, then its label), then each edge's path with its arrowheads, then each
+//! edge label.
+
+use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
+use naiad_core::jsnum::hypot;
 use naiad_core::svg::{
-    Attrs, CheckedStyle, PathBuilder, Root, SvgWriter, Value, check_style, num, open_root,
-    translate,
+    Attrs, CheckedStyle, PathBuilder, Root, SvgWriter, Value, check_style, open_root, translate,
 };
+use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
-use crate::config::BlockConfig;
-use crate::label::FONT_SIZE;
-use crate::layout::{BlockLayout, Seg};
-use crate::model::BlockModel;
-use crate::parser::display_id;
-use crate::shapes::{Draw, cylinder_path};
+use crate::layout::{BlockLayout, Placed, PlacedEdge, PlacedLabel};
+use crate::model::{Block, BlockEdge, BlockModel};
+use crate::shapes::{FRAME_INSET, Outline, Point, Shape};
 
-fn s(v: impl Into<String>) -> Value {
-    Value::Str(v.into())
+const THICK_EDGE: f64 = 3.5;
+const DOTTED_EDGE: &str = "2";
+const EDGE_LABEL_PAD: f64 = 4.0;
+const EDGE_LABEL_RADIUS: f64 = 3.0;
+
+fn s(v: impl Into<String>) -> Option<Value> {
+    Some(Value::Str(v.into()))
 }
 
-fn n(v: f64) -> Value {
-    Value::Num(v)
+fn n(v: f64) -> Option<Value> {
+    Some(Value::Num(v))
 }
 
+/// The arrowhead variables, as numbers.
 struct Heads {
     gap: f64,
     length: f64,
     width: f64,
-    circle: f64,
-    cross: f64,
-    cross_width: f64,
+    circle_size: f64,
+    circle_gap: f64,
+    cross_size: f64,
+    cross_gap: f64,
+    cross_stroke_width: f64,
 }
 
-/// An end marker of a v12 type at `(x, y)`, the line arriving along `(dx, dy)`.
-fn marker(w: &mut SvgWriter, kind: &str, at: (f64, f64), dir: (f64, f64), paint: &str, h: &Heads) {
-    let (x, y) = at;
-    let (dx, dy) = dir;
+struct NodePaint {
+    fill: String,
+    stroke: String,
+    stroke_width: String,
+    text: String,
+    shadow: Option<String>,
+    ring_gap: f64,
+}
+
+struct EdgePaint {
+    line: String,
+    width: String,
+    arrow: String,
+    heads: Heads,
+    label_fill: String,
+    label_text: String,
+}
+
+struct Slot {
+    id: String,
+    stroke: String,
+    fill: Option<String>,
+}
+
+struct Paint<'a> {
+    font: String,
+    font_size: String,
+    node: NodePaint,
+    edge: EdgePaint,
+    border: Vec<String>,
+    bkg: Vec<String>,
+    class_defs: HashMap<&'a str, &'a [String]>,
+    checked: HashMap<String, CheckedStyle>,
+}
+
+impl Paint<'_> {
+    /// The composite palette slot of the composite declared `order`-th.
+    fn slot_of(&self, order: Option<usize>) -> Option<Slot> {
+        let order = order?;
+        if self.border.is_empty() {
+            return None;
+        }
+        let slot = order % self.border.len();
+        Some(Slot {
+            id: format!("color-{slot}"),
+            stroke: self.border[slot].clone(),
+            fill: (!self.bkg.is_empty()).then(|| self.bkg[slot % self.bkg.len()].clone()),
+        })
+    }
+
+    /// A block's style: its classes' declarations, then its own `style`.
+    fn style_of(&mut self, block: &Block, warnings: &mut Vec<Diagnostic>) -> CheckedStyle {
+        let mut decls: Vec<String> = Vec::new();
+        for name in &block.classes {
+            if let Some(styles) = self.class_defs.get(name.as_str()) {
+                decls.extend(
+                    styles
+                        .iter()
+                        .map(|s| naiad_core::preprocess::js_trim(s).to_owned()),
+                );
+            }
+        }
+        decls.extend(
+            block
+                .styles
+                .iter()
+                .map(|s| naiad_core::preprocess::js_trim(s).to_owned()),
+        );
+        let key = decls.join(";");
+        if let Some(c) = self.checked.get(&key) {
+            return c.clone();
+        }
+        let c = check_style(&decls, warnings);
+        self.checked.insert(key, c.clone());
+        c
+    }
+}
+
+fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
+    let font = theme.font();
+    let font_size = theme.length("fontSize");
+    let node = NodePaint {
+        fill: theme.color("mainBkg"),
+        stroke: theme.outline("nodeBorder"),
+        stroke_width: theme.length("strokeWidth"),
+        text: theme.color("nodeTextColor"),
+        shadow: (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow")),
+        ring_gap: theme.number("doubleCircleGap"),
+    };
+    let edge = EdgePaint {
+        line: theme.color("lineColor"),
+        width: node.stroke_width.clone(),
+        arrow: theme.color("arrowheadColor"),
+        heads: Heads {
+            gap: theme.number("arrowheadGap"),
+            length: theme.number("arrowheadLength"),
+            width: theme.number("arrowheadWidth"),
+            circle_size: theme.number("circleArrowheadSize"),
+            circle_gap: theme.number("circleArrowheadGap"),
+            cross_size: theme.number("crossArrowheadSize"),
+            cross_gap: theme.number("crossArrowheadGap"),
+            cross_stroke_width: theme.number("crossArrowheadStrokeWidth"),
+        },
+        label_fill: theme.color("edgeLabelBackground"),
+        label_text: node.text.clone(),
+    };
+    let border = theme.palette("borderColorArray");
+    let bkg = theme.palette("bkgColorArray");
+    let mut class_defs: HashMap<&str, &[String]> = HashMap::new();
+    for c in &model.class_defs {
+        class_defs.entry(&c.id).or_insert(&c.styles);
+    }
+    Paint {
+        font,
+        font_size,
+        node,
+        edge,
+        border,
+        bkg,
+        class_defs,
+        checked: HashMap::new(),
+    }
+}
+
+/// How a render runs.
+pub struct RenderContext<'a> {
+    /// The theme the styles come from.
+    pub theme: &'a Theme,
+    /// `block.useMaxWidth`.
+    pub use_max_width: bool,
+    /// The SVG element's id.
+    pub id: &'a str,
+}
+
+/// Writes the block diagram as an SVG document; dropped style declarations warn into
+/// `warnings`.
+pub fn render_block(
+    model: &BlockModel,
+    layout: &BlockLayout,
+    ctx: &RenderContext<'_>,
+    warnings: &mut Vec<Diagnostic>,
+) -> String {
+    let mut paint = paints(ctx.theme, model);
+    let by_id = model_blocks(model);
+    let mut w = SvgWriter::new();
+    let b = layout.bounds;
+    let width = b.width.ceil().max(1.0);
+    let height = b.height.ceil().max(1.0);
+    open_root(
+        &mut w,
+        &Root {
+            class: "mermaid-block",
+            roledescription: "block",
+            view_box: [b.x, b.y, width, height],
+            use_max_width: ctx.use_max_width,
+            id: ctx.id,
+            title: "",
+            desc: "",
+            theme: ctx.theme,
+            font_family: &paint.font,
+            font_size: Some(&paint.font_size),
+        },
+    );
+    w.open("g", &[("class", s("block"))]);
+    for p in &layout.blocks {
+        if let Some(block) = by_id.get(p.id.as_str()) {
+            draw_node(&mut w, ctx.theme, &mut paint, p, block, warnings);
+        }
+    }
+    for e in &layout.edges {
+        draw_edge(&mut w, &paint, e, &model.edges[e.edge]);
+    }
+    for e in &layout.edges {
+        if let Some(label) = &e.label {
+            draw_edge_label(&mut w, &paint, &model.edges[e.edge], label);
+        }
+    }
+    w.close();
+    w.close();
+    w.finish()
+}
+
+/// Every model block by id.
+fn model_blocks(model: &BlockModel) -> HashMap<&str, &Block> {
+    let mut out = HashMap::new();
+    let mut stack: Vec<&Block> = model.blocks.iter().collect();
+    while let Some(b) = stack.pop() {
+        out.entry(b.id.as_str()).or_insert(b);
+        stack.extend(b.children.iter());
+    }
+    out
+}
+
+/// v12's class names on a block's group: its classes, else `default`, then `flowchart-label`.
+fn node_class(block: &Block) -> String {
+    let mut out = String::from("node");
+    let mut any = false;
+    for entry in &block.classes {
+        for name in entry.split(|c: char| naiad_core::parser_kit::is_space(c as u32)) {
+            let c: String = name
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+                .collect();
+            if !c.is_empty() {
+                out.push(' ');
+                out.push_str(&c);
+                any = true;
+            }
+        }
+    }
+    if !any {
+        out.push_str(" default");
+    }
+    out.push_str(" flowchart-label");
+    out
+}
+
+fn draw_node(
+    w: &mut SvgWriter,
+    theme: &Theme,
+    paint: &mut Paint<'_>,
+    b: &Placed,
+    block: &Block,
+    warnings: &mut Vec<Diagnostic>,
+) {
+    let Some(outline) = &b.outline else { return };
+    if b.shape == Shape::Space {
+        return;
+    }
+    let style = paint.style_of(block, warnings);
+    let slot = if block.is_composite() {
+        paint.slot_of(b.color_index)
+    } else {
+        None
+    };
+    w.open(
+        "g",
+        &[
+            ("class", s(node_class(block))),
+            ("data-id", s(&b.id)),
+            ("data-ast", s(&b.ast)),
+            ("data-color-id", slot.as_ref().and_then(|sl| s(&sl.id))),
+            ("transform", s(translate(b.centre.x, b.centre.y))),
+        ],
+    );
+    let mut outline_attrs = Attrs::new()
+        .with(
+            "fill",
+            Value::Str(
+                slot.as_ref()
+                    .and_then(|sl| sl.fill.clone())
+                    .unwrap_or_else(|| paint.node.fill.clone()),
+            ),
+        )
+        .with(
+            "stroke",
+            Value::Str(
+                slot.as_ref()
+                    .map_or_else(|| paint.node.stroke.clone(), |sl| sl.stroke.clone()),
+            ),
+        )
+        .with("stroke-width", Value::Str(paint.node.stroke_width.clone()))
+        .with("filter", paint.node.shadow.clone().map(Value::Str));
+    outline_attrs.extend(&style.shape);
+    let line = Attrs::new()
+        .with("stroke", outline_attrs.get("stroke").cloned())
+        .with("stroke-width", outline_attrs.get("stroke-width").cloned());
+    draw_shape(
+        w,
+        b.shape,
+        outline,
+        &outline_attrs,
+        &line,
+        paint.node.ring_gap,
+    );
+    if let Some(label) = &b.label {
+        let fill = style.shape.str("fill");
+        let ink = fill.filter(|f| !f.is_empty()).and_then(|f| theme.ink(f));
+        let mut attrs = Attrs::new().with(
+            "fill",
+            Value::Str(ink.map_or_else(|| paint.node.text.clone(), str::to_owned)),
+        );
+        attrs.extend(&style.text);
+        draw_label(w, label, b, &attrs);
+    }
+    w.close();
+}
+
+fn draw_label(w: &mut SvgWriter, label: &PlacedLabel, b: &Placed, attrs: &Attrs) {
+    w.open("g", &[("class", s("label")), ("data-id", s(&b.id))]);
+    let r = label.rect;
+    w.label(
+        &label.text,
+        r.x + r.width / 2.0 - b.centre.x,
+        r.y + r.height / 2.0 - b.centre.y,
+        attrs,
+    );
+    w.close();
+}
+
+// ---- shapes -----------------------------------------------------------------------------
+
+const CONTAINER: &str = "label-container";
+const BLOCK_ARROW: &str = "label-container block-arrow";
+const COMPOSITE: &str = "basic cluster composite label-container";
+
+fn cylinder_parts(width: f64, height: f64, ry: f64) -> (f64, f64, f64, f64) {
+    let ry = ry.min(height / 2.0);
+    (width / 2.0, ry, -height / 2.0 + ry, height / 2.0 - ry)
+}
+
+/// The element an outline is written as, about the centre, and its geometry.
+fn outline_element(o: &Outline) -> (&'static str, Attrs) {
+    match o {
+        Outline::Rect { width, height, rx } => (
+            "rect",
+            Attrs::new()
+                .with("x", Value::Num(-width / 2.0))
+                .with("y", Value::Num(-height / 2.0))
+                .with("width", Value::Num(*width))
+                .with("height", Value::Num(*height))
+                .with("rx", (*rx > 0.0).then_some(Value::Num(*rx))),
+        ),
+        Outline::Polygon(points) => (
+            "polygon",
+            Attrs::new().with(
+                "points",
+                Value::Points(points.iter().flat_map(|p| [p.x, p.y]).collect()),
+            ),
+        ),
+        Outline::Ellipse { rx, .. } => ("circle", Attrs::new().with("r", Value::Num(*rx))),
+        Outline::Cylinder { width, height, ry } => {
+            let (rx, ry, top, bottom) = cylinder_parts(*width, *height, *ry);
+            let d = PathBuilder::new()
+                .move_to(-rx, top)
+                .arc_to(rx, ry, 0.0, false, true, rx, top)
+                .line_to(rx, bottom)
+                .arc_to(rx, ry, 0.0, false, true, -rx, bottom)
+                .close()
+                .done();
+            ("path", Attrs::new().with("d", Value::Str(d)))
+        }
+    }
+}
+
+fn leaf_outline(w: &mut SvgWriter, o: &Outline, paint: &Attrs) {
+    let (tag, geometry) = outline_element(o);
+    let attrs = Attrs::new()
+        .with("class", Value::Str(CONTAINER.into()))
+        .spread(&geometry)
+        .spread(paint);
+    w.outline("node", tag, &attrs);
+}
+
+fn plain(w: &mut SvgWriter, class: &str, o: &Outline, paint: &Attrs) {
+    let (tag, geometry) = outline_element(o);
+    let attrs = Attrs::new()
+        .with("class", Value::Str(class.into()))
+        .spread(&geometry)
+        .spread(paint);
+    w.leaf(tag, &attrs);
+}
+
+fn divider(w: &mut SvgWriter, tag: &'static str, geometry: Attrs, line: &Attrs) {
+    let attrs = geometry
+        .spread(line)
+        .with("fill", Value::Str("none".into()));
+    w.outline("divider", tag, &attrs);
+}
+
+fn draw_shape(
+    w: &mut SvgWriter,
+    shape: Shape,
+    o: &Outline,
+    paint: &Attrs,
+    line: &Attrs,
+    ring_gap: f64,
+) {
+    match shape {
+        Shape::Composite => plain(w, COMPOSITE, o, paint),
+        Shape::BlockArrow => plain(w, BLOCK_ARROW, o, paint),
+        Shape::FrRect => {
+            leaf_outline(w, o, paint);
+            if let Outline::Rect { width, height, .. } = o {
+                let x = width / 2.0 - FRAME_INSET;
+                let y = height / 2.0;
+                let d = PathBuilder::new()
+                    .move_to(-x, -y)
+                    .line_to(-x, y)
+                    .move_to(x, -y)
+                    .line_to(x, y)
+                    .done();
+                divider(w, "path", Attrs::new().with("d", Value::Str(d)), line);
+            }
+        }
+        Shape::Cyl => {
+            leaf_outline(w, o, paint);
+            if let Outline::Cylinder { width, height, ry } = o {
+                let (rx, ry, top, _) = cylinder_parts(*width, *height, *ry);
+                let rim = PathBuilder::new()
+                    .move_to(-rx, top)
+                    .arc_to(rx, ry, 0.0, false, false, rx, top)
+                    .done();
+                divider(w, "path", Attrs::new().with("d", Value::Str(rim)), line);
+            }
+        }
+        Shape::DblCirc => {
+            leaf_outline(w, o, paint);
+            if let Outline::Ellipse { rx, .. } = o {
+                divider(
+                    w,
+                    "circle",
+                    Attrs::new().with("r", Value::Num((rx - ring_gap).max(0.0))),
+                    line,
+                );
+            }
+        }
+        _ => leaf_outline(w, o, paint),
+    }
+}
+
+// ---- edges ------------------------------------------------------------------------------
+
+fn unit(a: Point, b: Point) -> Point {
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let len = hypot(dx, dy);
+    if len > 0.0 {
+        Point {
+            x: dx / len,
+            y: dy / len,
+        }
+    } else {
+        Point { x: 0.0, y: 1.0 }
+    }
+}
+
+fn along(p: Point, u: Point, k: f64) -> Point {
+    Point {
+        x: p.x + u.x * k,
+        y: p.y + u.y * k,
+    }
+}
+
+/// An end of an edge: where it meets the outline, and the direction into the block.
+#[derive(Clone, Copy)]
+struct End {
+    x: f64,
+    y: f64,
+    dx: f64,
+    dy: f64,
+}
+
+fn edge_path(e: &PlacedEdge, trim_start: f64, trim_end: f64) -> (String, End, End) {
+    let p = &e.points;
+    let s0 = p[0];
+    let t = p[p.len() - 1];
+    if e.is_loop && p.len() == 4 {
+        let u1 = unit(s0, p[1]);
+        let u2 = unit(p[2], t);
+        let from = along(s0, u1, trim_start);
+        let c1 = along(p[1], u1, trim_start);
+        let c2 = along(p[2], u2, -trim_end);
+        let to = along(t, u2, -trim_end);
+        let d = PathBuilder::new()
+            .move_to(from.x, from.y)
+            .curve_to(c1.x, c1.y, c2.x, c2.y, to.x, to.y)
+            .done();
+        return (
+            d,
+            End {
+                x: s0.x,
+                y: s0.y,
+                dx: -u1.x,
+                dy: -u1.y,
+            },
+            End {
+                x: t.x,
+                y: t.y,
+                dx: u2.x,
+                dy: u2.y,
+            },
+        );
+    }
+    let u = unit(s0, t);
+    let len = hypot(t.x - s0.x, t.y - s0.y);
+    let k = if trim_start + trim_end > len {
+        len / (trim_start + trim_end)
+    } else {
+        1.0
+    };
+    let a = along(s0, u, trim_start * k);
+    let b = along(t, u, -trim_end * k);
+    (
+        PathBuilder::new()
+            .move_to(a.x, a.y)
+            .line_to(b.x, b.y)
+            .done(),
+        End {
+            x: s0.x,
+            y: s0.y,
+            dx: -u.x,
+            dy: -u.y,
+        },
+        End {
+            x: t.x,
+            y: t.y,
+            dx: u.x,
+            dy: u.y,
+        },
+    )
+}
+
+fn marker_trim(kind: &str, g: &Heads) -> f64 {
+    match kind {
+        "arrow_point" => g.gap + (g.length - 1.0).max(0.0),
+        "arrow_circle" => g.circle_gap + g.circle_size / 2.0,
+        "arrow_cross" => g.cross_gap + g.cross_size / 2.0,
+        _ => 0.0,
+    }
+}
+
+fn marker(w: &mut SvgWriter, kind: &str, end: End, fill: &str, g: &Heads) {
+    let End { x, y, dx, dy } = end;
     match kind {
         "arrow_point" => {
-            let tip = (x - dx * h.gap, y - dy * h.gap);
-            let base = (tip.0 - dx * h.length, tip.1 - dy * h.length);
-            let across = (-dy * h.width / 2.0, dx * h.width / 2.0);
+            let tip_x = x - dx * g.gap;
+            let tip_y = y - dy * g.gap;
+            let base_x = tip_x - dx * g.length;
+            let base_y = tip_y - dy * g.length;
+            let across_x = -dy * (g.width / 2.0);
+            let across_y = dx * (g.width / 2.0);
             let d = PathBuilder::new()
-                .move_to(tip.0, tip.1)
-                .line_to(base.0 + across.0, base.1 + across.1)
-                .line_to(base.0 - across.0, base.1 - across.1)
+                .move_to(tip_x, tip_y)
+                .line_to(base_x + across_x, base_y + across_y)
+                .line_to(base_x - across_x, base_y - across_y)
                 .close()
                 .done();
             w.leaf(
                 "path",
-                &Attrs::new()
-                    .with("class", s("marker"))
-                    .with("d", s(d))
-                    .with("fill", s(paint))
-                    .with("stroke", s("none")),
+                &[
+                    ("class", s("marker")),
+                    ("d", s(d)),
+                    ("fill", s(fill)),
+                    ("stroke", s("none")),
+                ],
             );
         }
         "arrow_circle" => {
-            let r = h.circle / 2.0;
+            let r = g.circle_size / 2.0;
+            let back = g.circle_gap + r;
             w.leaf(
                 "circle",
-                &Attrs::new()
-                    .with("class", s("marker"))
-                    .with("cx", n(x - dx * r))
-                    .with("cy", n(y - dy * r))
-                    .with("r", n(r))
-                    .with("fill", s(paint))
-                    .with("stroke", s("none")),
+                &[
+                    ("class", s("marker")),
+                    ("cx", n(x - dx * back)),
+                    ("cy", n(y - dy * back)),
+                    ("r", n(r)),
+                    ("fill", s(fill)),
+                    ("stroke", s("none")),
+                ],
             );
         }
         "arrow_cross" => {
-            let half = h.cross / 2.0;
-            let (cx, cy) = (x - dx * half, y - dy * half);
-            let u = (
-                (dx - dy) * half / 2f64.sqrt(),
-                (dy + dx) * half / 2f64.sqrt(),
-            );
-            let v = (
-                (dx + dy) * half / 2f64.sqrt(),
-                (dy - dx) * half / 2f64.sqrt(),
-            );
+            let half = g.cross_size / 2.0;
+            let cx = x - dx * (g.cross_gap + half);
+            let cy = y - dy * (g.cross_gap + half);
+            let ux = (dx - dy) * half;
+            let uy = (dy + dx) * half;
+            let vx = (dx + dy) * half;
+            let vy = (dy - dx) * half;
             let d = PathBuilder::new()
-                .move_to(cx - u.0, cy - u.1)
-                .line_to(cx + u.0, cy + u.1)
-                .move_to(cx - v.0, cy - v.1)
-                .line_to(cx + v.0, cy + v.1)
+                .move_to(cx - ux, cy - uy)
+                .line_to(cx + ux, cy + uy)
+                .move_to(cx - vx, cy - vy)
+                .line_to(cx + vx, cy + vy)
                 .done();
             w.leaf(
                 "path",
-                &Attrs::new()
-                    .with("class", s("marker"))
-                    .with("d", s(d))
-                    .with("stroke", s(paint))
-                    .with("stroke-width", n(h.cross_width)),
+                &[
+                    ("class", s("marker")),
+                    ("d", s(d)),
+                    ("stroke", s(fill)),
+                    ("stroke-width", n(g.cross_stroke_width)),
+                ],
             );
         }
         _ => {}
     }
 }
 
-/// The unit vector from `a` to `b`, if they differ.
-fn unit(a: (f64, f64), b: (f64, f64)) -> Option<(f64, f64)> {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let len = dx.hypot(dy);
-    (len > 0.0 && len.is_finite()).then(|| (dx / len, dy / len))
+fn draw_edge(w: &mut SvgWriter, paint: &Paint<'_>, e: &PlacedEdge, edge: &BlockEdge) {
+    let p = &paint.edge;
+    let (d, start, end) = edge_path(
+        e,
+        marker_trim(&edge.arrow_type_start, &p.heads),
+        marker_trim(&edge.arrow_type_end, &p.heads),
+    );
+    let dotted = edge.pattern == "dotted";
+    let width = if edge.thickness == "thick" {
+        Value::Num(THICK_EDGE)
+    } else {
+        Value::Str(p.width.clone())
+    };
+    w.leaf(
+        "path",
+        &[
+            (
+                "class",
+                s(format!(
+                    "edge-thickness-{} edge-pattern-{} flowchart-link",
+                    edge.thickness, edge.pattern
+                )),
+            ),
+            ("data-id", s(&edge.id)),
+            ("data-ast", s(&edge.ast)),
+            ("d", s(d)),
+            ("fill", s("none")),
+            ("stroke", s(&p.line)),
+            ("stroke-width", Some(width)),
+            (
+                "stroke-dasharray",
+                dotted.then(|| Value::Str(DOTTED_EDGE.into())),
+            ),
+            ("stroke-linecap", s(if dotted { "butt" } else { "round" })),
+        ],
+    );
+    marker(w, &edge.arrow_type_start, start, &p.arrow, &p.heads);
+    marker(w, &edge.arrow_type_end, end, &p.arrow, &p.heads);
 }
 
-/// Writes the block diagram as an SVG document. Unsupported styles are dropped with a warning
-/// in `warnings`.
-pub fn render_block(
-    model: &BlockModel,
-    layout: &BlockLayout,
-    config: &BlockConfig,
-    theme: &Theme,
-    id: &str,
-    warnings: &mut Vec<Diagnostic>,
-) -> String {
-    let font = theme.font();
-    let fill = theme.color("mainBkg");
-    let stroke = theme.outline("nodeBorder");
-    let stroke_width = theme.length("strokeWidth");
-    let text = theme.color("nodeTextColor");
-    let composites = layout
-        .nodes
-        .iter()
-        .any(|d| model.objects[d.object].ty == "composite");
-    let cluster = composites.then(|| (theme.color("clusterBkg"), theme.outline("clusterBorder")));
-    let border = theme.palette("borderColorArray");
-    let bkg = theme.palette("bkgColorArray");
-    let line = (!layout.edges.is_empty()).then(|| {
-        (
-            theme.color("lineColor"),
-            theme.color("arrowheadColor"),
-            Heads {
-                gap: theme.number("arrowheadGap"),
-                length: theme.number("arrowheadLength"),
-                width: theme.number("arrowheadWidth"),
-                circle: theme.number("circleArrowheadSize"),
-                cross: theme.number("crossArrowheadSize"),
-                cross_width: theme.number("crossArrowheadStrokeWidth"),
-            },
-        )
-    });
-    let edge_label = layout
-        .edges
-        .iter()
-        .any(|e| e.label.is_some())
-        .then(|| (theme.color("edgeLabelBackground"), theme.color("textColor")));
-    let font_size = format!("{}px", num(FONT_SIZE));
-    let mut w = SvgWriter::new();
-    open_root(
-        &mut w,
-        &Root {
-            class: "mermaid-block",
-            roledescription: "block",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
-            id,
-            title: "",
-            desc: "",
-            theme,
-            font_family: &font,
-            font_size: Some(&font_size),
-        },
+fn draw_edge_label(w: &mut SvgWriter, paint: &Paint<'_>, edge: &BlockEdge, label: &PlacedLabel) {
+    let p = &paint.edge;
+    let r = label.rect;
+    w.open("g", &[("class", s("edgeLabel")), ("data-id", s(&edge.id))]);
+    w.leaf(
+        "rect",
+        &[
+            ("x", n(r.x - EDGE_LABEL_PAD)),
+            ("y", n(r.y)),
+            ("width", n(r.width + 2.0 * EDGE_LABEL_PAD)),
+            ("height", n(r.height)),
+            ("rx", n(EDGE_LABEL_RADIUS)),
+            ("fill", s(&p.label_fill)),
+        ],
     );
-    w.open("g", &[("class", Some(s("block")))]);
-    for d in &layout.nodes {
-        let b = &model.objects[d.object];
-        let composite = b.ty == "composite";
-        // Class declarations first, the block's own `style` after them.
-        let mut decls: Vec<String> = Vec::new();
-        for c in b.classes.as_deref().unwrap_or(&[]) {
-            if let Some(class) = model.class(c) {
-                decls.extend(class.styles.iter().cloned());
-            }
-        }
-        decls.extend(b.styles.iter().flatten().cloned());
-        let style: CheckedStyle = if decls.is_empty() {
-            CheckedStyle::default()
-        } else {
-            check_style(&decls, warnings)
-        };
-        let slot = if composite {
-            b.color_index.filter(|_| !border.is_empty()).map(|i| {
-                let k = i % border.len();
-                (
-                    format!("color-{k}"),
-                    border[k].clone(),
-                    (!bkg.is_empty()).then(|| bkg[i % bkg.len()].clone()),
-                )
-            })
-        } else {
-            None
-        };
-        w.open(
-            "g",
-            &Attrs::new()
-                .with("class", s(d.class.clone()))
-                .with("data-id", s(display_id(&b.id)))
-                .with("data-color-id", slot.as_ref().map(|x| s(x.0.clone())))
-                .with("transform", s(translate(d.x, d.y))),
-        );
-        let (f, st) = match (&cluster, composite) {
-            (Some((cf, cs)), true) => (
-                slot.as_ref()
-                    .and_then(|x| x.2.clone())
-                    .unwrap_or_else(|| cf.clone()),
-                slot.as_ref().map_or_else(|| cs.clone(), |x| x.1.clone()),
-            ),
-            _ => (fill.clone(), stroke.clone()),
-        };
-        let paint = Attrs::new()
-            .with("fill", s(f))
-            .with("stroke", s(st))
-            .with("stroke-width", s(stroke_width.clone()))
-            .spread(&style.shape);
-        match &d.shape.draw {
-            Draw::Rect { x, y, w: rw, h, rx } => w.leaf(
-                "rect",
-                &Attrs::new()
-                    .with("x", n(*x))
-                    .with("y", n(*y))
-                    .with("width", n(*rw))
-                    .with("height", n(*h))
-                    .with("rx", (*rx != 0.0).then(|| n(*rx)))
-                    .spread(&paint),
-            ),
-            Draw::Polygon { points, tx, ty } => w.leaf(
-                "polygon",
-                &Attrs::new()
-                    .with(
-                        "points",
-                        Value::Points(points.iter().flat_map(|p| [p.0, p.1]).collect()),
-                    )
-                    .with(
-                        "transform",
-                        (*tx != 0.0 || *ty != 0.0).then(|| s(translate(*tx, *ty))),
-                    )
-                    .spread(&paint),
-            ),
-            Draw::Circle { r } => w.leaf("circle", &Attrs::new().with("r", n(*r)).spread(&paint)),
-            Draw::DoubleCircle { inner, outer } => {
-                w.open("g", &[]);
-                w.leaf("circle", &Attrs::new().with("r", n(*outer)).spread(&paint));
-                w.leaf(
-                    "circle",
-                    &Attrs::new()
-                        .with("r", n(*inner))
-                        .spread(&paint)
-                        .with("fill", s("none")),
-                );
-                w.close();
-            }
-            Draw::Cylinder {
-                w: cw,
-                h,
-                rx,
-                ry,
-                tx,
-                ty,
-            } => w.leaf(
-                "path",
-                &Attrs::new()
-                    .with("d", s(cylinder_path(*cw, *h, *rx, *ry)))
-                    .with("transform", s(translate(*tx, *ty)))
-                    .spread(&paint),
-            ),
-        }
-        let l = &d.shape.label;
-        let cx = d.shape.label_at.0 + l.width / 2.0;
-        let cy = d.shape.label_at.1 + l.height / 2.0;
-        let attrs = Attrs::new()
-            .with("fill", s(text.clone()))
-            .spread(&style.text);
-        w.label(l, cx, cy, &attrs);
-        w.close();
-    }
-    if let Some((stroke, arrow, heads)) = &line {
-        for e in &layout.edges {
-            let edge = &model.edges[e.edge];
-            let class = format!(
-                "edge {} {} flowchart-link",
-                if edge.thickness == "thick" {
-                    "edge-thickness-thick"
-                } else {
-                    "edge-thickness-normal"
-                },
-                if edge.pattern == "dotted" {
-                    "edge-pattern-dotted"
-                } else {
-                    "edge-pattern-solid"
-                },
-            );
-            w.open(
-                "g",
-                &Attrs::new()
-                    .with("class", s(class))
-                    .with("data-id", s(edge.id.clone())),
-            );
-            if !e.segs.is_empty() {
-                let mut pb = PathBuilder::new();
-                for seg in &e.segs {
-                    pb = match *seg {
-                        Seg::M(x, y) => pb.move_to(x, y),
-                        Seg::L(x, y) => pb.line_to(x, y),
-                        Seg::C(c) => pb.curve_to(c[0], c[1], c[2], c[3], c[4], c[5]),
-                        Seg::Q(q) => pb.quad_to(q[0], q[1], q[2], q[3]),
-                        Seg::Z => pb.close(),
-                    };
-                }
-                w.leaf(
-                    "path",
-                    &Attrs::new()
-                        .with("d", s(pb.done()))
-                        .with("fill", s("none"))
-                        .with("stroke", s(stroke.clone()))
-                        .with(
-                            "stroke-width",
-                            if edge.thickness == "thick" {
-                                n(3.5)
-                            } else {
-                                s(stroke_width.clone())
-                            },
-                        )
-                        .with(
-                            "stroke-dasharray",
-                            (edge.pattern == "dotted").then(|| s("2")),
-                        ),
-                );
-            }
-            let pts = &e.points;
-            if pts.len() >= 2 {
-                let last = pts[pts.len() - 1];
-                if let Some(dir) = unit(pts[pts.len() - 2], last) {
-                    marker(&mut w, &edge.arrow_type_end, last, dir, arrow, heads);
-                }
-                if let Some(dir) = unit(pts[1], pts[0]) {
-                    marker(&mut w, &edge.arrow_type_start, pts[0], dir, arrow, heads);
-                }
-            }
-            w.close();
-        }
-    }
-    if let Some((bg, colour)) = &edge_label {
-        for e in &layout.edges {
-            let Some(l) = &e.label else { continue };
-            w.open(
-                "g",
-                &Attrs::new()
-                    .with("class", s("edgeLabel"))
-                    .with("data-id", s(model.edges[e.edge].id.clone())),
-            );
-            if l.label.width > 0.0 && l.label.height > 0.0 {
-                w.leaf(
-                    "rect",
-                    &Attrs::new()
-                        .with("x", n(l.x - l.label.width / 2.0))
-                        .with("y", n(l.y - l.label.height / 2.0))
-                        .with("width", n(l.label.width))
-                        .with("height", n(l.label.height))
-                        .with("fill", s(bg.clone())),
-                );
-            }
-            w.label(
-                &l.label,
-                l.x,
-                l.y,
-                &Attrs::new().with("fill", s(colour.clone())),
-            );
-            w.close();
-        }
-    }
+    let text: &LabelBox = &label.text;
+    w.label(
+        text,
+        r.x + r.width / 2.0,
+        r.y + r.height / 2.0,
+        &[("fill", s(&p.label_text))],
+    );
     w.close();
-    w.close();
-    w.finish()
 }

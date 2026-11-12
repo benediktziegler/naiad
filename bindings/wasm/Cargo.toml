@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -51,7 +51,7 @@ treemap = ["naiad/treemap"]
 sankey = ["naiad/sankey"]
 c4 = ["naiad/c4"]
 architecture = ["naiad/architecture"]
-## Block diagrams (experimental, not in `default`).
+## Block diagrams.
 block = ["naiad/block"]
 requirement = ["naiad/requirement"]
 kanban = ["naiad/kanban"]

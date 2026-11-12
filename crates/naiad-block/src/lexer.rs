@@ -1,698 +1,965 @@
-// Ported from mermaid 12.3.0, `src/diagrams/block/parser/block.jison` (its lexer, as jison
-// generates it: the rules of the current start condition tried in order, the first match wins,
-// case-sensitive).
+// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The block lexer: one token at a time, as the parser asks for them.
+//! Block lexer: a state machine mirroring the start conditions and rule order of v12's
+//! `block.jison`, on the kanban lexer's source mapping. It lexes the text v12 lexed (comments
+//! and directives cut out, line breaks as LF, each `"` v12 turned into `'` as `'`) and maps each
+//! token back to its range in the source. Offsets are UTF-16.
+//!
+//! jison facts it reproduces: the first rule in order wins; the lexer is case-sensitive; a rule
+//! whose pattern ends in a word character gets `\b`; `[\s]+` comes before every rule but the
+//! header ones; the id rule comes before the edge rules. At the end of the text INITIAL's
+//! `<<EOF>>` gives `EOF`, and a `[^"]*`, `[^\n]*` or `[^}]*` state gives one empty token.
+//! Where no rule matches, a one-code-point error token, and lexing goes on in the same state.
+//! The blank, dot and `\w` runs at a position are cached, so every scan is linear.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::jison::EOF;
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cu,
+    first_hole, is_digit, is_space, is_word, kind, local_offset,
+};
 
-/// Token numbers (the grammar's symbols).
-pub mod sym {
-    /// `block-beta`, `block`.
-    pub const BLOCK_DIAGRAM_KEY: u16 = 10;
-    /// A link without a label (`-->`, `==>`, `-.->`, `~~~`), or the end of a labelled one.
-    pub const LINK: u16 = 15;
-    /// The start of a labelled link (`--`, `==`, `-.`).
-    pub const START_LINK: u16 = 16;
-    /// The `"` opening a link's label.
-    pub const LINK_LABEL: u16 = 17;
-    /// A string's content.
-    pub const STR: u16 = 18;
-    /// `space` or `space:<n>`.
-    pub const SPACE_BLOCK: u16 = 21;
-    /// `:<n>` after a node.
-    pub const SIZE: u16 = 27;
-    /// `columns <n>` or `columns auto`.
-    pub const COLUMNS: u16 = 28;
-    /// `block:`.
-    pub const ID_BLOCK: u16 = 29;
-    /// `end`.
-    pub const END: u16 = 30;
-    /// A node id.
-    pub const NODE_ID: u16 = 31;
-    /// A block arrow's direction.
-    pub const DIR: u16 = 34;
-    /// A node shape's start (`[`, `((`, …).
-    pub const NODE_DSTART: u16 = 35;
-    /// A node shape's end (`]`, `))`, …).
-    pub const NODE_DEND: u16 = 36;
-    /// `<[`.
-    pub const BLOCK_ARROW_START: u16 = 37;
-    /// `)` after a block arrow's directions.
-    pub const BLOCK_ARROW_END: u16 = 38;
-    /// `classDef`.
-    pub const CLASSDEF: u16 = 39;
-    /// A class definition's name.
-    pub const CLASSDEF_ID: u16 = 40;
-    /// A class definition's styles.
-    pub const CLASSDEF_STYLEOPTS: u16 = 41;
-    /// `default`.
-    pub const DEFAULT: u16 = 42;
-    /// `class`.
-    pub const CLASS: u16 = 43;
-    /// The ids of a `class` statement.
-    pub const CLASSENTITY_IDS: u16 = 44;
-    /// The class of a `class` statement.
-    pub const STYLECLASS: u16 = 45;
-    /// `style`.
-    pub const STYLE: u16 = 46;
-    /// The ids of a `style` statement.
-    pub const STYLE_ENTITY_IDS: u16 = 47;
-    /// The styles of a `style` statement.
-    pub const STYLE_DEFINITION_DATA: u16 = 48;
-    /// The end of the text (before jison's own end of input).
-    pub const EOF_TOKEN: u16 = 8;
-}
+use crate::tokens as t;
 
-/// A token: its text (as the lexer's action leaves it) and its byte span in the lexed text.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Token {
-    /// The token's text.
-    pub text: String,
-    /// Start.
-    pub start: usize,
-    /// End.
-    pub end: usize,
-}
-
-/// The lexer could not read the text at this byte offset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError(pub usize);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum State {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum S {
     Initial,
-    StyleDefinition,
-    StyleStmnt,
-    ClassDefId,
-    ClassDef,
-    ClassStyle,
-    Class,
-    LLabel,
-    ArrowDir,
-    BlockArrow,
-    Node,
-    MdString,
     String,
-    AccDescrMultiline,
-    AccDescr,
+    MdString,
+    Node,
+    BlockArrow,
+    ArrowDir,
+    LLabel,
+    ClassDef,
+    ClassDefId,
+    Class,
+    ClassStyle,
+    StyleStmnt,
+    StyleDefinition,
     AccTitle,
+    AccDescr,
+    AccDescrMultiline,
 }
 
-/// What a rule's action does with its match.
-enum Out {
-    /// Returns a token the grammar knows.
-    Token(u16),
-    /// Returns a token the grammar does not know (the parser rejects it).
-    Unknown,
-    /// Returns nothing: the lexer reads on.
-    Skip,
+const LF: u32 = 10;
+const CR: u16 = 13;
+const DQUOTE: u32 = b'"' as u32;
+const BACKTICK: u32 = b'`' as u32;
+const COLON: u32 = b':' as u32;
+const COMMA: u32 = b',' as u32;
+const DASH: u32 = b'-' as u32;
+const DOT: u32 = b'.' as u32;
+const EQUALS: u32 = b'=' as u32;
+const GT: u32 = b'>' as u32;
+const LT: u32 = b'<' as u32;
+const LPAREN: u32 = b'(' as u32;
+const RPAREN: u32 = b')' as u32;
+const LBRACKET: u32 = b'[' as u32;
+const RBRACKET: u32 = b']' as u32;
+const LBRACE: u32 = b'{' as u32;
+const RBRACE: u32 = b'}' as u32;
+const PIPE: u32 = b'|' as u32;
+const SLASH: u32 = b'/' as u32;
+const BACKSLASH: u32 = b'\\' as u32;
+const LOWER_O: u32 = b'o' as u32;
+const LOWER_X: u32 = b'x' as u32;
+
+/// The arrow directions, in rule order.
+const DIRECTIONS: [&str; 6] = ["right", "left", "x", "y", "up", "down"];
+
+/// The token a `[^\n]*` (or `[^}]*`) state ends in, and whether it stops at a `}`.
+fn rest_of(state: S) -> Option<(u16, bool)> {
+    Some(match state {
+        S::ClassDefId => (t::CLASS_DEF_STYLE_OPTS, false),
+        S::ClassStyle => (t::STYLE_CLASS, false),
+        S::StyleDefinition => (t::STYLE_DEFINITION_DATA, false),
+        S::AccTitle => (t::ACC_TITLE_VALUE, false),
+        S::AccDescr => (t::ACC_DESCR_VALUE, false),
+        S::AccDescrMultiline => (t::ACC_DESCR_MULTILINE_VALUE, true),
+        _ => return None,
+    })
 }
 
-/// jison's lexer over the block rules.
-pub struct Lexer<'a> {
-    text: &'a str,
-    at: usize,
-    states: Vec<State>,
-    done: bool,
+/// The text of a token of `kind` whose cooked source text is `text`, as jison's action left it.
+pub fn rewrite(k: u16, text: String) -> String {
+    match k {
+        t::COLUMNS => {
+            let rest = text.strip_prefix("columns").unwrap_or(&text);
+            let value = rest.trim_start_matches(|c: char| is_space(c as u32));
+            if value == "auto" {
+                "-1".into()
+            } else {
+                value.to_owned()
+            }
+        }
+        t::SPACE_BLOCK => {
+            if text == "space" {
+                "1".into()
+            } else {
+                text.get("space:".len()..).unwrap_or("").to_owned()
+            }
+        }
+        t::SIZE => text.get(1..).unwrap_or("").to_owned(),
+        t::DIR => match text.strip_prefix(',') {
+            Some(rest) => rest
+                .trim_start_matches(|c: char| is_space(c as u32))
+                .to_owned(),
+            None => text,
+        },
+        t::BLOCK_ARROW_END => "]>".into(),
+        _ => text,
+    }
 }
 
-fn word(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
+/// Lexes the block body `src[from…]`; `view` is its source view.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    let mut lexer = BlockLexer::new(src, from, view);
+    lexer.go();
+    let len = lexer.src.len();
+    lexer.w.finish(len)
 }
 
-impl<'a> Lexer<'a> {
-    /// A lexer at the start of `text`.
-    pub fn new(text: &'a str) -> Self {
-        Self {
-            text,
-            at: 0,
-            states: vec![State::Initial],
-            done: false,
+/// The last run of one class looked up: `[from, to)` is all of it, and it ends at `to`.
+#[derive(Clone, Copy)]
+struct Run {
+    from: usize,
+    to: usize,
+}
+
+impl Run {
+    const NONE: Run = Run {
+        from: usize::MAX,
+        to: 0,
+    };
+
+    fn get(self, q: usize) -> Option<usize> {
+        (q >= self.from && q <= self.to).then_some(self.to)
+    }
+}
+
+struct BlockLexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed, plus the line break v12 appended.
+    text: Vec<u16>,
+    /// The length of v12's text without the appended line break.
+    len: usize,
+    n: usize,
+    /// `at[i]` is the view-text offset of `text[i]`, when a CR made the two differ.
+    at: Option<Vec<u32>>,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    /// The end of the last token's source range.
+    covered: usize,
+    w: TokenWriter,
+    stack: Vec<S>,
+    state: S,
+    p: usize,
+    spaces: Run,
+    dots: Run,
+    words: Run,
+}
+
+impl<'a> BlockLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let offsets = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+        let start = local_offset(view, from);
+        let mut lexer = Self {
+            src,
+            text: Vec::new(),
+            len: 0,
+            n: 0,
+            at: None,
+            offsets,
+            view,
+            hole: first_hole(view, from),
+            covered: 0,
+            w: TokenWriter::new(8),
+            stack: Vec::new(),
+            state: S::Initial,
+            p: start,
+            spaces: Run::NONE,
+            dots: Run::NONE,
+            words: Run::NONE,
+        };
+        let (text, at) = lexer.v12_text(&view.text, start);
+        lexer.at = at;
+        lexer.len = text.len();
+        let mut text = lexer.placeholders(text);
+        text.push(10);
+        lexer.n = text.len();
+        lexer.text = text;
+        lexer.w = TokenWriter::new((lexer.len.saturating_sub(start) >> 2) + 8);
+        lexer
+    }
+
+    /// `raw` with every CRLF and lone CR as one LF, as v12 had it, and where each character
+    /// came from. A CR and an LF that a removed span left side by side are two line ends.
+    fn v12_text(&mut self, raw: &[u16], start: usize) -> (Vec<u16>, Option<Vec<u32>>) {
+        if !raw[start.min(raw.len())..].contains(&CR) {
+            return (raw.to_vec(), None);
+        }
+        let mut at = Vec::with_capacity(raw.len() + 1);
+        let mut out = Vec::with_capacity(raw.len());
+        let mut q = 0;
+        while q < raw.len() {
+            at.push(q as u32);
+            if raw[q] != CR {
+                out.push(raw[q]);
+                q += 1;
+                continue;
+            }
+            out.push(10);
+            if q >= start && raw.get(q + 1) == Some(&10) && self.adjacent(q) {
+                q += 1;
+            }
+            q += 1;
+        }
+        at.push(raw.len() as u32);
+        (out, Some(at))
+    }
+
+    /// `text` with each `"` that v12's `cleanupText` turned into `'` as `'`.
+    fn placeholders(&mut self, mut text: Vec<u16>) -> Vec<u16> {
+        if self.view.mask.is_none() {
+            return text;
+        }
+        for (q, c) in text.iter_mut().enumerate() {
+            if *c != b'"' as u16 {
+                continue;
+            }
+            let s = self.source(q);
+            let quote = self
+                .view
+                .mask
+                .as_ref()
+                .and_then(|m| m.get(s))
+                .is_some_and(|&b| b & QUOTE != 0);
+            if quote {
+                *c = b'\'' as u16;
+            }
+        }
+        text
+    }
+
+    /// Whether view-text offsets `q` and `q + 1` are next to each other in the source.
+    fn adjacent(&mut self, q: usize) -> bool {
+        match self.offsets.as_mut() {
+            None => true,
+            Some(o) => {
+                let b = o.source(q + 1);
+                let a = o.source(q);
+                b == a + 1
+            }
         }
     }
 
-    fn rest(&self) -> &'a str {
-        &self.text[self.at..]
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
     }
 
-    fn push(&mut self, s: State) {
-        self.states.push(s);
+    fn go(&mut self) {
+        while self.p < self.n {
+            let c = self.ch(self.p);
+            self.step(c);
+        }
+        // The rules jison tries once more on the empty input at the end of the text.
+        let len = self.len;
+        match self.state {
+            S::Initial => self.emit(t::EOF, len, len),
+            S::String => self.emit(t::STR, len, len),
+            state => {
+                if let Some((k, _)) = rest_of(state) {
+                    self.emit(k, len, len);
+                }
+            }
+        }
+        self.trivia(self.src.len() + 1);
     }
 
-    /// jison's `popState`: never pops the initial condition.
-    fn pop(&mut self) {
-        if self.states.len() > 1 {
-            self.states.pop();
+    // --- offsets and output -----------------------------------------------------------------
+
+    fn view_at(&self, i: usize) -> usize {
+        match &self.at {
+            Some(at) => at.get(i).map_or(0, |&v| v as usize),
+            None => i,
         }
     }
 
-    /// The next token: its symbol (`None` for a token the grammar does not know) and its text.
-    ///
-    /// # Errors
-    ///
-    /// When no rule of the current condition matches.
-    pub fn next_token(&mut self) -> Result<(Option<u16>, Token), LexError> {
-        loop {
-            let start = self.at;
-            if self.done {
-                return Ok((Some(EOF), self.token(start, start, None)));
-            }
-            if self.rest().is_empty() {
-                self.done = true;
-            }
-            let Some((len, out, text)) = self.rule() else {
-                if self.rest().is_empty() {
-                    return Ok((Some(EOF), self.token(start, start, None)));
-                }
-                return Err(LexError(start));
-            };
-            self.at = start + len;
-            match out {
-                Out::Skip => {}
-                Out::Token(s) => return Ok((Some(s), self.token(start, start + len, text))),
-                Out::Unknown => return Ok((None, self.token(start, start + len, text))),
-            }
+    /// The source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        let v = self.view_at(i);
+        match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
         }
     }
 
-    fn token(&self, start: usize, end: usize, text: Option<String>) -> Token {
-        Token {
-            text: text.unwrap_or_else(|| self.text[start..end].to_owned()),
-            start,
-            end,
-        }
+    /// The source offset just past the last source character of `text[i]` (a CRLF's LF).
+    fn source_end(&mut self, i: usize) -> usize {
+        let v = self.view_at(i + 1) - 1;
+        (match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
+        }) + 1
     }
 
-    /// Tries the current condition's rules in order and runs the first one that matches: its
-    /// length, what it returns and the text it leaves (when it rewrites `yytext`).
-    fn rule(&mut self) -> Option<(usize, Out, Option<String>)> {
-        use Out::{Skip, Token as T, Unknown};
-        use sym::*;
-        let r = self.rest();
-        let state = *self.states.last().expect("never empty");
-        match state {
-            State::Initial => self.initial(r),
-            State::String => {
-                if r.starts_with('"') {
-                    self.pop();
-                    Some((1, Skip, None))
-                } else {
-                    Some((r.find('"').unwrap_or(r.len()), T(STR), None))
-                }
+    /// Writes the removed spans that start before `at` as trivia; a dropped `;` no token's
+    /// range took is a `Space` token of its own.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
             }
-            State::MdString => {
-                let n = r.find(['`', '"']).unwrap_or(r.len());
-                if n > 0 {
-                    Some((n, Unknown, None))
-                } else if r.starts_with("`\"") {
-                    self.pop();
-                    Some((2, Skip, None))
-                } else {
-                    None
-                }
-            }
-            State::Node => {
-                const ENDS: [&str; 17] = [
-                    "(((", ")))", "))", "}}", "}", "(-", "-)", "((", "]]", "(", "])", "\\]", "/]",
-                    ")]", ")", "]>", "]",
-                ];
-                if let Some(e) = ENDS.iter().find(|e| r.starts_with(**e)) {
-                    self.pop();
-                    Some((e.len(), T(NODE_DEND), None))
-                } else if r.starts_with("\"`") {
-                    self.push(State::MdString);
-                    Some((2, Skip, None))
-                } else if r.starts_with('"') {
-                    self.push(State::String);
-                    Some((1, Skip, None))
-                } else {
-                    None
-                }
-            }
-            State::BlockArrow => {
-                if r.starts_with("\"`") {
-                    self.push(State::MdString);
-                    Some((2, Skip, None))
-                } else if r.starts_with('"') {
-                    self.push(State::String);
-                    Some((1, Skip, None))
-                } else if let Some(rest) = r.strip_prefix("]>") {
-                    // `\]>\s*\(`
-                    let sp = space_len(rest);
-                    if rest[sp..].starts_with('(') {
-                        self.push(State::ArrowDir);
-                        Some((2 + sp + 1, Skip, None))
-                    } else {
-                        None
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {
+                    if h.start >= self.covered {
+                        self.w.push(kind::SPACE, h.start, h.end);
                     }
-                } else {
-                    None
                 }
             }
-            State::ArrowDir => {
-                for dir in ["right", "left", "x", "y", "up", "down"] {
-                    // `,?\s*<dir>\s*`
-                    let mut n = usize::from(r.starts_with(','));
-                    n += space_len(&r[n..]);
-                    if r[n..].starts_with(dir) {
-                        n += dir.len();
-                        n += space_len(&r[n..]);
-                        let text = &r[..n];
-                        // `replace(/^,\s*/, '')`
-                        let t = match text.strip_prefix(',') {
-                            Some(t) => &t[space_len(t)..],
-                            None => text,
-                        };
-                        return Some((n, T(DIR), Some(t.to_owned())));
-                    }
-                }
-                if let Some(rest) = r.strip_prefix(')') {
-                    let n = 1 + space_len(rest);
-                    self.pop();
-                    self.pop();
-                    return Some((n, T(BLOCK_ARROW_END), Some("]>".to_owned())));
-                }
-                None
-            }
-            State::LLabel => {
-                if r.starts_with("\"`") {
-                    self.push(State::MdString);
-                    Some((2, Skip, None))
-                } else if r.starts_with('"') {
-                    self.push(State::String);
-                    Some((1, T(LINK_LABEL), None))
-                } else if let Some(n) = full_link(r) {
-                    self.pop();
-                    Some((n, T(LINK), None))
-                } else {
-                    None
-                }
-            }
-            State::ClassDef => {
-                // `DEFAULT\s+`, then `\w+\s+`.
-                if r.starts_with("DEFAULT") && space_len(&r[7..]) > 0 {
-                    let n = 7 + space_len(&r[7..]);
-                    self.pop();
-                    self.push(State::ClassDefId);
-                    return Some((n, Unknown, None));
-                }
-                let w = r.bytes().take_while(|&b| word(b)).count();
-                let sp = space_len(&r[w..]);
-                if w > 0 && sp > 0 {
-                    self.pop();
-                    self.push(State::ClassDefId);
-                    Some((w + sp, T(CLASSDEF_ID), None))
-                } else {
-                    None
-                }
-            }
-            State::ClassDefId | State::ClassStyle | State::StyleDefinition => {
-                let n = r.find('\n').unwrap_or(r.len());
-                self.pop();
-                let s = match state {
-                    State::ClassDefId => CLASSDEF_STYLEOPTS,
-                    State::ClassStyle => STYLECLASS,
-                    _ => STYLE_DEFINITION_DATA,
-                };
-                Some((n, T(s), None))
-            }
-            State::Class | State::StyleStmnt => {
-                let n = id_list(r)?;
-                self.pop();
-                if state == State::Class {
-                    self.push(State::ClassStyle);
-                    Some((n, T(CLASSENTITY_IDS), None))
-                } else {
-                    self.push(State::StyleDefinition);
-                    Some((n, T(STYLE_ENTITY_IDS), None))
-                }
-            }
-            State::AccTitle | State::AccDescr => {
-                let n = r.find('\n').unwrap_or(r.len());
-                self.pop();
-                Some((n, Unknown, None))
-            }
-            State::AccDescrMultiline => {
-                if r.starts_with('}') {
-                    self.pop();
-                    Some((1, Skip, None))
-                } else {
-                    Some((r.find('}').unwrap_or(r.len()), Unknown, None))
-                }
-            }
+            self.hole += 1;
         }
     }
 
-    fn initial(&mut self, r: &str) -> Option<(usize, Out, Option<String>)> {
-        use Out::{Skip, Token as T, Unknown};
-        use sym::*;
-        // 0 `block-beta\b`, 1 `block:`, 2 `block\b`.
-        if keyword(r, "block-beta") {
-            return Some((10, T(BLOCK_DIAGRAM_KEY), None));
-        }
-        if r.starts_with("block:") {
-            return Some((6, T(ID_BLOCK), None));
-        }
-        if keyword(r, "block") {
-            return Some((5, T(BLOCK_DIAGRAM_KEY), None));
-        }
-        // 3 `[\s]+` (it also takes every line break, so 4 and 5 never match).
-        let sp = space_len(r);
-        if sp > 0 {
-            return Some((sp, Skip, None));
-        }
-        // 6 `columns\s+auto\b`, 7 `columns\s+[\d]+`.
-        if let Some(rest) = r.strip_prefix("columns") {
-            let sp = space_len(rest);
-            if sp > 0 {
-                if keyword(&rest[sp..], "auto") {
-                    return Some((7 + sp + 4, T(COLUMNS), Some("-1".to_owned())));
-                }
-                let d = digits(&rest[sp..]);
-                if d > 0 {
-                    let text = rest[sp..sp + d].to_owned();
-                    return Some((7 + sp + d, T(COLUMNS), Some(text)));
-                }
+    /// Writes the token `text[s, end)` with its source range and moves to `end`.
+    fn emit(&mut self, k: u16, s: usize, end: usize) {
+        let a = self.source(s);
+        let last = end.min(self.len);
+        let mut b = if last > s {
+            self.source_end(last - 1)
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
             }
         }
-        // 8 `["][`]`, 11 `["]`.
-        if r.starts_with("\"`") {
-            self.push(State::MdString);
-            return Some((2, Skip, None));
+        self.w.push(k, a, b);
+        if b > self.covered {
+            self.covered = b;
         }
-        if r.starts_with('"') {
-            self.push(State::String);
-            return Some((1, Skip, None));
-        }
-        // 14 `space[:]\d+`, 15 `space\b`.
-        if let Some(rest) = r.strip_prefix("space:") {
-            let d = digits(rest);
-            if d > 0 {
-                return Some((6 + d, T(SPACE_BLOCK), Some(rest[..d].to_owned())));
-            }
-        }
-        if keyword(r, "space") {
-            return Some((5, T(SPACE_BLOCK), Some("1".to_owned())));
-        }
-        // 16 `default\b`, 17 `linkStyle\b`, 18 `interpolate\b`.
-        if keyword(r, "default") {
-            return Some((7, T(DEFAULT), None));
-        }
-        if keyword(r, "linkStyle") {
-            return Some((9, Unknown, None));
-        }
-        if keyword(r, "interpolate") {
-            return Some((11, Unknown, None));
-        }
-        // 19 `classDef\s+`, 23 `class\s+`, 26 `style\s+`.
-        for (kw, state, s) in [
-            ("classDef", State::ClassDef, CLASSDEF),
-            ("class", State::Class, CLASS),
-            ("style", State::StyleStmnt, STYLE),
-        ] {
-            if let Some(rest) = r.strip_prefix(kw) {
-                let sp = space_len(rest);
-                if sp > 0 {
-                    self.push(state);
-                    return Some((kw.len() + sp, T(s), None));
-                }
-            }
-        }
-        // 29 `accTitle\s*:\s*`, 31 `accDescr\s*:\s*`, 33 `accDescr\s*\{\s*`.
-        if let Some(rest) = r.strip_prefix("accTitle") {
-            let a = space_len(rest);
-            if rest[a..].starts_with(':') {
-                let b = space_len(&rest[a + 1..]);
-                self.push(State::AccTitle);
-                return Some((8 + a + 1 + b, Unknown, None));
-            }
-        }
-        if let Some(rest) = r.strip_prefix("accDescr") {
-            let a = space_len(rest);
-            if rest[a..].starts_with(':') {
-                let b = space_len(&rest[a + 1..]);
-                self.push(State::AccDescr);
-                return Some((8 + a + 1 + b, Unknown, None));
-            }
-            if rest[a..].starts_with('{') {
-                let b = space_len(&rest[a + 1..]);
-                self.push(State::AccDescrMultiline);
-                return Some((8 + a + 1 + b, Skip, None));
-            }
-        }
-        // 36 `end\b\s*`.
-        if keyword(r, "end") {
-            return Some((3 + space_len(&r[3..]), T(END), None));
-        }
-        // 54–72: a node shape's start; 73 `<[`.
-        const STARTS: [&str; 19] = [
-            "-)", "(-", "))", ")", "(((", "((", "{{", "{", ">", "([", "(", "[[", "[|", "[(", ")))",
-            "[\\", "[/", "[\\", "[",
-        ];
-        if let Some(s) = STARTS.iter().find(|s| r.starts_with(**s)) {
-            self.push(State::Node);
-            return Some((s.len(), T(NODE_DSTART), None));
-        }
-        if r.starts_with("<[") {
-            self.push(State::BlockArrow);
-            return Some((2, T(BLOCK_ARROW_START), None));
-        }
-        // 74 `[^\(\[\n\-\)\{\}\s\<\>:=]+`.
-        let id: usize = r
-            .chars()
-            .take_while(|&c| {
-                !matches!(
-                    c,
-                    '(' | '[' | '\n' | '-' | ')' | '{' | '}' | '<' | '>' | ':' | '='
-                ) && !is_space(c)
-            })
-            .map(char::len_utf8)
-            .sum();
-        if id > 0 {
-            return Some((id, T(NODE_ID), None));
-        }
-        // 75 `$`.
-        if r.is_empty() {
-            return Some((0, T(EOF_TOKEN), None));
-        }
-        // 92–95: a link; 96–98: the start of a labelled one.
-        if let Some(n) = full_link(r) {
-            return Some((n, T(LINK), None));
-        }
-        if let Some(n) = squiggle(r) {
-            return Some((n, T(LINK), None));
-        }
-        if let Some(n) = start_link(r) {
-            self.push(State::LLabel);
-            return Some((n, T(START_LINK), None));
-        }
-        // 104 `:\d+`.
-        if let Some(rest) = r.strip_prefix(':') {
-            let d = digits(rest);
-            if d > 0 {
-                return Some((1 + d, T(SIZE), Some(rest[..d].to_owned())));
-            }
-        }
-        None
+        self.p = end;
     }
-}
 
-/// `\s*` at the start of `s`: its length in bytes.
-fn space_len(s: &str) -> usize {
-    s.chars()
-        .take_while(|&c| is_space(c))
-        .map(char::len_utf8)
-        .sum()
-}
-
-/// `\d*` at the start of `s`.
-fn digits(s: &str) -> usize {
-    s.bytes().take_while(u8::is_ascii_digit).count()
-}
-
-/// `<keyword>\b` at the start of `s`.
-fn keyword(s: &str, kw: &str) -> bool {
-    s.starts_with(kw) && {
-        let last = kw.as_bytes()[kw.len() - 1];
-        let next = s.as_bytes().get(kw.len()).copied();
-        // A boundary between the keyword's last character and the next one.
-        word(last) != next.is_some_and(word)
-    }
-}
-
-/// `(\w+)+((,\s*\w+)*)` at the start of `s`.
-fn id_list(s: &str) -> Option<usize> {
-    let b = s.as_bytes();
-    let mut n = b.iter().take_while(|&&c| word(c)).count();
-    if n == 0 {
-        return None;
-    }
-    loop {
-        if b.get(n) != Some(&b',') {
-            break;
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
         }
-        let sp = space_len(&s[n + 1..]);
-        let w = b[n + 1 + sp..].iter().take_while(|&&c| word(c)).count();
-        if w == 0 {
-            break;
-        }
-        n += 1 + sp + w;
-    }
-    Some(n)
-}
-
-/// `[xo<]?` at the start of `s`.
-fn head(s: &str) -> usize {
-    usize::from(s.starts_with(['x', 'o', '<']))
-}
-
-/// Rules 92–94 (and 101–103 in a label): `\s*[xo<]?--+[-xo>]\s*`, `\s*[xo<]?==+[=xo>]\s*`,
-/// `\s*[xo<]?-?\.+-[xo>]?\s*`, the first that matches.
-fn full_link(s: &str) -> Option<usize> {
-    let b = s.as_bytes();
-    let lead = space_len(s);
-    let h = lead + head(&s[lead..]);
-    let tail = |n: usize| n + space_len(&s[n..]);
-    // `--+[-xo>]` and `==+[=xo>]`: the run backs off one character when nothing follows it.
-    for (c, ends) in [(b'-', b"-xo>"), (b'=', b"=xo>")] {
-        let run = b[h..].iter().take_while(|&&x| x == c).count();
-        if run >= 2 {
-            if b.get(h + run).is_some_and(|x| ends.contains(x)) {
-                return Some(tail(h + run + 1));
-            }
-            if run >= 3 {
-                // The last character of the run is the end.
-                return Some(tail(h + run));
-            }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
         }
     }
-    // `-?\.+-[xo>]?`
-    let mut n = h;
-    if b.get(n) == Some(&b'-') {
-        n += 1;
+
+    /// Writes the token `text[p, end)` and enters `state` (jison `pushState`).
+    fn begin(&mut self, k: u16, end: usize, state: S) {
+        self.emit(k, self.p, end);
+        self.stack.push(self.state);
+        self.state = state;
     }
-    let dots = b[n..].iter().take_while(|&&x| x == b'.').count();
-    let try_from = |n: usize, dots: usize| -> Option<usize> {
-        if dots == 0 || b.get(n + dots) != Some(&b'-') {
+
+    /// Writes the token `text[p, end)` and leaves the current state (jison `popState`).
+    fn pop(&mut self, k: u16, end: usize) {
+        self.emit(k, self.p, end);
+        self.state = self.stack.pop().unwrap_or(S::Initial);
+    }
+
+    /// Writes the token `text[p, end)` and swaps the current state for `state`.
+    fn swap(&mut self, k: u16, end: usize, state: S) {
+        self.emit(k, self.p, end);
+        self.state = state;
+    }
+
+    /// A one-code-point error at `p`: no rule matches there.
+    fn error(&mut self) {
+        let e = code_point_end(&self.text, self.p);
+        self.emit(kind::ERROR, self.p, e);
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The end of the run of `\s` from `q` (cached).
+    fn spaces(&mut self, q: usize) -> usize {
+        if let Some(e) = self.spaces.get(q) {
+            return e;
+        }
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            j += 1;
+        }
+        self.spaces = Run { from: q, to: j };
+        j
+    }
+
+    /// The end of the run of `.` from `q` (cached).
+    fn dots(&mut self, q: usize) -> usize {
+        if let Some(e) = self.dots.get(q) {
+            return e;
+        }
+        let mut j = q;
+        while self.ch(j) == DOT {
+            j += 1;
+        }
+        self.dots = Run { from: q, to: j };
+        j
+    }
+
+    /// The end of the run of `\w` from `q` (cached).
+    fn word(&mut self, q: usize) -> usize {
+        if let Some(e) = self.words.get(q) {
+            return e;
+        }
+        let mut j = q;
+        while is_word(self.ch(j)) {
+            j += 1;
+        }
+        self.words = Run { from: q, to: j };
+        j
+    }
+
+    /// The end of the run of `\d` from `q`.
+    fn digits(&self, q: usize) -> usize {
+        let mut j = q;
+        while is_digit(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The first `c` at or after `q`, or the end.
+    fn find(&self, c: u16, q: usize) -> usize {
+        self.text[q.min(self.n)..]
+            .iter()
+            .position(|&x| x == c)
+            .map_or(self.n, |i| q + i)
+    }
+
+    /// Whether the case-sensitive literal `word` is at `q`.
+    fn literal(&self, word: &str, q: usize) -> bool {
+        q + word.len() <= self.n
+            && word
+                .bytes()
+                .enumerate()
+                .all(|(k, b)| self.ch(q + k) == u32::from(b))
+    }
+
+    /// Whether the literal `word` is at `q`, followed by `\b`.
+    fn keyword(&self, word: &str, q: usize) -> bool {
+        self.literal(word, q) && !is_word(self.ch(q + word.len()))
+    }
+
+    /// The end of `word\s+` at `p`, if there.
+    fn keyword_blanks(&mut self, word: &str) -> Option<usize> {
+        let p = self.p;
+        if !self.literal(word, p) {
             return None;
         }
-        let mut m = n + dots + 1;
-        if b.get(m).is_some_and(|x| b"xo>".contains(x)) {
-            m += 1;
-        }
-        Some(tail(m))
-    };
-    if let Some(m) = try_from(n, dots) {
-        return Some(m);
+        let e = self.spaces(p + word.len());
+        (e > p + word.len()).then_some(e)
     }
-    // Without the optional `-`, when it was taken: the regex backtracks to it.
-    if n > h {
-        let dots = b[h..].iter().take_while(|&&x| x == b'.').count();
-        return try_from(h, dots);
-    }
-    None
-}
 
-/// Rule 95: `\s*~~[\~]+\s*`.
-fn squiggle(s: &str) -> Option<usize> {
-    let lead = space_len(s);
-    let run = s.as_bytes()[lead..]
-        .iter()
-        .take_while(|&&x| x == b'~')
-        .count();
-    (run >= 3).then(|| lead + run + space_len(&s[lead + run..]))
-}
+    // --- rules ------------------------------------------------------------------------------
 
-/// Rules 96–98: `\s*[xo<]?--\s*`, `\s*[xo<]?==\s*`, `\s*[xo<]?-\.\s*`.
-fn start_link(s: &str) -> Option<usize> {
-    let lead = space_len(s);
-    let h = lead + head(&s[lead..]);
-    for op in ["--", "==", "-."] {
-        if s[h..].starts_with(op) {
-            let n = h + 2;
-            return Some(n + space_len(&s[n..]));
+    fn step(&mut self, c: u32) {
+        match self.state {
+            S::Initial => self.initial(c),
+            S::String => self.string(c),
+            S::MdString => self.md_string(c),
+            S::Node => self.node(c),
+            S::BlockArrow => self.block_arrow(c),
+            S::ArrowDir => self.arrow_dir(c),
+            S::LLabel => self.link_label(c),
+            S::ClassDef => self.class_def_id(),
+            S::Class => self.entity_ids(t::CLASS_ENTITY_IDS, S::ClassStyle),
+            S::StyleStmnt => self.entity_ids(t::STYLE_ENTITY_IDS, S::StyleDefinition),
+            _ => self.rest(c),
         }
     }
-    None
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    fn initial(&mut self, c: u32) {
+        if self.keywords(c) {
+            return;
+        }
+        let p = self.p;
+        // `[\s]+`: skipped.
+        if is_space(c) {
+            self.p = self.spaces(p);
+            return;
+        }
+        if self.quote(c, t::STRING_START) || self.statements(c) {
+            return;
+        }
+        let open = opener(c, self.ch(p + 1), self.ch(p + 2));
+        if open > 0 {
+            return self.begin(t::NODE_DSTART, p + open, S::Node);
+        }
+        if c == LT && self.ch(p + 1) == LBRACKET {
+            return self.begin(t::BLOCK_ARROW_START, p + 2, S::BlockArrow);
+        }
+        // `[^\(\[\n\-\)\{\}\s\<\>:=]+`.
+        let mut e = p;
+        while e < self.n && !is_id_stop(self.ch(e)) {
+            e += 1;
+        }
+        if e > p {
+            return self.emit(t::NODE_ID, p, e);
+        }
+        if self.link(true) {
+            return;
+        }
+        // `':'\d+`.
+        let d = if c == COLON { self.digits(p + 1) } else { p };
+        if d > p + 1 {
+            return self.emit(t::SIZE, p, d);
+        }
+        self.error();
+    }
 
-    fn lex(text: &str) -> Vec<(Option<u16>, String)> {
-        let mut l = Lexer::new(text);
-        let mut out = Vec::new();
-        for _ in 0..60 {
-            match l.next_token() {
-                Ok((s, t)) => {
-                    out.push((s, t.text));
-                    if s == Some(EOF) {
-                        break;
-                    }
+    /// The rules before `[\s]+`: `block-beta`, `block:` and `block`.
+    fn keywords(&mut self, c: u32) -> bool {
+        let p = self.p;
+        if c != u32::from(b'b') || !self.literal("block", p) {
+            return false;
+        }
+        let after = p + 5;
+        if self.keyword("block-beta", p) {
+            self.emit(t::BLOCK, p, p + 10);
+        } else if self.ch(after) == COLON {
+            self.emit(t::ID_BLOCK, p, after + 1);
+        } else if !is_word(self.ch(after)) {
+            self.emit(t::BLOCK, p, after);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The keyword rules between the strings and the shape openers, in jison's order.
+    fn statements(&mut self, c: u32) -> bool {
+        let p = self.p;
+        match u8::try_from(c).unwrap_or(0) {
+            b'c' => {
+                self.columns()
+                    || self.statement("classDef", t::CLASS_DEF, S::ClassDef)
+                    || self.statement("class", t::CLASS, S::Class)
+            }
+            b's' => self.space() || self.statement("style", t::STYLE, S::StyleStmnt),
+            b'd' => self.keyword_token("default", t::DEFAULT),
+            b'l' => self.keyword_token("linkStyle", t::LINK_STYLE),
+            b'i' => self.keyword_token("interpolate", t::INTERPOLATE),
+            b'a' => self.accessibility(),
+            b'e' => {
+                if !self.keyword("end", p) {
+                    return false;
                 }
-                Err(_) => {
-                    out.push((Some(0), String::new()));
-                    break;
-                }
+                let e = self.spaces(p + 3);
+                self.emit(t::END, p, e);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `columns\s+auto\b`, then `columns\s+[\d]+`.
+    fn columns(&mut self) -> bool {
+        let p = self.p;
+        let Some(s) = self.keyword_blanks("columns") else {
+            return false;
+        };
+        if self.keyword("auto", s) {
+            self.emit(t::COLUMNS, p, s + 4);
+            return true;
+        }
+        let e = self.digits(s);
+        if e == s {
+            return false;
+        }
+        self.emit(t::COLUMNS, p, e);
+        true
+    }
+
+    /// `space[:]\d+`, then `space\b`.
+    fn space(&mut self) -> bool {
+        let p = self.p;
+        if !self.literal("space", p) {
+            return false;
+        }
+        if self.literal("space:", p) {
+            let from = p + 6;
+            let e = self.digits(from);
+            if e > from {
+                self.emit(t::SPACE_BLOCK, p, e);
+                return true;
             }
         }
-        out
+        self.keyword_token("space", t::SPACE_BLOCK)
     }
 
-    #[test]
-    fn lexes_as_jison_does() {
-        use sym::*;
-        let t = lex("block-beta\ncolumns 3\na[\"A\"]:2 --> b\nspace:2\nblock:g\nend\n");
-        let syms: Vec<_> = t.iter().map(|(s, _)| s.unwrap()).collect();
-        assert_eq!(
-            syms,
-            [
-                BLOCK_DIAGRAM_KEY,
-                COLUMNS,
-                NODE_ID,
-                NODE_DSTART,
-                STR,
-                NODE_DEND,
-                SIZE,
-                LINK,
-                NODE_ID,
-                SPACE_BLOCK,
-                ID_BLOCK,
-                NODE_ID,
-                END,
-                EOF_TOKEN,
-                EOF
-            ]
-        );
-        assert_eq!(t[1].1, "3");
-        assert_eq!(t[6].1, "2");
-        assert_eq!(t[7].1, "--> ");
-        assert_eq!(t[9].1, "2");
+    /// `word\s+`, entering `state`.
+    fn statement(&mut self, word: &str, k: u16, state: S) -> bool {
+        match self.keyword_blanks(word) {
+            Some(e) => {
+                self.begin(k, e, state);
+                true
+            }
+            None => false,
+        }
     }
 
-    #[test]
-    fn links() {
-        assert_eq!(full_link("-->"), Some(3));
-        assert_eq!(full_link("---"), Some(3));
-        assert_eq!(full_link("--"), None);
-        assert_eq!(full_link("x--o "), Some(5));
-        assert_eq!(full_link("==>"), Some(3));
-        assert_eq!(full_link("-.->"), Some(4));
-        assert_eq!(full_link("..-"), Some(3));
-        assert_eq!(full_link("-.-"), Some(3));
-        assert_eq!(full_link("-..-x"), Some(5));
-        assert_eq!(start_link("-- "), Some(3));
-        assert_eq!(squiggle("~~~"), Some(3));
+    /// `accTitle\s*":"\s*`, `accDescr\s*":"\s*`, then `accDescr\s*"{"\s*`.
+    fn accessibility(&mut self) -> bool {
+        let p = self.p;
+        let title = self.literal("accTitle", p);
+        if !title && !self.literal("accDescr", p) {
+            return false;
+        }
+        let s = self.spaces(p + 8);
+        let c = self.ch(s);
+        if c == COLON {
+            let e = self.spaces(s + 1);
+            if title {
+                self.begin(t::ACC_TITLE, e, S::AccTitle);
+            } else {
+                self.begin(t::ACC_DESCR, e, S::AccDescr);
+            }
+            return true;
+        }
+        if title || c != LBRACE {
+            return false;
+        }
+        let e = self.spaces(s + 1);
+        self.begin(t::ACC_DESCR_MULTILINE, e, S::AccDescrMultiline);
+        true
     }
 
-    #[test]
-    fn arrows_and_dirs() {
-        let t = lex("block\nr<[\"A\"]>(right, up)\n");
-        let texts: Vec<_> = t.iter().map(|(_, s)| s.as_str()).collect();
-        assert_eq!(texts[2..8], ["<[", "A", "right", "up", "]>", ""]);
+    /// `word\b` at `p` as a token of `k`.
+    fn keyword_token(&mut self, word: &str, k: u16) -> bool {
+        let p = self.p;
+        if !self.keyword(word, p) {
+            return false;
+        }
+        self.emit(k, p, p + word.len());
+        true
+    }
+
+    /// The edge rules at `p`: the three `LINK` forms, then (with `labelled`, in INITIAL) the
+    /// three `START_LINK` forms, which enter LLABEL. In LLABEL a `LINK` leaves it.
+    fn link(&mut self, labelled: bool) -> bool {
+        let s = self.spaces(self.p);
+        let c = self.ch(s);
+        let q = if c == LOWER_X || c == LOWER_O || c == LT {
+            s + 1
+        } else {
+            s
+        };
+        let dots = self.dots(q + usize::from(self.ch(q) == DASH));
+        let end = link_end(&self.text, q, dots);
+        if let Some(end) = end {
+            let e = self.spaces(end);
+            if labelled {
+                self.emit(t::LINK, self.p, e);
+            } else {
+                self.pop(t::LINK, e);
+            }
+            return true;
+        }
+        if !labelled {
+            return false;
+        }
+        let d = self.ch(q);
+        let d2 = self.ch(q + 1);
+        if (d == DASH && (d2 == DASH || d2 == DOT)) || (d == EQUALS && d2 == EQUALS) {
+            let e = self.spaces(q + 2);
+            self.begin(t::START_LINK, e, S::LLabel);
+            return true;
+        }
+        false
+    }
+
+    /// `"` closes; `[^"]*` is the text.
+    fn string(&mut self, c: u32) {
+        let p = self.p;
+        if c == DQUOTE {
+            self.pop(t::STRING_END, p + 1);
+        } else {
+            let e = self.find(b'"' as u16, p);
+            self.emit(t::STR, p, e);
+        }
+    }
+
+    /// Not a backtick or quote: the text; a backtick then a quote closes.
+    fn md_string(&mut self, c: u32) {
+        let p = self.p;
+        if c != BACKTICK && c != DQUOTE {
+            let mut e = p + 1;
+            while e < self.n && self.ch(e) != BACKTICK && self.ch(e) != DQUOTE {
+                e += 1;
+            }
+            self.emit(t::MD_STR, p, e);
+        } else if c == BACKTICK && self.ch(p + 1) == DQUOTE {
+            self.pop(t::MD_STRING_END, p + 2);
+        } else {
+            self.error();
+        }
+    }
+
+    /// The shape closers, then a markdown string or a string.
+    fn node(&mut self, c: u32) {
+        let p = self.p;
+        let close = closer(c, self.ch(p + 1), self.ch(p + 2));
+        if close > 0 {
+            self.pop(t::NODE_DEND, p + close);
+        } else if !self.quote(c, t::STRING_START) {
+            self.error();
+        }
+    }
+
+    /// A quote then a backtick enters the markdown string; else a quote enters the string as
+    /// a `k` token.
+    fn quote(&mut self, c: u32, k: u16) -> bool {
+        if c != DQUOTE {
+            return false;
+        }
+        let p = self.p;
+        if self.ch(p + 1) == BACKTICK {
+            self.begin(t::MD_STRING_START, p + 2, S::MdString);
+        } else {
+            self.begin(k, p + 1, S::String);
+        }
+        true
+    }
+
+    /// A markdown string or a string, then `"]>"\s*"("`, entering the directions.
+    fn block_arrow(&mut self, c: u32) {
+        if self.quote(c, t::STRING_START) {
+            return;
+        }
+        let p = self.p;
+        if c == RBRACKET && self.ch(p + 1) == GT {
+            let s = self.spaces(p + 2);
+            if self.ch(s) == LPAREN {
+                return self.begin(t::ARROW_DIR_START, s + 1, S::ArrowDir);
+            }
+        }
+        self.error();
+    }
+
+    /// `","?\s*<direction>\s*` for each direction in order, then `")"\s*`, leaving the arrow.
+    fn arrow_dir(&mut self, c: u32) {
+        let p = self.p;
+        let s = self.spaces(if c == COMMA { p + 1 } else { p });
+        for dir in DIRECTIONS {
+            if self.literal(dir, s) {
+                let e = self.spaces(s + dir.len());
+                return self.emit(t::DIR, p, e);
+            }
+        }
+        if c != RPAREN {
+            return self.error();
+        }
+        // jison pops twice: out of ARROW_DIR, then out of BLOCK_ARROW.
+        let e = self.spaces(p + 1);
+        self.pop(t::BLOCK_ARROW_END, e);
+        self.state = self.stack.pop().unwrap_or(S::Initial);
+    }
+
+    /// After `--`, `==` or `-.`: a markdown string, the label's quote, or the closing `LINK`.
+    fn link_label(&mut self, c: u32) {
+        if !self.quote(c, t::LINK_LABEL) && !self.link(false) {
+            self.error();
+        }
+    }
+
+    /// `DEFAULT\s+`, then `\w+\s+`, each entering the class definition's styles.
+    fn class_def_id(&mut self) {
+        let p = self.p;
+        if let Some(d) = self.keyword_blanks("DEFAULT")
+            && d > 0
+        {
+            return self.swap(t::DEFAULT_CLASS_DEF_ID, d, S::ClassDefId);
+        }
+        let w = self.word(p);
+        let e = if w > p { self.spaces(w) } else { w };
+        if e > w {
+            self.swap(t::CLASS_DEF_ID, e, S::ClassDefId);
+        } else {
+            self.error();
+        }
+    }
+
+    /// `(\w+)+((","\s*\w+)*)`, entering `next` (the rest of the line).
+    fn entity_ids(&mut self, k: u16, next: S) {
+        let p = self.p;
+        let mut e = self.word(p);
+        if e == p {
+            return self.error();
+        }
+        while self.ch(e) == COMMA {
+            let s = self.spaces(e + 1);
+            let w = self.word(s);
+            if w == s {
+                break;
+            }
+            e = w;
+        }
+        self.swap(k, e, next);
+    }
+
+    /// The `[^\n]*` states and `accDescr {`'s `}` then `[^\}]*`. The match may be empty.
+    fn rest(&mut self, c: u32) {
+        let Some((k, to_brace)) = rest_of(self.state) else {
+            // Every state has a rule; never reached.
+            self.p = self.n;
+            return;
+        };
+        let p = self.p;
+        if !to_brace {
+            let e = self.find(LF as u16, p);
+            self.pop(k, e);
+        } else if c == RBRACE {
+            self.pop(t::ACC_DESCR_MULTILINE_END, p + 1);
+        } else {
+            let e = self.find(b'}' as u16, p);
+            self.emit(k, p, e);
+        }
+    }
+}
+
+/// The characters `[^\(\[\n\-\)\{\}\s\<\>:=]` (an id) stops at.
+fn is_id_stop(c: u32) -> bool {
+    matches!(
+        c,
+        LPAREN | LBRACKET | DASH | RPAREN | LBRACE | RBRACE | LT | GT | COLON | EQUALS
+    ) || is_space(c)
+}
+
+/// In `[-xo>]` with `-` replaced by `mark` (the `LINK` rules' last character).
+fn is_link_tip(c: u32, mark: u32) -> bool {
+    c == mark || c == LOWER_X || c == LOWER_O || c == GT
+}
+
+/// The end of `\-\-+[-xo>]`, `\=\=+[=xo>]` or `\-?\.+\-[xo>]?` at `q`, if there. `dots_end`
+/// is the end of the run of `.` after `q`'s optional `-`.
+fn link_end(text: &[u16], q: usize, dots_end: usize) -> Option<usize> {
+    let c = cu(text, q);
+    if c == DASH || c == EQUALS {
+        let mut e = q;
+        while cu(text, e) == c {
+            e += 1;
+        }
+        if e - q >= 2 {
+            if is_link_tip(cu(text, e), c) {
+                return Some(e + 1);
+            }
+            if e - q >= 3 {
+                return Some(e);
+            }
+        }
+        if c == EQUALS {
+            return None;
+        }
+    }
+    let dots = if c == DASH { q + 1 } else { q };
+    if dots_end == dots || cu(text, dots_end) != DASH {
+        return None;
+    }
+    Some(if is_link_tip(cu(text, dots_end + 1), GT) {
+        dots_end + 2
+    } else {
+        dots_end + 1
+    })
+}
+
+/// The length of the shape opener at `c d e`, in rule order, or 0.
+fn opener(c: u32, d: u32, e: u32) -> usize {
+    match c {
+        DASH => usize::from(d == RPAREN) * 2,
+        LPAREN => {
+            if d == DASH {
+                2
+            } else if d == LPAREN {
+                if e == LPAREN { 3 } else { 2 }
+            } else if d == LBRACKET {
+                2
+            } else {
+                1
+            }
+        }
+        RPAREN => {
+            if d == RPAREN {
+                2
+            } else {
+                1
+            }
+        }
+        LBRACE => {
+            if d == LBRACE {
+                2
+            } else {
+                1
+            }
+        }
+        GT => 1,
+        LBRACKET => {
+            if matches!(d, LBRACKET | PIPE | LPAREN | BACKSLASH | SLASH) {
+                2
+            } else {
+                1
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// The length of the shape closer at `c d e`, in rule order, or 0.
+fn closer(c: u32, d: u32, e: u32) -> usize {
+    match c {
+        LPAREN => {
+            if d == LPAREN {
+                if e == LPAREN { 3 } else { 2 }
+            } else if d == DASH {
+                2
+            } else {
+                1
+            }
+        }
+        RPAREN => {
+            if d == RPAREN {
+                if e == RPAREN { 3 } else { 2 }
+            } else if d == RBRACKET {
+                2
+            } else {
+                1
+            }
+        }
+        RBRACE => {
+            if d == RBRACE {
+                2
+            } else {
+                1
+            }
+        }
+        DASH => usize::from(d == RPAREN) * 2,
+        RBRACKET => {
+            if matches!(d, RBRACKET | RPAREN | GT) {
+                2
+            } else {
+                1
+            }
+        }
+        BACKSLASH | SLASH => usize::from(d == RBRACKET) * 2,
+        _ => 0,
     }
 }

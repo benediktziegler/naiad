@@ -1,6 +1,6 @@
 [package]
 name = "naiad-block"
-description = "Block diagrams for naiad (experimental: a port of Mermaid 12, which v13 does not have yet)."
+description = "Block diagrams for naiad (a port of @mermaid-js/diagram-block)."
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true

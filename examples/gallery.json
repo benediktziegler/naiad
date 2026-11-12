@@ -202,17 +202,17 @@
     ]
   },
   {
+    "heading": "Block diagrams",
+    "examples": [
+      { "file": "block/system", "title": "Columns, spaces, shapes and edges", "alt": "Block diagram of a frontend, an API gateway, a database and a cache laid out in three columns, with arrows from the frontend to the gateway and from the gateway to the database and cache" },
+      { "file": "block/pipeline", "title": "A composite block, a class and padding", "alt": "Block diagram of a pipeline: an ingest block above a group of parse, valid? and store blocks, above a report block" }
+    ]
+  },
+  {
     "heading": "C4 diagrams (experimental)",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
       { "file": "c4/shop", "title": "Containers, a database, a queue and custom styles", "alt": "C4 container diagram of an online shop: a shopper, a web app, an API, a database and an event queue inside a system boundary, and a payment provider highlighted in brown" }
-    ]
-  },
-  {
-    "heading": "Block diagrams (experimental)",
-    "examples": [
-      { "file": "block/system", "title": "Columns, spaces, shapes and edges", "alt": "Block diagram of a frontend, an API gateway, a database and a cache laid out in three columns, with arrows from the frontend to the gateway and from the gateway to the database and cache" },
-      { "file": "block/pipeline", "title": "A composite block, a class and padding", "alt": "Block diagram of a pipeline: an ingest block above a group of parse, valid? and store blocks, above a report block" }
     ]
   },
   {
@@ -245,7 +245,8 @@
       { "file": "text/header", "title": "A packet diagram" },
       { "file": "text/sprint", "title": "A kanban board" },
       { "file": "text/fishbone", "title": "An Ishikawa diagram as an outline" },
-      { "file": "text/number", "title": "A railroad diagram of an ABNF grammar" }
+      { "file": "text/number", "title": "A railroad diagram of an ABNF grammar" },
+      { "file": "text/stack", "title": "A block diagram with a group and labelled edges" }
     ]
   },
   {

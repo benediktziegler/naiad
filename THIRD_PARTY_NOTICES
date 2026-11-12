@@ -259,10 +259,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
   crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
                          c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
                          and the shapes of src/rendering-util/rendering-elements/shapes
-  crates/naiad-block     src/diagrams/block (the jison grammar's tables, blockDB.ts,
-                         layout.ts, renderHelpers.ts, blockRenderer.ts geometry) and the
-                         shapes, intersections, edges and labels of src/rendering-util and
-                         src/dagre-wrapper that it draws with
   crates/naiad-usecase   src/diagrams/usecase (the lexer, parser, visitor and model
                          builder of parser/, usecaseDb.ts getData, usecaseRenderer.ts,
                          styles.ts colours), the use case shapes of
@@ -324,10 +320,7 @@ crates/naiad-core/src/v12/d3.rs the ticks of d3-array 3.2 that both use. crates/
 hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1, as Mermaid v13's treemap
 re-implements them, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
 default locale, which crates/naiad-treemap/src/format.rs uses as Mermaid v13's treemap does. crates/naiad-sankey/src/layout.rs uses the Tableau10 scheme of
-d3-scale-chromatic 3.1, as Mermaid v13's sankey does. crates/naiad-block/src/curve.rs ports the
-line curves of d3-shape 3.2 (basis, bump, cardinal, catmullRom, linear, monotone, natural,
-step) and crates/naiad-block/src/layout.rs the path rounding of d3-path 3.1, and
-crates/naiad-core/src/v12/d3.rs d3-shape 3.2's basis curve and d3-path 3.1's number output for
+d3-scale-chromatic 3.1, as Mermaid v13's sankey does, and crates/naiad-core/src/v12/d3.rs d3-shape 3.2's basis curve and d3-path 3.1's number output for
 Mermaid 12's use case diagram edges. The d3 modules
 are used under the ISC License:
 

@@ -1,0 +1,10 @@
+{
+  "columns": 42,
+  "rows": 16,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no bold and italic text; dropped."
+    }
+  ]
+}

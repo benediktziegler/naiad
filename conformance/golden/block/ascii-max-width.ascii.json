@@ -1,0 +1,14 @@
+{
+  "columns": 35,
+  "rows": 13,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    },
+    {
+      "code": "ASCII_TOO_WIDE",
+      "message": "The drawing is 35 columns wide; ascii.maxWidth is 30."
+    }
+  ]
+}

@@ -253,9 +253,8 @@ def render(
     ``architecture`` takes ``useMaxWidth``, ``padding`` and ``iconSize`` (and accepts
     ``fontSize`` and Mermaid 12's ``randomize``, ``nodeSeparation``,
     ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``, unused);
-    ``block``,
-    read only by builds with the experimental ``block`` feature, takes Mermaid 12's keys
-    ``useMaxWidth`` and ``padding``; ``kanban`` takes ``useMaxWidth``, ``padding``,
+    ``block`` takes ``useMaxWidth`` and ``padding`` (the space between blocks, 8, from 0
+    to 1,000); ``kanban`` takes ``useMaxWidth``, ``padding``,
     ``sectionWidth`` and ``ticketBaseUrl``; ``mindmap``
     takes ``useMaxWidth``, ``padding``, ``maxNodeWidth``, ``colorBy`` (``"branch"`` or
     ``"depth"``) and ``layoutAlgorithm`` (Mermaid 12's, unused: the root ``layout`` picks the

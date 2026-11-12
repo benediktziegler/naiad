@@ -6,7 +6,7 @@
 // outside out as graphs of their own, and sizes the viewBox by the drawing's `getBBox`.
 // Labels are measured at 16px, a line 1.5 times that high.
 
-import { htmlLines, pathBox } from './block.mjs';
+import { htmlLines, pathBox } from './svg.mjs';
 
 // v12 lays agentflow diagrams out with the layout its config names (ELK by default in
 // 12.3.0); naiad, like Mermaid 13, has no ELK, so the fixtures render with dagre.

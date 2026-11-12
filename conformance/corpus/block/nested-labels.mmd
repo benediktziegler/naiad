@@ -1,0 +1,10 @@
+block
+  block:outer["Outer"]
+    columns 2
+    block:inner["Inner"]
+      x y
+    end
+    z
+  end
+  outer --> z
+  x --> y

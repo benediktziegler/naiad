@@ -1,57 +1,88 @@
-// Ported from mermaid 12.3.0, `src/diagrams/block/blockTypes.ts` and the state of
-// `src/diagrams/block/blockDB.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parse model: v12's block DB.
-//!
-//! v12 keeps blocks as JavaScript objects that both the DB (a `Map` from id to block) and the
-//! block tree point at, and a few statements make the two disagree (a `class` statement can
-//! replace a block in the DB that the tree still holds). The model keeps every object in an
-//! arena ([`BlockModel::objects`]) and the DB and the tree as indices into it.
+//! The block model: the plain-data result of a block parse and the input of the layout. It
+//! keeps v12's DB data with v13's fixes: blocks form a tree in source order (a later mention
+//! merges into the first), a chain declares every block and draws every edge, `class` and
+//! `style` apply to ids declared later, degenerate sizes are read sanely, and generated ids
+//! are `id-<n>` in source order.
 
-use std::collections::HashMap;
+use serde::Serialize;
 
-/// One block: a node, a composite (`block … end`), or a space.
-#[derive(Debug, Clone, Default, PartialEq)]
+/// One block: a leaf, a composite, or a space.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Block {
-    /// The id (`id-<n>` for blocks v12 names itself).
+    /// The AST id of the block's first occurrence (`block:<id>`, `block:id-<n>`).
+    pub ast: String,
+    /// v12's `id`: as written, or `id-<n>` for a space or an anonymous composite.
     pub id: String,
-    /// v12's type: `na`, `square`, `round`, `circle`, `diamond`, `composite`, `space`, ….
-    pub ty: String,
-    /// The label, sanitized as v12 sanitizes it.
-    pub label: Option<String>,
-    /// How many columns the block spans (`:n`).
-    pub width_in_columns: Option<f64>,
-    /// A space's width (`space:n`).
-    pub width: Option<f64>,
-    /// A composite's `columns`.
+    /// v12's block type (`na`, `square`, …, `composite`, `space`).
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// The quoted label, the id for a leaf without one, `''` for a composite without one.
+    pub label: String,
+    /// Columns taken, 1 to 1,000.
+    pub span: u32,
+    /// A composite's last `columns` (-1 for `auto`).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub columns: Option<f64>,
-    /// A block arrow's directions.
+    /// For a space: how many cells of one column it takes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cells: Option<u32>,
+    /// Block-arrow directions as written (trimmed).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub directions: Option<Vec<String>>,
-    /// Inline styles (`style`).
-    pub styles: Option<Vec<String>>,
-    /// Classes (`class`).
-    pub classes: Option<Vec<String>>,
-    /// A composite's colour slot.
+    /// One entry per `class` statement naming the block, in source order.
+    pub classes: Vec<String>,
+    /// The last `style` statement's text split at `,`, as written.
+    pub styles: Vec<String>,
+    /// True for an anonymous `block … end`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub anonymous: bool,
+    /// A composite's palette slot: composites numbered in declaration order.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub color_index: Option<usize>,
-    /// The blocks inside (indices into [`BlockModel::objects`]), in the tree.
-    pub children: Vec<usize>,
+    /// The blocks inside, in source order.
+    pub children: Vec<Block>,
+}
+
+impl Drop for Block {
+    /// Drops the tree without recursion: a parse that stops at `DEPTH_LIMIT` still returns
+    /// its composites nested as deep as the source.
+    fn drop(&mut self) {
+        let mut stack = std::mem::take(&mut self.children);
+        while let Some(mut b) = stack.pop() {
+            stack.append(&mut b.children);
+        }
+    }
+}
+
+impl Block {
+    /// Whether the block is drawn as a composite, a frame around its children: its type, never
+    /// whether it holds children (`isComposite`).
+    pub fn is_composite(&self) -> bool {
+        self.kind == "composite"
+    }
 }
 
 /// An edge between two blocks.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Edge {
-    /// `<n>-<start>-<end>`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockEdge {
+    /// `edge:<start>-><end>`, `@2`, `@3` for repeats.
+    pub ast: String,
+    /// v12's `id`: `<k>-<start>-<end>` for the k-th edge between the two.
     pub id: String,
     /// The start block's id.
     pub start: String,
     /// The end block's id.
     pub end: String,
-    /// The label (empty without one).
+    /// The quoted label, or `''`.
     pub label: String,
-    /// `arrow_open`, `arrow_point`, `arrow_circle` or `arrow_cross`.
+    /// `arrow_point`, `arrow_circle`, `arrow_cross` or `arrow_open`.
     pub arrow_type_start: String,
-    /// `arrow_point`, `arrow_circle`, `arrow_cross` or empty.
+    /// `arrow_point`, `arrow_circle`, `arrow_cross` or `''`.
     pub arrow_type_end: String,
     /// `normal` or `thick`.
     pub thickness: String,
@@ -59,54 +90,28 @@ pub struct Edge {
     pub pattern: String,
 }
 
-/// A class (`classDef`).
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Class {
-    /// Its name.
+/// A `classDef`; repeats add to the first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BlockClassDef {
+    /// The class name.
     pub id: String,
-    /// Its declarations.
+    /// The styles.
     pub styles: Vec<String>,
-    /// The declarations it gives text (`color` as `fill`).
+    /// The styles with `color` in them, `fill` → `bgFill` and `color` → `fill`.
     pub text_styles: Vec<String>,
 }
 
 /// A parsed block diagram.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BlockModel {
-    /// Every block object; the root (`root`, a composite) is the first.
-    pub objects: Vec<Block>,
-    /// The DB: ids in the order the DB keeps them, each with its object.
-    pub db: Vec<(String, usize)>,
-    /// Where each id is in [`BlockModel::db`].
-    pub index: HashMap<String, usize>,
-    /// The edges, in order.
-    pub edges: Vec<Edge>,
-    /// The classes, in the order they were defined.
-    pub classes: Vec<Class>,
-}
-
-impl BlockModel {
-    /// The root block.
-    pub const ROOT: usize = 0;
-
-    /// The block the DB holds for `id` (v12's `getBlock`).
-    pub fn get(&self, id: &str) -> Option<usize> {
-        self.index.get(id).map(|&i| self.db[i].1)
-    }
-
-    /// `blockDatabase.set(id, object)`: a new id goes last, a known one keeps its place.
-    pub fn set(&mut self, id: &str, object: usize) {
-        match self.index.get(id) {
-            Some(&i) => self.db[i].1 = object,
-            None => {
-                self.index.insert(id.to_owned(), self.db.len());
-                self.db.push((id.to_owned(), object));
-            }
-        }
-    }
-
-    /// The class named `id`.
-    pub fn class(&self, id: &str) -> Option<&Class> {
-        self.classes.iter().find(|c| c.id == id)
-    }
+    /// The top-level blocks in source order.
+    pub blocks: Vec<Block>,
+    /// The top level's last `columns` (-1 for `auto` or none).
+    pub columns: f64,
+    /// In source order.
+    pub edges: Vec<BlockEdge>,
+    /// In order of first definition.
+    pub class_defs: Vec<BlockClassDef>,
 }

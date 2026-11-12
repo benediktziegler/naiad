@@ -1,0 +1,9 @@
+block-beta
+columns 3
+  web["Web app"] space api["API"]
+  block:data:3
+    db[("Postgres")] cache{{"Redis"}}
+  end
+  web -- "HTTPS" --> api
+  api --> db
+  api -.-> cache

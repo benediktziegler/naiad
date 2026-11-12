@@ -152,7 +152,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("sankey", |b| starts(b, "sankey")),
     v13("packet", |b| starts(b, "packet")),
     v13("xychart", |b| starts(b, "xychart")),
-    other("block", |b| starts(b, "block")),
+    v13("block", |b| starts(b, "block")),
     v13("eventmodeling", |b| starts(b, "eventmodeling")),
     v13("treeView", |b| starts(b, "treeView-beta")),
     v13("radar", |b| starts(b, "radar-beta")),

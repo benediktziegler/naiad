@@ -6,7 +6,7 @@
 // `getBBox` of what that drew, and sizes the viewBox by the drawing's `getBBox`. jsdom has no
 // layout, so `setup` installs one that naiad reproduces exactly:
 //
-// - An HTML label is read as `block.mjs` reads it (lines of runs, `<br>` and the edges of `<p>`
+// - An HTML label is read as `svg.mjs` reads it (lines of runs, `<br>` and the edges of `<p>`
 //   and `<div>` breaking lines, white space collapsed) and measured with the table measurer at
 //   the size the diagram's style sheet gives it: an actor's labels at `actorFontSize`, a use
 //   case's at `usecaseFontSize` (both read from the SVG's `--mermaid-usecase-*` properties), an
@@ -18,7 +18,7 @@
 //   paths (lines, cubic Béziers and arcs, with their exact extremes). Elements without area
 //   count for nothing.
 
-import { htmlLines, pathBox } from './block.mjs';
+import { htmlLines, pathBox } from './svg.mjs';
 
 // v12 lays use case diagrams out with the layout its config names (ELK by default in 12.3.0);
 // naiad, like Mermaid 13, has no ELK, so the fixtures render with dagre.
