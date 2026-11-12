@@ -40,6 +40,7 @@ const { parseEventModel } = await mod('diagram-eventmodeling/dist/parser/index.j
 const { parseTreeView } = await mod('diagram-treeview/dist/parser/index.js');
 const { parseArchitecture } = await mod('diagram-architecture/dist/parser/index.js');
 const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js');
+const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3328,6 +3329,167 @@ for (const src of reqSources) {
   });
 }
 
+// ---- railroad ----------------------------------------------------------------------------
+
+const RR_CURATED = [
+  'railroad-beta',
+  'railroad-beta\n',
+  'railroad',
+  'railroad-betax\nx = terminal("a");',
+  'RAILROAD-BETA\nx = terminal("a");',
+  'railroad-beta x = terminal("a");',
+  'railroad-beta\nx = terminal("a");',
+  'railroad-beta\nx = nonterminal("b");\ny = sequence(terminal("a"), nonterminal("x"));',
+  'railroad-beta\nx = choice(terminal("a"), terminal("b"), terminal("c"));',
+  'railroad-beta\nx = optional(terminal("a"));\ny = zeroOrMore(terminal("a"));\nz = oneOrMore(terminal("a"));',
+  'railroad-beta\nx = special("any char");',
+  'railroad-beta\nx = terminal("a\\nb\\t\\"q\\"");',
+  'railroad-beta\nx = terminal(\'single\');',
+  'railroad-beta\nx = sequence();',
+  'railroad-beta\nx = choice(terminal("a"));',
+  'railroad-beta\nx = terminal("a")',
+  'railroad-beta\nx = terminal("a";',
+  'railroad-beta\nx = frob("a");',
+  'railroad-beta\nx terminal("a");',
+  'railroad-beta\n= terminal("a");',
+  'railroad-beta\nx = terminal(a);',
+  'railroad-beta\nx = terminal("unclosed);',
+  'railroad-beta\nx = terminal("a");\nx = terminal("b");',
+  'railroad-beta\ntitle My grammar\naccTitle: Acc\naccDescr: Desc\nx = terminal("a");',
+  'railroad-beta\ntitle "quoted  title"\nx = terminal("a");',
+  'railroad-beta\naccDescr {\n  one\n\n  two\n}\nx = terminal("a");',
+  'railroad-beta\nx = terminal("a");\ntitle late',
+  'railroad-beta\n%% comment\nx = terminal("a"); %% trailing\n',
+  'railroad-beta\nx = terminal("a"); @',
+  'railroad-beta\r\nx = terminal("a");\r\n',
+  '---\ntitle: Front\n---\nrailroad-beta\nx = terminal("a");',
+  'railroad-ebnf-beta',
+  'railroad-ebnf-beta\nx = "a" ;',
+  'railroad-ebnf-beta\nx = a , b , c ;',
+  'railroad-ebnf-beta\nx = a b c ;',
+  'railroad-ebnf-beta\nx = a | b | c ;',
+  'railroad-ebnf-beta\nx = [ a ] , { b } , ( c | d ) ;',
+  'railroad-ebnf-beta\nx = a? b* c+ ;',
+  'railroad-ebnf-beta\nx = a - b ;',
+  'railroad-ebnf-beta\nx = ? special ? ;',
+  'railroad-ebnf-beta\nx = "a" | ;',
+  'railroad-ebnf-beta\nx = | "a" ;',
+  'railroad-ebnf-beta\nx = ;',
+  'railroad-ebnf-beta\nx : "a" ;',
+  'railroad-ebnf-beta\nx = "a"',
+  'railroad-ebnf-beta\nx = "a" ;\ny = ( ;',
+  'railroad-ebnf-beta\nx = [ a ;',
+  'railroad-ebnf-beta\n(* comment *) x = "a" ;',
+  'railroad-ebnf-beta\nx = "a" ; (* unclosed',
+  'railroad-ebnf-beta\nx = \'single\' | "double" ;',
+  'railroad-ebnf-beta\nx = "a\\"b" ;',
+  'railroad-ebnf-beta\ntitle EBNF\nx = "a" ;',
+  'railroad-ebnf-beta\nx = "a" ;\ny = x , x ;\nx = "b" ;',
+  'railroad-ebnf-beta\nx = { { { a } } } ;',
+  'railroad-ebnf-beta\nx = ( ( ( a ) ) ) ;',
+  'railroad-ebnf-beta\nx = "é" , ü ;',
+  'railroad-abnf-beta',
+  'railroad-abnf-beta\nx = "a" ;',
+  'railroad-abnf-beta\nx = a / b / c ;',
+  'railroad-abnf-beta\nx = a b c ;',
+  'railroad-abnf-beta\nx = [ a ] ( b / c ) ;',
+  'railroad-abnf-beta\nx = *a 1*b 2*3c 4d *5e ;',
+  'railroad-abnf-beta\nx = %x41 %x41-5A %x41.42.43 %d65 %b1010 ;',
+  'railroad-abnf-beta\nx = "a\\n" ;',
+  'railroad-abnf-beta\n; comment\nx = "a" ; trailing',
+  'railroad-abnf-beta\nx = "a"',
+  'railroad-abnf-beta\nx = / "a" ;',
+  'railroad-abnf-beta\nx = "a" / ;',
+  'railroad-abnf-beta\nx-y = a-b ;',
+  'railroad-abnf-beta\nx = <prose> ;',
+  'railroad-abnf-beta\nx = "a" ;\nx = "b" ;',
+  'railroad-abnf-beta\nx =/ "b" ;',
+  'railroad-peg-beta',
+  'railroad-peg-beta\nx <- "a" ;',
+  'railroad-peg-beta\nx <- a b c ;',
+  'railroad-peg-beta\nx <- a / b / c ;',
+  'railroad-peg-beta\nx <- a? b* c+ ;',
+  'railroad-peg-beta\nx <- &a !b ;',
+  'railroad-peg-beta\nx <- ( a / b ) . ;',
+  'railroad-peg-beta\nx <- [a-z] ;',
+  'railroad-peg-beta\nx = "a" ;',
+  'railroad-peg-beta\nx <- "a"',
+  'railroad-peg-beta\n# comment\nx <- "a" ; # trailing',
+  'railroad-peg-beta\nx <- / "a" ;',
+  'railroad-peg-beta\nx <- ( ( ( a ) ) ) ;',
+  'railroad-peg-beta\nx <- "a" ;\nx <- "b" ;',
+  'railroad-ebnf-beta\nx = ' + '['.repeat(101) + ' a ' + ']'.repeat(101) + ' ;',
+  'railroad-ebnf-beta\nx = ' + '['.repeat(99) + ' a ' + ']'.repeat(99) + ' ;',
+  'railroad-peg-beta\nx <- ' + '('.repeat(501) + ' a ' + ')'.repeat(501) + ' ;',
+  'railroad-beta\nx = ' + 'optional('.repeat(120) + 'terminal("a")' + ')'.repeat(120) + ';',
+];
+const RR_WORDS = {
+  railroad: ['x', 'y', '=', ';', '(', ')', ',', 'terminal', 'nonterminal', 'sequence', 'choice', 'optional', 'zeroOrMore', 'oneOrMore', 'special', '"a"', "'b'", '"', '%%', 'title', 'accTitle:', '@', ''],
+  ebnf: ['x', 'y', '=', ';', '|', ',', '[', ']', '{', '}', '(', ')', '?', '*', '+', '-', '? s ?', '"a"', "'b'", '(*', '*)', ':', 'title', ''],
+  abnf: ['x', 'y-z', '=', ';', '/', '[', ']', '(', ')', '*', '1*', '2*3', '4', '%x41', '%x41-5A', '%d65.66', '"a"', '; c', '<p>', '=/', ''],
+  peg: ['x', 'y', '<-', ';', '/', '(', ')', '?', '*', '+', '&', '!', '.', '[a-z]', '"a"', "'b'", '# c', '=', ''],
+};
+function rrExpr(notation, depth) {
+  const leafs = {
+    railroad: () => any(['terminal("a")', 'nonterminal("n")', 'special("s")', "terminal('q')"]),
+    ebnf: () => any(['"a"', 'name', '? s ?', "'b'"]),
+    abnf: () => any(['"a"', 'name', '%x41', '%x41-5A', '%d65.66.67']),
+    peg: () => any(['"a"', 'name', '[a-z]', '.', "'b'"]),
+  };
+  if (depth > 3 || pick(0.35)) return leafs[notation]();
+  const n = int(1, 4);
+  const items = Array.from({ length: n }, () => rrExpr(notation, depth + 1));
+  const k = int(0, 5);
+  if (notation === 'railroad') {
+    const f = ['sequence', 'choice', 'optional', 'zeroOrMore', 'oneOrMore', 'sequence'][k];
+    return `${f}(${(f.startsWith('o') || f === 'zeroOrMore' ? items.slice(0, 1) : items).join(', ')})`;
+  }
+  if (notation === 'ebnf') {
+    return [`( ${items.join(' | ')} )`, items.join(' , '), `[ ${items[0]} ]`, `{ ${items[0]} }`, `${items[0]}${any(['?', '*', '+'])}`, `${items[0]} - ${leafs.ebnf()}`][k];
+  }
+  if (notation === 'abnf') {
+    return [`( ${items.join(' / ')} )`, items.join(' '), `[ ${items[0]} ]`, `${any(['*', '1*', '2*3', '3', '*4'])}${items[0]}`, `( ${items[0]} )`, items.join(' ')][k];
+  }
+  return [`( ${items.join(' / ')} )`, items.join(' '), `${items[0]}${any(['?', '*', '+'])}`, `${any(['&', '!'])}${items[0]}`, `( ${items[0]} )`, items.join(' ')][k];
+}
+function randomRailroad(valid) {
+  const notation = any(['railroad', 'ebnf', 'abnf', 'peg']);
+  const header = notation === 'railroad' ? 'railroad-beta' : `railroad-${notation}-beta`;
+  const define = notation === 'peg' ? '<-' : '=';
+  const lines = pick(0.95) ? [header] : [];
+  if (pick(0.2)) lines.push(any(['title T', 'accTitle: A', 'accDescr: D', 'title "q  t"', 'accDescr {\n a\n}']));
+  const n = int(0, 6);
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      lines.push(`${pick(0.1) ? 'r0' : `r${i}`} ${define} ${rrExpr(notation, 0)}${notation === 'railroad' && pick(0.5) ? ';' : ' ;'}`);
+    } else {
+      const w = [];
+      for (let j = int(1, 8); j > 0; j--) w.push(any(RR_WORDS[notation]));
+      lines.push(' '.repeat(int(0, 3)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const rrCases = [];
+const rrSources = [...RR_CURATED];
+for (let c = 0; c < 600; c++) rrSources.push(randomRailroad(c % 2 === 0));
+for (const src of rrSources) {
+  const r = parseRailroad(src);
+  const { warnings: _w, ...model } = r.model;
+  // The model's rules without their source ranges (the AST carries them).
+  model.rules = model.rules.map(({ range: _r, ...rule }) => rule);
+  rrCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3357,6 +3519,7 @@ writeFileSync(join(out, 'eventmodeling.json'), JSON.stringify(emCases, null, 1) 
 writeFileSync(join(out, 'treeview.json'), JSON.stringify(tvCases, null, 1) + '\n');
 writeFileSync(join(out, 'architecture.json'), JSON.stringify(archCases, null, 1) + '\n');
 writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) + '\n');
+writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad and ${yamlCases.length} YAML cases`,
 );

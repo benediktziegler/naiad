@@ -1136,38 +1136,41 @@ for front matter, `%%{init}%%` and the section's `theme`.
 - The renderer reads its paints from the theme table in a fixed order (the ones a map does not
   use are skipped) and draws labels with the theme's font.
 
-## Railroad diagrams (experimental, from Mermaid 12)
+## Railroad diagrams
 
-Mermaid v13 has no railroad diagrams, so `crates/naiad-railroad` ports `mermaid@12.3.0`
-(`src/diagrams/railroad/`) and the four Langium grammars of `@mermaid-js/parser` 2.0.1
-(`railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg`). The four diagram types
-(`railroad`, `railroadEbnf`, `railroadAbnf`, `railroadPeg`) share one DB, one renderer and
-the `railroad` config section (`DIAGRAM_CONFIG_KEY_ALIASES`).
+`@mermaid-js/diagram-railroad` is one plugin, `railroad`, with the aliases `railroadEbnf`,
+`railroadAbnf` and `railroadPeg`: four notations (`railroad-beta`'s function calls, EBNF,
+ABNF, PEG), each with its own lexer and recursive-descent parser onto one model of v12's
+seven node kinds. All four read the one `railroad` config section, and all have a text form.
 
-- The detectors ignore case, the grammars do not. Each grammar is `<keyword>`, then
-  `title`/`accTitle`/`accDescr` lines, then rules; a title after a rule fails. Every rule
-  ends with `;`. The renderer draws no title, and a front matter `title` is lost: the parse
-  starts with `db.clear()`.
-- Chevrotain takes the first match: keywords give way only to a longer match of their
-  `LONGER_ALT`, and `TITLE` comes before the identifiers, so a rule named `titles` lexes as
-  a title and the rule `s`. In EBNF, `? … ?` is a special sequence whenever a later `?`
-  closes it before a `;` (`a? , b?` is `a` then the special `, b`), `(*` starts a comment
-  and `-` an exception (`a - b` draws `a`, a terminal `-`, then `b`). In ABNF a `;` with
-  more text on its line is a comment, so `x = y ; note` lacks its `;` and fails; strings
-  have no escapes, and `*1x` (at most once) is drawn as an optional. PEG has `#` comments
-  and no character classes (`[0-9]` fails); `&x` and `!x` are drawn as special sequences
-  naming what they look for (`(...)` for anything but a terminal, non-terminal or special).
-- Each parser turns a one-element sequence or choice into its element. Only a repetition's
-  `min` matters to the drawing: 0 adds a bypass above it.
-- Text is measured with `getBBox`: its width at the font size, and the font size as its
-  height. Font size and family come from the `railroad` config, else from the theme
-  variables merged over the *default* theme's (`buildRailroadStyleOptions`); v12's colours
-  likewise, which naiad takes from the active theme. Numbers in the config may be strings
-  (`parseFloat`); colours and font families must match v12's patterns, else they fall back.
-  `compactMode`, `showMarkers` and the comment colours are read but never used.
-- naiad's own limits: expressions nest at most 100 deep (`DEPTH_LIMIT`, postfix operators
-  included), a diagram has at most 10,000 expressions (`NODE_LIMIT`), and config numbers
-  are within 0 to 10,000.
+- Detection is v12's four regular expressions in order: the header in either case and with no
+  word boundary (`railroad-betax`, `RAILROAD-EBNF-BETA`), on the body as written and then
+  with the directives cut out (`rail%%{init: {}}%%road-beta`). The grammars' keywords do
+  care about case, so those fail in the parser.
+- The parsers report the first error of a rule and resume at the next one; a rule that does
+  not parse is left out. A rule defined twice is drawn twice (`RAILROAD_DUPLICATE_RULE`
+  warns), its second AST id `rule:<name>@2`. Expressions deeper than `maxDepth` (100)
+  fail with `DEPTH_LIMIT`; groups that add no level (`((a))`) are counted against a stack
+  guard of 500. naiad boxes the parse tree's nodes so that 500 groups take about 300 KB of
+  stack in a release build (Elixir's dirty schedulers have 320 KB).
+- The layout is v12's renderer with the drawing taken out, plus D514: a choice's branch
+  closer than `2 × arcRadius` to the main line moves out to it (a branch on the line, within
+  1e-6, stays), and a bypass or loop sits `max(2r, verticalSeparation)` from its element. An
+  empty diagram is 200 by 100. The viewBox is the box around everything drawn, stroked parts
+  grown by half the stroke width; the root carries `font-family`, `font-size` and
+  `stroke-width`, and a diagram without rules closes the root as `<svg …/>`.
+- Config: a length is a number or a string through `parseFloat`, finite, from 0 up to (not
+  including) 10,000, else the default; a colour passes core's `checkColor` (trimmed), a font
+  family core's style check; anything unusable is named in one `RAILROAD_CONFIG_INVALID`
+  warning. The config's colours beat the theme's `railroad*` variables; only the colours of
+  kinds the diagram draws are read (so `auto` declares no special colours without a special).
+  `compactMode`, `showMarkers` and the `comment*` colours are accepted and unused.
+- Text output lays the diagram out again on cell tables (`RAILROAD_CELL_METRICS`, the
+  `ascii.padding` preset's lengths, a box one cell wider than its text) with its own main-line
+  guard, then draws track as arms that join into tees and rounded corners. Terminals are
+  rounded (`/` and `\\` corners in the `ascii` charset), specials dotted. It warns
+  `ASCII_DROPPED` for colours or fonts set, for lengths set to other than the defaults, and for
+  `accTitle`/`accDescr` (an empty statement counts).
 
 ## Use case diagrams (experimental, from Mermaid 12)
 

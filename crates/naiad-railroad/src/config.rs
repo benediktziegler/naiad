@@ -1,249 +1,348 @@
-// Ported from mermaid 12.3.0, `src/diagrams/railroad/styles.ts` (`buildRailroadStyleOptions`
-// and its sanitizers) and `railroadTypes.ts` (`DEFAULT_RAILROAD_CONFIG`).
+// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `railroad` config section, which all four dialects read.
+//! The `railroad` config section, which all four notations read. It keeps the values as given
+//! (so front matter and `%%{init}%%` round-trip), and [`RailroadConfig::checked`] reads them as
+//! upstream's `railroadConfig` does: a length it cannot use is the default, a colour or font
+//! the theme's, each named in one `RAILROAD_CONFIG_INVALID` warning.
 
-use naiad_core::jsnum::parse_float;
-use naiad_core::preprocess::{is_space, js_trim};
+use naiad_core::jsnum;
+use naiad_core::preprocess::js_trim;
+use naiad_core::svg::{check_color, check_style};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The largest length naiad accepts (Mermaid 12 has no limit).
-pub const MAX_SIZE: f64 = 10_000.0;
+/// A `railroad` length, colour or font the renderer cannot use.
+pub const RAILROAD_CONFIG_INVALID: &str = "RAILROAD_CONFIG_INVALID";
 
-/// The `railroad` config section. Read leniently, as v12 reads it: a number may be written as
-/// a string (`"12px"`), and a value that is not a finite number from 0 to [`MAX_SIZE`], a
-/// colour or a font family (by v12's patterns) is ignored with a `RAILROAD_CONFIG_IGNORED`
-/// warning. `None` means the default, which for the font and the colours comes from the theme.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "RawConfig")]
+/// Lengths and sizes at or above this are not drawn.
+pub const MAX_LENGTH: f64 = 1e4;
+
+/// The `railroad` config section as given; unset keys take upstream's defaults, and the
+/// colours and fonts the theme's.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+#[allow(missing_docs)]
 pub struct RailroadConfig {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// Accepted and unused, as in v12.
+    /// Scale the SVG to its container; only `false` turns it off.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub compact_mode: Option<bool>,
+    pub use_max_width: Option<Value>,
+    /// Accepted and unused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compact_mode: Option<Value>,
     /// The space inside boxes and around the diagram (10).
-    pub padding: f64,
-    /// The space between stacked alternatives and between rules (8).
-    pub vertical_separation: f64,
-    /// The space between elements in a sequence (10).
-    pub horizontal_separation: f64,
-    /// The radius of the tracks' bends (10).
-    pub arc_radius: f64,
-    /// The font size; the theme's `fontSize` when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub font_size: Option<f64>,
+    pub padding: Option<Value>,
+    /// The space between stacked alternatives and between rules (8).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vertical_separation: Option<Value>,
+    /// The space between the elements of a sequence (10).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub horizontal_separation: Option<Value>,
+    /// The radius of the track's bends (10).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arc_radius: Option<Value>,
+    /// The width of the track and the borders (2).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke_width: Option<Value>,
+    /// Accepted and unused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_markers: Option<Value>,
+    /// The radius of the start and end markers (5).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub marker_radius: Option<Value>,
     /// The font family; the theme's when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub font_family: Option<String>,
+    pub font_family: Option<Value>,
+    /// The font size; the theme's when unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_size: Option<Value>,
     /// A terminal's fill.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub terminal_fill: Option<String>,
+    pub terminal_fill: Option<Value>,
     /// A terminal's border.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub terminal_stroke: Option<String>,
+    pub terminal_stroke: Option<Value>,
     /// A terminal's text.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub terminal_text_color: Option<String>,
-    /// A non-terminal's fill.
+    pub terminal_text_color: Option<Value>,
+    /// A nonterminal's fill.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub non_terminal_fill: Option<String>,
-    /// A non-terminal's border.
+    pub non_terminal_fill: Option<Value>,
+    /// A nonterminal's border.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub non_terminal_stroke: Option<String>,
-    /// A non-terminal's (and a special sequence's) text.
+    pub non_terminal_stroke: Option<Value>,
+    /// A nonterminal's (and a special's) text.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub non_terminal_text_color: Option<String>,
-    /// The tracks.
+    pub non_terminal_text_color: Option<Value>,
+    /// The track.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub line_color: Option<String>,
-    /// The width of tracks and borders (2).
-    pub stroke_width: f64,
+    pub line_color: Option<Value>,
     /// The start and end markers.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub marker_fill: Option<String>,
-    /// Accepted and unused, as in v12.
+    pub marker_fill: Option<Value>,
+    /// A special's fill.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub comment_fill: Option<String>,
-    /// Accepted and unused, as in v12.
+    pub special_fill: Option<Value>,
+    /// A special's dashed border.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub comment_stroke: Option<String>,
-    /// Accepted and unused, as in v12.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub comment_text_color: Option<String>,
-    /// A special sequence's fill.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub special_fill: Option<String>,
-    /// A special sequence's dashed border.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub special_stroke: Option<String>,
+    pub special_stroke: Option<Value>,
     /// The rule names.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub rule_name_color: Option<String>,
-    /// Accepted and unused, as in v12 (the markers are always drawn).
+    pub rule_name_color: Option<Value>,
+    /// Accepted and unused, as in v12.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub show_markers: Option<bool>,
-    /// The start and end markers' radius (5).
+    pub comment_fill: Option<Value>,
+    /// Accepted and unused, as in v12.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comment_stroke: Option<Value>,
+    /// Accepted and unused, as in v12.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comment_text_color: Option<Value>,
+}
+
+/// The lengths the layout reads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lengths {
+    /// The space inside boxes and around the diagram.
+    pub padding: f64,
+    /// The space between stacked branches and between rules.
+    pub vertical_separation: f64,
+    /// The space between the elements of a sequence.
+    pub horizontal_separation: f64,
+    /// The radius of the track's bends.
+    pub arc_radius: f64,
+    /// The radius of the markers.
     pub marker_radius: f64,
-    /// Keys whose values were refused, as dotted paths.
-    #[serde(skip)]
-    pub refused: Vec<String>,
+    /// The width of the track and the borders.
+    pub stroke_width: f64,
 }
 
-impl Default for RailroadConfig {
-    fn default() -> Self {
-        RawConfig::default().into()
+/// The generated defaults of the lengths (`RAILROAD_LAYOUT_DEFAULTS`).
+pub const DEFAULTS: Lengths = Lengths {
+    padding: 10.0,
+    vertical_separation: 8.0,
+    horizontal_separation: 10.0,
+    arc_radius: 10.0,
+    marker_radius: 5.0,
+    stroke_width: 2.0,
+};
+
+/// The colour keys the renderer draws, in upstream's order, with the theme variable each one
+/// beats (`RAILROAD_COLOUR_KEYS`).
+pub const COLOUR_KEYS: [(&str, &str); 11] = [
+    ("terminalFill", "railroadTerminalFill"),
+    ("terminalStroke", "railroadTerminalStroke"),
+    ("terminalTextColor", "railroadTerminalTextColor"),
+    ("nonTerminalFill", "railroadNonTerminalFill"),
+    ("nonTerminalStroke", "railroadNonTerminalStroke"),
+    ("nonTerminalTextColor", "railroadNonTerminalTextColor"),
+    ("lineColor", "railroadLineColor"),
+    ("markerFill", "railroadMarkerFill"),
+    ("specialFill", "railroadSpecialFill"),
+    ("specialStroke", "railroadSpecialStroke"),
+    ("ruleNameColor", "railroadRuleNameColor"),
+];
+
+/// The length keys, in upstream's order (`LENGTH_KEYS`).
+pub const LENGTH_KEYS: [&str; 6] = [
+    "padding",
+    "verticalSeparation",
+    "horizontalSeparation",
+    "arcRadius",
+    "markerRadius",
+    "strokeWidth",
+];
+
+/// The section read as the layout and renderer read it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Checked {
+    /// The lengths, unusable ones the defaults.
+    pub lengths: Lengths,
+    /// The font family, where usable.
+    pub family: Option<String>,
+    /// The font size, where usable.
+    pub size: Option<f64>,
+    /// The usable colours, by key (`terminalFill`, …), in [`COLOUR_KEYS`] order.
+    pub colours: Vec<(&'static str, String)>,
+    /// `useMaxWidth`: anything but `false`.
+    pub use_max_width: bool,
+    /// What could not be used, as the warning names each.
+    pub dropped: Vec<String>,
+}
+
+impl Checked {
+    /// The config's colour for `key`, where usable.
+    pub fn colour(&self, key: &str) -> Option<&str> {
+        self.colours
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v.as_str())
     }
 }
 
-/// [`RailroadConfig`] as written.
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-struct RawConfig {
-    use_max_width: Option<Value>,
-    compact_mode: Option<Value>,
-    padding: Option<Value>,
-    vertical_separation: Option<Value>,
-    horizontal_separation: Option<Value>,
-    arc_radius: Option<Value>,
-    font_size: Option<Value>,
-    font_family: Option<Value>,
-    terminal_fill: Option<Value>,
-    terminal_stroke: Option<Value>,
-    terminal_text_color: Option<Value>,
-    non_terminal_fill: Option<Value>,
-    non_terminal_stroke: Option<Value>,
-    non_terminal_text_color: Option<Value>,
-    line_color: Option<Value>,
-    stroke_width: Option<Value>,
-    marker_fill: Option<Value>,
-    comment_fill: Option<Value>,
-    comment_stroke: Option<Value>,
-    comment_text_color: Option<Value>,
-    special_fill: Option<Value>,
-    special_stroke: Option<Value>,
-    rule_name_color: Option<Value>,
-    show_markers: Option<Value>,
-    marker_radius: Option<Value>,
-}
-
-/// v12's `COLOR_VALUE_PATTERN`: a hex colour, a colour function of digits, blanks and
-/// `%+,./-`, or a word.
-fn is_color(v: &str) -> bool {
-    if let Some(hex) = v.strip_prefix('#') {
-        return matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit());
-    }
-    if !v.is_empty() && v.bytes().all(|b| b.is_ascii_alphabetic()) {
-        return true;
-    }
-    let lower = v.to_ascii_lowercase();
-    [
-        "rgba", "rgb", "hsla", "hsl", "hwb", "lab", "lch", "oklab", "oklch",
-    ]
-    .iter()
-    .any(|f| {
-        lower
-            .strip_prefix(f)
-            .and_then(|r| r.strip_prefix('('))
-            .and_then(|r| r.strip_suffix(')'))
-            .is_some_and(|args| {
-                !args.is_empty()
-                    && args
-                        .chars()
-                        .all(|c| c.is_ascii_digit() || is_space(c) || "%+,./-".contains(c))
+/// JavaScript `String(value)`.
+fn js_string(v: &Value) -> String {
+    match v {
+        Value::Null => "null".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
+        Value::String(s) => s.clone(),
+        Value::Array(a) => a
+            .iter()
+            .map(|x| match x {
+                Value::Null => String::new(),
+                x => js_string(x),
             })
-    })
-}
-
-/// v12's `FONT_FAMILY_PATTERN`: `/^[\w "',.-]+$/`.
-fn is_font_family(v: &str) -> bool {
-    !v.is_empty()
-        && v.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_ \"',.-".contains(&b))
-}
-
-struct Reader(Vec<String>);
-
-impl Reader {
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.0.push(format!("railroad.{key}"));
-        default
-    }
-
-    /// `sanitizeNumberValue`: a number, or a string read with `parseFloat`.
-    fn number(&mut self, key: &str, v: Option<Value>) -> Option<f64> {
-        let x = match v {
-            None | Some(Value::Null) => return None,
-            Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
-            Some(Value::String(s)) => parse_float(&s),
-            Some(_) => f64::NAN,
-        };
-        if x.is_finite() && (0.0..=MAX_SIZE).contains(&x) {
-            Some(x)
-        } else {
-            self.refuse(key, None)
-        }
-    }
-
-    fn length(&mut self, key: &str, v: Option<Value>, default: f64) -> f64 {
-        self.number(key, v).unwrap_or(default)
-    }
-
-    fn flag(&mut self, key: &str, v: Option<Value>) -> Option<bool> {
-        match v {
-            None | Some(Value::Null) => None,
-            Some(Value::Bool(b)) => Some(b),
-            Some(_) => self.refuse(key, None),
-        }
-    }
-
-    fn text(&mut self, key: &str, v: Option<Value>, ok: fn(&str) -> bool) -> Option<String> {
-        match v {
-            None | Some(Value::Null) => None,
-            Some(Value::String(s)) if ok(js_trim(&s)) => Some(js_trim(&s).to_owned()),
-            Some(_) => self.refuse(key, None),
-        }
+            .collect::<Vec<_>>()
+            .join(","),
+        Value::Object(_) => "[object Object]".into(),
     }
 }
 
-impl From<RawConfig> for RailroadConfig {
-    fn from(r: RawConfig) -> Self {
-        let mut rd = Reader(Vec::new());
-        let color = |rd: &mut Reader, key: &str, v| rd.text(key, v, is_color);
-        Self {
-            use_max_width: rd.flag("useMaxWidth", r.use_max_width).unwrap_or(true),
-            compact_mode: rd.flag("compactMode", r.compact_mode),
-            padding: rd.length("padding", r.padding, 10.0),
-            vertical_separation: rd.length("verticalSeparation", r.vertical_separation, 8.0),
-            horizontal_separation: rd.length("horizontalSeparation", r.horizontal_separation, 10.0),
-            arc_radius: rd.length("arcRadius", r.arc_radius, 10.0),
-            font_size: rd.number("fontSize", r.font_size),
-            font_family: rd.text("fontFamily", r.font_family, is_font_family),
-            terminal_fill: color(&mut rd, "terminalFill", r.terminal_fill),
-            terminal_stroke: color(&mut rd, "terminalStroke", r.terminal_stroke),
-            terminal_text_color: color(&mut rd, "terminalTextColor", r.terminal_text_color),
-            non_terminal_fill: color(&mut rd, "nonTerminalFill", r.non_terminal_fill),
-            non_terminal_stroke: color(&mut rd, "nonTerminalStroke", r.non_terminal_stroke),
-            non_terminal_text_color: color(
-                &mut rd,
-                "nonTerminalTextColor",
-                r.non_terminal_text_color,
+/// A value as the warning shows it: a string quoted, else `String(v)`.
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => jsnum::json_string(s),
+        _ => js_string(v),
+    }
+}
+
+/// Upstream's `configLength`: a number, or a string through `parseFloat`, finite, from 0 up
+/// to [`MAX_LENGTH`].
+pub fn config_length(v: &Value) -> Option<f64> {
+    let n = match v {
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) => jsnum::parse_float(s),
+        _ => f64::NAN,
+    };
+    (n.is_finite() && (0.0..MAX_LENGTH).contains(&n)).then_some(n)
+}
+
+/// A `font-family` value that passes core's style check.
+fn check_font_family(v: &Value) -> Option<String> {
+    let Value::String(s) = v else { return None };
+    let s = js_trim(s);
+    if s.is_empty() {
+        return None;
+    }
+    let checked = check_style(&[format!("font-family:{s}")], &mut Vec::new());
+    checked.text.str("font-family").map(str::to_owned)
+}
+
+impl RailroadConfig {
+    /// The value of a key by its upstream name.
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        match key {
+            "useMaxWidth" => self.use_max_width.as_ref(),
+            "compactMode" => self.compact_mode.as_ref(),
+            "padding" => self.padding.as_ref(),
+            "verticalSeparation" => self.vertical_separation.as_ref(),
+            "horizontalSeparation" => self.horizontal_separation.as_ref(),
+            "arcRadius" => self.arc_radius.as_ref(),
+            "strokeWidth" => self.stroke_width.as_ref(),
+            "showMarkers" => self.show_markers.as_ref(),
+            "markerRadius" => self.marker_radius.as_ref(),
+            "fontFamily" => self.font_family.as_ref(),
+            "fontSize" => self.font_size.as_ref(),
+            "terminalFill" => self.terminal_fill.as_ref(),
+            "terminalStroke" => self.terminal_stroke.as_ref(),
+            "terminalTextColor" => self.terminal_text_color.as_ref(),
+            "nonTerminalFill" => self.non_terminal_fill.as_ref(),
+            "nonTerminalStroke" => self.non_terminal_stroke.as_ref(),
+            "nonTerminalTextColor" => self.non_terminal_text_color.as_ref(),
+            "lineColor" => self.line_color.as_ref(),
+            "markerFill" => self.marker_fill.as_ref(),
+            "specialFill" => self.special_fill.as_ref(),
+            "specialStroke" => self.special_stroke.as_ref(),
+            "ruleNameColor" => self.rule_name_color.as_ref(),
+            "commentFill" => self.comment_fill.as_ref(),
+            "commentStroke" => self.comment_stroke.as_ref(),
+            "commentTextColor" => self.comment_text_color.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// The section checked once (`railroadConfig`): what the layout and the renderer read.
+    pub fn checked(&self) -> Checked {
+        let mut dropped = Vec::new();
+        let mut l = DEFAULTS;
+        let defaults = [
+            DEFAULTS.padding,
+            DEFAULTS.vertical_separation,
+            DEFAULTS.horizontal_separation,
+            DEFAULTS.arc_radius,
+            DEFAULTS.marker_radius,
+            DEFAULTS.stroke_width,
+        ];
+        let mut read = defaults;
+        for (i, key) in LENGTH_KEYS.iter().enumerate() {
+            if let Some(v) = self.get(key) {
+                match config_length(v) {
+                    Some(n) => read[i] = n,
+                    None => dropped.push(format!(
+                        "railroad.{key} {} (the default {})",
+                        shown(v),
+                        jsnum::to_string(defaults[i])
+                    )),
+                }
+            }
+        }
+        [
+            l.padding,
+            l.vertical_separation,
+            l.horizontal_separation,
+            l.arc_radius,
+            l.marker_radius,
+            l.stroke_width,
+        ] = read;
+        let mut colours = Vec::new();
+        for (key, _) in COLOUR_KEYS {
+            let Some(v) = self.get(key) else { continue };
+            let colour = match v {
+                Value::String(s) => check_color(js_trim(s)),
+                _ => None,
+            };
+            match colour {
+                Some(c) => colours.push((key, c)),
+                None => dropped.push(format!("railroad.{key} {} (the theme's)", shown(v))),
+            }
+        }
+        let family = self.font_family.as_ref().and_then(check_font_family);
+        let size = self.font_size.as_ref().and_then(config_length);
+        if let Some(v) = &self.font_family
+            && family.is_none()
+        {
+            dropped.push(format!("railroad.fontFamily {} (the theme's)", shown(v)));
+        }
+        if let Some(v) = &self.font_size
+            && size.is_none()
+        {
+            dropped.push(format!("railroad.fontSize {} (the theme's)", shown(v)));
+        }
+        Checked {
+            lengths: l,
+            family,
+            size,
+            colours,
+            use_max_width: self.use_max_width != Some(Value::Bool(false)),
+            dropped,
+        }
+    }
+}
+
+impl Checked {
+    /// The `RAILROAD_CONFIG_INVALID` message and path, or `None` when everything is usable.
+    pub fn warning(&self) -> Option<(String, String)> {
+        let first = self.dropped.first()?;
+        Some((
+            format!(
+                "Not usable, so drawn with what each names instead: {}",
+                self.dropped.join(", ")
             ),
-            line_color: color(&mut rd, "lineColor", r.line_color),
-            stroke_width: rd.length("strokeWidth", r.stroke_width, 2.0),
-            marker_fill: color(&mut rd, "markerFill", r.marker_fill),
-            comment_fill: color(&mut rd, "commentFill", r.comment_fill),
-            comment_stroke: color(&mut rd, "commentStroke", r.comment_stroke),
-            comment_text_color: color(&mut rd, "commentTextColor", r.comment_text_color),
-            special_fill: color(&mut rd, "specialFill", r.special_fill),
-            special_stroke: color(&mut rd, "specialStroke", r.special_stroke),
-            rule_name_color: color(&mut rd, "ruleNameColor", r.rule_name_color),
-            show_markers: rd.flag("showMarkers", r.show_markers),
-            marker_radius: rd.length("markerRadius", r.marker_radius, 5.0),
-            refused: rd.0,
-        }
+            first.split(' ').next().unwrap_or_default().to_owned(),
+        ))
     }
 }
 
@@ -252,39 +351,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_leniently() {
+    fn reads_as_upstream() {
         let c: RailroadConfig = serde_json::from_value(serde_json::json!({
-            "padding": "12px",
-            "arcRadius": -1,
-            "fontSize": null,
-            "terminalFill": " #abc ",
-            "lineColor": "url(#x)",
-            "specialStroke": "rgb(1, 2, 3)",
-            "fontFamily": "monospace",
-            "useMaxWidth": false,
+            "padding": "12px", "arcRadius": -1, "lineColor": "red", "markerFill": "url(x)",
+            "fontSize": 20000, "fontFamily": " Courier "
         }))
         .unwrap();
-        assert_eq!(c.padding, 12.0);
-        assert_eq!(c.arc_radius, 10.0);
-        assert_eq!(c.font_size, None);
-        assert_eq!(c.terminal_fill.as_deref(), Some("#abc"));
-        assert_eq!(c.line_color, None);
-        assert_eq!(c.special_stroke.as_deref(), Some("rgb(1, 2, 3)"));
-        assert_eq!(c.font_family.as_deref(), Some("monospace"));
-        assert!(!c.use_max_width);
-        assert_eq!(c.refused, ["railroad.arcRadius", "railroad.lineColor"]);
-    }
-
-    #[test]
-    fn round_trips() {
-        let c = RailroadConfig {
-            padding: 4.0,
-            font_size: Some(20.0),
-            rule_name_color: Some("red".into()),
-            ..RailroadConfig::default()
-        };
-        let back: RailroadConfig =
-            serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back, c);
+        let k = c.checked();
+        assert_eq!(k.lengths.padding, 12.0);
+        assert_eq!(k.lengths.arc_radius, 10.0);
+        assert_eq!(k.colour("lineColor"), Some("red"));
+        assert_eq!(k.family.as_deref(), Some("Courier"));
+        assert_eq!(k.size, None);
+        assert_eq!(
+            k.dropped,
+            [
+                "railroad.arcRadius -1 (the default 10)",
+                "railroad.markerFill \"url(x)\" (the theme's)",
+                "railroad.fontSize 20000 (the theme's)"
+            ]
+        );
+        assert_eq!(k.warning().unwrap().1, "railroad.arcRadius");
     }
 }

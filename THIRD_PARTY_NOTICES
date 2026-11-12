@@ -263,12 +263,6 @@ same MIT License and copyright as Mermaid above. Ported so far:
                          layout.ts, renderHelpers.ts, blockRenderer.ts geometry) and the
                          shapes, intersections, edges and labels of src/rendering-util and
                          src/dagre-wrapper that it draws with
-  crates/naiad-railroad  src/diagrams/railroad (railroadParser.ts, ebnfParser.ts,
-                         abnfParser.ts, pegParser.ts, the detectors, railroadDb.ts,
-                         railroadTypes.ts, railroadRenderer.ts geometry, styles.ts) and,
-                         from @mermaid-js/parser 2.0.1, src/language/railroad,
-                         railroad-ebnf, railroad-abnf and railroad-peg (the grammars,
-                         valueConverter.ts)
   crates/naiad-usecase   src/diagrams/usecase (the lexer, parser, visitor and model
                          builder of parser/, usecaseDb.ts getData, usecaseRenderer.ts,
                          styles.ts colours), the use case shapes of

@@ -1,0 +1,10 @@
+{
+  "columns": 29,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours or fonts; railroad.terminalFill, railroad.nonTerminalFill, railroad.lineColor, railroad.specialStroke, railroad.ruleNameColor dropped."
+    }
+  ]
+}

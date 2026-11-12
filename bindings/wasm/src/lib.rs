@@ -536,18 +536,17 @@ export interface Options {
     theme?: string | null;
   } | null;
   /**
-   * The `railroad` config section, read by every railroad dialect (`railroad-beta`,
-   * `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`) in builds with the
-   * experimental `railroad` feature (not in the npm package's default build). Mermaid 12's
-   * keys and defaults: `useMaxWidth` (true), `padding` (10), `verticalSeparation` (8),
-   * `horizontalSeparation` (10), `arcRadius` (10), `strokeWidth` (2), `markerRadius` (5),
-   * `fontSize` and `fontFamily` (the theme's), and the colours `terminalFill`,
-   * `terminalStroke`, `terminalTextColor`, `nonTerminalFill`, `nonTerminalStroke`,
-   * `nonTerminalTextColor`, `lineColor`, `markerFill`, `specialFill`, `specialStroke` and
-   * `ruleNameColor` (the theme's). Numbers may be strings (`"12px"`); a value that is not a
-   * number from 0 to 10000, a colour or a font family falls back with a
-   * `RAILROAD_CONFIG_IGNORED` warning. `compactMode`, `showMarkers`, `commentFill`,
-   * `commentStroke` and `commentTextColor` are accepted and unused, as in Mermaid 12.
+   * The `railroad` config section, read by every railroad notation (`railroad-beta`,
+   * `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`). Keys and defaults:
+   * `useMaxWidth` (true), `padding` (10), `verticalSeparation` (8), `horizontalSeparation`
+   * (10), `arcRadius` (10), `strokeWidth` (2), `markerRadius` (5), `fontSize` and
+   * `fontFamily` (the theme's), and the colours `terminalFill`, `terminalStroke`,
+   * `terminalTextColor`, `nonTerminalFill`, `nonTerminalStroke`, `nonTerminalTextColor`,
+   * `lineColor`, `markerFill`, `specialFill`, `specialStroke` and `ruleNameColor` (the
+   * theme's `railroad*` variables). Lengths may be strings (`"12px"`); a length that is not
+   * a number from 0 up to 10000, a colour or a font family is drawn with the default (or the
+   * theme's) with a `RAILROAD_CONFIG_INVALID` warning. `compactMode`, `showMarkers`,
+   * `commentFill`, `commentStroke` and `commentTextColor` are accepted and unused.
    */
   railroad?: {
     useMaxWidth?: boolean | null;

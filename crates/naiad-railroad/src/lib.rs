@@ -1,44 +1,52 @@
-//! Railroad diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org): Mermaid 12's
-//! `railroad-beta` and its EBNF, ABNF and PEG dialects (`railroad-ebnf-beta`,
-//! `railroad-abnf-beta`, `railroad-peg-beta`).
-//!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no railroad
-//! diagrams yet, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's (the four Langium grammars from `@mermaid-js/parser` 2.0.1, the parsers'
-//! transforms, the DB and the renderer's geometry) and draws them in Mermaid 13's SVG style.
-//! The tests check the parse model and the geometry against Mermaid 12; the SVG itself is
-//! naiad's own and may change when Mermaid 13 ships railroad diagrams.
+//! Railroad diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-railroad`): grammars drawn as railroad tracks, written in one of four
+//! notations, `railroad-beta` (function calls), `railroad-ebnf-beta`, `railroad-abnf-beta` and
+//! `railroad-peg-beta`. One plugin reads all four onto one model and draws them alike; the four
+//! read the one `railroad` config section.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod ascii;
 mod config;
+mod convert;
+mod layout;
 mod lexer;
 mod model;
 mod parser;
-mod renderer;
+mod render;
+mod tokens;
 
-pub use config::{MAX_SIZE, RailroadConfig};
-pub use lexer::Dialect;
-pub use model::{Expr, RailroadModel, Rule};
-pub use parser::{DEPTH_LIMIT, NODE_LIMIT, detect, parse};
-pub use renderer::{EMPTY_SIZE, render_railroad};
+pub use ascii::{TooLarge, ascii_warnings, draw_railroad};
+pub use config::{
+    COLOUR_KEYS, Checked, DEFAULTS, LENGTH_KEYS, Lengths, MAX_LENGTH, RAILROAD_CONFIG_INVALID,
+    RailroadConfig, config_length,
+};
+pub use layout::{
+    BOLD_WEIGHT, CELL_METRICS, Fonts, LeafBox, Marker, Metrics, NORMAL_WEIGHT, PX_METRICS, Placed,
+    Point, RailroadLayout, Rect, RuleLayout, Segment, Text, Track, cell_lengths, cell_text,
+    layout_railroad,
+};
+pub use model::{Node, Notation, RailroadModel, Rule};
+pub use parser::{MAX_DEPTH, ParseOptions, detect, parse};
+pub use render::render_railroad;
 
+use naiad_core::ascii::{AsciiOptions, CellMeasurer, TextRendered};
 use naiad_core::preprocess::Preprocessed;
-use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::text::{Font, Measurer};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id of `railroad-beta`, as Mermaid names it.
+/// The diagram id of `railroad-beta`, upstream's plugin id.
 pub const ID: &str = "railroad";
-/// The diagram id of `railroad-ebnf-beta`.
+/// The diagram id of `railroad-ebnf-beta` (an alias of the plugin).
 pub const EBNF_ID: &str = "railroadEbnf";
-/// The diagram id of `railroad-abnf-beta`.
+/// The diagram id of `railroad-abnf-beta` (an alias of the plugin).
 pub const ABNF_ID: &str = "railroadAbnf";
-/// The diagram id of `railroad-peg-beta`.
+/// The diagram id of `railroad-peg-beta` (an alias of the plugin).
 pub const PEG_ID: &str = "railroadPeg";
 
-/// Parses and renders a railroad diagram (of any dialect) with the default theme.
+/// Parses and renders a railroad diagram (in any notation) with the default theme.
 ///
 /// ```
 /// use naiad_core::text::TableMeasurer;
@@ -73,13 +81,46 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`; refused config values warn
-/// `RAILROAD_CONFIG_IGNORED`.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(RailroadModel, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre), &ParseOptions::default());
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::RAILROAD], id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+fn fonts(checked: &Checked, theme: &Theme) -> Fonts {
+    let text = Font {
+        family: checked
+            .family
+            .clone()
+            .unwrap_or_else(|| theme.value("fontFamily")),
+        size: checked.size.unwrap_or_else(|| theme.number("fontSize")),
+        weight: NORMAL_WEIGHT,
+    };
+    Fonts {
+        rule_name: Font {
+            weight: BOLD_WEIGHT,
+            ..text.clone()
+        },
+        text,
+    }
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings. A length,
+/// colour or font the renderer cannot use warns `RAILROAD_CONFIG_INVALID`.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite.
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -88,30 +129,50 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Railroad diagrams are experimental: Mermaid 13 has none yet, so naiad draws \
-             Mermaid 12's diagrams in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let checked = config.checked();
+    if let Some((message, _path)) = checked.warning() {
         warnings.push(Diagnostic::warning(
-            "RAILROAD_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
+            RAILROAD_CONFIG_INVALID,
+            message,
             Range::default(),
         ));
     }
-    let svg = render_railroad(&model, config, &theme, measurer, id);
+    let laid = layout_railroad(&model, &checked, &fonts(&checked, &theme), measurer, None);
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let svg = render_railroad(&model, &laid, &theme, id);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a railroad diagram and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &RailroadConfig,
+    theme: &ThemeConfig,
+    ascii: &AsciiOptions,
+    id: &str,
+) -> Result<TextRendered, Error> {
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let checked = config.checked();
+    let laid = layout_railroad(
+        &model,
+        &checked,
+        &fonts(&checked, &theme),
+        &CellMeasurer,
+        Some(ascii.roomy),
+    );
+    warnings.extend(ascii_warnings(&model, config));
+    let text = draw_railroad(&laid, ascii.glyphs()).map_err(|_| Error::Internal {
+        message: "the drawing is too large to draw as text".into(),
+    })?;
+    Ok(TextRendered::new(text, warnings))
 }

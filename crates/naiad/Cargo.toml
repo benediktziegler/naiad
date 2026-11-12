@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -70,8 +70,7 @@ cynefin = ["dep:naiad-cynefin"]
 ishikawa = ["dep:naiad-ishikawa"]
 ## Venn diagrams (`venn-beta`, sets as area-proportional circles and their overlaps).
 venn = ["dep:naiad-venn"]
-## Railroad diagrams (experimental, `railroad-beta` and its EBNF, ABNF and PEG dialects from
-## Mermaid 12, not in `default`).
+## Railroad diagrams (`railroad-beta` and its EBNF, ABNF and PEG notations).
 railroad = ["dep:naiad-railroad"]
 ## Use case diagrams (experimental, `usecase-beta` from Mermaid 12, not in `default`).
 usecase = ["dep:naiad-usecase"]
@@ -85,7 +84,7 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["c4", "block", "railroad", "usecase", "swimlane", "agentflow"]
+experimental = ["c4", "block", "usecase", "swimlane", "agentflow"]
 
 [dependencies]
 naiad-core.workspace = true

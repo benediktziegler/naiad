@@ -895,6 +895,48 @@ pub static REQUIREMENT: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-railroad` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static RAILROAD: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "railroadLineColor", alias: "rrl", kind: Kind::Color },
+        Def { name: "railroadMarkerFill", alias: "rrm", kind: Kind::Color },
+        Def { name: "railroadNonTerminalFill", alias: "rnf", kind: Kind::Color },
+        Def { name: "railroadNonTerminalStroke", alias: "rns", kind: Kind::Color },
+        Def { name: "railroadNonTerminalTextColor", alias: "rnt", kind: Kind::Color },
+        Def { name: "railroadRuleNameColor", alias: "rrn", kind: Kind::Color },
+        Def { name: "railroadSpecialFill", alias: "rsf", kind: Kind::Color },
+        Def { name: "railroadSpecialStroke", alias: "rss", kind: Kind::Color },
+        Def { name: "railroadTerminalFill", alias: "rtf", kind: Kind::Color },
+        Def { name: "railroadTerminalStroke", alias: "rts", kind: Kind::Color },
+        Def { name: "railroadTerminalTextColor", alias: "rtt", kind: Kind::Color },
+    ],
+    section: Some("railroad"),
+    nested: &[("railroadTerminalFill", "terminalFill"), ("railroadTerminalStroke", "terminalStroke"), ("railroadTerminalTextColor", "terminalTextColor"), ("railroadNonTerminalFill", "nonTerminalFill"), ("railroadNonTerminalStroke", "nonTerminalStroke"), ("railroadNonTerminalTextColor", "nonTerminalTextColor"), ("railroadLineColor", "lineColor"), ("railroadMarkerFill", "markerFill"), ("railroadSpecialFill", "specialFill"), ("railroadSpecialStroke", "specialStroke"), ("railroadRuleNameColor", "ruleNameColor")],
+    light: &[("railroadTerminalFill", "inline(clusterBkg, #ffffde)"), ("railroadTerminalStroke", "secondaryBorderColor"), ("railroadTerminalTextColor", "secondaryTextColor"), ("railroadNonTerminalFill", "mainBkg"), ("railroadNonTerminalStroke", "primaryBorderColor"), ("railroadNonTerminalTextColor", "primaryTextColor"), ("railroadLineColor", "lineColor"), ("railroadMarkerFill", "lineColor"), ("railroadSpecialFill", "tertiaryColor"), ("railroadSpecialStroke", "tertiaryBorderColor"), ("railroadRuleNameColor", "titleColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[("railroadTerminalFill", "lightenHsl(mainBkg, 16%)")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[("railroadTerminalFill", "#ffffde")], values: &[], tokens: &[] },
+            dark: Level { rules: &[("railroadTerminalFill", "lightenHsl(mainBkg, 16%)")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -921,6 +963,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "treeview" => &TREEVIEW,
         "architecture" => &ARCHITECTURE,
         "requirement" => &REQUIREMENT,
+        "railroad" => &RAILROAD,
         _ => return None,
     })
 }

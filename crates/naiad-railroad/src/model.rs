@@ -1,80 +1,173 @@
-// Ported from mermaid 12.3.0, `src/diagrams/railroad/railroadTypes.ts` and `railroadDb.ts`.
+// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The railroad diagram model: rules, each a name and an expression tree.
+//! The railroad model: what the four parsers produce and the layout and renderer read. One model
+//! for the four notations: each parser maps its notation onto v12's seven node kinds.
 
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 
-use crate::lexer::Dialect;
+/// The notation a railroad diagram is written in (v12's diagram type for it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Notation {
+    /// `railroad-beta`, the function-call notation.
+    #[serde(rename = "railroad")]
+    Ir,
+    /// `railroad-ebnf-beta`.
+    #[serde(rename = "railroadEbnf")]
+    Ebnf,
+    /// `railroad-abnf-beta`.
+    #[serde(rename = "railroadAbnf")]
+    Abnf,
+    /// `railroad-peg-beta`.
+    #[serde(rename = "railroadPeg")]
+    Peg,
+}
 
-/// An expression, as v12's `ASTNode`.
+impl Notation {
+    /// The diagram id (`railroad`, `railroadEbnf`, …).
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Ir => "railroad",
+            Self::Ebnf => "railroadEbnf",
+            Self::Abnf => "railroadAbnf",
+            Self::Peg => "railroadPeg",
+        }
+    }
+
+    /// The header keyword (`railroad-beta`, …).
+    pub fn header(self) -> &'static str {
+        match self {
+            Self::Ir => "railroad-beta",
+            Self::Ebnf => "railroad-ebnf-beta",
+            Self::Abnf => "railroad-abnf-beta",
+            Self::Peg => "railroad-peg-beta",
+        }
+    }
+
+    /// Every notation, in v12's detector order.
+    pub const ALL: [Self; 4] = [Self::Ir, Self::Ebnf, Self::Abnf, Self::Peg];
+}
+
+fn infinite_as_null<S: Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+    if v.is_finite() {
+        s.serialize_f64(*v)
+    } else {
+        s.serialize_none()
+    }
+}
+
+/// An expression node. Every node has its AST id: `<rule id>/<path>`, the definition being
+/// child `0` (`rule:a/0`, its second element `rule:a/0/1`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum Expr {
-    /// A terminal (a rounded box).
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Node {
+    /// A literal: a quoted string (escapes decoded), an ABNF `%x…` value, or EBNF's `-`.
+    #[serde(rename_all = "camelCase")]
     Terminal {
-        /// Its text.
+        /// The AST id.
+        ast_id: String,
+        /// The text.
         value: String,
     },
-    /// A non-terminal (a box).
-    #[serde(rename = "nonterminal")]
-    NonTerminal {
-        /// The rule it names.
+    /// A reference to a rule, by name.
+    #[serde(rename_all = "camelCase")]
+    Nonterminal {
+        /// The AST id.
+        ast_id: String,
+        /// The rule's name.
         name: String,
     },
-    /// Elements one after the other.
+    /// Two or more elements in a row.
+    #[serde(rename_all = "camelCase")]
     Sequence {
+        /// The AST id.
+        ast_id: String,
         /// The elements.
-        elements: Vec<Expr>,
+        elements: Vec<Node>,
     },
-    /// Alternatives stacked, one of which is taken.
+    /// Two or more alternatives.
+    #[serde(rename_all = "camelCase")]
     Choice {
+        /// The AST id.
+        ast_id: String,
         /// The alternatives.
-        alternatives: Vec<Expr>,
+        alternatives: Vec<Node>,
     },
     /// An element that may be skipped.
+    #[serde(rename_all = "camelCase")]
     Optional {
+        /// The AST id.
+        ast_id: String,
         /// The element.
-        element: Box<Expr>,
+        element: Box<Node>,
     },
-    /// An element repeated. Only `min == 0` changes the drawing (a bypass).
+    /// An element repeated `min` to `max` times (`max` infinite when unbounded); only
+    /// `min == 0` changes the drawing.
+    #[serde(rename_all = "camelCase")]
     Repetition {
+        /// The AST id.
+        ast_id: String,
         /// The element.
-        element: Box<Expr>,
-        /// The fewest repetitions.
+        element: Box<Node>,
+        /// The least count.
         min: f64,
-        /// The most, `None` for no limit.
-        max: Option<f64>,
+        /// The most count, infinite when unbounded.
+        #[serde(serialize_with = "infinite_as_null")]
+        max: f64,
     },
-    /// A special sequence (a dashed box), drawn as `? text ?`.
+    /// Text drawn in a dashed box.
+    #[serde(rename_all = "camelCase")]
     Special {
-        /// Its text.
+        /// The AST id.
+        ast_id: String,
+        /// The text.
         text: String,
     },
 }
 
-/// A rule: `name = definition`.
+impl Node {
+    /// The AST id.
+    pub fn ast_id(&self) -> &str {
+        match self {
+            Self::Terminal { ast_id, .. }
+            | Self::Nonterminal { ast_id, .. }
+            | Self::Sequence { ast_id, .. }
+            | Self::Choice { ast_id, .. }
+            | Self::Optional { ast_id, .. }
+            | Self::Repetition { ast_id, .. }
+            | Self::Special { ast_id, .. } => ast_id,
+        }
+    }
+}
+
+/// One rule, `name = definition ;`, in source order.
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Rule {
-    /// The rule's name.
+    /// The rule's name as written.
     pub name: String,
-    /// What it expands to.
-    pub definition: Expr,
+    /// `rule:<name>`, `rule:<name>@2` for the second rule of that name.
+    pub ast_id: String,
+    /// The definition.
+    pub definition: Node,
 }
 
 /// A parsed railroad diagram.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RailroadModel {
-    /// The dialect it was written in.
-    #[serde(skip)]
-    pub dialect: Dialect,
-    /// The title (not drawn, as in v12).
-    pub title: String,
-    /// The accessible title.
-    pub acc_title: String,
-    /// The accessible description.
-    pub acc_descr: String,
-    /// The rules, in source order (a name defined twice is drawn twice).
+    /// The notation the text is written in.
+    pub notation: Notation,
+    /// Rules in source order; a rule defined twice is here twice.
     pub rules: Vec<Rule>,
+    /// The in-text `title` if non-empty, else the front-matter `title`; never drawn.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The `accTitle` text.
+    pub acc_title: String,
+    /// The `accDescr` text.
+    pub acc_descr: String,
+    /// Whether the source has an `accTitle` or `accDescr` statement (empty ones too).
+    #[serde(skip)]
+    pub has_acc: bool,
 }

@@ -1,0 +1,14 @@
+{
+  "columns": 52,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours or fonts; railroad.terminalFill, railroad.specialFill, railroad.fontFamily, railroad.fontSize dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no px lengths (text has its own); railroad.padding, railroad.verticalSeparation, railroad.strokeWidth dropped."
+    }
+  ]
+}

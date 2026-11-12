@@ -204,8 +204,7 @@ pub struct Options {
     #[cfg(feature = "wardley")]
     #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
     pub wardley: naiad_wardley::WardleyConfig,
-    /// The `railroad` config section (experimental), which the railroad diagrams of every
-    /// dialect read.
+    /// The `railroad` config section, which the railroad diagrams of every notation read.
     #[cfg(feature = "railroad")]
     #[serde(deserialize_with = "null_is_default")]
     pub railroad: naiad_railroad::RailroadConfig,
@@ -1073,6 +1072,20 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "railroad")]
+        naiad_railroad::ID
+        | naiad_railroad::EBNF_ID
+        | naiad_railroad::ABNF_ID
+        | naiad_railroad::PEG_ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_railroad::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.railroad,
+                &o.theme_config(),
+                ascii,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -1145,8 +1158,8 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa
-/// and treeView diagrams have a text form, as in Mermaid.
+/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa,
+/// treeView, requirement and railroad diagrams have a text form, as in Mermaid.
 ///
 /// ```
 /// # #[cfg(feature = "flowchart")] {
@@ -2322,7 +2335,7 @@ mod tests {
 
     #[cfg(feature = "railroad")]
     #[test]
-    fn railroads_are_experimental() {
+    fn railroads_render_as_in_mermaid_v13() {
         for (id, src) in [
             ("railroad", "railroad-beta\nx = terminal(\"Tea\");\n"),
             ("railroadEbnf", "railroad-ebnf-beta\nx = \"Tea\" ;\n"),
@@ -2332,25 +2345,30 @@ mod tests {
             assert!(
                 DIAGRAMS
                     .iter()
-                    .any(|d| d.id == id && !d.in_mermaid_v13 && d.supported())
+                    .any(|d| d.id == id && d.in_mermaid_v13 && d.supported())
             );
             assert_eq!(detect(src).unwrap(), id);
             let r = render_with_warnings(src, &Options::default()).unwrap();
             assert!(r.svg.contains(">Tea</text>"), "{}", r.svg);
             assert!(r.svg.contains(&format!("aria-roledescription=\"{id}\"")));
-            assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+            assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+            assert!(
+                render_ascii(src, &Options::default())
+                    .unwrap()
+                    .contains("Tea")
+            );
         }
         let o = Options::from_json(r#"{"railroad":{"padding":4,"nope":1}}"#).unwrap();
-        assert_eq!(o.railroad.padding, 4.0);
+        assert_eq!(o.railroad.padding, Some(serde_json::json!(4)));
         assert_eq!(o.unknown_keys(), ["railroad.nope"]);
-        // Front matter sets the padding (v12 ignores it: its schema has no `railroad`).
-        let src = "---\nconfig:\n  railroad:\n    padding: 0\n---\nrailroad-beta\n";
-        let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.contains("viewBox=\"0 0 200 100\""), "{}", r.svg);
+        // Front matter sets the section, which every notation reads.
         let src =
             "---\nconfig:\n  railroad:\n    arcRadius: 0\n---\nrailroad-ebnf-beta\nx = [ y ] ;\n";
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.contains("A 0 0 0 0"), "{}", r.svg);
+        assert!(r.svg.contains("A0,0 0 0,"), "{}", r.svg);
+        let src = "---\nconfig:\n  railroad:\n    padding: x\n---\nrailroad-beta\n";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert_eq!(r.warnings[0].code, "RAILROAD_CONFIG_INVALID");
     }
 
     #[cfg(feature = "usecase")]

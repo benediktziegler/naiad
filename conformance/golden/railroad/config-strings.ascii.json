@@ -1,0 +1,10 @@
+{
+  "columns": 17,
+  "rows": 5,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no px lengths (text has its own); railroad.padding, railroad.arcRadius dropped."
+    }
+  ]
+}

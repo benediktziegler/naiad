@@ -85,10 +85,14 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
 /// `architecture`, with the directives inside the keyword cut out, as upstream's detector
 /// reads the text (`archi%%{init: {}}%%tecture-beta` is an architecture diagram).
 fn architecture(body: &str) -> bool {
-    const HEADER: &str = "architecture";
+    without_directives(body, "architecture".len()).starts_with("architecture")
+}
+
+/// The first `n` bytes or more of `body` with its directives cut out.
+fn without_directives(body: &str, n: usize) -> String {
     let mut text = String::new();
     let mut rest = body;
-    while text.len() < HEADER.len() {
+    while text.len() < n {
         if rest.starts_with("%%{")
             && let Some(end) = rest[3..].find("}%%")
         {
@@ -99,7 +103,13 @@ fn architecture(body: &str) -> bool {
         text.push(c);
         rest = &rest[c.len_utf8()..];
     }
-    text.starts_with(HEADER)
+    text
+}
+
+/// A railroad notation's header, in either case, on the body as written or with its
+/// directives cut out, as upstream's `detectRailroad` reads it.
+fn railroad(body: &str, header: &str) -> bool {
+    starts_ci(body, header) || starts_ci(&without_directives(body, header.len()), header)
 }
 
 /// Every diagram type upstream detects, in detection order: the first match wins.
@@ -150,10 +160,16 @@ pub const DIAGRAMS: &[Diagram] = &[
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
     }),
     v13("treemap", |b| starts(b, "treemap")),
-    other("railroad", |b| starts_ci(b, "railroad-beta")),
-    other("railroadEbnf", |b| starts_ci(b, "railroad-ebnf-beta")),
-    other("railroadAbnf", |b| starts_ci(b, "railroad-abnf-beta")),
-    other("railroadPeg", |b| starts_ci(b, "railroad-peg-beta")),
+    v13_in("railroad", "railroad", |b| railroad(b, "railroad-beta")),
+    v13_in("railroadEbnf", "railroad", |b| {
+        railroad(b, "railroad-ebnf-beta")
+    }),
+    v13_in("railroadAbnf", "railroad", |b| {
+        railroad(b, "railroad-abnf-beta")
+    }),
+    v13_in("railroadPeg", "railroad", |b| {
+        railroad(b, "railroad-peg-beta")
+    }),
     v13("venn", |b| starts(b, "venn-beta")),
     v13_in("wardley", "wardley-beta", |b| starts_ci(b, "wardley-beta")),
     v13("cynefin", |b| {

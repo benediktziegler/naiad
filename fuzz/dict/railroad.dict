@@ -1,4 +1,4 @@
-# railroad (experimental): railroad-beta and its EBNF, ABNF and PEG dialects
+# railroad: railroad-beta and its EBNF, ABNF and PEG notations
 "railroad-beta"
 "railroad-ebnf-beta"
 "railroad-abnf-beta"

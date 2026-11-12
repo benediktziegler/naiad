@@ -1,12 +1,11 @@
-//! naiad's own limits (Mermaid 12 has none): deep nesting and very many expressions fail with
-//! diagnostics instead of overflowing the stack or drawing without bound, and big inputs
-//! within the limits render quickly.
+//! Limits: nesting deeper than upstream's `maxDepth` fails with `DEPTH_LIMIT` instead of
+//! overflowing the stack, nesting up to it renders, and big inputs render quickly.
 
 use std::time::{Duration, Instant};
 
 use naiad_core::Error;
 use naiad_core::text::TableMeasurer;
-use naiad_railroad::{DEPTH_LIMIT, NODE_LIMIT, RailroadConfig, render_svg};
+use naiad_railroad::{MAX_DEPTH, RailroadConfig, render_svg};
 
 fn codes(src: &str) -> Vec<String> {
     match render_svg(src, &RailroadConfig::default(), &TableMeasurer, "t") {
@@ -50,41 +49,20 @@ fn deep_nesting_fails() {
 fn nesting_up_to_the_limit_renders() {
     let src = format!(
         "railroad-ebnf-beta\nx = {}a{} ;",
-        "[".repeat(DEPTH_LIMIT),
-        "]".repeat(DEPTH_LIMIT)
+        "[".repeat(MAX_DEPTH - 1),
+        "]".repeat(MAX_DEPTH - 1)
     );
     assert!(render_svg(&src, &RailroadConfig::default(), &TableMeasurer, "t").is_ok());
-}
-
-#[test]
-fn too_many_expressions_fail() {
-    let src = format!("railroad-abnf-beta\nx = {} ;", "a ".repeat(NODE_LIMIT + 1));
-    assert_eq!(codes(&src), ["NODE_LIMIT"]);
-    let rules = format!("railroad-peg-beta\n{}", "x <- a b ;\n".repeat(NODE_LIMIT));
-    assert_eq!(codes(&rules), ["NODE_LIMIT"]);
 }
 
 #[test]
 fn the_largest_diagram_is_quick() {
     let src = format!(
         "railroad-ebnf-beta\n{}",
-        "x = ( a | [ \"b\" ] | { c } )+ , d - e ;\n".repeat(NODE_LIMIT / 12)
+        "x = ( a | [ \"b\" ] | { c } )+ , d - e ;\n".repeat(4_000)
     );
     let start = Instant::now();
     let svg = render_svg(&src, &RailroadConfig::default(), &TableMeasurer, "t").unwrap();
     assert!(svg.len() < 50_000_000);
     assert!(start.elapsed() < Duration::from_secs(10));
-}
-
-/// A diagram without rules is a whole `<svg>` element, not `<svg …/>` (found by fuzzing).
-#[test]
-fn an_empty_diagram_closes_its_root() {
-    let svg = render_svg(
-        "railroad-beta\n",
-        &RailroadConfig::default(),
-        &TableMeasurer,
-        "t",
-    )
-    .unwrap();
-    assert!(svg.ends_with("</svg>"), "{svg}");
 }

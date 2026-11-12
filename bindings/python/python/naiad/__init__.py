@@ -266,8 +266,7 @@ def render(
     ``useDebugLayout`` and ``theme`` (Mermaid 12's per-diagram theme, which beats the root
     ``theme``); ``wardley-beta`` takes ``useMaxWidth``, ``width``, ``height``,
     ``padding``, ``nodeRadius``, ``nodeLabelOffset``, ``axisFontSize``, ``labelFontSize``,
-    ``showGrid`` and ``theme`` (which beats the root ``theme``); ``railroad``, read by every railroad dialect in builds with the
-    experimental ``railroad`` feature, takes Mermaid 12's keys ``useMaxWidth``, ``padding``,
+    ``showGrid`` and ``theme`` (which beats the root ``theme``); ``railroad``, read by every railroad notation, takes ``useMaxWidth``, ``padding``,
     ``verticalSeparation``, ``horizontalSeparation``, ``arcRadius``, ``strokeWidth``,
     ``markerRadius``, ``fontSize``, ``fontFamily`` and the colours ``terminalFill``,
     ``terminalStroke``, ``terminalTextColor``, ``nonTerminalFill``, ``nonTerminalStroke``,

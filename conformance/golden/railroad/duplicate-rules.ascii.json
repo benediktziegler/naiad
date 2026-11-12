@@ -1,0 +1,10 @@
+{
+  "columns": 13,
+  "rows": 7,
+  "warnings": [
+    {
+      "code": "RAILROAD_DUPLICATE_RULE",
+      "message": "The rule `x` is already defined at line 2: both definitions are drawn."
+    }
+  ]
+}

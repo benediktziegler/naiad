@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed: Lexer error on line 2, column 10: unexpected character: ->[<- at offset: 27, skipped 5 characters. Parse error on line 2, column 16: Expecting: expecting at least one iteration which starts with one of these possible Token sequences::\n  <[&] ,[!] ,[PEG_STRING] ,[PEG_ID] ,[(] ,[.]>\nbut found: ';'"
- }
-}
