@@ -1,0 +1,10 @@
+classDiagram
+  Animal <|-- Duck
+  Animal <|-- Fish
+  Animal "1" --> "*" Leg : has
+  class Duck {
+    +swim()
+  }
+  namespace Sea {
+    class Fish
+  }

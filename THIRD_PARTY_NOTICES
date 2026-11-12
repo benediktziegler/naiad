@@ -77,7 +77,9 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              box-drawing pass, tokens, parser, convert, model, config,
                              icons, layout (metrics), renderer (paint, glyphs) and text
                              renderer
-  @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
+  @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree), the
+                             compass engine (src/layout/compass) and layered's named
+                             sides (src/layout/layered/sides)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -125,6 +127,9 @@ those files carry Pele's notice too. Ported so far:
                                              src/layout/layered.ts at 3a2f075)
   crates/naiad-core/src/layout/compound.rs  (upstream src/layout/layered/compound.ts, Pele's
                                              src/layout/compound.ts at 3a2f075)
+  crates/naiad-core/src/layout/compass/     (upstream src/layout/compass, Pele's placeOnGrid
+                                             and pixel pass in src/diagrams/architecture/
+                                             layout.ts at 3a2f075)
   crates/naiad-core/src/yaml.rs             (upstream src/preprocess/yaml*.ts, Pele's
                                              src/util/yaml.ts at 3a2f075)
   crates/naiad-core/src/parser_kit/mod.rs   (upstream src/parser-kit, whose character

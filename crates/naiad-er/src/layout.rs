@@ -13,7 +13,7 @@ use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
-    LayoutSpacing, Padding, Size, layout,
+    LayoutSpacing, Padding, Size,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
@@ -201,7 +201,7 @@ pub fn layout_er<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ErLayout<'a>, LayoutError> {
     let er = prepare(model, config, theme, measurer, units, warnings);
-    let model = layout(&er.graph)?;
+    let model = naiad_core::layout::layout_with(theme.engine(), &er.graph)?;
     Ok(ErLayout { model, er })
 }
 
@@ -761,10 +761,12 @@ fn layout_graph(
     let down = spacing_on(false, true);
     let turned = down.node != spacing.node || down.rank != spacing.rank;
     LayoutGraph {
+        align: Vec::new(),
         direction: root,
         nodes: entities
             .iter()
             .map(|e| LayoutNode {
+                anchor_y: None,
                 id: e.id.clone(),
                 width: e.width,
                 height: e.height,
@@ -796,6 +798,8 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                sides: Default::default(),
+                border: Default::default(),
                 id: e.id.clone(),
                 source: e.source.clone(),
                 target: e.target.clone(),

@@ -13,7 +13,7 @@ use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
-    LayoutModelGroup, LayoutNode, LayoutSpacing, Padding, Size, layout,
+    LayoutModelGroup, LayoutNode, LayoutSpacing, Padding, Size,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
@@ -203,7 +203,8 @@ pub fn layout_state<'a>(
     if prepared.too_deep {
         return Err(StateLayoutError::TooDeep);
     }
-    let mut laid = layout(&prepared.graph).map_err(StateLayoutError::Layout)?;
+    let mut laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)
+        .map_err(StateLayoutError::Layout)?;
     let dividers = stretch_regions(&prepared, &mut laid.groups);
     Ok(StateLayout {
         model: laid,
@@ -745,10 +746,12 @@ fn layout_graph(
         }
     }
     LayoutGraph {
+        align: Vec::new(),
         direction: root,
         nodes: nodes
             .iter()
             .map(|n| LayoutNode {
+                anchor_y: None,
                 id: n.id.clone(),
                 width: n.w,
                 height: n.h,
@@ -792,6 +795,8 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                sides: Default::default(),
+                border: Default::default(),
                 id: e.id.clone(),
                 source: e.source.clone(),
                 target: e.target.clone(),

@@ -44,7 +44,7 @@ defmodule Naiad do
   `"default"`, `"dark"`, `"forest"`, `"neutral"`, `"base"`, `"neo"`, `"auto"`, …),
   `:theme_variables` overrides its values (`[primary_color: "#ffd6a5"]`), and `:font_family`
   sets the theme's font unless `:theme_variables` does. `:layout` names the layout of
-  flowcharts, class, state and ER diagrams and mindmaps (`"layered"`, alias `"dagre"`, is
+  flowcharts, class, state and ER diagrams and mindmaps (`"layered"`, alias `"dagre"`, and `"compass"` are
   built in, and mindmaps' default `"tree"`; others warn and use the diagram's default), `wrap: true` wraps sequence diagram labels, and
   `line_hops: true` (or `"arc"`, `"gap"`) makes crossing edge lines hop over each other. Config in the
   source (front matter `config` and `%%{init}%%` directives) is merged over the options, as

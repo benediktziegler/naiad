@@ -104,6 +104,15 @@ fn check(graph: &LayoutGraph) -> Result<(), LayoutError> {
         if let Some(span) = n.span {
             finite(span, format_args!("span of node '{}'", n.id))?;
         }
+        if let Some(anchor) = n.anchor_y {
+            finite(anchor, format_args!("anchorY of node '{}'", n.id))?;
+            if anchor > n.height {
+                return Err(LayoutError(format!(
+                    "anchorY of node '{}' lies below its box",
+                    n.id
+                )));
+            }
+        }
     }
     for g in &graph.groups {
         add(&g.id, "group")?;
@@ -845,13 +854,19 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             ports: (source, target),
         });
     }
-    LayoutModel {
+    let laid = LayoutModel {
         width: total.0 + 2.0 * margin,
         height: total.1 + 2.0 * margin,
         nodes,
         edges,
         groups,
         direction: root_dir,
+    };
+    // Sides are hints: only the ends' routes move.
+    if grid != 0.0 {
+        laid
+    } else {
+        super::sides::honour_sides(graph, laid, &mm, &index, margin)
     }
 }
 

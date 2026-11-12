@@ -62,8 +62,9 @@ pub struct Options {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family: Option<serde_json::Value>,
     /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er,
-    /// mindmap). naiad has upstream's built-in one, `layered` (also called `dagre`), and the
-    /// `tree` mindmaps lay out with by default (also called `cose-bilkent` and `tidy-tree`);
+    /// mindmap). naiad has upstream's built-in ones, `layered` (also called `dagre`) and
+    /// `compass` (any graph diagram may pick it), and the `tree` mindmaps lay out with by
+    /// default (also called `cose-bilkent` and `tidy-tree`);
     /// any other name lays out with the diagram's default, with an `ELK_NOT_INSTALLED`
     /// warning for `elk` and `elk.*`, as Mermaid without `@mermaid-js/layout-elk`, or
     /// `LAYOUT_UNKNOWN`. `flowchart-elk` asks for `elk`.
@@ -287,6 +288,7 @@ impl Options {
             warnings: Vec::new(),
             literal: false,
             line_hops: naiad_core::svg::HopStyle::of(self.line_hops.as_ref()),
+            engine: naiad_core::layout::GraphEngine::Layered,
         }
     }
 
@@ -1087,6 +1089,7 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     let options = resolved.options.as_ref().unwrap_or(options);
     let mut theme = options.theme_config();
     theme.warnings = resolved.layout_warnings;
+    theme.engine = naiad_core::layout::GraphEngine::named(Some(&resolved.layout));
     let mut rendered = render(src, &pre, options, &theme)?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
@@ -1286,6 +1289,7 @@ pub fn render_image_with_fonts(
     let options = resolved.options.as_ref().unwrap_or(options);
     let mut theme = options.theme_config();
     theme.warnings = resolved.layout_warnings;
+    theme.engine = naiad_core::layout::GraphEngine::named(Some(&resolved.layout));
     theme.literal = true;
     let rendered = render(src, &pre, options, &theme)?;
     let mut warnings = option_warnings(options);
@@ -1453,6 +1457,7 @@ mod tests {
         assert!(codes("flowchart TD\n  A", "{}").is_empty());
         assert_eq!(codes("flowchart-elk TD\n  A", "{}"), ["ELK_NOT_INSTALLED"]);
         assert!(codes("flowchart-elk TD\n  A", r#"{"layout":"dagre"}"#).is_empty());
+        assert!(codes("flowchart TD\n  A", r#"{"layout":"compass"}"#).is_empty());
         assert_eq!(
             codes("flowchart TD\n  A", r#"{"layout":"tidy"}"#),
             ["LAYOUT_UNKNOWN"]

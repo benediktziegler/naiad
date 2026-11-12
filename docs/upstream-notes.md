@@ -154,10 +154,11 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   `"x"`) an arc, and no value is warned about. An engine section's own `lineHops` (`elk`,
   `swimlane`) beats it; naiad has neither engine yet. Edges are outlined by flowchart, class,
   state, ER and mindmap.
-- **Core layout additions**, not ported yet: `layout/compass` (architecture's grid engine,
-  about 1,500 lines), `layout/swimlane` (about 3,900 lines), and
+- **Core layout additions**: `layout/compass` (architecture's grid engine) and
   `layered/sides.js` (`honourSides`, a post-pass that reroutes edge ends to the sides an edge
-  asks for; sides are hints, D503). A node may carry `anchorY`.
+  asks for; sides are hints, D503) are ported (`naiad_core::layout::compass`, `layout/sides.rs`;
+  see "Compass layout" below); `layout/swimlane` (about 3,900 lines) is not yet. A node may
+  carry `anchorY`, an edge `sides` and `border`, a graph `align` hints.
 - **New plugins** (all `13.0.0-alpha.1`, about 53k lines of JS): agentflow, architecture,
   block, c4, eventmodeling, ishikawa, railroad, requirement, treeView and usecase. All but
   architecture and eventmodeling have text output. naiad's v12 ports of them (and of
@@ -165,6 +166,38 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   though every case upstream rejects but five is rejected by naiad too. They stay experimental
   until each is ported from v13, one PR each.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
+
+## Compass layout
+
+`@mermaid-js/core/layout/compass` (13.0.0-alpha.3), ported in
+`crates/naiad-core/src/layout/compass/`, is architecture's engine (`layoutEngine: compass`). It
+is Pele's `placeOnGrid` plus a pixel pass, deterministic, integers on the grid.
+
+- Grid: every node takes a cell; an edge `a:R -- L:b` puts `b` right of `a`, a bend one step
+  along the leaving side and one back from the entering side, like sides stack across. `align`
+  hints are followed first (as soon as a node is placed), then edges, then like-side edges. Each
+  group (innermost first) is laid out alone and placed in its parent as one block; parts that
+  are not connected are packed in shelves about `sqrt(2 × area)` wide. A block that lands on a
+  taken cell slides past it (facing sides: sideways to the nearer free place, in line with the
+  middle of the nodes that reach it the same way).
+- An edge without sides takes them from the direction (`LR`: right to left, `TB`: bottom to
+  top). Group parents that are missing, the group itself or on a cycle count as none.
+- Pixels: empty rows and columns take no room; columns are as wide as their widest box, rows
+  split at each node's `anchorY` (default the middle, at most the height). Gaps are 60, widened
+  for an edge label (`ceil(width) + 28` across, `ceil(height) + 24` along), groups add their
+  padding (the top at least title height + 12) and widen for a title (`width + 20`). Routes are
+  orthogonal with 12 px stubs; an end on a group (or with `border`) meets the group's border, in
+  line with the other end when the two face each other. Labels sit on the longest flat run if
+  it is long enough, else the longest run, moved off nodes (Pele clears the end boxes, v13 also
+  the first clear spot along the route). End labels try up to 64 spots beside the end. Group
+  titles start 10 in, past edges that come down through them.
+- `layered` honours `sides` as hints: ranks and order stay, and an end that a named side moves
+  is drawn again at right angles (a stub of `corner` plus marker or head room out of each side,
+  through the label, choosing corners by a cost of walls crossed, turns and length). Not on the
+  character grid.
+- naiad matches upstream on `conformance/engine/compass.json` and `sides.json` (700 random
+  graphs with sides, borders, anchors, align hints and nested groups) and on 21,000 more
+  generated while porting.
 
 ## Config from the diagram text
 
@@ -729,7 +762,7 @@ replaces v12's mindmap: v12's grammar and DB rules, a new layout and a new rende
   SVG arc maths. The graph (node spacing 20, rank 40, edge 20, diagram padding `padding`) goes
   to the `tree` engine, core's two-sided tidy tree, by default; the plugin's config layer sets
   `layout: tree`, `cose-bilkent` and `tidy-tree` are aliases of it, `layered` and `dagre` use
-  the layered engine, and ELK or unknown names warn and use the tree.
+  the layered engine, `compass` the compass engine, and ELK or unknown names warn and use the tree.
 - Render: no transforms, edges under nodes, edge classes `edge-depth-<parent level + 1>` (the
   raw indent, not the depth) with v12's widths, paints read in upstream's order so the root
   style declares the aliases in that order. Icons are written as text with an

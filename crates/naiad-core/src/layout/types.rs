@@ -147,6 +147,10 @@ pub struct LayoutNode {
     /// The part of its sides across the flow that edge ends may spread along (default: the side
     /// less its corners).
     pub span: Option<f64>,
+    /// Where the line that `left` and `right` edge ends meet lies, down from the box's top (an
+    /// architecture service's icon centre; default: the middle). `compass` reads it, and
+    /// `layered` for the ends it moves onto a named side.
+    pub anchor_y: Option<f64>,
 }
 
 /// The box an end marker is drawn in, for end labels to keep clear of.
@@ -178,6 +182,46 @@ pub struct LayoutEdge {
     pub start_marker: Option<EndMarker>,
     /// The marker at its target end.
     pub end_marker: Option<EndMarker>,
+    /// The side each end leaves or enters by (architecture's `a:R -- L:b`). In `compass`, an end
+    /// with none takes the side the direction gives; `layered` treats it as a hint.
+    pub sides: EdgeSides,
+    /// Ends that meet the border of the group their node sits in rather than the node
+    /// (architecture's `{group}`). Only `compass` reads it.
+    pub border: EdgeBorder,
+}
+
+/// The sides an edge's ends name, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(missing_docs)]
+pub struct EdgeSides {
+    pub source: Option<Side>,
+    pub target: Option<Side>,
+}
+
+/// Which of an edge's ends meet their node's group border.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(missing_docs)]
+pub struct EdgeBorder {
+    pub source: bool,
+    pub target: bool,
+}
+
+/// The axis an alignment hint lines its members up on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlignAxis {
+    /// One row, left to right.
+    Row,
+    /// One column, top to bottom.
+    Column,
+}
+
+/// Nodes the author asked to share a row or a column, in order (architecture's `align`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlignHint {
+    /// The row or column.
+    pub axis: AlignAxis,
+    /// The node ids.
+    pub members: Vec<String>,
 }
 
 /// A group (subgraph) to lay out.
@@ -243,6 +287,8 @@ pub struct LayoutGraph {
     pub metrics: Option<EngineMetrics>,
     /// Lays out on a grid of character cells (only 1 is allowed).
     pub grid: Option<f64>,
+    /// Nodes to share a row or a column. Only `compass` reads it.
+    pub align: Vec<AlignHint>,
 }
 
 /// A node as laid out: its middle and size.

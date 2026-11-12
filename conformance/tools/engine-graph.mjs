@@ -179,3 +179,96 @@ for (let c = 0; c < 300; c++) {
 }
 writeFileSync(join(here, '..', 'engine', 'tree.json'), JSON.stringify(trees) + '\n');
 console.log(`${trees.length} tree cases, ${trees.filter((c) => c.out.error).length} errors`);
+
+// ---- compass, and layered with named sides ------------------------------------------------
+// conformance/engine/compass.json: random graphs with edge sides, group borders, align hints
+// and anchors laid out by `compass` (architecture's engine); conformance/engine/sides.json: the
+// same kind of graph laid out by `layered`, which treats the sides as hints.
+const { compass } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/compass/index.js')).href
+);
+seed = 0x5be0;
+const SIDE_NAMES = ['left', 'right', 'top', 'bottom'];
+function sidedGraph(c) {
+  const size = (lo, hi) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
+  const n = int(1, c < 60 ? 6 : 16);
+  const groupCount = c % 3 === 0 ? 0 : int(0, 5);
+  const groups = [];
+  for (let j = 0; j < groupCount; j++) {
+    const pad = any([0, 20, 40, 12.5]);
+    const g = { id: `g${j}`, padding: { top: pad, right: pad, bottom: pad, left: pad } };
+    if (j > 0 && pick(0.45)) g.parent = `g${int(0, j - 1)}`;
+    // Parents listed after their children, missing ones, and cycles.
+    if (pick(0.05)) g.parent = `g${int(0, groupCount - 1)}`;
+    if (pick(0.03)) g.parent = 'nowhere';
+    if (pick(0.6)) g.title = { width: size(10, 200), height: size(10, 30) };
+    groups.push(g);
+  }
+  const nodes = [];
+  for (let i = 0; i < n; i++) {
+    const node = { id: `n${i}`, width: size(0, 160), height: size(0, 120) };
+    if (groupCount > 0 && pick(0.65)) node.parent = `g${int(0, groupCount - 1)}`;
+    if (pick(0.4)) node.anchorY = Math.min(node.height, size(0, 80));
+    nodes.push(node);
+  }
+  const ids = [...nodes.map((x) => x.id), ...(pick(0.4) ? groups.map((g) => g.id) : [])];
+  const edges = [];
+  const m = int(0, Math.round(n * 1.6));
+  for (let k = 0; k < m; k++) {
+    const source = any(ids);
+    const target = pick(0.06) ? source : any(ids);
+    const e = { id: `e${k}`, source, target, minLen: 1 };
+    if (pick(0.85)) {
+      e.sides = {};
+      if (pick(0.9)) e.sides.source = any(SIDE_NAMES);
+      if (pick(0.9)) e.sides.target = any(SIDE_NAMES);
+    }
+    if (pick(0.1)) e.border = { source: pick(0.5), target: pick(0.5) };
+    if (pick(0.3)) e.label = { width: size(0, 120), height: size(10, 40) };
+    if (pick(0.08)) e.startLabel = { width: size(10, 40), height: size(10, 20) };
+    if (pick(0.08)) e.endLabel = { width: size(10, 40), height: size(10, 20) };
+    if (pick(0.1)) e.startMarker = { length: 8, width: 8 };
+    if (pick(0.3)) e.endMarker = { length: 13.33, width: 13.33 };
+    edges.push(e);
+  }
+  const align = [];
+  for (let k = int(0, c % 4 === 0 ? 3 : 0); k > 0; k--) {
+    const members = [];
+    for (let j = int(2, 4); j > 0; j--) members.push(pick(0.05) ? 'nowhere' : any(nodes).id);
+    align.push({ axis: pick(0.5) ? 'row' : 'column', members });
+  }
+  const graph = {
+    direction: any(DIRS),
+    nodes,
+    edges,
+    groups,
+    spacing: { node: 50, rank: 50, edge: 20 },
+    diagramPadding: any([0, 8, 40]),
+    headRoom: any([0, 7]),
+  };
+  if (align.length) graph.align = align;
+  if (c % 50 === 49) {
+    const broken = (c / 50) | 0;
+    if (broken % 3 === 0) nodes.push({ id: nodes[0].id, width: 10, height: 10 });
+    else if (broken % 3 === 1) edges.push({ id: 'bad', source: 'nowhere', target: nodes[0].id, minLen: 1 });
+    else nodes[0].width = -1;
+  }
+  return graph;
+}
+const compassCases = [];
+for (let c = 0; c < 400; c++) {
+  const graph = sidedGraph(c);
+  compassCases.push({ grid: false, graph: structuredClone(graph), out: laidOut(compass, graph) });
+}
+writeFileSync(join(here, '..', 'engine', 'compass.json'), JSON.stringify(compassCases) + '\n');
+console.log(`${compassCases.length} compass cases, ${compassCases.filter((c) => c.out.error).length} errors`);
+const sidedCases = [];
+for (let c = 0; c < 300; c++) {
+  const graph = sidedGraph(c);
+  // layered checks what compass does not: an anchor below the box.
+  for (const node of graph.nodes) if (node.anchorY > node.height) delete node.anchorY;
+  graph.routing = any(['curved', 'stepped', 'straight']);
+  sidedCases.push({ grid: false, graph: structuredClone(graph), out: laidOut(layered, graph) });
+}
+writeFileSync(join(here, '..', 'engine', 'sides.json'), JSON.stringify(sidedCases) + '\n');
+console.log(`${sidedCases.length} sides cases, ${sidedCases.filter((c) => c.out.error).length} errors`);

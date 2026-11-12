@@ -11,7 +11,7 @@ use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
-    LayoutNode, LayoutSpacing, Padding, Size, layout,
+    LayoutNode, LayoutSpacing, Padding, Size,
 };
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
@@ -629,6 +629,7 @@ fn layout_graph(
         })
     };
     let node = |id: &str, width: f64, height: f64, parent: &Option<String>| LayoutNode {
+        anchor_y: None,
         id: id.to_owned(),
         width,
         height,
@@ -650,6 +651,7 @@ fn layout_graph(
             .map(|v| node(&v.layout_id, v.width, v.height, &v.parent)),
     );
     LayoutGraph {
+        align: Vec::new(),
         direction,
         nodes,
         groups: groups
@@ -673,6 +675,8 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                sides: Default::default(),
+                border: Default::default(),
                 id: e.layout_id.clone(),
                 source: e.source.clone(),
                 target: e.target.clone(),
@@ -723,6 +727,6 @@ pub fn layout_class<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ClassLayout<'a>, LayoutError> {
     let class = prepare(model, config, theme, measurer, warnings);
-    let laid = layout(&class.graph)?;
+    let laid = naiad_core::layout::layout_with(theme.engine(), &class.graph)?;
     Ok(ClassLayout { model: laid, class })
 }

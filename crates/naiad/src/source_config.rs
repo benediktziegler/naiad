@@ -194,7 +194,8 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
 /// The warning for a layout naiad does not have: it lays out with the diagram's own engine
 /// (`own`, with its aliases) or the built-in layered one.
 fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
-    if matches!(name, "layered" | "dagre") {
+    // `compass` is a peer of `layered` that any graph diagram may pick.
+    if matches!(name, "layered" | "dagre" | "compass") {
         return None;
     }
     let engine = match own {

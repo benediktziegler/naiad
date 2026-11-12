@@ -1329,6 +1329,10 @@ pub struct ThemeConfig {
     /// The render's line-hop style (the root `lineHops` option, D537), which a diagram that
     /// draws edge lines gives its writer with [`Theme::line_hops`].
     pub line_hops: Option<crate::svg::HopStyle>,
+    /// The graph layout engine the render's `layout` picks (`compass`, else `layered`), which
+    /// graph diagrams lay out with through [`crate::layout::layout_with`]. Text output always
+    /// lays out with `layered`.
+    pub engine: crate::layout::GraphEngine,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1353,6 +1357,7 @@ pub struct Theme {
     palettes: RefCell<Vec<(&'static str, Vec<String>)>>,
     literal: bool,
     line_hops: Option<crate::svg::HopStyle>,
+    engine: crate::layout::GraphEngine,
     defs: Rc<Defs>,
 }
 
@@ -1380,6 +1385,11 @@ impl Theme {
     /// The render's line-hop style, for [`SvgWriter::set_line_hops`](crate::svg::SvgWriter::set_line_hops).
     pub fn line_hops(&self) -> Option<crate::svg::HopStyle> {
         self.line_hops
+    }
+
+    /// The graph layout engine the render's `layout` picks.
+    pub fn engine(&self) -> crate::layout::GraphEngine {
+        self.engine
     }
 
     /// The theme `config` asks for, for the render `id` (its gradient's id), with core's
@@ -1449,6 +1459,7 @@ impl Theme {
             palettes: RefCell::new(Vec::new()),
             literal: config.literal,
             line_hops: config.line_hops,
+            engine: config.engine,
             defs,
         }
     }

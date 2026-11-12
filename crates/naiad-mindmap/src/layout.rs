@@ -25,6 +25,8 @@ pub enum Engine {
     Tree,
     /// The layered engine (`layered`, `dagre`).
     Layered,
+    /// The grid engine (`compass`), which any graph diagram may pick.
+    Compass,
 }
 
 /// One shape's metrics (v12's lengths).
@@ -435,6 +437,7 @@ pub fn layout_mindmap(
     let laid = match engine {
         Engine::Tree => layout_tree(&graph)?,
         Engine::Layered => layered(&graph)?,
+        Engine::Compass => naiad_core::layout::compass::layout_compass(&graph)?,
     };
     Ok(MindmapLayout { laid, nodes, edges })
 }

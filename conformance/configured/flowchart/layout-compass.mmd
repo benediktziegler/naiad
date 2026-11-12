@@ -1,0 +1,7 @@
+flowchart LR
+  A[Start] --> B{Decide}
+  B -->|yes| C[Go on]
+  B -->|no| D[Stop]
+  C --> E((End))
+  D --> E
+  C -.-> A

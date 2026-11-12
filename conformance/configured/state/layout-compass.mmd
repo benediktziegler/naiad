@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Still
+  Still --> Moving : push
+  Moving --> Still
+  Moving --> Crash
+  state Crash {
+    [*] --> Broken
+    Broken --> [*]
+  }
+  Crash --> [*]

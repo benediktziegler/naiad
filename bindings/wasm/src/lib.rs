@@ -37,7 +37,7 @@ export interface Options {
   fontFamily?: string | null;
   /**
    * Mermaid's `layout` for flowcharts, class, state and ER diagrams and mindmaps. naiad has
-   * the built-in `layered` (or `dagre`) engine and the `tree` mindmaps use by default (or
+   * the built-in `layered` (or `dagre`) and `compass` engines and the `tree` mindmaps use by default (or
    * `cose-bilkent`, `tidy-tree`); other names lay out with the diagram's default and warn
    * `ELK_NOT_INSTALLED` (`elk`, `elk.*`) or `LAYOUT_UNKNOWN`.
    */

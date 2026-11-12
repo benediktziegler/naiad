@@ -584,10 +584,12 @@ fn layout_graph(
             .or(config.curve.as_deref()),
     );
     LayoutGraph {
+        align: Vec::new(),
         direction: root_dir,
         nodes: nodes
             .iter()
             .map(|n| LayoutNode {
+                anchor_y: None,
                 id: n.id.clone(),
                 width: n.w,
                 height: n.h,
@@ -625,6 +627,8 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                sides: Default::default(),
+                border: Default::default(),
                 id: e.id.clone(),
                 source: e.source.clone(),
                 target: e.target.clone(),

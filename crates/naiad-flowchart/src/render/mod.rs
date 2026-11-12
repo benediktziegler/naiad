@@ -16,7 +16,7 @@ use std::rc::Rc;
 use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLength;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
-use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint, layout};
+use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint};
 use naiad_core::svg::{
     Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
 };
@@ -212,7 +212,7 @@ pub fn layout_flowchart_in<'a>(
 ) -> Result<FlowLayout<'a>, LayoutError> {
     let mut flow = prepare(model, config, theme, measurer, units, warnings);
     flow.graph.available_width = available_width;
-    let laid = layout(&flow.graph)?;
+    let laid = naiad_core::layout::layout_with(theme.engine(), &flow.graph)?;
     Ok(FlowLayout { model: laid, flow })
 }
 

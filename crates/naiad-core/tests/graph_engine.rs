@@ -1,11 +1,14 @@
 //! Checks the graph-level layout engines against upstream bit for bit, on the random graphs in
-//! `conformance/engine/graph.json` (`layered`) and `conformance/engine/tree.json` (`tree`);
-//! regenerate both with `node conformance/tools/engine-graph.mjs`.
+//! `conformance/engine/graph.json` (`layered`), `conformance/engine/sides.json` (`layered` with
+//! named sides), `conformance/engine/compass.json` (`compass`) and `conformance/engine/tree.json`
+//! (`tree`); regenerate them with `node conformance/tools/engine-graph.mjs`.
 
+use naiad_core::layout::compass::layout_compass;
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
-    Axis, Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup,
-    LayoutModel, LayoutNode, LayoutSpacing, Padding, Side, Size, layout, layout_tree,
+    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeRouting, EdgeSides, EndMarker, LayoutEdge,
+    LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Padding, Side,
+    Size, layout, layout_tree,
 };
 use serde_json::Value;
 
@@ -38,12 +41,33 @@ fn spacing(v: &Value) -> LayoutSpacing {
 
 fn graph(g: &Value) -> LayoutGraph {
     LayoutGraph {
+        align: g["align"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|h| AlignHint {
+                        axis: if h["axis"] == "row" {
+                            AlignAxis::Row
+                        } else {
+                            AlignAxis::Column
+                        },
+                        members: h["members"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|m| m.as_str().unwrap().to_owned())
+                            .collect(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
         direction: Dir::parse(g["direction"].as_str().unwrap()),
         nodes: g["nodes"]
             .as_array()
             .unwrap()
             .iter()
             .map(|n| LayoutNode {
+                anchor_y: n.get("anchorY").map(f),
                 id: string(&n["id"]).unwrap(),
                 width: f(&n["width"]),
                 height: f(&n["height"]),
@@ -63,6 +87,14 @@ fn graph(g: &Value) -> LayoutGraph {
                     })
                 };
                 LayoutEdge {
+                    sides: EdgeSides {
+                        source: e["sides"]["source"].as_str().map(side),
+                        target: e["sides"]["target"].as_str().map(side),
+                    },
+                    border: EdgeBorder {
+                        source: e["border"]["source"] == true,
+                        target: e["border"]["target"] == true,
+                    },
                     id: string(&e["id"]).unwrap(),
                     source: string(&e["source"]).unwrap(),
                     target: string(&e["target"]).unwrap(),
@@ -240,6 +272,16 @@ fn check(name: &str, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError
 #[test]
 fn matches_upstream() {
     check("graph", layout);
+}
+
+#[test]
+fn compass_matches_upstream() {
+    check("compass", layout_compass);
+}
+
+#[test]
+fn layered_honours_sides_as_upstream() {
+    check("sides", layout);
 }
 
 #[test]
