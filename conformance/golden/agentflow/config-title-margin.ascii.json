@@ -1,0 +1,10 @@
+{
+  "columns": 130,
+  "rows": 20,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no options that only shape the SVG (flowchart.subGraphTitleMargin); dropped."
+    }
+  ]
+}

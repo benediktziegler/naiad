@@ -1,0 +1,10 @@
+{
+  "columns": 7,
+  "rows": 17,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge curves; dropped."
+    }
+  ]
+}

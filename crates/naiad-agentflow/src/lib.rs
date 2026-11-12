@@ -1,57 +1,47 @@
-//! Agentflow diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org): Mermaid 12's
-//! `agentflow-beta`.
+//! Agentflows for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-agentflow`): tasks, tools, inputs, decisions, reference documents and
+//! actions in flows, laid out with core's graph layout, in SVG and as text.
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no agentflow
-//! diagrams yet, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's: agentflow diagrams are a fork of flowcharts for describing agent
-//! workflows (`flow … end` containers, `connector` declarations, `global … end` blocks, the
-//! `-->`, `--x` and `-.-` links and a handful of shapes that say what each step is), read by
-//! v12's agentflow grammar (its jison tables) into its agentflow DB, laid out by v12's dagre
-//! wrapper ([`layout`]: flows laid out as graphs of their own, dagre on the rest) and drawn
-//! as v12 draws it in naiad's v13 style. The tests check the parse model and the drawing's
-//! geometry against Mermaid 12.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
-//! at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. Parts of the upstream
+//! agentflow are based on Pele, Copyright (c) 2026 kepano, MIT License. See
+//! `THIRD_PARTY_NOTICES` at the repository root.
 
+pub mod ascii;
 mod config;
-mod db;
-mod edges;
-mod label;
+mod containment;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod scene;
 mod shapes;
-mod tables;
-mod url;
+mod source;
+mod tokens;
+mod trailing_commas;
 
-pub use config::{AgentflowConfig, AgentflowSection};
-pub use db::{EDGE_LIMIT, NODE_LIMIT, SUBGRAPH_LIMIT};
-pub use layout::{AgentflowLayout, DRAW_LIMIT, layout};
-pub use model::{
-    AgentflowData, AgentflowDiagnostic, AgentflowModel, Connector, EdgeData, LabelType, NodeData,
-    Other,
+pub use config::{AGENTFLOW_CONFIG_INVALID, AgentflowConfig, AgentflowSection};
+pub use layout::{
+    AgentflowLayout, EdgeView, GroupView, Prepared, View, layout_agentflow, layout_agentflow_in,
 };
-pub use parser::{detect, parse};
-
-/// The diagram id of `agentflow-beta`, as Mermaid names it.
-pub const ID: &str = "agentflow";
+pub use model::{AgentflowModel, Callback, ClassDef, Edge, Finding, Flow, LabelType, Link, Vertex};
+pub use parser::{ParseOptions, detect, parse};
+pub use render::{RenderContext, render_agentflow};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Error, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// Parses, lays out and renders an agentflow diagram with the default theme.
+/// The diagram id, upstream's plugin id.
+pub const ID: &str = "agentflow";
+
+/// Parses, lays out and renders an agentflow with the default theme.
 ///
 /// ```
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_agentflow::render_svg(
-///     "agentflow-beta\nflow Plan\n  a[Ask] --> b[Answer]\nend",
+///     "agentflow-beta\n  a[Plan] --> b[Act]",
 ///     &naiad_agentflow::AgentflowConfig::default(),
 ///     &TableMeasurer,
 ///     "af",
@@ -80,14 +70,29 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// Parses with `pre`'s diagnostics first; fails on any error.
+fn parsed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &AgentflowConfig,
+) -> Result<(AgentflowModel, Vec<Diagnostic>), Error> {
+    let options = ParseOptions {
+        inherit_dir: config.inherit_dir,
+        ..ParseOptions::default()
+    };
+    let (model, mut diagnostics) = parse(src, Some(pre), &options);
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    Ok((model, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, when the diagram is
-/// larger than naiad draws (`NODE_LIMIT`, `EDGE_LIMIT`), and when Mermaid 12 could not draw
-/// it either (`AGENTFLOW_LAYOUT`: an empty flow, a shape v12 does not know, …).
+/// [`Error::Parse`] when the source or its preprocessing has errors, or the layout fails.
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -96,32 +101,65 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), config);
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(0, render::experimental());
-    let family = theme.value("fontFamily");
-    let laid = match layout(&model, config, measurer, &family, &config.look, id) {
-        Ok(l) => l,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
-        }
-    };
-    let svg = render::render_agentflow(
-        &model,
-        &laid,
-        config.security_level,
-        &theme,
+    let (model, mut diagnostics) = parsed(src, pre, config)?;
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::AGENTFLOW],
         id,
-        &mut warnings,
+        &mut diagnostics,
     );
+    let mut warnings = diagnostics.clone();
+    let laid = layout_agentflow(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
+        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        Error::Parse {
+            diagnostics: diagnostics.clone(),
+        }
+    })?;
+    let ctx = RenderContext {
+        theme: &theme,
+        config,
+        id,
+        measurer,
+    };
+    let svg = render_agentflow(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses an agentflow and draws it as text (upstream's `format: 'ascii'`), with the
+/// warnings. `ascii` holds the resolved `ascii` options; `layout` is the resolved `layout`
+/// option, which text output does not use (it warns when it is not a built-in one).
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the layout fails or the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &AgentflowConfig,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    layout: &str,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (model, mut diagnostics) = parsed(src, pre, config)?;
+    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::AGENTFLOW],
+        id,
+        &mut diagnostics,
+    );
+    let mut warnings = diagnostics;
+    let title = model.title.clone();
+    let text = ascii::ascii(
+        &model,
+        config,
+        &theme,
+        ascii,
+        title.as_deref(),
+        &mut warnings,
+    )
+    .map_err(|e| Error::Internal { message: e.0 })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

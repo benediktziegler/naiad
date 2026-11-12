@@ -223,17 +223,17 @@
     ]
   },
   {
+    "heading": "Agentflow diagrams",
+    "examples": [
+      { "file": "agentflow/support", "title": "A flow of typed steps with a decision and a connector", "alt": "Agentflow diagram of answering a support ticket, drawn top to bottom: inside an Answer a ticket flow, a new ticket input is read, a known-issue decision leads to a help centre article or to looking up the customer, which calls a CRM connector outside the flow, and both lead to drafting a reply, which is sent by an action below the flow" },
+      { "file": "agentflow/research", "title": "A loop inside a flow and a collapsed flow", "alt": "Agentflow diagram of a research task drawn left to right: a research question feeds a Research flow that plans searches, runs a web search tool and reads sources until an enough-evidence decision says yes, looping back when it says no, then a collapsed Write up flow and a report action" }
+    ]
+  },
+  {
     "heading": "Swimlane diagrams (experimental)",
     "examples": [
       { "file": "swimlane/orders", "title": "An order flow across three lanes, with a decision and edge labels", "alt": "Swimlane diagram drawn left to right with lanes for the customer, the shop and the warehouse: the customer places an order and pays, the shop checks the stock and either refunds or sends the order to the warehouse, which picks, packs and ships it back to the customer" },
       { "file": "swimlane/release", "title": "Numbered edge steps and a dotted edge label", "alt": "Swimlane diagram of a release, drawn top to bottom with lanes for developers, CI and operations: writing and reviewing the change, running the tests and building packages, and deploying, with the four steps numbered in badges and a dotted rollback edge back to the developers" }
-    ]
-  },
-  {
-    "heading": "Agentflow diagrams (experimental)",
-    "examples": [
-      { "file": "agentflow/support", "title": "A flow of typed steps with a decision and a connector", "alt": "Agentflow diagram of answering a support ticket, drawn top to bottom: inside an Answer a ticket flow, a new ticket input is read, a known-issue decision leads to a help centre article or to looking up the customer, which calls a CRM connector outside the flow, and both lead to drafting a reply, which is sent by an action below the flow" },
-      { "file": "agentflow/research", "title": "A loop inside a flow and a collapsed flow", "alt": "Agentflow diagram of a research task drawn left to right: a research question feeds a Research flow that plans searches, runs a web search tool and reads sources until an enough-evidence decision says yes, looping back when it says no, then a collapsed Write up flow and a report action" }
     ]
   },
   {

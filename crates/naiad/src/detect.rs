@@ -120,7 +120,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("flowchart", |b| starts(b, "flowchart-elk")),
     v13("mindmap", |b| starts(b, "mindmap")),
     v13("architecture", architecture),
-    other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
+    v13("agentflow", |b| starts_word(b, "agentflow-beta", false)),
     v13("c4", |b| {
         [
             "C4Context",

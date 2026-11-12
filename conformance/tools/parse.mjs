@@ -44,6 +44,7 @@ const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
 const { parseBlock } = await mod('diagram-block/dist/parser/index.js');
 const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
 const { parseUsecase } = await mod('diagram-usecase/dist/parser/index.js');
+const { parseAgentflow } = await mod('diagram-agentflow/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3925,6 +3926,170 @@ for (const src of ucSources) {
   });
 }
 
+// ---- agentflow ---------------------------------------------------------------------------
+
+const AF_CURATED = [
+  'agentflow-beta',
+  'agentflow-beta\n',
+  'agentflow-beta LR\nA --> B',
+  'agentflow-beta TD\nA --> B',
+  'agentflow-beta sideways\nA --> B',
+  'agentflow-beta %% c\nA',
+  'agentflow-beta TB %% c\nA',
+  'agentflow-beta TB x\nA',
+  'agentflow-beta >\nA',
+  '%% lead\n\n  agentflow-beta\nA',
+  'agentflowx\nA',
+  'agentflow-beta\nA --> B\nB --x C\nC -.- D\nD -- text --> E\nE -- t --x F\nA ---> G\nA -..- H',
+  'agentflow-beta\nA -.-> B',
+  'agentflow-beta\nA ==> B',
+  'agentflow-beta\nA --- B',
+  'agentflow-beta\nA ~~~ B',
+  'agentflow-beta\nA -- text -.- B',
+  'agentflow-beta\nA -->|label| B\nC -->|"quoted"| D',
+  'agentflow-beta\nA[Square] --> B(Round)\nB --> C{Decision}\nC --> D((Circle))\nD --> E>Odd]\nE --> F([Stadium])\nF --> G[[Tool]]\nG --> H[(Db)]\nH --> I{{Hex}}\nI --> J[/Input/]\nJ --> K[\\Lean\\]\nK --> L[/Trap\\]\nL --> M[\\Inv/]\nM --> N(((Dbl)))\nN --> O(-Ell-)',
+  'agentflow-beta\nA[|f:v|Props]',
+  'agentflow-beta\nA@{ shape: task }\nB@{ shape: tool }\nC@{ shape: input }\nD@{ shape: decision }\nE@{ shape: refdoc }\nF@{ shape: action }\nG@{ shape: round }',
+  'agentflow-beta\nA@{ shape: cyl }\nB@{ shape: doc }\nC@{ shape: Rect }\nD@{ shape: nope }\nE@{ shape: lean_right }\nF@{ shape: 5 }\nG@{ shape: tool, }',
+  'agentflow-beta\nA@{ shape: tool,\n  label: x }',
+  'agentflow-beta\nA@{\n  shape: tool,\n  label: "x",\n}',
+  'agentflow-beta\nA@{ label: 5 }\nB@{ label: [1, 2] }\nC@{ label: { a: 1 } }\nD@{ label: x, labelType: weird }\nE@{ label: y, labelType: string }',
+  'agentflow-beta\nA@{ label: [unclosed } --> B',
+  'agentflow-beta\nA@{ shape: hex } B',
+  'agentflow-beta\nA@{ shape: hex } & B --> C',
+  'agentflow-beta\nA@{ view: collapsed }',
+  'agentflow-beta\nA e1@--> B\ne1@{ animate: true }\nB e2@--> C\ne2@{ animation: slow, curve: linear }\ne3@{ animate: maybe }\nC e4@--> D\ne4@{ animation: fast, curve: 3 }',
+  'agentflow-beta\nA e1@--> B\nA e1@--> C',
+  'agentflow-beta\nflow F1 [Title]\n  A --> B\nend\nflow F2\n  C\nend\nflow\n  D\nend\nF1 --> F2',
+  'agentflow-beta\nflow outer\n  flow inner\n    A\n  end\n  B\nend',
+  'agentflow-beta\nflow F @{ view: collapsed }\n  A --> B\nend\nC --> F',
+  'agentflow-beta\nflow F\n  A\nend\nF@{ view: collapsed }',
+  'agentflow-beta\nF@{ view: collapsed }\nflow F\n  A\nend',
+  'agentflow-beta\nflow F\n  direction LR\n  A\nend',
+  'agentflow-beta\nflow F\n  A\nend\nflow F\n  B\nend',
+  'agentflow-beta\nflow a\n  flow b\n    a\n  end\nend',
+  'agentflow-beta\nflow a\n  b\nend\nflow b\n  a\nend',
+  'agentflow-beta\nflow F\n  A',
+  'agentflow-beta\nglobal\n  A\nend\nflow F\n  A\n  B\nend',
+  'agentflow-beta\nflow F\n  A\nend\nglobal\n  A\nend',
+  'agentflow-beta\nglobal x\n  A\nend',
+  'agentflow-beta\nend',
+  'agentflow-beta\nend --> A',
+  'agentflow-beta\nflow F [T] x\n  A\nend',
+  'agentflow-beta\nflow F x\n  A\nend',
+  'agentflow-beta\nconnector C\nconnector D[Title]\nconnector E@{ icon: x }\nA --> C',
+  'agentflow-beta\nA --> C\nconnector C',
+  'agentflow-beta\nconnector C\nconnector C[New]',
+  'agentflow-beta\nconnector C x',
+  'agentflow-beta\nconnector',
+  'agentflow-beta\nflow F\n  connector C\nend',
+  'agentflow-beta\nconnectors --> A\nconnectors@{ label: x }',
+  'agentflow-beta\nconnector connectors\nconnectors --> A',
+  'agentflow-beta\nA:::hot --> B\nclassDef hot fill:#f96,stroke:#333,color:red\nclassDef a,b font-weight:bold\nclass B a\nstyle A fill:#bbf,stroke-width:4px\nlinkStyle 0 stroke:red,stroke-width:2px\nlinkStyle default interpolate basis',
+  'agentflow-beta\nA --> B\nlinkStyle 5 stroke:red',
+  'agentflow-beta\nA --> B\nB --> C\nlinkStyle 0,1 color:blue\nlinkStyle 01 color:red',
+  'agentflow-beta\nA --> B\nlinkStyle default stroke:red\nlinkStyle 0 interpolate step stroke:blue',
+  'agentflow-beta\nflow F\n  A\nend\nstyle F fill:red\nclass F c',
+  'agentflow-beta\nA --> B\nclick A "https://example.com" "tip" _blank\nclick B href "https://x.org" _self\nclick A call cb("x")\nclick B myFn "tooltip"',
+  'agentflow-beta\nA --> B\nclick A cb\ncall B()',
+  'agentflow-beta\naccTitle: The title\naccDescr: A description\nA --> B\naccDescr {\n  multi\n    line\n}',
+  'agentflow-beta\nA["Quoted #quot;label#quot; with (parens)"] --> B["`**Markdown** _label_`"]\nB --> C[Entity #amp; #9829;]',
+  'agentflow-beta\nA[Line one<br/>line two] --> B[<b>bold</b> text]',
+  'agentflow-beta\n%% a comment\nA --> B %% trailing\n%%{init: {"theme": "dark"}}%%\nB --> C',
+  'agentflow-beta\nA[label %% not comment] --> B[50% done]',
+  'agentflow-beta\nA(-x %% y-) --> B[/a %% b/]',
+  '---\ntitle: Front matter\n---\nagentflow-beta LR\nA --> B',
+  'agentflow-beta\nA[Unclosed --> B',
+  'agentflow-beta\nA["unclosed string',
+  'agentflow-beta\nA --> B\nC -->',
+  'agentflow-beta\nA -->|unclosed B\nC --> D',
+  'agentflow-beta\nA --> B;B --> C; C-->D',
+  'agentflow-beta\nA #quot; B',
+  'agentflow-beta\nA --> flow',
+  'agentflow-beta\nA = B',
+  'agentflow-beta\nA & B --> C & D\nE --> F --> G',
+  'agentflow-beta\nA --> B\r\nB --> C\r\n',
+  'agentflow-beta\nA-->B\nstyle A fill:#f9f;\nclassDef c fill:#abc;',
+  'agentflow-beta\nA --> B\ndirection LR\nflow s\n  direction RL\n  C\nend',
+  'agentflow-beta\n  直 --> é\n  ü[Ünïcödé 😀] --> 中文',
+  'agentflow-beta\nA@{ __proto__: x }\nB@{ shape: rect, shape: diamond }',
+  'agentflow-beta\nA --> B ::: c',
+  'agentflow-beta\nA[ spaced ] --> B(  spaced  )',
+  'agentflow-beta\nA --> B\nclassDef foo stroke:#f00\\,dashed,fill:none',
+  'agentflow-beta\nflow F @{ label: x }\n  A\nend',
+  'agentflow-beta\nflow F[T] @{ view: collapsed }\n  A\nend',
+  'agentflow-beta\nflow F\n  A@{ view: collapsed }\nend',
+  'agentflow-beta\nflow F; A; end',
+  'agentflow-beta\nflow   \n  A\nend',
+  'agentflow-beta\nflow "Quoted id"\n  A\nend',
+  'agentflow-beta\nglobal %% c\n  A\nend',
+  'agentflow-beta\nflow F %% c\n  A\nend %% d',
+  'agentflow-beta\nA\nend  \nend\t',
+  'agentflow-beta\n\nflow F\n\n  A --> B\n\nend\n',
+];
+const AF_IDS = ['A', 'B', 'C', 'n1', 'x-y', 'é', 'F1', 'connectors', '1'];
+const AF_SHAPES = ['', '', '', '[text]', '(text)', '{text}', '((text))', '([text])', '[[text]]', '[(text)]', '>text]', '[/text/]', '{{text}}', '(-text-)', '["q"]', '[x', '@{ shape: tool }', '@{ shape: decision, label: "L" }', '@{ label: x', '@{ shape: cyl }', '@{ view: collapsed }'];
+const AF_LINKS = [' --> ', '-->', ' --x ', ' -.- ', ' -- t --> ', ' -->|t| ', ' e1@--> ', ' ---> ', ' -- ', ' ->', ' ==> ', ' & ', ' :::c '];
+const AF_BAD = new Set(['[x', '@{ label: x', ' -- ', ' ->', ' ==> ']);
+const AF_STATEMENTS = [
+  () => `style ${any(AF_IDS)} fill:#f9f,stroke:#333`,
+  () => `classDef ${any(['c', 'hot', 'a,b'])} fill:#${int(100, 999)},color:red`,
+  () => `class ${any(AF_IDS)},${any(AF_IDS)} c`,
+  () => `click ${any(AF_IDS)} "https://e.x/${int(0, 9)}" "tip"`,
+  () => `linkStyle ${any(['0', '1', 'default', '0,1', '9'])} stroke:red`,
+  () => `direction ${any(['TB', 'LR', 'RL', 'BT'])}`,
+  () => `accTitle: t${int(0, 9)}`,
+  () => `connector ${any(['K1', 'K2', 'A', 'connectors'])}${any(['', '[T]', '@{ icon: x }'])}`,
+  () => '%% comment',
+  () => `flow ${any(['F1', 'F2', 'F1 [Title]', '', 'A', 'G @{ view: collapsed }'])}`,
+  () => 'global',
+  () => 'end',
+];
+function randomAgentflow(valid) {
+  const shapes = valid ? AF_SHAPES.filter((s) => !AF_BAD.has(s)) : AF_SHAPES;
+  const links = valid ? AF_LINKS.filter((s) => !AF_BAD.has(s) && s !== ' & ' && s !== ' :::c ') : AF_LINKS;
+  const lines = [pick(0.95) ? `agentflow-beta${any(['', ' LR', ' TB', ' RL', ' BT'])}` : 'agentflow-beta x'];
+  const n = int(1, 12);
+  let depth = 0;
+  for (let i = 0; i < n; i++) {
+    if (pick(0.35)) {
+      const k = int(0, AF_STATEMENTS.length - 1);
+      if (valid && k === 11 && depth === 0) continue;
+      if (valid && (k === 9 || k === 10)) depth++;
+      if (valid && k === 11) depth--;
+      lines.push('  '.repeat(depth) + AF_STATEMENTS[k]());
+      continue;
+    }
+    let line = any(AF_IDS) + any(shapes);
+    const count = int(0, 3);
+    for (let k = 0; k < count; k++) line += any(links) + any(AF_IDS) + any(shapes);
+    if (pick(0.1)) line += ';';
+    lines.push('  '.repeat(depth) + line);
+  }
+  while (valid && depth-- > 0) lines.push('end');
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const afCases = [];
+const afSources = [...AF_CURATED];
+for (let c = 0; c < 600; c++) afSources.push(randomAgentflow(c % 2 === 0));
+for (const src of afSources) {
+  const r = parseAgentflow(src);
+  const { warnings: _w, ...model } = r.model;
+  model.links = model.links.map(({ range: _r, ...l }) => l);
+  model.callbacks = model.callbacks.map(({ range: _r, ...c }) => c);
+  model.findings = model.findings.map(({ range: _r, ...f }) => f);
+  afCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3958,6 +4123,7 @@ writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n
 writeFileSync(join(out, 'block.json'), JSON.stringify(blockCases, null, 1) + '\n');
 writeFileSync(join(out, 'c4.json'), JSON.stringify(c4Cases, null, 1) + '\n');
 writeFileSync(join(out, 'usecase.json'), JSON.stringify(ucCases, null, 1) + '\n');
+writeFileSync(join(out, 'agentflow.json'), JSON.stringify(afCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${ucCases.length} usecase and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${ucCases.length} usecase, ${afCases.length} agentflow and ${yamlCases.length} YAML cases`,
 );

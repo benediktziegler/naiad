@@ -1,0 +1,10 @@
+{
+  "columns": 5,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "AGENTFLOW_RESERVED_ID",
+      "message": "`connectors` is a reserved id: the node is left out of the diagram and its edges have no end there (as in v12). Use another id."
+    }
+  ]
+}

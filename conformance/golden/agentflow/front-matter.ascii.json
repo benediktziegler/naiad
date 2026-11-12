@@ -1,0 +1,14 @@
+{
+  "columns": 14,
+  "rows": 10,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge curves; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no options that only shape the SVG (agentflow.minNodeWidth, flowchart.padding); dropped."
+    }
+  ]
+}

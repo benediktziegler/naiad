@@ -1,1488 +1,1371 @@
-// Ported from mermaid 12.3.0, `src/diagrams/agentflow/parser/agentflow.jison` (its lexer, as
-// jison generates it: the rules of the current start condition tried in order, the first
-// match wins; the regular expressions as the generated parser has them).
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/parser/lexer.ts` and
+// `src/parser/scanner.ts`, which upstream wrote from a copy of v13 flowchart's lexer, itself
+// ported from Pele's `src/diagrams/flowchart/lexer.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+// Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The agentflow lexer, a fork of the flowchart lexer: jison's start conditions and rules,
-//! one token at a time, as the parser asks for them.
+//! Agentflow lexer: a state machine mirroring the start conditions of v12's `agentflow.jison`.
+//! Flowchart's, cut down by the jison diff: `agentflow-beta` opens the direction state, `flow`,
+//! `connector`, `global` and `end` are keywords; links are `--+[x>]`, `--` (opening edge text)
+//! and `-.+-` only; `SPACE` is one blank a token; a `%%` comment outside labels is a token, and
+//! inside a label it is trivia; a lone `%` is label text. It lexes the text v12 lexed and maps
+//! each token back to its range in the source. Offsets are UTF-16.
 
-use std::cell::RefCell;
+use naiad_core::parser_kit::{
+    CharTable, HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter,
+    code_point_end, cu, first_hole, index_of, index_of_unit, is_digit, is_line_end, is_space,
+    is_unicode_letter, is_word, kind, local_offset, starts_with,
+};
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::jison::EOF;
+use crate::tokens as t;
 
-/// Token numbers (the grammar's symbols).
-pub mod sym {
-    /// A `%%` comment.
-    pub const COMMENT: u16 = 8;
-    /// `;`.
-    pub const SEMI: u16 = 9;
-    /// One or more line breaks.
-    pub const NEWLINE: u16 = 10;
-    /// One white space character.
-    pub const SPACE: u16 = 11;
-    /// The end of the text (before jison's own end of input).
-    pub const EOF_TOKEN: u16 = 12;
-    /// `agentflow-beta`.
-    pub const GRAPH: u16 = 13;
-    /// No direction after the keyword.
-    pub const NODIR: u16 = 14;
-    /// A direction after the keyword.
-    pub const DIR: u16 = 15;
-    /// `flow`.
-    pub const FLOW: u16 = 28;
-    /// `[`.
-    pub const SQS: u16 = 30;
-    /// `]`.
-    pub const SQE: u16 = 32;
-    /// `end`.
-    pub const END: u16 = 33;
-    /// `global`.
-    pub const GLOBAL: u16 = 35;
-    /// `connector`.
-    pub const CONNECTOR: u16 = 36;
-    /// `accTitle:`.
-    pub const ACC_TITLE: u16 = 38;
-    /// The accessible title.
-    pub const ACC_TITLE_VALUE: u16 = 39;
-    /// `accDescr:`.
-    pub const ACC_DESCR: u16 = 40;
-    /// The one-line accessible description.
-    pub const ACC_DESCR_VALUE: u16 = 41;
-    /// The `accDescr { … }` description.
-    pub const ACC_DESCR_MULTILINE_VALUE: u16 = 42;
-    /// A piece of `@{ … }` shape data.
-    pub const SHAPE_DATA: u16 = 43;
-    /// `&`.
-    pub const AMP: u16 = 47;
-    /// `:::`.
-    pub const STYLE_SEPARATOR: u16 = 49;
-    /// `(((`.
-    pub const DOUBLECIRCLESTART: u16 = 51;
-    /// `)))`.
-    pub const DOUBLECIRCLEEND: u16 = 52;
-    /// `(`.
-    pub const PS: u16 = 53;
-    /// `)`.
-    pub const PE: u16 = 54;
-    /// `(-`.
-    pub const ELLIPSE_START: u16 = 55;
-    /// `-)`.
-    pub const ELLIPSE_END: u16 = 56;
-    /// `([`.
-    pub const STADIUMSTART: u16 = 57;
-    /// `])`.
-    pub const STADIUMEND: u16 = 58;
-    /// `[[`.
-    pub const SUBROUTINESTART: u16 = 59;
-    /// `]]`.
-    pub const SUBROUTINEEND: u16 = 60;
-    /// `[|`.
-    pub const VERTEX_WITH_PROPS_START: u16 = 61;
-    /// `:`.
-    pub const COLON: u16 = 63;
-    /// `|`.
-    pub const PIPE: u16 = 65;
-    /// `[(`.
-    pub const CYLINDERSTART: u16 = 66;
-    /// `)]`.
-    pub const CYLINDEREND: u16 = 67;
-    /// `{`.
-    pub const DIAMOND_START: u16 = 68;
-    /// `}`.
-    pub const DIAMOND_STOP: u16 = 69;
-    /// `>`.
-    pub const TAGEND: u16 = 70;
-    /// `[/`.
-    pub const TRAPSTART: u16 = 71;
-    /// `\]` and the like.
-    pub const TRAPEND: u16 = 72;
-    /// `[\`.
-    pub const INVTRAPSTART: u16 = 73;
-    /// `/]`.
-    pub const INVTRAPEND: u16 = 74;
-    /// The start of a link with text (`--`).
-    pub const START_LINK: u16 = 78;
-    /// A link.
-    pub const LINK: u16 = 80;
-    /// `id@` before a link.
-    pub const LINK_ID: u16 = 81;
-    /// A quoted string's content.
-    pub const STR: u16 = 83;
-    /// A markdown string's content.
-    pub const MD_STR: u16 = 84;
-    /// `style`.
-    pub const STYLE: u16 = 87;
-    /// `linkStyle`.
-    pub const LINKSTYLE: u16 = 88;
-    /// `classDef`.
-    pub const CLASSDEF: u16 = 89;
-    /// `class`.
-    pub const CLASS: u16 = 90;
-    /// The node id after `click`.
-    pub const CLICK: u16 = 91;
-    /// `v`.
-    pub const DOWN: u16 = 92;
-    /// `^`.
-    pub const UP: u16 = 93;
-    /// A callback's name.
-    pub const CALLBACKNAME: u16 = 98;
-    /// A callback's arguments.
-    pub const CALLBACKARGS: u16 = 99;
-    /// `href`.
-    pub const HREF: u16 = 100;
-    /// `_self`, `_blank`, `_parent`, `_top`.
-    pub const LINK_TARGET: u16 = 101;
-    /// `default`.
-    pub const DEFAULT: u16 = 105;
-    /// `interpolate`.
-    pub const INTERPOLATE: u16 = 107;
-    /// Digits.
-    pub const NUM: u16 = 108;
-    /// `,`.
-    pub const COMMA: u16 = 109;
-    /// A node id's characters.
-    pub const NODE_STRING: u16 = 112;
-    /// `#`.
-    pub const BRKT: u16 = 114;
-    /// `-`.
-    pub const MINUS: u16 = 117;
-    /// `*`.
-    pub const MULT: u16 = 118;
-    /// A letter outside ASCII.
-    pub const UNICODE_TEXT: u16 = 119;
-    /// Text in a shape or a link's label.
-    pub const TEXT: u16 = 120;
-    /// `<`.
-    pub const TAGSTART: u16 = 121;
-    /// A character of a link's text.
-    pub const EDGE_TEXT: u16 = 122;
-    /// `direction TB`.
-    pub const DIRECTION_TB: u16 = 124;
-    /// `direction BT`.
-    pub const DIRECTION_BT: u16 = 125;
-    /// `direction RL`.
-    pub const DIRECTION_RL: u16 = 126;
-    /// `direction LR`.
-    pub const DIRECTION_LR: u16 = 127;
-    /// `direction TD`.
-    pub const DIRECTION_TD: u16 = 128;
-}
-
-/// A lexed token: the text it stands for (jison's `yytext`) and where it was matched.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Token {
-    /// The token's text.
-    pub text: String,
-    /// Its start in the lexed text.
-    pub start: usize,
-    /// Its end in the lexed text.
-    pub end: usize,
-}
-
-/// No rule matches at this offset.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// The offset in the lexed text.
-    pub at: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-/// The start conditions the rules enter (`shapeDataEndBracket`, `href` and `vertex` are
-/// declared but never entered).
-enum Cond {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum S {
     Initial,
-    ShapeDataStr,
-    ShapeData,
-    CallbackArgs,
-    CallbackName,
-    Click,
-    EdgeText,
-    TrapText,
-    EllipseText,
-    Text,
-    Dir,
-    AccDescrMultiline,
-    AccDescr,
-    AccTitle,
+    String,
     MdString,
-    Str,
+    AccTitle,
+    AccDescr,
+    AccDescrMultiline,
+    Dir,
+    Text,
+    EllipseText,
+    TrapText,
+    EdgeText,
+    Click,
+    CallbackName,
+    CallbackArgs,
+    ShapeData,
+    ShapeDataStr,
 }
 
-impl Cond {
-    /// The rules of the condition, in order (jison's `conditions`).
-    fn rules(self) -> &'static [u8] {
-        match self {
-            Cond::ShapeDataStr => &[
-                9, 10, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::ShapeData => &[
-                8, 11, 12, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::CallbackArgs => &[
-                17, 18, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::CallbackName => &[
-                14, 15, 16, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::Click => &[
-                21, 24, 33, 34, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::EdgeText => &[
-                21, 24, 69, 71, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::TrapText => &[
-                21, 24, 76, 78, 80, 84, 86, 87, 88, 89, 90, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::EllipseText => &[
-                21, 24, 73, 74, 75, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::Text => &[
-                21, 24, 76, 77, 78, 79, 80, 83, 84, 85, 86, 91, 92, 105, 106, 107, 108, 109, 110,
-                111, 112, 113, 114,
-            ],
-            Cond::Dir => &[
-                21, 24, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 76, 78, 80, 84, 86, 91, 92,
-                106, 108, 110, 112,
-            ],
-            Cond::AccDescrMultiline => {
-                &[5, 6, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112]
-            }
-            Cond::AccDescr => &[3, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112],
-            Cond::AccTitle => &[1, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112],
-            Cond::MdString => &[
-                19, 20, 21, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::Str => &[
-                21, 22, 23, 24, 76, 78, 80, 84, 86, 91, 92, 106, 108, 110, 112,
-            ],
-            Cond::Initial => &[
-                0, 2, 4, 7, 13, 21, 24, 25, 26, 27, 28, 29, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41,
-                42, 43, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 72, 76, 78,
-                80, 81, 82, 84, 86, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
-                106, 108, 110, 112, 115, 116, 117, 118,
-            ],
-        }
+fn eof_value_kind(state: S) -> Option<u16> {
+    match state {
+        S::AccTitle => Some(t::ACC_TITLE_VALUE),
+        S::AccDescr => Some(t::ACC_DESCR_VALUE),
+        S::AccDescrMultiline => Some(t::ACC_DESCR_MULTILINE_VALUE),
+        S::Click => Some(t::CLICK),
+        S::CallbackName => Some(t::CALLBACK_NAME),
+        S::CallbackArgs => Some(t::CALLBACK_ARGS),
+        _ => None,
     }
 }
 
-/// What a rule does after it matches.
-enum Effect {
-    Skip,
-    /// A token: the grammar's symbol, or `None` for a name jison passes on that the grammar
-    /// does not have (`QUOTE`, `SEP`), which fails the parse.
-    Token(Option<u16>),
+const NODE: u8 = 1;
+const TEXT_STOP: u8 = 2;
+const ELLIPSE_STOP: u8 = 4;
+const TRAP_STOP: u8 = 8;
+const SHAPE_DATA_STOP: u8 = 16;
+
+fn chars() -> CharTable {
+    CharTable::new(&[
+        (
+            NODE,
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"#$%&'*+.`?\\_/",
+        ),
+        (TEXT_STOP, "[](){}|"),
+        (ELLIPSE_STOP, "()[]{}"),
+        (TRAP_STOP, "\\[](){}/"),
+        (SHAPE_DATA_STOP, "}^"),
+    ])
 }
 
-/// A word character, for `\b`.
-fn word(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_'
+const LINK_TARGETS: [&str; 4] = ["_self", "_blank", "_parent", "_top"];
+
+const fn c(b: u8) -> u32 {
+    b as u32
 }
 
-/// What `.` matches.
-fn dot(c: char) -> bool {
-    !matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+const LF: u32 = 10;
+const CR: u32 = 13;
+const DASH: u32 = c(b'-');
+const EQUALS: u32 = c(b'=');
+const DOT: u32 = c(b'.');
+const DQUOTE: u32 = c(b'"');
+const BACKTICK: u32 = c(b'`');
+const LPAREN: u32 = c(b'(');
+const RPAREN: u32 = c(b')');
+const LBRACKET: u32 = c(b'[');
+const RBRACKET: u32 = c(b']');
+const LBRACE: u32 = c(b'{');
+const RBRACE: u32 = c(b'}');
+const PIPE: u32 = c(b'|');
+const SLASH: u32 = c(b'/');
+const BACKSLASH: u32 = c(b'\\');
+const LOWER_X: u32 = c(b'x');
+const LT: u32 = c(b'<');
+const GT: u32 = c(b'>');
+const HASH: u32 = c(b'#');
+const AT: u32 = c(b'@');
+const CARET: u32 = c(b'^');
+const QUESTION: u32 = c(b'?');
+const PERCENT: u32 = c(b'%');
+const SEMI: u32 = c(b';');
+
+fn is_nl(c: u32) -> bool {
+    c == LF || c == CR
 }
 
-/// The letters rule 104 (`UNICODE_TEXT`) matches, as ranges.
-const UNICODE_LETTERS: &[(u16, u16)] = &[
-    (0x00AA, 0x00AA),
-    (0x00B5, 0x00B5),
-    (0x00BA, 0x00BA),
-    (0x00C0, 0x00D6),
-    (0x00D8, 0x00F6),
-    (0x00F8, 0x02C1),
-    (0x02C6, 0x02D1),
-    (0x02E0, 0x02E4),
-    (0x02EC, 0x02EC),
-    (0x02EE, 0x02EE),
-    (0x0370, 0x0374),
-    (0x0376, 0x0377),
-    (0x037A, 0x037D),
-    (0x0386, 0x0386),
-    (0x0388, 0x038A),
-    (0x038C, 0x038C),
-    (0x038E, 0x03A1),
-    (0x03A3, 0x03F5),
-    (0x03F7, 0x0481),
-    (0x048A, 0x0527),
-    (0x0531, 0x0556),
-    (0x0559, 0x0559),
-    (0x0561, 0x0587),
-    (0x05D0, 0x05EA),
-    (0x05F0, 0x05F2),
-    (0x0620, 0x064A),
-    (0x066E, 0x066F),
-    (0x0671, 0x06D3),
-    (0x06D5, 0x06D5),
-    (0x06E5, 0x06E6),
-    (0x06EE, 0x06EF),
-    (0x06FA, 0x06FC),
-    (0x06FF, 0x06FF),
-    (0x0710, 0x0710),
-    (0x0712, 0x072F),
-    (0x074D, 0x07A5),
-    (0x07B1, 0x07B1),
-    (0x07CA, 0x07EA),
-    (0x07F4, 0x07F5),
-    (0x07FA, 0x07FA),
-    (0x0800, 0x0815),
-    (0x081A, 0x081A),
-    (0x0824, 0x0824),
-    (0x0828, 0x0828),
-    (0x0840, 0x0858),
-    (0x08A0, 0x08A0),
-    (0x08A2, 0x08AC),
-    (0x0904, 0x0939),
-    (0x093D, 0x093D),
-    (0x0950, 0x0950),
-    (0x0958, 0x0961),
-    (0x0971, 0x0977),
-    (0x0979, 0x097F),
-    (0x0985, 0x098C),
-    (0x098F, 0x0990),
-    (0x0993, 0x09A8),
-    (0x09AA, 0x09B0),
-    (0x09B2, 0x09B2),
-    (0x09B6, 0x09B9),
-    (0x09BD, 0x09BD),
-    (0x09CE, 0x09CE),
-    (0x09DC, 0x09DD),
-    (0x09DF, 0x09E1),
-    (0x09F0, 0x09F1),
-    (0x0A05, 0x0A0A),
-    (0x0A0F, 0x0A10),
-    (0x0A13, 0x0A28),
-    (0x0A2A, 0x0A30),
-    (0x0A32, 0x0A33),
-    (0x0A35, 0x0A36),
-    (0x0A38, 0x0A39),
-    (0x0A59, 0x0A5C),
-    (0x0A5E, 0x0A5E),
-    (0x0A72, 0x0A74),
-    (0x0A85, 0x0A8D),
-    (0x0A8F, 0x0A91),
-    (0x0A93, 0x0AA8),
-    (0x0AAA, 0x0AB0),
-    (0x0AB2, 0x0AB3),
-    (0x0AB5, 0x0AB9),
-    (0x0ABD, 0x0ABD),
-    (0x0AD0, 0x0AD0),
-    (0x0AE0, 0x0AE1),
-    (0x0B05, 0x0B0C),
-    (0x0B0F, 0x0B10),
-    (0x0B13, 0x0B28),
-    (0x0B2A, 0x0B30),
-    (0x0B32, 0x0B33),
-    (0x0B35, 0x0B39),
-    (0x0B3D, 0x0B3D),
-    (0x0B5C, 0x0B5D),
-    (0x0B5F, 0x0B61),
-    (0x0B71, 0x0B71),
-    (0x0B83, 0x0B83),
-    (0x0B85, 0x0B8A),
-    (0x0B8E, 0x0B90),
-    (0x0B92, 0x0B95),
-    (0x0B99, 0x0B9A),
-    (0x0B9C, 0x0B9C),
-    (0x0B9E, 0x0B9F),
-    (0x0BA3, 0x0BA4),
-    (0x0BA8, 0x0BAA),
-    (0x0BAE, 0x0BB9),
-    (0x0BD0, 0x0BD0),
-    (0x0C05, 0x0C0C),
-    (0x0C0E, 0x0C10),
-    (0x0C12, 0x0C28),
-    (0x0C2A, 0x0C33),
-    (0x0C35, 0x0C39),
-    (0x0C3D, 0x0C3D),
-    (0x0C58, 0x0C59),
-    (0x0C60, 0x0C61),
-    (0x0C85, 0x0C8C),
-    (0x0C8E, 0x0C90),
-    (0x0C92, 0x0CA8),
-    (0x0CAA, 0x0CB3),
-    (0x0CB5, 0x0CB9),
-    (0x0CBD, 0x0CBD),
-    (0x0CDE, 0x0CDE),
-    (0x0CE0, 0x0CE1),
-    (0x0CF1, 0x0CF2),
-    (0x0D05, 0x0D0C),
-    (0x0D0E, 0x0D10),
-    (0x0D12, 0x0D3A),
-    (0x0D3D, 0x0D3D),
-    (0x0D4E, 0x0D4E),
-    (0x0D60, 0x0D61),
-    (0x0D7A, 0x0D7F),
-    (0x0D85, 0x0D96),
-    (0x0D9A, 0x0DB1),
-    (0x0DB3, 0x0DBB),
-    (0x0DBD, 0x0DBD),
-    (0x0DC0, 0x0DC6),
-    (0x0E01, 0x0E30),
-    (0x0E32, 0x0E33),
-    (0x0E40, 0x0E46),
-    (0x0E81, 0x0E82),
-    (0x0E84, 0x0E84),
-    (0x0E87, 0x0E88),
-    (0x0E8A, 0x0E8A),
-    (0x0E8D, 0x0E8D),
-    (0x0E94, 0x0E97),
-    (0x0E99, 0x0E9F),
-    (0x0EA1, 0x0EA3),
-    (0x0EA5, 0x0EA5),
-    (0x0EA7, 0x0EA7),
-    (0x0EAA, 0x0EAB),
-    (0x0EAD, 0x0EB0),
-    (0x0EB2, 0x0EB3),
-    (0x0EBD, 0x0EBD),
-    (0x0EC0, 0x0EC4),
-    (0x0EC6, 0x0EC6),
-    (0x0EDC, 0x0EDF),
-    (0x0F00, 0x0F00),
-    (0x0F40, 0x0F47),
-    (0x0F49, 0x0F6C),
-    (0x0F88, 0x0F8C),
-    (0x1000, 0x102A),
-    (0x103F, 0x103F),
-    (0x1050, 0x1055),
-    (0x105A, 0x105D),
-    (0x1061, 0x1061),
-    (0x1065, 0x1066),
-    (0x106E, 0x1070),
-    (0x1075, 0x1081),
-    (0x108E, 0x108E),
-    (0x10A0, 0x10C5),
-    (0x10C7, 0x10C7),
-    (0x10CD, 0x10CD),
-    (0x10D0, 0x10FA),
-    (0x10FC, 0x1248),
-    (0x124A, 0x124D),
-    (0x1250, 0x1256),
-    (0x1258, 0x1258),
-    (0x125A, 0x125D),
-    (0x1260, 0x1288),
-    (0x128A, 0x128D),
-    (0x1290, 0x12B0),
-    (0x12B2, 0x12B5),
-    (0x12B8, 0x12BE),
-    (0x12C0, 0x12C0),
-    (0x12C2, 0x12C5),
-    (0x12C8, 0x12D6),
-    (0x12D8, 0x1310),
-    (0x1312, 0x1315),
-    (0x1318, 0x135A),
-    (0x1380, 0x138F),
-    (0x13A0, 0x13F4),
-    (0x1401, 0x166C),
-    (0x166F, 0x167F),
-    (0x1681, 0x169A),
-    (0x16A0, 0x16EA),
-    (0x1700, 0x170C),
-    (0x170E, 0x1711),
-    (0x1720, 0x1731),
-    (0x1740, 0x1751),
-    (0x1760, 0x176C),
-    (0x176E, 0x1770),
-    (0x1780, 0x17B3),
-    (0x17D7, 0x17D7),
-    (0x17DC, 0x17DC),
-    (0x1820, 0x1877),
-    (0x1880, 0x18A8),
-    (0x18AA, 0x18AA),
-    (0x18B0, 0x18F5),
-    (0x1900, 0x191C),
-    (0x1950, 0x196D),
-    (0x1970, 0x1974),
-    (0x1980, 0x19AB),
-    (0x19C1, 0x19C7),
-    (0x1A00, 0x1A16),
-    (0x1A20, 0x1A54),
-    (0x1AA7, 0x1AA7),
-    (0x1B05, 0x1B33),
-    (0x1B45, 0x1B4B),
-    (0x1B83, 0x1BA0),
-    (0x1BAE, 0x1BAF),
-    (0x1BBA, 0x1BE5),
-    (0x1C00, 0x1C23),
-    (0x1C4D, 0x1C4F),
-    (0x1C5A, 0x1C7D),
-    (0x1CE9, 0x1CEC),
-    (0x1CEE, 0x1CF1),
-    (0x1CF5, 0x1CF6),
-    (0x1D00, 0x1DBF),
-    (0x1E00, 0x1F15),
-    (0x1F18, 0x1F1D),
-    (0x1F20, 0x1F45),
-    (0x1F48, 0x1F4D),
-    (0x1F50, 0x1F57),
-    (0x1F59, 0x1F59),
-    (0x1F5B, 0x1F5B),
-    (0x1F5D, 0x1F5D),
-    (0x1F5F, 0x1F7D),
-    (0x1F80, 0x1FB4),
-    (0x1FB6, 0x1FBC),
-    (0x1FBE, 0x1FBE),
-    (0x1FC2, 0x1FC4),
-    (0x1FC6, 0x1FCC),
-    (0x1FD0, 0x1FD3),
-    (0x1FD6, 0x1FDB),
-    (0x1FE0, 0x1FEC),
-    (0x1FF2, 0x1FF4),
-    (0x1FF6, 0x1FFC),
-    (0x2071, 0x2071),
-    (0x207F, 0x207F),
-    (0x2090, 0x209C),
-    (0x2102, 0x2102),
-    (0x2107, 0x2107),
-    (0x210A, 0x2113),
-    (0x2115, 0x2115),
-    (0x2119, 0x211D),
-    (0x2124, 0x2124),
-    (0x2126, 0x2126),
-    (0x2128, 0x2128),
-    (0x212A, 0x212D),
-    (0x212F, 0x2139),
-    (0x213C, 0x213F),
-    (0x2145, 0x2149),
-    (0x214E, 0x214E),
-    (0x2183, 0x2184),
-    (0x2C00, 0x2C2E),
-    (0x2C30, 0x2C5E),
-    (0x2C60, 0x2CE4),
-    (0x2CEB, 0x2CEE),
-    (0x2CF2, 0x2CF3),
-    (0x2D00, 0x2D25),
-    (0x2D27, 0x2D27),
-    (0x2D2D, 0x2D2D),
-    (0x2D30, 0x2D67),
-    (0x2D6F, 0x2D6F),
-    (0x2D80, 0x2D96),
-    (0x2DA0, 0x2DA6),
-    (0x2DA8, 0x2DAE),
-    (0x2DB0, 0x2DB6),
-    (0x2DB8, 0x2DBE),
-    (0x2DC0, 0x2DC6),
-    (0x2DC8, 0x2DCE),
-    (0x2DD0, 0x2DD6),
-    (0x2DD8, 0x2DDE),
-    (0x2E2F, 0x2E2F),
-    (0x3005, 0x3006),
-    (0x3031, 0x3035),
-    (0x303B, 0x303C),
-    (0x3041, 0x3096),
-    (0x309D, 0x309F),
-    (0x30A1, 0x30FA),
-    (0x30FC, 0x30FF),
-    (0x3105, 0x312D),
-    (0x3131, 0x318E),
-    (0x31A0, 0x31BA),
-    (0x31F0, 0x31FF),
-    (0x3400, 0x4DB5),
-    (0x4E00, 0x9FCC),
-    (0xA000, 0xA48C),
-    (0xA4D0, 0xA4FD),
-    (0xA500, 0xA60C),
-    (0xA610, 0xA61F),
-    (0xA62A, 0xA62B),
-    (0xA640, 0xA66E),
-    (0xA67F, 0xA697),
-    (0xA6A0, 0xA6E5),
-    (0xA717, 0xA71F),
-    (0xA722, 0xA788),
-    (0xA78B, 0xA78E),
-    (0xA790, 0xA793),
-    (0xA7A0, 0xA7AA),
-    (0xA7F8, 0xA801),
-    (0xA803, 0xA805),
-    (0xA807, 0xA80A),
-    (0xA80C, 0xA822),
-    (0xA840, 0xA873),
-    (0xA882, 0xA8B3),
-    (0xA8F2, 0xA8F7),
-    (0xA8FB, 0xA8FB),
-    (0xA90A, 0xA925),
-    (0xA930, 0xA946),
-    (0xA960, 0xA97C),
-    (0xA984, 0xA9B2),
-    (0xA9CF, 0xA9CF),
-    (0xAA00, 0xAA28),
-    (0xAA40, 0xAA42),
-    (0xAA44, 0xAA4B),
-    (0xAA60, 0xAA76),
-    (0xAA7A, 0xAA7A),
-    (0xAA80, 0xAAAF),
-    (0xAAB1, 0xAAB1),
-    (0xAAB5, 0xAAB6),
-    (0xAAB9, 0xAABD),
-    (0xAAC0, 0xAAC0),
-    (0xAAC2, 0xAAC2),
-    (0xAADB, 0xAADD),
-    (0xAAE0, 0xAAEA),
-    (0xAAF2, 0xAAF4),
-    (0xAB01, 0xAB06),
-    (0xAB09, 0xAB0E),
-    (0xAB11, 0xAB16),
-    (0xAB20, 0xAB26),
-    (0xAB28, 0xAB2E),
-    (0xABC0, 0xABE2),
-    (0xAC00, 0xD7A3),
-    (0xD7B0, 0xD7C6),
-    (0xD7CB, 0xD7FB),
-    (0xF900, 0xFA6D),
-    (0xFA70, 0xFAD9),
-    (0xFB00, 0xFB06),
-    (0xFB13, 0xFB17),
-    (0xFB1D, 0xFB1D),
-    (0xFB1F, 0xFB28),
-    (0xFB2A, 0xFB36),
-    (0xFB38, 0xFB3C),
-    (0xFB3E, 0xFB3E),
-    (0xFB40, 0xFB41),
-    (0xFB43, 0xFB44),
-    (0xFB46, 0xFBB1),
-    (0xFBD3, 0xFD3D),
-    (0xFD50, 0xFD8F),
-    (0xFD92, 0xFDC7),
-    (0xFDF0, 0xFDFB),
-    (0xFE70, 0xFE74),
-    (0xFE76, 0xFEFC),
-    (0xFF21, 0xFF3A),
-    (0xFF41, 0xFF5A),
-    (0xFF66, 0xFFBE),
-    (0xFFC2, 0xFFC7),
-    (0xFFCA, 0xFFCF),
-    (0xFFD2, 0xFFD7),
-    (0xFFDA, 0xFFDC),
-];
-
-fn unicode_letter(c: char) -> bool {
-    let Ok(u) = u16::try_from(u32::from(c)) else {
-        return false;
-    };
-    UNICODE_LETTERS
-        .binary_search_by(|&(lo, hi)| {
-            if hi < u {
-                std::cmp::Ordering::Less
-            } else if lo > u {
-                std::cmp::Ordering::Greater
-            } else {
-                std::cmp::Ordering::Equal
-            }
-        })
-        .is_ok()
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-/// A character of `NODE_STRING`'s class `[A-Za-z0-9!"\#$%&'*+\.`?\\_\/]`.
-fn node_char(c: char) -> bool {
-    c.is_ascii_alphanumeric()
-        || matches!(
-            c,
-            '!' | '"'
-                | '#'
-                | '$'
-                | '%'
-                | '&'
-                | '\''
-                | '*'
-                | '+'
-                | '.'
-                | '`'
-                | '?'
-                | '\\'
-                | '_'
-                | '/'
-        )
+/// Lexes the agentflow body `src[from…]`. With `graph_keyword` false, `agentflow-beta` no
+/// longer opens the direction state (when lexing restarts mid-document after an error).
+pub fn lex(src: &[u16], from: usize, view: &SourceView, graph_keyword: bool) -> TokenStream {
+    Lexer::new(src, from, view, graph_keyword).run()
 }
 
-/// jison's lexer over `text`.
-pub struct Lexer<'a> {
-    text: &'a str,
-    pos: usize,
-    stack: Vec<Cond>,
-    done: bool,
-    /// The DB's `firstGraph` flag, which only the lexer reads.
+/// The last `links` result.
+#[derive(Clone, Copy)]
+struct LinkMemo {
+    from: Option<usize>,
+    link: Option<usize>,
+    start_link: Option<usize>,
+    dotted: Option<usize>,
+}
+
+struct Lexer<'a> {
+    src: &'a [u16],
+    text: Vec<u16>,
+    len: usize,
+    n: usize,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    w: TokenWriter,
+    stack: Vec<S>,
+    state: S,
+    p: usize,
     first_graph: bool,
-    /// The `direction` matches of the current line.
-    lines: RefCell<Option<Lines>>,
-    /// The `@`s of the current run of id characters.
-    runs: RefCell<Option<Runs>>,
-}
-
-/// The `direction <dir>` matches of a line: where each starts, its direction and the end of
-/// its line.
-struct Lines {
-    start: usize,
-    end: usize,
-    matches: Vec<(usize, String, usize)>,
-}
-
-/// The `@`s of a run of `LINK_ID` characters that a character other than `{` or `"` follows.
-struct Runs {
-    start: usize,
-    end: usize,
-    ats: Vec<usize>,
+    chars: CharTable,
+    dir_next: Option<usize>,
+    at_next: Option<usize>,
+    line_end_at: Option<usize>,
+    dir_failed: usize,
+    run_end: usize,
+    run_at: Option<usize>,
+    ws: Option<(usize, usize)>,
+    tabs: Option<(usize, usize)>,
+    memo: LinkMemo,
+    dash: Option<(usize, usize)>,
 }
 
 impl<'a> Lexer<'a> {
-    /// A lexer at the start of `text`.
-    pub fn new(text: &'a str) -> Self {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView, graph_keyword: bool) -> Self {
+        let mut text = view.text.clone();
+        text.push(10);
+        let len = view.text.len();
+        let n = text.len();
+        let p = local_offset(view, from);
+        let dir_next = index_of(&text, "direction", p);
+        let at_next = index_of_unit(&text, b'@'.into(), p);
         Self {
+            src,
             text,
-            pos: 0,
-            stack: vec![Cond::Initial],
-            done: false,
-            first_graph: true,
-            lines: RefCell::new(None),
-            runs: RefCell::new(None),
-        }
-    }
-
-    fn rest(&self) -> &'a str {
-        &self.text[self.pos..]
-    }
-
-    /// The character at byte `i` of the rest.
-    fn at(&self, i: usize) -> Option<char> {
-        self.rest().get(i..).and_then(|s| s.chars().next())
-    }
-
-    /// `s` at the start of the rest.
-    fn literal(&self, s: &str) -> Option<usize> {
-        self.rest().starts_with(s).then_some(s.len())
-    }
-
-    /// `s\b` at the start of the rest (`s` ends with a word character).
-    fn keyword(&self, s: &str) -> Option<usize> {
-        let n = self.literal(s)?;
-        (!self.at(n).is_some_and(word)).then_some(n)
-    }
-
-    /// The end of the run of characters from `i` that `f` accepts.
-    fn run(&self, i: usize, f: impl Fn(char) -> bool) -> usize {
-        let r = self.rest();
-        r[i..]
-            .char_indices()
-            .find(|&(_, c)| !f(c))
-            .map_or(r.len(), |(k, _)| i + k)
-    }
-
-    /// `\s*` from `i`.
-    fn spaces(&self, i: usize) -> usize {
-        self.run(i, is_space)
-    }
-
-    /// A run of at least one character `f` accepts, from the start.
-    fn some(&self, f: impl Fn(char) -> bool) -> Option<usize> {
-        let n = self.run(0, f);
-        (n > 0).then_some(n)
-    }
-
-    /// One character `f` accepts.
-    fn one(&self, f: impl Fn(char) -> bool) -> Option<usize> {
-        self.at(0).filter(|&c| f(c)).map(char::len_utf8)
-    }
-
-    /// `<kw>\s*<c>\s*`.
-    fn label(&self, kw: &str, c: char) -> Option<usize> {
-        let n = self.literal(kw)?;
-        let i = self.spaces(n);
-        (self.at(i) == Some(c)).then(|| self.spaces(i + 1))
-    }
-
-    /// `[ \t]*` from `i`.
-    fn blanks(&self, i: usize) -> usize {
-        self.run(i, |c| c == ' ' || c == '\t')
-    }
-
-    /// `%%(?!\{)[^\n]*` from `i`.
-    fn comment(&self, i: usize) -> Option<usize> {
-        (self.rest()[i..].starts_with("%%") && self.at(i + 2) != Some('{'))
-            .then(|| self.run(i + 2, |c| c != '\n'))
-    }
-
-    /// `.*direction\s+<d>[^\n]*`. The line's matches are found once and kept, as every
-    /// token of the line tries the rule.
-    fn direction(&self, d: &str) -> Option<usize> {
-        let mut cache = self.lines.borrow_mut();
-        if !cache
-            .as_ref()
-            .is_some_and(|c| c.start <= self.pos && self.pos <= c.end)
-        {
-            let end = self.pos + self.run(0, dot);
-            let line = &self.text[self.pos..end];
-            let mut matches = Vec::new();
-            let mut from = 0;
-            while let Some(k) = line[from..].find("direction") {
-                let q = from + k;
-                let s = self.pos + q + "direction".len();
-                let e = s + self.text[s..]
-                    .char_indices()
-                    .find(|&(_, c)| !is_space(c))
-                    .map_or(self.text.len() - s, |(n, _)| n);
-                if e > s {
-                    let dir = self.text[e..].get(..2).unwrap_or("").to_owned();
-                    let tail = e + dir.len();
-                    let last = tail
-                        + self.text[tail..]
-                            .find('\n')
-                            .unwrap_or(self.text.len() - tail);
-                    matches.push((self.pos + q, dir, last));
-                }
-                from = q + 1;
-            }
-            *cache = Some(Lines {
-                start: self.pos,
-                end,
-                matches,
-            });
-        }
-        let c = cache.as_ref().expect("just set");
-        // `.*` is greedy: the last start that matches wins.
-        c.matches
-            .iter()
-            .rev()
-            .take_while(|(q, _, _)| *q >= self.pos)
-            .find(|(_, dir, _)| dir == d)
-            .map(|&(_, _, last)| last - self.pos)
-    }
-
-    /// `[^\s\"]+@(?=[^\{\"])`. The run's `@`s are found once and kept, as every token of the
-    /// run tries the rule.
-    fn link_id(&self) -> Option<usize> {
-        let in_run = |c: char| !is_space(c) && c != '"';
-        if !self.at(0).is_some_and(in_run) {
-            return None;
-        }
-        let mut cache = self.runs.borrow_mut();
-        if !cache
-            .as_ref()
-            .is_some_and(|c| c.start <= self.pos && self.pos < c.end)
-        {
-            let end = self.pos + self.run(0, in_run);
-            let ats = self.text[self.pos..end]
-                .char_indices()
-                .filter(|&(k, c)| {
-                    c == '@'
-                        && self.text[self.pos + k + 1..]
-                            .chars()
-                            .next()
-                            .is_some_and(|n| n != '{' && n != '"')
-                })
-                .map(|(k, _)| self.pos + k)
-                .collect();
-            *cache = Some(Runs {
-                start: self.pos,
-                end,
-                ats,
-            });
-        }
-        let c = cache.as_ref().expect("just set");
-        c.ats
-            .last()
-            .filter(|&&k| k > self.pos)
-            .map(|&k| k + 1 - self.pos)
-    }
-
-    /// The length rule `rule` matches at the current position, if it does.
-    #[allow(clippy::too_many_lines)]
-    fn try_rule(&self, rule: u8) -> Option<usize> {
-        let r = self.rest();
-        let first = self.at(0);
-        let is = |c: char| (first == Some(c)).then_some(1);
-        match rule {
-            0 => self.label("accTitle", ':'),
-            // `(?!\n||)*[^\n]*`: the lookahead never matches, so this is `[^\n]*`.
-            1 | 3 => Some(self.run(0, |c| c != '\n')),
-            2 => self.label("accDescr", ':'),
-            4 => self.label("accDescr", '{'),
-            5 | 12 | 111 => is('}'),
-            6 => Some(self.run(0, |c| c != '}')),
-            7 => self.literal("@{"),
-            8 | 9 | 23 | 24 | 115 => is('"'),
-            10 => self.some(|c| c != '"'),
-            11 => self.some(|c| !matches!(c, '}' | '^' | '"')),
-            13 => {
-                let n = self.literal("call")?;
-                let e = self.spaces(n);
-                (e > n).then_some(e)
-            }
-            14 => {
-                let n = self.literal("(")?;
-                let e = self.spaces(n);
-                (self.at(e) == Some(')')).then_some(e + 1)
-            }
-            15 | 108 => is('('),
-            16 => Some(self.run(0, |c| c != '(')),
-            17 | 107 => is(')'),
-            18 => Some(self.run(0, |c| c != ')')),
-            19 => self.some(|c| c != '`' && c != '"'),
-            20 => self.literal("`\""),
-            21 => self.literal("\"`"),
-            22 => self.some(|c| c != '"'),
-            25 => self.keyword("style"),
-            26 => self.keyword("default"),
-            27 => self.keyword("linkStyle"),
-            28 => self.keyword("interpolate"),
-            29 => self.keyword("classDef"),
-            30 => self.keyword("class"),
-            31 => {
-                let n = self.literal("href")?;
-                self.at(n)
-                    .filter(|&c| is_space(c))
-                    .map(|c| n + c.len_utf8())
-            }
-            32 => {
-                let n = self.literal("click")?;
-                let e = self.spaces(n);
-                (e > n).then_some(e)
-            }
-            33 => self.one(is_space),
-            34 => Some(self.run(0, |c| !is_space(c))),
-            35 => self.keyword("agentflow-beta"),
-            36 => self.keyword("flow"),
-            37 => self.keyword("connector"),
-            38 => self.keyword("global").map(|n| self.blanks(n)),
-            39 => self.keyword("end").map(|n| self.blanks(n)),
-            40 => self.keyword("_self"),
-            41 => self.keyword("_blank"),
-            42 => self.keyword("_parent"),
-            43 => self.keyword("_top"),
-            // `(\r?\n)*\s*\n`: white space up to its last line break.
-            44 => {
-                let end = self.spaces(0);
-                r[..end].rfind('\n').map(|k| k + 1)
-            }
-            45..=50 => {
-                let d = ["LR", "RL", "TB", "BT", "TD", "BR"][usize::from(rule - 45)];
-                let i = self.spaces(0);
-                (r[i..].starts_with(d) && !self.at(i + 2).is_some_and(word)).then_some(i + 2)
-            }
-            51..=53 => {
-                let c = ['<', '>', '^'][usize::from(rule - 51)];
-                let i = self.spaces(0);
-                (self.at(i) == Some(c)).then_some(i + 1)
-            }
-            54 => {
-                let i = self.spaces(0);
-                (self.at(i) == Some('v') && !self.at(i + 1).is_some_and(word)).then_some(i + 1)
-            }
-            55..=59 => self.direction(["TB", "BT", "RL", "LR", "TD"][usize::from(rule - 55)]),
-            // `[^\s\"]+@(?=[^\{\"])`
-            60 => self.link_id(),
-            61 => self.some(|c| c.is_ascii_digit()),
-            62 | 99 => is('#'),
-            63 => self.literal(":::"),
-            64 => is(':'),
-            65 | 100 => is('&'),
-            66 => is(';'),
-            67 => is(','),
-            68 | 98 => is('*'),
-            // `\s*--+[x>]\s*`
-            69 => {
-                let i = self.spaces(0);
-                let e = self.run(i, |c| c == '-');
-                (e - i >= 2 && matches!(self.at(e), Some('x' | '>'))).then(|| self.spaces(e + 1))
-            }
-            // `\s*--\s*`
-            70 => {
-                let i = self.spaces(0);
-                r[i..].starts_with("--").then(|| self.spaces(i + 2))
-            }
-            // `[^-]|-(?!-)+`
-            71 => {
-                let c = first?;
-                (c != '-' || self.at(1) != Some('-')).then_some(c.len_utf8())
-            }
-            // `\s*-\.+-\s*`
-            72 => {
-                let i = self.spaces(0);
-                if self.at(i) != Some('-') {
-                    return None;
-                }
-                let e = self.run(i + 1, |c| c == '.');
-                (e > i + 1 && self.at(e) == Some('-')).then(|| self.spaces(e + 1))
-            }
-            // `%%(?!\{)[^\n]*`
-            73 | 87 | 113 => self.comment(0),
-            74 => (matches!(first, Some('-' | '/' | ')')) && self.at(1) == Some(')')).then_some(2),
-            // `[^\(\)\[\]\{\}]|!\)+`: the first alternative takes the `!` too.
-            75 => self.one(|c| !matches!(c, '(' | ')' | '[' | ']' | '{' | '}')),
-            76 => self.literal("(-"),
-            77 => self.literal("])"),
-            78 => self.literal("(["),
-            79 => self.literal("]]"),
-            80 => self.literal("[["),
-            81 => self.literal("[|"),
-            82 | 94 => is('>'),
-            83 => self.literal(")]"),
-            84 => self.literal("[("),
-            85 => self.literal(")))"),
-            86 => self.literal("((("),
-            // `[\\(?=\])][\]]`
-            88 => (matches!(first, Some('\\' | '(' | '?' | '=' | ']' | ')'))
-                && self.at(1) == Some(']'))
-            .then_some(2),
-            89 => self.literal("/]"),
-            // `\/(?!\])|\\(?!\])|(?:[^\\\[\]\(\)\{\}\/%]+|(?!))+`
-            90 => match first? {
-                '/' | '\\' => (self.at(1) != Some(']')).then_some(1),
-                _ => self
-                    .some(|c| !matches!(c, '\\' | '[' | ']' | '(' | ')' | '{' | '}' | '/' | '%')),
+            len,
+            n,
+            offsets: view.runs.as_deref().map(|r| SourceOffsets::new(r, 0)),
+            view,
+            hole: first_hole(view, from),
+            w: TokenWriter::new((len.saturating_sub(p) / 3) + 8),
+            stack: Vec::new(),
+            state: S::Initial,
+            p,
+            first_graph: graph_keyword,
+            chars: chars(),
+            dir_next,
+            at_next,
+            line_end_at: None,
+            dir_failed: 0,
+            run_end: 0,
+            run_at: None,
+            ws: None,
+            tabs: None,
+            memo: LinkMemo {
+                from: None,
+                link: None,
+                start_link: None,
+                dotted: None,
             },
-            91 => self.literal("[/"),
-            92 => self.literal("[\\"),
-            93 => is('<'),
-            95 => is('^'),
-            96 => self.literal("\\|"),
-            97 => self.keyword("v"),
-            // `[ \t]*%%(?!\{)[^\n]*`
-            101 => self.comment(self.blanks(0)),
-            // `([A-Za-z0-9!"\#$%&'*+\.`?\\_\/]|-(?=[^\>\-\.])|(?!))+`
-            102 => {
-                let mut i = 0;
-                while let Some(c) = self.at(i) {
-                    let ok = node_char(c)
-                        || (c == '-'
-                            && self
-                                .at(i + 1)
-                                .is_some_and(|n| !matches!(n, '>' | '-' | '.')));
-                    if !ok {
-                        break;
-                    }
-                    i += c.len_utf8();
-                }
-                (i > 0).then_some(i)
-            }
-            103 => is('-'),
-            104 => self.one(unicode_letter),
-            105 | 106 => is('|'),
-            109 => is(']'),
-            110 => is('['),
-            112 => is('{'),
-            // `(?:[^\[\]\(\)\{\}\|\"%]+|(?!))+`
-            114 => self.some(|c| !matches!(c, '[' | ']' | '(' | ')' | '{' | '}' | '|' | '"' | '%')),
-            // `(\r?\n)+`
-            116 => {
-                let mut i = 0;
-                loop {
-                    if r[i..].starts_with('\n') {
-                        i += 1;
-                    } else if r[i..].starts_with("\r\n") {
-                        i += 2;
-                    } else {
-                        break;
-                    }
-                }
-                (i > 0).then_some(i)
-            }
-            117 => self.one(is_space),
-            118 => r.is_empty().then_some(0),
-            _ => None,
+            dash: None,
         }
     }
 
-    fn push(&mut self, c: Cond) {
-        self.stack.push(c);
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
+
+    fn run(mut self) -> TokenStream {
+        while self.p < self.n {
+            let before = self.p;
+            let c = self.ch(self.p);
+            if !self.step(c) || self.p == before {
+                self.no_match();
+            }
+        }
+        if let Some(k) = eof_value_kind(self.state) {
+            self.emit(k, self.len, self.len);
+        }
+        if self.state == S::Initial {
+            self.emit(t::EOF, self.len, self.len);
+        }
+        self.trivia(self.src.len() + 1);
+        let len = self.src.len();
+        self.w.finish(len)
+    }
+
+    fn no_match(&mut self) {
+        let e = code_point_end(&self.text, self.p).min(self.n);
+        self.emit(kind::ERROR, self.p, e);
+        self.stack.clear();
+        self.state = S::Initial;
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        match self.offsets.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        }
+    }
+
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            if h.kind != HoleKind::Drop {
+                let k = if h.kind == HoleKind::Comment {
+                    kind::COMMENT
+                } else {
+                    kind::DIRECTIVE
+                };
+                self.w.push(k, h.start, h.end);
+            }
+            self.hole += 1;
+        }
+    }
+
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.source(s);
+        let last = e.min(self.len);
+        let mut b = if last > s {
+            self.source(last - 1) + 1
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+        self.p = e;
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop && cu(self.src, b) == SEMI => h.end,
+            _ => b,
+        }
+    }
+
+    fn push(&mut self, s: S) {
+        self.stack.push(self.state);
+        self.state = s;
     }
 
     fn pop(&mut self) {
-        if self.stack.len() > 1 {
-            self.stack.pop();
-        }
+        self.state = self.stack.pop().unwrap_or(S::Initial);
     }
 
-    /// The rule's action; it may change the token's text.
-    #[allow(clippy::too_many_lines)]
-    fn act(&mut self, rule: u8, text: &mut String) -> Effect {
-        use Effect::{Skip, Token as T};
-        use sym::*;
-        let t = |s: u16| T(Some(s));
-        match rule {
-            0 => {
-                self.push(Cond::AccTitle);
-                t(ACC_TITLE)
-            }
-            1 => {
-                self.pop();
-                t(ACC_TITLE_VALUE)
-            }
-            2 => {
-                self.push(Cond::AccDescr);
-                t(ACC_DESCR)
-            }
-            3 => {
-                self.pop();
-                t(ACC_DESCR_VALUE)
-            }
-            4 => {
-                self.push(Cond::AccDescrMultiline);
-                Skip
-            }
-            5 | 12 | 14 | 17 | 20 | 23 | 33 => {
-                self.pop();
-                Skip
-            }
-            6 => t(ACC_DESCR_MULTILINE_VALUE),
-            7 => {
-                self.push(Cond::ShapeData);
-                text.clear();
-                t(SHAPE_DATA)
-            }
-            8 => {
-                self.push(Cond::ShapeDataStr);
-                t(SHAPE_DATA)
-            }
-            9 => {
-                self.pop();
-                t(SHAPE_DATA)
-            }
-            10 => {
-                *text = br_lines(text);
-                t(SHAPE_DATA)
-            }
-            11 => t(SHAPE_DATA),
-            13 => {
-                self.push(Cond::CallbackName);
-                Skip
-            }
-            15 => {
-                self.pop();
-                self.push(Cond::CallbackArgs);
-                Skip
-            }
-            16 => t(CALLBACKNAME),
-            18 => t(CALLBACKARGS),
-            19 => t(MD_STR),
-            21 => {
-                self.push(Cond::MdString);
-                Skip
-            }
-            22 => t(STR),
-            24 => {
-                self.push(Cond::Str);
-                Skip
-            }
-            25 => t(STYLE),
-            26 => t(DEFAULT),
-            27 => t(LINKSTYLE),
-            28 => t(INTERPOLATE),
-            29 => t(CLASSDEF),
-            30 => t(CLASS),
-            31 => t(HREF),
-            32 => {
-                self.push(Cond::Click);
-                Skip
-            }
-            34 => t(CLICK),
-            35 => {
-                if self.first_graph {
-                    self.first_graph = false;
-                    self.push(Cond::Dir);
-                }
-                t(GRAPH)
-            }
-            36 => t(FLOW),
-            37 => t(CONNECTOR),
-            38 => t(GLOBAL),
-            39 => t(END),
-            40..=43 => t(LINK_TARGET),
-            44 => {
-                self.pop();
-                t(NODIR)
-            }
-            45..=54 => {
-                self.pop();
-                t(DIR)
-            }
-            55 => t(DIRECTION_TB),
-            56 => t(DIRECTION_BT),
-            57 => t(DIRECTION_RL),
-            58 => t(DIRECTION_LR),
-            59 => t(DIRECTION_TD),
-            60 => t(LINK_ID),
-            61 => t(NUM),
-            62 | 99 => t(BRKT),
-            63 => t(STYLE_SEPARATOR),
-            64 => t(COLON),
-            65 | 100 => t(AMP),
-            66 => t(SEMI),
-            67 => t(COMMA),
-            68 | 98 => t(MULT),
-            69 => {
-                self.pop();
-                t(LINK)
-            }
-            70 => {
-                self.push(Cond::EdgeText);
-                t(START_LINK)
-            }
-            71 => t(EDGE_TEXT),
-            72 => t(LINK),
-            74 => {
-                self.pop();
-                t(ELLIPSE_END)
-            }
-            75 | 90 | 114 => t(TEXT),
-            76 => {
-                self.push(Cond::EllipseText);
-                t(ELLIPSE_START)
-            }
-            77 => {
-                self.pop();
-                t(STADIUMEND)
-            }
-            78 => {
-                self.push(Cond::Text);
-                t(STADIUMSTART)
-            }
-            79 => {
-                self.pop();
-                t(SUBROUTINEEND)
-            }
-            80 => {
-                self.push(Cond::Text);
-                t(SUBROUTINESTART)
-            }
-            81 => t(VERTEX_WITH_PROPS_START),
-            82 => {
-                self.push(Cond::Text);
-                t(TAGEND)
-            }
-            83 => {
-                self.pop();
-                t(CYLINDEREND)
-            }
-            84 => {
-                self.push(Cond::Text);
-                t(CYLINDERSTART)
-            }
-            85 => {
-                self.pop();
-                t(DOUBLECIRCLEEND)
-            }
-            86 => {
-                self.push(Cond::Text);
-                t(DOUBLECIRCLESTART)
-            }
-            88 => {
-                self.pop();
-                t(TRAPEND)
-            }
-            89 => {
-                self.pop();
-                t(INVTRAPEND)
-            }
-            91 => {
-                self.push(Cond::TrapText);
-                t(TRAPSTART)
-            }
-            92 => {
-                self.push(Cond::TrapText);
-                t(INVTRAPSTART)
-            }
-            93 => t(TAGSTART),
-            94 => t(TAGEND),
-            95 => t(UP),
-            // `SEP` and `QUOTE` are not symbols of the grammar.
-            96 | 115 => T(None),
-            97 => t(DOWN),
-            101 => t(COMMENT),
-            102 => t(NODE_STRING),
-            103 => t(MINUS),
-            104 => t(UNICODE_TEXT),
-            105 => {
-                self.pop();
-                t(PIPE)
-            }
-            106 => {
-                self.push(Cond::Text);
-                t(PIPE)
-            }
-            107 => {
-                self.pop();
-                t(PE)
-            }
-            108 => {
-                self.push(Cond::Text);
-                t(PS)
-            }
-            109 => {
-                self.pop();
-                t(SQE)
-            }
-            110 => {
-                self.push(Cond::Text);
-                t(SQS)
-            }
-            111 => {
-                self.pop();
-                t(DIAMOND_STOP)
-            }
-            112 => {
-                self.push(Cond::Text);
-                t(DIAMOND_START)
-            }
-            116 => t(NEWLINE),
-            117 => t(SPACE),
-            118 => t(EOF_TOKEN),
-            // 73, 87 and 113 (comments in a shape's text).
-            _ => Skip,
+    // --- character tests and scans ----------------------------------------------------------
+
+    fn is_quote(&mut self, i: usize) -> bool {
+        if self.ch(i) != DQUOTE {
+            return false;
         }
+        let at = self.source(i);
+        self.view
+            .mask
+            .as_ref()
+            .is_none_or(|m| m.get(at).is_none_or(|b| b & QUOTE == 0))
     }
 
-    /// The next token: its symbol (`None` for one the grammar does not know) and text.
-    ///
-    /// # Errors
-    ///
-    /// No rule matches.
-    pub fn next_token(&mut self) -> Result<(Option<u16>, Token), LexError> {
+    fn find(&self, ch: u8, start: usize) -> usize {
+        index_of_unit(&self.text, ch.into(), start).unwrap_or(self.n)
+    }
+
+    fn next_quote(&mut self, from: usize) -> usize {
+        let mut e = self.find(b'"', from);
+        while e < self.n && !self.is_quote(e) {
+            e = self.find(b'"', e + 1);
+        }
+        e
+    }
+
+    fn blank_run_end(&self, q: usize) -> usize {
+        let mut j = q;
+        while j + 1 < self.n && is_space(self.ch(j + 1)) {
+            j += 1;
+        }
+        j
+    }
+
+    fn line_break(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && !is_nl(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    fn spaces(&self, mut q: usize) -> usize {
+        while is_space(self.ch(q)) {
+            q += 1;
+        }
+        q
+    }
+
+    fn lit(&self, q: usize, s: &str) -> bool {
+        starts_with(&self.text, q, s)
+    }
+
+    /// `word\s*:\s*` (or `\{`) at `q`.
+    fn word_sep_at(&self, q: usize, word: &str, sep: u32) -> Option<usize> {
+        if !self.lit(q, word) {
+            return None;
+        }
+        let j = self.spaces(q + word.len());
+        (self.ch(j) == sep).then(|| self.spaces(j + 1))
+    }
+
+    /// `word\s+` at `q`.
+    fn word_spaces_at(&self, q: usize, word: &str) -> Option<usize> {
+        if !self.lit(q, word) || !is_space(self.ch(q + word.len())) {
+            return None;
+        }
+        Some(self.spaces(q + word.len()))
+    }
+
+    /// `\s*(?:LR|RL|TB|BT|TD|BR)\b`.
+    fn dir_at(&self, q: usize) -> Option<usize> {
+        let j = self.spaces(q);
+        let ok = ["LR", "RL", "TB", "BT", "TD", "BR"]
+            .iter()
+            .any(|d| self.lit(j, d));
+        (ok && !is_word(self.ch(j + 2))).then_some(j + 2)
+    }
+
+    /// `\s*[<>^]`.
+    fn dir_sym_at(&self, q: usize) -> Option<usize> {
+        let j = self.spaces(q);
+        matches!(self.ch(j), LT | GT | CARET).then_some(j + 1)
+    }
+
+    /// `\s*v\b`.
+    fn dir_v_at(&self, q: usize) -> Option<usize> {
+        let j = self.spaces(q);
+        (self.ch(j) == c(b'v') && !is_word(self.ch(j + 1))).then_some(j + 1)
+    }
+
+    /// `.*direction\s+XX[^\n\r]*` at `q`.
+    fn direction_at(&self, q: usize, dir: &str) -> Option<usize> {
+        let mut le = q;
+        while le < self.n && !is_line_end(self.ch(le)) {
+            le += 1;
+        }
+        // Greedy `.*`: the last start that matches wins.
+        let mut j = le;
         loop {
-            if self.done {
-                let at = self.text.len();
-                return Ok((
-                    Some(EOF),
-                    Token {
-                        text: String::new(),
-                        start: at,
-                        end: at,
-                    },
-                ));
-            }
-            if self.rest().is_empty() {
-                self.done = true;
-            }
-            let cond = *self.stack.last().expect("never empty");
-            let found = cond
-                .rules()
-                .iter()
-                .find_map(|&rule| self.try_rule(rule).map(|n| (rule, n)));
-            let Some((rule, n)) = found else {
-                if self.rest().is_empty() {
-                    continue;
+            if self.lit(j, "direction") {
+                let k = j + 9;
+                if is_space(self.ch(k)) {
+                    let m = self.spaces(k);
+                    if self.lit(m, dir) {
+                        let mut e = m + 2;
+                        while e < self.n && !is_nl(self.ch(e)) {
+                            e += 1;
+                        }
+                        return Some(e);
+                    }
                 }
-                return Err(LexError { at: self.pos });
-            };
-            let start = self.pos;
-            self.pos += n;
-            let mut text = self.text[start..self.pos].to_owned();
-            if let Effect::Token(symbol) = self.act(rule, &mut text) {
-                return Ok((
-                    symbol,
-                    Token {
-                        text,
-                        start,
-                        end: self.pos,
-                    },
-                ));
+            }
+            if j == q {
+                return None;
+            }
+            j -= 1;
+        }
+    }
+
+    /// jison `(\r?\n)*\s*\n`: a blank run up to its last line feed.
+    fn no_dir_end(&self, q: usize) -> Option<usize> {
+        let mut last = None;
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            let ch = self.ch(j);
+            if ch == LF || (ch == CR && self.ch(j + 1) != LF) {
+                last = Some(j);
+            }
+            j += 1;
+        }
+        last.map(|l| l + 1)
+    }
+
+    fn newline_end(&self, q: usize) -> Option<usize> {
+        let mut j = q;
+        while j < self.n && is_nl(self.ch(j)) {
+            j += 1;
+        }
+        (j > q).then_some(j)
+    }
+
+    /// `#\w+;`.
+    fn entity_at(&self, q: usize) -> bool {
+        if self.ch(q) != HASH {
+            return false;
+        }
+        let mut j = q + 1;
+        while is_word(self.ch(j)) {
+            j += 1;
+        }
+        j > q + 1 && self.ch(j) == SEMI
+    }
+
+    fn kw(&self, word: &str) -> bool {
+        self.lit(self.p, word) && !is_word(self.ch(self.p + word.len()))
+    }
+
+    /// The first character after any run of whitespace at `q`.
+    fn skip_ws(&mut self, q: usize) -> usize {
+        if let Some((from, to)) = self.ws
+            && q >= from
+            && q <= to
+        {
+            return to;
+        }
+        let mut j = q;
+        if is_space(self.ch(q)) {
+            while j < self.n && is_space(self.ch(j)) {
+                j += 1;
+            }
+            self.ws = Some((q, j));
+        }
+        j
+    }
+
+    /// The first character after any run of `[ \t]` at `q`.
+    fn skip_tabs(&mut self, q: usize) -> usize {
+        if let Some((from, to)) = self.tabs
+            && q >= from
+            && q <= to
+        {
+            return to;
+        }
+        let mut j = q;
+        while j < self.n && is_blank(self.ch(j)) {
+            j += 1;
+        }
+        self.tabs = Some((q, j));
+        j
+    }
+
+    /// `%%` not followed by `{` at `q`.
+    fn is_comment(&self, q: usize) -> bool {
+        self.ch(q) == PERCENT && self.ch(q + 1) == PERCENT && self.ch(q + 2) != LBRACE
+    }
+
+    /// The ends of `\s*--+[x>]\s*`, `\s*--\s*` and `\s*-.+-\s*` at `q`, memoised for the
+    /// character after the blanks.
+    fn links(&mut self, q: usize) -> LinkMemo {
+        let j = self.skip_ws(q);
+        if self.memo.from == Some(j) {
+            return self.memo;
+        }
+        self.memo = LinkMemo {
+            from: Some(j),
+            link: None,
+            start_link: None,
+            dotted: None,
+        };
+        if self.ch(j) != DASH {
+            return self.memo;
+        }
+        let d = self.ch(j + 1);
+        if d == DASH {
+            let e = self.dash_run_end(j);
+            let c = self.ch(e);
+            self.memo.start_link = Some(self.skip_ws(j + 2));
+            if c == LOWER_X || c == GT {
+                self.memo.link = Some(self.skip_ws(e + 1));
+            }
+        } else if d == DOT {
+            let mut e = j + 2;
+            while self.ch(e) == DOT {
+                e += 1;
+            }
+            if self.ch(e) == DASH {
+                self.memo.dotted = Some(self.skip_ws(e + 1));
+            }
+        }
+        self.memo
+    }
+
+    fn dash_run_end(&mut self, j: usize) -> usize {
+        match self.dash {
+            Some((from, to)) if j >= from && j < to => to,
+            _ => {
+                let mut e = j;
+                while self.ch(e) == DASH {
+                    e += 1;
+                }
+                self.dash = Some((j, e));
+                e
             }
         }
     }
-}
 
-/// `yytext.replace(/\n\s*/g, "<br/>")`.
-fn br_lines(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\n' {
-            while chars.peek().is_some_and(|&c| is_space(c)) {
-                chars.next();
-            }
-            out.push_str("<br/>");
+    // --- rules shared by several states -----------------------------------------------------
+
+    fn quote(&mut self) {
+        if self.ch(self.p + 1) == BACKTICK {
+            self.push(S::MdString);
+            self.p += 2;
         } else {
-            out.push(c);
+            self.push(S::String);
+            self.p += 1;
         }
     }
-    out
-}
 
-#[cfg(test)]
-mod tests {
-    use super::sym::*;
-    use super::*;
+    fn opener(&mut self, ch: u32) -> bool {
+        let d = self.ch(self.p + 1);
+        match ch {
+            LPAREN => {
+                if d == DASH {
+                    return self.open(S::EllipseText, t::ELLIPSE_START, 2);
+                }
+                if d == LBRACKET {
+                    return self.open(S::Text, t::STADIUM_START, 2);
+                }
+                if d == LPAREN && self.ch(self.p + 2) == LPAREN {
+                    return self.open(S::Text, t::DOUBLE_CIRCLE_START, 3);
+                }
+                self.open(S::Text, t::PS, 1)
+            }
+            LBRACKET => {
+                if d == LBRACKET {
+                    return self.open(S::Text, t::SUBROUTINE_START, 2);
+                }
+                if d == LPAREN {
+                    return self.open(S::Text, t::CYLINDER_START, 2);
+                }
+                if d == SLASH {
+                    return self.open(S::TrapText, t::TRAP_START, 2);
+                }
+                if d == BACKSLASH {
+                    return self.open(S::TrapText, t::INV_TRAP_START, 2);
+                }
+                self.open(S::Text, t::SQS, 1)
+            }
+            PIPE => self.open(S::Text, t::PIPE, 1),
+            LBRACE => self.open(S::Text, t::DIAMOND_START, 1),
+            _ => false,
+        }
+    }
 
-    fn tokens(text: &str) -> Vec<(Option<u16>, String)> {
-        let mut l = Lexer::new(text);
-        let mut out = Vec::new();
-        loop {
-            let (s, t) = l.next_token().unwrap();
-            out.push((s, t.text));
-            if s == Some(EOF) {
-                return out;
+    fn open(&mut self, state: S, k: u16, length: usize) -> bool {
+        self.push(state);
+        self.token(k, length)
+    }
+
+    fn token(&mut self, k: u16, length: usize) -> bool {
+        self.emit(k, self.p, self.p + length);
+        true
+    }
+
+    fn graph(&mut self, length: usize) {
+        if self.first_graph {
+            self.first_graph = false;
+            self.push(S::Dir);
+        }
+        self.emit(t::GRAPH, self.p, self.p + length);
+    }
+
+    fn node_string(&mut self) -> bool {
+        let p = self.p;
+        let mut q = p;
+        while q < self.n {
+            let ch = self.ch(q);
+            if ch == HASH && self.entity_at(q) {
+                break;
+            }
+            if self.chars.has(ch, NODE) {
+                q += 1;
+            } else if ch == DASH && q + 1 < self.n {
+                let d = self.ch(q + 1);
+                if d == GT || d == DASH || d == DOT {
+                    break;
+                }
+                q += 1;
+            } else {
+                break;
             }
         }
+        if q == p {
+            return false;
+        }
+        self.emit(t::NODE_STRING, p, q);
+        true
     }
 
-    fn symbols(text: &str) -> Vec<Option<u16>> {
-        tokens(text).into_iter().map(|(s, _)| s).collect()
+    /// The INITIAL links at p: `--+[x>]`, then `--` (opening edge text), then `-.+-`.
+    fn link(&mut self) -> bool {
+        let p = self.p;
+        let m = self.links(p);
+        if let Some(e) = m.link {
+            return self.token(t::LINK, e - p);
+        }
+        if let Some(e) = m.start_link {
+            self.push(S::EdgeText);
+            return self.token(t::START_LINK, e - p);
+        }
+        match m.dotted {
+            Some(e) => self.token(t::LINK, e - p),
+            None => false,
+        }
     }
 
-    #[test]
-    fn graph_and_direction() {
-        assert_eq!(
-            symbols("agentflow-beta LR\nA-->B\n"),
-            [
-                Some(GRAPH),
-                Some(DIR),
-                Some(NEWLINE),
-                Some(NODE_STRING),
-                Some(LINK),
-                Some(NODE_STRING),
-                Some(NEWLINE),
-                Some(EOF_TOKEN),
-                Some(EOF)
-            ]
-        );
-        assert_eq!(
-            symbols("agentflow-beta\n"),
-            [Some(GRAPH), Some(NODIR), Some(EOF_TOKEN), Some(EOF)]
-        );
+    /// `[ \t]*"%%"(?!\{)[^\n]*` at p: a comment, to its line break.
+    fn comment(&mut self) -> bool {
+        let j = self.skip_tabs(self.p);
+        if !self.is_comment(j) {
+            return false;
+        }
+        let e = self.line_break(j);
+        self.emit(t::COMMENT, self.p, e);
+        true
     }
 
-    #[test]
-    fn keywords_and_comments() {
-        let t = symbols("flow a\nend \t\nglobal\nconnector c\n  %% note\n");
-        assert_eq!(t[0], Some(FLOW));
-        assert!(t.contains(&Some(END)) && t.contains(&Some(GLOBAL)));
-        assert!(t.contains(&Some(CONNECTOR)) && t.contains(&Some(COMMENT)));
-        assert_eq!(tokens("end \t\n")[0].1, "end \t");
-        assert_eq!(tokens("  %% x\n")[0], (Some(COMMENT), "  %% x".to_owned()));
-        // A comment inside a shape's text is skipped.
-        assert!(!tokens("A[a %% b\n]").iter().any(|(_, t)| t.contains('%')));
+    /// A label's `"%%"(?!\{)[^\n]*`, which jison skips: trivia.
+    fn label_comment(&mut self) -> bool {
+        if !self.is_comment(self.p) {
+            return false;
+        }
+        let e = self.line_break(self.p);
+        self.emit(kind::COMMENT, self.p, e);
+        true
     }
 
-    #[test]
-    fn links() {
-        let t = tokens("A-- hi -->B");
-        assert_eq!(t[1], (Some(START_LINK), "-- ".to_owned()));
-        assert_eq!(t[2].0, Some(EDGE_TEXT));
-        assert_eq!(t[4], (Some(LINK), " -->".to_owned()));
-        assert_eq!(tokens("A --x B")[1], (Some(LINK), " --x ".to_owned()));
-        assert_eq!(tokens("A -.- B")[1], (Some(LINK), " -.- ".to_owned()));
-        assert_eq!(tokens("e1@-->B")[0], (Some(LINK_ID), "e1@".to_owned()));
+    fn is_run_break(&mut self, ch: u32, q: usize) -> bool {
+        (ch == DQUOTE && self.is_quote(q)) || is_space(ch)
     }
 
-    #[test]
-    fn shapes_and_text() {
-        assert_eq!(
-            symbols("A[a b](c)"),
-            [
-                Some(NODE_STRING),
-                Some(SQS),
-                Some(TEXT),
-                Some(SQE),
-                Some(PS),
-                Some(TEXT),
-                Some(PE),
-                Some(EOF_TOKEN),
-                Some(EOF)
-            ]
-        );
-        let t = tokens("A@{ shape: \"x\ny\" }");
-        assert_eq!(t[1], (Some(SHAPE_DATA), String::new()));
-        assert!(t.iter().any(|(_, s)| s == "x<br/>y"));
-        assert!(Lexer::new("A[\u{1F600}]").next_token().is_ok());
-        assert!(Lexer::new("\u{1F600}").next_token().is_err());
+    // --- states -----------------------------------------------------------------------------
+
+    fn step(&mut self, ch: u32) -> bool {
+        match self.state {
+            S::Initial => self.initial(ch),
+            S::String => self.string(ch),
+            S::MdString => self.md_string(ch),
+            S::AccTitle | S::AccDescr => self.acc_value(),
+            S::AccDescrMultiline => self.acc_descr_multiline(ch),
+            S::Dir => self.dir(ch),
+            S::Text => self.text_state(ch),
+            S::EllipseText => self.ellipse_text(ch),
+            S::TrapText => self.trap_text(ch),
+            S::EdgeText => self.edge_text(ch),
+            S::Click => self.click(ch),
+            S::CallbackName => self.callback_name(ch),
+            S::CallbackArgs => self.callback_args(ch),
+            S::ShapeData => self.shape_data(ch),
+            S::ShapeDataStr => self.shape_data_str(ch),
+        }
+    }
+
+    fn initial(&mut self, ch: u32) -> bool {
+        self.keyword(ch)
+            || self.direction()
+            || self.link_id(ch)
+            || self.punctuation(ch)
+            || self.blanks(ch)
+            || (ch == PERCENT && self.comment())
+            || self.word(ch)
+    }
+
+    fn keyword(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        match ch {
+            x if x == c(b'a') => self.acc_or_header(),
+            AT => {
+                if self.ch(p + 1) != LBRACE {
+                    return false;
+                }
+                self.push(S::ShapeData);
+                self.emit(t::SHAPE_DATA, p, p + 2);
+                true
+            }
+            x if x == c(b'c') => self.c_keyword(),
+            DQUOTE => {
+                if !self.is_quote(p) {
+                    return false;
+                }
+                self.quote();
+                true
+            }
+            x if x == c(b'h') => {
+                if !self.lit(p, "href") || !is_space(self.ch(p + 4)) {
+                    return false;
+                }
+                let e = if self.ch(p + 4) == CR && self.ch(p + 5) == LF {
+                    6
+                } else {
+                    5
+                };
+                self.emit(t::HREF, p, p + e);
+                true
+            }
+            x if x == c(b'g') => self.kw("global") && self.blank_ended(t::GLOBAL, 6),
+            x if x == c(b'e') => self.kw("end") && self.blank_ended(t::END, 3),
+            x if x == c(b'_') => {
+                for target in LINK_TARGETS {
+                    if self.kw(target) {
+                        return self.token(t::LINK_TARGET, target.len());
+                    }
+                }
+                false
+            }
+            x if x == c(b's') => self.kw("style") && self.token(t::STYLE, 5),
+            x if x == c(b'd') => self.kw("default") && self.token(t::DEFAULT, 7),
+            x if x == c(b'l') => self.kw("linkStyle") && self.token(t::LINK_STYLE, 9),
+            x if x == c(b'i') => self.kw("interpolate") && self.token(t::INTERPOLATE, 11),
+            x if x == c(b'f') => self.kw("flow") && self.token(t::FLOW, 4),
+            _ => false,
+        }
+    }
+
+    /// `accTitle:`, `accDescr:`, `accDescr {` and the `agentflow-beta` header.
+    fn acc_or_header(&mut self) -> bool {
+        let p = self.p;
+        if self.lit(p, "acc") {
+            if let Some(e) = self.word_sep_at(p, "accTitle", c(b':')) {
+                self.push(S::AccTitle);
+                self.emit(t::ACC_TITLE, p, e);
+                return true;
+            }
+            if let Some(e) = self.word_sep_at(p, "accDescr", c(b':')) {
+                self.push(S::AccDescr);
+                self.emit(t::ACC_DESCR, p, e);
+                return true;
+            }
+            if let Some(e) = self.word_sep_at(p, "accDescr", LBRACE) {
+                self.push(S::AccDescrMultiline);
+                self.p = e;
+                return true;
+            }
+        }
+        if !self.kw("agentflow-beta") {
+            return false;
+        }
+        self.graph(14);
+        true
+    }
+
+    /// `call`, `classDef`, `class`, `click` and `connector`, in jison's order.
+    fn c_keyword(&mut self) -> bool {
+        let p = self.p;
+        if let Some(e) = self.word_spaces_at(p, "call") {
+            self.push(S::CallbackName);
+            self.p = e;
+            return true;
+        }
+        if self.kw("classDef") {
+            return self.token(t::CLASS_DEF, 8);
+        }
+        if self.kw("class") {
+            return self.token(t::CLASS, 5);
+        }
+        if let Some(e) = self.word_spaces_at(p, "click") {
+            self.push(S::Click);
+            self.emit(t::CLICK_KEYWORD, p, p + 5);
+            self.p = e;
+            return true;
+        }
+        self.kw("connector") && self.token(t::CONNECTOR, 9)
+    }
+
+    /// A keyword of `length` characters at p and the `[ \t]*` after it.
+    fn blank_ended(&mut self, k: u16, length: usize) -> bool {
+        let mut e = self.p + length;
+        while is_blank(self.ch(e)) {
+            e += 1;
+        }
+        self.emit(k, self.p, e);
+        true
+    }
+
+    fn direction(&mut self) -> bool {
+        let p = self.p;
+        let Some(mut next) = self.dir_next else {
+            return false;
+        };
+        if p < self.dir_failed {
+            return false;
+        }
+        if next < p {
+            self.dir_next = index_of(&self.text, "direction", p);
+            match self.dir_next {
+                Some(x) => next = x,
+                None => return false,
+            }
+        }
+        if self.line_end_at.is_none_or(|l| l < p) {
+            let mut l = p;
+            while l < self.n && !is_line_end(self.ch(l)) {
+                l += 1;
+            }
+            self.line_end_at = Some(l);
+        }
+        let line_end = self.line_end_at.unwrap_or(p);
+        if next >= line_end {
+            return false;
+        }
+        let dirs = [
+            (t::DIRECTION_TB, "TB"),
+            (t::DIRECTION_BT, "BT"),
+            (t::DIRECTION_RL, "RL"),
+            (t::DIRECTION_LR, "LR"),
+            (t::DIRECTION_TD, "TD"),
+        ];
+        for (k, d) in dirs {
+            if let Some(e) = self.direction_at(p, d) {
+                self.emit(k, p, e);
+                return true;
+            }
+        }
+        self.dir_failed = line_end;
+        false
+    }
+
+    fn link_id(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        if self.at_next.is_none() || self.is_run_break(ch, p) {
+            return false;
+        }
+        if p >= self.run_end {
+            if self.at_next.is_some_and(|a| a < p) {
+                self.at_next = index_of_unit(&self.text, b'@'.into(), p);
+            }
+            let mut q = p;
+            while q < self.n {
+                let cq = self.ch(q);
+                if self.is_run_break(cq, q) {
+                    break;
+                }
+                q += 1;
+            }
+            self.run_end = q;
+            self.run_at = None;
+            if let Some(at) = self.at_next
+                && at < q
+            {
+                let mut k = q.min(self.n - 1);
+                while k > at {
+                    k -= 1;
+                    if self.ch(k) != AT {
+                        continue;
+                    }
+                    let after = self.ch(k + 1);
+                    if after != LBRACE && !(after == DQUOTE && self.is_quote(k + 1)) {
+                        self.run_at = Some(k);
+                        break;
+                    }
+                }
+            }
+        }
+        match self.run_at {
+            Some(r) if r > p => {
+                self.emit(t::LINK_ID, p, r + 1);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn punctuation(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        if is_digit(ch) {
+            let mut e = p + 1;
+            while is_digit(self.ch(e)) {
+                e += 1;
+            }
+            self.emit(t::NUM, p, e);
+            return true;
+        }
+        match ch {
+            HASH => {
+                if self.entity_at(p) {
+                    return false;
+                }
+                self.token(t::BRKT, 1)
+            }
+            x if x == c(b':') => {
+                if self.ch(p + 1) == c(b':') && self.ch(p + 2) == c(b':') {
+                    return self.token(t::STYLE_SEPARATOR, 3);
+                }
+                self.token(t::COLON, 1)
+            }
+            x if x == c(b'&') => self.token(t::AMP, 1),
+            SEMI => self.token(t::SEMI, 1),
+            x if x == c(b',') => self.token(t::COMMA, 1),
+            x if x == c(b'*') => self.token(t::MULT, 1),
+            LT => self.token(t::TAG_START, 1),
+            CARET => self.token(t::UP, 1),
+            _ => self.shape_or_link(ch),
+        }
+    }
+
+    fn shape_or_link(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        match ch {
+            DASH => self.link() || self.node_string() || self.token(t::MINUS, 1),
+            LBRACKET => {
+                if self.ch(p + 1) == PIPE {
+                    return self.token(t::VERTEX_WITH_PROPS_START, 2);
+                }
+                self.opener(ch)
+            }
+            LPAREN | PIPE | LBRACE => self.opener(ch),
+            GT => {
+                self.push(S::Text);
+                self.token(t::TAG_END, 1)
+            }
+            BACKSLASH => {
+                if self.ch(p + 1) == PIPE {
+                    return self.token(t::SEP, 2);
+                }
+                self.node_string()
+            }
+            x if x == c(b'v') => {
+                if !is_word(self.ch(p + 1)) {
+                    return self.token(t::DOWN, 1);
+                }
+                self.node_string()
+            }
+            // `=` never joins an id (mermaid 12.2.0 compiled its rule to `(?!)`).
+            _ => false,
+        }
+    }
+
+    fn blanks(&mut self, ch: u32) -> bool {
+        if !is_space(ch) {
+            return false;
+        }
+        if self.link() {
+            return true;
+        }
+        if is_blank(ch) && self.comment() {
+            return true;
+        }
+        if let Some(e) = self.newline_end(self.p) {
+            self.emit(kind::NEWLINE, self.p, e);
+            return true;
+        }
+        self.token(t::SPACE, 1)
+    }
+
+    fn word(&mut self, ch: u32) -> bool {
+        if ch <= 127 {
+            return self.node_string();
+        }
+        if !is_unicode_letter(ch) {
+            return false;
+        }
+        self.token(t::UNICODE_TEXT, 1)
+    }
+
+    fn string(&mut self, ch: u32) -> bool {
+        if ch == DQUOTE && self.is_quote(self.p) {
+            if self.ch(self.p + 1) == BACKTICK {
+                self.push(S::MdString);
+                self.p += 2;
+            } else {
+                self.pop();
+                self.p += 1;
+            }
+        } else {
+            let e = self.next_quote(self.p);
+            self.emit(t::STR, self.p, e);
+        }
+        true
+    }
+
+    fn md_string(&mut self, ch: u32) -> bool {
+        if ch == BACKTICK {
+            if !self.is_quote(self.p + 1) {
+                return false;
+            }
+            self.pop();
+            self.p += 2;
+            return true;
+        }
+        if ch == DQUOTE && self.is_quote(self.p) {
+            self.quote();
+            return true;
+        }
+        let mut q = self.p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if cq == BACKTICK || (cq == DQUOTE && self.is_quote(q)) {
+                break;
+            }
+            q += 1;
+        }
+        self.emit(t::MD_STR, self.p, q);
+        true
+    }
+
+    fn acc_value(&mut self) -> bool {
+        let mut e = self.p;
+        while e < self.n && !is_nl(self.ch(e)) {
+            e += 1;
+        }
+        let k = if self.state == S::AccTitle {
+            t::ACC_TITLE_VALUE
+        } else {
+            t::ACC_DESCR_VALUE
+        };
+        self.pop();
+        self.emit(k, self.p, e);
+        true
+    }
+
+    fn acc_descr_multiline(&mut self, ch: u32) -> bool {
+        if ch == RBRACE {
+            self.pop();
+            self.p += 1;
+        } else {
+            let e = self.find(b'}', self.p);
+            self.emit(t::ACC_DESCR_MULTILINE_VALUE, self.p, e);
+        }
+        true
+    }
+
+    fn dir(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        if ch == DQUOTE && self.is_quote(p) {
+            self.quote();
+        } else if let Some(e) = self.no_dir_end(p) {
+            self.pop();
+            self.emit(t::NO_DIR, p, e);
+        } else if let Some(e) = self
+            .dir_at(p)
+            .or_else(|| self.dir_sym_at(p))
+            .or_else(|| self.dir_v_at(p))
+        {
+            self.pop();
+            self.emit(t::DIR, p, e);
+        } else {
+            return self.opener(ch);
+        }
+        true
+    }
+
+    fn percent_ends(&self, q: usize) -> bool {
+        self.ch(q + 1) == PERCENT
+    }
+
+    fn text_state(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        let d = self.ch(p + 1);
+        match ch {
+            LPAREN | LBRACKET | LBRACE => return self.opener(ch),
+            RBRACKET => {
+                self.pop();
+                if d == RPAREN {
+                    return self.token(t::STADIUM_END, 2);
+                }
+                if d == RBRACKET {
+                    return self.token(t::SUBROUTINE_END, 2);
+                }
+                return self.token(t::SQE, 1);
+            }
+            RPAREN => {
+                self.pop();
+                if d == RBRACKET {
+                    return self.token(t::CYLINDER_END, 2);
+                }
+                if d == RPAREN && self.ch(p + 2) == RPAREN {
+                    return self.token(t::DOUBLE_CIRCLE_END, 3);
+                }
+                return self.token(t::PE, 1);
+            }
+            PIPE => {
+                self.pop();
+                return self.token(t::PIPE, 1);
+            }
+            RBRACE => {
+                self.pop();
+                return self.token(t::DIAMOND_STOP, 1);
+            }
+            _ => {}
+        }
+        if ch == DQUOTE && self.is_quote(p) {
+            self.quote();
+            return true;
+        }
+        if ch == PERCENT && self.percent_ends(p) {
+            return self.label_comment();
+        }
+        let mut q = p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if self.chars.has(cq, TEXT_STOP) || (cq == DQUOTE && self.is_quote(q)) {
+                break;
+            }
+            if cq == PERCENT && self.percent_ends(q) {
+                break;
+            }
+            q += 1;
+        }
+        self.emit(t::TEXT, p, q);
+        true
+    }
+
+    fn ellipse_text(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        let d = self.ch(p + 1);
+        if ch == DQUOTE && self.is_quote(p) {
+            self.quote();
+            return true;
+        }
+        if self.label_comment() {
+            return true;
+        }
+        if (ch == DASH || ch == SLASH || ch == RPAREN) && d == RPAREN {
+            self.pop();
+            return self.token(t::ELLIPSE_END, 2);
+        }
+        if ch == LPAREN || ch == LBRACKET || ch == LBRACE {
+            return self.opener(ch);
+        }
+        if ch == RPAREN || ch == RBRACKET || ch == RBRACE {
+            return false;
+        }
+        let mut q = p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if self.chars.has(cq, ELLIPSE_STOP) || (cq == DQUOTE && self.is_quote(q)) {
+                break;
+            }
+            if (cq == DASH || cq == SLASH) && self.ch(q + 1) == RPAREN {
+                break;
+            }
+            if self.is_comment(q) {
+                break;
+            }
+            q += 1;
+        }
+        self.emit(t::TEXT, p, q);
+        true
+    }
+
+    fn trap_text(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        let d = self.ch(p + 1);
+        if ch == DQUOTE && self.is_quote(p) {
+            self.quote();
+            return true;
+        }
+        let end = d == RBRACKET;
+        match ch {
+            LPAREN => {
+                if !end {
+                    return self.opener(ch);
+                }
+                self.pop();
+                return self.token(t::TRAP_END, 2);
+            }
+            LBRACKET | LBRACE => return self.opener(ch),
+            BACKSLASH => {
+                if !end {
+                    return self.token(t::TEXT, 1);
+                }
+                self.pop();
+                return self.token(t::TRAP_END, 2);
+            }
+            SLASH => {
+                if !end {
+                    return self.token(t::TEXT, 1);
+                }
+                self.pop();
+                return self.token(t::INV_TRAP_END, 2);
+            }
+            RBRACKET | RPAREN => {
+                if !end {
+                    return false;
+                }
+                self.pop();
+                return self.token(t::TRAP_END, 2);
+            }
+            RBRACE => return false,
+            PERCENT if self.percent_ends(p) => return self.label_comment(),
+            _ => {}
+        }
+        if (ch == QUESTION || ch == EQUALS) && end {
+            self.pop();
+            return self.token(t::TRAP_END, 2);
+        }
+        let mut q = p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if self.chars.has(cq, TRAP_STOP) || (cq == PERCENT && self.percent_ends(q)) {
+                break;
+            }
+            q += 1;
+        }
+        self.emit(t::TEXT, p, q);
+        true
+    }
+
+    /// Edge text after `--`, closed by `--+[x>]`.
+    fn edge_text(&mut self, ch: u32) -> bool {
+        let p = self.p;
+        if ch == DQUOTE && self.is_quote(p) {
+            self.quote();
+            return true;
+        }
+        if let Some(e) = self.links(p).link {
+            self.pop();
+            return self.token(t::LINK, e - p);
+        }
+        if ch == DASH && self.ch(p + 1) == DASH {
+            return false;
+        }
+        let mut q = p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if cq == DQUOTE && self.is_quote(q) {
+                break;
+            }
+            if cq == DASH {
+                if self.ch(q + 1) == DASH {
+                    break;
+                }
+            } else if is_space(cq) {
+                if self.links(q).link.is_some() {
+                    break;
+                }
+                q = self.blank_run_end(q);
+            }
+            q += 1;
+        }
+        self.emit(t::EDGE_TEXT, p, q);
+        true
+    }
+
+    fn click(&mut self, ch: u32) -> bool {
+        if ch == DQUOTE && self.is_quote(self.p) {
+            self.quote();
+        } else if is_space(ch) {
+            self.pop();
+            self.p += if ch == CR && self.ch(self.p + 1) == LF {
+                2
+            } else {
+                1
+            };
+        } else {
+            let mut q = self.p + 1;
+            while q < self.n && !is_space(self.ch(q)) {
+                q += 1;
+            }
+            self.emit(t::CLICK, self.p, q);
+        }
+        true
+    }
+
+    /// `\(\s*\)` at `q`.
+    fn empty_call_at(&self, q: usize) -> Option<usize> {
+        if self.ch(q) != LPAREN {
+            return None;
+        }
+        let j = self.spaces(q + 1);
+        (self.ch(j) == RPAREN).then_some(j + 1)
+    }
+
+    fn callback_name(&mut self, ch: u32) -> bool {
+        if ch == LPAREN {
+            let e = self.empty_call_at(self.p);
+            self.pop();
+            match e {
+                Some(e) => self.p = e,
+                None => {
+                    self.push(S::CallbackArgs);
+                    self.p += 1;
+                }
+            }
+        } else {
+            let e = self.find(b'(', self.p);
+            self.emit(t::CALLBACK_NAME, self.p, e);
+        }
+        true
+    }
+
+    fn callback_args(&mut self, ch: u32) -> bool {
+        if ch == RPAREN {
+            self.pop();
+            self.p += 1;
+        } else {
+            let e = self.find(b')', self.p);
+            self.emit(t::CALLBACK_ARGS, self.p, e);
+        }
+        true
+    }
+
+    fn shape_data(&mut self, ch: u32) -> bool {
+        if ch == DQUOTE && self.is_quote(self.p) {
+            self.push(S::ShapeDataStr);
+            return self.token(t::SHAPE_DATA, 1);
+        }
+        if ch == RBRACE {
+            self.pop();
+            return self.token(t::SHAPE_DATA_END, 1);
+        }
+        if ch == CARET {
+            return false;
+        }
+        let mut q = self.p + 1;
+        while q < self.n {
+            let cq = self.ch(q);
+            if self.chars.has(cq, SHAPE_DATA_STOP) || (cq == DQUOTE && self.is_quote(q)) {
+                break;
+            }
+            q += 1;
+        }
+        self.emit(t::SHAPE_DATA, self.p, q);
+        true
+    }
+
+    fn shape_data_str(&mut self, ch: u32) -> bool {
+        if ch == DQUOTE && self.is_quote(self.p) {
+            self.pop();
+            return self.token(t::SHAPE_DATA, 1);
+        }
+        let e = self.next_quote(self.p);
+        self.emit(t::SHAPE_DATA, self.p, e);
+        true
     }
 }

@@ -1282,49 +1282,41 @@ as written for this) and `Options.swimlane`; a length that is not a number from 
 `rounded` in naiad's options, so a facade render without a curve draws rounded edges where
 v12 draws `basis`.
 
-## Agentflow diagrams (experimental, from Mermaid 12)
+## Agentflow diagrams (`@mermaid-js/diagram-agentflow`)
 
-Mermaid 12's `agentflow-beta` is a fork of flowcharts for agent workflows; naiad ports its
-jison grammar (dumped tables), its DB and the layout its renderer asks for.
+v13's agentflow plugin (`13.0.0-alpha.1`, shipped with mermaid 13.0.0-alpha.3) replaces
+v12's jison grammar with a hand-written lexer and parser that keep v12's behaviour, and lays
+the diagram out with core's layered engine through a copy of flowchart's builder.
 
-- The DB keeps comments while cleaning the text and turns `}` followed by blanks and a
-  newline into `}\n` before parsing. A flow's colour slot is `(7 + n % 5) % 12`, `n` counting
-  the flows.
-- The renderer hands the DB's data to the unified renderer with `layout` from the config:
-  ELK by default in 12.3.0. naiad has no ELK, so it draws with dagre (the fixtures render
-  with `layout: 'dagre'`). `render` prefixes every node's DOM id with the diagram id first.
-- The dagre wrapper (`dagre/index.js`, `mermaid-graphlib.js`) splits each self loop into two
-  `labelRect` helpers and three edges, records every flow with children in `clusterDb`, moves
-  edges that end at a flow to a node inside it (`findNonClusterChild`, with
-  `findSafeAnchorNode` avoiding flows that will be extracted) and marks them `fromCluster` or
-  `toCluster`, then extracts each flow without edges to the outside into a graph of its own,
-  laid out across the parent's direction (TB becomes LR, everything else TB) unless the flow
-  sets `direction`, with `ranksep` 25 larger per level. `copy` reads `graph.edges(node)`,
-  which is every edge of the graph, so the first leaf it copies brings all the flow's edges
-  and their ends along, in edge order.
-- At the top level edges are painted between their data ends (`edge.start`, `edge.end`), so
-  an edge moved to a node inside a flow meets the flow's frame and is then cut where it
-  enters (`cutPathAtIntersect` on the routed points, not the met ones); inside an extracted
-  graph they are painted between the graph's ends. `cutPathAtIntersect` gives up the
-  crossing for a line straight through the centre (`r === 0` takes the last point outside).
-- A flow without children reaches `insertNode` with shape `flowGroup` and fails (`No such
-  shape`); an edge to a name without a node (a connector) fails reading its shape.
-- On the 53 drawable cases and 3,000 generated diagrams, naiad's layout matched v12's
-  geometry (every node box, flow frame, edge point, path and label position, and the view
-  box).
-- The colours come from `styles.ts`. On a colour theme `genColor` gives each node kind a
-  slot of `borderColorArray` and `bkgColorArray` (`colorSlots.ts`: tool 0, task 1,
-  decision 2, input 3, refdoc 4, connector 5, action 6, matched by the `af-kind-<kind>`
-  class on rects, paths and polygons) and the flows the slots after them (`data-color-id`,
-  on the frame and on a collapsed flow's box). Otherwise `.node` shapes take `mainBkg` and
-  `nodeBorder`, and a flow's frame (`.flow-cluster rect`) is unfilled with `clusterBorder`
-  at 0.75 px. A collapsed flow's separator keeps the `stroke` attribute `collapsedGroup`
-  writes (`flowContainerStroke || secondaryBorderColor` for a flow), which no rule
-  overrides, and its three dots are `nodeBorder` at half opacity. The renderer inserts the
-  `point`, `circle`, `cross` and `hierarchy` markers and the title as
-  `agentflowTitleText`.
-- A self loop on a flow (`a --> main` inside `main`) is drawn by v12 as a path of one point
-  (`M…Z`): the three helper edges are cut at the flow's frame and nothing is left.
+- The parser reports v12's quirks as diagnostics: a multi-line `@{ … }` body that fails as
+  block YAML is retried once without the commas that end its lines
+  (`stripLineTrailingCommas`); a flow nesting that would close a cycle is refused with
+  `CONTAINMENT_VIOLATION` at the inner opening; `connectors` is a reserved id, drawn nowhere.
+  `click … callback` warns `CALLBACK_IGNORED` (last, after the sorted diagnostics).
+- Collapsed flows (`@{ view: collapsed }`) are drawn as cards (`rect.flow-collapsed`, a
+  dashed separator in `flowContainerStroke`, three dots); everything inside is hidden and
+  edges to hidden ends are redirected to the outermost collapsed flow. An edge whose two
+  distinct ends fold into one card is dropped; an authored `x --> x` is kept.
+- Lengths come from three places: the `agentflow` section (spacing, wrapping, least width,
+  padding, title margin), `flowchart.padding` (node padding, which the theme's paddings are
+  multiples of) and `flowchart.subGraphTitleMargin` (room around a flow's title). Any of
+  them that is not a number from 0 below 10000 (or a numeric string) is the default with
+  one `AGENTFLOW_CONFIG_INVALID` warning per key; `titleTopMargin` is read only when the
+  front matter has a title.
+- Upstream's config has no `flowchart.curve` unless something sets it; naiad's `Options`
+  holds `rounded`, which the facade passes on as unset, so an explicit `curve: rounded`
+  draws curved routes where upstream draws stepped ones with rounded corners (and text
+  output does not warn about the curve), as for requirement diagrams.
+- After layout every route end is moved onto the outline of the shape it meets
+  (`endsOnOutlines`); an edge between a flow and one of its members runs straight out of the
+  member to the nearest side of the frame. Text output keeps the routes on the grid.
+- Colours: under a palette theme each node kind has a slot of `borderColorArray` /
+  `bkgColorArray` (tool 0, task 1, decision 2, input 3, refdoc 4, connector 5, action 6) and
+  the flows cycle the slots after them in declaration order; frames are unfilled otherwise.
+- Text output fits `ascii.maxWidth` like flowcharts, and warns `ASCII_DROPPED` for styles,
+  curves, emphasis, animation, links and SVG-only options (naming the keys).
+- naiad matches upstream byte for byte on the corpus, the configured cases and 2,500
+  generated diagrams (SVG, text and warnings), and on 697 parse fixtures.
 
 ## Markdown labels (Mermaid 12, for experimental diagrams)
 

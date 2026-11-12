@@ -88,6 +88,8 @@ export interface Options {
     stepNumbers?: boolean | null;
     /** Read only by swimlane diagrams: the seconds an edge step takes (1). */
     stepDuration?: number | null;
+    /** Read only by agentflow diagrams: the space above and below a flow's title. */
+    subGraphTitleMargin?: { top?: number | null; bottom?: number | null } | null;
   } | null;
   /** The `sequence` config section. Numbers may be strings, as in Mermaid's config. */
   sequence?: {
@@ -630,21 +632,21 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
-   * The `agentflow` config section, read only by builds with the experimental `agentflow`
-   * feature (not in the npm package's default build). Mermaid 12's keys: `nodeSpacing` (50),
-   * `rankSpacing` (50), `wrappingWidth` (120), `minNodeWidth` (120), `diagramPadding` (8),
-   * `titleTopMargin` (25) and `useMaxWidth` (true); a length that is not a number from 0
-   * below 10000 keeps its default. Agentflow diagrams also read `padding`, `curve` and
-   * `inheritDir` from the `flowchart` section, as Mermaid 12 does. `theme`, `look`, `layout`
-   * and `useWidth` are accepted and unused.
+   * The `agentflow` config section: `nodeSpacing` (50), `rankSpacing` (50), `wrappingWidth`
+   * (120), `minNodeWidth` (120), `diagramPadding` (8), `titleTopMargin` (25) and `useMaxWidth`
+   * (true). A length is a number from 0 below 10000 or a string that reads as one; anything
+   * else is the default with an `AGENTFLOW_CONFIG_INVALID` warning. Agentflow diagrams also
+   * read `padding`, `curve`, `inheritDir` and `subGraphTitleMargin` from the `flowchart`
+   * section. `theme` and `layout` beat the root ones; `look` and `useWidth` are accepted and
+   * unused.
    */
   agentflow?: {
-    nodeSpacing?: number | null;
-    rankSpacing?: number | null;
-    wrappingWidth?: number | null;
-    minNodeWidth?: number | null;
-    diagramPadding?: number | null;
-    titleTopMargin?: number | null;
+    nodeSpacing?: number | string | null;
+    rankSpacing?: number | string | null;
+    wrappingWidth?: number | string | null;
+    minNodeWidth?: number | string | null;
+    diagramPadding?: number | string | null;
+    titleTopMargin?: number | string | null;
     useMaxWidth?: boolean | null;
     theme?: unknown;
     look?: unknown;

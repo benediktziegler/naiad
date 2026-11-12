@@ -1,0 +1,14 @@
+{
+  "columns": 10,
+  "rows": 9,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class, linkStyle); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

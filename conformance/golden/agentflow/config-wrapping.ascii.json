@@ -1,0 +1,10 @@
+{
+  "columns": 102,
+  "rows": 25,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no options that only shape the SVG (agentflow.useMaxWidth, agentflow.minNodeWidth); dropped."
+    }
+  ]
+}

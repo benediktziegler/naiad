@@ -68,6 +68,10 @@ pub struct FlowchartConfig {
     /// `stepDuration`, as written, read only by swimlane diagrams (see `title_top_margin`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step_duration: Option<Json>,
+    /// `subGraphTitleMargin` (`top` and `bottom`), as written. Flowcharts do not read it;
+    /// agentflows do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub_graph_title_margin: Option<Json>,
 }
 
 /// [`FlowchartConfig`] as written: every key optional, `null` the same as missing.
@@ -86,6 +90,7 @@ struct RawConfig {
     title_top_margin: Option<Json>,
     step_numbers: Option<Json>,
     step_duration: Option<Json>,
+    sub_graph_title_margin: Option<Json>,
 }
 
 /// JavaScript truthiness.
@@ -130,6 +135,7 @@ impl From<RawConfig> for FlowchartConfig {
             title_top_margin: raw.title_top_margin.filter(|v| !v.is_null()),
             step_numbers: raw.step_numbers.filter(|v| !v.is_null()),
             step_duration: raw.step_duration.filter(|v| !v.is_null()),
+            sub_graph_title_margin: raw.sub_graph_title_margin.filter(|v| !v.is_null()),
         }
     }
 }
@@ -149,6 +155,7 @@ impl Default for FlowchartConfig {
             title_top_margin: None,
             step_numbers: None,
             step_duration: None,
+            sub_graph_title_margin: None,
         }
     }
 }

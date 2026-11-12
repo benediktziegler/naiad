@@ -976,6 +976,21 @@ pub static USECASE: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-agentflow` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static AGENTFLOW: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "flowContainerStroke", alias: "afc", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("flowContainerStroke", "secondaryBorderColor")],
+    dark: &[],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -1005,6 +1020,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "railroad" => &RAILROAD,
         "c4" => &C4,
         "usecase" => &USECASE,
+        "agentflow" => &AGENTFLOW,
         _ => return None,
     })
 }

@@ -284,11 +284,12 @@ def render(
     the ``flowchart`` section as Mermaid 12 does, including ``titleTopMargin``,
     ``stepNumbers`` and ``stepDuration``; ``treeView`` takes ``useMaxWidth``,
     ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
-    ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow``, read
-    only by builds with the experimental ``agentflow`` feature, takes Mermaid 12's keys
+    ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow`` takes
     ``nodeSpacing``, ``rankSpacing``, ``wrappingWidth``, ``minNodeWidth``,
-    ``diagramPadding``, ``titleTopMargin`` and ``useMaxWidth``, and agentflow diagrams read
-    ``padding``, ``curve`` and ``inheritDir`` from the ``flowchart`` section;
+    ``diagramPadding``, ``titleTopMargin`` and ``useMaxWidth`` (a length that does not read
+    as one warns ``AGENTFLOW_CONFIG_INVALID``), and ``theme`` and ``layout``, which beat the
+    root ones; agentflow diagrams read ``padding``, ``curve``, ``inheritDir`` and
+    ``subGraphTitleMargin`` from the ``flowchart`` section;
     ``eventmodeling`` takes ``useMaxWidth`` and ``padding``, and ``rowHeight``, which
     nothing reads).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale

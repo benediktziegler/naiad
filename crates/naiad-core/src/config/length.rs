@@ -27,8 +27,9 @@ pub enum ConfigLength {
     Refused(Value),
 }
 
-/// `^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$` (case-insensitive): the number.
-fn numeric(s: &str) -> Option<f64> {
+/// `^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$` (case-insensitive): the number of a
+/// whole numeric string (`"20"`, `" 2.5 "`), as upstream's `numericValue` reads it.
+pub fn numeric(s: &str) -> Option<f64> {
     let t = crate::preprocess::js_trim(s).as_bytes();
     let mut i = usize::from(matches!(t.first(), Some(b'+' | b'-')));
     let digits = |i: &mut usize| {

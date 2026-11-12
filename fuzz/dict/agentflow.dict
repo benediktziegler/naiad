@@ -1,4 +1,4 @@
-# agentflow (experimental): agentflow-beta, read by Mermaid 12's agentflow grammar
+# agentflow: agentflow-beta, read by @mermaid-js/diagram-agentflow's lexer
 "agentflow-beta"
 "agentflow-beta LR"
 "TB"

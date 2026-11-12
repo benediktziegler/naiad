@@ -216,8 +216,8 @@ pub struct Options {
     #[cfg(feature = "swimlane")]
     #[serde(deserialize_with = "null_is_default")]
     pub swimlane: naiad_swimlane::SwimlaneSection,
-    /// The `agentflow` config section (experimental). Agentflow diagrams also read
-    /// `padding`, `curve` and `inheritDir` from the `flowchart` section, as Mermaid 12 does.
+    /// The `agentflow` config section. Agentflow diagrams also read `padding`, `curve`,
+    /// `inheritDir` and `subGraphTitleMargin` from the `flowchart` section, as upstream does.
     #[cfg(feature = "agentflow")]
     #[serde(deserialize_with = "null_is_default")]
     pub agentflow: naiad_agentflow::AgentflowSection,
@@ -932,12 +932,22 @@ fn swimlane_config(o: &Options) -> naiad_swimlane::SwimlaneConfig {
     naiad_swimlane::SwimlaneConfig::from_json(&flowchart, &swimlane)
 }
 
-/// The agentflow diagram's settings: Mermaid 12 reads the `flowchart` and `agentflow`
-/// sections.
+/// The agentflow diagram's settings: upstream reads the `agentflow` section and parts of the
+/// `flowchart` section. Upstream's config has no `flowchart.curve` unless the source or options
+/// set one; `Options` holds the default (`rounded`) in its place, so that one counts as unset
+/// (as for requirement diagrams).
 #[cfg(feature = "agentflow")]
 fn agentflow_config(o: &Options) -> naiad_agentflow::AgentflowConfig {
     #[cfg(feature = "flowchart")]
-    let flowchart = serde_json::to_value(&o.flowchart).unwrap_or_default();
+    let flowchart = {
+        let mut f = serde_json::to_value(&o.flowchart).unwrap_or_default();
+        if let Some(map) = f.as_object_mut()
+            && map.get("curve").and_then(serde_json::Value::as_str) == Some("rounded")
+        {
+            map.remove("curve");
+        }
+        f
+    };
     #[cfg(not(feature = "flowchart"))]
     let flowchart = serde_json::Value::Null;
     let agentflow = serde_json::to_value(&o.agentflow).unwrap_or_default();
@@ -1112,6 +1122,18 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.block,
                 &o.theme_config(),
                 ascii,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "agentflow")]
+        naiad_agentflow::ID => Some(|src, pre, o, ascii, layout| {
+            naiad_agentflow::render_ascii_preprocessed(
+                src,
+                pre,
+                &agentflow_config(o),
+                &o.theme_config(),
+                ascii,
+                layout,
                 &o.id,
             )
         }),
@@ -2453,12 +2475,12 @@ mod tests {
 
     #[cfg(feature = "agentflow")]
     #[test]
-    fn agentflows_are_experimental() {
+    fn agentflows_render() {
         let src = "agentflow-beta\n  flow plan[Plan]\n    a[Ask] --> b[Answer]\n  end\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "agentflow" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "agentflow" && d.in_mermaid_v13 && d.supported())
         );
         assert_eq!(detect(src).unwrap(), "agentflow");
         let r = render_with_warnings(src, &Options::default()).unwrap();
@@ -2468,10 +2490,16 @@ mod tests {
             r.svg
         );
         assert!(r.svg.contains(">Plan<"), "{}", r.svg);
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
-        let o = Options::from_json(r#"{"agentflow":{"nodeSpacing":90,"nope":1}}"#).unwrap();
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let o = Options::from_json(
+            r#"{"agentflow":{"nodeSpacing":90,"nope":1},"flowchart":{"subGraphTitleMargin":{"top":4}}}"#,
+        )
+        .unwrap();
         assert_eq!(o.unknown_keys(), ["agentflow.nope"]);
-        assert_eq!(agentflow_config(&o).node_spacing, 90.0);
+        let c = agentflow_config(&o);
+        assert_eq!(c.section.node_spacing, Some(serde_json::json!(90)));
+        assert_eq!(c.curve, None);
+        assert_eq!(c.title_margin, Some(serde_json::json!({"top": 4})));
         // Front matter sets the section too.
         let padded = format!("---\nconfig:\n  agentflow:\n    diagramPadding: 40\n---\n{src}");
         let wide = render_with_warnings(&padded, &Options::default()).unwrap();

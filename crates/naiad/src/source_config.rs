@@ -15,13 +15,14 @@ type OwnEngine = Option<(&'static str, &'static [&'static str])>;
 
 /// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
 /// default engine (the layered one when `None`) and the names that alias it.
-const GRAPH_DIAGRAMS: [(&str, OwnEngine); 8] = [
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 9] = [
     ("flowchart", None),
     ("class", None),
     ("state", None),
     ("er", None),
     ("requirement", None),
     ("usecase", None),
+    ("agentflow", None),
     ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
     ("architecture", Some(("compass", &[]))),
 ];
@@ -49,7 +50,8 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let text = resolve_text(&sources, &mut warnings);
     // Without config in the source only the theme and layout are read from the site layer:
     // the root `theme` and `layout`, and a section's `theme` (read for `venn`, `gantt`,
-    // `wardley-beta` and `usecase`, whose `theme` beats the root's) and `layout` (`usecase`),
+    // `wardley-beta`, `usecase` and `agentflow`, whose `theme` beats the root's) and `layout`
+    // (`usecase`, `agentflow`),
     // so the options are not serialized: that would be most of a small render's time.
     let scoped = section_theme(options, id);
     let mut site = if sources.is_empty() {
@@ -165,13 +167,20 @@ fn config_section(id: &str) -> &str {
         .map_or(id, |d| d.config_section())
 }
 
-/// A section's `layout` in `options`, which beats the root's: read for `usecase`, the one
-/// section with its own `layout` key that naiad reads.
-#[cfg_attr(not(feature = "usecase"), allow(unused_variables))]
+/// A section's `layout` in `options`, which beats the root's: read for `usecase` and
+/// `agentflow`, the sections with their own `layout` key that naiad reads.
+#[cfg_attr(
+    not(any(feature = "usecase", feature = "agentflow")),
+    allow(unused_variables)
+)]
 fn section_layout<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     #[cfg(feature = "usecase")]
     if id == naiad_usecase::ID {
         return options.usecase.layout.as_ref().filter(|l| l.is_string());
+    }
+    #[cfg(feature = "agentflow")]
+    if id == naiad_agentflow::ID {
+        return options.agentflow.layout.as_ref().filter(|l| l.is_string());
     }
     None
 }
@@ -183,7 +192,8 @@ fn section_layout<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
         feature = "venn",
         feature = "gantt",
         feature = "wardley",
-        feature = "usecase"
+        feature = "usecase",
+        feature = "agentflow"
     )),
     allow(unused_variables)
 )]
@@ -216,6 +226,14 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     if id == naiad_usecase::ID {
         return options
             .usecase
+            .theme
+            .as_ref()
+            .filter(|theme| theme.is_string());
+    }
+    #[cfg(feature = "agentflow")]
+    if id == naiad_agentflow::ID {
+        return options
+            .agentflow
             .theme
             .as_ref()
             .filter(|theme| theme.is_string());
