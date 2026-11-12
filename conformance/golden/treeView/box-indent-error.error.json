@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "BOX_UNEXPECTED_INDENT"
+  ]
+}

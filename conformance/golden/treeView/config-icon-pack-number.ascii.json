@@ -1,0 +1,14 @@
+{
+  "columns": 18,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "TREEVIEW_CONFIG_INVALID",
+      "message": "treeView.defaultIconPack is 3, not a string; using the default \"\""
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (names kept); dropped."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNCLOSED_STRING",
+    "UNCLOSED_ICON"
+  ]
+}

@@ -73,6 +73,10 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
   @mermaid-js/diagram-eventmodeling (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
                              view, tokens, parser, convert, normalise, model, structure,
                              config, layout (metrics) and renderer (paint)
+  @mermaid-js/diagram-treeview (13.0.0-alpha.1, in mermaid 13.0.0-alpha.3) the lexer,
+                             box-drawing pass, tokens, parser, convert, model, config,
+                             icons, layout (metrics), renderer (paint, glyphs) and text
+                             renderer
   @mermaid-js/core           also the two-sided tree layout engine (src/layout/tree)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from

@@ -1,293 +1,554 @@
-// Ported from @mermaid-js/parser 2.0.1 (the parser mermaid 12.3.0 uses),
-// `src/language/treeView/treeView.langium` and `src/language/common/common.langium`, with the
-// token order Langium 4 and Chevrotain give them.
+// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The tree view lexer. Mermaid 12 lexes with Chevrotain: at each position the first token
-//! type whose pattern matches wins, in this order: `treeView-beta` (followed by white space,
-//! `%%` or the end; a longer `BARE_NAME` wins over it), `ACC_DESCR`, `ACC_TITLE` and `TITLE`
-//! (which take the white space before them), `CLASS_ANNOTATION`, `ICON_ANNOTATION` and
-//! `DESC_ANNOTATION` (which also start with white space), `INDENTATION` (`[ \t]+`, not hidden,
-//! so the grammar's hidden `WS` never matches), `QUOTED_NAME`, the hidden comments and line
-//! breaks, and `BARE_NAME`, which runs to the end of the line or an annotation.
+//! TreeView lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
+//! from `treeView.langium`), in its order:
+//!
+//!   `treeView-beta` (longer alternative BARE_NAME), ACC_DESCR, ACC_TITLE, TITLE,
+//!   CLASS_ANNOTATION, ICON_ANNOTATION, DESC_ANNOTATION, INDENTATION, QUOTED_NAME,
+//!   WS (skipped, never reached), ML_COMMENT (hidden), NL (skipped), BARE_NAME.
+//!
+//! The first rule in order wins, except that the keyword gives way to a longer bare name.
+//! INDENTATION is not tied to line starts: every blank run that no annotation or accessibility
+//! rule takes is one. Line breaks are `kind::NEWLINE` tokens for the parser's diagnostics.
+//! Where no rule matches it writes one `Error` token over the characters up to the next offset
+//! where one does.
+//!
+//! It lexes the text v12 lexed: the source view cuts the comment lines, directives and dropped
+//! `;` v12 removed and marks the tag quotes it turned into `'`; then v12's box-drawing pass
+//! rewrites pasted `tree(1)` output. Every token maps back to its range in the source. Offsets
+//! are UTF-16; every scan is linear in the text.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::langium::{acc_descr, acc_title, hspace, title};
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, code_point_end, cook, cu,
+    first_hole, index_of_unit, is_space, is_word, kind, local_offset, starts_with,
+};
 
-/// A token's type.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// `treeView-beta`.
-    Header,
-    /// `accDescr: …` or `accDescr { … }`.
-    AccDescr,
-    /// `accTitle: …`.
-    AccTitle,
-    /// `title …`.
-    Title,
-    /// ` :::class`.
-    Class,
-    /// ` icon(pack:name)`.
-    Icon,
-    /// ` ## description`.
-    Desc,
-    /// Spaces and tabs.
-    Indentation,
-    /// A quoted name.
-    Quoted,
-    /// A name without quotes.
-    Bare,
-    /// The end of the text.
-    Eof,
+use crate::boxdraw::{BoxDrawing, Rewrite, box_drawing};
+use crate::text::amp_entities;
+use crate::tokens::{self as t, HEADER};
+
+const LF: u32 = 10;
+const CR: u32 = 13;
+const COLON: u32 = b':' as u32;
+const DASH: u32 = b'-' as u32;
+const HASH: u32 = b'#' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LBRACE: u32 = b'{' as u32;
+const RPAREN: u32 = b')' as u32;
+const DQUOTE: u32 = b'"' as u32;
+const APOSTROPHE: u32 = b'\'' as u32;
+const UNDERSCORE: u32 = b'_' as u32;
+
+const ICON: &str = "icon(";
+
+fn is_break(c: u32) -> bool {
+    c == LF || c == CR
 }
 
-/// A token: its type and its byte span in the lexed text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Token {
-    /// The type.
-    pub kind: Kind,
-    /// Start and end, in bytes.
-    pub span: (usize, usize),
+fn is_blank(c: u32) -> bool {
+    c == 32 || c == 9
 }
 
-/// A character no token starts with: Chevrotain reports it and the parse fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// Where the unexpected character is.
-    pub at: usize,
+/// `[A-Za-z_]`.
+fn is_name_start(c: u32) -> bool {
+    (u32::from(b'a')..=u32::from(b'z')).contains(&c)
+        || (u32::from(b'A')..=u32::from(b'Z')).contains(&c)
+        || c == UNDERSCORE
 }
 
-fn word(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
+/// `[\w-]`.
+fn is_name_char(c: u32) -> bool {
+    is_word(c) || c == DASH
 }
 
-fn word_or_dash(s: &[u8], mut j: usize) -> usize {
-    while j < s.len() && (word(s[j]) || s[j] == b'-') {
-        j += 1;
+/// The length of the line break at `p`: 2 for CRLF, 1 for LF or CR, else 0.
+fn newline_at(s: &[u16], p: usize) -> usize {
+    match cu(s, p) {
+        LF => 1,
+        CR if cu(s, p + 1) == LF => 2,
+        CR => 1,
+        _ => 0,
     }
-    j
 }
 
-/// `[ \t]+:::[ \t]*[A-Za-z_][\w-]*`, or with `head_only` its lookahead in `BARE_NAME`, which
-/// stops at the first letter.
-fn class_annotation(s: &[u8], i: usize, head_only: bool) -> Option<usize> {
-    let j = hspace(s, i);
-    if j == i || !s[j..].starts_with(b":::") {
-        return None;
-    }
-    let k = hspace(s, j + 3);
-    let c = *s.get(k)?;
-    if !(c.is_ascii_alphabetic() || c == b'_') {
-        return None;
-    }
-    Some(if head_only {
-        k + 1
-    } else {
-        word_or_dash(s, k + 1)
-    })
+/// The lexed body: its tokens, what the box pass did, and each token's text.
+pub struct Lexed {
+    /// Every token, trivia and line breaks included, then `EOF`.
+    pub tokens: TokenStream,
+    /// What v12's box pass did.
+    pub box_drawing: BoxDrawing,
+    /// Each token's start and end in the rewritten text, when the box pass rewrote it (`None`
+    /// for a removed span).
+    spans: Vec<Option<(usize, usize)>>,
+    /// The rewritten text's length without its last line break.
+    len: usize,
 }
 
-/// `[ \t]+icon\([\w-]*(?::[\w-]+)?\)`.
-fn icon_annotation(s: &[u8], i: usize) -> Option<usize> {
-    let j = hspace(s, i);
-    if j == i || !s[j..].starts_with(b"icon(") {
-        return None;
-    }
-    let mut k = word_or_dash(s, j + 5);
-    if s.get(k) == Some(&b':') {
-        let l = word_or_dash(s, k + 1);
-        if l > k + 1 {
-            k = l;
+impl Lexed {
+    fn rewrite(&self) -> Option<&Rewrite> {
+        match &self.box_drawing {
+            BoxDrawing::None => None,
+            BoxDrawing::Rewrite(r) | BoxDrawing::Error(_, r) => Some(r),
         }
     }
-    (s.get(k) == Some(&b')')).then_some(k + 1)
-}
 
-/// `[ \t]+##[^\n\r]*`.
-fn desc_annotation(s: &[u8], i: usize) -> Option<usize> {
-    let j = hspace(s, i);
-    if j == i || !s[j..].starts_with(b"##") {
-        return None;
-    }
-    let mut k = j + 2;
-    while k < s.len() && !matches!(s[k], b'\n' | b'\r') {
-        k += 1;
-    }
-    Some(k)
-}
-
-/// `"[^"]*"|'[^']*'` (across lines).
-fn quoted(s: &[u8], i: usize) -> Option<usize> {
-    let quote = *s.get(i)?;
-    if quote != b'"' && quote != b'\'' {
-        return None;
-    }
-    s[i + 1..]
-        .iter()
-        .position(|&c| c == quote)
-        .map(|p| i + 1 + p + 1)
-}
-
-/// `BARE_NAME`: `(?!:::|icon\(|##)[^ \t\n\r"'](?:(?![ \t]+:::[ \t]*[A-Za-z_]|[ \t]+icon\(|
-/// [ \t]+##)[^\n\r])*`.
-pub fn bare_name(text: &str, i: usize) -> Option<usize> {
-    let s = text.as_bytes();
-    let rest = &s[i..];
-    if rest.starts_with(b":::") || rest.starts_with(b"icon(") || rest.starts_with(b"##") {
-        return None;
-    }
-    let first = text[i..].chars().next()?;
-    if matches!(first, ' ' | '\t' | '\n' | '\r' | '"' | '\'') {
-        return None;
-    }
-    let mut j = i + first.len_utf8();
-    while j < s.len() {
-        if matches!(s[j], b'\n' | b'\r') {
-            break;
+    /// The text of token `j` as v12's lexer read it (the box pass's on a rewritten line),
+    /// entities written `&name;`.
+    pub fn text(&self, j: usize, src: &[u16], view: &SourceView) -> Vec<u16> {
+        if let Some(r) = self.rewrite()
+            && let Some(Some((s, e))) = self.spans.get(j)
+        {
+            let e = (*e).min(self.len);
+            return amp_entities(&r.text[(*s).min(e)..e]);
         }
-        if matches!(s[j], b' ' | b'\t') {
-            let k = hspace(s, j);
-            if class_annotation(s, j, true).is_some()
-                || s[k..].starts_with(b"icon(")
-                || s[k..].starts_with(b"##")
-            {
-                break;
+        let s = self.tokens.start.get(j).map_or(0, |&s| s as usize);
+        let e = self.tokens.end.get(j).map_or(0, |&e| e as usize);
+        cook(src, s, e, view)
+    }
+}
+
+/// The source offset of the box pass's input offset `v`.
+pub fn source_of(view: &SourceView, v: usize) -> usize {
+    match view.runs.as_deref() {
+        Some(r) => SourceOffsets::new(r, v).source(v),
+        None => v,
+    }
+}
+
+/// Lexes the treeView body `src[from…]`; `view` comes from core's source view with default
+/// options. When v12's box-drawing pass would have thrown, the text is lexed as rewritten
+/// with the rejected lines dropped, so the parser still reads the other lines.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> Lexed {
+    TreeViewLexer::new(src, from, view).run()
+}
+
+struct TreeViewLexer<'a> {
+    src: &'a [u16],
+    view: &'a SourceView,
+    /// The text v12's lexer read, plus the line break v12 appended.
+    text: Vec<u16>,
+    /// Length of `text` without the appended line break.
+    len: usize,
+    n: usize,
+    box_drawing: BoxDrawing,
+    rewritten: bool,
+    offsets: Option<SourceOffsets<'a>>,
+    hole: usize,
+    w: TokenWriter,
+    spans: Vec<Option<(usize, usize)>>,
+    p: usize,
+    /// The kind of the last match of `scan`.
+    kind: u16,
+    /// Where the last `}` search started and what it found.
+    brace: Option<(usize, Option<usize>)>,
+}
+
+impl<'a> TreeViewLexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let view_text = tag_quotes(view);
+        let mut p = local_offset(view, from);
+        // v12 trimmed leading blanks (after removing comment lines) before its parser ran.
+        while p < view_text.len() && is_space(u32::from(view_text[p])) {
+            p += 1;
+        }
+        let box_drawing = box_drawing(&view_text, p);
+        let (text, len, p, rewritten) = match &box_drawing {
+            BoxDrawing::None => {
+                let len = view_text.len();
+                let mut text = view_text;
+                text.push(LF as u16);
+                (text, len, p, false)
+            }
+            BoxDrawing::Rewrite(r) | BoxDrawing::Error(_, r) => {
+                (r.text.clone(), r.text.len().saturating_sub(1), 0, true)
+            }
+        };
+        let n = text.len();
+        let capacity = (len.saturating_sub(p) >> 2) + 8;
+        Self {
+            src,
+            view,
+            text,
+            len,
+            n,
+            box_drawing,
+            rewritten,
+            offsets: view.runs.as_deref().map(|r| SourceOffsets::new(r, 0)),
+            hole: first_hole(view, from),
+            w: TokenWriter::new(capacity),
+            spans: Vec::with_capacity(capacity),
+            p,
+            kind: kind::ERROR,
+            brace: None,
+        }
+    }
+
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
+
+    fn run(mut self) -> Lexed {
+        let mut error: Option<usize> = None;
+        while self.p < self.n {
+            let p = self.p;
+            match self.scan(p) {
+                None => {
+                    error.get_or_insert(p);
+                    self.p = code_point_end(&self.text, p);
+                }
+                Some(end) => {
+                    if let Some(e) = error.take() {
+                        self.emit(kind::ERROR, e, p);
+                    }
+                    self.emit(self.kind, p, end);
+                    self.p = end.max(p + 1);
+                }
             }
         }
-        j += text[j..].chars().next().map_or(1, char::len_utf8);
-    }
-    Some(j)
-}
-
-/// `treeView-beta(?:(?=%%)|(?!\S))`, unless `BARE_NAME` matches more.
-fn header(text: &str, i: usize) -> Option<usize> {
-    let s = text.as_bytes();
-    if !s[i..].starts_with(b"treeView-beta") {
-        return None;
-    }
-    let e = i + 13;
-    let after = text[e..].chars().next();
-    if !(after.is_none_or(is_space) || s[e..].starts_with(b"%%")) {
-        return None;
-    }
-    match bare_name(text, i) {
-        Some(b) if b > e => None,
-        _ => Some(e),
-    }
-}
-
-/// What matches at `i`: the token (`None` for hidden text) and its end.
-fn next(text: &str, i: usize) -> Option<(Option<Kind>, usize)> {
-    let s = text.as_bytes();
-    if let Some(e) = header(text, i) {
-        return Some((Some(Kind::Header), e));
-    }
-    if let Some(e) = acc_descr(text, i) {
-        return Some((Some(Kind::AccDescr), e));
-    }
-    if let Some(e) = acc_title(s, i) {
-        return Some((Some(Kind::AccTitle), e));
-    }
-    if let Some(e) = title(s, i) {
-        return Some((Some(Kind::Title), e));
-    }
-    if let Some(e) = class_annotation(s, i, false) {
-        return Some((Some(Kind::Class), e));
-    }
-    if let Some(e) = icon_annotation(s, i) {
-        return Some((Some(Kind::Icon), e));
-    }
-    if let Some(e) = desc_annotation(s, i) {
-        return Some((Some(Kind::Desc), e));
-    }
-    match s[i] {
-        b' ' | b'\t' => return Some((Some(Kind::Indentation), hspace(s, i))),
-        b'"' | b'\'' => return quoted(s, i).map(|e| (Some(Kind::Quoted), e)),
-        b'%' if s.get(i + 1) == Some(&b'%') => {
-            let end = s[i..]
-                .iter()
-                .position(|&c| c == b'\n')
-                .map_or(s.len(), |p| i + p);
-            return Some((None, end));
+        self.trivia(self.src.len() + 1);
+        let tokens = self.w.finish(self.src.len());
+        self.spans.push(None);
+        Lexed {
+            tokens,
+            box_drawing: self.box_drawing,
+            spans: self.spans,
+            len: self.len,
         }
-        b'\n' => return Some((None, i + 1)),
-        b'\r' if s.get(i + 1) == Some(&b'\n') => return Some((None, i + 2)),
-        _ => {}
     }
-    bare_name(text, i).map(|e| (Some(Kind::Bare), e))
-}
 
-/// Lexes `text`, ending with [`Kind::Eof`]. Fails at the first character no token matches.
-pub fn lex(text: &str) -> Result<Vec<Token>, LexError> {
-    let mut tokens = Vec::new();
-    let mut i = 0;
-    while i < text.len() {
-        let (kind, end) = next(text, i).ok_or(LexError { at: i })?;
-        if let Some(kind) = kind {
-            tokens.push(Token {
-                kind,
-                span: (i, end),
-            });
+    fn matched(&mut self, k: u16, end: usize) -> Option<usize> {
+        self.kind = k;
+        Some(end)
+    }
+
+    /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
+    fn scan(&mut self, p: usize) -> Option<usize> {
+        let c = self.ch(p);
+        if starts_with(&self.text, p, HEADER) {
+            // `treeView-beta(?:(?=%%)|(?!\S))`, giving way to a longer bare name.
+            let e = p + HEADER.len();
+            let d = self.ch(e);
+            if e >= self.n || is_space(d) || (d == PERCENT && self.ch(e + 1) == PERCENT) {
+                let bare = self.bare_name(p);
+                return if bare > e {
+                    self.matched(t::BARE_NAME, bare)
+                } else {
+                    self.matched(t::TREEVIEW_BETA, e)
+                };
+            }
         }
-        i = end;
+        let blank = is_blank(c);
+        let q = if blank { self.blanks(p) } else { p };
+        let mut e = self.accessibility(q);
+        if e.is_none() && blank {
+            e = self.annotation(q);
+        }
+        if e.is_none() && blank {
+            e = self.matched(t::INDENTATION, q);
+        }
+        if e.is_none() && (c == DQUOTE || c == APOSTROPHE) {
+            e = self.quoted(p, c);
+        }
+        if e.is_none() && c == PERCENT && self.ch(p + 1) == PERCENT {
+            let end = self.line_end(p + 2);
+            e = self.matched(kind::COMMENT, end);
+        }
+        if e.is_none() && is_break(c) {
+            e = self.matched(kind::NEWLINE, p + newline_at(&self.text, p));
+        }
+        if e.is_none() {
+            let bare = self.bare_name(p);
+            if bare > p {
+                e = self.matched(t::BARE_NAME, bare);
+            }
+        }
+        e
     }
-    tokens.push(Token {
-        kind: Kind::Eof,
-        span: (text.len(), text.len()),
-    });
-    Ok(tokens)
+
+    // --- rules ------------------------------------------------------------------------------
+
+    /// ACC_DESCR, ACC_TITLE and TITLE at `q`, the end of the blank run they all start with.
+    fn accessibility(&mut self, q: usize) -> Option<usize> {
+        if starts_with(&self.text, q, "accDescr")
+            && let Some(e) = self.acc_descr(q + 8)
+        {
+            return self.matched(t::ACC_DESCR, e);
+        }
+        if starts_with(&self.text, q, "accTitle") {
+            let r = self.blanks(q + 8);
+            if self.ch(r) == COLON {
+                let e = self.line_tail(r + 1);
+                return self.matched(t::ACC_TITLE, e);
+            }
+        }
+        if starts_with(&self.text, q, "title") {
+            let r = q + 5;
+            let e = if is_blank(self.ch(r)) {
+                self.line_tail(r + 1)
+            } else {
+                r
+            };
+            return self.matched(t::TITLE, e);
+        }
+        None
+    }
+
+    /// After `accDescr`: `[\t ]*:` and a line tail, or `\s*{[^}]*}`.
+    fn acc_descr(&mut self, r: usize) -> Option<usize> {
+        let colon = self.blanks(r);
+        if self.ch(colon) == COLON {
+            return Some(self.line_tail(colon + 1));
+        }
+        let b = self.spaces(r);
+        if self.ch(b) != LBRACE {
+            return None;
+        }
+        self.close_brace(b + 1).map(|c| c + 1)
+    }
+
+    /// CLASS_ANNOTATION, ICON_ANNOTATION and DESC_ANNOTATION at `q`, the end of the blank run
+    /// before it.
+    fn annotation(&mut self, q: usize) -> Option<usize> {
+        let c = self.ch(q);
+        if c == COLON && starts_with(&self.text, q, ":::") {
+            let r = self.blanks(q + 3);
+            if !is_name_start(self.ch(r)) {
+                return None;
+            }
+            let e = self.name_chars(r + 1);
+            return self.matched(t::CLASS_ANNOTATION, e);
+        }
+        if starts_with(&self.text, q, ICON) {
+            let mut r = self.name_chars(q + ICON.len());
+            if self.ch(r) == COLON {
+                let s = self.name_chars(r + 1);
+                if s > r + 1 {
+                    r = s;
+                }
+            }
+            return if self.ch(r) == RPAREN {
+                self.matched(t::ICON_ANNOTATION, r + 1)
+            } else {
+                None
+            };
+        }
+        if c == HASH && self.ch(q + 1) == HASH {
+            let e = self.line_end(q + 2);
+            return self.matched(t::DESC_ANNOTATION, e);
+        }
+        None
+    }
+
+    /// QUOTED_NAME: `"[^"]*"` or `'[^']*'`.
+    fn quoted(&mut self, p: usize, quote: u32) -> Option<usize> {
+        let close = index_of_unit(&self.text, quote as u16, p + 1)?;
+        self.matched(t::QUOTED_NAME, close + 1)
+    }
+
+    /// BARE_NAME's end from `p`, or `p` when none starts there. The lookahead is checked once
+    /// per blank run.
+    fn bare_name(&self, p: usize) -> usize {
+        let c = self.ch(p);
+        if p >= self.len || is_blank(c) || is_break(c) || c == DQUOTE || c == APOSTROPHE {
+            return p;
+        }
+        if self.annotation_at(p, false) {
+            return p;
+        }
+        let mut j = p + 1;
+        while j < self.n {
+            let d = self.ch(j);
+            if is_break(d) {
+                break;
+            }
+            if is_blank(d) {
+                let k = self.blanks(j);
+                if self.annotation_at(k, true) {
+                    break;
+                }
+                j = k;
+                continue;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// Whether an annotation starts at `k`: `:::`, `icon(` or `##`; after a blank run (`run`)
+    /// the `:::` needs `[ \t]*[A-Za-z_]` after it.
+    fn annotation_at(&self, k: usize, run: bool) -> bool {
+        let c = self.ch(k);
+        if c == COLON && starts_with(&self.text, k, ":::") {
+            return !run || is_name_start(self.ch(self.blanks(k + 3)));
+        }
+        if c == HASH {
+            return self.ch(k + 1) == HASH;
+        }
+        starts_with(&self.text, k, ICON)
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    fn scan_while(&self, q: usize, pred: impl Fn(u32) -> bool) -> usize {
+        let mut j = q;
+        while j < self.n && pred(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    fn name_chars(&self, q: usize) -> usize {
+        self.scan_while(q, is_name_char)
+    }
+
+    fn blanks(&self, q: usize) -> usize {
+        self.scan_while(q, is_blank)
+    }
+
+    fn spaces(&self, q: usize) -> usize {
+        self.scan_while(q, is_space)
+    }
+
+    fn line_end(&self, q: usize) -> usize {
+        self.scan_while(q, |c| !is_break(c))
+    }
+
+    /// `[^\n\r]*?(?=%%)|[^\n\r]*` from `q`: the first `%%` on the line, else the line end.
+    fn line_tail(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n {
+            let c = self.ch(j);
+            if is_break(c) || (c == PERCENT && self.ch(j + 1) == PERCENT) {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// The first `}` at or after `q`; one search serves every start before what it found.
+    fn close_brace(&mut self, q: usize) -> Option<usize> {
+        if let Some((from, at)) = self.brace
+            && q >= from
+            && at.is_none_or(|a| q <= a)
+        {
+            return at;
+        }
+        let at = index_of_unit(&self.text, u16::from(b'}'), q);
+        self.brace = Some((q, at));
+        at
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    fn source(&mut self, v: usize) -> usize {
+        match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
+        }
+    }
+
+    fn rewrite(&self) -> Option<&Rewrite> {
+        match &self.box_drawing {
+            BoxDrawing::None => None,
+            BoxDrawing::Rewrite(r) | BoxDrawing::Error(_, r) => Some(r),
+        }
+    }
+
+    /// Source offset of the first source character `text[i]` stands for.
+    fn source_start(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        let v = self
+            .rewrite()
+            .map_or(i, |r| r.first.get(i).copied().unwrap_or(0));
+        self.source(v)
+    }
+
+    /// Source offset of the last source character `text[i]` stands for.
+    fn source_last(&mut self, i: usize) -> usize {
+        let v = self
+            .rewrite()
+            .map_or(i, |r| r.last.get(i).copied().unwrap_or(0));
+        self.source(v)
+    }
+
+    /// Writes the removed spans that start before `at` (a source offset) as trivia.
+    fn trivia(&mut self, at: usize) {
+        while let Some(h) = self.view.holes.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            let k = match h.kind {
+                HoleKind::Comment => Some(kind::COMMENT),
+                HoleKind::Directive => Some(kind::DIRECTIVE),
+                HoleKind::Drop => None,
+            };
+            if let Some(k) = k {
+                self.w.push(k, h.start, h.end);
+                self.spans.push(None);
+            }
+            self.hole += 1;
+        }
+    }
+
+    /// Writes the token `text[s, e)` with its source range.
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.source_start(s);
+        let last = e.min(self.len);
+        let mut b = if last > s {
+            self.source_last(last - 1) + 1
+        } else {
+            a
+        };
+        if b < a {
+            b = a;
+        }
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+        self.spans.push(self.rewritten.then_some((s, e)));
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn images(text: &str) -> Vec<(Kind, &str)> {
-        lex(text)
-            .unwrap()
-            .into_iter()
-            .map(|t| (t.kind, &text[t.span.0..t.span.1]))
-            .collect()
+/// The view's text with the tag-attribute quotes v12 turned into `'` turned so too.
+fn tag_quotes(view: &SourceView) -> Vec<u16> {
+    let mut text = view.text.clone();
+    let Some(mask) = &view.mask else {
+        return text;
+    };
+    let mut at = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+    for (i, c) in text.iter_mut().enumerate() {
+        if *c != u16::from(b'"') {
+            continue;
+        }
+        let s = match at.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        };
+        if mask.get(s).is_some_and(|&m| m & QUOTE != 0) {
+            *c = u16::from(b'\'');
+        }
     }
-
-    #[test]
-    fn lexes_as_chevrotain_does() {
-        use Kind::*;
-        assert_eq!(
-            images("treeView-beta\n  my file.txt :::hot icon(fa:x) ## a b\n\t'q r' %% c\n"),
-            [
-                (Header, "treeView-beta"),
-                (Indentation, "  "),
-                (Bare, "my file.txt"),
-                (Class, " :::hot"),
-                (Icon, " icon(fa:x)"),
-                (Desc, " ## a b"),
-                (Indentation, "\t"),
-                (Quoted, "'q r'"),
-                (Indentation, " "),
-                (Eof, ""),
-            ]
-        );
-    }
-
-    #[test]
-    fn names_run_to_the_annotations() {
-        use Kind::*;
-        assert_eq!(
-            images("a b ::: 1 icon x"),
-            [(Bare, "a b ::: 1 icon x"), (Eof, "")]
-        );
-        assert_eq!(
-            images("treeView-beta x"),
-            [(Bare, "treeView-beta x"), (Eof, "")]
-        );
-        assert_eq!(images("titles"), [(Title, "title"), (Bare, "s"), (Eof, "")]);
-    }
-
-    #[test]
-    fn stray_characters_fail() {
-        assert_eq!(lex("a icon(x y)"), Err(LexError { at: 2 }));
-        assert_eq!(lex("\"open"), Err(LexError { at: 0 }));
-        assert_eq!(lex("a\rb"), Err(LexError { at: 1 }));
-    }
+    text
 }

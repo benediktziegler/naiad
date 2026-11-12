@@ -1,0 +1,3 @@
+my file.txt
+a  b   c
+trailing

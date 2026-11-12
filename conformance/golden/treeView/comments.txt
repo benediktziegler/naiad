@@ -1,0 +1,3 @@
+a/ %% trailing
+└── b.txt
+c.txt

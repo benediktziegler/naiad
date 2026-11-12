@@ -1,0 +1,10 @@
+{
+  "columns": 21,
+  "rows": 5,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no classes other than highlight (:::name); dropped."
+    }
+  ]
+}

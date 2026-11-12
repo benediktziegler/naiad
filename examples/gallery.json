@@ -174,6 +174,13 @@
     ]
   },
   {
+    "heading": "Tree views",
+    "examples": [
+      { "file": "treeview/project", "title": "Indentation, descriptions and a highlighted directory", "alt": "Tree view of the naiad repository: crates holding naiad-core and a highlighted naiad-treeview with its source files, bindings, README.md and Cargo.toml, with descriptions in a column to the right" },
+      { "file": "treeview/boxes", "title": "A box-drawn tree with icons", "alt": "Tree view of a web site drawn from box-drawing lines: public with index.html and favicon.svg, src with app.ts described as the entry point and styles.css, then package.json and README.md, each with a folder or file icon except README.md" }
+    ]
+  },
+  {
     "heading": "C4 diagrams (experimental)",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
@@ -220,13 +227,6 @@
     "examples": [
       { "file": "swimlane/orders", "title": "An order flow across three lanes, with a decision and edge labels", "alt": "Swimlane diagram drawn left to right with lanes for the customer, the shop and the warehouse: the customer places an order and pays, the shop checks the stock and either refunds or sends the order to the warehouse, which picks, packs and ships it back to the customer" },
       { "file": "swimlane/release", "title": "Numbered edge steps and a dotted edge label", "alt": "Swimlane diagram of a release, drawn top to bottom with lanes for developers, CI and operations: writing and reviewing the change, running the tests and building packages, and deploying, with the four steps numbered in badges and a dotted rollback edge back to the developers" }
-    ]
-  },
-  {
-    "heading": "Tree views (experimental)",
-    "examples": [
-      { "file": "treeview/project", "title": "Indentation, descriptions and a highlighted directory", "alt": "Tree view of the naiad repository: crates holding naiad-core and a highlighted naiad-treeview with its source files, bindings, README.md and Cargo.toml, with descriptions in a column to the right" },
-      { "file": "treeview/boxes", "title": "A box-drawn tree with icons", "alt": "Tree view of a web site drawn from box-drawing lines: public with index.html and favicon.svg, src with app.ts described as the entry point and styles.css, then package.json and README.md, each with a folder or file icon except README.md" }
     ]
   },
   {

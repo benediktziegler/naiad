@@ -1,0 +1,14 @@
+{
+  "columns": 9,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (names kept); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no classes other than highlight (:::name); dropped."
+    }
+  ]
+}

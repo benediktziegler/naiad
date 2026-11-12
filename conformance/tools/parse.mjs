@@ -37,6 +37,7 @@ const { parseWardley } = await mod('diagram-wardley/dist/parser/index.js');
 const { parseIshikawa } = await mod('diagram-ishikawa/dist/parser/index.js');
 const { eachCause } = await mod('diagram-ishikawa/dist/model.js');
 const { parseEventModel } = await mod('diagram-eventmodeling/dist/parser/index.js');
+const { parseTreeView } = await mod('diagram-treeview/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -2852,6 +2853,156 @@ for (const src of emSources) {
   });
 }
 
+// ---- treeView ----------------------------------------------------------------------------
+
+const TV_CURATED = [
+  'treeView-beta',
+  'treeView-beta\n',
+  '',
+  'treeView-betax\n  a',
+  'treeView-beta \n  a',
+  'treeView-beta %% c\n  a',
+  'treeview-beta\n  a',
+  '  treeView-beta\n  a',
+  'treeView-beta\n  src/\n    main.rs\n    lib.rs\n  README.md',
+  'treeView-beta\n  a\n    b\n      c\n    d\n  e',
+  'treeView-beta\n      a\n  b\n    c\n   d\n        e\n f',
+  'treeView-beta\n\ta\n\t\tb\n  \tc',
+  'treeView-beta\n  "q x" trailing\n  y',
+  "treeView-beta\n  'single' \"double\"",
+  'treeView-beta\n  "multi\nline"\n  z',
+  'treeView-beta\n  "unclosed\n  b',
+  "treeView-beta\n  'unclosed",
+  'treeView-beta\n  a :::highlight ## desc icon(x)\n  b icon(pack:name) :::c ## d\n  c ## first ## second',
+  'treeView-beta\n  a :::x :::y icon(a) icon(b) ## p ## q',
+  'treeView-beta\n  a icon()\n  b icon(none)\n  c icon(file)\n  d/ icon(folder)',
+  'treeView-beta\n  a icon(bad name)\n  b',
+  'treeView-beta\n  a icon(logos:react\n  b',
+  'treeView-beta\n  a icon(a:b:c)',
+  'treeView-beta\n  :::c\n  ## d\n  icon(x)',
+  'treeView-beta\n  a\n  :::c\n  ## d\n  icon(x)',
+  'treeView-beta\n  "a":::hl\n  "b"##d\n  "c"icon(x)',
+  'treeView-beta\n  a ::: spaced\n  b :::9bad\n  c :::_ok-1',
+  'treeView-beta\n  a ##\n  b ## \n  c :::',
+  'treeView-beta\ntitle My   tree\naccTitle: Acc  title\naccDescr: one   line\n  a',
+  'treeView-beta\naccDescr {\n  multi\n\n     line   text\n}\n  a',
+  'treeView-beta\naccDescr {\n  unclosed\n  a',
+  'treeView-beta\ntitle\n  a',
+  'treeView-beta\ntitle.txt\n  a',
+  'treeView-beta\ntitles\n  a',
+  'treeView-beta\n  a\ntitle late\n  b',
+  'treeView-beta\n  a\ntitle.md\n  b',
+  'treeView-beta\n  a\naccTitle: x',
+  'treeView-beta\ntitle a %% comment\n  b',
+  'treeView-beta\ntitle one\ntitle two\n  a',
+  'treeView-beta\n  a\n  treeView-beta\n  b',
+  'treeView-beta\n  a "b" c "d"\n  e f',
+  'treeView-beta\n  a \n  b',
+  'treeView-beta\n  "a" \n  b',
+  'treeView-beta\n  a :::x \nb',
+  'treeView-beta\n  a\n    \nb',
+  'treeView-beta\n  a\n  "b"   ',
+  'treeView-beta\n  a %% c\n  b',
+  'treeView-beta\n  "a" %% c\n  b',
+  'treeView-beta\n%% comment\n  a\n  %% indented comment\n  b',
+  '%%{init: {"theme": "dark"}}%%\ntreeView-beta\n  a',
+  'treeView-beta\n  %%{init: {}}%%\n  a',
+  '---\ntitle: Front\n---\ntreeView-beta\n  a',
+  '---\ntitle: Front\n---\ntreeView-beta\ntitle Inner\n  a',
+  '---\ntitle: T\n',
+  'treeView-beta\n  a #amp; b\n  #35; c\n  d #nope e',
+  'treeView-beta\n  <b class="x">bold</b>\n  "<i>"',
+  'treeView-beta\n  a;\n  b;c',
+  'treeView-beta\n  50% done\n  x/y\n  a@b\n  a@b\n  a',
+  'treeView-beta\n  a\n  a\n  a/\n    a\n    a',
+  'treeView-beta\n  é\n  日本語\n  😀/',
+  'treeView-beta\n  a\u00a0b\n  \u00a0c\n  \u2028d',
+  'treeView-beta\n  a\tb\n  "c\td"',
+  'treeView-beta\r\n  a\r\n    b\r\n  c\r\n',
+  'treeView-beta\r  a\r    b',
+  'treeView-beta\n├── a\n│   ├── b\n│   └── c\n└── d',
+  'treeView-beta\n┣━━ a\n┃   ┗━━ b\n┗━━ c',
+  'treeView-beta\n├─ a\n│ ├─ b\n│ └─ c\n└─ d',
+  'treeView-beta\nroot/\n├── a\n└── b',
+  'treeView-beta\n├── a\n  b',
+  'treeView-beta\n├── a\n│   ├──\n└── b',
+  'treeView-beta\n├──\n├──   \n└── b',
+  'treeView-beta\n│\n├── a\n│\n└── b\n│ │ │',
+  'treeView-beta\n├── a ## desc\n│   └── b :::highlight\n└── "c d"',
+  'treeView-beta\n\t├── a\n\t│\t└── b',
+  'treeView-beta\n#amp;├── a\n#35;└── b\n├── c',
+  'treeView-beta\n%% c\n├── a %% inline\n│   └── b\ntitle T\n└── c',
+  'treeView-beta\ntitle T\naccTitle: A\n├── a\n└── b',
+  'treeView-beta\n├── a\n└── b\n  c\n    d',
+  'treeView-beta\n  a\n├── b',
+  'treeView-beta\n├a\n└b',
+  'treeView-beta\n├── a\n├── ├── b\n└── ─',
+  'treeView-beta\n  a ─ b\n  c │ d',
+  'treeView-beta\n  ' + 'x'.repeat(40),
+  'treeView-beta\n  a icon(' + 'x'.repeat(40),
+  'treeView-beta\n' + Array.from({ length: 30 }, (_, i) => ' '.repeat(i + 1) + 'n' + i).join('\n'),
+];
+const TV_WORDS = ['a', 'b.txt', 'src/', '"q x"', "'s'", ':::highlight', ':::c', '##', '## d', 'icon(x)', 'icon()', 'icon(p:n)', 'icon(', 'title', 'accTitle:', 'accDescr', '{', '}', '%%', '%% c', 'treeView-beta', '├──', '└──', '│', '─', '\t', ' ', '  ', 'é', '#amp;', '"', "'", ':::', ''];
+function randomTv(valid) {
+  const lines = pick(0.95) ? ['treeView-beta'] : [];
+  const n = int(0, 10);
+  const box = valid && pick(0.25);
+  let depth = 0;
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      depth = Math.max(0, Math.min(depth + int(-1, 1), 4));
+      const name = any(['a', 'b.rs', 'src/', 'README.md', '"q x"', "'y z'", 'x y', '.env', 'Makefile', 'é/']);
+      let line = box ? '│   '.repeat(depth) + any(['├── ', '└── ']) + name : ' '.repeat(2 + 2 * depth) + name;
+      if (pick(0.2)) line += ' :::' + any(['highlight', 'c', 'x-y']);
+      if (pick(0.2)) line += ' icon(' + any(['', 'none', 'file', 'p:n', 'rust']) + ')';
+      if (pick(0.2)) line += ' ## ' + any(['desc', 'a b', '']);
+      lines.push(line);
+    } else {
+      const w = [];
+      for (let j = int(1, 5); j > 0; j--) w.push(any(TV_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const tvCases = [];
+const tvSources = [...TV_CURATED];
+for (let c = 0; c < 400; c++) tvSources.push(randomTv(c % 2 === 0));
+for (const src of tvSources) {
+  const r = parseTreeView(src);
+  const m = r.model;
+  const index = new Map(m.nodes.map((n, i) => [n, i]));
+  tvCases.push({
+    src,
+    model: {
+      nodes: m.nodes.map((n) => ({
+        name: n.name,
+        directory: n.directory,
+        depth: n.depth,
+        level: n.level,
+        children: n.children.map((c) => index.get(c)),
+        astId: n.astId,
+        range: [n.range.start, n.range.end],
+        icon: n.icon ?? null,
+        cssClass: n.cssClass ?? null,
+        description: n.description ?? null,
+      })),
+      roots: m.roots.map((c) => index.get(c)),
+      title: m.title ?? null,
+      titleAstId: m.titleAstId ?? null,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+      warnings: m.warnings.map((w) => w.code),
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -2878,6 +3029,7 @@ writeFileSync(join(out, 'gantt.json'), JSON.stringify(ganttCases, null, 1) + '\n
 writeFileSync(join(out, 'wardley.json'), JSON.stringify(wardleyCases, null, 1) + '\n');
 writeFileSync(join(out, 'ishikawa.json'), JSON.stringify(ishikawaCases, null, 1) + '\n');
 writeFileSync(join(out, 'eventmodeling.json'), JSON.stringify(emCases, null, 1) + '\n');
+writeFileSync(join(out, 'treeview.json'), JSON.stringify(tvCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView and ${yamlCases.length} YAML cases`,
 );

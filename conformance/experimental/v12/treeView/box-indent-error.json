@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Line 3: Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes."
- }
-}

@@ -1,0 +1,14 @@
+{
+  "columns": 1,
+  "rows": 2,
+  "warnings": [
+    {
+      "code": "TREEVIEW_TRAILING_BLANK",
+      "message": "This node is indented by the blanks before it, and there is a blank at the end of line 2: a treeView reads the blanks before a name as its indent, wherever they are. Remove it."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no classes other than highlight (:::name); dropped."
+    }
+  ]
+}

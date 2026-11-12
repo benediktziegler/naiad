@@ -1,0 +1,10 @@
+{
+  "columns": 5,
+  "rows": 2,
+  "warnings": [
+    {
+      "code": "TREEVIEW_TRAILING_BLANK",
+      "message": "This node is indented by the blanks before it, and line 3 holds only blanks: a treeView reads the blanks before a name as its indent, wherever they are. Remove them."
+    }
+  ]
+}

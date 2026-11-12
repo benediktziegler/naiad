@@ -1,0 +1,4 @@
+▶docs/
+ ├── my notes.md  personal notes
+ ├── a.txt        text
+ └── b.txt

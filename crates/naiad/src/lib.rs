@@ -165,7 +165,7 @@ pub struct Options {
     #[cfg(feature = "eventmodeling")]
     #[serde(deserialize_with = "null_is_default")]
     pub eventmodeling: naiad_eventmodeling::EventModelingConfig,
-    /// The `treeView` config section (experimental).
+    /// The `treeView` config section.
     #[cfg(feature = "treeview")]
     #[serde(rename = "treeView", deserialize_with = "null_is_default")]
     pub tree_view: naiad_treeview::TreeViewConfig,
@@ -1041,6 +1041,17 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
         naiad_ishikawa::ID => Some(|src, pre, o, ascii, _layout| {
             naiad_ishikawa::render_ascii_preprocessed(src, pre, &o.theme_config(), ascii, &o.id)
         }),
+        #[cfg(feature = "treeview")]
+        naiad_treeview::ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_treeview::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.tree_view,
+                &o.theme_config(),
+                ascii,
+                &o.id,
+            )
+        }),
         _ => None,
     }
 }
@@ -1112,8 +1123,8 @@ fn prepare<R>(
 
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
-/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa
-/// diagrams have a text form, as in Mermaid.
+/// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa
+/// and treeView diagrams have a text form, as in Mermaid.
 ///
 /// ```
 /// # #[cfg(feature = "flowchart")] {
@@ -1343,14 +1354,11 @@ mod tests {
     fn unsupported_and_unknown() {
         let o = Options::default();
         // Every type has a renderer; a build without one of the features lacks it.
-        let r = render("treeView-beta\n  a", &o);
-        if cfg!(feature = "treeview") {
-            assert!(r.is_ok(), "{r:?}");
-        } else {
+        if !cfg!(feature = "swimlane") {
             assert_eq!(
-                r,
+                render("swimlane-beta\n  a", &o),
                 Err(Error::UnsupportedDiagram {
-                    diagram: "treeView".into()
+                    diagram: "swimlane".into()
                 })
             );
         }
@@ -1360,14 +1368,14 @@ mod tests {
     #[test]
     fn detects_every_upstream_type() {
         assert_eq!(detect("gantt\n title x"), Some("gantt"));
-        assert_eq!(detect("treeView-beta"), Some("treeView"));
+        assert_eq!(detect("swimlane-beta"), Some("swimlane"));
         assert_eq!(
             DIAGRAMS
                 .iter()
-                .find(|d| d.id == "treeView")
+                .find(|d| d.id == "swimlane")
                 .unwrap()
                 .supported(),
-            cfg!(feature = "treeview")
+            cfg!(feature = "swimlane")
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
         assert_eq!(
@@ -1863,25 +1871,25 @@ mod tests {
 
     #[cfg(feature = "treeview")]
     #[test]
-    fn tree_views_are_experimental() {
+    fn tree_views_render_as_in_mermaid_v13() {
         let src = "treeView-beta\n  src/\n    main.rs\n  README.md";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "treeView" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "treeView" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"treeView":{"rowIndent":4,"nope":1}}"#).unwrap();
-        assert_eq!(o.tree_view.row_indent, 4.0);
+        assert_eq!(o.tree_view.options(None).row_indent, 4.0);
         assert_eq!(o.unknown_keys(), ["treeView.nope"]);
-        let o = Options::from_json(r#"{"treeView":{"showIcons":"no"}}"#).unwrap();
+        let o = Options::from_json(r#"{"treeView":{"paddingX":"no"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
         assert!(
             r.warnings
                 .iter()
-                .any(|w| w.code == "TREEVIEW_CONFIG_IGNORED")
+                .any(|w| w.code == "TREEVIEW_CONFIG_INVALID")
         );
         let src = format!(
             "---\nconfig:\n  treeView:\n    showIcons: true\n    extensionIcons:\n      rs: rust\n---\n{src}"
@@ -1892,19 +1900,10 @@ mod tests {
             "{:?}",
             r.warnings
         );
-        assert!(r.svg.contains("viewBox=\"0 0 80 80\""), "{}", r.svg);
-        // Every config key is in the key tree.
-        let keys = serde_json::to_value(naiad_treeview::TreeViewConfig::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  treeView:\n{yaml}---\ntreeView-beta\n  a");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(keys.len() >= 9);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert!(r.svg.contains("treeView-node-icon"), "{}", r.svg);
+        assert!(r.warnings.iter().any(|w| w.code == "ICON_NOT_RENDERED"));
+        let text = render_ascii("treeView-beta\n  src/\n    main.rs", &Options::default()).unwrap();
+        assert_eq!(text, "src/\n└── main.rs");
     }
 
     #[cfg(feature = "c4")]

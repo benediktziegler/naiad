@@ -1,58 +1,139 @@
-// Ported from mermaid 12.3.0, `src/diagrams/treeView/types.ts` and `db.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/model.ts`, `src/config.ts`
+// (`highlighted`) and `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The parsed tree view.
+//! The treeView model: the nodes in source order (the tree read depth first), each with the
+//! indices of its children, and the top ones.
 
-/// A directory or a file.
+use std::collections::HashMap;
+
+use naiad_core::Range;
+
+use crate::convert::node_icon;
+
+/// One node of the tree.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Node {
-    /// v12's `level`: the node's indentation in characters (`-1` for the root).
-    pub level: i64,
-    /// The name, without its quotes and without the `/` that makes it a directory.
+pub struct TreeNode {
+    /// The name, a directory's without its `/`.
     pub name: String,
-    /// Whether it is a directory (its name ended with `/`; the root is one).
+    /// Whether the name ended with `/`.
     pub directory: bool,
-    /// The class after `:::`.
-    pub css_class: Option<String>,
-    /// The icon in `icon(…)`: `none` for `icon()`.
-    pub icon: Option<String>,
-    /// The text after `##`, sanitized.
-    pub description: Option<String>,
-    /// The depth below the root (the root is 0).
+    /// How deep it sits: 0 for the top nodes.
     pub depth: usize,
-    /// The children, as indices into [`TreeViewModel::nodes`].
+    /// Its indent as written (UTF-16 units of blanks).
+    pub level: usize,
+    /// The indices of its children in [`TreeViewModel::nodes`].
     pub children: Vec<usize>,
+    /// Its AST id: `node:` and its name path (`@n` for a repeat in one directory).
+    pub ast_id: String,
+    /// The name and its annotations in the source (bytes).
+    pub range: Range,
+    /// `icon(…)`: `none` for `icon()`.
+    pub icon: Option<String>,
+    /// `:::class`.
+    pub css_class: Option<String>,
+    /// `## description`.
+    pub description: Option<String>,
 }
 
-/// A parsed tree view: the root `/` and the nodes under it, in source order (depth first).
-#[derive(Debug, Clone, PartialEq)]
+/// A parsed treeView.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct TreeViewModel {
-    /// `title` (or the front matter's).
-    pub title: String,
+    /// The indices of the top nodes.
+    pub roots: Vec<usize>,
+    /// Every node, in source order.
+    pub nodes: Vec<TreeNode>,
+    /// The title (the in-text one, else front matter's).
+    pub title: Option<String>,
+    /// The in-text title's AST id.
+    pub title_ast_id: Option<String>,
     /// `accTitle`.
     pub acc_title: String,
     /// `accDescr`.
     pub acc_descr: String,
-    /// The nodes; the first is the root.
-    pub nodes: Vec<Node>,
+    /// Whether the source has an `accTitle` or `accDescr` statement.
+    pub acc_statements: bool,
+    /// The parse's warning codes, in source order.
+    pub warnings: Vec<String>,
 }
 
-impl Default for TreeViewModel {
-    fn default() -> Self {
-        Self {
-            title: String::new(),
-            acc_title: String::new(),
-            acc_descr: String::new(),
-            nodes: vec![Node {
-                level: -1,
-                name: "/".into(),
-                directory: true,
-                css_class: None,
-                icon: None,
-                description: None,
-                depth: 0,
-                children: Vec::new(),
-            }],
+/// Whether a node's row is highlighted: its class is `highlight`.
+pub fn highlighted(node: &TreeNode) -> bool {
+    node.css_class.as_deref() == Some("highlight")
+}
+
+/// A node as the parser read it.
+#[derive(Debug, Clone)]
+pub struct ParsedNode {
+    pub name: String,
+    pub directory: bool,
+    pub level: usize,
+    pub range: Range,
+    pub icon: Option<String>,
+    pub css_class: Option<String>,
+    pub description: Option<String>,
+}
+
+/// `%`, `/` and `@` percent-encoded, so a name path reads back one way.
+fn escape_name(name: &str) -> String {
+    if !name.contains(['%', '/', '@']) {
+        return name.to_owned();
+    }
+    let mut out = String::with_capacity(name.len() + 4);
+    for c in name.chars() {
+        match c {
+            '%' => out.push_str("%25"),
+            '/' => out.push_str("%2F"),
+            '@' => out.push_str("%40"),
+            c => out.push(c),
         }
     }
+    out
+}
+
+/// Places the nodes in the tree (v12 `addNode`): each one's depth, id and children. Returns
+/// the nodes in source order and the top ones. No recursion.
+pub fn build_tree(parsed: Vec<ParsedNode>) -> (Vec<TreeNode>, Vec<usize>) {
+    let mut roots = Vec::new();
+    let mut all: Vec<TreeNode> = Vec::with_capacity(parsed.len());
+    // The open nodes: index, level and name path.
+    let mut stack: Vec<(usize, usize, String)> = Vec::new();
+    let mut paths: HashMap<String, usize> = HashMap::new();
+    for n in parsed {
+        while stack.last().is_some_and(|s| n.level <= s.1) {
+            stack.pop();
+        }
+        let parent = stack.last();
+        let path = match parent {
+            Some(p) => format!("{}/{}", p.2, escape_name(&n.name)),
+            None => escape_name(&n.name),
+        };
+        let count = paths.entry(path.clone()).or_insert(0);
+        *count += 1;
+        let ast_id = if *count == 1 {
+            format!("node:{path}")
+        } else {
+            format!("node:{path}@{count}")
+        };
+        let index = all.len();
+        match parent {
+            Some(p) => all[p.0].children.push(index),
+            None => roots.push(index),
+        }
+        let depth = stack.len();
+        all.push(TreeNode {
+            name: n.name,
+            directory: n.directory,
+            depth,
+            level: n.level,
+            children: Vec::new(),
+            ast_id,
+            range: n.range,
+            icon: n.icon.as_deref().map(node_icon),
+            css_class: n.css_class.filter(|c| !c.is_empty()),
+            description: n.description.filter(|d| !d.is_empty()),
+        });
+        stack.push((index, n.level, path));
+    }
+    (all, roots)
 }

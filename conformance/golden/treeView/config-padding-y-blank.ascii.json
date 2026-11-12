@@ -1,0 +1,10 @@
+{
+  "columns": 18,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "TREEVIEW_CONFIG_INVALID",
+      "message": "treeView.paddingY is \"  \", not a number of 0 or more; using the default 5"
+    }
+  ]
+}

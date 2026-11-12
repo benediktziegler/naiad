@@ -34,7 +34,7 @@ if (installed !== pinned) {
 }
 
 // The diagram types naiad draws as text.
-const ASCII = new Set(['flowchart', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa']);
+const ASCII = new Set(['flowchart', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView']);
 
 let count = 0;
 const diagrams = new Set(

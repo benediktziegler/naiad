@@ -1,0 +1,9 @@
+▶src/         sources
+ │
+ ├── main.rs
+ │
+▶└── lib.rs
+
+ docs/
+ │
+ └── a.md

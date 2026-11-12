@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 7, column 1: Expecting: one of these possible Token sequences:\n  1. [QUOTED_NAME]\n  2. [BARE_NAME]\nbut found: '  '"
- }
-}

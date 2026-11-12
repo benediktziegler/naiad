@@ -124,7 +124,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("xychart", |b| starts(b, "xychart")),
     other("block", |b| starts(b, "block")),
     v13("eventmodeling", |b| starts(b, "eventmodeling")),
-    other("treeView", |b| starts(b, "treeView-beta")),
+    v13("treeView", |b| starts(b, "treeView-beta")),
     v13("radar", |b| starts(b, "radar-beta")),
     v13("ishikawa", |b| {
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)

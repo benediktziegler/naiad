@@ -781,6 +781,44 @@ pub static EVENTMODELING: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-treeview` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static TREEVIEW: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "treeViewDescriptionColor", alias: "tvd", kind: Kind::Color },
+        Def { name: "treeViewHighlightBg", alias: "tvh", kind: Kind::Color },
+        Def { name: "treeViewHighlightStroke", alias: "tvk", kind: Kind::Color },
+        Def { name: "treeViewIconColor", alias: "tvi", kind: Kind::Color },
+        Def { name: "treeViewLabelColor", alias: "tvl", kind: Kind::Color },
+        Def { name: "treeViewLabelFontSize", alias: "tvf", kind: Kind::Length },
+        Def { name: "treeViewLineColor", alias: "tvn", kind: Kind::Color },
+    ],
+    section: Some("treeView"),
+    nested: &[("treeViewLabelFontSize", "labelFontSize"), ("treeViewLabelColor", "labelColor"), ("treeViewLineColor", "lineColor"), ("treeViewIconColor", "iconColor"), ("treeViewDescriptionColor", "descriptionColor"), ("treeViewHighlightBg", "highlightBg"), ("treeViewHighlightStroke", "highlightStroke")],
+    light: &[("treeViewLabelColor", "black"), ("treeViewLineColor", "black"), ("treeViewIconColor", "#546e7a"), ("treeViewDescriptionColor", "#6a9955"), ("treeViewHighlightStroke", "#ffc107")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[("treeViewHighlightBg", "rgba(255, 193, 7, 0.15)")], tokens: &[("treeViewLabelFontSize", "16")] },
+            dark: Level { rules: &[("treeViewLabelColor", "textColor"), ("treeViewLineColor", "lineColor")], values: &[("treeViewIconColor", "#90a4ae")], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[("treeViewHighlightBg", "rgba(255, 193, 7, 0.15)")], tokens: &[("treeViewLabelFontSize", "16")] },
+            dark: Level { rules: &[("treeViewLabelColor", "textColor"), ("treeViewLineColor", "lineColor")], values: &[("treeViewIconColor", "#90a4ae")], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -804,6 +842,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "gantt" => &GANTT,
         "wardley" => &WARDLEY,
         "eventmodeling" => &EVENTMODELING,
+        "treeview" => &TREEVIEW,
         _ => return None,
     })
 }

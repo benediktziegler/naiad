@@ -1,49 +1,55 @@
-//! Tree views (`treeView-beta`) for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
-//!
-//! **Experimental.** Mermaid 13 has no tree view yet, so there is no upstream output to match
-//! byte for byte. This crate ports Mermaid 12.3.0's tree view (its box-drawing preprocessor,
-//! its Langium grammar from `@mermaid-js/parser` 2.0.1, the DB, and the renderer's geometry and
-//! icon choice) and draws it in Mermaid 13's SVG style. The tests check the parse model and the
-//! geometry against Mermaid 12; the SVG itself is naiad's own.
+//! Tree views for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-treeview`): a file tree, one row per name, indented by depth, with
+//! connectors, optional icons, descriptions and highlighted rows. Pasted `tree(1)` output reads
+//! as it is.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod ascii;
 mod boxdraw;
 mod config;
+mod convert;
+mod icons;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
+mod text;
+mod tokens;
 
-pub use config::{MAX_LENGTH, TreeViewConfig};
+pub use config::{TREEVIEW_CONFIG_INVALID, TreeViewConfig, TreeViewOptions};
+pub use icons::resolve_icon;
 pub use layout::{
-    DESC_GAP, FONT_SIZE, ICON_GAP, ICON_PREFIX, ICON_SIZE, Line, Row, TreeViewLayout, layout_tree,
-    node_icon,
+    Icon, Line, LineKind, Rect, Row, Text, TreeViewLayout, layout_tree_view, metrics,
 };
-pub use model::{Node, TreeViewModel};
-pub use parser::{NODE_LIMIT, detect, parse};
-pub use render::render_tree_view;
+pub use model::{TreeNode, TreeViewModel, highlighted};
+pub use parser::{
+    TREEVIEW_ANNOTATION_NEXT_LINE, TREEVIEW_NAME_READ_AS_TITLE, TREEVIEW_NODES_ON_ONE_LINE,
+    TREEVIEW_TRAILING_BLANK, detect, parse,
+};
+pub use render::{ICON_NOT_RENDERED, render_tree_view};
 
+use naiad_core::ascii::{AsciiOptions, TextRendered};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "treeView";
 
-/// Parses, lays out and renders a tree view with the default theme.
+/// Parses, lays out and renders a treeView with the default theme.
 ///
 /// ```
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_treeview::render_svg(
-///     "treeView-beta\n  src/\n    main.rs\n  Cargo.toml",
+///     "treeView-beta\n  src/\n    main.rs\n  README.md",
 ///     &naiad_treeview::TreeViewConfig::default(),
 ///     &TableMeasurer,
-///     "files",
+///     "tree",
 /// )
 /// .unwrap();
 /// assert!(svg.starts_with("<svg"));
@@ -69,12 +75,28 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// Parses `src` and builds the render's theme; the warnings so far.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(TreeViewModel, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre));
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::TREEVIEW], id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors.
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when a length is not finite (upstream's `Cannot write the number Infinity into SVG`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -83,32 +105,46 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "Tree views are experimental: Mermaid 13 does not have them yet, so naiad draws \
-             Mermaid 12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
-    );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "TREEVIEW_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
-    }
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let options = config.options(Some(&mut warnings));
     let family = theme.value("fontFamily");
-    let laid = layout_tree(&model, config, measurer, &family);
-    let svg = render_tree_view(&model, &laid, config, &theme, id);
+    let size = theme.number("treeViewLabelFontSize");
+    let laid = layout_tree_view(&model, &options, &family, size, measurer);
+    let b = laid.bounds;
+    if let Some(bad) = [b.x, b.y, b.width, b.height]
+        .into_iter()
+        .find(|v| !v.is_finite())
+    {
+        return Err(naiad_core::svg::non_finite_error(bad));
+    }
+    let svg = render_tree_view(
+        &model,
+        &laid,
+        &theme,
+        config.use_max_width(),
+        id,
+        &mut warnings,
+    );
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a treeView and draws it as text (upstream's `format: 'ascii'`), with the warnings.
+/// `ascii` holds the resolved `ascii` options.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &TreeViewConfig,
+    theme: &ThemeConfig,
+    ascii: &AsciiOptions,
+    id: &str,
+) -> Result<TextRendered, Error> {
+    let (model, _theme, mut warnings) = prepare(src, pre, theme, id)?;
+    config.options(Some(&mut warnings));
+    let (text, dropped) = ascii::ascii(&model, config, ascii);
+    warnings.extend(dropped);
+    Ok(TextRendered::new(text, warnings))
 }

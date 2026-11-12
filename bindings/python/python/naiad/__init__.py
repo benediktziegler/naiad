@@ -281,8 +281,7 @@ def render(
     ``lineHops`` (``"arc"``, ``"gap"`` or ``False``), ``ignoreCrossLaneEdges``,
     ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``, and swimlane diagrams read
     the ``flowchart`` section as Mermaid 12 does, including ``titleTopMargin``,
-    ``stepNumbers`` and ``stepDuration``; ``treeView``, read only by builds with the
-    experimental ``treeview`` feature, takes Mermaid 12's keys ``useMaxWidth``,
+    ``stepNumbers`` and ``stepDuration``; ``treeView`` takes ``useMaxWidth``,
     ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
     ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow``, read
     only by builds with the experimental ``agentflow`` feature, takes Mermaid 12's keys

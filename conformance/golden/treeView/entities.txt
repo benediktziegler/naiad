@@ -1,0 +1,3 @@
+a &amp; b
+c &#35; d
+e &lt; f

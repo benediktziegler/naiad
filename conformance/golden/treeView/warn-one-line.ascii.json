@@ -1,0 +1,10 @@
+{
+  "columns": 7,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "TREEVIEW_NODES_ON_ONE_LINE",
+      "message": "`b \"c\" d` starts a second node on this line. It is read as a node of its own, indented by the blanks before it, so it may nest under the node before it. Put each node on its own line."
+    }
+  ]
+}

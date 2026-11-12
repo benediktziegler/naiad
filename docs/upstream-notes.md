@@ -1016,6 +1016,59 @@ recursive-descent parser, and has its own layout and renderer. SVG only.
   table is v12's 14 `em*` variables (only the classic dark themes change them) and the new
   `emTextColor`.
 
+## Tree views
+
+`@mermaid-js/diagram-treeview` 13.0.0-alpha.1 (in Mermaid 13.0.0-alpha.3), ported in
+`crates/naiad-treeview`. It keeps v12's `treeView-beta` grammar and box-drawing pass with a
+hand-written lexer and recursive-descent parser, v12's row layout and drawing, and adds a text
+form. The v12 port it replaces matched 0 of the v13 renders (new root, theme table, warnings).
+
+- Detection: `treeView-beta` at the diagram start, case-sensitive, no boundary.
+- Box drawing: v12's pass still runs first, on the lexed text, when a line's `trim()` is
+  `treeView-beta` and a later content line holds a box glyph (`├└│─` and the heavy `┣┗┃━`).
+  Tabs count four columns, the segment width is the column of the first branch glyph past
+  column 0 (else 4), a branch line becomes `round(col / width) + 1` indents of four spaces.
+  Columns are v12's, so an entity (`#name;`, `#123;`) before a glyph counts as long as v12's
+  placeholder for it. Rejected lines are now diagnostics (`BOX_EMPTY_NODE`,
+  `BOX_UNEXPECTED_INDENT`) with ranges in the source, not a thrown error.
+- Tokens in Chevrotain order: `accDescr`, `accTitle`, `title`, the annotations ` :::class`,
+  ` icon(pack:name)` and ` ##description`, `INDENTATION` (`[ \t]+`), a quoted name, a bare
+  name up to an annotation or the line end. Line breaks end nothing: a node may follow another
+  on its line, an annotation may sit on the next line, and the blank at the end of a line is the
+  next node's indent. Each case is accepted with a warning (`TREEVIEW_NODES_ON_ONE_LINE`,
+  `TREEVIEW_ANNOTATION_NEXT_LINE`, `TREEVIEW_TRAILING_BLANK`), and a first name starting with
+  `title` (`title.txt`) is read as a title with `TREEVIEW_NAME_READ_AS_TITLE`. Errors:
+  `UNEXPECTED` (`Expected X, got Y`, quoting at most 24 UTF-16 units), `UNCLOSED_STRING`,
+  `UNCLOSED_ICON`, `UNEXPECTED_CHARACTER`; after one the parser skips to the next token that
+  starts a line. Diagnostics come out sorted by start.
+- Values: names keep their blanks; `#name;` codes decode in names and descriptions, `&`, `<`
+  and `\` stay literal. A node's level is its indent length in UTF-16 units, nested by v12's
+  `addNode` stack (uneven indents nest by length). Ids are the name path with `%`, `/` and `@`
+  percent-encoded and `@n` for a repeated path. The title (in the text, else front
+  matter's) is read but not drawn.
+- Config (`treeView`): `rowIndent` 10, `paddingX` 5, `paddingY` 5, `lineThickness` 1,
+  `showIcons` false, `defaultIconPack`, `filenameIcons`, `extensionIcons`, `useMaxWidth`. A key
+  that does not read falls back to its default with one `TREEVIEW_CONFIG_INVALID` warning
+  (`treeView.paddingX is true, not a number of 0 or more; using the default 5`); numeric strings read.
+  The label font size is the theme's `treeViewLabelFontSize`.
+- Layout is v12's: the virtual root row `/` first, rows `labelHeight + 2 * paddingY` high
+  stacked in preorder, labels at `depth * (rowIndent + paddingX) + paddingX` (plus icon 14 and
+  gap 4 with an icon), a branch into each row and a stem per directory down to its last child.
+  Descriptions start 16 past the widest label; a `highlight` row draws a box with radius 3
+  inset 1 to 8 past the width so far, which then grows by the box plus 2. The viewBox is not
+  rounded.
+- Icons: `icon(…)`, then `filenameIcons`, `extensionIcons` (lower-cased, with or without the
+  dot), then the built-in `folder` and `file`, which v13 draws itself as glyphs scaled from 24.
+  naiad has no icons extension: any other icon leaves its slot empty and the render warns
+  `ICON_NOT_RENDERED` once, listing the names.
+- Text output (`renderAscii`): `tree(1)` style from the first real row with no `/` row,
+  `├── `/`└── ` and `│   `, directories keep their `/`, descriptions two cells past the longest
+  line, a highlighted row marked in a one-cell gutter, `roomy` adds a connector line between
+  rows. Names are written bare or quoted so the text parses back to the same tree. Icons,
+  classes other than `highlight` and accessibility text warn `ASCII_DROPPED`.
+- naiad matched upstream byte for byte on the corpus (SVG and text), 485 parse cases and 6,000
+  generated trees (SVG, warnings, text and text warnings).
+
 ## Wardley maps
 
 `@mermaid-js/diagram-wardley` (13.0.0-alpha.1, the version `mermaid@13.0.0-alpha.2` bundles)
@@ -1222,46 +1275,6 @@ as written for this) and `Options.swimlane`; a length that is not a number from 
 10000 keeps its default instead of drawing `NaN`. `flowchart.curve` defaults to v13's
 `rounded` in naiad's options, so a facade render without a curve draws rounded edges where
 v12 draws `basis`.
-
-## Tree views (experimental, from Mermaid 12)
-
-Mermaid v13 has no tree view, so `crates/naiad-treeview` ports `treeView-beta` from
-`mermaid@12.3.0` (`src/diagrams/treeView/`) and its Langium grammar from `@mermaid-js/parser`
-2.0.1.
-
-- Before Langium, `boxDrawingPreprocessor.ts` rewrites trees drawn with `├──`, `└──` and
-  `│` (and the heavy `┣━━`, `┗━━`, `┃`) into indentation: the column of the first branch
-  character past column 0 is the segment width (4 without one), each branch line becomes
-  `round(column / width) + 1` times four spaces and its name, and lines of only `│` vanish.
-  It looks for the keyword line by `trim() === "treeView-beta"`, so a header with anything
-  after it on the line skips the rewrite. An indented line without a branch character, or a
-  branch with nothing after it, throws. Tabs count as four columns there, columns are UTF-16
-  units.
-- The grammar's tokens are `INDENTATION` (`[ \t]+`), the name (quoted, or bare up to an
-  annotation) and the annotations ` :::class`, ` icon(pack:name)` and ` ##description`, the
-  last of each kind winning. A node's `level` is the length of its indentation in
-  characters, and `addNode` pops the stack while the level is not deeper than the top's, so
-  uneven indentation nests by length alone. Lines of only spaces are an `INDENTATION`
-  followed by a line break, which the grammar rejects: a blank line with spaces fails.
-- `db.clear()` runs after the front matter set the title, so a tree view never has one (the
-  renderer draws no title anyway). `icon()` reads as `none`, which hides the icon even with
-  `showIcons`. Descriptions go through `sanitizeText` with Mermaid's own config (DOMPurify),
-  so `<b>` stays as text and a `<script>` description is empty and not drawn. naiad reads them with `naiad_marked::html::purify`, which drops attributes DOMPurify keeps
-  (`<img src="x">` becomes `<img>`; a known gap).
-- The renderer draws the root `/` as the first row, every row `labelHeight + 2 * paddingY`
-  high, labels at `depth * (rowIndent + paddingX) + paddingX` (plus 18 with an icon), a
-  horizontal line into each row (the root's runs left of the view box) and a vertical line per
-  directory down to its last child's middle. Descriptions all start 16 right of the widest
-  label; a `highlight` class draws a rounded box from the row to `totalWidth + 8`, and each box
-  grows `totalWidth` for the next, so later boxes are wider.
-- naiad measures labels at 16px, weight 400 and 16 high, as `getBBox` reads them in the jsdom
-  the fixtures come from (directory labels are bold in CSS, which jsdom does not apply).
-- Icons: `getNodeIcon` picks `icon(…)`, then `filenameIcons`, `extensionIcons` (lower-cased,
-  with or without the dot) and the built-in `folder` and `file`. naiad has no icon packs:
-  it draws the built-in two and Mermaid's unknown icon for every other name, which is what v12
-  draws for a pack that is not registered.
-- On 3,000 generated trees (plain and box-drawn, with annotations and config), naiad matched
-  v12's model and geometry on every one.
 
 ## Agentflow diagrams (experimental, from Mermaid 12)
 

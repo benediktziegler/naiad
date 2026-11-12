@@ -1,0 +1,3 @@
+a  <script>x</script>
+b  <i>ok</i> <style>s</style>
+c  line<br>break

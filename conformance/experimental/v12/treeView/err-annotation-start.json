@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parsing failed:  Parse error on line 2, column 1: Expecting end of file but found `  :::c`."
- }
-}

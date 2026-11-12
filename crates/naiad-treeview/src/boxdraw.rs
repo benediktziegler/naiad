@@ -1,269 +1,441 @@
-// Ported from mermaid 12.3.0, `src/diagrams/treeView/boxDrawingPreprocessor.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/box.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! v12 also reads trees drawn with box-drawing characters (`├── src/`, `│   └── a.rs`, as
-//! `tree` prints them): before parsing, each such line becomes the name indented by four
-//! spaces per level, and lines of only `│` are dropped.
+//! v12's box-drawing pass (`boxDrawingPreprocessor.ts`), which v12's treeView parser ran on its
+//! text before Langium lexed it: pasted `tree(1)` output (`├──`, `└──`, `│`, and the heavy
+//! `┣━━`, `┗━━`, `┃`) becomes indented lines. The lexer lexes what it writes and maps every
+//! character back to the source.
+//!
+//! - The pass runs only when a line's `trim()` is exactly `treeView-beta` and a later content
+//!   line (not blank, a comment, a `title`/`accTitle`/`accDescr` line or `│`/`┃`-only) holds a
+//!   box glyph.
+//! - Tabs count four columns. The segment width is the column of the first branch glyph
+//!   (`├└┣┗`) past column 0 in a content line, else 4.
+//! - Lines up to the header, blank, comment and metadata lines pass. `│`-only lines are dropped.
+//!   A line with a branch glyph becomes `'    '.repeat(round(col / width) + 1)` and what follows
+//!   the glyph, its dashes and the spaces after them (tabs as four spaces, trailing blanks cut);
+//!   with nothing there it is an error. A line of box glyphs and blanks is dropped; one with
+//!   another box glyph passes (a root item); one starting with a blank is an error.
+//!
+//! Columns are v12's: an entity (`#name;`, `#123;`) before the glyph counts as long as v12's
+//! placeholder for it. Text is UTF-16; every scan is linear.
 
-use naiad_core::preprocess::{is_space, js_trim};
+use naiad_core::parser_kit::{cu, is_space, starts_with};
 
+use crate::text::{entity_at, numeric_entity};
+use crate::tokens::HEADER;
+
+/// Columns a tab counts, and the spaces v12 wrote for it.
+const TAB_WIDTH: usize = 4;
+/// Spaces of indent v12 wrote per depth.
 const INDENT_UNIT: usize = 4;
+/// The segment width when no branch glyph sits past column 0.
+const DEFAULT_WIDTH: usize = 4;
+/// How much longer v12's placeholder was than the entity (`ﬂ°…¶ß`; `ﬂ°°…¶ß` for a number).
+const PLACEHOLDER_EXTRA: usize = 2;
+const NUMERIC_PLACEHOLDER_EXTRA: usize = 3;
 
-fn branch(c: char) -> bool {
-    matches!(c, '└' | '┗' | '├' | '┣')
+const LF: u32 = 10;
+const CR: u32 = 13;
+const SPACE: u32 = 32;
+const TAB: u32 = 9;
+
+fn is_dash(c: u32) -> bool {
+    c == 0x2500 || c == 0x2501
 }
 
-fn dash(c: char) -> bool {
-    matches!(c, '─' | '━')
+fn is_vertical(c: u32) -> bool {
+    c == 0x2502 || c == 0x2503
 }
 
-fn box_char(c: char) -> bool {
-    branch(c) || dash(c) || matches!(c, '│' | '┃')
+fn is_branch(c: u32) -> bool {
+    matches!(c, 0x2514 | 0x2517 | 0x251c | 0x2523)
 }
 
-/// `^[\s│┃]+$`.
-fn decoration_only(line: &str) -> bool {
-    !line.is_empty() && line.chars().all(|c| is_space(c) || matches!(c, '│' | '┃'))
+/// `[─━│┃└┗├┣]`.
+fn is_glyph(c: u32) -> bool {
+    is_dash(c) || is_vertical(c) || is_branch(c)
 }
 
-/// `^\s*%%`.
-fn comment_line(line: &str) -> bool {
-    line.trim_start_matches(is_space).starts_with("%%")
+/// The kind of a box-drawing error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoxErrorKind {
+    /// A branch glyph with no name after it.
+    EmptyNode,
+    /// A line starting with blanks and no box glyph.
+    Indent,
 }
 
-/// `^\s*(title[\t ]|accTitle[\t ]*:|accDescr[\t ]*[:{])`.
-fn metadata_line(line: &str) -> bool {
-    let t = line.trim_start_matches(is_space);
-    if let Some(r) = t.strip_prefix("title") {
-        return r.starts_with([' ', '\t']);
+/// One line v12's box pass rejected. Offsets are into the lexed text.
+#[derive(Debug, Clone)]
+pub struct BoxError {
+    /// What is wrong.
+    pub kind: BoxErrorKind,
+    /// The line's start and end.
+    pub start: usize,
+    /// The line's end.
+    pub end: usize,
+    /// Where the error points.
+    pub at: usize,
+}
+
+/// The rewritten text; `first[k]` and `last[k]` are the first and last input offsets that
+/// `text[k]` stands for.
+#[derive(Debug, Clone, Default)]
+pub struct Rewrite {
+    /// The text, ending with a line break.
+    pub text: Vec<u16>,
+    /// The first input offset each character stands for.
+    pub first: Vec<usize>,
+    /// The last input offset each character stands for.
+    pub last: Vec<usize>,
+}
+
+/// What the box pass did.
+#[derive(Debug, Clone)]
+pub enum BoxDrawing {
+    /// No box drawing: the text is lexed as it is.
+    None,
+    /// The text was rewritten.
+    Rewrite(Rewrite),
+    /// v12 would have thrown: the errors, and the rewrite without the rejected lines.
+    Error(Vec<BoxError>, Rewrite),
+}
+
+#[derive(Clone, Copy)]
+struct Line {
+    start: usize,
+    end: usize,
+    next: usize,
+}
+
+/// v12's box-drawing pass over `text[from…]`.
+pub fn box_drawing(text: &[u16], from: usize) -> BoxDrawing {
+    if !text[from.min(text.len())..]
+        .iter()
+        .any(|&c| is_glyph(u32::from(c)))
+    {
+        return BoxDrawing::None;
     }
-    if let Some(r) = t.strip_prefix("accTitle") {
-        return r.trim_start_matches([' ', '\t']).starts_with(':');
+    let lines = split_lines(text, from);
+    let at = |l: &Line| &text[l.start..l.end];
+    let Some(header) = lines.iter().position(|l| trimmed_is(at(l), HEADER)) else {
+        return BoxDrawing::None;
+    };
+    let width = segment_width(lines[header + 1..].iter().map(at));
+    if width == 0 {
+        return BoxDrawing::None;
     }
-    if let Some(r) = t.strip_prefix("accDescr") {
-        return r.trim_start_matches([' ', '\t']).starts_with([':', '{']);
+    let mut out = Output {
+        input: text,
+        r: Rewrite::default(),
+    };
+    let mut previous: Option<Line> = None;
+    let mut errors = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        let line = at(l);
+        let keep = |out: &mut Output, previous: &mut Option<Line>| {
+            if let Some(p) = previous {
+                out.line_break(p.end, p.next);
+            }
+            *previous = Some(*l);
+        };
+        if i <= header || passes(line) {
+            keep(&mut out, &mut previous);
+            out.copy(l.start, l.end);
+            continue;
+        }
+        if decoration(line) {
+            continue;
+        }
+        if let Some((index, col)) = branch_column(line) {
+            let Some((content, map)) = branch_content(line, index, l.start) else {
+                errors.push(BoxError {
+                    kind: BoxErrorKind::EmptyNode,
+                    start: l.start,
+                    end: l.end,
+                    at: l.start + index,
+                });
+                continue;
+            };
+            keep(&mut out, &mut previous);
+            let depth = js_round(col as f64 / width as f64) + 1;
+            let first = map.first().copied().unwrap_or(l.start + 1) - 1;
+            out.indent(INDENT_UNIT * depth, l.start, first);
+            out.mapped(&content, &map);
+            continue;
+        }
+        match glyphs(line) {
+            Glyphs::Only => continue,
+            Glyphs::None if line.first().is_some_and(|&c| is_space(u32::from(c))) => {
+                errors.push(BoxError {
+                    kind: BoxErrorKind::Indent,
+                    start: l.start,
+                    end: l.end,
+                    at: l.start,
+                });
+                continue;
+            }
+            _ => {}
+        }
+        keep(&mut out, &mut previous);
+        out.copy(l.start, l.end);
     }
-    false
+    if errors.is_empty() {
+        BoxDrawing::Rewrite(out.r)
+    } else {
+        BoxDrawing::Error(errors, out.r)
+    }
 }
 
-/// A line with tabs as four spaces: each character with its byte in the original text and
-/// its UTF-16 length.
-fn normalize(line: &str, at: usize) -> Vec<(char, usize)> {
-    let mut out = Vec::with_capacity(line.len());
-    for (i, c) in line.char_indices() {
-        if c == '\t' {
-            out.extend(std::iter::repeat_n((' ', at + i), 4));
+/// `Math.round` of a non-negative number.
+fn js_round(x: f64) -> usize {
+    (x + 0.5).floor() as usize
+}
+
+/// Whether `line.trim()` is `word`.
+fn trimmed_is(line: &[u16], word: &str) -> bool {
+    let mut s = 0;
+    let mut e = line.len();
+    while s < e && is_space(u32::from(line[s])) {
+        s += 1;
+    }
+    while e > s && is_space(u32::from(line[e - 1])) {
+        e -= 1;
+    }
+    e - s == word.len() && starts_with(&line[s..e], 0, word)
+}
+
+/// The segment width of a box-drawing text whose content lines are `lines`: the column of the
+/// first branch glyph past column 0, else 4; 0 when no content line holds a box glyph.
+fn segment_width<'a>(lines: impl Iterator<Item = &'a [u16]>) -> usize {
+    let mut boxed = false;
+    let mut width = 0;
+    for line in lines {
+        if passes(line) || decoration(line) {
+            continue;
+        }
+        if !boxed {
+            boxed = glyphs(line) != Glyphs::None;
+        }
+        if width == 0 {
+            let col = branch_column(line).map_or(0, |(_, c)| c);
+            if col > 0 {
+                width = col;
+            }
+        }
+        if boxed && width > 0 {
+            break;
+        }
+    }
+    if !boxed {
+        return 0;
+    }
+    if width == 0 { DEFAULT_WIDTH } else { width }
+}
+
+/// The lines of `text[from…]` plus v12's appended `\n`, so the last line is always empty.
+fn split_lines(text: &[u16], from: usize) -> Vec<Line> {
+    let n = text.len();
+    let mut lines = Vec::new();
+    let mut s = from.min(n);
+    loop {
+        let mut e = s;
+        while e < n && !matches!(u32::from(text[e]), LF | CR) {
+            e += 1;
+        }
+        if e >= n {
+            lines.push(Line {
+                start: s,
+                end: n,
+                next: n,
+            });
+            lines.push(Line {
+                start: n,
+                end: n,
+                next: n,
+            });
+            return lines;
+        }
+        let next = e + if cu(text, e) == CR && cu(text, e + 1) == LF {
+            2
         } else {
-            out.push((c, at + i));
-        }
+            1
+        };
+        lines.push(Line {
+            start: s,
+            end: e,
+            next,
+        });
+        s = next;
     }
-    out
 }
 
-/// The UTF-16 index of the first branch character.
-fn branch_column(chars: &[(char, usize)]) -> Option<(usize, usize)> {
-    let mut col = 0;
-    for (k, &(c, _)) in chars.iter().enumerate() {
-        if branch(c) {
-            return Some((k, col));
+/// The index after the `\s` run at the line's start.
+fn lead(line: &[u16]) -> usize {
+    line.iter()
+        .position(|&c| !is_space(u32::from(c)))
+        .unwrap_or(line.len())
+}
+
+/// Blank, comment and metadata lines, which pass unchanged and are not content.
+fn passes(line: &[u16]) -> bool {
+    let k = lead(line);
+    if k == line.len() || starts_with(line, k, "%%") {
+        return true;
+    }
+    let blanks = |mut j: usize| {
+        while j < line.len() && matches!(u32::from(line[j]), SPACE | TAB) {
+            j += 1;
         }
-        col += c.len_utf16();
+        j
+    };
+    if starts_with(line, k, "title") && matches!(cu(line, k + 5), SPACE | TAB) {
+        return true;
+    }
+    if starts_with(line, k, "accTitle") && cu(line, blanks(k + 8)) == u32::from(b':') {
+        return true;
+    }
+    starts_with(line, k, "accDescr") && matches!(cu(line, blanks(k + 8)), 0x3a | 0x7b) // `:` or `{`
+}
+
+/// `^[\s│┃]+$`: a line of continuation glyphs and blanks.
+fn decoration(line: &[u16]) -> bool {
+    !line.is_empty()
+        && line.iter().all(|&c| {
+            let c = u32::from(c);
+            is_space(c) || is_vertical(c)
+        })
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Glyphs {
+    None,
+    Some,
+    Only,
+}
+
+/// Whether the line holds no box glyph, some, or only glyphs and blanks.
+fn glyphs(line: &[u16]) -> Glyphs {
+    let mut only = true;
+    let mut some = false;
+    for &c in line {
+        let c = u32::from(c);
+        if is_glyph(c) {
+            some = true;
+        } else if !is_space(c) {
+            only = false;
+        }
+    }
+    match (some, only) {
+        (false, _) => Glyphs::None,
+        (true, true) => Glyphs::Only,
+        (true, false) => Glyphs::Some,
+    }
+}
+
+/// The line's first branch glyph: its index in the line, and its column as v12 counted it.
+fn branch_column(line: &[u16]) -> Option<(usize, usize)> {
+    let mut col = 0;
+    let mut j = 0;
+    while j < line.len() {
+        let c = u32::from(line[j]);
+        if is_branch(c) {
+            return Some((j, col));
+        }
+        if c == TAB {
+            col += TAB_WIDTH;
+            j += 1;
+            continue;
+        }
+        if let Some(end) = entity_at(line, j) {
+            let extra = if numeric_entity(line, j, end) {
+                NUMERIC_PLACEHOLDER_EXTRA
+            } else {
+                PLACEHOLDER_EXTRA
+            };
+            col += end - j + extra;
+            j = end;
+            continue;
+        }
+        col += 1;
+        j += 1;
     }
     None
 }
 
-/// A problem v12's preprocessor throws: the message and the byte span in the input.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BoxError {
-    /// `TREEVIEW_EMPTY_NODE` or `TREEVIEW_INDENTATION`.
-    pub code: &'static str,
-    /// v12's message.
-    pub message: String,
-    /// Where, in bytes of the input.
-    pub span: (usize, usize),
-}
-
-/// The text after v12's preprocessing, with the byte of the input each byte comes from.
-#[derive(Debug)]
-pub struct Preprocessed {
-    /// The text the parser reads.
-    pub text: String,
-    /// For each byte of `text`, the input byte it comes from (one past for the end).
-    pub origin: Vec<usize>,
-}
-
-impl Preprocessed {
-    fn identity(input: &str) -> Self {
-        Self {
-            text: input.to_owned(),
-            origin: (0..=input.len()).collect(),
-        }
+/// What follows the branch glyph at `index`, its dashes and the spaces after them, with tabs
+/// as four spaces and trailing blanks cut, and the input offset of each character.
+fn branch_content(line: &[u16], index: usize, line_start: usize) -> Option<(Vec<u16>, Vec<usize>)> {
+    let mut j = index + 1;
+    while j < line.len() && is_dash(u32::from(line[j])) {
+        j += 1;
     }
-
-    fn push(&mut self, s: &str, at: usize) {
-        self.text.push_str(s);
-        self.origin.extend(std::iter::repeat_n(at, s.len()));
+    while j < line.len() && matches!(u32::from(line[j]), SPACE | TAB) {
+        j += 1;
     }
-
-    fn push_mapped(&mut self, chars: &[(char, usize)]) {
-        for &(c, at) in chars {
-            let mut b = [0; 4];
-            self.push(c.encode_utf8(&mut b), at);
-        }
+    let mut e = line.len();
+    while e > j && is_space(u32::from(line[e - 1])) {
+        e -= 1;
     }
-}
-
-/// `preprocessBoxDrawing`: unchanged unless a line after the `treeView-beta` line holds a
-/// box-drawing character.
-///
-/// # Errors
-///
-/// A box-drawing line with nothing after its prefix, or an indented line without one.
-pub fn preprocess_box_drawing(input: &str) -> Result<Preprocessed, BoxError> {
-    // `input.split("\n")`, with each line's start.
-    let mut lines = Vec::new();
-    let mut at = 0;
-    for line in input.split('\n') {
-        lines.push((line, at));
-        at += line.len() + 1;
+    if e <= j {
+        return None;
     }
-    let Some(keyword) = lines
-        .iter()
-        .position(|(l, _)| js_trim(l) == "treeView-beta")
-    else {
-        return Ok(Preprocessed::identity(input));
-    };
-    let content: Vec<Vec<(char, usize)>> = lines[keyword + 1..]
-        .iter()
-        .filter(|(l, _)| {
-            !(js_trim(l).is_empty() || comment_line(l) || metadata_line(l) || decoration_only(l))
-        })
-        .map(|&(l, at)| normalize(l, at))
-        .collect();
-    if !content.iter().any(|l| l.iter().any(|&(c, _)| box_char(c))) {
-        return Ok(Preprocessed::identity(input));
-    }
-    // `inferSegmentWidth`: the column of the first branch not at the start of its line.
-    let segment = content
-        .iter()
-        .find_map(|l| branch_column(l).map(|(_, col)| col).filter(|&c| c > 0))
-        .unwrap_or(INDENT_UNIT);
-    let mut out = Preprocessed {
-        text: String::with_capacity(input.len()),
-        origin: Vec::with_capacity(input.len() + 1),
-    };
-    let mut first = true;
-    let mut emit = |out: &mut Preprocessed, f: &mut dyn FnMut(&mut Preprocessed), at: usize| {
-        if !first {
-            out.push("\n", at.saturating_sub(1));
-        }
-        first = false;
-        f(out);
-    };
-    for (n, &(line, at)) in lines.iter().enumerate() {
-        let keep = |out: &mut Preprocessed| {
-            let chars: Vec<(char, usize)> = line.char_indices().map(|(i, c)| (c, at + i)).collect();
-            out.push_mapped(&chars);
-        };
-        if n <= keyword || js_trim(line).is_empty() || comment_line(line) || metadata_line(line) {
-            emit(&mut out, &mut { keep }, at);
-            continue;
-        }
-        if decoration_only(line) {
-            continue;
-        }
-        let normalized = normalize(line, at);
-        if let Some((k, col)) = branch_column(&normalized) {
-            let depth = (col as f64 / segment as f64 + 0.5).floor() as usize + 1;
-            let mut pos = k + 1;
-            while pos < normalized.len() && dash(normalized[pos].0) {
-                pos += 1;
+    let mut text = Vec::with_capacity(e - j);
+    let mut map = Vec::with_capacity(e - j);
+    for (k, &c) in line.iter().enumerate().take(e).skip(j) {
+        if u32::from(c) == TAB {
+            for _ in 0..TAB_WIDTH {
+                text.push(SPACE as u16);
+                map.push(line_start + k);
             }
-            while pos < normalized.len() && normalized[pos].0 == ' ' {
-                pos += 1;
-            }
-            let mut end = normalized.len();
-            while end > pos && is_space(normalized[end - 1].0) {
-                end -= 1;
-            }
-            if end == pos {
-                return Err(BoxError {
-                    code: "TREEVIEW_EMPTY_NODE",
-                    message: format!(
-                        "Line {}: Empty node \u{2014} expected a filename or directory name after \
-                         the box-drawing prefix",
-                        n + 1
-                    ),
-                    span: (
-                        normalized[k].1,
-                        normalized[k].1 + normalized[k].0.len_utf8(),
-                    ),
-                });
-            }
-            let branch_at = normalized[k].1;
-            let content = &normalized[pos..end];
-            emit(
-                &mut out,
-                &mut |o: &mut Preprocessed| {
-                    o.push(&" ".repeat(INDENT_UNIT * depth), branch_at);
-                    o.push_mapped(content);
-                },
-                at,
-            );
-        } else if normalized
-            .iter()
-            .all(|&(c, _)| is_space(c) || box_char(c) && !branch(c))
-        {
-            continue;
-        } else if normalized.iter().any(|&(c, _)| box_char(c)) {
-            emit(&mut out, &mut { keep }, at);
-        } else if normalized.first().is_some_and(|&(c, _)| is_space(c)) {
-            return Err(BoxError {
-                code: "TREEVIEW_INDENTATION",
-                message: format!(
-                    "Line {}: Unexpected indentation without box-drawing characters. In \
-                     box-drawing format, use \u{251C}\u{2500}\u{2500} or \u{2514}\u{2500}\u{2500} \
-                     prefixes for indented nodes.",
-                    n + 1
-                ),
-                span: (at, at + line.len()),
-            });
         } else {
-            emit(&mut out, &mut { keep }, at);
+            text.push(c);
+            map.push(line_start + k);
         }
     }
-    out.origin.push(input.len());
-    Ok(out)
+    Some((text, map))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The rewritten text being written.
+struct Output<'a> {
+    input: &'a [u16],
+    r: Rewrite,
+}
 
-    #[test]
-    fn indents_box_drawing() {
-        let src = "treeView-beta\n├── src/\n│   ├── a.rs\n│   └── b.rs\n│\n└── Cargo.toml\n";
-        let p = preprocess_box_drawing(src).unwrap();
-        assert_eq!(
-            p.text,
-            "treeView-beta\n    src/\n        a.rs\n        b.rs\n    Cargo.toml\n"
-        );
-        assert_eq!(p.origin.len(), p.text.len() + 1);
-        let a = p.text.find("a.rs").unwrap();
-        assert_eq!(&src[p.origin[a]..p.origin[a] + 4], "a.rs");
+impl Output<'_> {
+    fn put(&mut self, first: usize, last: usize) {
+        self.r.first.push(first);
+        self.r.last.push(last);
     }
 
-    #[test]
-    fn leaves_plain_trees() {
-        let src = "treeView-beta\n  a\n";
-        assert_eq!(preprocess_box_drawing(src).unwrap().text, src);
+    /// `[start, end)` of the input, as it is.
+    fn copy(&mut self, start: usize, end: usize) {
+        for i in start..end {
+            self.put(i, i);
+        }
+        self.r.text.extend_from_slice(&self.input[start..end]);
     }
 
-    #[test]
-    fn errors() {
-        let e = preprocess_box_drawing("treeView-beta\n├──\n").unwrap_err();
-        assert_eq!(e.code, "TREEVIEW_EMPTY_NODE");
-        let e = preprocess_box_drawing("treeView-beta\n├── a\n  b\n").unwrap_err();
-        assert_eq!(e.code, "TREEVIEW_INDENTATION");
+    /// `count` spaces standing for the input `[first, last]` (a box prefix).
+    fn indent(&mut self, count: usize, first: usize, last: usize) {
+        for _ in 0..count {
+            self.put(first, last);
+            self.r.text.push(SPACE as u16);
+        }
+    }
+
+    /// `text`, character `k` standing for the input offset `map[k]`.
+    fn mapped(&mut self, text: &[u16], map: &[usize]) {
+        for &m in map {
+            self.put(m, m);
+        }
+        self.r.text.extend_from_slice(text);
+    }
+
+    /// `\n` standing for the input line break `[end, next)`.
+    fn line_break(&mut self, end: usize, next: usize) {
+        self.put(end, end.max(next.saturating_sub(1)));
+        self.r.text.push(LF as u16);
     }
 }

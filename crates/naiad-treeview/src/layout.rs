@@ -1,335 +1,454 @@
-// Ported from mermaid 12.3.0, `src/diagrams/treeView/renderer.ts` (`positionLabel`,
-// `positionLine`, `drawTree`) and `icons.ts` (`detectIcon`, `qualifyIcon`, `getNodeIcon`).
+// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/layout/layout.ts`,
+// `src/layout/metrics.ts` and `src/layout/extent.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The geometry of a tree view: one row per node, the lines that join them, and the size.
+//! The treeView layout: one row per node, stacked from y = 0 in preorder from v12's virtual
+//! root row `/`, each indented by its depth; the connectors from each parent's stem; the
+//! descriptions in one column; and the highlight boxes.
 
+use naiad_core::jsnum::{max, min};
 use naiad_core::text::{Font, Measurer, Style};
 
-use crate::config::TreeViewConfig;
-use crate::model::{Node, TreeViewModel};
+use crate::config::TreeViewOptions;
+use crate::icons::resolve_icon;
+use crate::model::{TreeViewModel, highlighted};
 
-/// The size of an icon.
-pub const ICON_SIZE: f64 = 14.0;
-/// The space between an icon and its label.
-pub const ICON_GAP: f64 = 4.0;
-/// The space between the longest label and the descriptions.
-pub const DESC_GAP: f64 = 16.0;
-/// The labels' font size, as v12's styles set it (`labelFontSize`).
-pub const FONT_SIZE: f64 = 16.0;
-/// The prefix of the built-in icons (`folder` and `file`).
-pub const ICON_PREFIX: &str = "mermaid-treeview";
+/// v12 `renderer.ts`'s fixed lengths, in px.
+pub mod metrics {
+    /// The icon's side.
+    pub const ICON: f64 = 14.0;
+    /// The gap between the icon and the label.
+    pub const ICON_GAP: f64 = 4.0;
+    /// The gap between the widest label and the descriptions.
+    pub const DESCRIPTION_GAP: f64 = 16.0;
+    /// The highlight box's inset from its row's top and bottom.
+    pub const HIGHLIGHT_INSET: f64 = 1.0;
+    /// The highlight box's corner radius.
+    pub const HIGHLIGHT_RADIUS: f64 = 3.0;
+    /// How far a highlight box reaches past the width so far.
+    pub const HIGHLIGHT_OVERHANG: f64 = 8.0;
+    /// What a highlight box adds to the width past its own end.
+    pub const HIGHLIGHT_SLACK: f64 = 2.0;
+    /// The highlight box's stroke width.
+    pub const HIGHLIGHT_STROKE: f64 = 1.0;
+}
 
-/// A row: a node's label, with its icon, description and highlight.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Row {
-    /// The node, an index into [`TreeViewModel::nodes`].
-    pub node: usize,
-    /// The label's class (`treeView-node-label`, `treeView-node-dir`, the node's class).
-    pub class: String,
-    /// The label's left end.
+use metrics as m;
+
+/// A rectangle.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Rect {
+    /// Left.
     pub x: f64,
-    /// The label's middle.
+    /// Top.
     pub y: f64,
-    /// The icon's name (with its pack) and its top left corner.
-    pub icon: Option<(String, f64, f64)>,
-    /// The description's left end, when the node has one (its `y` is the label's).
-    pub description_x: Option<f64>,
-    /// The highlight's `x`, `y`, `width` and `height` (its corners are rounded by 3).
-    pub highlight: Option<[f64; 4]>,
-}
-
-/// A line of the tree.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Line {
-    /// Start `x`.
-    pub x1: f64,
-    /// Start `y`.
-    pub y1: f64,
-    /// End `x`.
-    pub x2: f64,
-    /// End `y`.
-    pub y2: f64,
-}
-
-/// A laid out tree view.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TreeViewLayout {
-    /// The rows, depth first.
-    pub rows: Vec<Row>,
-    /// The lines, in the order v12 draws them.
-    pub lines: Vec<Line>,
-    /// `totalWidth`.
+    /// Width.
     pub width: f64,
-    /// `totalHeight`.
+    /// Height.
     pub height: f64,
 }
 
-/// `detectIcon`: the icon `filenameIcons` or `extensionIcons` give a file.
-fn detect_icon<'a>(name: &str, config: &'a TreeViewConfig) -> Option<&'a str> {
-    if let Some(icon) = config.filename_icons.get(name).filter(|i| !i.is_empty()) {
-        return Some(icon);
-    }
-    let dot = name.rfind('.')?;
-    if dot == 0 {
-        return None;
-    }
-    let ext = name[dot..].to_lowercase();
-    config
-        .extension_icons
-        .get(&ext)
-        .or_else(|| config.extension_icons.get(&ext[1..]))
-        .map(String::as_str)
+/// A measured line of text, placed at its left end and vertical middle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Text {
+    /// The text.
+    pub text: String,
+    /// Its font size.
+    pub size: f64,
+    /// Bold, italic or neither.
+    pub style: Style,
+    /// Left end.
+    pub x: f64,
+    /// Vertical middle.
+    pub y: f64,
+    /// Measured width.
+    pub width: f64,
+    /// Line height (0 for an empty text).
+    pub height: f64,
 }
 
-/// `qualifyIcon`: an icon name with its pack.
-fn qualify_icon(icon: &str, default_pack: &str) -> String {
-    if icon.contains(':') {
-        icon.to_owned()
-    } else if icon == "folder" || icon == "file" || default_pack.is_empty() {
-        format!("{ICON_PREFIX}:{icon}")
-    } else {
-        format!("{default_pack}:{icon}")
-    }
+/// A row's icon: its qualified name and its box.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Icon {
+    /// `pack:name`.
+    pub name: String,
+    /// Its square.
+    pub rect: Rect,
 }
 
-/// `getNodeIcon`: the icon a node shows, if any.
-pub fn node_icon(node: &Node, config: &TreeViewConfig) -> Option<String> {
-    match node.icon.as_deref() {
-        Some("none") => return None,
-        Some(icon) if !icon.is_empty() => {
-            return Some(qualify_icon(icon, &config.default_icon_pack));
+/// One row: the root row `/` (no node) or a node's.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    /// The node's index, `None` for the root row.
+    pub node: Option<usize>,
+    /// Its depth (the root row is 0).
+    pub depth: usize,
+    /// Whether it is a directory.
+    pub directory: bool,
+    /// The row's box.
+    pub rect: Rect,
+    /// The label.
+    pub label: Text,
+    /// The icon, if any.
+    pub icon: Option<Icon>,
+    /// The description, if any.
+    pub description: Option<Text>,
+    /// The highlight box, if any.
+    pub highlight: Option<Rect>,
+}
+
+/// Whether a connector is a parent's stem or a row's branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineKind {
+    /// Down from a parent's row to its last child.
+    Stem,
+    /// Across into a row.
+    Branch,
+}
+
+/// A connector, in v12's drawing order.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Line {
+    /// Stem or branch.
+    pub kind: LineKind,
+    /// The row it comes down from (a stem) or goes into (a branch).
+    pub row: usize,
+    /// Start x.
+    pub x1: f64,
+    /// Start y.
+    pub y1: f64,
+    /// End x.
+    pub x2: f64,
+    /// End y.
+    pub y2: f64,
+}
+
+/// A laid-out treeView.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreeViewLayout {
+    /// The rows: the root row first, then the nodes in preorder.
+    pub rows: Vec<Row>,
+    /// The connectors.
+    pub lines: Vec<Line>,
+    /// The connectors' width.
+    pub line_thickness: f64,
+    /// v12's width.
+    pub width: f64,
+    /// v12's height.
+    pub height: f64,
+    /// The view box: everything drawn.
+    pub bounds: Rect,
+}
+
+struct Frame<'a> {
+    options: &'a TreeViewOptions,
+    measurer: &'a dyn Measurer,
+    font: Font,
+    bold: Font,
+    line_height: f64,
+}
+
+impl Frame<'_> {
+    fn measure(&self, text: &str, font: &Font, style: Style) -> Text {
+        let empty = text.is_empty();
+        Text {
+            text: text.to_owned(),
+            size: font.size,
+            style,
+            x: 0.0,
+            y: 0.0,
+            width: if empty {
+                0.0
+            } else {
+                self.measurer.width(text, font, style)
+            },
+            height: if empty { 0.0 } else { self.line_height },
         }
-        _ => {}
-    }
-    if !config.show_icons {
-        return None;
-    }
-    if !node.directory {
-        match detect_icon(&node.name, config) {
-            Some("none") => return None,
-            // v12 drops an empty icon here (`if (detected)`).
-            Some(d) if !d.is_empty() => {
-                return Some(qualify_icon(d, &config.default_icon_pack));
-            }
-            _ => {}
-        }
-    }
-    Some(format!(
-        "{ICON_PREFIX}:{}",
-        if node.directory { "folder" } else { "file" }
-    ))
-}
-
-/// Whether a class list holds `highlight`.
-fn highlighted(class: Option<&str>) -> bool {
-    class.is_some_and(|c| c.split_whitespace().any(|c| c == "highlight"))
-}
-
-/// What `drawTree` accumulates.
-struct State {
-    rows: Vec<Row>,
-    lines: Vec<Line>,
-    label_right: Vec<f64>,
-    /// Each node's `BBox`: `x`, `y` and `height`.
-    bbox: Vec<[f64; 3]>,
-    width: f64,
-    height: f64,
-}
-
-impl State {
-    /// `drawNode` (with `positionLabel` and the node's horizontal line).
-    fn visit(
-        &mut self,
-        model: &TreeViewModel,
-        config: &TreeViewConfig,
-        width_of: &dyn Fn(&str) -> f64,
-        i: usize,
-        depth: usize,
-    ) {
-        let node = &model.nodes[i];
-        let indent = depth as f64 * (config.row_indent + config.padding_x);
-        let y = self.height;
-        let mut class = String::from("treeView-node-label");
-        if node.directory {
-            class.push_str(" treeView-node-dir");
-        }
-        if let Some(c) = &node.css_class {
-            class.push(' ');
-            class.push_str(c);
-        }
-        let icon = node_icon(node, config);
-        let shift = if icon.is_some() {
-            ICON_SIZE + ICON_GAP
-        } else {
-            0.0
-        };
-        let label_width = width_of(&node.name);
-        let height = FONT_SIZE + config.padding_y * 2.0;
-        let label_x = indent + config.padding_x + shift;
-        self.label_right.push(label_x + label_width);
-        let width = label_width + config.padding_x * 2.0 + shift;
-        self.bbox[i] = [indent, y, height];
-        self.rows.push(Row {
-            node: i,
-            class,
-            x: label_x,
-            y: y + height / 2.0,
-            icon: icon.map(|n| (n, indent + config.padding_x, y + config.padding_y)),
-            description_x: None,
-            highlight: highlighted(node.css_class.as_deref()).then_some([
-                indent,
-                y + 1.0,
-                0.0,
-                height - 2.0,
-            ]),
-        });
-        self.lines.push(Line {
-            x1: indent - config.row_indent,
-            y1: y + height / 2.0,
-            x2: indent,
-            y2: y + height / 2.0,
-        });
-        self.width = self.width.max(indent + width);
-        self.height += height;
     }
 }
 
-/// What v12's `drawTree` computes, with labels measured at [`FONT_SIZE`] in `family` (v12's
-/// `getBBox`; as in the jsdom v12 is compared in, every label is measured at weight 400 and is
-/// [`FONT_SIZE`] high).
-pub fn layout_tree(
+/// Lays out a treeView in px: `family` and `size` are the label font.
+pub fn layout_tree_view(
     model: &TreeViewModel,
-    config: &TreeViewConfig,
-    measurer: &dyn Measurer,
+    options: &TreeViewOptions,
     family: &str,
+    size: f64,
+    measurer: &dyn Measurer,
 ) -> TreeViewLayout {
     let font = Font {
         family: family.to_owned(),
-        size: FONT_SIZE,
+        size,
         weight: 400,
     };
-    let width_of = |t: &str| measurer.width(t, &font, Style::NONE);
-    let mut st = State {
-        rows: Vec::with_capacity(model.nodes.len()),
-        lines: Vec::new(),
-        label_right: Vec::with_capacity(model.nodes.len()),
-        bbox: vec![[0.0; 3]; model.nodes.len()],
-        width: 0.0,
-        height: 0.0,
+    let vm = measurer.metrics(&font);
+    let frame = Frame {
+        options,
+        measurer,
+        bold: Font {
+            weight: 700,
+            ..font.clone()
+        },
+        font,
+        line_height: vm.ascent + vm.descent,
     };
-    // `processNode`, iteratively: (node, depth, next child to visit).
-    st.visit(model, config, &width_of, 0, 0);
-    let mut stack: Vec<(usize, usize, usize)> = vec![(0, 0, 0)];
-    while let Some(top) = stack.last_mut() {
-        let (i, depth, next) = *top;
-        let node = &model.nodes[i];
-        if let Some(&child) = node.children.get(next) {
-            top.2 += 1;
-            st.visit(model, config, &width_of, child, depth + 1);
-            stack.push((child, depth + 1, 0));
-            continue;
-        }
-        stack.pop();
-        if let Some(&last) = node.children.last() {
-            let [x, y, height] = st.bbox[i];
-            let [_, end_y, end_height] = st.bbox[last];
-            st.lines.push(Line {
-                x1: x + config.padding_x,
-                y1: y + height,
-                x2: x + config.padding_x,
-                y2: end_y + end_height / 2.0 + config.line_thickness / 2.0,
-            });
-        }
+    let (mut rows, parents) = place_rows(model, &frame);
+    let lines = connect(&rows, &parents, options);
+    let mut width = 0.0;
+    for r in &rows {
+        width = max(width, r.rect.x + r.rect.width);
     }
-    let State {
-        mut rows,
-        lines,
-        label_right,
-        width: mut total_width,
-        height: total_height,
-        ..
-    } = st;
-
-    if rows.iter().any(|r| {
-        model.nodes[r.node]
-            .description
-            .as_deref()
-            .is_some_and(|d| !d.is_empty())
-    }) {
-        let max_right = label_right
-            .iter()
-            .copied()
-            .fold(f64::NEG_INFINITY, f64::max);
-        let desc_x = max_right + DESC_GAP;
-        for row in &mut rows {
-            if let Some(d) = model.nodes[row.node]
-                .description
-                .as_deref()
-                .filter(|d| !d.is_empty())
-            {
-                row.description_x = Some(desc_x);
-                total_width = total_width.max(desc_x + width_of(d) + config.padding_x);
-            }
-        }
-    }
-    for row in &mut rows {
-        if let Some(h) = &mut row.highlight {
-            let w = total_width - h[0] + 8.0;
-            h[2] = w;
-            total_width = total_width.max(h[0] + w + 2.0);
-        }
-    }
+    width = add_descriptions(model, &mut rows, &frame, width);
+    width = add_highlights(model, &mut rows, width);
+    let last = rows[rows.len() - 1].rect;
+    let height = last.y + last.height;
+    let bounds = bounds_of(&rows, &lines, options.line_thickness, width, height);
     TreeViewLayout {
         rows,
         lines,
-        width: total_width,
-        height: total_height,
+        line_thickness: options.line_thickness,
+        width,
+        height,
+        bounds,
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn node(name: &str, directory: bool, icon: Option<&str>) -> Node {
-        Node {
-            level: 0,
-            name: name.into(),
+/// The rows, stacked from y = 0 in preorder from the root row.
+fn place_rows(model: &TreeViewModel, frame: &Frame<'_>) -> (Vec<Row>, Vec<Option<usize>>) {
+    let o = frame.options;
+    let mut rows: Vec<Row> = Vec::new();
+    let mut parents: Vec<Option<usize>> = Vec::new();
+    let mut todo: Vec<(Option<usize>, Option<usize>)> = vec![(None, None)];
+    let mut top = 0.0;
+    while let Some((node, parent)) = todo.pop() {
+        let (name, directory, icon) = match node {
+            Some(k) => {
+                let n = &model.nodes[k];
+                (n.name.as_str(), n.directory, n.icon.as_deref())
+            }
+            None => ("/", true, None),
+        };
+        let depth = parent.map_or(0, |p| rows[p].depth + 1);
+        let indent = depth as f64 * (o.row_indent + o.padding_x);
+        let icon = resolve_icon(name, directory, icon, o);
+        let slot = if icon.is_some() {
+            m::ICON + m::ICON_GAP
+        } else {
+            0.0
+        };
+        let mut label = if directory {
+            frame.measure(name, &frame.bold, Style::BOLD)
+        } else {
+            frame.measure(name, &frame.font, Style(0))
+        };
+        let height = label.height + 2.0 * o.padding_y;
+        let index = rows.len();
+        label.x = indent + o.padding_x + slot;
+        label.y = top + height / 2.0;
+        let rect = Rect {
+            x: indent,
+            y: top,
+            width: label.width + 2.0 * o.padding_x + slot,
+            height,
+        };
+        rows.push(Row {
+            node,
+            depth,
             directory,
-            css_class: None,
-            icon: icon.map(Into::into),
+            rect,
+            label,
+            icon: icon.map(|name| Icon {
+                name,
+                rect: Rect {
+                    x: indent + o.padding_x,
+                    y: top + o.padding_y,
+                    width: m::ICON,
+                    height: m::ICON,
+                },
+            }),
             description: None,
-            depth: 1,
-            children: Vec::new(),
+            highlight: None,
+        });
+        parents.push(parent);
+        top += height;
+        let children = match node {
+            Some(k) => &model.nodes[k].children,
+            None => &model.roots,
+        };
+        for &c in children.iter().rev() {
+            todo.push((Some(c), Some(index)));
         }
     }
+    (rows, parents)
+}
 
-    #[test]
-    fn picks_icons_as_v12() {
-        let mut c = TreeViewConfig::default();
-        assert_eq!(node_icon(&node("a.rs", false, None), &c), None);
-        assert_eq!(
-            node_icon(&node("a.rs", false, Some("rust")), &c).as_deref(),
-            Some("mermaid-treeview:rust")
-        );
-        c.show_icons = true;
-        c.default_icon_pack = "logos".into();
-        c.extension_icons.insert("rs".into(), "rust".into());
-        c.extension_icons.insert(".md".into(), "none".into());
-        assert_eq!(
-            node_icon(&node("A.RS", false, None), &c).as_deref(),
-            Some("logos:rust")
-        );
-        assert_eq!(node_icon(&node("x.md", false, None), &c), None);
-        assert_eq!(
-            node_icon(&node(".rs", false, None), &c).as_deref(),
-            Some("mermaid-treeview:file")
-        );
-        assert_eq!(
-            node_icon(&node("src", true, Some("folder")), &c).as_deref(),
-            Some("mermaid-treeview:folder")
-        );
-        assert_eq!(node_icon(&node("src", true, Some("none")), &c), None);
+/// The connectors in v12's drawing order: a row's branch as it is placed (none into the root
+/// row); a parent's stem once its subtree is done.
+fn connect(rows: &[Row], parents: &[Option<usize>], o: &TreeViewOptions) -> Vec<Line> {
+    let mut last_child: Vec<Option<usize>> = vec![None; rows.len()];
+    for (i, p) in parents.iter().enumerate() {
+        if let Some(p) = p {
+            last_child[*p] = Some(i);
+        }
+    }
+    let mut lines = Vec::new();
+    let stem = |p: usize, lines: &mut Vec<Line>| {
+        let Some(last) = last_child[p] else { return };
+        let parent = rows[p].rect;
+        let child = rows[last].rect;
+        let x = parent.x + o.padding_x;
+        let y2 = child.y + child.height / 2.0 + o.line_thickness / 2.0;
+        lines.push(Line {
+            kind: LineKind::Stem,
+            row: p,
+            x1: x,
+            y1: parent.y + parent.height,
+            x2: x,
+            y2,
+        });
+    };
+    let mut open: Vec<usize> = Vec::new();
+    for (i, r) in rows.iter().enumerate() {
+        while let Some(&top) = open.last() {
+            if Some(top) == parents[i] {
+                break;
+            }
+            open.pop();
+            stem(top, &mut lines);
+        }
+        open.push(i);
+        if i == 0 {
+            continue;
+        }
+        let y = r.rect.y + r.rect.height / 2.0;
+        lines.push(Line {
+            kind: LineKind::Branch,
+            row: i,
+            x1: r.rect.x - o.row_indent,
+            y1: y,
+            x2: r.rect.x,
+            y2: y,
+        });
+    }
+    while let Some(p) = open.pop() {
+        stem(p, &mut lines);
+    }
+    lines
+}
+
+/// The description column: `descriptionGap` past every label's right edge; each description
+/// italic at its row's centre. Returns the width.
+fn add_descriptions(model: &TreeViewModel, rows: &mut [Row], frame: &Frame<'_>, width: f64) -> f64 {
+    let description = |r: &Row| r.node.and_then(|k| model.nodes[k].description.as_deref());
+    if !rows.iter().any(|r| description(r).is_some()) {
+        return width;
+    }
+    let mut right = f64::NEG_INFINITY;
+    for r in rows.iter() {
+        right = max(right, r.label.x + r.label.width);
+    }
+    let x = right + m::DESCRIPTION_GAP;
+    let mut out = width;
+    for r in rows.iter_mut() {
+        let Some(text) = description(r) else { continue };
+        let mut d = frame.measure(text, &frame.font, Style::ITALIC);
+        d.x = x;
+        d.y = r.label.y;
+        out = max(out, x + d.width + frame.options.padding_x);
+        r.description = Some(d);
+    }
+    out
+}
+
+/// The highlight boxes, in preorder: from the row's indent to `highlightOverhang` past the
+/// width so far, which then covers the box plus `highlightSlack`. Returns the width.
+fn add_highlights(model: &TreeViewModel, rows: &mut [Row], width: f64) -> f64 {
+    let mut out = width;
+    for r in rows.iter_mut() {
+        if !r.node.is_some_and(|k| highlighted(&model.nodes[k])) {
+            continue;
+        }
+        let w = out - r.rect.x + m::HIGHLIGHT_OVERHANG;
+        let rect = Rect {
+            x: r.rect.x,
+            y: r.rect.y + m::HIGHLIGHT_INSET,
+            width: w,
+            height: max(0.0, r.rect.height - 2.0 * m::HIGHLIGHT_INSET),
+        };
+        out = max(out, rect.x + w + m::HIGHLIGHT_SLACK);
+        r.highlight = Some(rect);
+    }
+    out
+}
+
+/// A text's extent: its width from its `x`, its height around its `y`.
+fn text_box(t: &Text) -> Rect {
+    Rect {
+        x: t.x,
+        y: t.y - t.height / 2.0,
+        width: t.width,
+        height: t.height,
+    }
+}
+
+/// A line's extent with its stroke (butt caps).
+fn line_box(l: &Line, thickness: f64) -> Rect {
+    let half = thickness / 2.0;
+    let x = min(l.x1, l.x2);
+    let y = min(l.y1, l.y2);
+    if l.y1 == l.y2 {
+        Rect {
+            x,
+            y: y - half,
+            width: (l.x2 - l.x1).abs(),
+            height: thickness,
+        }
+    } else {
+        Rect {
+            x: x - half,
+            y,
+            width: thickness,
+            height: (l.y2 - l.y1).abs(),
+        }
+    }
+}
+
+/// v12's viewBox, grown to cover everything drawn.
+fn bounds_of(rows: &[Row], lines: &[Line], thickness: f64, width: f64, height: f64) -> Rect {
+    let mut x0 = 0.0 - thickness / 2.0;
+    let mut y0 = 0.0;
+    let mut x1 = x0 + width;
+    let mut y1 = height;
+    let mut add = |r: Rect| {
+        x0 = min(x0, r.x);
+        y0 = min(y0, r.y);
+        x1 = max(x1, r.x + r.width);
+        y1 = max(y1, r.y + r.height);
+    };
+    let half = m::HIGHLIGHT_STROKE / 2.0;
+    for r in rows {
+        add(text_box(&r.label));
+        if let Some(i) = &r.icon {
+            add(i.rect);
+        }
+        if let Some(d) = &r.description {
+            add(text_box(d));
+        }
+        if let Some(h) = &r.highlight {
+            add(Rect {
+                x: h.x - half,
+                y: h.y - half,
+                width: h.width + 2.0 * half,
+                height: h.height + 2.0 * half,
+            });
+        }
+    }
+    for l in lines {
+        add(line_box(l, thickness));
+    }
+    Rect {
+        x: x0,
+        y: y0,
+        width: x1 - x0,
+        height: y1 - y0,
     }
 }
