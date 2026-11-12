@@ -1,0 +1,11 @@
+┌───────────────────────────┐
+│          config           │
+├───────────────┬───────────┤
+│ server.host   │ localhost │
+│ server.port   │ 8080      │
+│ users[0].name │ a         │
+│ users[1].name │ b         │
+│ empty         │ {}        │
+│ a/b           │ slash     │
+│ dup           │ 2         │
+└───────────────┴───────────┘

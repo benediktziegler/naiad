@@ -1,22 +1,23 @@
-// Ported from mermaid 12.3.0, `src/diagrams/usecase/parser/usecaseJson.ts` and
-// `flattenJsonRows` in `src/diagrams/usecase/usecaseDb.ts`.
+// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/parser/json.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The JSON objects of `json id @{ … }`: `JSON.parse` with the order the properties were
-//! written in (v12 keeps it beside the value, as `propertyOrder`), and the rows of the table
-//! they are drawn as.
+//! The objects of `json id @{ … }`: read with the order their properties were written in, as
+//! v12's `PropertyOrderCollector` and `JSON.parse` did together (a repeated key keeps its first
+//! place and its last value), and the rows of the table they are drawn as.
+
+use std::collections::HashMap;
 
 use naiad_core::jsnum;
 
-/// How deeply a JSON value may nest. `JSON.parse` has no limit; deeper input fails with
-/// `DEPTH_LIMIT`.
+/// How deeply a JSON value may nest. Upstream has no limit (its recursion fails far deeper);
+/// deeper input is invalid here.
 pub const DEPTH_LIMIT: usize = 500;
 
-/// A JSON value. An object keeps its properties in the order they were first written; a
-/// repeated key replaces the value in place, as `JSON.parse` and v12's `propertyOrder` do.
-#[derive(Debug, Clone, PartialEq)]
+/// A JSON value. An object keeps its properties in the order they were first written.
+#[derive(Debug, Clone, PartialEq, Default)]
 pub enum Json {
     /// `null`.
+    #[default]
     Null,
     /// `true` or `false`.
     Bool(bool),
@@ -30,357 +31,321 @@ pub enum Json {
     Obj(Vec<(String, Json)>),
 }
 
-/// Why a JSON text does not read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Where a JSON text goes wrong.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JsonError {
-    /// Not JSON: the byte offset where it breaks.
-    Invalid(usize),
-    /// JSON, but its root is not an object.
-    NotObject,
+    /// Invalid: the UTF-16 offset in the text, and what was expected there.
+    Invalid(usize, &'static str),
     /// Nested deeper than [`DEPTH_LIMIT`].
     TooDeep,
 }
 
-struct Reader<'a> {
-    s: &'a [u8],
-    text: &'a str,
-    i: usize,
+struct Walk<'a> {
+    text: &'a [u16],
+    offset: usize,
     depth: usize,
 }
 
 type R<T> = Result<T, JsonError>;
 
-impl Reader<'_> {
-    fn ws(&mut self) {
-        while matches!(self.s.get(self.i), Some(b' ' | b'\t' | b'\n' | b'\r')) {
-            self.i += 1;
-        }
+const fn u(c: u8) -> u16 {
+    c as u16
+}
+
+fn is_digit(c: Option<u16>) -> bool {
+    c.is_some_and(|c| (u(b'0')..=u(b'9')).contains(&c))
+}
+
+impl Walk<'_> {
+    fn at(&self) -> Option<u16> {
+        self.text.get(self.offset).copied()
     }
 
-    fn bad<T>(&self) -> R<T> {
-        Err(JsonError::Invalid(self.i))
+    fn bad<T>(&self, at: usize, expected: &'static str) -> R<T> {
+        Err(JsonError::Invalid(at, expected))
+    }
+
+    fn blanks(&mut self) {
+        while matches!(self.at(), Some(32 | 9 | 10 | 13)) {
+            self.offset += 1;
+        }
     }
 
     fn value(&mut self) -> R<Json> {
-        self.ws();
-        match self.s.get(self.i) {
-            Some(b'{') => self.object(),
-            Some(b'[') => self.array(),
-            Some(b'"') => self.string().map(Json::Str),
-            Some(b't') => self.literal("true", Json::Bool(true)),
-            Some(b'f') => self.literal("false", Json::Bool(false)),
-            Some(b'n') => self.literal("null", Json::Null),
-            Some(b'-' | b'0'..=b'9') => self.number(),
-            _ => self.bad(),
+        self.blanks();
+        match self.at() {
+            Some(c) if c == u(b'{') || c == u(b'[') => {
+                self.depth += 1;
+                if self.depth > DEPTH_LIMIT {
+                    return Err(JsonError::TooDeep);
+                }
+                let v = if c == u(b'{') {
+                    self.object()
+                } else {
+                    self.array()
+                };
+                self.depth -= 1;
+                v
+            }
+            Some(c) if c == u(b'"') => self.string().map(Json::Str),
+            Some(c) if c == u(b't') => self.literal("true", Json::Bool(true)),
+            Some(c) if c == u(b'f') => self.literal("false", Json::Bool(false)),
+            Some(c) if c == u(b'n') => self.literal("null", Json::Null),
+            c if c == Some(u(b'-')) || is_digit(c) => self.number(),
+            _ => self.bad(self.offset, "a value"),
         }
-    }
-
-    fn enter(&mut self) -> R<()> {
-        self.depth += 1;
-        if self.depth > DEPTH_LIMIT {
-            return Err(JsonError::TooDeep);
-        }
-        self.i += 1;
-        self.ws();
-        Ok(())
     }
 
     fn object(&mut self) -> R<Json> {
-        self.enter()?;
+        self.offset += 1;
         let mut props: Vec<(String, Json)> = Vec::new();
-        if self.s.get(self.i) == Some(&b'}') {
-            self.i += 1;
-            self.depth -= 1;
+        let mut index: HashMap<String, usize> = HashMap::new();
+        self.blanks();
+        if self.at() == Some(u(b'}')) {
+            self.offset += 1;
             return Ok(Json::Obj(props));
         }
-        loop {
-            if self.s.get(self.i) != Some(&b'"') {
-                return self.bad();
+        while self.offset < self.text.len() {
+            if self.at() != Some(u(b'"')) {
+                return self.bad(self.offset, "a key in double quotes");
             }
             let key = self.string()?;
-            self.ws();
-            if self.s.get(self.i) != Some(&b':') {
-                return self.bad();
+            self.blanks();
+            if self.at() != Some(u(b':')) {
+                return self.bad(self.offset, "`:` after the key");
             }
-            self.i += 1;
-            let value = self.value()?;
-            match props.iter_mut().find(|(k, _)| *k == key) {
-                Some(slot) => slot.1 = value,
-                None => props.push((key, value)),
-            }
-            self.ws();
-            match self.s.get(self.i) {
-                Some(b'}') => {
-                    self.i += 1;
-                    self.depth -= 1;
-                    return Ok(Json::Obj(props));
+            self.offset += 1;
+            let v = self.value()?;
+            match index.get(&key) {
+                Some(&i) => props[i].1 = v,
+                None => {
+                    index.insert(key.clone(), props.len());
+                    props.push((key, v));
                 }
-                Some(b',') => {
-                    self.i += 1;
-                    self.ws();
-                }
-                _ => return self.bad(),
             }
+            self.blanks();
+            if self.at() == Some(u(b'}')) {
+                self.offset += 1;
+                return Ok(Json::Obj(props));
+            }
+            if self.at() != Some(u(b',')) {
+                return self.bad(self.offset, "`,` or `}`");
+            }
+            self.offset += 1;
+            self.blanks();
         }
+        self.bad(self.offset, "a key in double quotes")
     }
 
     fn array(&mut self) -> R<Json> {
-        self.enter()?;
+        self.offset += 1;
         let mut items = Vec::new();
-        if self.s.get(self.i) == Some(&b']') {
-            self.i += 1;
-            self.depth -= 1;
+        self.blanks();
+        if self.at() == Some(u(b']')) {
+            self.offset += 1;
             return Ok(Json::Arr(items));
         }
-        loop {
+        while self.offset < self.text.len() {
             items.push(self.value()?);
-            self.ws();
-            match self.s.get(self.i) {
-                Some(b']') => {
-                    self.i += 1;
-                    self.depth -= 1;
-                    return Ok(Json::Arr(items));
-                }
-                Some(b',') => {
-                    self.i += 1;
-                }
-                _ => return self.bad(),
+            self.blanks();
+            if self.at() == Some(u(b']')) {
+                self.offset += 1;
+                return Ok(Json::Arr(items));
             }
+            if self.at() != Some(u(b',')) {
+                return self.bad(self.offset, "`,` or `]`");
+            }
+            self.offset += 1;
+            self.blanks();
         }
+        self.bad(self.offset, "a value")
     }
 
-    fn hex4(&mut self) -> R<u32> {
-        let h = self
-            .text
-            .get(self.i..self.i + 4)
-            .filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()));
-        let Some(h) = h else {
-            return self.bad();
-        };
-        self.i += 4;
-        Ok(u32::from_str_radix(h, 16).unwrap_or(0))
-    }
-
-    /// A string. A lone surrogate (which a Rust string cannot hold) reads as U+FFFD.
+    /// A string from its opening quote, decoded.
     fn string(&mut self) -> R<String> {
-        self.i += 1;
-        let mut out = String::new();
-        loop {
-            let Some(c) = self.text[self.i..].chars().next() else {
-                return self.bad();
-            };
-            match c {
-                '"' => {
-                    self.i += 1;
-                    return Ok(out);
-                }
-                c if (c as u32) < 32 => return self.bad(),
-                '\\' => {
-                    self.i += 1;
-                    let e = self.s.get(self.i).copied();
-                    self.i += 1;
-                    match e {
-                        Some(b'"') => out.push('"'),
-                        Some(b'\\') => out.push('\\'),
-                        Some(b'/') => out.push('/'),
-                        Some(b'b') => out.push('\u{8}'),
-                        Some(b'f') => out.push('\u{c}'),
-                        Some(b'n') => out.push('\n'),
-                        Some(b'r') => out.push('\r'),
-                        Some(b't') => out.push('\t'),
-                        Some(b'u') => {
-                            let u = self.hex4()?;
-                            if (0xD800..0xDC00).contains(&u)
-                                && self.s.get(self.i) == Some(&b'\\')
-                                && self.s.get(self.i + 1) == Some(&b'u')
-                            {
-                                let save = self.i;
-                                self.i += 2;
-                                let lo = self.hex4()?;
-                                if (0xDC00..0xE000).contains(&lo) {
-                                    let c = 0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00);
-                                    out.push(char::from_u32(c).unwrap_or('\u{FFFD}'));
-                                    continue;
-                                }
-                                self.i = save;
-                            }
-                            out.push(char::from_u32(u).unwrap_or('\u{FFFD}'));
+        self.offset += 1;
+        let mut out: Vec<u16> = Vec::new();
+        while self.offset < self.text.len() {
+            let at = self.offset;
+            let c = self.text[self.offset];
+            self.offset += 1;
+            if c == u(b'"') {
+                return Ok(String::from_utf16_lossy(&out));
+            }
+            if c < 0x20 {
+                return self.bad(at, "no line break or control character");
+            }
+            if c != u(b'\\') {
+                out.push(c);
+                continue;
+            }
+            let escape_at = self.offset;
+            let e = self.at();
+            self.offset += 1;
+            match e.and_then(|e| u8::try_from(e).ok()) {
+                Some(b'"') => out.push(u(b'"')),
+                Some(b'\\') => out.push(u(b'\\')),
+                Some(b'/') => out.push(u(b'/')),
+                Some(b'b') => out.push(8),
+                Some(b'f') => out.push(12),
+                Some(b'n') => out.push(10),
+                Some(b'r') => out.push(13),
+                Some(b't') => out.push(9),
+                Some(b'u') => {
+                    let unit = self.text.get(self.offset..self.offset + 4);
+                    let hex = unit.and_then(|h| String::from_utf16(h).ok()).and_then(|h| {
+                        if h.chars().all(|c| c.is_ascii_hexdigit()) {
+                            u16::from_str_radix(&h, 16).ok()
+                        } else {
+                            None
                         }
-                        _ => {
-                            self.i -= 1;
-                            return self.bad();
-                        }
+                    });
+                    match hex {
+                        Some(v) => out.push(v),
+                        None => return self.bad(self.offset, "four hex digits"),
                     }
+                    self.offset += 4;
                 }
-                c => {
-                    out.push(c);
-                    self.i += c.len_utf8();
-                }
+                _ => return self.bad(escape_at, "an escape such as `\\n` or `\\\"`"),
             }
         }
+        self.bad(self.offset, "the closing `\"`")
     }
 
-    fn literal(&mut self, word: &str, value: Json) -> R<Json> {
-        for b in word.bytes() {
-            if self.s.get(self.i) != Some(&b) {
-                return self.bad();
+    fn literal(&mut self, word: &str, v: Json) -> R<Json> {
+        for (k, ch) in word.bytes().enumerate() {
+            if self.text.get(self.offset + k) != Some(&u(ch)) {
+                return self.bad(
+                    self.offset + k,
+                    match word {
+                        "true" => "`true`",
+                        "false" => "`false`",
+                        _ => "`null`",
+                    },
+                );
             }
-            self.i += 1;
         }
-        Ok(value)
-    }
-
-    fn digits(&mut self) -> usize {
-        let from = self.i;
-        while self.s.get(self.i).is_some_and(u8::is_ascii_digit) {
-            self.i += 1;
-        }
-        self.i - from
+        self.offset += word.len();
+        Ok(v)
     }
 
     fn number(&mut self) -> R<Json> {
-        let from = self.i;
-        if self.s.get(self.i) == Some(&b'-') {
-            self.i += 1;
+        let start = self.offset;
+        if self.at() == Some(u(b'-')) {
+            self.offset += 1;
         }
-        match self.s.get(self.i) {
-            Some(b'0') => self.i += 1,
-            Some(b'1'..=b'9') => {
-                self.digits();
+        if self.at() == Some(u(b'0')) {
+            self.offset += 1;
+        } else if is_digit(self.at()) {
+            while is_digit(self.at()) {
+                self.offset += 1;
             }
-            _ => return self.bad(),
+        } else {
+            return self.bad(self.offset, "a digit");
         }
-        if self.s.get(self.i) == Some(&b'.') {
-            self.i += 1;
-            if self.digits() == 0 {
-                return self.bad();
+        if self.at() == Some(u(b'.')) {
+            self.offset += 1;
+            if !is_digit(self.at()) {
+                return self.bad(self.offset, "a digit");
             }
-        }
-        if matches!(self.s.get(self.i), Some(b'e' | b'E')) {
-            self.i += 1;
-            if matches!(self.s.get(self.i), Some(b'+' | b'-')) {
-                self.i += 1;
-            }
-            if self.digits() == 0 {
-                return self.bad();
+            while is_digit(self.at()) {
+                self.offset += 1;
             }
         }
-        Ok(Json::Num(
-            self.text[from..self.i].parse().unwrap_or(f64::NAN),
-        ))
+        if matches!(self.at(), Some(c) if c == u(b'e') || c == u(b'E')) {
+            self.offset += 1;
+            if matches!(self.at(), Some(c) if c == u(b'+') || c == u(b'-')) {
+                self.offset += 1;
+            }
+            if !is_digit(self.at()) {
+                return self.bad(self.offset, "a digit");
+            }
+            while is_digit(self.at()) {
+                self.offset += 1;
+            }
+        }
+        let s = String::from_utf16_lossy(&self.text[start..self.offset]);
+        Ok(Json::Num(s.parse().unwrap_or(f64::NAN)))
     }
 }
 
-/// `parseOrderedJsonObject`: the object `text` holds.
-///
-/// # Errors
-///
-/// When `text` is not JSON, its root is not an object, or it nests too deeply.
-pub fn parse_object(text: &str) -> Result<Json, JsonError> {
-    let mut r = Reader {
-        s: text.as_bytes(),
+/// The value the JSON text `text` (UTF-16) holds, or where it goes wrong.
+pub fn parse_ordered_json(text: &[u16]) -> Result<Json, JsonError> {
+    let mut w = Walk {
         text,
-        i: 0,
+        offset: 0,
         depth: 0,
     };
-    let v = r.value()?;
-    r.ws();
-    if r.i != text.len() {
-        return r.bad();
+    w.blanks();
+    let v = w.value()?;
+    w.blanks();
+    if w.offset != text.len() {
+        return w.bad(w.offset, "the end of the object");
     }
-    match v {
-        Json::Obj(_) => Ok(v),
-        _ => Err(JsonError::NotObject),
-    }
+    Ok(v)
 }
 
-/// A row of a JSON table: its key (empty after the first element of a scalar array), the key
-/// screen readers get, and the value.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct JsonRow {
-    /// The key shown.
-    pub key: String,
-    /// The full key.
-    pub accessible_key: String,
-    /// The value.
-    pub value: String,
-}
-
-/// `displayJsonScalar`.
+/// A JSON scalar's cell text.
 fn scalar(v: &Json) -> String {
     match v {
         Json::Str(s) => s.clone(),
-        Json::Null => "null".to_owned(),
+        Json::Null => "null".into(),
         Json::Bool(b) => b.to_string(),
         Json::Num(n) => jsnum::to_string(*n),
         Json::Arr(_) | Json::Obj(_) => String::new(),
     }
 }
 
-/// `flattenJsonRows`: one row per scalar, keyed by its path (`a.b[0].c`), every cell passed
-/// through `sanitize`.
-pub fn rows(value: &Json, sanitize: &dyn Fn(&str) -> String) -> Vec<JsonRow> {
-    let mut out = Vec::new();
-    visit(value, String::new(), &mut out, sanitize);
-    out
+/// One row as v12 made it: the key, the accessible key and the value.
+pub type Row = (String, String, String);
+
+/// The table rows of a JSON object (v12's `flattenJsonRows`): one row per scalar, keyed by
+/// its dotted path (`items[0].name`); a scalar array is one row per item, the key on the
+/// first only; an empty array or object is one row (`[]`, `{}`).
+pub fn json_rows(value: &Json) -> Vec<Row> {
+    let mut rows = Vec::new();
+    visit(value, String::new(), &mut rows);
+    rows
 }
 
-fn push(
-    out: &mut Vec<JsonRow>,
-    key: &str,
-    accessible: &str,
-    value: &str,
-    s: &dyn Fn(&str) -> String,
-) {
-    out.push(JsonRow {
-        key: s(key),
-        accessible_key: s(accessible),
-        value: s(value),
-    });
-}
-
-fn visit(v: &Json, path: String, out: &mut Vec<JsonRow>, s: &dyn Fn(&str) -> String) {
-    match v {
+fn visit(current: &Json, path: String, rows: &mut Vec<Row>) {
+    match current {
         Json::Arr(items) => {
             if items.is_empty() {
-                push(out, &path, &path, "[]", s);
+                rows.push((path.clone(), path, "[]".into()));
                 return;
             }
-            if items
+            let scalars = items
                 .iter()
-                .all(|i| !matches!(i, Json::Arr(_) | Json::Obj(_)))
-            {
-                for (i, item) in items.iter().enumerate() {
-                    push(
-                        out,
-                        if i == 0 { &path } else { "" },
-                        &path,
-                        &scalar(item),
-                        s,
-                    );
+                .all(|i| !matches!(i, Json::Arr(_) | Json::Obj(_)));
+            for (index, item) in items.iter().enumerate() {
+                if scalars {
+                    let key = if index == 0 {
+                        path.clone()
+                    } else {
+                        String::new()
+                    };
+                    rows.push((key, path.clone(), scalar(item)));
+                } else {
+                    visit(item, format!("{path}[{index}]"), rows);
                 }
-                return;
-            }
-            for (i, item) in items.iter().enumerate() {
-                visit(item, format!("{path}[{i}]"), out, s);
             }
         }
         Json::Obj(props) => {
             if props.is_empty() {
-                push(out, &path, &path, "{}", s);
+                rows.push((path.clone(), path, "{}".into()));
                 return;
             }
-            for (k, item) in props {
-                let child = if path.is_empty() {
-                    k.clone()
+            for (key, v) in props {
+                let p = if path.is_empty() {
+                    key.clone()
                 } else {
-                    format!("{path}.{k}")
+                    format!("{path}.{key}")
                 };
-                visit(item, child, out, s);
+                visit(v, p, rows);
             }
         }
-        _ => push(out, &path, &path, &scalar(v), s),
+        _ => rows.push((path.clone(), path, scalar(current))),
     }
 }
 
@@ -388,39 +353,45 @@ fn visit(v: &Json, path: String, out: &mut Vec<JsonRow>, s: &dyn Fn(&str) -> Str
 mod tests {
     use super::*;
 
-    #[test]
-    fn keeps_the_written_order_and_replaces_repeated_keys() {
-        let v = parse_object(r#"{"b": 1, "a": {"x": [1, "y"]}, "b": [], "c": {}}"#).unwrap();
-        let rows = rows(&v, &|s| s.to_owned());
-        let flat: Vec<_> = rows
-            .iter()
-            .map(|r| format!("{}|{}|{}", r.key, r.accessible_key, r.value))
-            .collect();
-        assert_eq!(flat, ["b|b|[]", "a.x|a.x|1", "|a.x|y", "c|c|{}"]);
+    fn p(s: &str) -> Result<Json, JsonError> {
+        parse_ordered_json(&s.encode_utf16().collect::<Vec<_>>())
     }
 
     #[test]
-    fn rejects_what_json_parse_rejects() {
-        assert_eq!(parse_object("[1]"), Err(JsonError::NotObject));
-        assert!(matches!(
-            parse_object("{\"a\": 01}"),
-            Err(JsonError::Invalid(_))
-        ));
-        assert!(matches!(
-            parse_object("{\"a\": 1,}"),
-            Err(JsonError::Invalid(_))
-        ));
-        let deep = format!("{{\"a\":{}1{}}}", "[".repeat(600), "]".repeat(600));
-        assert_eq!(parse_object(&deep), Err(JsonError::TooDeep));
+    fn keeps_first_place_and_last_value() {
+        let v = p(r#"{ "b": 1, "a": 2, "b": 3 }"#).unwrap();
+        assert_eq!(
+            v,
+            Json::Obj(vec![
+                ("b".into(), Json::Num(3.0)),
+                ("a".into(), Json::Num(2.0))
+            ])
+        );
     }
 
     #[test]
-    fn writes_numbers_as_javascript() {
-        let v = parse_object(r#"{"a": 1e21, "b": -0, "c": 1.50, "d": 1e400}"#).unwrap();
-        let values: Vec<_> = rows(&v, &|s| s.to_owned())
-            .into_iter()
-            .map(|r| r.value)
-            .collect();
-        assert_eq!(values, ["1e+21", "0", "1.5", "Infinity"]);
+    fn reports_where_and_what() {
+        assert_eq!(p(r#"{ "a": }"#), Err(JsonError::Invalid(7, "a value")));
+        assert_eq!(
+            p(r#"{ "a" 1 }"#),
+            Err(JsonError::Invalid(6, "`:` after the key"))
+        );
+    }
+
+    #[test]
+    fn stops_deep_nesting() {
+        let deep = "[".repeat(DEPTH_LIMIT + 1);
+        assert_eq!(p(&format!("{{\"a\":{deep}}}")), Err(JsonError::TooDeep));
+    }
+
+    #[test]
+    fn rows() {
+        let v = p(r#"{ "a": [1, 2], "b": { "c": null }, "d": [], "e": [{ "f": true }] }"#).unwrap();
+        let r = json_rows(&v);
+        assert_eq!(r[0], ("a".into(), "a".into(), "1".into()));
+        assert_eq!(r[1], ("".into(), "a".into(), "2".into()));
+        assert_eq!(r[2], ("b.c".into(), "b.c".into(), "null".into()));
+        assert_eq!(r[3], ("d".into(), "d".into(), "[]".into()));
+        assert_eq!(r[4], ("e[0].f".into(), "e[0].f".into(), "true".into()));
     }
 }

@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Relationship endpoint 'B' uses ::: without declaring the node at line 3, column 7 [27,28)"
- }
-}

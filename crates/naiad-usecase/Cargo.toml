@@ -1,6 +1,6 @@
 [package]
 name = "naiad-usecase"
-description = "Use case diagrams for naiad (experimental: a port of Mermaid 12, which v13 does not have yet)."
+description = "Use case diagrams for naiad (a port of @mermaid-js/diagram-usecase)."
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true
@@ -14,11 +14,7 @@ keywords.workspace = true
 
 [dependencies]
 naiad-core.workspace = true
-naiad-marked.workspace = true
 serde.workspace = true
-serde_json.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true
 
 [lints]

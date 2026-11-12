@@ -1147,38 +1147,33 @@ seven node kinds. All four read the one `railroad` config section, and all have 
   `ASCII_DROPPED` for colours or fonts set, for lengths set to other than the defaults, and for
   `accTitle`/`accDescr` (an empty statement counts).
 
-## Use case diagrams (experimental, from Mermaid 12)
+## Use case diagrams
 
-Mermaid v13 has no use case diagrams, so `crates/naiad-usecase` ports `usecase-beta` from
-`mermaid@12.3.0`: the Chevrotain lexer and parser (`src/diagrams/usecase/parser/`), the
-visitor and model builder, the DB's `getData`, the unified renderer's use case shapes
-(`usecaseActor*.ts`, `usecaseEllipse.ts`, `usecaseBusiness.ts`, `usecaseJsonTable.ts`, `note`,
-`squareRect`) and the `usecaseSystemBoundary` cluster, laid out with v12's dagre wrapper.
+`crates/naiad-usecase` ports `@mermaid-js/diagram-usecase@13.0.0-alpha.3` (lexer, recursive
+descent parser, builder, JSON reader, layout, render, ascii). It replaced naiad's Mermaid 12
+port.
 
-- v12.3.0 lays use case diagrams out with ELK by default; naiad, like Mermaid 13, has no ELK,
-  so it and the fixtures use dagre.
-- The dagre wrapper (`rendering-util/layout-algorithms/dagre`) extracts every system boundary
-  with children and no edge crossing it into a graph of its own (rankdir TB becomes LR, any
-  other becomes TB; ranksep plus 25), lays that out first and sizes the boundary by what it
-  drew. Its `copy` walks *all* edges for each child and `setEdge` creates missing nodes, which
-  decides the subgraph's node order. A self-loop becomes two 0.1 by 0.1 helper nodes and three
-  edges, only the middle one labelled. An empty boundary is a v12 error (`No such shape`), and
-  so is an element named `""` (or v12 lays it out at `NaN`); naiad fails both with
-  `USECASE_LAYOUT`.
-- Labels fall back to `flowchart.wrappingWidth`, which is 120 in 12.3.0 (not 200), when
-  `usecase.wrappingWidth` is 0; edge labels and boundary titles are 200 wide. Font sizes of 0
-  are kept (labels without height).
-- v12 measures an unknown icon (icon packs are not registered) as an 80 by 80 box; naiad sizes
-  the actor the same and draws only the icon actor's frame.
-- The renderer has no title: `insertTitle` gets the DB's title, which the parse clears, so a
-  front matter `title` is not drawn.
-- naiad draws in Mermaid 13's style with the colours of v12's `styles.ts` written as
-  attributes (`--mermaid-usecase…` variables over the core ones v12 falls back to, the palette
-  slots for boundaries, and for actors and use cases with `colorScheme: rotate`), and labels in
-  the theme's font (the measurer's), not `actorFontFamily` or `usecaseFontFamily`.
-- naiad's own limits: 1,000 elements (`NODE_LIMIT`), 2,000 relationships (`EDGE_LIMIT`), JSON
-  values nested at most 500 deep (`DEPTH_LIMIT`), 20,000 drawn nodes and edges with helpers
-  (`NODE_LIMIT`/`EDGE_LIMIT` at layout), and config lengths within 0 to 10,000.
+- Detection is `usecase-beta` followed by whitespace or the end. The parser keeps v12's
+  grammar (actors, use cases in `()`/`[]`/quotes, `systemBoundary … end`, notes, `json`
+  tables, `@{ … }` metadata, `:::` classes, `<<stereotypes>>`) and recovers per statement.
+  The only upstream limit is the JSON nesting depth (`DEPTH_LIMIT`, 500).
+- Layout is core's layered engine (the px profile for SVG, the cell profile for text), with
+  boundaries as compound nodes. Notes then get a second pass (`placeNotes`): when a
+  note ends up away from its target, the graph is laid out again with those notes' lines
+  turned round, and the layout with fewer notes away wins. In SVG, edge ends on an oval use
+  case are moved from its box onto the ellipse afterwards.
+- Config lengths (`wrappingWidth`, `minNodeWidth`, `nodeSpacing`, `rankSpacing`,
+  `diagramPadding`) and the font keys are read in that order; a value the layout cannot use
+  falls back with `USECASE_CONFIG_IGNORED`. `colorScheme: rotate` paints actors and use
+  cases through the theme's `bkgColorArray`/`borderColorArray` palettes with the theme DSL's
+  `slot(palette, n, fallback)`, which naiad's core had not needed before.
+- Icon actors (`icon: "…"`) draw their frame alone and warn `ICON_NOT_RENDERED` once.
+- Text output draws actors as stick figures, use cases as rounded boxes with `(` `)` sides
+  (`[` `]` and square corners for rectangles) and boundaries as frames. Routes are the
+  layered engine's stepped routes repaired with core's `repairRoutes`; relationships without a
+  free lane warn `ASCII_ROUTE`. `ASCII_DROPPED` warns once per kind, in this order: styles and
+  classes, bold and italic text, business marks and icon, hollow and awesome actors, edge
+  animation, the config keys text ignores, and accessibility text.
 
 ## Swimlane diagrams (experimental, from Mermaid 12)
 

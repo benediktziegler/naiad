@@ -1,0 +1,8 @@
+            ╭──────────╮
+    O       (  A use   )
+   /|\      (   case   )
+   / \      (  with a  )
+An actor───►(   long   )
+ with a     ( label to )
+  long      (   wrap   )
+  name      ╰──────────╯

@@ -273,11 +273,11 @@ def render(
     ``markerRadius``, ``fontSize``, ``fontFamily`` and the colours ``terminalFill``,
     ``terminalStroke``, ``terminalTextColor``, ``nonTerminalFill``, ``nonTerminalStroke``,
     ``nonTerminalTextColor``, ``lineColor``, ``markerFill``, ``specialFill``,
-    ``specialStroke`` and ``ruleNameColor``; ``usecase``, read only by builds with the
-    experimental ``usecase`` feature, takes Mermaid 12's keys ``useMaxWidth``,
-    ``wrappingWidth``, ``minNodeWidth``, ``actorFontSize``, ``actorFontWeight``,
-    ``usecaseFontSize``, ``usecaseFontWeight``, ``nodeSpacing``, ``rankSpacing``,
-    ``diagramPadding`` and ``colorScheme`` (``"role"`` or ``"rotate"``); ``swimlane``, read
+    ``specialStroke`` and ``ruleNameColor``; ``usecase`` takes ``useMaxWidth``,
+    ``wrappingWidth``, ``minNodeWidth``, ``nodeSpacing``, ``rankSpacing``,
+    ``diagramPadding``, ``actorFontSize``, ``actorFontFamily``, ``actorFontWeight``,
+    ``usecaseFontSize``, ``usecaseFontFamily``, ``usecaseFontWeight``, ``colorScheme``
+    (``"role"`` or ``"rotate"``), and ``theme`` and ``layout``, which beat the root ones; ``swimlane``, read
     only by builds with the experimental ``swimlane`` feature, takes Mermaid 12's keys
     ``lineHops`` (``"arc"``, ``"gap"`` or ``False``), ``ignoreCrossLaneEdges``,
     ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``, and swimlane diagrams read

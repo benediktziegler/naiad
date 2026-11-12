@@ -593,6 +593,30 @@ impl Resolver {
         r
     }
 
+    /// A rule's read of palette entry `i`, `bkgColorArray2` or `slot()`'s.
+    fn entry(&self, p: &'static str, i: usize) -> Res {
+        let r = self.slot(p, i);
+        // A series entry reads as the theme wrote it, so its CSS follows the base colours as
+        // the rule it replaces did.
+        if p == SERIES
+            && let Some(r) = r
+        {
+            return (*r).clone();
+        }
+        // Any other palette entry is a literal colour, so a rule over one is too.
+        let lit = r
+            .as_ref()
+            .map_or("currentColor", |r| r.lit.as_str())
+            .to_owned();
+        Res {
+            css: lit.clone(),
+            lit,
+            rgba: r.as_ref().and_then(|r| r.rgba),
+            hsl: r.as_ref().and_then(|r| r.hsl),
+            deps: Vec::new(),
+        }
+    }
+
     /// A palette's entries. A diagram table's palette the author did not set reads the core
     /// palette its rule names (`xyChartPlotColorPalette` reads `plotColorArray`).
     fn palette(&self, p: &'static str) -> Vec<Option<Rc<Res>>> {
@@ -763,26 +787,7 @@ impl Resolver {
             Expr::Ref(name) => {
                 let Some(i) = self.defs.index(name) else {
                     if let Some((p, n)) = palette_slot(name) {
-                        let r = self.slot(p, n);
-                        // A series entry reads as the theme wrote it, so its CSS follows the
-                        // base colours as the rule it replaces did.
-                        if p == SERIES
-                            && let Some(r) = r
-                        {
-                            return (*r).clone();
-                        }
-                        // Any other palette entry is a literal colour, so a rule over one is too.
-                        let lit = r
-                            .as_ref()
-                            .map_or("currentColor", |r| r.lit.as_str())
-                            .to_owned();
-                        return Res {
-                            css: lit.clone(),
-                            lit,
-                            rgba: r.as_ref().and_then(|r| r.rgba),
-                            hsl: r.as_ref().and_then(|r| r.hsl),
-                            deps: Vec::new(),
-                        };
+                        return self.entry(p, n);
                     }
                     assert!(parse_color(name).is_some(), "unknown colour {name}");
                     return self.literal(Kind::Color, name);
@@ -812,6 +817,32 @@ impl Resolver {
                     return self.evaluate(b);
                 }
                 (*self.written(i)).clone()
+            }
+            Expr::Call(Fn::Slot, args) => {
+                // The slot when the palette is non-empty, else the fallback.
+                let p = match &args[0] {
+                    Expr::Ref(name) => PALETTE_VARIABLES.iter().copied().find(|p| p == name),
+                    _ => None,
+                };
+                let Some(p) = p else {
+                    panic!("slot needs a palette")
+                };
+                let n = match args[1] {
+                    Expr::Num(n) if n >= 0.0 && n.fract() == 0.0 => n as usize,
+                    _ => panic!("slot needs a slot number"),
+                };
+                let filled = self
+                    .palettes
+                    .user(p)
+                    .map(<[String]>::len)
+                    .or_else(|| self.palettes.spec(p).map(|l| l.len()))
+                    .unwrap_or(0)
+                    > 0;
+                if filled {
+                    self.entry(p, n)
+                } else {
+                    self.evaluate(&args[2])
+                }
             }
             Expr::Call(Fn::Literal, args) => {
                 // The computed colour, written as a literal: a hue turn stays byte-identical to
@@ -861,7 +892,7 @@ impl Resolver {
             }
             Fn::AdjustHue => self.adjust_hue(self.evaluate(&args[0]), &args[1]),
             Fn::IfSet => self.if_set(&args[0], &args[1]),
-            Fn::Literal | Fn::Inline => unreachable!("evaluated by evaluate"),
+            Fn::Literal | Fn::Inline | Fn::Slot => unreachable!("evaluated by evaluate"),
             Fn::Alpha => {
                 let a = self.evaluate(&args[0]);
                 let p = pct(&args[1]);

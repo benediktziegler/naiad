@@ -216,7 +216,7 @@
     ]
   },
   {
-    "heading": "Use case diagrams (experimental)",
+    "heading": "Use case diagrams",
     "examples": [
       { "file": "usecase/library", "title": "A library system with include, extend and a note", "alt": "Use case diagram of a library system: a member searches, borrows and renews, borrowing includes checking the library card, which the librarian also does, renewing extends borrowing, and a note says renewals are limited to two" },
       { "file": "usecase/shop", "title": "Actor styles, a package boundary and a business use case", "alt": "Use case diagram of a web shop drawn top to bottom: a customer and a hollow courier actor above a package-shaped boundary holding place an order, track a parcel and the business use case pay online, which the order includes and which reaches a payments system actor below" }

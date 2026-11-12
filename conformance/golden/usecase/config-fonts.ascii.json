@@ -1,0 +1,10 @@
+{
+  "columns": 38,
+  "rows": 4,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no usecase fonts, colorScheme, useMaxWidth or diagramPadding (actorFontSize, usecaseFontSize); dropped."
+    }
+  ]
+}

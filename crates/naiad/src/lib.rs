@@ -207,7 +207,7 @@ pub struct Options {
     #[cfg(feature = "railroad")]
     #[serde(deserialize_with = "null_is_default")]
     pub railroad: naiad_railroad::RailroadConfig,
-    /// The `usecase` config section (experimental).
+    /// The `usecase` config section.
     #[cfg(feature = "usecase")]
     #[serde(deserialize_with = "null_is_default")]
     pub usecase: naiad_usecase::UsecaseConfig,
@@ -1081,6 +1081,18 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "usecase")]
+        naiad_usecase::ID => Some(|src, pre, o, ascii, layout| {
+            naiad_usecase::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.usecase,
+                &o.theme_config(),
+                ascii,
+                layout,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "c4")]
         naiad_c4::ID => Some(|src, pre, o, ascii, _layout| {
             naiad_c4::render_ascii_preprocessed(
@@ -1176,7 +1188,8 @@ fn prepare<R>(
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
 /// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa,
-/// treeView, requirement, railroad and block diagrams have a text form, as in Mermaid.
+/// treeView, requirement, railroad, block, C4 and use case diagrams have a text form, as in
+/// Mermaid.
 ///
 /// ```
 /// # #[cfg(feature = "flowchart")] {
@@ -2370,27 +2383,35 @@ mod tests {
 
     #[cfg(feature = "usecase")]
     #[test]
-    fn use_cases_are_experimental() {
+    fn use_cases_render_as_in_mermaid_v13() {
         let src = "usecase-beta\nactor Clerk\nClerk --> Refund\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "usecase" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "usecase" && d.in_mermaid_v13 && d.supported())
         );
         assert_eq!(detect(src).unwrap(), "usecase");
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains(">Refund</text>"), "{}", r.svg);
         assert!(r.svg.contains("aria-roledescription=\"usecase\""));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert!(
+            render_ascii(src, &Options::default())
+                .unwrap()
+                .contains("Refund")
+        );
         let o =
             Options::from_json(r#"{"usecase":{"nodeSpacing":4,"look":"neo","nope":1}}"#).unwrap();
-        assert_eq!(o.usecase.node_spacing, 4.0);
+        assert_eq!(o.usecase.node_spacing, Some(serde_json::json!(4)));
         assert_eq!(o.unknown_keys(), ["usecase.nope"]);
         // Front matter sets the section too.
         let src = "---\nconfig:\n  usecase:\n    diagramPadding: 0\n---\nusecase-beta\nactor A\n";
         let wide = render_with_warnings("usecase-beta\nactor A\n", &Options::default()).unwrap();
         let tight = render_with_warnings(src, &Options::default()).unwrap();
         assert_ne!(wide.svg, tight.svg);
+        let src = "---\nconfig:\n  usecase:\n    nodeSpacing: x\n---\nusecase-beta\nactor A\n";
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert_eq!(r.warnings[0].code, "USECASE_CONFIG_IGNORED");
     }
 
     #[cfg(feature = "swimlane")]

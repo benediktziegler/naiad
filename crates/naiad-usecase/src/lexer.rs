@@ -1,719 +1,785 @@
-// Ported from mermaid 12.3.0, `src/diagrams/usecase/parser/usecase.tokens.ts` and
-// `usecase.lexer.ts` (a Chevrotain 13 lexer).
+// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The use case lexer. Mermaid 12 lexes with Chevrotain: at each position the first token type
-//! of the current mode whose pattern matches wins, in the order of [`DEFAULT_MODE`], except that
-//! a keyword gives way to a longer identifier (its `longer_alt`) and an identifier to a longer
-//! number. `json <id> @` pushes the JSON mode (one balanced `{…}`), `<<` the stereotype mode.
-//! Patterns are ASCII: `\w` is `[A-Za-z0-9_]`, and every other character is a `LABEL_SYMBOL`.
+//! Use case lexer: the token rules of v12's Chevrotain lexer, in its order and with its three
+//! modes (default, `jsonBody`, `stereotype`).
+//!
+//! Chevrotain facts it reproduces: the first rule in order wins, except that a keyword gives
+//! way to `IDENTIFIER` when the `\w` run there is longer (`actors`), and `IDENTIFIER` gives way
+//! to `NUMBER` when that is longer (`1.5px`). Where no rule matches it writes one `Error` token
+//! over the characters up to the next offset where one does, and goes on.
+//!
+//! It lexes the text v12 lexed: the source view's text from the first non-blank on, with CRLF
+//! and CR as LF, tag quotes as `'`, every `#name;` / `#123;` as `encodeEntities`'s placeholder
+//! (`ﬂ°name¶ß`, `ﬂ°°123¶ß`), and the `\n` v12 appended. Each of its characters maps back to a
+//! source range. Every scan is linear in the text. Offsets are UTF-16.
 
-use naiad_core::preprocess::js_trim;
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, first_hole, is_space, is_word, kind, local_offset,
+};
 
-/// A token's type, named as Chevrotain names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// `"`…`"` (a markdown label).
-    MarkdownString,
-    /// `"` and a backtick without the closing pair: the rest of the text.
-    UnclosedMarkdownString,
-    /// `%%…` at the start of a line.
-    Comment,
-    /// A line break.
-    NewLine,
-    /// `accDescr { … }` at the start of a line.
-    AccDescrBlock,
-    /// `accTitle: …` at the start of a line.
-    AccTitleLine,
-    /// `accDescr: …` at the start of a line.
-    AccDescrLine,
-    /// `json <id> @` before a `{`.
-    JsonDeclarationStart,
-    /// `usecase-beta`.
-    Usecase,
-    /// `actor`.
-    Actor,
-    /// `systemBoundary`.
-    SystemBoundary,
-    /// `end`.
-    End,
-    /// `direction`.
-    Direction,
-    /// `TD`.
-    Td,
-    /// `TB`.
-    Tb,
-    /// `BT`.
-    Bt,
-    /// `LR`.
-    Lr,
-    /// `RL`.
-    Rl,
-    /// `note`.
-    Note,
-    /// `for`.
-    For,
-    /// `json`.
-    Json,
-    /// `classDef`.
-    ClassDef,
-    /// `class`.
-    Class,
-    /// `style`.
-    Style,
-    /// `include`, in any case.
-    Include,
-    /// `extend`, in any case.
-    Extend,
-    /// `true`.
-    True,
-    /// `false`.
-    False,
-    /// `--|>`.
-    Generalization,
-    /// `..>`.
-    DependencyArrow,
-    /// `<<`.
-    StereotypeStart,
-    /// `:::`.
-    ClassSeparator,
-    /// `--+>`.
-    ForwardSolid,
-    /// `<--+`.
-    BackwardSolid,
-    /// `--o`.
-    ForwardCircle,
-    /// `o--`.
-    BackwardCircle,
-    /// `--x`.
-    ForwardCross,
-    /// `x--`.
-    BackwardCross,
-    /// `--+`.
-    MarkerlessSolid,
-    /// `@{`.
-    MetadataStart,
-    /// `@`.
-    At,
-    /// `{`.
-    LeftBrace,
-    /// `}`.
-    RightBrace,
-    /// `[`.
-    LeftBracket,
-    /// `]`.
-    RightBracket,
-    /// `(`.
-    LeftParen,
-    /// `)`.
-    RightParen,
-    /// `,`.
-    Comma,
-    /// `:`.
-    Colon,
-    /// `#` and hex digits.
-    HashColor,
-    /// `"…"` or `'…'` on one line.
-    PlainString,
-    /// `--name` or `a-b`.
-    CssIdentifier,
-    /// `\w+`.
-    Identifier,
-    /// `1`, `1.5`, `.5`, with a unit.
-    Number,
-    /// `\,`.
-    CssEscapedComma,
-    /// `-`.
-    Dash,
-    /// `.`.
-    Dot,
-    /// `%`.
-    Percent,
-    /// One of `!#$&*+/=?^_|~`.
-    CssPunctuation,
-    /// One of `` ;<>\` ``.
-    LabelPunctuation,
-    /// Characters outside printable ASCII.
-    LabelSymbol,
-    /// The JSON object after `json <id> @`.
-    JsonObjectLiteral,
-    /// A `{` whose object does not close: the rest of the text.
-    UnclosedJsonObjectLiteral,
-    /// `>>`.
-    StereotypeEnd,
-    /// A stereotype's text, up to `>>` on its line.
-    StereotypeText,
-    /// The rest of the line after `<<` without `>>`.
-    UnclosedStereotypeText,
-    /// The end of the text.
-    Eof,
+use crate::tokens as t;
+
+/// `kind` of a rule that matched and writes no token (`HWS`).
+const SKIP: u16 = u16::MAX;
+
+const LF: u16 = 10;
+const CR: u16 = 13;
+const TAB: u16 = 9;
+const SPACE: u16 = 32;
+const TILDE: u16 = 126;
+
+fn b(c: u8) -> u16 {
+    u16::from(c)
 }
 
-impl Kind {
-    /// The keywords: in Chevrotain's `WORD` category.
-    pub fn is_keyword(self) -> bool {
-        use Kind::*;
-        matches!(
-            self,
-            Usecase
-                | Actor
-                | SystemBoundary
-                | End
-                | Direction
-                | Td
-                | Tb
-                | Bt
-                | Lr
-                | Rl
-                | Note
-                | For
-                | Json
-                | ClassDef
-                | Class
-                | Style
-                | Include
-                | Extend
-                | True
-                | False
-        )
-    }
-
-    /// In the `WORD` category: an identifier or a keyword.
-    pub fn is_word(self) -> bool {
-        self == Kind::Identifier || self.is_keyword()
-    }
-
-    /// In the `LABEL_TEXT` category: what an unquoted label is made of.
-    pub fn is_label_text(self) -> bool {
-        use Kind::*;
-        self.is_word()
-            || matches!(
-                self,
-                Number
-                    | At
-                    | Comma
-                    | Colon
-                    | HashColor
-                    | CssIdentifier
-                    | CssEscapedComma
-                    | Dash
-                    | Dot
-                    | Percent
-                    | CssPunctuation
-                    | LabelPunctuation
-                    | LabelSymbol
-            )
-    }
-
-    /// `isLabelToken`: label text or a string.
-    pub fn is_label(self) -> bool {
-        self.is_label_text() || matches!(self, Kind::PlainString | Kind::MarkdownString)
-    }
-}
-
-/// A token: its type and its byte span in the lexed text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Token {
-    /// The type.
-    pub kind: Kind,
-    /// Start, in bytes.
-    pub start: usize,
-    /// End, in bytes.
-    pub end: usize,
-}
-
-/// A character no token of the current mode matches: Chevrotain reports it and the parse
-/// fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LexError {
-    /// Where the unexpected character is.
-    pub at: usize,
-}
-
-const fn word(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
-}
-
-/// The keywords, in Chevrotain's order, with their pattern and whether it ignores case.
-const KEYWORDS: [(Kind, &str, bool); 20] = [
-    (Kind::Usecase, "usecase-beta", false),
-    (Kind::Actor, "actor", false),
-    (Kind::SystemBoundary, "systemBoundary", false),
-    (Kind::End, "end", false),
-    (Kind::Direction, "direction", false),
-    (Kind::Td, "TD", false),
-    (Kind::Tb, "TB", false),
-    (Kind::Bt, "BT", false),
-    (Kind::Lr, "LR", false),
-    (Kind::Rl, "RL", false),
-    (Kind::Note, "note", false),
-    (Kind::For, "for", false),
-    (Kind::Json, "json", false),
-    (Kind::ClassDef, "classDef", false),
-    (Kind::Class, "class", false),
-    (Kind::Style, "style", false),
-    (Kind::Include, "include", true),
-    (Kind::Extend, "extend", true),
-    (Kind::True, "true", false),
-    (Kind::False, "false", false),
-];
-
-/// `\w+` at `i`.
-fn identifier(s: &[u8], i: usize) -> usize {
-    s[i..].iter().take_while(|&&b| word(b)).count()
-}
-
-/// `(?:\d+\.\d+|\d+|\.\d+)(?:[A-Za-z]+)?` at `i`.
-fn number(s: &[u8], i: usize) -> usize {
-    let digits = |j: usize| {
-        s[j.min(s.len())..]
-            .iter()
-            .take_while(|b| b.is_ascii_digit())
-            .count()
-    };
-    let d = digits(i);
-    let mut j = if d > 0 {
-        if s.get(i + d) == Some(&b'.') && digits(i + d + 1) > 0 {
-            i + d + 1 + digits(i + d + 1)
-        } else {
-            i + d
-        }
-    } else if s.get(i) == Some(&b'.') && digits(i + 1) > 0 {
-        i + 1 + digits(i + 1)
-    } else {
-        return 0;
-    };
-    while j < s.len() && s[j].is_ascii_alphabetic() {
-        j += 1;
-    }
-    j - i
-}
-
-/// `--[A-Z_a-z][\w-]*|[A-Z_a-z]\w*(?:-\w+)+` at `i`.
-fn css_identifier(s: &[u8], i: usize) -> usize {
-    let first = |b: u8| b.is_ascii_alphabetic() || b == b'_';
-    if s[i..].starts_with(b"--") && s.get(i + 2).is_some_and(|&b| first(b)) {
-        let j = i + 3;
-        return 3 + s[j..].iter().take_while(|&&b| word(b) || b == b'-').count();
-    }
-    if !first(s[i]) {
-        return 0;
-    }
-    let mut j = i + 1 + s[i + 1..].iter().take_while(|&&b| word(b)).count();
-    let mut groups = 0;
-    while s.get(j) == Some(&b'-') && s.get(j + 1).is_some_and(|&b| word(b)) {
-        j += 1 + s[j + 1..].iter().take_while(|&&b| word(b)).count();
-        groups += 1;
-    }
-    if groups == 0 { 0 } else { j - i }
-}
-
-/// Whether only spaces and tabs stand between the start of `i`'s line and `i`
-/// (`isIndentedLineStart`).
-fn indented_line_start(s: &[u8], i: usize) -> bool {
-    for &b in s[..i].iter().rev() {
-        match b {
-            b'\n' | b'\r' => return true,
-            b' ' | b'\t' => {}
-            _ => return false,
-        }
-    }
-    true
-}
-
-/// `^<keyword>[\t ]*<sep>` at `i`: the length up to and with `sep`.
-fn keyword_then(s: &[u8], i: usize, keyword: &[u8], sep: u8) -> Option<usize> {
-    if !s[i..].starts_with(keyword) {
-        return None;
-    }
-    let mut j = i + keyword.len();
-    while matches!(s.get(j), Some(b' ' | b'\t')) {
-        j += 1;
-    }
-    (s.get(j) == Some(&sep)).then_some(j + 1 - i)
-}
-
-/// The length of the line from `i` (up to a line break).
-fn rest_of_line(s: &[u8], i: usize) -> usize {
-    s[i..]
-        .iter()
-        .take_while(|&&b| b != b'\n' && b != b'\r')
-        .count()
-}
-
-/// `matchJsonObject`: a `{` and its balanced `}`, quotes and escapes respected.
-fn json_object(s: &[u8], i: usize) -> usize {
-    if s.get(i) != Some(&b'{') {
-        return 0;
-    }
-    let mut depth = 0usize;
-    let mut quoted = false;
-    let mut escaped = false;
-    for (j, &b) in s.iter().enumerate().skip(i) {
-        if quoted {
-            if escaped {
-                escaped = false;
-            } else if b == b'\\' {
-                escaped = true;
-            } else if b == b'"' {
-                quoted = false;
-            }
-            continue;
-        }
-        if b == b'"' {
-            quoted = true;
-        } else if b == b'{' {
-            depth += 1;
-        } else if b == b'}' {
-            depth -= 1;
-            if depth == 0 {
-                return j + 1 - i;
-            }
-        }
-    }
-    0
-}
-
-/// `json[\t ]+\w+[\t ]*@[\t ]*(?={)` at `i`.
-fn json_declaration(s: &[u8], i: usize) -> usize {
-    if !s[i..].starts_with(b"json") {
-        return 0;
-    }
-    let spaces = |j: usize| {
-        s[j..]
-            .iter()
-            .take_while(|&&b| b == b' ' || b == b'\t')
-            .count()
-    };
-    let mut j = i + 4;
-    let sp = spaces(j);
-    if sp == 0 {
-        return 0;
-    }
-    j += sp;
-    let id = identifier(s, j);
-    if id == 0 {
-        return 0;
-    }
-    // `\w+[\t ]*@` backtracks into the id only if the id could end earlier, which a `@` after
-    // the whole id makes moot: `\w+` is followed by spaces or `@`, never a word character.
-    j += id;
-    j += spaces(j);
-    if s.get(j) != Some(&b'@') {
-        return 0;
-    }
-    j += 1;
-    j += spaces(j);
-    if s.get(j) == Some(&b'{') { j - i } else { 0 }
-}
-
-/// The token of the default mode at `i` (not past the end).
-fn default_token(s: &[u8], i: usize) -> Option<(Kind, usize)> {
-    let b = s[i];
-    let at = |p: &[u8]| s[i..].starts_with(p);
-    // White space is skipped by the caller; markdown strings.
-    if at(b"\"`") {
-        let mut j = i + 2;
-        while j + 1 < s.len() {
-            if s[j] == b'`' && s[j + 1] == b'"' {
-                return Some((Kind::MarkdownString, j + 2 - i));
-            }
-            j += 1;
-        }
-        return Some((Kind::UnclosedMarkdownString, s.len() - i));
-    }
-    if at(b"%%") && indented_line_start(s, i) {
-        return Some((Kind::Comment, 2 + rest_of_line(s, i + 2)));
-    }
-    if b == b'\r' {
-        return Some((
-            Kind::NewLine,
-            if s.get(i + 1) == Some(&b'\n') { 2 } else { 1 },
-        ));
-    }
-    if b == b'\n' {
-        return Some((Kind::NewLine, 1));
-    }
-    if b == b'a' && indented_line_start(s, i) {
-        if let Some(open) = keyword_then(s, i, b"accDescr", b'{')
-            && let Some(close) = s[i + open..].iter().position(|&c| c == b'}')
-        {
-            return Some((Kind::AccDescrBlock, open + close + 1));
-        }
-        if let Some(n) = keyword_then(s, i, b"accTitle", b':') {
-            return Some((Kind::AccTitleLine, n + rest_of_line(s, i + n)));
-        }
-        if let Some(n) = keyword_then(s, i, b"accDescr", b':') {
-            return Some((Kind::AccDescrLine, n + rest_of_line(s, i + n)));
-        }
-    }
-    let n = json_declaration(s, i);
-    if n > 0 {
-        return Some((Kind::JsonDeclarationStart, n));
-    }
-    for (kind, pattern, fold) in KEYWORDS {
-        let p = pattern.as_bytes();
-        let hit = if fold {
-            s.len() >= i + p.len() && s[i..i + p.len()].eq_ignore_ascii_case(p)
-        } else {
-            at(p)
-        };
-        if hit {
-            // `longer_alt: IDENTIFIER`.
-            let id = if word(b) { identifier(s, i) } else { 0 };
-            return Some(if id > p.len() {
-                (Kind::Identifier, id)
-            } else {
-                (kind, p.len())
-            });
-        }
-    }
-    let fixed: [(&[u8], Kind); 4] = [
-        (b"--|>", Kind::Generalization),
-        (b"..>", Kind::DependencyArrow),
-        (b"<<", Kind::StereotypeStart),
-        (b":::", Kind::ClassSeparator),
-    ];
-    for (p, kind) in fixed {
-        if at(p) {
-            return Some((kind, p.len()));
-        }
-    }
-    let dashes = |j: usize| s[j..].iter().take_while(|&&c| c == b'-').count();
-    if at(b"--") {
-        let d = dashes(i);
-        if s.get(i + d) == Some(&b'>') {
-            return Some((Kind::ForwardSolid, d + 1));
-        }
-    }
-    if at(b"<--") {
-        return Some((Kind::BackwardSolid, 1 + dashes(i + 1)));
-    }
-    let fixed: [(&[u8], Kind); 4] = [
-        (b"--o", Kind::ForwardCircle),
-        (b"o--", Kind::BackwardCircle),
-        (b"--x", Kind::ForwardCross),
-        (b"x--", Kind::BackwardCross),
-    ];
-    for (p, kind) in fixed {
-        if at(p) {
-            return Some((kind, p.len()));
-        }
-    }
-    if at(b"--") {
-        return Some((Kind::MarkerlessSolid, dashes(i)));
-    }
-    let single = match b {
-        b'@' if s.get(i + 1) == Some(&b'{') => return Some((Kind::MetadataStart, 2)),
-        b'@' => Some(Kind::At),
-        b'{' => Some(Kind::LeftBrace),
-        b'}' => Some(Kind::RightBrace),
-        b'[' => Some(Kind::LeftBracket),
-        b']' => Some(Kind::RightBracket),
-        b'(' => Some(Kind::LeftParen),
-        b')' => Some(Kind::RightParen),
-        b',' => Some(Kind::Comma),
-        b':' => Some(Kind::Colon),
-        _ => None,
-    };
-    if let Some(kind) = single {
-        return Some((kind, 1));
-    }
-    if b == b'#' {
-        let n = s[i + 1..]
-            .iter()
-            .take_while(|c| c.is_ascii_hexdigit())
-            .count();
-        if n > 0 {
-            return Some((Kind::HashColor, n + 1));
-        }
-    }
-    if b == b'"' || b == b'\'' {
-        let n = s[i + 1..]
-            .iter()
-            .take_while(|&&c| c != b && c != b'\n' && c != b'\r')
-            .count();
-        if s.get(i + 1 + n) == Some(&b) {
-            return Some((Kind::PlainString, n + 2));
-        }
-    }
-    let n = css_identifier(s, i);
-    if n > 0 {
-        return Some((Kind::CssIdentifier, n));
-    }
-    if word(b) {
-        // `longer_alt: NUMBER`.
-        let id = identifier(s, i);
-        let num = number(s, i);
-        return Some(if num > id {
-            (Kind::Number, num)
-        } else {
-            (Kind::Identifier, id)
-        });
-    }
-    let num = number(s, i);
-    if num > 0 {
-        return Some((Kind::Number, num));
-    }
-    if at(b"\\,") {
-        return Some((Kind::CssEscapedComma, 2));
-    }
-    let kind = match b {
-        b'-' => Kind::Dash,
-        b'.' => Kind::Dot,
-        b'%' => Kind::Percent,
-        b'!' | b'#' | b'$' | b'&' | b'*' | b'+' | b'/' | b'=' | b'?' | b'^' | b'_' | b'|'
-        | b'~' => Kind::CssPunctuation,
-        b';' | b'<' | b'>' | b'\\' | b'`' => Kind::LabelPunctuation,
-        _ => {
-            // `[^\t\n\r !-~]+`: control characters and everything outside ASCII.
-            let symbol = |c: u8| !matches!(c, b'\t' | b'\n' | b'\r' | b' '..=b'~');
-            if symbol(b) {
-                let n = s[i..].iter().take_while(|&&c| symbol(c)).count();
-                return Some((Kind::LabelSymbol, n));
-            }
-            return None;
-        }
-    };
-    Some((kind, 1))
-}
-
-/// The lexer's modes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Default,
-    JsonBody,
+    Json,
     Stereotype,
 }
 
-/// Lexes `text` (the cleaned diagram text) into tokens, white space dropped, ending with
-/// [`Kind::Eof`].
-///
-/// # Errors
-///
-/// The first character no token of the current mode matches.
-pub fn lex(text: &str) -> Result<Vec<Token>, LexError> {
-    let s = text.as_bytes();
-    let mut tokens = Vec::new();
-    let mut modes = vec![Mode::Default];
-    let mut i = 0;
-    while i < s.len() {
-        let mode = *modes.last().unwrap_or(&Mode::Default);
-        let (kind, len) = match mode {
-            Mode::Default => {
-                if matches!(s[i], b' ' | b'\t') {
-                    i += s[i..]
-                        .iter()
-                        .take_while(|&&b| b == b' ' || b == b'\t')
-                        .count();
-                    continue;
-                }
-                default_token(s, i).ok_or(LexError { at: i })?
-            }
-            Mode::JsonBody => {
-                let n = json_object(s, i);
-                if n > 0 {
-                    (Kind::JsonObjectLiteral, n)
-                } else if s[i] == b'{' {
-                    (Kind::UnclosedJsonObjectLiteral, s.len() - i)
-                } else {
-                    return Err(LexError { at: i });
-                }
-            }
-            Mode::Stereotype => {
-                if s[i..].starts_with(b">>") {
-                    (Kind::StereotypeEnd, 2)
-                } else {
-                    let line = rest_of_line(s, i);
-                    let close = s[i..i + line].windows(2).position(|w| w == b">>");
-                    let text = close.filter(|&n| !js_trim(&text[i..i + n]).is_empty());
-                    match text {
-                        Some(n) => (Kind::StereotypeText, n),
-                        None if line > 0 => (Kind::UnclosedStereotypeText, line),
-                        None => return Err(LexError { at: i }),
-                    }
-                }
-            }
-        };
-        // Lengths always end on character boundaries: every pattern stops at ASCII or runs to
-        // the end of a run of non-ASCII bytes.
-        match kind {
-            Kind::JsonDeclarationStart => modes.push(Mode::JsonBody),
-            Kind::StereotypeStart => modes.push(Mode::Stereotype),
-            Kind::JsonObjectLiteral
-            | Kind::UnclosedJsonObjectLiteral
-            | Kind::StereotypeEnd
-            | Kind::UnclosedStereotypeText => {
-                modes.pop();
-            }
-            _ => {}
-        }
-        tokens.push(Token {
-            kind,
-            start: i,
-            end: i + len,
-        });
-        i += len;
-    }
-    tokens.push(Token {
-        kind: Kind::Eof,
-        start: s.len(),
-        end: s.len(),
-    });
-    Ok(tokens)
+/// The lexed tokens, without the spans v12 removed before lexing, and the text v12 lexed.
+pub struct Lexed {
+    /// Kinds; the last is `EOF`.
+    pub kind: Vec<u16>,
+    /// Source ranges (UTF-16).
+    pub start: Vec<u32>,
+    /// Source range ends.
+    pub end: Vec<u32>,
+    /// Offsets into [`Lexed::text`].
+    pub at: Vec<u32>,
+    /// Ends in [`Lexed::text`].
+    pub to: Vec<u32>,
+    /// The text v12 lexed, the appended line break included.
+    pub text: Vec<u16>,
+    /// The source offset of each text unit.
+    pub starts: Vec<u32>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+impl Lexed {
+    /// The source offset of `text[k]` (the source's end past the text).
+    pub fn source(&self, k: usize) -> usize {
+        self.starts
+            .get(k)
+            .map_or(self.starts.last().copied().unwrap_or(0) as usize, |&s| {
+                s as usize
+            })
+    }
+}
 
-    fn kinds(text: &str) -> Vec<Kind> {
-        lex(text).unwrap().into_iter().map(|t| t.kind).collect()
+fn is_blank(c: u16) -> bool {
+    c == SPACE || c == TAB
+}
+
+fn is_letter(c: u16) -> bool {
+    (65..=90).contains(&c) || (97..=122).contains(&c)
+}
+
+fn is_digit(c: u16) -> bool {
+    (48..=57).contains(&c)
+}
+
+fn is_hex(c: u16) -> bool {
+    is_digit(c) || (65..=70).contains(&c) || (97..=102).contains(&c)
+}
+
+fn word(c: u16) -> bool {
+    is_word(u32::from(c))
+}
+
+/// `[!#$&*+/=?^_|~]`: `CSS_PUNCTUATION`.
+fn is_css_punctuation(c: u16) -> bool {
+    c < 128 && b"!#$&*+/=?^_|~".contains(&(c as u8))
+}
+
+/// `;`, `<`, `>`, a backslash or a backtick: `LABEL_PUNCTUATION`.
+fn is_label_punctuation(c: u16) -> bool {
+    c < 128 && b";<>\\`".contains(&(c as u8))
+}
+
+/// `[^\t\n\r !-~]`: a `LABEL_SYMBOL` character.
+fn is_symbol(c: u16) -> bool {
+    !(c == TAB || c == LF || c == CR || (SPACE..=TILDE).contains(&c))
+}
+
+/// The text v12's lexer received and the source range of each of its units.
+struct LexText {
+    text: Vec<u16>,
+    starts: Vec<u32>,
+    ends: Vec<u32>,
+}
+
+/// The text v12's use case lexer received for `src[from…]`, built from `view`.
+fn lex_text(src: &[u16], from: usize, view: &SourceView) -> LexText {
+    let v = &view.text;
+    let mut p = local_offset(view, from);
+    while p < v.len() && is_space(u32::from(v[p])) {
+        p += 1;
+    }
+    let mut offsets = view.runs.as_deref().map(|r| SourceOffsets::new(r, p));
+    let mut source = |i: usize| -> usize {
+        match offsets.as_mut() {
+            Some(o) => o.source(i),
+            None => i,
+        }
+    };
+    let n = v.len().saturating_sub(p);
+    let mut out = LexText {
+        text: Vec::with_capacity(n + 1),
+        starts: Vec::with_capacity(n + 1),
+        ends: Vec::with_capacity(n + 1),
+    };
+    let put = |out: &mut LexText, c: u16, a: usize, e: usize| {
+        out.text.push(c);
+        out.starts.push(a as u32);
+        out.ends.push(e as u32);
+    };
+    let mask = view.mask.as_deref();
+    let mut i = p;
+    while i < v.len() {
+        let c = v[i];
+        let a = source(i);
+        if c == CR {
+            // A CRLF in the source is one line end; a CR and an LF a removed span left side by
+            // side were two to v12, which turned CRs into LFs before removing anything.
+            let crlf = v.get(i + 1) == Some(&LF) && source(i + 1) == a + 1;
+            put(&mut out, LF, a, if crlf { a + 2 } else { a + 1 });
+            i += if crlf { 2 } else { 1 };
+            continue;
+        }
+        if c == b(b'"') && mask.is_some_and(|m| m.get(a).is_some_and(|&x| x & QUOTE != 0)) {
+            put(&mut out, b(b'\''), a, a + 1);
+            i += 1;
+            continue;
+        }
+        if c == b(b'#') {
+            let mut j = i + 1;
+            while j < v.len() && word(v[j]) {
+                j += 1;
+            }
+            if j > i + 1 && v.get(j) == Some(&b(b';')) {
+                let numeric = v[i + 1..j].iter().all(|&d| is_digit(d));
+                for u in "ﬂ°".encode_utf16() {
+                    put(&mut out, u, a, a + 1);
+                }
+                if numeric {
+                    put(&mut out, 0xb0, a, a + 1);
+                }
+                for (k, &u) in v.iter().enumerate().take(j).skip(i + 1) {
+                    let s = source(k);
+                    put(&mut out, u, s, s + 1);
+                }
+                let semi = source(j);
+                for u in "¶ß".encode_utf16() {
+                    put(&mut out, u, semi, semi + 1);
+                }
+                i = j + 1;
+                continue;
+            }
+        }
+        put(&mut out, c, a, a + 1);
+        i += 1;
+    }
+    put(&mut out, LF, src.len(), src.len());
+    out
+}
+
+/// Lexes the use case body `src[from…]`; `view` is its source view (default options).
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> Lexed {
+    let input = lex_text(src, from, view);
+    let n = input.text.len();
+    let mut l = Lexer {
+        text: &input.text,
+        n,
+        view,
+        hole: first_hole(view, from),
+        mode: Mode::Default,
+        kind: SKIP,
+        double_fails: 0,
+        single_fails: 0,
+        brace_from: 0,
+        brace_at: None,
+        input: &input,
+        out: Lexed {
+            kind: Vec::with_capacity((n >> 2) + 8),
+            start: Vec::with_capacity((n >> 2) + 8),
+            end: Vec::with_capacity((n >> 2) + 8),
+            at: Vec::with_capacity((n >> 2) + 8),
+            to: Vec::with_capacity((n >> 2) + 8),
+            text: Vec::new(),
+            starts: Vec::new(),
+        },
+    };
+    l.run();
+    let mut out = l.out;
+    out.kind.push(kind::EOF);
+    out.start.push(src.len() as u32);
+    out.end.push(src.len() as u32);
+    out.at.push(n as u32);
+    out.to.push(n as u32);
+    out.text = input.text;
+    out.starts = input.starts;
+    out
+}
+
+struct Lexer<'a> {
+    text: &'a [u16],
+    n: usize,
+    view: &'a SourceView,
+    hole: usize,
+    mode: Mode,
+    kind: u16,
+    /// A `"` string starting before this fails: its line has no closing quote.
+    double_fails: usize,
+    /// A `'` string starting before this fails.
+    single_fails: usize,
+    /// Where the last `}` search started and what it found (`Some(None)`: none).
+    brace_from: usize,
+    brace_at: Option<Option<usize>>,
+    input: &'a LexText,
+    out: Lexed,
+}
+
+impl Lexer<'_> {
+    fn c(&self, i: usize) -> u16 {
+        self.text.get(i).copied().unwrap_or(0)
     }
 
-    #[test]
-    fn keywords_give_way_to_longer_identifiers() {
-        use Kind::*;
-        assert_eq!(kinds("actor actors"), [Actor, Identifier, Eof]);
-        assert_eq!(kinds("INCLUDE Include"), [Include, Include, Eof]);
-        assert_eq!(kinds("1.5px 1mg 12"), [Number, Identifier, Identifier, Eof]);
-        assert_eq!(
-            kinds("max-width --x --y"),
-            [
-                CssIdentifier,
-                ForwardCross,
-                MarkerlessSolid,
-                Identifier,
-                Eof
-            ]
-        );
-        assert_eq!(
-            kinds("o-- x--> a"),
-            [
-                BackwardCircle,
-                BackwardCross,
-                LabelPunctuation,
-                Identifier,
-                Eof
-            ]
-        );
+    fn run(&mut self) {
+        let n = self.n;
+        let mut p = 0;
+        let mut error: Option<usize> = None;
+        while p < n {
+            match self.scan(p) {
+                None => {
+                    if error.is_none() {
+                        error = Some(p);
+                    }
+                    p += 1;
+                }
+                Some(end) => {
+                    if let Some(e) = error.take() {
+                        self.emit(kind::ERROR, e, p);
+                    }
+                    if self.kind != SKIP {
+                        self.emit(self.kind, p, end);
+                    }
+                    self.enter(self.kind);
+                    p = end;
+                }
+            }
+        }
+        if let Some(e) = error {
+            self.emit(kind::ERROR, e, n);
+        }
     }
 
-    #[test]
-    fn modes() {
-        use Kind::*;
-        assert_eq!(
-            kinds("json a @ {\"x\": \"}\"} <<s>>"),
-            [
-                JsonDeclarationStart,
-                JsonObjectLiteral,
-                StereotypeStart,
-                StereotypeText,
-                StereotypeEnd,
-                Eof
-            ]
-        );
-        assert!(lex("<<\n").is_err());
-        assert!(lex("\"abc").is_err());
+    /// The mode after a token of `kind` (Chevrotain's `push_mode` / `pop_mode`).
+    fn enter(&mut self, k: u16) {
+        match k {
+            t::JSON_DECLARATION_START => self.mode = Mode::Json,
+            t::STEREOTYPE_START => self.mode = Mode::Stereotype,
+            t::JSON_OBJECT_LITERAL
+            | t::UNCLOSED_JSON_OBJECT_LITERAL
+            | t::STEREOTYPE_END
+            | t::UNCLOSED_STEREOTYPE_TEXT => self.mode = Mode::Default,
+            _ => {}
+        }
+    }
+
+    fn m(&mut self, k: u16, end: usize) -> Option<usize> {
+        self.kind = k;
+        Some(end)
+    }
+
+    /// The end of the rule that matches at `p` in the current mode, or `None`.
+    fn scan(&mut self, p: usize) -> Option<usize> {
+        match self.mode {
+            Mode::Json => return self.json(p),
+            Mode::Stereotype => return self.stereotype(p),
+            Mode::Default => {}
+        }
+        let c = self.c(p);
+        if is_blank(c) {
+            let e = self.blanks(p);
+            return self.m(SKIP, e);
+        }
+        if c == b(b'"') && self.c(p + 1) == b(b'`') {
+            return self.markdown(p);
+        }
+        if c == b(b'%') && self.c(p + 1) == b(b'%') && self.line_start(p) {
+            let e = self.line_end(p + 2);
+            return self.m(kind::COMMENT, e);
+        }
+        if c == LF {
+            return self.m(kind::NEWLINE, p + 1);
+        }
+        if is_letter(c)
+            && let Some(e) = self.letters(p, c)
+        {
+            return Some(e);
+        }
+        if let Some(e) = self.operator(p, c) {
+            return Some(e);
+        }
+        self.rest(p, c)
+    }
+
+    fn starts(&self, p: usize, lit: &str) -> bool {
+        lit.bytes()
+            .enumerate()
+            .all(|(k, ch)| self.c(p + k) == b(ch))
+    }
+
+    fn index_of(&self, lit: &[u16], from: usize) -> Option<usize> {
+        if lit.is_empty() || from > self.n {
+            return None;
+        }
+        (from..self.n.saturating_sub(lit.len() - 1)).find(|&i| self.text[i..].starts_with(lit))
+    }
+
+    /// `MARKDOWN_STRING` to the first backtick and quote, else `UNCLOSED_MARKDOWN_STRING`.
+    fn markdown(&mut self, p: usize) -> Option<usize> {
+        match self.index_of(&[b(b'`'), b(b'"')], p + 2) {
+            None => {
+                let n = self.n;
+                self.m(t::UNCLOSED_MARKDOWN_STRING, n)
+            }
+            Some(close) => self.m(t::MARKDOWN_STRING, close + 2),
+        }
+    }
+
+    /// The accessibility lines, `JSON_DECLARATION_START`, the keywords.
+    fn letters(&mut self, p: usize, c: u16) -> Option<usize> {
+        if c == b(b'a')
+            && self.starts(p, "acc")
+            && self.line_start(p)
+            && let Some(e) = self.accessibility(p)
+        {
+            return Some(e);
+        }
+        if c == b(b'j')
+            && self.starts(p, "json")
+            && let Some(e) = self.json_start(p + 4)
+        {
+            return self.m(t::JSON_DECLARATION_START, e);
+        }
+        for (w, k) in t::KEYWORDS {
+            let any_case = k == t::INCLUDE || k == t::EXTEND;
+            if !self.starts_word(p, w, any_case) {
+                continue;
+            }
+            let id = self.word(p);
+            return if id - p > w.len() {
+                self.m(t::IDENTIFIER, id)
+            } else {
+                self.m(k, p + w.len())
+            };
+        }
+        None
+    }
+
+    fn starts_word(&self, p: usize, w: &str, any_case: bool) -> bool {
+        if !any_case {
+            return self.starts(p, w);
+        }
+        w.bytes().enumerate().all(|(k, ch)| {
+            let c = self.c(p + k);
+            is_letter(c) && (c | 0x20) == b(ch)
+        })
+    }
+
+    fn accessibility(&mut self, p: usize) -> Option<usize> {
+        let descr = self.starts(p, "accDescr");
+        if !descr && !self.starts(p, "accTitle") {
+            return None;
+        }
+        let bl = self.blanks(p + 8);
+        let c = self.c(bl);
+        if descr
+            && c == b(b'{')
+            && let Some(close) = self.brace(bl + 1)
+        {
+            return self.m(t::ACC_DESCR_BLOCK, close + 1);
+        }
+        if c != b(b':') {
+            return None;
+        }
+        let e = self.line_end(bl + 1);
+        self.m(
+            if descr {
+                t::ACC_DESCR_LINE
+            } else {
+                t::ACC_TITLE_LINE
+            },
+            e,
+        )
+    }
+
+    /// After `json`: `[\t ]+\w+[\t ]*@[\t ]*` before a `{`; its end.
+    fn json_start(&self, q: usize) -> Option<usize> {
+        let a = self.blanks(q);
+        if a == q {
+            return None;
+        }
+        let bw = self.word(a);
+        if bw == a {
+            return None;
+        }
+        let at = self.blanks(bw);
+        if self.c(at) != b(b'@') {
+            return None;
+        }
+        let e = self.blanks(at + 1);
+        (self.c(e) == b(b'{')).then_some(e)
+    }
+
+    fn operator(&mut self, p: usize, c: u16) -> Option<usize> {
+        let c1 = self.c(p + 1);
+        let dash = b(b'-');
+        if c == dash && c1 == dash {
+            return self.dash_operator(p);
+        }
+        if c == b(b'.') && c1 == b(b'.') && self.c(p + 2) == b(b'>') {
+            return self.m(t::DEPENDENCY_ARROW, p + 3);
+        }
+        if c == b(b'<') && c1 == b(b'<') {
+            return self.m(t::STEREOTYPE_START, p + 2);
+        }
+        if c == b(b':') && c1 == b(b':') && self.c(p + 2) == b(b':') {
+            return self.m(t::CLASS_SEPARATOR, p + 3);
+        }
+        if c == b(b'<') && c1 == dash && self.c(p + 2) == dash {
+            let e = self.dashes(p + 1);
+            return self.m(t::BACKWARD_SOLID, e);
+        }
+        if (c == b(b'o') || c == b(b'x')) && c1 == dash && self.c(p + 2) == dash {
+            return self.m(
+                if c == b(b'o') {
+                    t::BACKWARD_CIRCLE
+                } else {
+                    t::BACKWARD_CROSS
+                },
+                p + 3,
+            );
+        }
+        if c == b(b'@') {
+            return if c1 == b(b'{') {
+                self.m(t::METADATA_START, p + 2)
+            } else {
+                self.m(t::AT, p + 1)
+            };
+        }
+        let single = match c {
+            123 => t::LBRACE,
+            125 => t::RBRACE,
+            91 => t::LBRACKET,
+            93 => t::RBRACKET,
+            40 => t::LPAREN,
+            41 => t::RPAREN,
+            44 => t::COMMA,
+            58 => t::COLON,
+            _ => return None,
+        };
+        self.m(single, p + 1)
+    }
+
+    fn dash_operator(&mut self, p: usize) -> Option<usize> {
+        if self.c(p + 2) == b(b'|') && self.c(p + 3) == b(b'>') {
+            return self.m(t::GENERALIZATION, p + 4);
+        }
+        let d = self.dashes(p);
+        if self.c(d) == b(b'>') {
+            return self.m(t::FORWARD_SOLID, d + 1);
+        }
+        let c2 = self.c(p + 2);
+        if c2 == b(b'o') {
+            return self.m(t::FORWARD_CIRCLE, p + 3);
+        }
+        if c2 == b(b'x') {
+            return self.m(t::FORWARD_CROSS, p + 3);
+        }
+        self.m(t::MARKERLESS_SOLID, d)
+    }
+
+    fn rest(&mut self, p: usize, c: u16) -> Option<usize> {
+        if c == b(b'#') && is_hex(self.c(p + 1)) {
+            let mut e = p + 1;
+            while is_hex(self.c(e)) {
+                e += 1;
+            }
+            return self.m(t::HASH_COLOR, e);
+        }
+        if c == b(b'"') || c == b(b'\'') {
+            return self.string(p, c);
+        }
+        if (is_letter(c) || c == b(b'_'))
+            && let Some(e) = self.css(p)
+        {
+            return self.m(t::CSS_IDENTIFIER, e);
+        }
+        if word(c) {
+            let id = self.word(p);
+            let num = if is_digit(c) {
+                Some(self.number(p))
+            } else {
+                None
+            };
+            return match num {
+                Some(num) if num > id => self.m(t::NUMBER, num),
+                _ => self.m(t::IDENTIFIER, id),
+            };
+        }
+        if c == b(b'.') && is_digit(self.c(p + 1)) {
+            let e = self.number(p);
+            return self.m(t::NUMBER, e);
+        }
+        if c == b(b'\\') && self.c(p + 1) == b(b',') {
+            return self.m(t::CSS_ESCAPED_COMMA, p + 2);
+        }
+        if c == b(b'-') {
+            return self.m(t::DASH, p + 1);
+        }
+        if c == b(b'.') {
+            return self.m(t::DOT, p + 1);
+        }
+        if c == b(b'%') {
+            return self.m(t::PERCENT, p + 1);
+        }
+        if is_css_punctuation(c) {
+            return self.m(t::CSS_PUNCTUATION, p + 1);
+        }
+        if is_label_punctuation(c) {
+            return self.m(t::LABEL_PUNCTUATION, p + 1);
+        }
+        if is_symbol(c) {
+            let mut e = p + 1;
+            while e < self.n && is_symbol(self.c(e)) {
+                e += 1;
+            }
+            return self.m(t::LABEL_SYMBOL, e);
+        }
+        None
+    }
+
+    /// `"[^\n\r"]*"` or `'[^\n\r']*'` from `p`.
+    fn string(&mut self, p: usize, quote: u16) -> Option<usize> {
+        let double = quote == b(b'"');
+        if p < if double {
+            self.double_fails
+        } else {
+            self.single_fails
+        } {
+            return None;
+        }
+        let mut j = p + 1;
+        while j < self.n {
+            let c = self.c(j);
+            if c == quote {
+                return self.m(t::PLAIN_STRING, j + 1);
+            }
+            if c == LF {
+                break;
+            }
+            j += 1;
+        }
+        if double {
+            self.double_fails = j;
+        } else {
+            self.single_fails = j;
+        }
+        None
+    }
+
+    /// `[A-Z_a-z]\w*(?:-\w+)+` from `p`.
+    fn css(&self, p: usize) -> Option<usize> {
+        let mut e = self.word(p);
+        let mut parts = 0;
+        while self.c(e) == b(b'-') && word(self.c(e + 1)) {
+            e = self.word(e + 1);
+            parts += 1;
+        }
+        (parts > 0).then_some(e)
+    }
+
+    /// `(?:\d+\.\d+|\d+|\.\d+)(?:[A-Za-z]+)?` from `p`.
+    fn number(&self, p: usize) -> usize {
+        let mut e = p;
+        while is_digit(self.c(e)) {
+            e += 1;
+        }
+        if self.c(e) == b(b'.') && is_digit(self.c(e + 1)) {
+            e += 1;
+            while is_digit(self.c(e)) {
+                e += 1;
+            }
+        }
+        while is_letter(self.c(e)) {
+            e += 1;
+        }
+        e
+    }
+
+    /// jsonBody: the object at `p`, brace- and string-aware, or the rest of the text.
+    fn json(&mut self, p: usize) -> Option<usize> {
+        let mut depth = 0i64;
+        let mut quoted = false;
+        let mut escaped = false;
+        for i in p..self.n {
+            let c = self.c(i);
+            if quoted {
+                if escaped {
+                    escaped = false;
+                } else if c == b(b'\\') {
+                    escaped = true;
+                } else if c == b(b'"') {
+                    quoted = false;
+                }
+                continue;
+            }
+            if c == b(b'"') {
+                quoted = true;
+            } else if c == b(b'{') {
+                depth += 1;
+            } else if c == b(b'}') {
+                depth -= 1;
+                if depth == 0 {
+                    return self.m(t::JSON_OBJECT_LITERAL, i + 1);
+                }
+            }
+        }
+        let n = self.n;
+        self.m(t::UNCLOSED_JSON_OBJECT_LITERAL, n)
+    }
+
+    /// stereotype: `>>`; else the text up to the first `>>` on the line when it is not blank;
+    /// else the rest of the line (at least one character); else `None` (a line break).
+    fn stereotype(&mut self, p: usize) -> Option<usize> {
+        let gt = b(b'>');
+        if self.c(p) == gt && self.c(p + 1) == gt {
+            return self.m(t::STEREOTYPE_END, p + 2);
+        }
+        let mut j = p;
+        let mut blank = true;
+        while j < self.n {
+            let c = self.c(j);
+            if c == LF {
+                break;
+            }
+            if c == gt && self.c(j + 1) == gt {
+                if !blank {
+                    return self.m(t::STEREOTYPE_TEXT, j);
+                }
+                break;
+            }
+            if !is_space(u32::from(c)) {
+                blank = false;
+            }
+            j += 1;
+        }
+        let e = self.line_end(p);
+        if e > p {
+            self.m(t::UNCLOSED_STEREOTYPE_TEXT, e)
+        } else {
+            None
+        }
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    fn line_start(&self, p: usize) -> bool {
+        for i in (0..p).rev() {
+            let c = self.c(i);
+            if c == LF {
+                return true;
+            }
+            if !is_blank(c) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_blank(self.c(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    fn word(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && word(self.c(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    fn dashes(&self, q: usize) -> usize {
+        let mut j = q;
+        while self.c(j) == b(b'-') {
+            j += 1;
+        }
+        j
+    }
+
+    fn line_end(&self, q: usize) -> usize {
+        (q..self.n).find(|&i| self.text[i] == LF).unwrap_or(self.n)
+    }
+
+    /// The first `}` at or after `q`; one search serves every start before what it found.
+    fn brace(&mut self, q: usize) -> Option<usize> {
+        if let Some(at) = self.brace_at
+            && q >= self.brace_from
+            && at.is_none_or(|a| q <= a)
+        {
+            return at;
+        }
+        self.brace_from = q;
+        let found = (q..self.n).find(|&i| self.text[i] == b(b'}'));
+        self.brace_at = Some(found);
+        found
+    }
+
+    // --- output -------------------------------------------------------------------------------
+
+    /// Writes the token `text[s, e)` with its source range.
+    fn emit(&mut self, k: u16, s: usize, e: usize) {
+        let a = self.input.starts.get(s).copied().unwrap_or(0) as usize;
+        let mut bb = if e > s {
+            self.input.ends.get(e - 1).copied().unwrap_or(0) as usize
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            let hs = &self.view.holes;
+            while self.hole < hs.len() && hs[self.hole].start < a {
+                self.hole += 1;
+            }
+            if bb > a {
+                bb = self.drop_at(bb);
+            }
+        }
+        self.out.kind.push(k);
+        self.out.start.push(a as u32);
+        self.out.end.push(bb as u32);
+        self.out.at.push(s as u32);
+        self.out.to.push(e as u32);
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, bb: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < bb {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == bb && h.kind == HoleKind::Drop => h.end,
+            _ => bb,
+        }
     }
 }

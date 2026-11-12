@@ -1,0 +1,10 @@
+{
+  "columns": 19,
+  "rows": 8,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no business marks, icons and the hollow and awesome actor figures; dropped."
+    }
+  ]
+}

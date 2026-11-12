@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Metadata property 'color' is invalid for actor 'A' at line 2, column 12 [24,29)"
- }
-}

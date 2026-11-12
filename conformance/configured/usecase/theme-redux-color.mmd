@@ -1,0 +1,19 @@
+---
+title: Online shop
+---
+usecase-beta
+actor Customer
+actor Admin @{ type: hollow }
+systemBoundary Shop[Web shop]
+  Browse
+  Checkout(Check out)
+  Pay[Payment] <<critical>>
+end
+Customer --> Browse
+Customer -- buys --> Checkout
+Checkout ..>:include Pay
+Checkout ..>:extend Coupon
+Admin --|> Customer
+note for Customer "Signed in"
+json order @{"id": 7, "items": ["book", "pen"]}
+Checkout --> order

@@ -1,0 +1,11 @@
+          ┌───────────────────┐
+          │      payload      │
+          ├───────────┬───────┤
+   O      │ name      │ order │
+  /|\     │ items     │ 1     │
+  / \────►│           │ 2     │
+Client    │           │ 3     │
+          │ meta.paid │ true  │
+          │ meta.note │ null  │
+          │ tags      │ []    │
+          └───────────┴───────┘

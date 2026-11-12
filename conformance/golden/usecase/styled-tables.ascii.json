@@ -1,0 +1,10 @@
+{
+  "columns": 24,
+  "rows": 18,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

@@ -43,6 +43,7 @@ const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js
 const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
 const { parseBlock } = await mod('diagram-block/dist/parser/index.js');
 const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
+const { parseUsecase } = await mod('diagram-usecase/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3754,6 +3755,176 @@ for (const src of c4Sources) {
   });
 }
 
+// ---- usecase -----------------------------------------------------------------------------
+
+const UC_CURATED = [
+  'usecase-beta',
+  'usecase-beta\n',
+  'usecase-betax\nactor A',
+  'usecase-beta actor A',
+  '%% c\nusecase-beta\nactor A',
+  'usecase-beta\nactor User\nUser --> (Login)\nUser --> Logout',
+  'usecase-beta\nactor A, B, C\nA --> X\nB -- talks --> X\nC <-- back -- X',
+  'usecase-beta\nactor A\nA --> B\nA ---> C\nA ----> D\nA -- x\nA --o E\nA --x F\nA o-- G\nA x-- H\nA <-- I\nA <--- J\nA --- K',
+  'usecase-beta\nA ..> : include B\nA ..> : extend C\nA ..> : INCLUDE D\nA ..>: Extend E',
+  'usecase-beta\nA ..> B',
+  'usecase-beta\nactor A\nactor B\nA --|> B\nX --|> Y',
+  'usecase-beta\nactor A\nX --|> A',
+  'usecase-beta\nactor A\nA e1@--> B\ne1@{ animate: true }\nA e2@--> C\ne2@{ animation: slow }\ne3@{ animate: true }',
+  'usecase-beta\nA e1@--> B\nA e1@--> C',
+  'usecase-beta\nsystemBoundary S "System"\n  actor A\n  Login\n  (Logout)\nend\nA --> Login',
+  'usecase-beta\nsystemBoundary S\nend',
+  'usecase-beta\nsystemBoundary S\n  actor A',
+  'usecase-beta\nsystemBoundary S\n  systemBoundary T\n    A\n  end\nend',
+  'usecase-beta\nsystemBoundary S\n  A --> B\nend',
+  'usecase-beta\nsystemBoundary S @{ type: package }\n  A\nend',
+  'usecase-beta\nsystemBoundary S @{ type: oval }\n  A\nend',
+  'usecase-beta\nsystemBoundary S:::c\n  A\nend\nclassDef c fill:#f00',
+  'usecase-beta\nsystemBoundary S <<x>>\nend',
+  'usecase-beta\nsystemBoundary "Quoted name"\n  A\nend',
+  'usecase-beta\nend',
+  'usecase-beta\nactor A @{ type: hollow }\nactor B @{ type: awesome }\nactor C @{ icon: "user" }\nactor D @{ business: true }\nactor E @{ type: hollow, business: true }',
+  'usecase-beta\nactor A @{ icon: "user", type: hollow }',
+  'usecase-beta\nactor A @{ icon: "user", business: true }',
+  'usecase-beta\nactor A @{ type: weird }',
+  'usecase-beta\nactor A @{ color: red }',
+  'usecase-beta\nactor A\nA@{ type: hollow }\nB@{ business: true }\nC@{ type: package }\nD@{ icon: x }\nE@{ animate: true }\nF@{ business: true, color: red }',
+  'usecase-beta\nactor A @{ type: hollow }\nactor A @{ type: awesome }',
+  'usecase-beta\nU @{ business: true }\nU @{ business: false }',
+  'usecase-beta\nU[Rect] @{ business: true }',
+  'usecase-beta\nU[Rect]\nU(Oval)',
+  'usecase-beta\nU(One)\nU(Two)',
+  'usecase-beta\nactor A\nA(Again)',
+  'usecase-beta\nactor A\nA --> B\nB(Oval label)\nB[Box]',
+  'usecase-beta\nactor A <<Human>>\nU <<Service>>\nU <<Other>>',
+  'usecase-beta\nactor A <<>>',
+  'usecase-beta\nactor A <<never closed',
+  'usecase-beta\nactor A <<',
+  'usecase-beta\nactor A:::x\nU:::x,y\nA --> V:::z\nclass A,U big\nstyle A fill:#f9f,stroke:#333\nclassDef big font-size:20px\nclassDef x,y stroke-width:4px',
+  'usecase-beta\nclass Nope c\nstyle Nope fill:red',
+  'usecase-beta\nstyle A fill:red\nA',
+  'usecase-beta\nclassDef c --x:1\nclassDef d color:rgb(1\\,2\\,3)',
+  'usecase-beta\nclassDef c',
+  'usecase-beta\nclassDef c fill',
+  'usecase-beta\nnote for A "Hello"\nactor A',
+  'usecase-beta\nactor A\nnote for A Some text here',
+  'usecase-beta\nnote for Nope "x"',
+  'usecase-beta\nsystemBoundary S\nend\nnote for S "x"',
+  'usecase-beta\nnote A "x"',
+  'usecase-beta\njson cfg @{ "a": 1, "b": [1, 2], "c": { "d": null } }',
+  'usecase-beta\njson cfg @{ "a": 1, "a": 2, "b": {} , "c": [] }',
+  'usecase-beta\njson cfg @{ "a": [ { "x": 1 }, { "y": true } ] }:::c\nclassDef c fill:red',
+  'usecase-beta\njson cfg @{ "a": }',
+  'usecase-beta\njson cfg @{ "a": 1',
+  'usecase-beta\njson cfg @{ "x": "#35; y" }',
+  'usecase-beta\njson a @{ "k": 1 }\njson a @{ "k": 2 }',
+  'usecase-beta\njson a @{ "k": 1 }\nactor A\nA --> a\nA --o a',
+  'usecase-beta\njson a @{ "k": 1 }\nactor a',
+  'usecase-beta\ndirection TB\nA',
+  'usecase-beta\ndirection TD\nA',
+  'usecase-beta\ndirection BT\ndirection RL',
+  'usecase-beta\ndirection tb',
+  'usecase-beta\ndirection',
+  'usecase-beta\naccTitle: The title\naccDescr: The description\nA',
+  'usecase-beta\naccDescr {\n  multi\n    line\n}\nA',
+  'usecase-beta\naccDescr {\n  never closed\nactor A',
+  'usecase-beta\n"Quoted use case"\n"`**bold** md`"\n"Quoted" --> "`md`"',
+  'usecase-beta\n"never closed',
+  'usecase-beta\n"`md never closed',
+  "usecase-beta\n'single' --> 'quoted'",
+  'usecase-beta\nA(Label with #35; and #amp; and &)',
+  'usecase-beta\nA("x<br>y\\ny")',
+  'usecase-beta\nA(日本語)\n日本語',
+  'usecase-beta\nmy-node',
+  'usecase-beta\nactor actors\nactor TBD\nactor-x',
+  'usecase-beta\nA(end)\nB(actor class style)',
+  'usecase-beta\npackage P\nrectangle R\nskinparam x',
+  'usecase-beta\nA --> B C',
+  'usecase-beta\nA -> B',
+  'usecase-beta\nA - B',
+  'usecase-beta\nA e1 --> B',
+  'usecase-beta\nA --> B:::c',
+  'usecase-beta\nA:::c --> B',
+  'usecase-beta\nA @{\n  business: true,\n\n  business: true\n}',
+  'usecase-beta\nA @{\n  business: true\n  business: false\n}',
+  'usecase-beta\nA @{ business: true, }',
+  'usecase-beta\nA @{ business: true,, }',
+  'usecase-beta\nA @{ business true }',
+  'usecase-beta\nA @{ business: true\nactor B',
+  'usecase-beta\nA @{ "business": "true" }',
+  'usecase-beta\nA@{}',
+  'usecase-beta\n1 --> 2\n1mg --> 1.5px',
+  'usecase-beta\nA; B;\nactor C;',
+  'usecase-beta\nA %% trailing\n%% line\nB',
+  'usecase-beta\n%%{init: {}}%%\nA',
+  'usecase-beta\r\nactor A\r\nA --> B\r\n',
+  'usecase-beta\nA --> A',
+  'usecase-beta\nactor A\nactor A\nA --> A',
+  '---\ntitle: FM title\n---\nusecase-beta\nA',
+  'usecase-beta\n"a b" --> c\na_b',
+  'usecase-beta\n"a b"\nactor a_b',
+  'usecase-beta\nactor "Quoted actor"\n"Quoted actor" --> X',
+  'usecase-beta\nactor A(Label)\nactor A[Box]',
+  'usecase-beta\nactor A, B --> C',
+  'usecase-beta\nactor A,',
+  'usecase-beta\nusecase-beta',
+  'usecase-beta\n\u{1F600}',
+  'usecase-beta\nA -- label with words --> B\nA <-- back label -- C\nA o-- circ -- D\nA -- to circ --o E\nA -- to cross --x F\nA -- plain -- G',
+  'usecase-beta\nA -- label B',
+  'usecase-beta\nA ---- x --> B',
+];
+const UC_WORDS = ['actor', 'A', 'B', 'U1', '-->', '--', '<--', '--o', 'x--', '--|>', '..>', ':', 'include', 'extend', 'systemBoundary', 'end', 'note', 'for', '"q"', '"`m`"', '(', ')', '[', ']', '@{', '}', ',', 'type:', 'hollow', 'business: true', '<<', '>>', ':::', 'c', 'classDef', 'class', 'style', 'fill:red', 'json j @{ "a": 1 }', 'direction', 'LR', '%% c', ';', 'e1@', ''];
+function randomUsecase(valid) {
+  const lines = pick(0.95) ? ['usecase-beta'] : [];
+  const n = int(0, 10);
+  let inBoundary = false;
+  const ids = ['A', 'B', 'C', 'U1', 'U2'];
+  const name = () => any([...ids, ...ids.map((i) => `${i}(${i} label)`), `${any(ids)}[box]`, '"Quoted"', '"`**md**`"']);
+  for (let i = 0; i < n; i++) {
+    const pad = inBoundary ? '  ' : '';
+    if (!valid) {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(UC_WORDS));
+      lines.push(pad + w.join(pick(0.7) ? ' ' : ''));
+      continue;
+    }
+    const k = int(0, 11);
+    const meta = () => (pick(0.15) ? ` @{ ${any(['type: hollow', 'business: true', 'icon: "u"', 'type: awesome'])} }` : '');
+    const stereo = () => (pick(0.1) ? ` <<${any(['S', 'Human', 'x y'])}>>` : '');
+    if (k <= 2) lines.push(`${pad}actor ${any(ids)}${meta()}${stereo()}${pick(0.2) ? `, ${any(ids)}` : ''}`);
+    else if (k <= 5 && !inBoundary) lines.push(`${any(ids)} ${pick(0.1) ? `e${i}@` : ''}${any(['-->', '--', '<--', '--o', 'x--', '--|>', '..> : include', '..> : extend', '-- l -->', '--->'])} ${name()}`);
+    else if (k <= 6) lines.push(`${pad}${name()}${stereo()}`);
+    else if (k === 7 && !inBoundary) {
+      lines.push(`systemBoundary S${i}${pick(0.3) ? ' "Title"' : ''}${pick(0.2) ? ' @{ type: package }' : ''}`);
+      inBoundary = true;
+    } else if (k === 8 && inBoundary) {
+      lines.push('end');
+      inBoundary = false;
+    } else if (k === 9 && !inBoundary) lines.push(any([`note for ${any(ids)} "n"`, 'classDef c fill:#f9f', `class ${any(ids)} c`, `style ${any(ids)} stroke:red`, 'json j @{ "a": [1, 2], "b": { "c": "d" } }', 'direction TB', 'accTitle: t']));
+    else lines.push(pad + '%% comment');
+  }
+  if (valid && inBoundary && pick(0.8)) lines.push('end');
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const ucCases = [];
+const ucSources = [...UC_CURATED];
+for (let c = 0; c < 600; c++) ucSources.push(randomUsecase(c % 2 === 0));
+for (const src of ucSources) {
+  const r = parseUsecase(src);
+  const { warnings: _w, ...model } = r.model;
+  model.jsonTables = model.jsonTables.map(({ value: _v, propertyOrder: _p, ...t }) => t);
+  ucCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3786,6 +3957,7 @@ writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) +
 writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n');
 writeFileSync(join(out, 'block.json'), JSON.stringify(blockCases, null, 1) + '\n');
 writeFileSync(join(out, 'c4.json'), JSON.stringify(c4Cases, null, 1) + '\n');
+writeFileSync(join(out, 'usecase.json'), JSON.stringify(ucCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4 and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${ucCases.length} usecase and ${yamlCases.length} YAML cases`,
 );

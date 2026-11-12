@@ -3,7 +3,7 @@
 // `generateDashArray`, `generateRoundedPath`, `applyMarkerOffsetsToPoints`,
 // `resolveEdgeLabelPosition`), `edgeMarker.ts` (`addEdgeMarker`), `src/utils.ts`
 // (`calcLabelPosition`, `isLabelCoordinateInPath`) and `src/utils/lineWithOffset.ts`
-// (`markerOffsets`, `markerOffsets2`), as `naiad-swimlane` and `naiad-usecase` port them.
+// (`markerOffsets`, `markerOffsets2`), as `naiad-swimlane` ports them.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Draws an edge as v12's `insertEdge` does after dagre: the routed points met with the

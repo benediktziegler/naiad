@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "ID 'A' has conflicting labels at line 3, column 7 [32,33); previous declaration at line 2, column 7 [19,20)"
- }
-}

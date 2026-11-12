@@ -3,8 +3,7 @@
 # <name>.json as render options when it exists, screenshots each SVG to <name>.png, draws every
 # examples/text/<name>.mmd as text into <name>.txt (`-f ascii`), and writes
 # the gallery in README.md (examples/gallery.json lists the examples and their headings). The CLI
-# is built with the experimental diagram types (examples/usecase,
-# examples/swimlane,
+# is built with the experimental diagram types (examples/swimlane,
 # examples/agentflow).
 #   examples/generate.sh            # SVG, PNG and README (needs Node; PNG needs Playwright)
 #   examples/generate.sh --svg-only

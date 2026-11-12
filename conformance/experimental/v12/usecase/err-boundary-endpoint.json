@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Relationship source 'S' cannot be boundary at line 5, column 1 [38,39); previous declaration at line 2, column 16 [28,29)"
- }
-}

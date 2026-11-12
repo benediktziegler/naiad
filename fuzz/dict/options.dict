@@ -328,6 +328,8 @@
 "\"actorFontWeight\""
 "\"usecaseFontSize\""
 "\"usecaseFontWeight\""
+"\"actorFontFamily\""
+"\"usecaseFontFamily\""
 "\"colorScheme\""
 "\"rotate\""
 "\"role\""

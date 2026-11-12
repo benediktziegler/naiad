@@ -177,7 +177,7 @@ pub const DIAGRAMS: &[Diagram] = &[
             rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
         })
     }),
-    other("usecase", |b| {
+    v13("usecase", |b| {
         b.strip_prefix("usecase-beta")
             .is_some_and(|rest| rest.is_empty() || rest.starts_with(is_space))
     }),

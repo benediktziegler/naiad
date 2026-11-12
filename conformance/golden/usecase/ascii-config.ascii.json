@@ -1,0 +1,14 @@
+{
+  "columns": 181,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no business marks, icons and the hollow and awesome actor figures; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no usecase fonts, colorScheme, useMaxWidth or diagramPadding (actorFontSize, colorScheme); dropped."
+    }
+  ]
+}

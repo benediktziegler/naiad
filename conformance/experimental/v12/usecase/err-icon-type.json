@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Actor 'A' cannot combine icon with type 'hollow' at line 2, column 7 [19,20)"
- }
-}

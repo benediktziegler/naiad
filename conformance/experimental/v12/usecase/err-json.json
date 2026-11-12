@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Invalid JSON: Unexpected token '}', \"{\"a\": }\" is not valid JSON (line 2, column 17)"
- }
-}

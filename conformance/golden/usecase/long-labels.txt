@@ -1,0 +1,5 @@
+            O                                         ╭───────────────────────────╮
+           /|\───────────────────────────────────────►( This use case has a label )
+           / \              an edge label that runs   ( that is much longer than  )
+A user with a rather long── on and on and on and on ─►(    the wrapping width     )
+          name                      and on            ╰───────────────────────────╯

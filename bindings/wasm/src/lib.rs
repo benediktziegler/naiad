@@ -579,33 +579,32 @@ export interface Options {
     markerRadius?: number | string | null;
   } | null;
   /**
-   * The `usecase` config section, read only by builds with the experimental `usecase`
-   * feature (not in the npm package's default build). Mermaid 12's keys and defaults:
-   * `useMaxWidth` (true), `wrappingWidth` (120), `minNodeWidth` (120), `actorFontSize` (14),
-   * `usecaseFontSize` (12), `actorFontFamily`, `usecaseFontFamily`, `actorFontWeight` and
-   * `usecaseFontWeight` (`normal`), `nodeSpacing` (50), `rankSpacing` (50),
-   * `diagramPadding` (20) and `colorScheme` (`"role"`, or `"rotate"` to colour nodes through
-   * the theme's palette). A length that is not a number from 0 to 10000 falls back with a
-   * `USECASE_CONFIG_IGNORED` warning. Labels are measured and drawn in the theme's font.
-   * `theme`, `look`, `layout` and `useWidth` are accepted and unused.
+   * The `usecase` config section, with upstream's defaults: `useMaxWidth` (true),
+   * `wrappingWidth` (120), `minNodeWidth` (120), `nodeSpacing` (50), `rankSpacing` (50),
+   * `diagramPadding` (20), `actorFontSize` (14), `usecaseFontSize` (12), `actorFontFamily`
+   * and `usecaseFontFamily` (the theme's font), `actorFontWeight` and `usecaseFontWeight`
+   * (`normal`), and `colorScheme` (`"role"`, or `"rotate"` to colour nodes through the
+   * theme's palette). A value the layout cannot use falls back to the default with a
+   * `USECASE_CONFIG_IGNORED` warning. `theme` and `layout` beat the root ones; `look` and
+   * `useWidth` are accepted and unused.
    */
   usecase?: {
     useMaxWidth?: boolean | null;
-    wrappingWidth?: number | null;
-    minNodeWidth?: number | null;
-    actorFontSize?: number | null;
+    wrappingWidth?: number | string | null;
+    minNodeWidth?: number | string | null;
+    nodeSpacing?: number | string | null;
+    rankSpacing?: number | string | null;
+    diagramPadding?: number | string | null;
+    actorFontSize?: number | string | null;
     actorFontFamily?: string | null;
-    actorFontWeight?: string | null;
-    usecaseFontSize?: number | null;
+    actorFontWeight?: string | number | null;
+    usecaseFontSize?: number | string | null;
     usecaseFontFamily?: string | null;
-    usecaseFontWeight?: string | null;
-    nodeSpacing?: number | null;
-    rankSpacing?: number | null;
-    diagramPadding?: number | null;
+    usecaseFontWeight?: string | number | null;
     colorScheme?: string | null;
-    theme?: unknown;
+    theme?: string | null;
     look?: unknown;
-    layout?: unknown;
+    layout?: string | null;
     useWidth?: unknown;
   } | null;
   /**

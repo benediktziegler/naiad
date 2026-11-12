@@ -150,6 +150,8 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-c4/src/layout.rs             (upstream src/layout/layout.ts, its label
                                              placement based on Pele's
                                              src/diagrams/c4/render.ts)
+  crates/naiad-usecase/src/render/route.rs  (upstream diagram-usecase src/render/route.ts,
+                                             the class diagram's routes, based on Pele)
   crates/naiad-flowchart/src/model.rs       (Pele's src/diagrams/flowchart/db.ts)
   crates/naiad-flowchart/src/render/shapes.rs   (upstream src/render/shapes.ts, Pele's
                                                  src/svg/shapes.ts at 3a2f075)
@@ -263,14 +265,6 @@ The experimental diagram crates port diagram types Mermaid v13 does not ship yet
 12 (the npm package `mermaid` at 12.3.0, https://github.com/mermaid-js/mermaid), under the
 same MIT License and copyright as Mermaid above. Ported so far:
 
-  crates/naiad-usecase   src/diagrams/usecase (the lexer, parser, visitor and model
-                         builder of parser/, usecaseDb.ts getData, usecaseRenderer.ts,
-                         styles.ts colours), the use case shapes of
-                         src/rendering-util/rendering-elements/shapes (usecaseActor*.ts,
-                         usecaseEllipse.ts, usecaseBusiness.ts, usecaseJsonTable.ts, note.ts,
-                         squareRect.ts, labelRect.ts, util.ts), the usecaseSystemBoundary
-                         cluster, createText.ts, edges.js, edgeMarker.ts and markers.js, and
-                         the dagre wrapper of src/rendering-util/layout-algorithms/dagre
   crates/naiad-core/src/v12
                          Mermaid 12's text cleaning and sanitizeText (src/diagrams/common)
                          and the common Langium terminals and value converters of
@@ -325,7 +319,7 @@ hierarchy, sum, sort and squarified treemap of d3-hierarchy 3.1, as Mermaid v13'
 re-implements them, and crates/naiad-core/src/v12/format.rs d3-format 3.1's format() in the
 default locale, which crates/naiad-treemap/src/format.rs uses as Mermaid v13's treemap does. crates/naiad-sankey/src/layout.rs uses the Tableau10 scheme of
 d3-scale-chromatic 3.1, as Mermaid v13's sankey does, and crates/naiad-core/src/v12/d3.rs d3-shape 3.2's basis curve and d3-path 3.1's number output for
-Mermaid 12's use case diagram edges. The d3 modules
+Mermaid 12's graph edges. The d3 modules
 are used under the ISC License:
 
 Copyright 2010-2026 Mike Bostock

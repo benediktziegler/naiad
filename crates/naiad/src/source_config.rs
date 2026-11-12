@@ -15,12 +15,13 @@ type OwnEngine = Option<(&'static str, &'static [&'static str])>;
 
 /// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
 /// default engine (the layered one when `None`) and the names that alias it.
-const GRAPH_DIAGRAMS: [(&str, OwnEngine); 7] = [
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 8] = [
     ("flowchart", None),
     ("class", None),
     ("state", None),
     ("er", None),
     ("requirement", None),
+    ("usecase", None),
     ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
     ("architecture", Some(("compass", &[]))),
 ];
@@ -47,9 +48,9 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
     // Without config in the source only the theme and layout are read from the site layer:
-    // the root `theme` and `layout`, and a section's `theme` (read for `venn`, `gantt` and `wardley-beta`, whose `theme`
-    // beats the root's), so the options are not serialized: that would be most of a small
-    // render's time.
+    // the root `theme` and `layout`, and a section's `theme` (read for `venn`, `gantt`,
+    // `wardley-beta` and `usecase`, whose `theme` beats the root's) and `layout` (`usecase`),
+    // so the options are not serialized: that would be most of a small render's time.
     let scoped = section_theme(options, id);
     let mut site = if sources.is_empty() {
         let mut site = Object::new();
@@ -58,9 +59,14 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
                 site.insert(key.into(), value.clone());
             }
         }
-        if let Some(theme) = scoped {
+        let layout = section_layout(options, id);
+        if scoped.is_some() || layout.is_some() {
             let mut section = Object::new();
-            section.insert("theme".into(), theme.clone());
+            for (key, value) in [("theme", scoped), ("layout", layout)] {
+                if let Some(value) = value {
+                    section.insert(key.into(), value.clone());
+                }
+            }
             site.insert(id.into(), Value::Object(section));
         }
         site
@@ -159,10 +165,26 @@ fn config_section(id: &str) -> &str {
         .map_or(id, |d| d.config_section())
 }
 
+/// A section's `layout` in `options`, which beats the root's: read for `usecase`, the one
+/// section with its own `layout` key that naiad reads.
+#[cfg_attr(not(feature = "usecase"), allow(unused_variables))]
+fn section_layout<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
+    #[cfg(feature = "usecase")]
+    if id == naiad_usecase::ID {
+        return options.usecase.layout.as_ref().filter(|l| l.is_string());
+    }
+    None
+}
+
 /// The `theme` of `id`'s config section, when it is a string (v12's per-diagram theme, which
 /// upstream's `resolveAppearance` puts above the root `theme` of the same layer).
 #[cfg_attr(
-    not(any(feature = "venn", feature = "gantt", feature = "wardley")),
+    not(any(
+        feature = "venn",
+        feature = "gantt",
+        feature = "wardley",
+        feature = "usecase"
+    )),
     allow(unused_variables)
 )]
 fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
@@ -186,6 +208,14 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
     if id == naiad_wardley::SECTION {
         return options
             .wardley
+            .theme
+            .as_ref()
+            .filter(|theme| theme.is_string());
+    }
+    #[cfg(feature = "usecase")]
+    if id == naiad_usecase::ID {
+        return options
+            .usecase
             .theme
             .as_ref()
             .filter(|theme| theme.is_string());

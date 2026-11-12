@@ -954,6 +954,28 @@ pub static C4: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-usecase` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static USECASE: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "usecaseActorBkg", alias: "uab", kind: Kind::Color },
+        Def { name: "usecaseActorBorder", alias: "uar", kind: Kind::Color },
+        Def { name: "usecaseBkg", alias: "ucb", kind: Kind::Color },
+        Def { name: "usecaseBorder", alias: "ucr", kind: Kind::Color },
+        Def { name: "usecaseBoundaryBkg", alias: "ubb", kind: Kind::Color },
+        Def { name: "usecaseBoundaryBorder", alias: "ubr", kind: Kind::Color },
+        Def { name: "usecaseExtendLine", alias: "uel", kind: Kind::Color },
+        Def { name: "usecaseIncludeLine", alias: "uil", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("usecaseActorBkg", "slot(bkgColorArray, 5, actorBkg)"), ("usecaseActorBorder", "slot(borderColorArray, 5, actorBorder)"), ("usecaseBkg", "slot(bkgColorArray, 1, mainBkg)"), ("usecaseBorder", "slot(borderColorArray, 1, nodeBorder)"), ("usecaseBoundaryBkg", "clusterBkg"), ("usecaseBoundaryBorder", "clusterBorder"), ("usecaseIncludeLine", "slot(borderColorArray, 10, lineColor)"), ("usecaseExtendLine", "slot(borderColorArray, 2, lineColor)")],
+    dark: &[],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -982,6 +1004,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "requirement" => &REQUIREMENT,
         "railroad" => &RAILROAD,
         "c4" => &C4,
+        "usecase" => &USECASE,
         _ => return None,
     })
 }

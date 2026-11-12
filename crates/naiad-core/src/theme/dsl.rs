@@ -49,6 +49,7 @@ pub(super) enum Fn {
     IfSet,
     Literal,
     Inline,
+    Slot,
 }
 
 impl Fn {
@@ -67,6 +68,7 @@ impl Fn {
             "ifSet" => (Fn::IfSet, 2),
             "literal" => (Fn::Literal, 1),
             "inline" => (Fn::Inline, 1),
+            "slot" => (Fn::Slot, 3),
             _ => return None,
         })
     }

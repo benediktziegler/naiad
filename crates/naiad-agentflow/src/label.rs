@@ -1,4 +1,4 @@
-// Ported from mermaid 12.3.0, the HTML label path flowchart nodes take (as in `naiad-usecase`):
+// Ported from mermaid 12.3.0, the HTML label path flowchart nodes take:
 // `src/rendering-util/rendering-elements/shapes/util.ts` (`labelHelper`, `insertLabel`,
 // `withMinWidth`), `src/rendering-util/createText.ts` (`createText`, `addHtmlSpan`) and
 // `src/rendering-util/handle-markdown-text.ts` (`markdownToHTML`, `nonMarkdownToHTML`).
