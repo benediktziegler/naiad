@@ -91,6 +91,10 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.jpeg-encoder]
 opt-level = 3
+# Gantt schedules walk up to upstream's 1,500,000 steps, formatting a date at each: about 0.8 s
+# in a release build, past the robustness test's 10 s unoptimized. Debug assertions stay on.
+[profile.dev.package.naiad-gantt]
+opt-level = 3
 
 [profile.release]
 lto = true
