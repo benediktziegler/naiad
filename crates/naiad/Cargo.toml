@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -50,7 +50,7 @@ treemap = ["dep:naiad-treemap"]
 treeview = ["dep:naiad-treeview"]
 ## Sankey diagrams (`sankey`, flows between nodes laid out with d3-sankey).
 sankey = ["dep:naiad-sankey"]
-## C4 diagrams (experimental, from Mermaid 12). Not in `default`.
+## C4 diagrams.
 c4 = ["dep:naiad-c4"]
 ## Architecture diagrams (`architecture-beta`, services and groups joined by edges on their sides).
 architecture = ["dep:naiad-architecture"]
@@ -84,7 +84,7 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
 ## Every experimental diagram type.
-experimental = ["c4", "usecase", "swimlane", "agentflow"]
+experimental = ["usecase", "swimlane", "agentflow"]
 
 [dependencies]
 naiad-core.workspace = true

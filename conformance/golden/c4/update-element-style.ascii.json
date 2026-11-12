@@ -1,0 +1,10 @@
+{
+  "columns": 67,
+  "rows": 25,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours ($bgColor, $fontColor, $borderColor, $textColor, $lineColor); dropped."
+    }
+  ]
+}

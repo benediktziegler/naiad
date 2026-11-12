@@ -1,40 +1,38 @@
-//! C4 diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! C4 diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-c4`): C4 context, container, component, dynamic and deployment
+//! diagrams, laid out in rows inside their boundaries with routed relations.
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no C4
-//! diagrams yet, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's C4 diagrams (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic` and
-//! `C4Deployment`: its jison grammar, run from its own LALR tables, the DB, the renderer's
-//! layout and the shapes it draws elements with) and draws them in Mermaid 13's SVG style.
-//! The tests check the parse model and the geometry against Mermaid 12; the SVG itself is
-//! naiad's own and may change when Mermaid 13 ships C4 diagrams.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. jison: Copyright (c)
-//! 2009-2014 Zachary Carter, MIT License. See `THIRD_PARTY_NOTICES` at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
+//! at the repository root.
 
+mod ascii;
+mod builder;
 mod config;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod tables;
-mod text;
+mod route;
+mod shapes;
+mod tokens;
 
-pub use config::{C4Config, ELEMENT_TYPES, ElementStyle, FontConfig, MAX_FONT_SIZE, MAX_SIZE};
+pub use ascii::{MAX_TEXT_CELLS, ROUTE_BUDGET, ascii_warnings, draw_c4};
+pub use config::{C4Config, C4Font, ELEMENT_KINDS, Fonts, LayoutConfig, default_color};
 pub use layout::{
-    BoundaryDraw, C4Layout, DEPTH_LIMIT, DRAW_BUDGET, Item, NodeShape, Outline, RADIUS, RelDraw,
-    SCREEN_WIDTH, Section, ShapeDraw, TextLine, layout_c4,
+    BoundaryOut, C4Layout, CellUnits, ElementOut, Placed, Rect, RelationOut, layout_c4,
 };
-pub use model::{Bag, C4Model, Prop, Val};
-pub use parser::{EDGE_LIMIT, NODE_LIMIT, TEXT_LIMIT, detect, parse};
-pub use render::render_c4;
+pub use model::{Bag, C4Model, ItemType};
+pub use parser::{ParseOptions, detect, parse};
+pub use render::{C4_COLOR_INVALID, RenderContext, render_c4};
+pub use shapes::{End, Form, Point};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, upstream's plugin id.
 pub const ID: &str = "c4";
 
 /// Parses, lays out and renders a C4 diagram with the default theme.
@@ -43,10 +41,10 @@ pub const ID: &str = "c4";
 /// use naiad_core::text::TableMeasurer;
 ///
 /// let svg = naiad_c4::render_svg(
-///     "C4Context\nPerson(user, \"User\")\nSystem(app, \"App\")\nRel(user, app, \"Uses\")",
+///     "C4Context\nPerson(a, \"A\")\nSystem(b, \"B\")\nRel(a, b, \"Uses\")",
 ///     &naiad_c4::C4Config::default(),
 ///     &TableMeasurer,
-///     "context",
+///     "c4",
 /// )
 /// .unwrap();
 /// assert!(svg.starts_with("<svg"));
@@ -72,16 +70,27 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+fn prepare(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+    id: &str,
+) -> Result<(C4Model, Theme, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre));
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    let theme = Theme::with_tables(theme, &[&tables::C4], id, &mut diagnostics);
+    Ok((model, theme, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, and when Mermaid 12
-/// could not draw the diagram either (`C4_LAYOUT`: a relation to an element that is not
-/// drawn, a `$key` attribute where text is needed; `DEPTH_LIMIT`: boundaries nested too
-/// deep; `NODE_LIMIT`: boundaries whose aliases repeat or form a cycle, past
-/// [`DRAW_BUDGET`]).
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when the layout is not finite.
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -90,97 +99,65 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), config.root_wrap);
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(
-        0,
-        Diagnostic::warning(
-            "EXPERIMENTAL_DIAGRAM",
-            "C4 diagrams are experimental: Mermaid 13 has none yet, so naiad draws Mermaid \
-             12's diagram in its own style, which may change.",
-            Range::default(),
-        ),
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let laid = layout_c4(
+        &model,
+        config,
+        config.root_wrap,
+        &theme,
+        measurer,
+        None,
+        &mut warnings,
     );
-    for key in &config.refused {
-        warnings.push(Diagnostic::warning(
-            "C4_CONFIG_IGNORED",
-            format!("The option {key} has an invalid value and was ignored."),
-            Range::default(),
-        ));
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
     }
-    for key in config.custom_families() {
-        warnings.push(Diagnostic::warning(
-            "C4_CONFIG_IGNORED",
-            format!(
-                "The option {key} has no effect: naiad draws C4 text in the theme's font \
-                 (set fontFamily)."
-            ),
-            Range::default(),
-        ));
-    }
-    let family = theme.value("fontFamily");
-    let laid = match layout_c4(&model, config, measurer, &family) {
-        Ok(l) => l,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
-        }
+    let ctx = RenderContext {
+        theme: &theme,
+        config,
+        id,
     };
-    let svg = render_c4(&model, &laid, config, &theme, id);
+    let svg = render_c4(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use naiad_core::preprocess::preprocess;
-    use naiad_core::text::TableMeasurer;
-
-    fn draw(src: &str, config: &C4Config, theme: Option<&str>) -> Rendered {
-        let theme = ThemeConfig {
-            theme: theme.map(str::to_owned),
-            ..ThemeConfig::default()
-        };
-        render_preprocessed(src, &preprocess(src), config, &theme, &TableMeasurer, "t")
-            .expect("renders")
+/// Draws a C4 diagram as text in character cells (upstream's `format: 'ascii'`): the layout
+/// runs on the cell profile.
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, and [`Error::Internal`]
+/// when the drawing is too large or not finite.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &C4Config,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let profile = naiad_core::layout::units::cell_profile(ascii.roomy);
+    let units = CellUnits {
+        size: profile.px_per_unit,
+        node_pad_y: profile.builder.node_pad.1,
+    };
+    let laid = layout_c4(
+        &model,
+        config,
+        config.root_wrap,
+        &theme,
+        &naiad_core::ascii::CellMeasurer,
+        Some(units),
+        &mut warnings,
+    );
+    if let Some(bad) = laid.first_non_finite() {
+        return Err(naiad_core::svg::non_finite_error(bad));
     }
-
-    #[test]
-    fn lines_follow_the_theme() {
-        let src = "C4Context\nBoundary(b, \"B\") {\nPerson(a, \"A\")\nSystem(s, \"S\")\n}\nRel(a, s, \"uses\", \"t\")\nRel(s, a, \"back\")\n";
-        let dark = draw(src, &C4Config::default(), Some("dark")).svg;
-        assert!(!dark.contains("#444444"), "{dark}");
-        assert!(dark.contains("var(--_tx)"), "{dark}");
-        // Colours the diagram sets stay.
-        let src = format!("{src}UpdateRelStyle(a, s, $lineColor=\"red\", $textColor=\"blue\")\n");
-        let svg = draw(&src, &C4Config::default(), None).svg;
-        assert!(
-            svg.contains("stroke=\"red\"") && svg.contains("fill=\"blue\""),
-            "{svg}"
-        );
-    }
-
-    #[test]
-    fn custom_font_families_warn() {
-        let config: C4Config =
-            serde_json::from_str(r#"{"personFontFamily": "monospace", "boundaryFontFamily": "\"Open Sans\", sans-serif"}"#)
-                .expect("config");
-        let r = draw("C4Context\nPerson(a, \"A\")\n", &config, None);
-        let ignored: Vec<_> = r
-            .warnings
-            .iter()
-            .filter(|w| w.code == "C4_CONFIG_IGNORED")
-            .map(|w| w.message.as_str())
-            .collect();
-        assert_eq!(ignored.len(), 1, "{ignored:?}");
-        assert!(ignored[0].contains("c4.personFontFamily"));
-    }
+    warnings.extend(ascii_warnings(&model, &laid));
+    let text =
+        draw_c4(&model, &laid, ascii.glyphs(), ROUTE_BUDGET).map_err(|_| Error::Internal {
+            message: "the drawing is too large to draw as text".into(),
+        })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

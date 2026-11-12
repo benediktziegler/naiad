@@ -1,0 +1,111 @@
+                                    Deployment Diagram for Internet Banking System - Live
+
+┌────── Customer's mobile device ──────┐      ┌────────────── Customer's computer ───────────────┐
+│        [Apple IOS or Android]        │      │        [Microsoft Windows or Apple macOS]        │
+│                                      │      │                                                  │
+│                                      │      │                                                  │
+│                                      │      │                                                  │
+│                                      │      │                                                  │
+│      ╭─────────────────────────╮     │      │     ┌──────────── Web Browser ─────────────┐     │
+│      │                         │     │      │     │   [Google Chrome, Mozilla Firefox,   │     │
+│      │       Mobile App        │     │      │     │   Apple Safari or Microsoft Edge]    │     │
+│      │  [Container: Xamarin]   │     │      │     │                                      │     │
+│      │   Provides a limited    │     │      │     │                                      │     │
+│      │ subset of the Internet  │     │      │     │                                      │     │
+│      │  Banking functionality  │     │      │     │                                      │     │
+│      │ to customers via their  │     │      │     │      ╭─────────────────────────╮     │     │
+│      │     mobile device.      │     │      │     │      │                         │     │     │
+│      ╰──────────────────┬──────╯     │      │     │      │       Single Page       │     │     │
+│                         │            │      │     │      │       Application       │     │     │
+│                         │            │      │     │      │ [Container: JavaScript  │     │     │
+└─────────────────────────┼────────────┘      │     │      │      and Angular]       │     │     │
+                          │                   │     │      │   Provides all of the   │     │     │
+                          │                   │     │      │    Internet Banking     │     │     │
+                          │                   │     │      │    functionality to     │     │     │
+                          │                   │     │      │   customers via their   │     │     │
+                          │                   │     │      │      web browser.       │     │     │
+                          │                   │     │      ╰──────┬──────────────────╯     │     │
+                          │                   │     │             │              ▲         │     │
+                          │                   │     │             │             ┌┘         │     │
+                          │                   │     └─────────────┼─────────────┼──────────┘     │
+                          │                   │                   │             │                │
+                          │                   │                   │             │                │
+                          │                   └───────────────────┼─────────────┼────────────────┘
+                          │                                       │             │
+                          │                                       │             │
+                          │                                       │             │
+                          │                    ┌──────────────────┘             │
+┌─────────────────────────┼────────────────────┼────── Big Bank plc ────────────┼─────────────────────────────────────────┐
+│                         │  Makes API calls to [Big Bank plc data center]      │                                         │
+│                         │     [json/HTTPS]                                    │                                         │
+│                Makes API calls to            │                                │                                         │
+│                   [json/HTTPS]          ┌────┘             Delivers to the customer's web browser                       │
+│                     ┌───┘               │                                     │                                         │
+│      ┌──────────────┼ bigbank-api*** x8 ┼───────────────┐      ┌──────────────┼ bigbank-web*** x4 ────────────────┐     │
+│      │              │ [Ubuntu 16.04 LTS]│               │      │              │ [Ubuntu 16.04 LTS]                │     │
+│      │              │                   │               │      │              │                                   │     │
+│      │              │                   │               │      │              │                                   │     │
+│      │              │                   │               │      │              │                                   │     │
+│      │              │                   │               │      │              │                                   │     │
+│      │     ┌────────┼── Apache Tomcat ──┼────────┐      │      │     ┌────────┼── Apache Tomcat ────────────┐     │     │
+│      │     │        │[Apache Tomcat 8.x]│        │      │      │     │        │[Apache Tomcat 8.x]          │     │     │
+│      │     │        └───┐          ┌────┘        │      │      │     │        └┐                            │     │     │
+│      │     │            │          │             │      │      │     │         │                            │     │     │
+│      │     │            │          │             │      │      │     │         │                            │     │     │
+│      │     │            ▼          ▼             │      │      │     │         │                            │     │     │
+│      │     │     ╭─────────────────────────╮     │      │      │     │     ╭───┴─────────────────────╮      │     │     │
+│      │     │     │                         │     │      │      │     │     │                         │      │     │     │
+│      │     │     │     API Application     │     │      │      │     │     │     Web Application     │      │     │     │
+│      │     │     │  [Container: Java and   │     │      │      │     │     │  [Container: Java and   │      │     │     │
+│      │     │     │       Spring MVC]       │     │      │      │     │     │       Spring MVC]       │      │     │     │
+│      │     │     │    Provides Internet    │     │      │      │     │     │   Delivers the static   │      │     │     │
+│      │     │     │  Banking functionality  │     │      │      │     │     │     content and the     │      │     │     │
+│      │     │     │  via a JSON/HTTPS API.  │     │      │      │     │     │    Internet Banking     │      │     │     │
+│      │     │     ╰─────────────┬──────┬────╯     │      │      │     │     │       single page       │      │     │     │
+│      │     │                   │      │          │      │      │     │     │      application.       │      │     │     │
+│      │     │                   │      │          │      │      │     │     ╰─────────────────────────╯      │     │     │
+│      │     └───────────────────┼──────┼──────────┘      │      │     │                                      │     │     │
+│      │                         │      │                 │      │     │                                      │     │     │
+│      │                         │      │                 │      │     └──────────────────────────────────────┘     │     │
+│      └─────────────────────────┼──────┼─────────────────┘      │                                                  │     │
+│                                │      │                        │                                                  │     │
+│                                │      │                        └──────────────────────────────────────────────────┘     │
+│                                │      │                                                                                 │
+│                                │      │                                                                                 │
+│                                │      └─────── Reads from and writes to ──────┐                                         │
+│                                └────────┐               [JDBC]                │                                         │
+│      ┌────────────────── bigbank-db01 ──┼───────────────┐      ┌──────────────┼─── bigbank-db02 ──────────────────┐     │
+│      │                [Ubuntu 16.04 LTS]│               │      │              │ [Ubuntu 16.04 LTS]                │     │
+│      │                      Reads from and writes to    │      │              │                                   │     │
+│      │                               [JDBC]             │      │              │                                   │     │
+│      │                                  │               │      │              │                                   │     │
+│      │                                  │               │      │              │                                   │     │
+│      │     ┌───────── Oracle - Primary ─┼────────┐      │      │     ┌────────┼ Oracle - Secondary ─────────┐     │     │
+│      │     │            [Oracle 12c]    │        │      │      │     │        │    [Oracle 12c]             │     │     │
+│      │     │                   ┌────────┘        │      │      │     │        │                             │     │     │
+│      │     │                   │                 │      │      │     │        │                             │     │     │
+│      │     │                   │                 │      │      │     │        │                             │     │     │
+│      │     │                   ▼                 │      │      │     │        ▼                             │     │     │
+│      │     │     ╒═════════════════════════╕     │      │      │     │     ╒═════════════════════════╕      │     │     │
+│      │     │     │                         │     │      │      │     │     │                         │      │     │     │
+│      │     │     │                         │     │      │      │     │     │                         │      │     │     │
+│      │     │     │        Database         │     │      │      │     │     │        Database         │      │     │     │
+│      │     │     │ [Container: Relational  │     │      │      │     │     │ [Container: Relational  │      │     │     │
+│      │     │     │    Database Schema]     │     │      │      │     │     │    Database Schema]     │      │     │     │
+│      │     │     │       Stores user       │     │      │      │     │     │       Stores user       │      │     │     │
+│      │     │     │      registration       ├───── Replicates data to ┼────►│      registration       │      │     │     │
+│      │     │     │   information, hashed   │     │      │      │     │     │   information, hashed   │      │     │     │
+│      │     │     │     authentication      │     │      │      │     │     │     authentication      │      │     │     │
+│      │     │     │   credentials, access   │     │      │      │     │     │   credentials, access   │      │     │     │
+│      │     │     │       logs, etc.        │     │      │      │     │     │       logs, etc.        │      │     │     │
+│      │     │     ╘═════════════════════════╛     │      │      │     │     ╘═════════════════════════╛      │     │     │
+│      │     │                                     │      │      │     │                                      │     │     │
+│      │     │                                     │      │      │     │                                      │     │     │
+│      │     └─────────────────────────────────────┘      │      │     └──────────────────────────────────────┘     │     │
+│      │                                                  │      │                                                  │     │
+│      │                                                  │      │                                                  │     │
+│      │                                                  │      │                                                  │     │
+│      └──────────────────────────────────────────────────┘      └──────────────────────────────────────────────────┘     │
+│                                                                                                                         │
+│                                                                                                                         │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

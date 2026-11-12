@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "C4_DIRECTION"
+  ]
+}

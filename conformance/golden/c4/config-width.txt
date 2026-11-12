@@ -1,0 +1,64 @@
+╭─────────────╮             ╭─────────────╮            ╭─────────────╮             ╭─────────────╮
+│             │             │             │            │   System    │             │ System Ext  │
+│             │             │             │            │  [Software  │             │  [Software  │
+│   Person    │             │ Person Ext  │            │   System]   │             │   System]   │
+│  [Person]   │             │  [Person]   │            │  a system   │             ╰─────────────╯
+╰─────────────╯             │   outside   │            │             │
+                            ╰─────────────╯            ╰─────────────╯
+
+
+
+
+
+
+╒═════════════╕             ╒═════════════╕            ┌──────────────┐             ┌──────────────┐
+│             │             │             │            │              │             │              │
+│             │             │             │            │    System    │             │    System    │
+│  System Db  │             │  System Db  │            │    Queue     │             │  Queue Ext   │
+│  [Software  │             │     Ext     │            │  [Software   │             │  [Software   │
+│   System]   │             │  [Software  │            │   System]    │             │   System]    │
+│    data     │             │   System]   │            │    queue     │             └──────────────┘
+╘═════════════╛             ╘═════════════╛            └──────────────┘
+
+
+
+
+
+
+
+╭──────────────╮             ╭──────────────╮            ╒═════════════╕             ╒═════════════╕
+│  Container   │             │  Container   │            │             │             │             │
+│ [Container:  │             │     Ext      │            │  Container  │             │  Container  │
+│    Rust]     │             │ [Container:  │            │     Db      │             │   Db Ext    │
+│      a       │             │     Go]      │            │ [Container: │             │ [Container] │
+│  container   │             ╰──────────────╯            │  Postgres]  │             ╘═════════════╛
+╰──────────────╯                                         ╘═════════════╛
+
+
+
+
+
+
+
+┌────────────────┐             ┌────────────────┐            ╭──────────────╮             ╭──────────────╮
+│   Container    │             │   Container    │            │  Component   │             │  Component   │
+│     Queue      │             │   Queue Ext    │            │ [Component:  │             │     Ext      │
+│  [Container:   │             │  [Container]   │            │   Spring]    │             │ [Component]  │
+│     Kafka]     │             └────────────────┘            │      a       │             ╰──────────────╯
+│     events     │                                           │  component   │
+└────────────────┘                                           │              │
+                                                             ╰──────────────╯
+
+
+
+
+
+
+╒═════════════╕             ╒═════════════╕            ┌────────────────┐             ┌────────────────┐
+│             │             │             │            │   Component    │             │   Component    │
+│  Component  │             │  Component  │            │     Queue      │             │   Queue Ext    │
+│     Db      │             │   Db Ext    │            │  [Component:   │             │  [Component]   │
+│ [Component: │             │ [Component] │            │     AMQP]      │             └────────────────┘
+│   SQLite]   │             │             │            └────────────────┘
+│             │             ╘═════════════╛
+╘═════════════╛

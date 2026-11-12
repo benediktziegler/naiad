@@ -245,9 +245,12 @@ def render(
     Mermaid it accepts ``borderWidth``, ``valueFontSize`` and ``labelFontSize`` but does
     not use them; ``sankey`` takes ``useMaxWidth``, ``width``, ``height``, ``linkColor``,
     ``nodeAlignment``, ``showValues``, ``prefix``, ``suffix``, ``nodeWidth``,
-    ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with
-    the experimental ``c4`` feature, takes Mermaid 12's keys such as ``c4ShapeMargin``,
-    ``c4ShapePadding``, ``width``, ``wrap``, ``personFontSize`` and ``person_bg_color``;
+    ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4`` takes ``useMaxWidth``,
+    ``diagramMarginX``, ``diagramMarginY``, ``c4ShapeMargin``, ``c4ShapePadding``,
+    ``width``, ``nextLinePaddingX``, ``c4ShapeInRow``, ``c4BoundaryInRow``, ``wrap``, and
+    per element type (and ``boundary``, ``message``) keys such as ``personFontSize``,
+    ``personFontFamily``, ``personFontWeight``, ``person_bg_color`` and
+    ``person_border_color``;
     ``requirement`` takes ``useMaxWidth`` (and accepts Mermaid 12's box keys, such as
     ``rect_fill``, unused; requirement lines are drawn with ``flowchart.curve``);
     ``architecture`` takes ``useMaxWidth``, ``padding`` and ``iconSize`` (and accepts

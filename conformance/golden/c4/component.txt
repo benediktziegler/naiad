@@ -1,0 +1,40 @@
+                                                Component diagram for Internet Banking System - API Application
+
+╭─────────────────────────╮             ╭─────────────────────────╮            ╒═════════════════════════╕             ╭─────────────────────────╮
+│                         │             │                         │            │                         │             │                         │
+│       Single Page       │             │       Mobile App        │            │                         │             │    Mainframe Banking    │
+│       Application       │             │  [Container: Xamarin]   │            │        Database         │             │         System          │
+│ [Container: javascript  │             │   Provides a limited    │            │ [Container: Relational  │             │    [Software System]    │
+│      and angular]       │             │ subset to the internet  │            │    Database Schema]     │             │ Stores all of the core  │
+│    Provides all the     │             │  banking functionality  │            │       Stores user       │             │   banking information   │
+│    internet banking     │             │ to customers via their  │            │      registration       │             │    about customers,     │
+│    functionality to     │             │  mobile mobile device.  │            │   information, hashed   │             │        accounts,        │
+│   customers via their   │             ╰─────┬─────────┬─────────╯            │     authentication      │             │   transactions, etc.    │
+│      web browser.       │                   │         │                      │   credentials, access   │             ╰─────────────────────────╯
+╰────────────────────────┬╯                   │         │                      │       logs, etc.        │                             ▲
+                 ▲       │                    │         │                      │                         │                             │
+                 │       │                    │         │                      ╘═════════════════════════╛                             │
+                 │       │                    │         │                                       ▲                                      │
+                 │       │                    │         │                                       │                                      │
+               Uses      │         Uses       │       Uses                                      │                                    Uses
+           [JSON/HTTPS]  │┌─── [JSON/HTTPS] ──┘   [JSON/HTTPS]                                  │                                 [XML/HTTPS]
+┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┼┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄ API Application ┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+┆                │       ││                             │                [CONTAINER]     Read & write to                               │                     ┆
+┆                │       └┼     Uses     ────────┐      │                                    [JDBC]                                    │                     ┆
+┆                │        │ [JSON/HTTPS]         │      │                                       │                                      │                     ┆
+┆                │        │                      │      │                                       │                                      │                     ┆
+┆                │        ▼                      ▼      ▼                                       │                                      │                     ┆
+┆      ╭─────────┴───────────────╮            ╭─────────────────────────╮             ╭─────────┴───────────────╮            ╭─────────┴───────────────╮     ┆
+┆      │   Sign In Controller    │            │    Accounts Summary     │             │   Security Component    │            │    Mainframe Banking    │     ┆
+┆      │  [Component: MVC Rest   │            │       Controller        │             │   [Component: Spring    │            │      System Facade      │     ┆
+┆      │       Controller]       │            │  [Component: MVC Rest   │             │          Bean]          │            │   [Component: Spring    │     ┆
+┆      │  Allows users to sign   │            │       Controller]       │             │ Provides functionality  │            │          Bean]          │     ┆
+┆      │   in to the internet    │            │   Provides customers    │             │ related to singing in,  │            │    A facade onto the    │     ┆
+┆      │     banking system      │            │    with a summary of    │             │   changing passwords,   │            │    mainframe banking    │     ┆
+┆      │                         │            │   their bank accounts   │             │          etc.           │            │         system.         │     ┆
+┆      ╰───────────────────┬─────╯            │                         │             │                         │            │                         │     ┆
+┆                          │                  ╰───────────────────┬─────╯             ╰─────────────────────────╯            ╰─────────────────────────╯     ┆
+┆                          └───────────────────────────── Uses ──┐└────────────────────────┐▲                                       ▲                        ┆
+┆                                                                └─────────────────────────┼┘                                       │                        ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+                                                                                           └──── Uses ──────────────────────────────┘

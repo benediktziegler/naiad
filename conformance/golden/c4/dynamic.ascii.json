@@ -1,0 +1,14 @@
+{
+  "columns": 79,
+  "rows": 39,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours ($bgColor, $fontColor, $borderColor, $textColor, $lineColor); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no label offsets ($offsetX, $offsetY); dropped."
+    }
+  ]
+}

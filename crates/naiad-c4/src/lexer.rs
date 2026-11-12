@@ -1,534 +1,725 @@
-// Ported from mermaid 12.3.0, `src/diagrams/c4/parser/c4Diagram.jison` (its lexer, as jison
-// generates it: the rules of the current start condition tried in order, the first match
-// wins).
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The C4 lexer: one token at a time, as the parser asks for them, with jison's stack of
-//! start conditions.
+//! C4 lexer: a state machine mirroring the start conditions and rule order of v12's
+//! `c4Diagram.jison`. It lexes the text v12 lexed (comments and directives cut out, line breaks
+//! as LF, tag quotes as `'`, each `#name;` entity as a placeholder no rule stops at) and maps
+//! each token back to its range in the source. Offsets are UTF-16.
+//!
+//! jison facts it reproduces: the first rule in order wins; every keyword ends in `\b`; the four
+//! `.*direction\s+(TB|BT|RL|LR)[^\n]*` rules come first; `\s*(\r?\n)+` takes the blanks before
+//! the last line break of a blank run; the macro states have no blank rule. Where no rule
+//! matches, a one-unit error token, and lexing goes on in the same state, except at a line break
+//! in a macro's states: a zero-width error there leaves them. The `direction` rules are looked
+//! up once per line, so every scan is linear.
 
-use naiad_core::preprocess::is_space;
-use naiad_core::v12::jison::EOF;
+use naiad_core::parser_kit::{
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, cu, first_hole, index_of,
+    is_space, is_word, kind, local_offset, starts_with,
+};
 
-/// Token numbers (the grammar's symbols).
-pub mod sym {
-    /// `direction TB` (anywhere on a line); `BT`, `RL` and `LR` follow it (7, 8, 9).
-    pub const DIRECTION_TB: u16 = 6;
-    /// `C4Context`.
-    pub const C4_CONTEXT: u16 = 11;
-    /// A line break.
-    pub const NEWLINE: u16 = 12;
-    /// The end of the text.
-    pub const EOF_TOKEN: u16 = 14;
-    /// `C4Container`.
-    pub const C4_CONTAINER: u16 = 15;
-    /// `C4Component`.
-    pub const C4_COMPONENT: u16 = 16;
-    /// `C4Dynamic`.
-    pub const C4_DYNAMIC: u16 = 17;
-    /// `C4Deployment`.
-    pub const C4_DEPLOYMENT: u16 = 18;
-    /// `title …`.
-    pub const TITLE: u16 = 22;
-    /// `accDescription …`.
-    pub const ACC_DESCRIPTION: u16 = 23;
-    /// `accTitle:`.
-    pub const ACC_TITLE: u16 = 24;
-    /// The accessible title.
-    pub const ACC_TITLE_VALUE: u16 = 25;
-    /// `accDescr:`.
-    pub const ACC_DESCR: u16 = 26;
-    /// The accessible description.
-    pub const ACC_DESCR_VALUE: u16 = 27;
-    /// The accessible description in braces.
-    pub const ACC_DESCR_MULTILINE_VALUE: u16 = 28;
-    /// `{`.
-    pub const LBRACE: u16 = 33;
-    /// `}`.
-    pub const RBRACE: u16 = 42;
-    /// A quoted or bare attribute.
-    pub const STR: u16 = 76;
-    /// The key of `$key="value"`.
-    pub const STR_KEY: u16 = 77;
-    /// The value of `$key="value"`.
-    pub const STR_VALUE: u16 = 78;
-    /// An empty attribute.
-    pub const ATTRIBUTE_EMPTY: u16 = 80;
-}
+use crate::tokens as t;
 
-/// A token: its text and its byte span in the lexed text.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Token {
-    /// The matched text.
-    pub text: String,
-    /// Start.
-    pub start: usize,
-    /// End.
-    pub end: usize,
-}
-
-/// The lexer's start conditions. Every element keyword has its own in v12; they all have the
-/// same rules, so naiad keeps one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum State {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum S {
     Initial,
-    AccTitle,
-    AccDescr,
-    AccDescrMultiline,
-    /// After an element, relation or style keyword.
-    Element,
+    Macro,
     Attribute,
     String,
     StringKv,
     StringKvKey,
     StringKvValue,
+    AccTitle,
+    AccDescr,
+    AccDescrMultiline,
 }
 
-/// The element keywords (rules 22 to 64): the text, the token and whether it is followed by
-/// attributes in parentheses (all of them are).
-const KEYWORDS: &[(&str, u16)] = &[
-    ("Person_Ext", 45),
-    ("Person", 44),
-    ("SystemQueue_Ext", 51),
-    ("SystemDb_Ext", 50),
-    ("System_Ext", 49),
-    ("SystemQueue", 48),
-    ("SystemDb", 47),
-    ("System", 46),
-    ("Boundary", 37),
-    ("Enterprise_Boundary", 34),
-    ("System_Boundary", 36),
-    ("ContainerQueue_Ext", 57),
-    ("ContainerDb_Ext", 56),
-    ("Container_Ext", 55),
-    ("ContainerQueue", 54),
-    ("ContainerDb", 53),
-    ("Container", 52),
-    ("Container_Boundary", 38),
-    ("ComponentQueue_Ext", 63),
-    ("ComponentDb_Ext", 62),
-    ("Component_Ext", 61),
-    ("ComponentQueue", 60),
-    ("ComponentDb", 59),
-    ("Component", 58),
-    ("Deployment_Node", 39),
-    ("Node", 39),
-    ("Node_L", 40),
-    ("Node_R", 41),
-    ("Rel", 64),
-    ("BiRel", 65),
-    ("Rel_Up", 66),
-    ("Rel_U", 66),
-    ("Rel_Down", 67),
-    ("Rel_D", 67),
-    ("Rel_Left", 68),
-    ("Rel_L", 68),
-    ("Rel_Right", 69),
-    ("Rel_R", 69),
-    ("Rel_Back", 70),
-    ("RelIndex", 71),
-    ("UpdateElementStyle", 72),
-    ("UpdateRelStyle", 73),
-    ("UpdateLayoutConfig", 74),
+const LF: u16 = 10;
+const CR: u16 = 13;
+const SPACE: u32 = 32;
+const DQUOTE: u32 = b'"' as u32;
+const DOLLAR: u32 = b'$' as u32;
+const COLON: u32 = b':' as u32;
+const COMMA: u32 = b',' as u32;
+const EQUALS: u32 = b'=' as u32;
+const HASH: u32 = b'#' as u32;
+const SEMI: u32 = b';' as u32;
+const PERCENT: u32 = b'%' as u32;
+const LPAREN: u32 = b'(' as u32;
+const RPAREN: u32 = b')' as u32;
+const LBRACE: u32 = b'{' as u32;
+const RBRACE: u32 = b'}' as u32;
+const LOWER_T: u32 = b't' as u32;
+const LOWER_A: u32 = b'a' as u32;
+
+/// What a regex `.` does not match, once CRs are LFs.
+const DOT_ENDS: [u16; 3] = [10, 0x2028, 0x2029];
+
+/// The four `direction` rules, in order.
+const DIRECTIONS: [(&str, u16); 4] = [
+    ("TB", t::DIRECTION_TB),
+    ("BT", t::DIRECTION_BT),
+    ("RL", t::DIRECTION_RL),
+    ("LR", t::DIRECTION_LR),
 ];
+const DIRECTION: &str = "direction";
 
-const DIAGRAM_KEYWORDS: &[(&str, u16)] = &[
-    ("C4Context", sym::C4_CONTEXT),
-    ("C4Container", sym::C4_CONTAINER),
-    ("C4Component", sym::C4_COMPONENT),
-    ("C4Dynamic", sym::C4_DYNAMIC),
-    ("C4Deployment", sym::C4_DEPLOYMENT),
-];
+/// `title\s[^#\n;]+` and `accDescription\s[^#\n;]+`, in order.
+const TITLES: [(&str, u16); 2] = [("title", t::TITLE), ("accDescription", t::ACC_DESCRIPTION)];
 
-/// JavaScript's `\w`.
-fn word(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
+/// Stands for the `#` of an entity v12 encoded.
+const ENTITY: u16 = 0xfb02;
+/// Stands for the entity's `;`.
+const ENTITY_END: u16 = 0x00b6;
+
+/// The token each state's rules give on the empty text at the end.
+fn end_kind(state: S) -> Option<u16> {
+    Some(match state {
+        S::Initial => t::EOF,
+        S::Macro => t::EOF_IN_STRUCT,
+        S::String => t::STR,
+        S::AccTitle => t::ACC_TITLE_VALUE,
+        S::AccDescr => t::ACC_DESCR_VALUE,
+        S::AccDescrMultiline => t::ACC_DESCR_BLOCK_VALUE,
+        _ => return None,
+    })
 }
 
-/// What JavaScript's `.` does not match.
-fn line_end(c: char) -> bool {
-    matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+/// Lexes the C4 body `src[from…]`; `view` is its source view.
+pub fn lex(src: &[u16], from: usize, view: &SourceView) -> TokenStream {
+    let mut lexer = C4Lexer::new(src, from, view);
+    lexer.go();
+    let len = lexer.src.len();
+    lexer.w.finish(len)
 }
 
-/// The rightmost `direction\s+<XX>` that starts on one line, per direction.
-#[derive(Debug, Clone, Copy, Default)]
-struct DirectionLine {
-    /// The line's start and the end of its `.` run.
-    start: usize,
-    end: usize,
-    /// For TB, BT, RL and LR: the rightmost start of a match on the line, and where the
-    /// match ends.
-    found: [Option<(usize, usize)>; 4],
+/// Whether `c` is a word character (`\w`, ASCII).
+fn word_unit(c: u16) -> bool {
+    is_word(u32::from(c))
 }
 
-/// jison's lexer over the C4 rules.
-pub struct Lexer<'a> {
-    text: &'a str,
-    at: usize,
-    states: Vec<State>,
-    done: bool,
-    direction: Option<DirectionLine>,
-}
-
-impl<'a> Lexer<'a> {
-    /// A lexer at the start of `text`.
-    pub fn new(text: &'a str) -> Self {
-        Self {
-            text,
-            at: 0,
-            states: vec![State::Initial],
-            done: false,
-            direction: None,
-        }
-    }
-
-    fn rest(&self) -> &'a str {
-        &self.text[self.at..]
-    }
-
-    /// `keyword\b` at the current position.
-    fn keyword(&self, keyword: &str) -> bool {
-        let b = self.rest().as_bytes();
-        b.starts_with(keyword.as_bytes()) && !b.get(keyword.len()).is_some_and(|&c| word(c))
-    }
-
-    /// `\s+` at `i`: where it ends.
-    fn spaces(&self, i: usize) -> usize {
-        let rest = &self.text[i..];
-        i + rest.len() - rest.trim_start_matches(is_space).len()
-    }
-
-    /// The `.*direction\s+(TB|BT|RL|LR)[^\n]*` rules (0 to 3) at the current position: the
-    /// first that matches, and its length. `.*` is greedy, so the match starts at the
-    /// rightmost `direction` of the line that has one.
-    fn direction_rule(&mut self) -> Option<(u16, usize)> {
-        let at = self.at;
-        let line = match self.direction {
-            Some(l) if l.start <= at && at <= l.end => l,
-            _ => {
-                let l = self.scan_direction_line(at);
-                self.direction = Some(l);
-                l
+/// The view's text as v12's lexer read it, of the same length: tag quotes v12 turned into `'`
+/// are `'`, and the `#` and `;` of each `#name;` entity are [`ENTITY`] and [`ENTITY_END`].
+fn rewritten(view: &SourceView, offsets: &mut Option<SourceOffsets<'_>>) -> Vec<u16> {
+    let mut out = view.text.clone();
+    let n = out.len();
+    let mut i = 0;
+    while i < n {
+        if out[i] == b'#' as u16 {
+            let mut j = i + 1;
+            while j < n && word_unit(out[j]) {
+                j += 1;
             }
-        };
-        for (k, found) in line.found.iter().enumerate() {
-            if let Some((start, end)) = *found
-                && start >= at
-            {
-                return Some((sym::DIRECTION_TB + k as u16, end - at));
+            if j > i + 1 && j < n && out[j] == b';' as u16 {
+                out[i] = ENTITY;
+                out[j] = ENTITY_END;
+                i = j + 1;
+                continue;
             }
         }
-        None
+        i += 1;
     }
-
-    fn scan_direction_line(&self, at: usize) -> DirectionLine {
-        let end = self.text[at..]
-            .char_indices()
-            .find(|&(_, c)| line_end(c))
-            .map_or(self.text.len(), |(i, _)| at + i);
-        let mut found = [None; 4];
-        // The `\n` after a match; the same for every match before it, so found once.
-        let mut newline: Option<usize> = None;
-        let mut from = at;
-        while let Some(i) = self.text[from..end].find("direction") {
-            let start = from + i;
-            let after = start + "direction".len();
-            let ws = self.spaces(after);
-            if ws > after {
-                for (k, dir) in ["TB", "BT", "RL", "LR"].iter().enumerate() {
-                    if self.text[ws..].starts_with(dir) {
-                        let tail = ws + 2;
-                        let stop = match newline {
-                            Some(n) if n >= tail => n,
-                            _ => {
-                                let n = self.text[tail..]
-                                    .find('\n')
-                                    .map_or(self.text.len(), |n| tail + n);
-                                newline = Some(n);
-                                n
-                            }
-                        };
-                        found[k] = Some((start, stop));
-                    }
-                }
+    if let Some(mask) = view.mask.as_ref() {
+        for (q, c) in out.iter_mut().enumerate() {
+            if *c != b'"' as u16 {
+                continue;
             }
-            from = start + 1;
-        }
-        DirectionLine {
-            start: at,
-            end,
-            found,
-        }
-    }
-
-    /// The next token: its symbol (`None` for one the grammar does not know) and text.
-    ///
-    /// # Errors
-    ///
-    /// The byte offset of text no rule matches.
-    pub fn next_token(&mut self) -> Result<(Option<u16>, Token), usize> {
-        loop {
-            let start = self.at;
-            if self.done {
-                return Ok((Some(EOF), self.token(start, start)));
-            }
-            if self.rest().is_empty() {
-                self.done = true;
-            }
-            match self.rule()? {
-                (Some(symbol), len) => {
-                    self.at = start + len;
-                    return Ok((symbol, self.token(start, start + len)));
-                }
-                (None, len) => self.at = start + len,
-            }
-        }
-    }
-
-    fn token(&self, start: usize, end: usize) -> Token {
-        Token {
-            text: self.text[start..end].to_owned(),
-            start,
-            end,
-        }
-    }
-
-    fn pop(&mut self) {
-        if self.states.len() > 1 {
-            self.states.pop();
-        }
-    }
-
-    /// The first rule of the current state that matches: its token (`None` for a rule that
-    /// returns nothing, `Some(None)` for a token the grammar lacks) and length.
-    #[allow(clippy::too_many_lines)]
-    fn rule(&mut self) -> Result<(Option<Option<u16>>, usize), usize> {
-        let rest = self.rest();
-        let b = rest.as_bytes();
-        let state = *self.states.last().expect("never empty");
-        let some = |s: u16, len: usize| Ok((Some(Some(s)), len));
-        match state {
-            State::Initial => {
-                if let Some((s, len)) = self.direction_rule() {
-                    return some(s, len);
-                }
-                // `title\s[^#\n;]+` and `accDescription\s[^#\n;]+`.
-                for (word, symbol) in [
-                    ("title", sym::TITLE),
-                    ("accDescription", sym::ACC_DESCRIPTION),
-                ] {
-                    if rest.starts_with(word)
-                        && let Some(c) = rest[word.len()..].chars().next()
-                        && is_space(c)
-                    {
-                        let head = word.len() + c.len_utf8();
-                        let body = &rest[head..];
-                        let n = body.find(['#', '\n', ';']).unwrap_or(body.len());
-                        if n > 0 {
-                            return some(symbol, head + n);
-                        }
-                    }
-                }
-                if rest.starts_with("accTitle") {
-                    let i = self.spaces(self.at + 8);
-                    if self.text[i..].starts_with(':') {
-                        let end = self.spaces(i + 1);
-                        self.states.push(State::AccTitle);
-                        return some(sym::ACC_TITLE, end - self.at);
-                    }
-                }
-                if rest.starts_with("accDescr") {
-                    let i = self.spaces(self.at + 8);
-                    if self.text[i..].starts_with(':') {
-                        let end = self.spaces(i + 1);
-                        self.states.push(State::AccDescr);
-                        return some(sym::ACC_DESCR, end - self.at);
-                    }
-                    if self.text[i..].starts_with('{') {
-                        let end = self.spaces(i + 1);
-                        self.states.push(State::AccDescrMultiline);
-                        return Ok((None, end - self.at));
-                    }
-                }
-                if rest.starts_with("%%") {
-                    // `%%(?!\{)*[^\n]*(\r?\n?)+`: the rest of the line and the line breaks
-                    // after it.
-                    let line = rest.find('\n').unwrap_or(rest.len());
-                    let tail = rest[line..]
-                        .bytes()
-                        .take_while(|&c| c == b'\n' || c == b'\r')
-                        .count();
-                    return Ok((None, line + tail));
-                }
-                let ws = self.spaces(self.at) - self.at;
-                if ws > 0 {
-                    // `\s*(\r?\n)+`: the white space up to its last line feed.
-                    return match rest[..ws].rfind('\n') {
-                        Some(i) => some(sym::NEWLINE, i + 1),
-                        None => Ok((None, ws)),
-                    };
-                }
-                for &(word, symbol) in DIAGRAM_KEYWORDS {
-                    if self.keyword(word) {
-                        return some(symbol, word.len());
-                    }
-                }
-                for &(word, symbol) in KEYWORDS {
-                    if self.keyword(word) {
-                        self.states.push(State::Element);
-                        return some(symbol, word.len());
-                    }
-                }
-                match b.first() {
-                    Some(b'{') => some(sym::LBRACE, 1),
-                    Some(b'}') => some(sym::RBRACE, 1),
-                    None => some(sym::EOF_TOKEN, 0),
-                    _ => Err(self.at),
-                }
-            }
-            State::AccTitle | State::AccDescr => {
-                let n = rest.find('\n').unwrap_or(rest.len());
-                self.pop();
-                let s = if state == State::AccTitle {
-                    sym::ACC_TITLE_VALUE
-                } else {
-                    sym::ACC_DESCR_VALUE
-                };
-                some(s, n)
-            }
-            State::AccDescrMultiline => {
-                if b.first() == Some(&b'}') {
-                    self.pop();
-                    return Ok((None, 1));
-                }
-                some(
-                    sym::ACC_DESCR_MULTILINE_VALUE,
-                    rest.find('}').unwrap_or(rest.len()),
-                )
-            }
-            State::Element => {
-                if rest.is_empty() {
-                    // `EOF_IN_STRUCT`, which the grammar does not know.
-                    return Ok((Some(None), 0));
-                }
-                if b[0] == b'(' {
-                    let spaces = b[1..].iter().take_while(|&&c| c == b' ').count();
-                    self.states.push(State::Attribute);
-                    if b.get(1 + spaces) == Some(&b',') {
-                        return some(sym::ATTRIBUTE_EMPTY, 2 + spaces);
-                    }
-                    return Ok((None, 1));
-                }
-                if b[0] == b')' {
-                    self.pop();
-                    self.pop();
-                    return Ok((None, 1));
-                }
-                Err(self.at)
-            }
-            State::Attribute => {
-                let spaces = b.iter().take_while(|&&c| c == b' ').count();
-                match b.first() {
-                    Some(b')') => {
-                        self.pop();
-                        self.pop();
-                        Ok((None, 1))
-                    }
-                    Some(b',') if b.get(1) == Some(&b',') => some(sym::ATTRIBUTE_EMPTY, 2),
-                    Some(b',') => Ok((None, 1)),
-                    _ if b.get(spaces) == Some(&b'"') && b.get(spaces + 1) == Some(&b'"') => {
-                        some(sym::ATTRIBUTE_EMPTY, spaces + 2)
-                    }
-                    _ if b.get(spaces) == Some(&b'"') => {
-                        self.states.push(State::String);
-                        Ok((None, spaces + 1))
-                    }
-                    _ if b.get(spaces) == Some(&b'$') => {
-                        self.states.push(State::StringKv);
-                        Ok((None, spaces + 1))
-                    }
-                    Some(_) => some(sym::STR, rest.find(',').unwrap_or(rest.len())),
-                    None => Ok((Some(Some(EOF)), 0)),
-                }
-            }
-            State::String => {
-                if b.first() == Some(&b'"') {
-                    self.pop();
-                    return Ok((None, 1));
-                }
-                some(sym::STR, rest.find('"').unwrap_or(rest.len()))
-            }
-            State::StringKv => {
-                self.states.push(State::StringKvKey);
-                some(sym::STR_KEY, rest.find('=').unwrap_or(rest.len()))
-            }
-            State::StringKvKey => {
-                if b.first() == Some(&b'=') {
-                    let spaces = b[1..].iter().take_while(|&&c| c == b' ').count();
-                    if b.get(1 + spaces) == Some(&b'"') {
-                        self.pop();
-                        self.states.push(State::StringKvValue);
-                        return Ok((None, 2 + spaces));
-                    }
-                }
-                if rest.is_empty() {
-                    return Ok((Some(Some(EOF)), 0));
-                }
-                Err(self.at)
-            }
-            State::StringKvValue => {
-                if b.first() == Some(&b'"') {
-                    self.pop();
-                    self.pop();
-                    return Ok((None, 1));
-                }
-                if rest.is_empty() {
-                    return Ok((Some(Some(EOF)), 0));
-                }
-                some(sym::STR_VALUE, rest.find('"').unwrap_or(rest.len()))
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn symbols(text: &str) -> Vec<Option<u16>> {
-        let mut l = Lexer::new(text);
-        let mut out = Vec::new();
-        for _ in 0..60 {
-            let Ok((s, _)) = l.next_token() else {
-                out.push(Some(999));
-                break;
+            let s = match offsets.as_mut() {
+                Some(o) => o.source(q),
+                None => q,
             };
-            out.push(s);
-            if s == Some(EOF) {
-                break;
+            if mask.get(s).is_some_and(|&b| b & QUOTE != 0) {
+                *c = b'\'' as u16;
             }
         }
-        out
+    }
+    out
+}
+
+struct C4Lexer<'a> {
+    src: &'a [u16],
+    /// The text v12 lexed, plus the line break v12 appended.
+    text: Vec<u16>,
+    /// The length of v12's text without the appended line break.
+    len: usize,
+    n: usize,
+    /// `at[i]` is the view-text offset of `text[i]`, when a CR made the two differ.
+    at: Option<Vec<u32>>,
+    offsets: Option<SourceOffsets<'a>>,
+    view: &'a SourceView,
+    hole: usize,
+    /// The end of the last token's source range.
+    covered: usize,
+    w: TokenWriter,
+    stack: Vec<S>,
+    state: S,
+    p: usize,
+    /// The next line end a regex `.` stops at, per kind (`-2`: not looked up, `-1`: none).
+    next_end: [isize; 3],
+    /// The next `direction` at or after the last lookup (`-2`: not looked up, `-1`: none).
+    next_direction: isize,
+    /// The line end the `direction` matches are for (`-1`: none yet).
+    direction_line: isize,
+    /// Per `direction` rule: the last start on that line where it matches, or `-1`.
+    direction_at: [isize; 4],
+    /// Per `direction` rule: where that match ends.
+    direction_end: [usize; 4],
+}
+
+impl<'a> C4Lexer<'a> {
+    fn new(src: &'a [u16], from: usize, view: &'a SourceView) -> Self {
+        let mut offsets = view.runs.as_deref().map(|r| SourceOffsets::new(r, 0));
+        let start = local_offset(view, from);
+        let raw = rewritten(view, &mut offsets);
+        let mut lexer = Self {
+            src,
+            text: Vec::new(),
+            len: 0,
+            n: 0,
+            at: None,
+            offsets,
+            view,
+            hole: first_hole(view, from),
+            covered: 0,
+            w: TokenWriter::new(8),
+            stack: Vec::new(),
+            state: S::Initial,
+            p: start,
+            next_end: [-2; 3],
+            next_direction: -2,
+            direction_line: -1,
+            direction_at: [-1; 4],
+            direction_end: [0; 4],
+        };
+        let (mut text, at) = lexer.v12_text(&raw, start);
+        lexer.at = at;
+        lexer.len = text.len();
+        text.push(LF);
+        lexer.n = text.len();
+        lexer.text = text;
+        lexer.w = TokenWriter::new((lexer.len.saturating_sub(start) / 5) + 8);
+        lexer
     }
 
-    #[test]
-    fn lexes_as_jison_does() {
-        use sym::*;
-        let s = |v: &[u16]| v.iter().map(|&x| Some(x)).collect::<Vec<_>>();
-        assert_eq!(
-            symbols("C4Context\nPerson(a, \"B c\", $tags=\"x\")\n"),
-            s(&[
-                C4_CONTEXT, NEWLINE, 44, STR, STR, STR_KEY, STR_VALUE, NEWLINE, EOF_TOKEN, EOF
-            ])
-        );
-        // An unquoted last attribute runs to the next comma.
-        assert_eq!(
-            symbols("C4Context\nPerson(a, b)\n"),
-            s(&[C4_CONTEXT, NEWLINE, 44, STR, STR, EOF])
-        );
-        assert_eq!(symbols("x")[0], Some(999));
-        assert_eq!(
-            symbols("C4Context\n  direction  TB x\n")[2],
-            Some(DIRECTION_TB)
-        );
+    /// `raw` with every CRLF and lone CR as one LF, as v12 had it, and where each character
+    /// came from. A CR and an LF that a removed span left side by side are two line ends.
+    fn v12_text(&mut self, raw: &[u16], start: usize) -> (Vec<u16>, Option<Vec<u32>>) {
+        if !raw[start.min(raw.len())..].contains(&CR) {
+            return (raw.to_vec(), None);
+        }
+        let mut at = Vec::with_capacity(raw.len() + 1);
+        let mut out = Vec::with_capacity(raw.len());
+        let mut q = 0;
+        while q < raw.len() {
+            at.push(q as u32);
+            if raw[q] != CR {
+                out.push(raw[q]);
+                q += 1;
+                continue;
+            }
+            out.push(LF);
+            if q >= start && raw.get(q + 1) == Some(&LF) && self.adjacent(q) {
+                q += 1;
+            }
+            q += 1;
+        }
+        at.push(raw.len() as u32);
+        (out, Some(at))
+    }
+
+    /// Whether view-text offsets `q` and `q + 1` are next to each other in the source.
+    fn adjacent(&mut self, q: usize) -> bool {
+        match self.offsets.as_mut() {
+            None => true,
+            Some(o) => {
+                let b = o.source(q + 1);
+                let a = o.source(q);
+                b == a + 1
+            }
+        }
+    }
+
+    #[inline]
+    fn ch(&self, i: usize) -> u32 {
+        cu(&self.text, i)
+    }
+
+    fn go(&mut self) {
+        // v12 trimmed leading blanks before lexing.
+        let start = self.p;
+        while self.p < self.len && is_space(self.ch(self.p)) {
+            self.p += 1;
+        }
+        if self.p > start {
+            let p = self.p;
+            self.emit(kind::SPACE, start, p);
+        }
+        while self.p < self.n {
+            let c = self.ch(self.p);
+            self.step(c);
+        }
+        if let Some(k) = end_kind(self.state) {
+            let len = self.len;
+            self.emit(k, len, len);
+        }
+        self.trivia(self.src.len() + 1);
+    }
+
+    // --- offsets and output -----------------------------------------------------------------
+
+    fn view_at(&self, i: usize) -> usize {
+        match &self.at {
+            Some(at) => at.get(i).map_or(0, |&v| v as usize),
+            None => i,
+        }
+    }
+
+    /// The source offset of `text[i]`; the end of the source from the appended line break on.
+    fn source(&mut self, i: usize) -> usize {
+        if i >= self.len {
+            return self.src.len();
+        }
+        let v = self.view_at(i);
+        match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
+        }
+    }
+
+    /// The source offset just past the last source character of `text[i]` (a CRLF's LF).
+    fn source_end(&mut self, i: usize) -> usize {
+        let v = self.view_at(i + 1) - 1;
+        (match self.offsets.as_mut() {
+            Some(o) => o.source(v),
+            None => v,
+        }) + 1
+    }
+
+    /// Writes the removed spans that start before `at` as trivia; a dropped `;` no token's
+    /// range took is a `Space` token of its own.
+    fn trivia(&mut self, at: usize) {
+        let hs = &self.view.holes;
+        while let Some(h) = hs.get(self.hole) {
+            if h.start >= at {
+                break;
+            }
+            match h.kind {
+                HoleKind::Comment => self.w.push(kind::COMMENT, h.start, h.end),
+                HoleKind::Directive => self.w.push(kind::DIRECTIVE, h.start, h.end),
+                HoleKind::Drop => {
+                    if h.start >= self.covered {
+                        self.w.push(kind::SPACE, h.start, h.end);
+                    }
+                }
+            }
+            self.hole += 1;
+        }
+    }
+
+    /// Writes the token `text[s, end)` with its source range and moves to `end`.
+    fn emit(&mut self, k: u16, s: usize, end: usize) {
+        let a = self.source(s);
+        let last = end.min(self.len);
+        let mut b = if last > s {
+            self.source_end(last - 1)
+        } else {
+            a
+        };
+        if !self.view.holes.is_empty() {
+            self.trivia(a);
+            if b > a {
+                b = self.drop_at(b);
+            }
+        }
+        self.w.push(k, a, b);
+        if b > self.covered {
+            self.covered = b;
+        }
+        self.p = end;
+    }
+
+    /// The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`.
+    fn drop_at(&self, b: usize) -> usize {
+        let hs = &self.view.holes;
+        let mut k = self.hole;
+        while k < hs.len() && hs[k].start < b {
+            k += 1;
+        }
+        match hs.get(k) {
+            Some(h) if h.start == b && h.kind == HoleKind::Drop => h.end,
+            _ => b,
+        }
+    }
+
+    /// Writes the token `text[p, end)` and enters `state` (jison `begin`).
+    fn begin(&mut self, k: u16, end: usize, state: S) {
+        self.emit(k, self.p, end);
+        self.stack.push(self.state);
+        self.state = state;
+    }
+
+    /// jison `popState`: the state below; the bottom one stays.
+    fn pop_state(&mut self) {
+        self.state = self.stack.pop().unwrap_or(S::Initial);
+    }
+
+    /// Writes the token `text[p, end)` and leaves the current state.
+    fn pop(&mut self, k: u16, end: usize) {
+        self.emit(k, self.p, end);
+        self.pop_state();
+    }
+
+    // --- scans ------------------------------------------------------------------------------
+
+    /// The first line end a regex `.` stops at, at or after `q`, else the end. Each kind's next
+    /// one is kept; `q` never decreases between calls.
+    fn dot_end(&mut self, q: usize) -> usize {
+        let mut min = self.n;
+        #[allow(clippy::needless_range_loop)]
+        for k in 0..DOT_ENDS.len() {
+            let mut e = self.next_end[k];
+            if e != -1 && e < q as isize {
+                e = self.find_opt(DOT_ENDS[k], q).map_or(-1, |x| x as isize);
+                self.next_end[k] = e;
+            }
+            if e != -1 && (e as usize) < min {
+                min = e as usize;
+            }
+        }
+        min
+    }
+
+    /// The end of the run of `\s` from `q`.
+    fn blanks(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && is_space(self.ch(j)) {
+            j += 1;
+        }
+        j
+    }
+
+    /// The end of the run of U+0020 from `q`.
+    fn spaces(&self, q: usize) -> usize {
+        let mut j = q;
+        while self.ch(j) == SPACE {
+            j += 1;
+        }
+        j
+    }
+
+    fn find_opt(&self, c: u16, q: usize) -> Option<usize> {
+        self.text
+            .get(q..)
+            .and_then(|s| s.iter().position(|&x| x == c))
+            .map(|i| q + i)
+    }
+
+    /// The first `c` at or after `q`, or the end of the text.
+    fn find(&self, c: u16, q: usize) -> usize {
+        self.find_opt(c, q).unwrap_or(self.n)
+    }
+
+    /// Which `direction` rule matches at `p`, as its index into [`DIRECTIONS`].
+    fn direction(&mut self, p: usize) -> Option<usize> {
+        let line = self.dot_end(p);
+        if line as isize != self.direction_line {
+            self.directions_on(p, line);
+        }
+        (0..DIRECTIONS.len()).find(|&k| self.direction_at[k] >= p as isize)
+    }
+
+    /// Finds the `direction` matches of the line `[from, line)`.
+    fn directions_on(&mut self, from: usize, line: usize) {
+        self.direction_line = line as isize;
+        self.direction_at = [-1; 4];
+        let mut s = self.next_direction;
+        if s != -1 && s < from as isize {
+            s = index_of(&self.text, DIRECTION, from).map_or(-1, |x| x as isize);
+        }
+        while s != -1 && (s as usize) < line {
+            let su = s as usize;
+            let b = self.blanks(su + DIRECTION.len());
+            if b > su + DIRECTION.len() {
+                for (k, (two, _)) in DIRECTIONS.iter().enumerate() {
+                    if !starts_with(&self.text, b, two) {
+                        continue;
+                    }
+                    self.direction_at[k] = s;
+                    self.direction_end[k] = self.find(LF, b + 2);
+                }
+            }
+            s = index_of(&self.text, DIRECTION, su + 1).map_or(-1, |x| x as isize);
+        }
+        self.next_direction = s;
+    }
+
+    /// The end of `[^#\n;]+` from `q`.
+    fn title_text(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n {
+            let c = self.ch(j);
+            if c == HASH || c == u32::from(LF) || c == SEMI {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    // --- states -----------------------------------------------------------------------------
+
+    fn step(&mut self, c: u32) {
+        match self.state {
+            S::Initial => self.initial(c),
+            S::Macro => self.macro_(c),
+            S::Attribute => self.attribute(c),
+            S::String => self.string(c),
+            S::StringKv => {
+                let e = self.find(b'=' as u16, self.p);
+                self.begin(t::STR_KEY, e, S::StringKvKey);
+            }
+            S::StringKvKey => self.string_kv_key(c),
+            S::StringKvValue => self.string_kv_value(c),
+            S::AccTitle => {
+                let e = self.find(LF, self.p);
+                self.pop(t::ACC_TITLE_VALUE, e);
+            }
+            S::AccDescr => {
+                let e = self.find(LF, self.p);
+                self.pop(t::ACC_DESCR_VALUE, e);
+            }
+            S::AccDescrMultiline => self.acc_descr_multiline(c),
+        }
+    }
+
+    fn initial(&mut self, c: u32) {
+        let p = self.p;
+        if let Some(d) = self.direction(p) {
+            let end = self.direction_end[d];
+            self.emit(DIRECTIONS[d].1, p, end);
+            return;
+        }
+        if (c == LOWER_T || c == LOWER_A) && self.title(p) {
+            return;
+        }
+        if starts_with(&self.text, p, "acc") && self.accessibility(p) {
+            return;
+        }
+        if c == PERCENT && self.ch(p + 1) == PERCENT {
+            let e = self.find(LF, p + 2);
+            self.emit(kind::COMMENT, p, e);
+            return;
+        }
+        if is_space(c) {
+            let b = self.blanks(p);
+            let mut l = b;
+            while l > p && self.text[l - 1] != LF {
+                l -= 1;
+            }
+            if l > p {
+                self.emit(kind::NEWLINE, p, l);
+            } else {
+                self.emit(kind::SPACE, p, b);
+            }
+            return;
+        }
+        if is_word(c) {
+            let mut e = p + 1;
+            while e < self.n && e <= p + t::KEYWORD_MAX && is_word(self.ch(e)) {
+                e += 1;
+            }
+            let word: String = self.text[p..e].iter().map(|&u| u as u8 as char).collect();
+            if let Some(k) = t::keyword(&word) {
+                if t::is_header(k) {
+                    self.emit(k, p, e);
+                } else {
+                    self.begin(k, e, S::Macro);
+                }
+                return;
+            }
+        }
+        if c == LBRACE {
+            self.emit(t::LBRACE, p, p + 1);
+        } else if c == RBRACE {
+            self.emit(t::RBRACE, p, p + 1);
+        } else {
+            self.emit(kind::ERROR, p, p + 1);
+        }
+    }
+
+    /// The `title` and `accDescription` rules at `p`; whether one matched.
+    fn title(&mut self, p: usize) -> bool {
+        for (word, k) in TITLES {
+            let q = p + word.len();
+            let at = starts_with(&self.text, p, word);
+            if k == t::TITLE && at && self.ch(q) == u32::from(LF) {
+                self.emit(k, p, q);
+                return true;
+            }
+            if at && is_space(self.ch(q)) {
+                let e = self.title_text(q + 1);
+                if e > q + 1 {
+                    self.emit(k, p, e);
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// The `accTitle` and `accDescr` rules at `p`; whether one matched.
+    fn accessibility(&mut self, p: usize) -> bool {
+        let title = starts_with(&self.text, p, "accTitle");
+        if !title && !starts_with(&self.text, p, "accDescr") {
+            return false;
+        }
+        let b = self.blanks(p + "accTitle".len());
+        let c = self.ch(b);
+        if c == COLON {
+            let e = self.blanks(b + 1);
+            if title {
+                self.begin(t::ACC_TITLE, e, S::AccTitle);
+            } else {
+                self.begin(t::ACC_DESCR, e, S::AccDescr);
+            }
+            return true;
+        }
+        if c == LBRACE && !title {
+            let e = self.blanks(b + 1);
+            self.begin(t::ACC_DESCR_BLOCK_START, e, S::AccDescrMultiline);
+            return true;
+        }
+        false
+    }
+
+    /// `(` (with blanks and `,`: an empty first argument) opens the arguments; `)` closes.
+    fn macro_(&mut self, c: u32) {
+        let p = self.p;
+        if c == LPAREN {
+            let e = self.spaces(p + 1);
+            if self.ch(e) == COMMA {
+                self.begin(t::ATTRIBUTE_EMPTY, e + 1, S::Attribute);
+            } else {
+                self.begin(t::ARGS_OPEN, p + 1, S::Attribute);
+            }
+            return;
+        }
+        if c == RPAREN {
+            self.close();
+        } else {
+            self.error(c);
+        }
+    }
+
+    /// No rule matches at `p`: a one-unit error, lexing on in the same state. At a line break
+    /// the error is zero-width and the macro's states are left.
+    fn error(&mut self, c: u32) {
+        let p = self.p;
+        if c != u32::from(LF) {
+            self.emit(kind::ERROR, p, p + 1);
+            return;
+        }
+        self.emit(kind::ERROR, p, p);
+        self.stack.clear();
+        self.state = S::Initial;
+    }
+
+    /// `)` in a macro state or the arguments: jison pops two states.
+    fn close(&mut self) {
+        self.pop(t::ARGS_CLOSE, self.p + 1);
+        self.pop_state();
+    }
+
+    fn attribute(&mut self, c: u32) {
+        let p = self.p;
+        if c == RPAREN {
+            self.close();
+            return;
+        }
+        if c == COMMA {
+            if self.ch(p + 1) == COMMA {
+                self.emit(t::ATTRIBUTE_EMPTY, p, p + 2);
+            } else {
+                self.emit(t::COMMA, p, p + 1);
+            }
+            return;
+        }
+        let e = self.spaces(p);
+        let d = self.ch(e);
+        if d == DQUOTE {
+            if self.ch(e + 1) == DQUOTE {
+                self.emit(t::ATTRIBUTE_EMPTY, p, e + 2);
+            } else {
+                self.begin(t::QUOTE_OPEN, e + 1, S::String);
+            }
+            return;
+        }
+        if d == DOLLAR {
+            self.begin(t::KEY_START, e + 1, S::StringKv);
+            return;
+        }
+        if c == u32::from(LF) {
+            self.stack.clear();
+            self.state = S::Initial;
+            return;
+        }
+        let e = self.unquoted(p);
+        self.emit(t::STR, p, e);
+    }
+
+    /// The end of `[^,)\n]+` from `p` (at least one past `p`).
+    fn unquoted(&self, p: usize) -> usize {
+        let mut j = p + 1;
+        while j < self.n {
+            let c = self.ch(j);
+            if c == COMMA || c == RPAREN || c == u32::from(LF) {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// `"` closes; `[^"]*` is the text, line breaks included.
+    fn string(&mut self, c: u32) {
+        if c == DQUOTE {
+            self.pop(t::QUOTE_CLOSE, self.p + 1);
+        } else {
+            let e = self.find(b'"' as u16, self.p);
+            self.emit(t::STR, self.p, e);
+        }
+    }
+
+    /// `=[ ]*"` opens the value.
+    fn string_kv_key(&mut self, c: u32) {
+        let p = self.p;
+        let e = if c == EQUALS { self.spaces(p + 1) } else { p };
+        if c == EQUALS && self.ch(e) == DQUOTE {
+            self.emit(t::KEY_EQUALS, p, e + 1);
+            self.state = S::StringKvValue;
+            return;
+        }
+        self.error(c);
+    }
+
+    /// `[^"]+` is the value; `"` closes it and the named argument (two pops).
+    fn string_kv_value(&mut self, c: u32) {
+        if c == DQUOTE {
+            self.pop(t::VALUE_CLOSE, self.p + 1);
+            self.pop_state();
+        } else {
+            let e = self.find(b'"' as u16, self.p);
+            self.emit(t::STR_VALUE, self.p, e);
+        }
+    }
+
+    /// `}` closes; `[^\}]*` is the text, line breaks included.
+    fn acc_descr_multiline(&mut self, c: u32) {
+        if c == RBRACE {
+            self.pop(t::ACC_DESCR_BLOCK_END, self.p + 1);
+        } else {
+            let e = self.find(b'}' as u16, self.p);
+            self.emit(t::ACC_DESCR_BLOCK_VALUE, self.p, e);
+        }
     }
 }

@@ -1,0 +1,56 @@
+                                                                    Container diagram for Internet Banking System
+
+                    ╭─────────────────────────╮            ╭─────────────────────────╮             ╭─────────────────────────╮
+                    │                         │            │                         │             │                         │
+                    │      E-Mail System      │            │                         │             │    Mainframe Banking    │
+                    │    [Software System]    │ Sends e-m… │                         │             │         System          │
+                    │ The internal Microsoft  ├───────────►│        Customer         │             │    [Software System]    │
+                  ┌►│     Exchange system     │            │        [Person]         │             │ Stores all of the core  │
+                  └┐╰─────────────────────────╯            │    A customer of the    │             │   banking information   │
+                   │                                       │   bank, with personal   │             │    about customers,     │
+                   │                                       │      bank accounts      │             │        accounts,        │
+                   │                                       ╰─────┬──────────┬──────┬─╯             │   transactions, etc.    │
+                   │                                             │          │      │               ╰─────────────────────────╯
+                   │                                             │          │      │                    ▲
+                   │                                             │          │      │                    └───┐
+                   │                                             │          │      │                        │
+                   │                                             │        Uses     │                        │
+                   │┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┼┄┄┄┄┄┄ Internet Banking ┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+                   │┆                                            │          │      │         [CONTAINER]┌───┘                                                                    ┆
+                   │┆                           ┌──────  Uses   ─┘          │      └─────  Uses   ──────┼───┐                                                                    ┆
+                   │┆                           │       [HTTPS]             │             [HTTPS]       │   │                                                                    ┆
+                   │┆                           │                           │                           │   │                                                                    ┆
+                   │┆                           ▼                           ▼                           │   ▼                                                                    ┆
+                   │┆     ╭─────────────────────────╮            ╭─────────────────────────╮            │╭─────────────────────────╮            ╒═════════════════════════╕      ┆
+                   │┆     │                         │            │                         │            ││                         │            │                         │      ┆
+                   │┆     │     Single-Page App     │            │       Mobile App        │            ││     Web Application     │            │                         │      ┆
+                   │┆     │       [Container:       │            │     [Container: C#,     │            ││    [Container: Java,    │            │        Database         │      ┆
+                   │┆     │  JavaScript, Angular]   │            │        Xamarin]         │            ││       Spring MVC]       │            │     [Container: SQL     │      ┆
+Sends e-mails using ┆     │    Provides all the     │            │   Provides a limited    │            ││   Delivers the static   │            │        Database]        │      ┆
+   [sync, SMTP]     ┆     │    Internet banking     │            │ subset of the Internet  │            ││     content and the     │            │       Stores user       │      ┆
+                   │┆     │    functionality to     │            │  banking functionality  │            ││  Internet banking SPA   │            │      registration       │      ┆
+                   │┆     │   customers via their   │            │ to customers via their  │            │╰──────┬──────────────────╯┌──────────►│   information, hashed   │      ┆
+                   │┆     │       web browser       │            │      mobile device      │            │       │                   │           │    auth credentials,    │      ┆
+                   │┆     ╰────────────┬────────────╯            ╰─┬───────────────────────╯   ┌────────┼───────┼───────────────────┘           │    access logs, etc.    │      ┆
+                   │┆                  │      ▲ ┌─────────────────┐│┌───── Delivers ───────────┼────────┼───────┘                               │                         │      ┆
+                   │┆                  │      └─┼─────────────────┼┼┘           Uses           │        │                                       ╘═════════════════════════╛      ┆
+                   │┆                  │        │                 └┼── [sync/async, XML/HTTPS] ┼────────┘                                                                        ┆
+                   │┆              Uses         │                  │               Reads from and writes to                                                                      ┆
+                   │┆       [async, JSON/HTTPS] │                Uses                    [sync, JDBC]                                                                            ┆
+                   │┆                  │        │         [async, JSON/HTTPS]                  │                                                                                 ┆
+                   │┆                  │        │ ┌────────────────┘                           │                                                                                 ┆
+                   │┆                  ▼        │ ▼                                            │                                                                                 ┆
+                   │┆     ╒═════════════════════╧═══╕                                          │                                                                                 ┆
+                   │┆     │                         │                                          │                                                                                 ┆
+                   └┼─────┤                         │                                          │                                                                                 ┆
+                    ┆     │     API Application     ├──────────────────────────────────────────┘                                                                                 ┆
+                    ┆     │    [Container: Java,    │                                                                                                                            ┆
+                    ┆     │    Docker Container]    │                                                                                                                            ┆
+                    ┆     │    Provides Internet    │                                                                                                                            ┆
+                    ┆     │  banking functionality  │                                                                                                                            ┆
+                    ┆     │         via API         │                                                                                                                            ┆
+                    ┆     ╘═════════════════════════╛                                                                                                                            ┆
+                    ┆                                                                                                                                                            ┆
+                    ┆                                                                                                                                                            ┆
+                    ┆                                                                                                                                                            ┆
+                    └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

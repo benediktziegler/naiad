@@ -209,7 +209,7 @@
     ]
   },
   {
-    "heading": "C4 diagrams (experimental)",
+    "heading": "C4 diagrams",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
       { "file": "c4/shop", "title": "Containers, a database, a queue and custom styles", "alt": "C4 container diagram of an online shop: a shopper, a web app, an API, a database and an event queue inside a system boundary, and a payment provider highlighted in brown" }

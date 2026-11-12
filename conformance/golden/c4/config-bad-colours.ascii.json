@@ -1,0 +1,10 @@
+{
+  "columns": 79,
+  "rows": 30,
+  "warnings": [
+    {
+      "code": "STYLE_VALUE_DROPPED",
+      "message": "Dropped c4.boundaryFontFamily \"x;y{}\": it is not a font family Mermaid allows"
+    }
+  ]
+}

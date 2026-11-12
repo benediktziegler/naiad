@@ -1,6 +1,6 @@
 [package]
 name = "naiad-c4"
-description = "C4 diagrams for naiad (experimental: a port of Mermaid 12, which v13 does not have yet)."
+description = "C4 diagrams for naiad (a port of @mermaid-js/diagram-c4)."
 readme = "../../README.md"
 version.workspace = true
 edition.workspace = true

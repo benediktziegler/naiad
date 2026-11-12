@@ -937,6 +937,23 @@ pub static RAILROAD: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-c4` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static C4: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "c4BoundaryColor", alias: "c4b", kind: Kind::Color },
+        Def { name: "c4RelationColor", alias: "c4r", kind: Kind::Color },
+        Def { name: "c4TitleColor", alias: "c4t", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("c4RelationColor", "#444444"), ("c4BoundaryColor", "#444444"), ("c4TitleColor", "textColor")],
+    dark: &[("c4RelationColor", "lineColor"), ("c4BoundaryColor", "nodeBorder"), ("c4TitleColor", "textColor")],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -964,6 +981,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "architecture" => &ARCHITECTURE,
         "requirement" => &REQUIREMENT,
         "railroad" => &RAILROAD,
+        "c4" => &C4,
         _ => return None,
     })
 }

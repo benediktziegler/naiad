@@ -1,0 +1,18 @@
+{
+  "columns": 150,
+  "rows": 51,
+  "warnings": [
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapePadding 5 leaves too little room in text output; 16 is used."
+    },
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapeMargin 15 leaves too little room in text output; 32 is used."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no label offsets ($offsetX, $offsetY); dropped."
+    }
+  ]
+}

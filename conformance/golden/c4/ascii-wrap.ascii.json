@@ -1,0 +1,14 @@
+{
+  "columns": 70,
+  "rows": 26,
+  "warnings": [
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapePadding 2 leaves too little room in text output; 16 is used."
+    },
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapeMargin 10 leaves too little room in text output; 32 is used."
+    }
+  ]
+}

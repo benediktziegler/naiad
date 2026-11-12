@@ -1,0 +1,10 @@
+{
+  "columns": 46,
+  "rows": 8,
+  "warnings": [
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapeMargin 20 leaves too little room in text output; 32 is used."
+    }
+  ]
+}

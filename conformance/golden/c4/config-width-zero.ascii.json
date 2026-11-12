@@ -1,0 +1,10 @@
+{
+  "columns": 104,
+  "rows": 64,
+  "warnings": [
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapePadding 0 leaves too little room in text output; 16 is used."
+    }
+  ]
+}

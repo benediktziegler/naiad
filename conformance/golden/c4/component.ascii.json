@@ -1,0 +1,10 @@
+{
+  "columns": 158,
+  "rows": 40,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no label offsets ($offsetX, $offsetY); dropped."
+    }
+  ]
+}

@@ -1,22 +1,34 @@
-// Draws what mermaid 12.3.0's `src/diagrams/c4/c4Renderer.ts` and `svgDraw.ts` draw, with the
-// look of `src/diagrams/c4/styles.js` and the shapes of
-// `src/rendering-util/rendering-elements/shapes/`, in Mermaid 13's SVG style
-// (`@mermaid-js/core` 13.0.0-alpha.2 root, theme aliases and typed writer).
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/render/render.ts`,
+// `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/relations.ts`,
+// `src/render/text.ts` and `src/render/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! Writes the `<svg>` document for a laid-out C4 diagram. Mermaid 13 has no C4 diagram yet,
-//! so this output is naiad's own: the geometry is Mermaid 12's, the look is Mermaid 13's.
-//! Elements keep the C4 colours of the config (`<type>_bg_color`, …) as Mermaid 12 does;
-//! lines, markers and their texts, grey in Mermaid 12, take the theme's `lineColor` and
-//! `textColor` unless the diagram sets their colours.
+//! Writes the `<svg>` document for a laid-out C4 diagram: the title, then `g.c4-boundaries`,
+//! `g.c4-elements` and `g.c4-relations`, with v12's class names.
 
-use naiad_core::svg::{Root, SvgWriter, Value, check_color, num, open_root, style_scope};
+use std::collections::HashMap;
+
+use naiad_core::svg::{
+    Attr, PathBuilder, Root, SvgWriter, Value, check_color, check_style, open_root,
+};
 use naiad_core::theme::Theme;
-use naiad_core::v12::display_entities;
+use naiad_core::{Diagnostic, Range};
+use serde_json::Value as Json;
 
-use crate::config::C4Config;
-use crate::layout::{BoundaryDraw, C4Layout, Item, Outline, RADIUS, RelDraw, ShapeDraw, TextLine};
-use crate::model::C4Model;
+use crate::config::{C4Config, default_color};
+use crate::layout::{BoundaryOut, C4Layout, ElementOut, Placed, RelationOut};
+use crate::model::{C4_RELATION_KINDS, C4Model, is_external};
+use crate::shapes::{Cmd, End, Form, cap_ry, js_min, m, queue_rx, relation_path};
+
+/// The code of the warning for colours the render drops.
+pub const C4_COLOR_INVALID: &str = "C4_COLOR_INVALID";
+
+const ELEMENT_STROKE: f64 = 2.0;
+const BOUNDARY_STROKE: f64 = 1.0;
+const RELATION_STROKE: f64 = 1.0;
+const BOUNDARY_DASH: &str = "7 7";
+const ARROW_LENGTH: f64 = m::ARROW;
+const ARROW_WIDTH: f64 = m::ARROW;
 
 fn s(v: impl Into<String>) -> Option<Value> {
     Some(Value::Str(v.into()))
@@ -26,367 +38,653 @@ fn n(v: f64) -> Option<Value> {
     Some(Value::Num(v))
 }
 
-fn translate(x: f64, y: f64) -> Option<Value> {
-    s(format!("translate({},{})", num(x), num(y)))
+/// How a render runs.
+pub struct RenderContext<'a> {
+    /// The theme the colours come from.
+    pub theme: &'a Theme,
+    /// The `c4` config section.
+    pub config: &'a C4Config,
+    /// The SVG element's id.
+    pub id: &'a str,
 }
 
-fn color(value: &str, fallback: &str) -> String {
-    check_color(value).unwrap_or_else(|| fallback.to_owned())
+struct Dropped {
+    where_: String,
+    value: String,
+    config: bool,
 }
 
-/// v12's grey for lines and their texts, which naiad draws in the theme's colour instead.
-const V12_GREY: &str = "#444444";
+/// Checks colours, collecting what it drops; reads theme colours once.
+struct Colours<'a> {
+    theme: &'a Theme,
+    dropped: Vec<Dropped>,
+    read: HashMap<&'static str, String>,
+}
 
-/// A line or text colour: the theme's `fallback` for v12's grey or an invalid colour.
-fn neutral(value: &str, fallback: &str) -> String {
-    if value.eq_ignore_ascii_case(V12_GREY) {
-        fallback.to_owned()
-    } else {
-        color(value, fallback)
+impl Colours<'_> {
+    fn theme(&mut self, name: &'static str) -> String {
+        if let Some(p) = self.read.get(name) {
+            return p.clone();
+        }
+        let p = self.theme.color(name);
+        self.read.insert(name, p.clone());
+        p
+    }
+
+    fn checked_str(&mut self, value: Option<&str>, where_: String) -> Option<String> {
+        let value = value?;
+        let c = check_color(value);
+        if c.is_none() {
+            self.dropped.push(Dropped {
+                where_,
+                value: naiad_core::jsnum::json_string(value),
+                config: false,
+            });
+        }
+        c
+    }
+
+    fn checked_json(&mut self, value: Option<&Json>, where_: String) -> Option<String> {
+        let value = value?;
+        let c = match value {
+            Json::String(v) => check_color(v),
+            _ => None,
+        };
+        if c.is_none() {
+            let text = match value {
+                Json::String(v) => naiad_core::jsnum::json_string(v),
+                Json::Number(x) => x
+                    .as_f64()
+                    .map_or_else(|| x.to_string(), naiad_core::jsnum::to_string),
+                other => serde_json::to_string(other).unwrap_or_default(),
+            };
+            self.dropped.push(Dropped {
+                where_,
+                value: text,
+                config: true,
+            });
+        }
+        c
     }
 }
 
-struct Paint {
-    font: String,
+struct ElementPaint {
     fill: String,
     stroke: String,
-    title: String,
-    line: String,
     text: String,
-    scope: String,
 }
 
-/// Writes the C4 diagram as an SVG document.
+struct BoundaryPaint {
+    fill: String,
+    stroke: String,
+    text: Option<String>,
+}
+
+struct RelationPaint {
+    stroke: String,
+    head: String,
+    text: Option<(String, String)>,
+}
+
+struct Paints {
+    elements: HashMap<usize, ElementPaint>,
+    boundaries: HashMap<usize, BoundaryPaint>,
+    relations: HashMap<usize, RelationPaint>,
+    title: Option<String>,
+}
+
+fn named(name: &str, owner: &str) -> String {
+    format!("${name} of {owner}")
+}
+
+fn default_paint(key: &str) -> String {
+    check_color(default_color(key)).unwrap_or_else(|| default_color(key).to_owned())
+}
+
+fn paints(
+    model: &C4Model,
+    layout: &C4Layout,
+    ctx: &RenderContext<'_>,
+) -> (Paints, Option<Diagnostic>) {
+    let mut colours = Colours {
+        theme: ctx.theme,
+        dropped: Vec::new(),
+        read: HashMap::new(),
+    };
+    let mut boundaries = HashMap::new();
+    for b in &layout.boundaries {
+        let bag = &model.boundaries[b.index];
+        let fill = colours
+            .checked_str(bag.field("bgColor"), named("bgColor", &bag.alias))
+            .unwrap_or_else(|| "none".to_owned());
+        let stroke =
+            match colours.checked_str(bag.field("borderColor"), named("borderColor", &bag.alias)) {
+                Some(c) => c,
+                None => colours.theme("c4BoundaryColor"),
+            };
+        let header = b.label.is_some() || b.type_.is_some() || b.descr.is_some();
+        let text = header.then(|| colours.theme("c4BoundaryColor"));
+        boundaries.insert(b.index, BoundaryPaint { fill, stroke, text });
+    }
+    let mut palette: HashMap<&str, (String, String)> = HashMap::new();
+    let mut elements = HashMap::new();
+    for e in &layout.elements {
+        let bag = &model.elements[e.index];
+        let kind = bag.kind.as_str();
+        if !palette.contains_key(kind) {
+            let mut paint = |part: &str| {
+                let key = format!("{kind}_{part}_color");
+                colours
+                    .checked_json(ctx.config.palette(&key), format!("c4.{key}"))
+                    .unwrap_or_else(|| default_paint(&key))
+            };
+            let got = (paint("bg"), paint("border"));
+            palette.insert(kind, got);
+        }
+        let (bg, border) = palette[kind].clone();
+        let fill = colours
+            .checked_str(bag.field("bgColor"), named("bgColor", &bag.alias))
+            .unwrap_or(bg);
+        let stroke = colours
+            .checked_str(bag.field("borderColor"), named("borderColor", &bag.alias))
+            .unwrap_or(border);
+        let text = colours
+            .checked_str(bag.field("fontColor"), named("fontColor", &bag.alias))
+            .unwrap_or_else(|| "#FFFFFF".to_owned());
+        elements.insert(e.index, ElementPaint { fill, stroke, text });
+    }
+    let mut relations = HashMap::new();
+    for r in &layout.relations {
+        let bag = &model.relations[r.index];
+        let owner = format!("{} -> {}", bag.from, bag.to);
+        let stroke = match colours.checked_str(bag.field("lineColor"), named("lineColor", &owner)) {
+            Some(c) => c,
+            None => colours.theme("c4RelationColor"),
+        };
+        let given = colours.checked_str(bag.field("textColor"), named("textColor", &owner));
+        let text = if r.label.is_some() || r.techn.is_some() {
+            Some(given.unwrap_or_else(|| colours.theme("c4RelationColor")))
+        } else {
+            None
+        };
+        let head = colours.theme("textColor");
+        let text = text.map(|t| (t, colours.theme("background")));
+        relations.insert(r.index, RelationPaint { stroke, head, text });
+    }
+    let title = layout.title.as_ref().map(|_| colours.theme("c4TitleColor"));
+    let warning = (!colours.dropped.is_empty()).then(|| {
+        let _ = colours.dropped.iter().any(|d| d.config);
+        Diagnostic::warning(
+            C4_COLOR_INVALID,
+            format!(
+                "Not a colour, so the default is drawn instead: {}",
+                colours
+                    .dropped
+                    .iter()
+                    .map(|d| format!("{} {}", d.where_, d.value))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Range::default(),
+        )
+    });
+    (
+        Paints {
+            elements,
+            boundaries,
+            relations,
+            title,
+        },
+        warning,
+    )
+}
+
+struct Scene<'a> {
+    w: SvgWriter,
+    model: &'a C4Model,
+    paint: Paints,
+    family: String,
+}
+
+/// Writes the C4 diagram as an SVG document; dropped colours warn into `warnings`.
 pub fn render_c4(
     model: &C4Model,
     layout: &C4Layout,
-    config: &C4Config,
-    theme: &Theme,
-    id: &str,
+    ctx: &RenderContext<'_>,
+    warnings: &mut Vec<Diagnostic>,
 ) -> String {
-    let p = Paint {
-        font: theme.font(),
-        fill: theme.color("mainBkg"),
-        stroke: theme.color("nodeBorder"),
-        title: theme.color("titleColor"),
-        line: theme.color("lineColor"),
-        text: theme.color("textColor"),
-        scope: style_scope(id),
+    let (paint, warning) = paints(model, layout, ctx);
+    warnings.extend(warning);
+    let family = ctx.theme.value("fontFamily");
+    let mut scene = Scene {
+        w: SvgWriter::new(),
+        model,
+        paint,
+        family,
     };
-    let mut w = SvgWriter::new();
+    let width = layout.width.ceil().max(1.0);
+    let height = layout.height.ceil().max(1.0);
+    let font = ctx.theme.font();
     open_root(
-        &mut w,
+        &mut scene.w,
         &Root {
             class: "mermaid-c4",
             roledescription: "c4",
-            view_box: layout.view_box,
-            use_max_width: config.use_max_width,
-            id,
+            view_box: [0.0, 0.0, width, height],
+            use_max_width: ctx.config.use_max_width(),
+            id: ctx.id,
             title: naiad_core::preprocess::js_trim(&model.acc_title),
             desc: naiad_core::preprocess::js_trim(&model.acc_descr),
-            theme,
-            font_family: &p.font,
+            theme: ctx.theme,
+            font_family: &font,
             font_size: None,
         },
     );
-    markers(&mut w, &p);
-    for item in &layout.items {
-        match item {
-            Item::Shape(d) => shape(&mut w, d, &p, id),
-            Item::Boundary(b) => boundary(&mut w, b, &p),
+    if let (Some(title), Some(fill)) = (&layout.title, scene.paint.title.clone()) {
+        draw_text(&mut scene, title, "c4-title", &fill, None);
+    }
+    if !layout.boundaries.is_empty() {
+        scene.w.open("g", &[("class", s("c4-boundaries"))]);
+        for b in &layout.boundaries {
+            draw_boundary(&mut scene, b);
         }
+        scene.w.close();
     }
-    rels(&mut w, &layout.rels, &p);
-    if let Some((x, y, text)) = &layout.title {
-        w.open(
-            "text",
-            &[
-                ("class", s("c4-title")),
-                ("x", n(*x)),
-                ("y", n(*y)),
-                ("fill", s(&p.title)),
-            ],
-        );
-        w.text(&display_entities(text));
-        w.close();
+    if !layout.elements.is_empty() {
+        scene.w.open("g", &[("class", s("c4-elements"))]);
+        for e in &layout.elements {
+            draw_element(&mut scene, e);
+        }
+        scene.w.close();
     }
-    w.close();
-    w.finish()
+    if !layout.relations.is_empty() {
+        scene.w.open("g", &[("class", s("c4-relations"))]);
+        for r in &layout.relations {
+            draw_relation(&mut scene, r);
+        }
+        scene.w.close();
+    }
+    scene.w.close();
+    scene.w.finish()
 }
 
-fn markers(w: &mut SvgWriter, p: &Paint) {
-    let scope = &p.scope;
-    w.open("defs", &[]);
-    for (name, ref_x, d) in [
-        ("arrowhead", 9.0, "M 0 0 L 10 5 L 0 10 z"),
-        ("arrowend", 1.0, "M 10 0 L 0 5 L 10 10 z"),
-    ] {
-        w.open(
-            "marker",
-            &[
-                ("id", s(format!("{scope}-{name}"))),
-                ("refX", n(ref_x)),
-                ("refY", n(5.0)),
-                ("markerUnits", s("userSpaceOnUse")),
-                ("markerWidth", n(12.0)),
-                ("markerHeight", n(12.0)),
-                ("orient", s("auto")),
-            ],
-        );
-        w.leaf("path", &[("d", s(d)), ("fill", s(&p.line))]);
-        w.close();
-    }
-    w.close();
+/// The font attributes of a label, beside the root's family.
+fn font_attrs(scene: &Scene<'_>, label: &Placed) -> [Attr; 3] {
+    let font = &label.font;
+    let family = if font.family == scene.family {
+        None
+    } else {
+        check_style(&[format!("font-family:{}", font.family)], &mut Vec::new())
+            .text
+            .get("font-family")
+            .cloned()
+    };
+    let weight = if font.weight >= 700.0 {
+        s("bold")
+    } else if font.weight != 400.0 {
+        s(naiad_core::jsnum::to_string(font.weight))
+    } else {
+        None
+    };
+    [
+        ("font-family", family),
+        ("font-size", n(font.size)),
+        ("font-weight", weight),
+    ]
 }
 
-fn shape(w: &mut SvgWriter, d: &ShapeDraw, p: &Paint, id: &str) {
-    let fill = d
-        .fill
-        .as_deref()
-        .and_then(check_color)
-        .unwrap_or_else(|| p.fill.clone());
-    let stroke = d
-        .stroke
-        .as_deref()
-        .and_then(check_color)
-        .unwrap_or_else(|| p.stroke.clone());
-    let ink = color(&d.font_color, "#FFFFFF");
-    let mut class = format!("node c4-shape c4-{}", d.ty);
-    if d.ty.starts_with("external_") {
-        class.push_str(" c4-external");
-    }
-    w.open("g", &[("transform", translate(d.center.0, d.center.1))]);
-    w.open(
-        "g",
-        &[("class", s(class)), ("id", s(format!("{id}-{}", d.alias)))],
-    );
-    let paint = [
-        ("fill", s(&fill)),
-        ("stroke", s(&stroke)),
-        ("stroke-width", n(2.0)),
-    ];
-    match &d.outline {
-        Outline::Person {
-            x,
-            y,
-            width,
-            height,
-            r,
-            cy,
-            head,
-        } => {
-            w.open("g", &[("class", s("basic label-container"))]);
-            let mut a = vec![
-                ("x", n(*x)),
-                ("y", n(*y)),
-                ("width", n(*width)),
-                ("height", n(*height)),
-                ("rx", n(*r)),
-                ("ry", n(*r)),
-            ];
-            a.extend(paint.clone());
-            w.leaf("rect", &a);
-            let mut a = vec![("cx", n(0.0)), ("cy", n(*cy)), ("r", n(*head))];
-            a.extend(paint.clone());
-            w.leaf("circle", &a);
-            w.close();
-        }
-        Outline::Rect {
-            x,
-            y,
-            width,
-            height,
-        } => {
-            let mut a = vec![
-                ("class", s("basic label-container")),
-                ("rx", n(RADIUS)),
-                ("ry", n(RADIUS)),
-                ("x", n(*x)),
-                ("y", n(*y)),
-                ("width", n(*width)),
-                ("height", n(*height)),
-            ];
-            a.extend(paint.clone());
-            w.leaf("rect", &a);
-        }
-        o @ (Outline::Cylinder { .. } | Outline::HCyl { .. }) => {
-            let (tx, ty) = o.at();
-            let mut a = vec![
-                ("class", s("basic label-container outer-path")),
-                ("d", s(o.path(&num).unwrap_or_default())),
-                ("transform", translate(tx, ty)),
-            ];
-            a.extend(paint.clone());
-            w.leaf("path", &a);
-        }
-        o @ Outline::Frame { .. } => {
-            let (tx, ty) = o.at();
-            let points: Vec<f64> = o
-                .points()
-                .unwrap_or_default()
-                .into_iter()
-                .flat_map(|(x, y)| [x, y])
-                .collect();
-            let mut a = vec![
-                ("class", s("label-container")),
-                ("points", Some(Value::Points(points))),
-                ("transform", translate(tx, ty)),
-            ];
-            a.extend(paint.clone());
-            w.leaf("polygon", &a);
-        }
-    }
-    w.open(
-        "g",
+/// A label as a `<text>`, centred in its box.
+fn draw_text(
+    scene: &mut Scene<'_>,
+    label: &Placed,
+    class: &'static str,
+    fill: &str,
+    data_id: Option<&str>,
+) {
+    let [family, size, weight] = font_attrs(scene, label);
+    scene.w.label(
+        &label.text,
+        label.x + label.width / 2.0,
+        label.y + label.height / 2.0,
         &[
-            ("class", s("label")),
-            ("transform", translate(d.label_at.0, d.label_at.1)),
-            ("fill", s(&ink)),
-            ("font-size", n(d.font_size)),
+            ("class", s(class)),
+            ("data-id", data_id.and_then(s_ref)),
+            ("fill", s(fill)),
+            family,
+            size,
+            weight,
         ],
     );
-    for section in &d.sections {
-        w.open(
-            "g",
-            &[
-                ("class", s(section.class)),
-                ("transform", translate(section.at.0, section.at.1)),
-            ],
-        );
-        w.open(
-            "text",
-            &[
-                ("font-size", n(section.size)),
-                (
-                    "font-weight",
-                    section.bold.then(|| Value::Str("bold".into())),
-                ),
-                ("text-anchor", s("middle")),
-            ],
-        );
-        for (i, line) in section.lines.iter().enumerate() {
-            if line.is_empty() {
-                continue;
-            }
-            w.open(
-                "tspan",
-                &[
-                    ("x", n(0.0)),
-                    ("y", n((i as f64 * 1.1 - 0.1 + 1.1) * section.size)),
-                ],
-            );
-            w.text(&line.join(" "));
-            w.close();
-        }
-        w.close();
-        w.close();
-    }
-    w.close();
-    w.close();
-    w.close();
 }
 
-fn text_line(w: &mut SvgWriter, t: &TextLine, p: &Paint) {
-    w.open(
-        "text",
+fn s_ref(v: &str) -> Option<Value> {
+    s(v)
+}
+
+fn draw_boundary(scene: &mut Scene<'_>, b: &BoundaryOut) {
+    let bag = &scene.model.boundaries[b.index];
+    let alias = bag.alias.clone();
+    let p = &scene.paint.boundaries[&b.index];
+    let (fill, stroke, text) = (p.fill.clone(), p.stroke.clone(), p.text.clone());
+    let (cls, dash) = if bag.node_kind.is_some() {
+        ("c4-boundary c4-deployment-node", None)
+    } else {
+        ("c4-boundary", s(BOUNDARY_DASH))
+    };
+    scene.w.open(
+        "g",
         &[
-            ("x", n(t.x)),
-            ("y", n(t.y + t.dy)),
-            ("text-anchor", s("middle")),
-            ("dominant-baseline", s("middle")),
-            ("font-size", n(t.size)),
-            ("font-weight", t.bold.then(|| Value::Str("bold".into()))),
-            ("font-style", t.italic.then(|| Value::Str("italic".into()))),
-            ("fill", s(neutral(&t.fill, &p.text))),
+            ("class", s(cls)),
+            ("data-id", s(alias.as_str())),
+            ("data-ast", s(bag.ast.as_str())),
         ],
     );
-    w.text(&display_entities(&t.text));
-    w.close();
-}
-
-fn boundary(w: &mut SvgWriter, b: &BoundaryDraw, p: &Paint) {
-    w.open("g", &[("class", s("c4-boundary"))]);
-    w.leaf(
+    scene.w.leaf(
         "rect",
         &[
-            ("x", n(b.x)),
-            ("y", n(b.y)),
-            ("width", n(b.width)),
-            ("height", n(b.height)),
-            ("rx", n(2.5)),
-            ("ry", n(2.5)),
-            ("fill", s(color(&b.fill, "none"))),
-            ("stroke", s(neutral(&b.stroke, &p.line))),
-            ("stroke-width", n(1.0)),
-            (
-                "stroke-dasharray",
-                b.dashed.then(|| Value::Str("7.0,7.0".into())),
-            ),
+            ("x", n(b.r#box.x)),
+            ("y", n(b.r#box.y)),
+            ("width", n(b.r#box.width)),
+            ("height", n(b.r#box.height)),
+            ("rx", n(m::BOUNDARY_RADIUS)),
+            ("fill", s(fill)),
+            ("stroke", s(stroke)),
+            ("stroke-width", n(BOUNDARY_STROKE)),
+            ("stroke-dasharray", dash),
         ],
     );
-    for t in &b.texts {
-        text_line(w, t, p);
+    if let Some(fill) = text {
+        for (label, cls) in [
+            (&b.label, "c4-boundary-label"),
+            (&b.type_, "c4-boundary-type"),
+            (&b.descr, "c4-boundary-descr"),
+        ] {
+            if let Some(l) = label {
+                draw_text(scene, l, cls, &fill, Some(&alias));
+            }
+        }
     }
-    w.close();
+    scene.w.close();
 }
 
-fn rels(w: &mut SvgWriter, rels: &[RelDraw], p: &Paint) {
-    let scope = &p.scope;
-    if rels.is_empty() {
-        return;
+/// v12's element classes: `node c4-shape c4-<kind>`, and `c4-external` for an external kind.
+fn element_class(kind: &str) -> String {
+    let ext = if is_external(kind) {
+        " c4-external"
+    } else {
+        ""
+    };
+    format!("node c4-shape c4-{kind}{ext}")
+}
+
+fn draw_element(scene: &mut Scene<'_>, e: &ElementOut) {
+    let bag = &scene.model.elements[e.index];
+    let p = &scene.paint.elements[&e.index];
+    let (fill, stroke, text) = (p.fill.clone(), p.stroke.clone(), p.text.clone());
+    scene.w.open(
+        "g",
+        &[
+            ("class", s(element_class(&bag.kind))),
+            ("data-id", s(bag.alias.as_str())),
+            ("data-ast", s(bag.ast.as_str())),
+        ],
+    );
+    draw_shape(&mut scene.w, e, &fill, &stroke);
+    scene.w.open(
+        "g",
+        &[("class", s("label")), ("data-id", s(bag.alias.as_str()))],
+    );
+    for (label, cls) in [
+        (&e.name, "c4-name"),
+        (&e.type_, "c4-type"),
+        (&e.descr, "c4-descr"),
+    ] {
+        if let Some(l) = label {
+            draw_text(scene, l, cls, &text, None);
+        }
     }
-    w.open("g", &[("class", s("c4-rels"))]);
-    for r in rels {
-        let stroke = neutral(&r.stroke, &p.line);
-        let start = r
-            .arrow_start
-            .then(|| Value::Str(format!("url(#{scope}-arrowend)")));
-        let end = r
-            .arrow_end
-            .then(|| Value::Str(format!("url(#{scope}-arrowhead)")));
-        if r.straight {
-            w.leaf(
-                "line",
-                &[
-                    ("x1", n(r.start.0)),
-                    ("y1", n(r.start.1)),
-                    ("x2", n(r.end.0)),
-                    ("y2", n(r.end.1)),
-                    ("stroke-width", n(1.0)),
-                    ("stroke", s(&stroke)),
-                    ("fill", s("none")),
-                    ("marker-end", end),
-                    ("marker-start", start),
-                ],
+    scene.w.close();
+    scene.w.close();
+}
+
+/// Draws an element's shape filling its box.
+fn draw_shape(w: &mut SvgWriter, e: &ElementOut, fill: &str, stroke: &str) {
+    let crate::layout::Rect {
+        x,
+        y,
+        width: ww,
+        height: hh,
+    } = e.r#box;
+    let outline = |rest: &[Attr]| -> Vec<Attr> {
+        let mut a: Vec<Attr> = vec![
+            ("class", s("label-container")),
+            ("stroke", s(stroke)),
+            ("stroke-width", n(ELEMENT_STROKE)),
+            ("fill", s(fill)),
+        ];
+        a.extend_from_slice(rest);
+        a
+    };
+    let inner = |d: String| -> Vec<Attr> {
+        vec![
+            ("stroke", s(stroke)),
+            ("stroke-width", n(ELEMENT_STROKE)),
+            ("fill", s("none")),
+            ("d", s(d)),
+        ]
+    };
+    match e.shape {
+        Form::Rounded => w.outline(
+            "node",
+            "rect",
+            &outline(&[
+                ("x", n(x)),
+                ("y", n(y)),
+                ("width", n(ww)),
+                ("height", n(hh)),
+                ("rx", n(m::SHAPE_RADIUS)),
+            ]),
+        ),
+        Form::Person => {
+            let head = m::PERSON_HEAD;
+            w.outline(
+                "node",
+                "rect",
+                &outline(&[
+                    ("x", n(x)),
+                    ("y", n(y + head)),
+                    ("width", n(ww)),
+                    ("height", n(hh - head)),
+                    ("rx", n(m::SHAPE_RADIUS)),
+                ]),
             );
-        } else {
-            let c = r.control();
-            w.leaf(
-                "path",
+            w.outline(
+                "node",
+                "circle",
+                &outline(&[
+                    ("cx", n(x + ww / 2.0)),
+                    ("cy", n(y + m::PERSON_HEAD_CENTRE)),
+                    ("r", n(m::PERSON_HEAD_RADIUS)),
+                ]),
+            );
+        }
+        Form::Cyl => {
+            let rx = ww / 2.0;
+            let ry = js_min(cap_ry(ww), hh / 2.0);
+            let top = y + ry;
+            let bottom = y + hh - ry;
+            let d = PathBuilder::new()
+                .move_to(x, top)
+                .arc_to(rx, ry, 0.0, false, true, x + ww, top)
+                .line_to(x + ww, bottom)
+                .arc_to(rx, ry, 0.0, false, true, x, bottom)
+                .close()
+                .done();
+            w.outline("node", "path", &outline(&[("d", s(d))]));
+            let rim = PathBuilder::new()
+                .move_to(x, top)
+                .arc_to(rx, ry, 0.0, false, false, x + ww, top)
+                .done();
+            w.outline("divider", "path", &inner(rim));
+        }
+        Form::HCyl => {
+            let ry = hh / 2.0;
+            let rx = js_min(queue_rx(hh), ww / 2.0);
+            let l = x + rx;
+            let r = x + ww - rx;
+            let d = PathBuilder::new()
+                .move_to(l, y)
+                .line_to(r, y)
+                .arc_to(rx, ry, 0.0, false, true, r, y + hh)
+                .line_to(l, y + hh)
+                .arc_to(rx, ry, 0.0, false, true, l, y)
+                .close()
+                .done();
+            w.outline("node", "path", &outline(&[("d", s(d))]));
+            let rim = PathBuilder::new()
+                .move_to(r, y)
+                .arc_to(rx, ry, 0.0, false, false, r, y + hh)
+                .done();
+            w.outline("divider", "path", &inner(rim));
+        }
+        Form::FrRect => {
+            w.outline(
+                "node",
+                "rect",
+                &outline(&[
+                    ("x", n(x)),
+                    ("y", n(y)),
+                    ("width", n(ww)),
+                    ("height", n(hh)),
+                ]),
+            );
+            let left = x + m::FRAME_INSET;
+            let right = x + ww - m::FRAME_INSET;
+            let d = PathBuilder::new()
+                .move_to(left, y)
+                .line_to(left, y + hh)
+                .move_to(right, y)
+                .line_to(right, y + hh)
+                .done();
+            w.outline("divider", "path", &inner(d));
+        }
+        Form::Frame => {}
+    }
+}
+
+/// The relation's kind as its class names it: v12's, else `rel`.
+fn kind_of(kind: &str) -> &str {
+    if C4_RELATION_KINDS.contains(&kind) {
+        kind
+    } else {
+        "rel"
+    }
+}
+
+fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
+    let bag = &scene.model.relations[rel.index];
+    let p = &scene.paint.relations[&rel.index];
+    let (stroke, head, text) = (p.stroke.clone(), p.head.clone(), p.text.clone());
+    let data_id = format!("{}->{}", bag.from, bag.to);
+    scene.w.open(
+        "g",
+        &[
+            ("class", s("c4-relation")),
+            ("data-id", s(data_id.as_str())),
+        ],
+    );
+    if let Some(descr) = bag.field("descr") {
+        let descr = naiad_core::preprocess::js_trim(descr);
+        if !descr.is_empty() {
+            scene.w.open("title", &[]);
+            scene.w.text(descr);
+            scene.w.close();
+        }
+    }
+    scene.w.leaf(
+        "path",
+        &[
+            ("class", s(format!("c4-rel c4-rel-{}", kind_of(&bag.kind)))),
+            ("data-id", s(data_id.as_str())),
+            ("data-ast", s(bag.ast.as_str())),
+            ("d", s(line_path(rel))),
+            ("fill", s("none")),
+            ("stroke", s(stroke)),
+            ("stroke-width", n(RELATION_STROKE)),
+        ],
+    );
+    if rel.start_arrow {
+        arrowhead(&mut scene.w, rel.start, &head);
+    }
+    if rel.end_arrow {
+        arrowhead(&mut scene.w, rel.end, &head);
+    }
+    if let Some((fill, bkg)) = text {
+        if let Some(b) = rel.label_box {
+            scene.w.leaf(
+                "rect",
                 &[
-                    ("fill", s("none")),
-                    ("stroke-width", n(1.0)),
-                    ("stroke", s(&stroke)),
-                    (
-                        "d",
-                        s(format!(
-                            "M{},{} Q{},{} {},{}",
-                            num(r.start.0),
-                            num(r.start.1),
-                            num(c.0),
-                            num(c.1),
-                            num(r.end.0),
-                            num(r.end.1)
-                        )),
-                    ),
-                    ("marker-end", end),
-                    ("marker-start", start),
+                    ("class", s("c4-rel-label-box")),
+                    ("x", n(b.x)),
+                    ("y", n(b.y)),
+                    ("width", n(b.width)),
+                    ("height", n(b.height)),
+                    ("fill", s(bkg)),
+                    ("stroke", s("none")),
                 ],
             );
         }
-        for t in &r.texts {
-            text_line(w, t, p);
+        if let Some(l) = &rel.label {
+            draw_text(scene, l, "c4-rel-label", &fill, Some(&data_id));
+        }
+        if let Some(l) = &rel.techn {
+            draw_text(scene, l, "c4-rel-techn", &fill, Some(&data_id));
         }
     }
-    w.close();
+    scene.w.close();
+}
+
+/// The line, from outline to outline, stopped under the arrowheads at its ends.
+fn line_path(rel: &RelationOut) -> String {
+    let trim = |a: bool| if a { ARROW_LENGTH } else { 0.0 };
+    let mut path = PathBuilder::new();
+    for c in relation_path(
+        &rel.points,
+        rel.controls.as_ref(),
+        rel.route == "loop",
+        rel.start,
+        rel.end,
+        trim(rel.start_arrow),
+        trim(rel.end_arrow),
+    ) {
+        path = match c {
+            Cmd::Q(x1, y1, x, y) => path.quad_to(x1, y1, x, y),
+            Cmd::C(x1, y1, x2, y2, x, y) => path.curve_to(x1, y1, x2, y2, x, y),
+            Cmd::M(x, y) => path.move_to(x, y),
+            Cmd::L(x, y) => path.line_to(x, y),
+        };
+    }
+    path.done()
+}
+
+/// v12's arrowhead inline: its tip on the outline at `end`, pointing the way the end does.
+fn arrowhead(w: &mut SvgWriter, end: End, fill: &str) {
+    let half = ARROW_WIDTH / 2.0;
+    let bx = end.x - end.dx * ARROW_LENGTH;
+    let by = end.y - end.dy * ARROW_LENGTH;
+    let d = PathBuilder::new()
+        .move_to(end.x, end.y)
+        .line_to(bx - end.dy * half, by + end.dx * half)
+        .line_to(bx + end.dy * half, by - end.dx * half)
+        .close()
+        .done();
+    w.leaf(
+        "path",
+        &[
+            ("class", s("marker")),
+            ("d", s(d)),
+            ("fill", s(fill)),
+            ("stroke", s("none")),
+        ],
+    );
 }

@@ -1,0 +1,7 @@
+╭──────────────────────────────────────────────────────────────╮             ╭─────────────────────────╮
+│                                                              │             │            B            │
+│                                                              ├─── Uses ───►│    [Software System]    │
+│               A person with a rather long name               │             ╰─────────────────────────╯
+│                           [Person]                           │
+│ and a description that is long enough to wrap twice or more  │
+╰──────────────────────────────────────────────────────────────╯

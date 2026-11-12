@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parse error on line 4:\n...textPerson(a, \"A\"\n--------------------^\nExpecting 'NEWLINE', 'EOF', 'LBRACE', 'RBRACE', 'STR', 'STR_KEY', 'ATTRIBUTE', 'ATTRIBUTE_EMPTY', got '1'"
- }
-}

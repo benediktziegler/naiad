@@ -1,20 +1,20 @@
-// Ported from mermaid 12.3.0, the `c4` section of `src/schemas/config.schema.yaml` (its
-// defaults) as `src/diagrams/c4/c4Renderer.ts`, `c4ShapeAdapter.ts` and `styles.js` read it.
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/config.ts` and
+// `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! The `c4` config section.
+//! The `c4` config section. It keeps the values as given, so front matter and `%%{init}%%`
+//! round-trip, and reads them as upstream's layout and renderer do.
 
+use naiad_core::Diagnostic;
+use naiad_core::jsnum::parse_number;
+use naiad_core::svg::{Value as AttrValue, check_style};
+use naiad_core::text::font_size_px;
 use serde::de::{IgnoredAny, MapAccess, Visitor};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value};
 
-/// The largest margin, padding or width naiad lays out with. Mermaid 12 has no limit.
-pub const MAX_SIZE: f64 = 10_000.0;
-/// The largest font size naiad measures with.
-pub const MAX_FONT_SIZE: f64 = 1_000.0;
-
-/// The element types, in v12's order (`C4_ELEMENT_TYPES`).
-pub const ELEMENT_TYPES: [&str; 20] = [
+/// The twenty element kinds, each base kind then its external twin.
+pub const ELEMENT_KINDS: [&str; 20] = [
     "person",
     "external_person",
     "system",
@@ -37,261 +37,19 @@ pub const ELEMENT_TYPES: [&str; 20] = [
     "external_component_queue",
 ];
 
-/// The font of one kind of text.
-#[derive(Debug, Clone, PartialEq)]
-pub struct FontConfig {
-    /// `…FontSize` (14; 12 for relations).
-    pub size: f64,
-    /// `…FontFamily` (`"Open Sans", sans-serif`).
-    pub family: String,
-    /// `…FontWeight` (`normal`).
-    pub weight: String,
-}
-
-impl FontConfig {
-    fn new(size: f64) -> Self {
-        Self {
-            size,
-            family: "\"Open Sans\", sans-serif".to_owned(),
-            weight: "normal".to_owned(),
-        }
-    }
-
-    /// Whether the weight is bold, as CSS reads it.
-    pub fn bold(&self) -> bool {
-        is_bold(&self.weight)
-    }
-}
-
-/// Whether a CSS `font-weight` is bold.
-pub fn is_bold(w: &str) -> bool {
-    matches!(w, "bold" | "bolder") || w.parse::<f64>().is_ok_and(|n| n >= 600.0)
-}
-
-/// An element type's look.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ElementStyle {
-    /// The label's font.
-    pub font: FontConfig,
-    /// `<type>_bg_color`.
-    pub bg_color: String,
-    /// `<type>_border_color`.
-    pub border_color: String,
-}
-
-/// The `c4` config section, with Mermaid 12's defaults. Read leniently: `null` or a value of
-/// the wrong type means the default (with a `C4_CONFIG_IGNORED` warning for a wrong type);
-/// sizes must be finite, at least 0 and at most [`MAX_SIZE`], font sizes above 0 and at most
-/// [`MAX_FONT_SIZE`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(into = "Value")]
+/// The `c4` config section as given (known keys only).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct C4Config {
-    /// Scale the SVG to its container (`width="100%"` and a `max-width`).
-    pub use_max_width: bool,
-    /// The space left and right of the drawing and between boundaries (50).
-    pub diagram_margin_x: f64,
-    /// The space above and below the drawing and boundaries (10).
-    pub diagram_margin_y: f64,
-    /// The space around elements (50).
-    pub c4_shape_margin: f64,
-    /// The space inside elements (20).
-    pub c4_shape_padding: f64,
-    /// The width of elements (216).
-    pub width: f64,
-    /// In v12's schema, unused by its renderer (60).
-    pub height: f64,
-    /// In v12's schema, unused by its renderer (10).
-    pub box_margin: f64,
-    /// In v12's schema; the renderer uses `UpdateLayoutConfig`'s value (4).
-    pub c4_shape_in_row: f64,
-    /// In v12's schema; the renderer uses `UpdateLayoutConfig`'s value (2).
-    pub c4_boundary_in_row: f64,
-    /// Added to the left of each new row of elements (0).
-    pub next_line_padding_x: f64,
-    /// Wrap element labels to the element width, and (with the root `wrap`) relation and
-    /// boundary texts (true).
-    pub wrap: bool,
-    /// In v12's schema, unused by its renderer (10).
-    pub wrap_padding: f64,
-    /// Each element type's font and colours, in [`ELEMENT_TYPES`] order.
-    pub elements: Vec<ElementStyle>,
-    /// Boundary texts' font.
-    pub boundary_font: FontConfig,
-    /// Relation texts' font.
-    pub message_font: FontConfig,
-    /// Keys whose values were refused, as dotted paths.
-    pub refused: Vec<String>,
-    /// The root config's `wrap` (not part of the `c4` section): v12 records it on every
-    /// element, and wraps relation and boundary texts only where it is true. The facade sets
-    /// it.
+    /// The section's values by key.
+    pub section: Map<String, Value>,
+    /// The root config's `wrap`, which the facade copies in: relation and boundary texts wrap
+    /// only when it is on too. Not part of the section.
     pub root_wrap: Option<bool>,
 }
 
-impl Default for C4Config {
-    fn default() -> Self {
-        Value::Object(Map::new()).into()
-    }
-}
-
-impl C4Config {
-    /// The `…FontFamily` keys set to another family than Mermaid 12's default: naiad draws
-    /// C4 text in the theme's font, so these have no effect.
-    pub fn custom_families(&self) -> Vec<String> {
-        let default = FontConfig::new(0.0).family;
-        ELEMENT_TYPES
-            .iter()
-            .zip(&self.elements)
-            .map(|(ty, e)| (*ty, &e.font))
-            .chain([
-                ("boundary", &self.boundary_font),
-                ("message", &self.message_font),
-            ])
-            .filter(|(_, f)| f.family != default)
-            .map(|(prefix, _)| format!("c4.{prefix}FontFamily"))
-            .collect()
-    }
-
-    /// The style of element type `ty` (`person`, `external_system_db`, …).
-    pub fn element(&self, ty: &str) -> Option<&ElementStyle> {
-        ELEMENT_TYPES
-            .iter()
-            .position(|t| *t == ty)
-            .and_then(|i| self.elements.get(i))
-    }
-}
-
-/// v12's default colours: background, border.
-fn default_colors(ty: &str) -> (&'static str, &'static str) {
-    let external = ty.starts_with("external_");
-    let base = ty.trim_start_matches("external_");
-    let base = base
-        .strip_suffix("_db")
-        .or_else(|| base.strip_suffix("_queue"))
-        .unwrap_or(base);
-    match (base, external) {
-        ("person", false) => ("#08427B", "#073B6F"),
-        ("person", true) => ("#686868", "#8A8A8A"),
-        ("system", false) => ("#1168BD", "#3C7FC0"),
-        ("system", true) => ("#999999", "#8A8A8A"),
-        ("container", false) => ("#438DD5", "#3C7FC0"),
-        ("container", true) => ("#B3B3B3", "#A6A6A6"),
-        ("component", false) => ("#85BBF0", "#78A8D8"),
-        _ => ("#CCCCCC", "#BFBFBF"),
-    }
-}
-
-struct Reader<'a> {
-    map: &'a Map<String, Value>,
-    refused: Vec<String>,
-}
-
-impl Reader<'_> {
-    fn get(&self, key: &str) -> Option<&Value> {
-        self.map.get(key).filter(|v| !v.is_null())
-    }
-
-    fn refuse<T>(&mut self, key: &str, default: T) -> T {
-        self.refused.push(format!("c4.{key}"));
-        default
-    }
-
-    fn number(&mut self, key: &str, default: f64, min: f64, max: f64, open_min: bool) -> f64 {
-        match self.get(key) {
-            None => default,
-            Some(Value::Number(n)) => match n.as_f64() {
-                Some(x) if x.is_finite() && x <= max && (x > min || !open_min && x == min) => x,
-                _ => self.refuse(key, default),
-            },
-            Some(_) => self.refuse(key, default),
-        }
-    }
-
-    fn flag(&mut self, key: &str, default: bool) -> bool {
-        match self.get(key) {
-            None => default,
-            Some(Value::Bool(b)) => *b,
-            Some(_) => self.refuse(key, default),
-        }
-    }
-
-    fn text(&mut self, key: &str, default: &str) -> String {
-        match self.get(key) {
-            None => default.to_owned(),
-            Some(Value::String(s)) => s.clone(),
-            Some(_) => self.refuse(key, default.to_owned()),
-        }
-    }
-
-    /// A font weight: text or a number.
-    fn weight(&mut self, key: &str, default: &str) -> String {
-        match self.get(key) {
-            None => default.to_owned(),
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Number(n)) if n.as_f64().is_some_and(f64::is_finite) => {
-                naiad_core::jsnum::to_string(n.as_f64().unwrap_or_default())
-            }
-            Some(_) => self.refuse(key, default.to_owned()),
-        }
-    }
-
-    fn font(&mut self, prefix: &str, size: f64) -> FontConfig {
-        let d = FontConfig::new(size);
-        FontConfig {
-            size: self.number(
-                &format!("{prefix}FontSize"),
-                d.size,
-                0.0,
-                MAX_FONT_SIZE,
-                true,
-            ),
-            family: self.text(&format!("{prefix}FontFamily"), &d.family),
-            weight: self.weight(&format!("{prefix}FontWeight"), &d.weight),
-        }
-    }
-}
-
-impl From<Value> for C4Config {
-    fn from(v: Value) -> Self {
-        let empty = Map::new();
-        let map = match &v {
-            Value::Object(m) => m,
-            _ => &empty,
-        };
-        let mut r = Reader {
-            map,
-            refused: Vec::new(),
-        };
-        let elements = ELEMENT_TYPES
-            .iter()
-            .map(|ty| {
-                let (bg, border) = default_colors(ty);
-                ElementStyle {
-                    font: r.font(ty, 14.0),
-                    bg_color: r.text(&format!("{ty}_bg_color"), bg),
-                    border_color: r.text(&format!("{ty}_border_color"), border),
-                }
-            })
-            .collect();
-        Self {
-            use_max_width: r.flag("useMaxWidth", true),
-            diagram_margin_x: r.number("diagramMarginX", 50.0, 0.0, MAX_SIZE, false),
-            diagram_margin_y: r.number("diagramMarginY", 10.0, 0.0, MAX_SIZE, false),
-            c4_shape_margin: r.number("c4ShapeMargin", 50.0, 0.0, MAX_SIZE, false),
-            c4_shape_padding: r.number("c4ShapePadding", 20.0, 0.0, MAX_SIZE, false),
-            width: r.number("width", 216.0, 0.0, MAX_SIZE, false),
-            height: r.number("height", 60.0, 0.0, MAX_SIZE, false),
-            box_margin: r.number("boxMargin", 10.0, 0.0, MAX_SIZE, false),
-            c4_shape_in_row: r.number("c4ShapeInRow", 4.0, 0.0, MAX_SIZE, false),
-            c4_boundary_in_row: r.number("c4BoundaryInRow", 2.0, 0.0, MAX_SIZE, false),
-            next_line_padding_x: r.number("nextLinePaddingX", 0.0, 0.0, MAX_SIZE, false),
-            wrap: r.flag("wrap", true),
-            wrap_padding: r.number("wrapPadding", 10.0, 0.0, MAX_SIZE, false),
-            elements,
-            boundary_font: r.font("boundary", 14.0),
-            message_font: r.font("message", 12.0),
-            refused: r.refused,
-            root_wrap: None,
-        }
+impl Serialize for C4Config {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.section.serialize(s)
     }
 }
 
@@ -309,22 +67,27 @@ impl<'de> Deserialize<'de> for C4Config {
                 let mut out = Map::new();
                 while let Some(key) = map.next_key::<String>()? {
                     if is_known_key(&key) {
-                        out.insert(key, map.next_value::<Value>()?);
+                        let v = map.next_value::<Value>()?;
+                        out.insert(key, v);
                     } else {
                         map.next_value::<IgnoredAny>()?;
                     }
                 }
-                Ok(Value::Object(out).into())
+                Ok(C4Config {
+                    section: out,
+                    root_wrap: None,
+                })
             }
         }
         d.deserialize_map(V)
     }
 }
 
-/// Whether `key` is a key of the `c4` section.
+/// Whether `key` is a key of the `c4` section in upstream's schema.
 fn is_known_key(key: &str) -> bool {
-    const FIXED: [&str; 13] = [
+    const FIXED: [&str; 18] = [
         "useMaxWidth",
+        "useWidth",
         "diagramMarginX",
         "diagramMarginY",
         "c4ShapeMargin",
@@ -333,60 +96,214 @@ fn is_known_key(key: &str) -> bool {
         "height",
         "boxMargin",
         "c4ShapeInRow",
-        "c4BoundaryInRow",
         "nextLinePaddingX",
+        "c4BoundaryInRow",
         "wrap",
         "wrapPadding",
+        "layout",
+        "look",
+        "theme",
+        "themeVariables",
     ];
-    let element = |ty: &str| ELEMENT_TYPES.contains(&ty);
-    FIXED.contains(&key)
-        || ["FontSize", "FontFamily", "FontWeight"]
-            .iter()
-            .any(|suffix| {
-                key.strip_suffix(suffix)
-                    .is_some_and(|p| element(p) || p == "boundary" || p == "message")
-            })
-        || ["_bg_color", "_border_color"]
-            .iter()
-            .any(|suffix| key.strip_suffix(suffix).is_some_and(element))
+    if FIXED.contains(&key) {
+        return key != "themeVariables";
+    }
+    for prefix in ELEMENT_KINDS.iter().copied().chain(["boundary", "message"]) {
+        if let Some(rest) = key.strip_prefix(prefix)
+            && matches!(rest, "Font" | "FontFamily" | "FontSize" | "FontWeight")
+        {
+            return true;
+        }
+    }
+    ELEMENT_KINDS.iter().any(|k| {
+        key.strip_prefix(k)
+            .is_some_and(|rest| rest == "_bg_color" || rest == "_border_color")
+    })
 }
 
-impl From<C4Config> for Value {
-    fn from(c: C4Config) -> Self {
-        let mut m = Map::new();
-        let mut put = |k: String, v: Value| {
-            m.insert(k, v);
-        };
-        put("useMaxWidth".into(), c.use_max_width.into());
-        put("diagramMarginX".into(), c.diagram_margin_x.into());
-        put("diagramMarginY".into(), c.diagram_margin_y.into());
-        put("c4ShapeMargin".into(), c.c4_shape_margin.into());
-        put("c4ShapePadding".into(), c.c4_shape_padding.into());
-        put("width".into(), c.width.into());
-        put("height".into(), c.height.into());
-        put("boxMargin".into(), c.box_margin.into());
-        put("c4ShapeInRow".into(), c.c4_shape_in_row.into());
-        put("c4BoundaryInRow".into(), c.c4_boundary_in_row.into());
-        put("nextLinePaddingX".into(), c.next_line_padding_x.into());
-        put("wrap".into(), c.wrap.into());
-        put("wrapPadding".into(), c.wrap_padding.into());
-        let font = |put: &mut dyn FnMut(String, Value), prefix: &str, f: &FontConfig| {
-            put(format!("{prefix}FontSize"), f.size.into());
-            put(format!("{prefix}FontFamily"), f.family.clone().into());
-            let w = match f.weight.parse::<f64>() {
-                Ok(n) if f.weight == naiad_core::jsnum::to_string(n) => Value::from(n),
-                _ => Value::from(f.weight.clone()),
+/// A key's default: upstream's generated `configDefaults`.
+pub fn default_color(key: &str) -> &'static str {
+    let (kind, part) = key
+        .rsplit_once("_color")
+        .and_then(|(k, _)| k.rsplit_once('_'))
+        .unwrap_or(("person", "bg"));
+    let external = kind.starts_with("external_");
+    let base = kind.trim_start_matches("external_");
+    let family = base.split('_').next().unwrap_or(base);
+    let (bg, border) = match (family, external) {
+        ("person", false) => ("#08427B", "#073B6F"),
+        ("person", true) => ("#686868", "#8A8A8A"),
+        ("system", false) => ("#1168BD", "#3C7FC0"),
+        ("system", true) => ("#999999", "#8A8A8A"),
+        ("container", false) => ("#438DD5", "#3C7FC0"),
+        ("container", true) => ("#B3B3B3", "#A6A6A6"),
+        ("component", false) => ("#85BBF0", "#78A8D8"),
+        _ => ("#CCCCCC", "#BFBFBF"),
+    };
+    if part == "bg" { bg } else { border }
+}
+
+/// The layout's options from the section (and the root `wrap`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[allow(missing_docs)]
+pub struct LayoutConfig {
+    pub diagram_margin_x: f64,
+    pub diagram_margin_y: f64,
+    pub c4_shape_margin: f64,
+    pub c4_shape_padding: f64,
+    pub width: f64,
+    pub next_line_padding_x: f64,
+    pub c4_shape_in_row: f64,
+    pub c4_boundary_in_row: f64,
+    pub wrap: bool,
+    /// Relation and boundary texts wrap too: `wrap` and the root `wrap` both on.
+    pub wrap_all: bool,
+}
+
+/// A finite number, or a string that reads as one.
+fn config_number(value: Option<&Value>) -> Option<f64> {
+    let n = match value? {
+        Value::Number(n) => n.as_f64()?,
+        Value::String(s) if !naiad_core::preprocess::js_trim(s).is_empty() => parse_number(s),
+        _ => return None,
+    };
+    n.is_finite().then_some(n)
+}
+
+/// A font as the layout measures it.
+#[derive(Debug, Clone, PartialEq)]
+#[allow(missing_docs)]
+pub struct C4Font {
+    pub family: String,
+    pub size: f64,
+    pub weight: f64,
+}
+
+/// The fonts of the `c4` section.
+#[derive(Debug, Clone)]
+#[allow(missing_docs)]
+pub struct Fonts {
+    elements: Vec<C4Font>,
+    pub boundary: C4Font,
+    pub message: C4Font,
+}
+
+impl Fonts {
+    /// An element kind's font (an unknown kind takes the person's).
+    pub fn element(&self, kind: &str) -> &C4Font {
+        let i = ELEMENT_KINDS.iter().position(|k| *k == kind).unwrap_or(0);
+        &self.elements[i]
+    }
+}
+
+/// A CSS font weight as a number: `bold` and `bolder` are 700, anything else not a number 400.
+fn weight_of(value: Option<&Value>) -> f64 {
+    match value {
+        Some(Value::String(s)) if s == "bold" || s == "bolder" => 700.0,
+        _ => {
+            let n = match value {
+                None => f64::NAN,
+                Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
+                Some(Value::String(s)) => parse_number(s),
+                Some(Value::Bool(b)) => f64::from(u8::from(*b)),
+                Some(Value::Null) => 0.0,
+                Some(_) => f64::NAN,
             };
-            put(format!("{prefix}FontWeight"), w);
-        };
-        for (ty, e) in ELEMENT_TYPES.iter().zip(&c.elements) {
-            font(&mut put, ty, &e.font);
-            put(format!("{ty}_bg_color"), e.bg_color.clone().into());
-            put(format!("{ty}_border_color"), e.border_color.clone().into());
+            if n.is_finite() && n > 0.0 { n } else { 400.0 }
         }
-        font(&mut put, "boundary", &c.boundary_font);
-        font(&mut put, "message", &c.message_font);
-        Value::Object(m)
+    }
+}
+
+impl C4Config {
+    fn get(&self, key: &str) -> Option<&Value> {
+        self.section.get(key)
+    }
+
+    /// Whether the SVG scales to its container.
+    pub fn use_max_width(&self) -> bool {
+        self.get("useMaxWidth") != Some(&Value::Bool(false))
+    }
+
+    /// The layout's options; `root_wrap` is the root config's `wrap`.
+    pub fn layout(&self, root_wrap: Option<bool>) -> LayoutConfig {
+        let length = |key: &str, d: f64| match config_number(self.get(key)) {
+            Some(n) if n >= 0.0 => n,
+            _ => d,
+        };
+        let count = |key: &str, d: f64| match config_number(self.get(key)) {
+            Some(n) if n.fract() == 0.0 && n >= 1.0 => n,
+            _ => d,
+        };
+        let wrap = match self.get("wrap") {
+            Some(Value::Bool(b)) => *b,
+            _ => true,
+        };
+        LayoutConfig {
+            diagram_margin_x: length("diagramMarginX", 50.0),
+            diagram_margin_y: length("diagramMarginY", 10.0),
+            c4_shape_margin: length("c4ShapeMargin", 50.0),
+            c4_shape_padding: length("c4ShapePadding", 20.0),
+            width: length("width", 216.0),
+            next_line_padding_x: config_number(self.get("nextLinePaddingX")).unwrap_or(0.0),
+            c4_shape_in_row: count("c4ShapeInRow", 4.0),
+            c4_boundary_in_row: count("c4BoundaryInRow", 2.0),
+            wrap,
+            wrap_all: wrap && root_wrap == Some(true),
+        }
+    }
+
+    /// The `<prefix>FontFamily`, `FontSize` and `FontWeight` fonts. A family the style check
+    /// refuses falls back to the theme's `family`, with one warning per key.
+    pub fn fonts(&self, family: &str, warnings: &mut Vec<Diagnostic>) -> Fonts {
+        let mut font = |prefix: &str| -> C4Font {
+            let size = if prefix == "message" { 12.0 } else { 14.0 };
+            let key = format!("{prefix}FontFamily");
+            let mut safe = None;
+            if let Some(Value::String(f)) = self.get(&key)
+                && !naiad_core::preprocess::js_trim(f).is_empty()
+            {
+                let checked = check_style(&[format!("font-family:{f}")], &mut Vec::new());
+                safe = match checked.text.get("font-family") {
+                    Some(AttrValue::Str(s)) => Some(s.clone()),
+                    _ => None,
+                };
+                if safe.is_none() {
+                    warnings.push(Diagnostic::warning(
+                        "STYLE_VALUE_DROPPED",
+                        format!(
+                            "Dropped c4.{key} {}: it is not a font family Mermaid allows",
+                            naiad_core::jsnum::json_string(f)
+                        ),
+                        naiad_core::Range::default(),
+                    ));
+                }
+            }
+            let given = match self.get(&format!("{prefix}FontSize")) {
+                Some(Value::String(s)) => font_size_px(s, size),
+                Some(Value::Number(n)) => n
+                    .as_f64()
+                    .and_then(|v| font_size_px(&naiad_core::jsnum::to_string(v), size)),
+                _ => None,
+            };
+            C4Font {
+                family: safe.unwrap_or_else(|| family.to_owned()),
+                size: given.filter(|s| *s > 0.0).unwrap_or(size),
+                weight: weight_of(self.get(&format!("{prefix}FontWeight"))),
+            }
+        };
+        let elements = ELEMENT_KINDS.iter().map(|k| font(k)).collect();
+        let boundary = font("boundary");
+        let message = font("message");
+        Fonts {
+            elements,
+            boundary,
+            message,
+        }
+    }
+
+    /// A palette key's value as given (`person_bg_color`, …).
+    pub fn palette(&self, key: &str) -> Option<&Value> {
+        self.get(key)
     }
 }
 
@@ -395,37 +312,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_leniently_and_round_trips() {
-        let c: C4Config = serde_json::from_value(serde_json::json!({
-            "width": -1,
-            "personFontSize": 20,
-            "messageFontSize": 0,
-            "system_bg_color": "red",
-            "wrap": "no",
-            "boundaryFontWeight": 700,
-        }))
-        .unwrap();
-        assert_eq!(c.width, 216.0);
-        assert_eq!(c.element("person").unwrap().font.size, 20.0);
-        assert_eq!(c.message_font.size, 12.0);
-        assert_eq!(c.element("system").unwrap().bg_color, "red");
-        assert!(c.wrap);
-        assert!(c.boundary_font.bold());
-        assert_eq!(c.refused.len(), 3, "{:?}", c.refused);
-        assert!(c.refused.contains(&"c4.messageFontSize".to_owned()));
-        let keys = Value::from(C4Config::default());
-        let keys = keys.as_object().unwrap();
-        assert!(keys.keys().all(|k| is_known_key(k)));
-        assert_eq!(keys.len(), 13 + 22 * 3 + 20 * 2);
-        assert!(!is_known_key("nope") && !is_known_key("FontSize") && !is_known_key("x_bg_color"));
-        let back: C4Config = serde_json::from_value(serde_json::to_value(&c).unwrap()).unwrap();
-        assert_eq!(back.refused, Vec::<String>::new());
-        assert_eq!(
-            C4Config {
-                refused: Vec::new(),
-                ..c
-            },
-            back
-        );
+    fn knows_the_schema_keys() {
+        assert!(is_known_key("personFontSize"));
+        assert!(is_known_key("external_component_queue_border_color"));
+        assert!(is_known_key("messageFont"));
+        assert!(!is_known_key("nope"));
+        assert_eq!(default_color("external_system_db_bg_color"), "#999999");
+        assert_eq!(default_color("component_queue_border_color"), "#78A8D8");
     }
 }

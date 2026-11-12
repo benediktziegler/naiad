@@ -1,0 +1,7 @@
+╭─────────────────────────╮             ╭─────────────────────────╮
+│                         │             │     Banking System      │
+│                         │             │    [Software System]    │
+│        Customer         ├──  Uses   ─►│    Handles accounts     │
+│        [Person]         │   [HTTPS]   │                         │
+│ A customer of the bank  │             ╰─────────────────────────╯
+╰─────────────────────────╯

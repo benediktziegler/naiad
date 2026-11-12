@@ -121,7 +121,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("mindmap", |b| starts(b, "mindmap")),
     v13("architecture", architecture),
     other("agentflow", |b| starts_word(b, "agentflow-beta", false)),
-    other("c4", |b| {
+    v13("c4", |b| {
         [
             "C4Context",
             "C4Container",

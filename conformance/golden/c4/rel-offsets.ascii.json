@@ -1,0 +1,18 @@
+{
+  "columns": 106,
+  "rows": 6,
+  "warnings": [
+    {
+      "code": "C4_OFFSET_INVALID",
+      "message": "`offsetX` takes a whole number of pixels; `x` counts as 0."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours ($bgColor, $fontColor, $borderColor, $textColor, $lineColor); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no label offsets ($offsetX, $offsetY); dropped."
+    }
+  ]
+}

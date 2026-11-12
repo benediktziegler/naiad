@@ -42,6 +42,7 @@ const { parseArchitecture } = await mod('diagram-architecture/dist/parser/index.
 const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js');
 const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
 const { parseBlock } = await mod('diagram-block/dist/parser/index.js');
+const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3630,6 +3631,129 @@ for (const src of blockSources) {
   });
 }
 
+// ---- c4 ----------------------------------------------------------------------------------
+
+const C4_CURATED = [
+  'C4Context',
+  'C4Context\n',
+  'C4Contextx\nPerson(a, "A")',
+  'c4context\nPerson(a, "A")',
+  '%% c\nC4Container\n  Container(a, "A", "Java", "d")',
+  'C4Context\n  title Hello world\n  Person(a, "A", "descr")',
+  'C4Context\n  title\n  Person(a, "A")',
+  'C4Context\n  accTitle: T\n  accDescr: D\n  Person(a, "A")',
+  'C4Context\n  accDescr {\n  multi\n  line\n  }\n  Person(a, "A")',
+  'C4Context\n  accDescr {\n  never closed',
+  'C4Context\n  Person(a, "A")\n  Person_Ext(b, "B")\n  System(c, "C")\n  System_Ext(d, "D")\n  SystemDb(e, "E")\n  SystemDb_Ext(f, "F")\n  SystemQueue(g, "G")\n  SystemQueue_Ext(h, "H")',
+  'C4Container\n  Container(a, "A", "t", "d")\n  ContainerDb(b, "B", "t")\n  ContainerQueue(c, "C")\n  Container_Ext(d, "D")\n  ContainerDb_Ext(e, "E")\n  ContainerQueue_Ext(f, "F")',
+  'C4Component\n  Component(a, "A", "t", "d")\n  ComponentDb(b, "B")\n  ComponentQueue(c, "C")\n  Component_Ext(d, "D")\n  ComponentDb_Ext(e, "E")\n  ComponentQueue_Ext(f, "F")',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "Uses", "HTTPS")\n  BiRel(a, b, "Talks")\n  Rel_U(a, b, "u")\n  Rel_Up(a, b, "u")\n  Rel_D(a, b, "d")\n  Rel_Down(a, b, "d")\n  Rel_L(a, b, "l")\n  Rel_Left(a, b, "l")\n  Rel_R(a, b, "r")\n  Rel_Right(a, b, "r")\n  Rel_Back(a, b, "b")',
+  'C4Context\n  Person(a, "A")\n  Rel(a, nope, "x")',
+  'C4Context\n  Rel(a, b, "x")\n  Person(a, "A")\n  Person(b, "B")',
+  'C4Context\n  Boundary(b0, "B0", "company") {\n    Person(a, "A")\n  }',
+  'C4Context\n  Enterprise_Boundary(b0, "E") {\n    System_Boundary(b1, "S") {\n      System(a, "A")\n    }\n  }',
+  'C4Container\n  Container_Boundary(b, "C") {\n    Container(a, "A")\n  }',
+  'C4Context\n  Boundary(b, "B") {\n  }',
+  'C4Context\n  Boundary(b, "B") {\n    Person(a, "A")',
+  'C4Context\n  Boundary(b, "B")\n  Person(a, "A")',
+  'C4Context\n  }',
+  'C4Deployment\n  Deployment_Node(n, "Node", "Ubuntu") {\n    Node(m, "M") {\n      Node_L(l, "L") {\n        Node_R(r, "R") {\n          Container(a, "A")\n        }\n      }\n    }\n  }',
+  'C4Dynamic\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "one")\n  Rel(b, a, "two")\n  RelIndex(5, a, b, "five")',
+  'C4Context\n  Person(a, "A")\n  UpdateElementStyle(a, $fontColor="red", $bgColor="grey", $borderColor="blue")',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "x")\n  UpdateRelStyle(a, b, $textColor="blue", $lineColor="green", $offsetX="5", $offsetY="-10")',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "x")\n  UpdateRelStyle(a, b, $offsetX="x", $offsetY="1e9")',
+  'C4Context\n  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")\n  Person(a, "A")',
+  'C4Context\n  UpdateLayoutConfig($c4ShapeInRow="0", $c4BoundaryInRow="x")',
+  'C4Context\n  UpdateLayoutConfig(1, 2)',
+  'C4Context\n  Person(a, $label="L", $descr="D", $sprite="s", $tags="t", $link="l")',
+  'C4Context\n  Person(a, "A", $type="T", $foo="bar")',
+  'C4Context\n  System(a, "A", "d", $sprite="x", "extra")',
+  'C4Context\n  Person($alias="a", $label="A")',
+  'C4Context\n  Person(a)',
+  'C4Context\n  Person()',
+  'C4Context\n  Person(a, "A"',
+  'C4Context\n  Person(a, "A',
+  'C4Context\n  Person(a, A B)',
+  'C4Context\n  Person(a, A B\n  System(b, "B")',
+  'C4Context\n  Person(a, "x&amp;y #35; <b>b</b>")',
+  'C4Context\n  Person(a, "x<br>y\\ny")',
+  'C4Context\n  Person(global, "G")',
+  'C4Context\n  Person(a, "A")\n  Person(a, "Again")',
+  'C4Context\n  Person(a, "A")\n  Boundary(a, "B") {\n  }',
+  'C4Context\n  Boundary(b, "B") {\n    Boundary(b, "Inner") {\n    }\n  }',
+  'C4Context\n  Unknown(a, "A")',
+  'C4Context\n  Person a',
+  'C4Context\n  "text"',
+  'C4Context\n  direction TB\n  Person(a, "A")',
+  'C4Context\n  direction LR',
+  'C4Context\n  direction XX',
+  'C4Context\r\n  Person(a, "A")\r\n  System(b, "B")\r\n  Rel(a, b, "x")\r\n',
+  'C4Context\n  Person(a, "A") %% comment\n  %% whole line\n  System(b, "B")',
+  'C4Context\n  Person(\u{1F600}, "\u{1F600}")',
+  'C4Context\n  Person(a, "A")\n  Rel(a, a, "self")',
+  '---\ntitle: FM title\n---\nC4Context\n  Person(a, "A")',
+  '---\ntitle: FM title\n---\nC4Context\n  title In text\n  Person(a, "A")',
+  '%%{init: {"c4": {"width": 100}}}%%\nC4Context\n  Person(a, "A")',
+  'C4Context\n  %%{init: {}}%%\n  Person(a, "A")',
+  'C4Context\n  Person(a, "A");\n  System(b, "B");',
+  'C4Context\n  Person(a, "A") System(b, "B")',
+  'C4Context\n  Rel(a, b)',
+  'C4Context\n  Rel(a)',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, $label="L", $techn="T", $descr="D", $sprite="s", $tags="t", $link="l")',
+  'C4Context\n  Person(a, "", "")',
+  'C4Context\n  Person(a, " spaced ", "  ")',
+];
+const C4_WORDS = ['Person', 'System', 'Container', 'Component', 'Rel', 'BiRel', 'Boundary', 'Node', 'UpdateElementStyle', 'UpdateRelStyle', 'UpdateLayoutConfig', '(', ')', '{', '}', ',', '"', '"x"', 'a', 'b', '$label=', '$offsetX="3"', 'title', 'accTitle:', 'accDescr', 'direction', 'LR', '%% c', ';', ''];
+function randomC4(valid) {
+  const lines = pick(0.95) ? [any(['C4Context', 'C4Container', 'C4Component', 'C4Dynamic', 'C4Deployment'])] : [];
+  const n = int(0, 10);
+  let depth = 0;
+  const ids = ['a', 'b', 'c', 'd'];
+  for (let i = 0; i < n; i++) {
+    const pad = ' '.repeat(2 + 2 * depth);
+    if (!valid) {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(C4_WORDS));
+      lines.push(pad + w.join(pick(0.7) ? ' ' : ''));
+      continue;
+    }
+    const k = int(0, 9);
+    const q = () => `"${any(['A', 'Web app', '', 'x<br>y', 'Ü'])}"`;
+    if (k <= 3) lines.push(`${pad}${any(['Person', 'System_Ext', 'SystemDb', 'Container', 'ContainerQueue', 'Component_Ext'])}(${any(ids)}, ${q()}${pick(0.5) ? `, ${q()}` : ''}${pick(0.3) ? `, ${q()}` : ''}${pick(0.1) ? ', $tags="t"' : ''})`);
+    else if (k <= 5) lines.push(`${pad}${any(['Rel', 'BiRel', 'Rel_U', 'Rel_Back', 'RelIndex(1, '])}${''}(${any(ids)}, ${any(ids)}, ${q()}${pick(0.5) ? `, ${q()}` : ''})`.replace('((', '('));
+    else if (k === 6 && depth < 3) {
+      lines.push(`${pad}${any(['Boundary', 'System_Boundary', 'Deployment_Node', 'Node_L'])}(b${i}, ${q()}) {`);
+      depth++;
+    } else if (k === 7 && depth > 0) {
+      depth--;
+      lines.push(' '.repeat(2 + 2 * depth) + '}');
+    } else if (k === 8) lines.push(pad + any(['title T', 'accTitle: x', `UpdateElementStyle(${any(ids)}, $bgColor="red")`, `UpdateRelStyle(${any(ids)}, ${any(ids)}, $offsetX="2")`, 'UpdateLayoutConfig($c4ShapeInRow="2")']));
+    else lines.push(pad + '%% comment');
+  }
+  while (valid && depth > 0 && pick(0.8)) {
+    depth--;
+    lines.push(' '.repeat(2 + 2 * depth) + '}');
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const c4Cases = [];
+const c4Sources = [...C4_CURATED];
+for (let c = 0; c < 600; c++) c4Sources.push(randomC4(c % 2 === 0));
+for (const src of c4Sources) {
+  const r = parseC4(src);
+  const { warnings: _w, ...model } = r.model;
+  c4Cases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3661,6 +3785,7 @@ writeFileSync(join(out, 'architecture.json'), JSON.stringify(archCases, null, 1)
 writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) + '\n');
 writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n');
 writeFileSync(join(out, 'block.json'), JSON.stringify(blockCases, null, 1) + '\n');
+writeFileSync(join(out, 'c4.json'), JSON.stringify(c4Cases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4 and ${yamlCases.length} YAML cases`,
 );

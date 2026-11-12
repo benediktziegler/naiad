@@ -812,61 +812,36 @@ that re-implements the d3-hierarchy pieces v12 used, and a new renderer, SVG onl
   first `.digits`, other `$x`) over core's d3-format port; a specifier d3 rejects falls back
   to `,`. naiad refuses widths over 100 like a rejected specifier.
 
-## C4 diagrams (experimental, from Mermaid 12)
+## C4 diagrams
 
-Mermaid v13 has no C4 diagram, so `crates/naiad-c4` ports `mermaid@12.3.0`
-(`src/diagrams/c4/`: the jison grammar, run from its own tables, `c4Db.ts`, `c4Renderer.ts`,
-`c4ShapeAdapter.ts`, `svgDraw.ts`, `styles.js`) and the node shapes of
-`src/rendering-util/rendering-elements/shapes/` it draws elements with (person, rounded
-rectangle, cylinder, horizontal cylinder, framed rectangle).
+`crates/naiad-c4` ports `@mermaid-js/diagram-c4` (13.0.0-alpha.1 in the alpha.3 release): a
+hand-written lexer that mirrors v12's jison lexer state by state, a recursive-descent parser
+with v12's argument slots (`parser/slots.ts`), the builder, a grid layout, a relation router,
+the SVG renderer and text output. Its layout and router are based on Pele's C4 diagram.
 
 - One grammar covers `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` and
-  `C4Deployment`; they differ only in that `C4Dynamic` prefixes relation labels with their
-  index (`1: `). Attributes are positional or `$key="value"`. On an element a `$key` label
-  makes the name empty, but a `$key` where v12 needs text (a boundary label, a non-dynamic
-  relation label, an element description) makes v12 throw while drawing (`C4_LAYOUT` in
-  naiad), as do `$shape="constructor"` and `"__proto__"` and relations to elements that are
-  not drawn. An empty `{}` boundary, a comment after the last statement on its line and an
-  unquoted last attribute are syntax errors in v12, kept.
-- `UpdateElementStyle` and `UpdateRelStyle` look elements and relations up by their alias
-  (and `from`/`to`); a `$alias`, `$from` or `$to` attribute changes the key, so naiad keeps
-  indexes for speed and falls back to v12's linear search once a key has changed.
-- Layout (`drawInsideBoundary`): each boundary level has its own `Bounds`; shapes go in rows
-  of `c4ShapeInRow`, boundaries in rows of `c4BoundaryInRow`, each a width limit of the
-  parent's divided by `min(boundaryInRow, count)` (the screen is 1200 wide). The row counter
-  carries over between boundaries of the same level. The global boundary's texts shift the
-  layout but it is not drawn; boundaries are drawn after their contents. The render first
-  inserts an empty `<g>`.
-- Text is measured with `calculateTextDimensions`; with `wrap` on, a text is wrapped at the
-  width limit and is that wide. Shape labels wrap at `width - 2·padding` (at least 32), or at
-  120 (v12's `flowchart.wrappingWidth` default) when the element has no width, measured at
-  weight 400 and laid out at the section's real weight. Line `i` sits at
-  `(1.1·i + 1)·size`, sections 3 apart.
-- Relations: the first is a straight `line`, the others quadratic curves; labels sit at the
-  midpoint plus `offsetX`/`offsetY` (`parseInt`). The title sits at
-  `(width/2 − 4·diagramMarginX, top + diagramMarginY)` and adds 60 to the viewBox.
-- The cylinder and horizontal-cylinder intersections test `|y| == height / 2` (or `x`)
-  exactly, with sizes from `getBBox`. Sizes one unit in the last place apart flip the test and
-  move an arrow's end by the cap's radius; against the generator's bounding boxes (exact
-  arcs, computed with trigonometry) this happens in about 0.5% of random diagrams.
-- A boundary that contains itself through an empty alias makes v12 recurse without end; naiad
-  stops at its draw budget (`NODE_LIMIT`, below), and nesting deeper than 200 levels stops with
-  `DEPTH_LIMIT`.
-- Known gaps: HTML tags other than `<br>` in labels are drawn as text; `flowchart.wrappingWidth`
-  is not read (always 120); a root `wrap` that is not a boolean is ignored.
-- Drawn in v13's style: elements keep v12's C4 colours (the element type's
-  `*_bg_color`/`*_border_color`, or `UpdateElementStyle`'s, checked as CSS colours; the
-  theme's `mainBkg`/`nodeBorder` only replace an invalid one). v12's `#444444` for lines,
-  markers, boundaries and their texts becomes the theme's `lineColor` and `textColor`, so
-  dark themes stay readable; colours a diagram sets stay. Markers are scoped by the render id.
-- Text is measured and drawn in the theme's font: the `*FontFamily` keys (which v12 applies
-  in CSS) warn `C4_CONFIG_IGNORED` when set to another family than v12's default.
-- Repeated boundary aliases make v12 draw a boundary's contents once per boundary with that
-  alias, and `UpdateElementStyle` can create such repeats and cycles that grow exponentially;
-  naiad draws each element and boundary at most 4 times over and stops with `NODE_LIMIT`.
-- naiad's own limits: 5,000 elements and boundaries (`NODE_LIMIT`), 10,000 relations
-  (`EDGE_LIMIT`), texts of 2,000 bytes (`TEXT_LIMIT`), sizes in the config at most 10,000 and
-  font sizes at most 1,000.
+  `C4Deployment`; `C4Dynamic` numbers relation labels (`1: `, `RelIndex` sets its own). The
+  header is detected word-bounded where the diagram starts.
+- The builder keeps v12's quirks as warnings rather than throws: a name v12 reserved
+  (`C4_NAME_RESERVED`), a `$alias`/`$from`/`$to` that would move an item (`C4_STRUCTURE_KEPT`),
+  a named argument in another slot (`C4_NAMED_ARGUMENT_MOVED`), an `$offsetX` that is not a
+  number (`C4_OFFSET_INVALID`). A relation to an alias that is neither an element nor a
+  boundary is an error (`C4_UNKNOWN_END`); a boundary cycle is broken at the top level
+  (`C4_BOUNDARY_CYCLE`).
+- Layout: elements in rows of `c4ShapeInRow` and boundaries in rows of `c4BoundaryInRow`
+  inside their parents, parents first; relation labels go where they cover least, and the
+  routing work is capped by a budget (past it, the relations left are drawn straight).
+- Paint: elements keep v12's per-kind palette (`<kind>_bg_color`, `_border_color`) and
+  `UpdateElementStyle`'s colours; the theme table (`c4RelationColor`, `c4BoundaryColor`,
+  `c4TitleColor`) is v12's `#444444` in light themes and `lineColor`/`nodeBorder` in dark
+  ones. A colour that is not one draws the default with one `C4_COLOR_INVALID` per render.
+- Text output lays the diagram out on the cell profile (8 × 16 px a cell) and routes each
+  relation with a weighted A* search on the grid, guided by the px route; `c4ShapeMargin` and
+  `c4ShapePadding` below a cell's room warn `C4_CONFIG_IGNORED`. Colours, offsets, tooltips and
+  accessibility text warn `ASCII_DROPPED`.
+- An error message that quotes half of a surrogate pair (an emoji where a statement starts)
+  cannot be a Rust string; naiad quotes the whole character, so no parse fixture covers it.
+- naiad-only: a text drawing over 16,000,000 cells fails with an internal error.
 
 ## Kanban boards
 

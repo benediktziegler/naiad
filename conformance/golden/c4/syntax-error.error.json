@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "UNCLOSED_ARGUMENTS"
+  ]
+}

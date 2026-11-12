@@ -143,6 +143,13 @@ those files carry Pele's notice too. Ported so far:
   crates/naiad-gantt/src/axis.rs           (Pele's src/diagrams/gantt/axis.ts)
   crates/naiad-flowchart/src/lexer.rs       (Pele's src/diagrams/flowchart/lexer.ts)
   crates/naiad-flowchart/src/parser.rs      (Pele's src/diagrams/flowchart/parser.ts)
+  crates/naiad-c4/src/route.rs              (upstream src/layout/route.ts, Pele's
+                                             src/diagrams/c4/route.ts)
+  crates/naiad-c4/src/shapes.rs             (upstream src/layout/shapes.ts and path.ts,
+                                             based on Pele's src/diagrams/c4/route.ts)
+  crates/naiad-c4/src/layout.rs             (upstream src/layout/layout.ts, its label
+                                             placement based on Pele's
+                                             src/diagrams/c4/render.ts)
   crates/naiad-flowchart/src/model.rs       (Pele's src/diagrams/flowchart/db.ts)
   crates/naiad-flowchart/src/render/shapes.rs   (upstream src/render/shapes.ts, Pele's
                                                  src/svg/shapes.ts at 3a2f075)
@@ -256,9 +263,6 @@ The experimental diagram crates port diagram types Mermaid v13 does not ship yet
 12 (the npm package `mermaid` at 12.3.0, https://github.com/mermaid-js/mermaid), under the
 same MIT License and copyright as Mermaid above. Ported so far:
 
-  crates/naiad-c4        src/diagrams/c4 (the jison grammar's tables, c4Db.js,
-                         c4Renderer.ts geometry, c4ShapeAdapter.ts, svgDraw.ts, styles.js)
-                         and the shapes of src/rendering-util/rendering-elements/shapes
   crates/naiad-usecase   src/diagrams/usecase (the lexer, parser, visitor and model
                          builder of parser/, usecaseDb.ts getData, usecaseRenderer.ts,
                          styles.ts colours), the use case shapes of

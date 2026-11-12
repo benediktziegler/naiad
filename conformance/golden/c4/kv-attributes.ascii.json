@@ -1,0 +1,14 @@
+{
+  "columns": 106,
+  "rows": 7,
+  "warnings": [
+    {
+      "code": "C4_NAMED_ARGUMENT_MOVED",
+      "message": "`$label` is written where the label belongs: it sets `label`, and the label is empty."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no relation descriptions (the SVG tooltip); dropped."
+    }
+  ]
+}

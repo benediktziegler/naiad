@@ -377,32 +377,36 @@ export interface Options {
     nodeColors?: Record<string, string> | null;
   } | null;
   /**
-   * The `c4` config section, read only by builds with the experimental `c4` feature (not in
-   * the npm package's default build). Mermaid 12's keys and defaults; besides these, each
-   * element type (`person`, `external_system_db`, …) takes `<type>FontSize`,
-   * `<type>FontFamily`, `<type>FontWeight`, `<type>_bg_color` and `<type>_border_color`. A
-   * value of the wrong type falls back to the default with a `C4_CONFIG_IGNORED` warning.
-   * The `…FontFamily` keys are read but have no effect (C4 text uses `fontFamily`); setting
-   * one warns `C4_CONFIG_IGNORED`.
+   * The `c4` config section, with its defaults: `useMaxWidth` (true), `diagramMarginX` (50),
+   * `diagramMarginY` (10), `c4ShapeMargin` (50), `c4ShapePadding` (20), `width` (216, an
+   * element's width), `nextLinePaddingX` (0), `c4ShapeInRow` (4), `c4BoundaryInRow` (2) and
+   * `wrap` (true; relation and boundary texts wrap only when the root `wrap` is on too).
+   * Lengths are numbers or numeric strings of 0 or more, row counts whole numbers of 1 or
+   * more; another value is the default. Each element type (`person`, `external_system_db`, …)
+   * and `boundary` and `message` take `<type>FontFamily`, `<type>FontSize` and
+   * `<type>FontWeight`, and each element type `<type>_bg_color` and `<type>_border_color`. A
+   * colour that is not one draws the default and warns `C4_COLOR_INVALID`; a font family
+   * Mermaid refuses warns `STYLE_VALUE_DROPPED`. `height`, `boxMargin`, `wrapPadding` and
+   * `useWidth` are accepted and unused.
    */
   c4?: {
     useMaxWidth?: boolean | null;
-    diagramMarginX?: number | null;
-    diagramMarginY?: number | null;
-    c4ShapeMargin?: number | null;
-    c4ShapePadding?: number | null;
-    width?: number | null;
-    height?: number | null;
-    boxMargin?: number | null;
-    c4ShapeInRow?: number | null;
-    c4BoundaryInRow?: number | null;
-    nextLinePaddingX?: number | null;
+    diagramMarginX?: number | string | null;
+    diagramMarginY?: number | string | null;
+    c4ShapeMargin?: number | string | null;
+    c4ShapePadding?: number | string | null;
+    width?: number | string | null;
+    height?: number | string | null;
+    boxMargin?: number | string | null;
+    c4ShapeInRow?: number | string | null;
+    c4BoundaryInRow?: number | string | null;
+    nextLinePaddingX?: number | string | null;
     wrap?: boolean | null;
-    wrapPadding?: number | null;
-    boundaryFontSize?: number | null;
+    wrapPadding?: number | string | null;
+    boundaryFontSize?: number | string | null;
     boundaryFontFamily?: string | null;
     boundaryFontWeight?: string | number | null;
-    messageFontSize?: number | null;
+    messageFontSize?: number | string | null;
     messageFontFamily?: string | null;
     messageFontWeight?: string | number | null;
     [key: string]: unknown;

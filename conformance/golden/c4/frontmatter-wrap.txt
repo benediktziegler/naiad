@@ -1,0 +1,30 @@
+ ╭─────────────────────────╮
+ │                         │
+ │                         │
+ │ A person with a rather  │
+ │  long name that wraps   │
+ │        [Person]         │
+ │ and a description that  │
+ │ is long enough to wrap  │
+ │      twice or more      │
+ ╰────────────────┬────────╯
+                  │
+                  │
+                  │
+┌─────────────────┘
+│┌ A boundary label long enough to wra… ┐
+└┼──────────────┐[SYSTEM]               ┆
+ ┆   a relation label                   ┆
+ ┆ long enough to wrap                  ┆
+ ┆ [a technology label]                 ┆
+ ┆              │                       ┆
+ ┆              └─┐                     ┆
+ ┆                ▼                     ┆
+ ┆      ╭─────────────────────────╮     ┆
+ ┆      │            C            │     ┆
+ ┆      │    [Software System]    │     ┆
+ ┆      │                         │     ┆
+ ┆      ╰─────────────────────────╯     ┆
+ ┆                                      ┆
+ ┆                                      ┆
+ └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

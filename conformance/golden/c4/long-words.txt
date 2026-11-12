@@ -1,0 +1,8 @@
+╭────────────────────────────────────────────────╮             ╭─────────────────────────────────────────────────────────────────────────────────╮
+│                                                │             │                                      Short                                      │
+│                                                │ Antidises…  │                                [Software System]                                │
+│       Supercalifragilisticexpialidocious       ├────────────►│ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  │
+│                    [Person]                    │             │                                                                                 │
+│ Pneumonoultramicroscopicsilicovolcanoconiosis  │             ╰─────────────────────────────────────────────────────────────────────────────────╯
+│                 is a long word                 │
+╰────────────────────────────────────────────────╯

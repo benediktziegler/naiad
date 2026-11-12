@@ -170,7 +170,7 @@ pub struct Options {
     #[cfg(feature = "treeview")]
     #[serde(rename = "treeView", deserialize_with = "null_is_default")]
     pub tree_view: naiad_treeview::TreeViewConfig,
-    /// The `c4` config section (experimental).
+    /// The `c4` config section.
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
     pub c4: naiad_c4::C4Config,
@@ -523,6 +523,18 @@ type RenderFn = fn(&str, &Preprocessed, &Options, &ThemeConfig) -> Result<Render
 
 /// The renderer for a diagram id, when this build has it. Adding a diagram adds one arm here
 /// (and a config section to [`Options`]).
+/// The `c4` section with the root `wrap`, which wraps relation and boundary texts with
+/// `c4.wrap`.
+#[cfg(feature = "c4")]
+fn c4_config(o: &Options) -> naiad_c4::C4Config {
+    let mut config = o.c4.clone();
+    config.root_wrap = match o.wrap {
+        Some(serde_json::Value::Bool(b)) => Some(b),
+        _ => None,
+    };
+    config
+}
+
 fn renderer(id: &str) -> Option<RenderFn> {
     match id {
         #[cfg(feature = "pie")]
@@ -770,17 +782,10 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         #[cfg(feature = "c4")]
         naiad_c4::ID => Some(|src, pre, o, theme| {
-            // v12 records the root `wrap` on every element and wraps relation and boundary
-            // texts where it is true.
-            let mut config = o.c4.clone();
-            config.root_wrap = match o.wrap {
-                Some(serde_json::Value::Bool(b)) => Some(b),
-                _ => None,
-            };
             naiad_c4::render_preprocessed(
                 src,
                 pre,
-                &config,
+                &c4_config(o),
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1071,6 +1076,17 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.railroad,
+                &o.theme_config(),
+                ascii,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "c4")]
+        naiad_c4::ID => Some(|src, pre, o, ascii, _layout| {
+            naiad_c4::render_ascii_preprocessed(
+                src,
+                pre,
+                &c4_config(o),
                 &o.theme_config(),
                 ascii,
                 &o.id,
@@ -1946,46 +1962,33 @@ mod tests {
 
     #[cfg(feature = "c4")]
     #[test]
-    fn c4_diagrams_are_experimental() {
+    fn c4_diagrams_render_as_in_mermaid_v13() {
         let src = "C4Context\nPerson(a, \"A\")\nSystem(b, \"B\")\nRel(a, b, \"Uses the system daily\", \"HTTPS\")\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "c4" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "c4" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
+        assert!(r.svg.contains("mermaid-c4"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         let o = Options::from_json(r#"{"c4":{"width":300,"nope":1}}"#).unwrap();
-        assert_eq!(o.c4.width, 300.0);
+        assert_eq!(o.c4.section["width"], 300);
         assert_eq!(o.unknown_keys(), ["c4.nope"]);
-        let o = Options::from_json(r#"{"c4":{"wrap":"no"}}"#).unwrap();
+        let o = Options::from_json(r#"{"c4":{"person_bg_color":"x;y"}}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
-        assert!(r.warnings.iter().any(|w| w.code == "C4_CONFIG_IGNORED"));
+        assert!(r.warnings.iter().any(|w| w.code == "C4_COLOR_INVALID"));
         let with = format!("---\nconfig:\n  c4:\n    person_bg_color: \"#123456\"\n---\n{src}");
         let r = render_with_warnings(&with, &Options::default()).unwrap();
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert!(r.svg.contains("fill=\"#123456\""), "{}", r.svg);
-        // The root `wrap` wraps relation labels.
-        let plain = render(src, &Options::default()).unwrap();
-        let wrapped = render(&format!("%%{{wrap}}%%\n{src}"), &Options::default()).unwrap();
+        // The root `wrap` wraps relation labels too.
+        let narrow = Options::from_json(r#"{"c4":{"width":80}}"#).unwrap();
+        let plain = render(src, &narrow).unwrap();
+        let wrapped = render(&format!("%%{{wrap}}%%\n{src}"), &narrow).unwrap();
         assert_ne!(plain, wrapped);
-        // Every config key is in the key tree.
-        let keys = serde_json::to_value(naiad_c4::C4Config::default()).unwrap();
-        let keys = keys.as_object().unwrap();
-        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
-        let src = format!("---\nconfig:\n  c4:\n{yaml}---\n{src}");
-        let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(keys.len() >= 100);
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        let text = render_ascii(src, &Options::default()).unwrap();
+        assert!(text.contains("[Person]"), "{text}");
     }
 
     #[cfg(feature = "mindmap")]
