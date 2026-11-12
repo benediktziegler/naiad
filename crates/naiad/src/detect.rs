@@ -128,7 +128,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("gantt", |b| starts(b, "gantt")),
     v13("info", |b| starts(b, "info")),
     v13("pie", |b| starts(b, "pie")),
-    other("requirement", |b| starts(b, "requirement")),
+    v13("requirement", |b| starts(b, "requirement")),
     v13("sequence", |b| starts(b, "sequenceDiagram")),
     other("swimlane", |b| starts_word(b, "swimlane-beta", false)),
     v13("flowchart", |b| {

@@ -39,6 +39,7 @@ const { eachCause } = await mod('diagram-ishikawa/dist/model.js');
 const { parseEventModel } = await mod('diagram-eventmodeling/dist/parser/index.js');
 const { parseTreeView } = await mod('diagram-treeview/dist/parser/index.js');
 const { parseArchitecture } = await mod('diagram-architecture/dist/parser/index.js');
+const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -3153,6 +3154,180 @@ for (const src of archSources) {
   });
 }
 
+// ---- requirement -------------------------------------------------------------------------
+
+const REQ_CURATED = [
+  'requirementDiagram',
+  'requirementDiagram\n',
+  'requirement',
+  'requirementDiagramx\n  element a',
+  'requirementDiagram \n  element a',
+  'requirementDiagram %% c\n  element a',
+  'RequirementDiagram\n  element a',
+  '  requirementDiagram\n  element a',
+  'requirementDiagram element a',
+  'requirementDiagram\nrequirement r {\nid: 1\ntext: t\nrisk: high\nverifymethod: test\n}',
+  'requirementDiagram\nfunctionalRequirement r {\n}\ninterfaceRequirement s {\n}\nperformanceRequirement t {\n}\nphysicalRequirement u {\n}\ndesignConstraint v {\n}',
+  'requirementDiagram\nrequirement r {\nrisk: Low\nverifyMethod: Analysis\n}\nrequirement s {\nrisk: MEDIUM\nverifymethod: demonstration\n}\nrequirement t {\nverifymethod: inspection\n}',
+  'requirementDiagram\nrequirement r {\nrisk: extreme\n}',
+  'requirementDiagram\nrequirement r {\nverifymethod: guess\n}',
+  'requirementDiagram\nelement e {\ntype: simulation\ndocref: a/b\n}\nelement f {\ntype: "quoted type"\ndocRef: "x y"\n}',
+  'requirementDiagram\nelement e',
+  'requirementDiagram\nrequirement r',
+  'requirementDiagram\nelement e {}',
+  'requirementDiagram\nelement e {\n}',
+  'requirementDiagram\nelement e {\ntype: a\ntype: b\n}',
+  'requirementDiagram\nrequirement r {\nid: 1\nid: 2\ntext: a\ntext: b\n}',
+  'requirementDiagram\nelement e {\nid: 1\n}',
+  'requirementDiagram\nrequirement r {\ntype: x\n}',
+  'requirementDiagram\nrequirement r {\nid: 1 text: t\n}',
+  'requirementDiagram\nrequirement r {\nid 1\n}',
+  'requirementDiagram\nrequirement r {\nid: \n}',
+  'requirementDiagram\nrequirement r {\nid: 1',
+  'requirementDiagram\nrequirement r {',
+  'requirementDiagram\nrequirement r {\n}\n}',
+  'requirementDiagram\nrequirement "quoted name" {\n}\nelement "e e" {\n}\n"e e" - satisfies -> "quoted name"',
+  'requirementDiagram\nrequirement "" {\n}',
+  'requirementDiagram\nrequirement "unclosed {\n}',
+  'requirementDiagram\nrequirement 1 {\n}\nelement 2.5 {\n}\n2.5 - satisfies -> 1',
+  'requirementDiagram\nrequirement a-b {\n}',
+  'requirementDiagram\nrequirement é {\n}',
+  'requirementDiagram\nrequirement "日本語 🚀" {\n}',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - contains -> b\na - copies -> b\na - derives -> b\na - satisfies -> b\na - verifies -> b\na - refines -> b\na - traces -> b',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\nb <- contains - a\nb <- traces - a',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - contains - b',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - owns -> b',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na -> b',
+  'requirementDiagram\nelement a {\n}\na - satisfies -> nope\nnope2 - traces -> a',
+  'requirementDiagram\nelement a {\n}\na - satisfies -> a',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - satisfies -> b\na - satisfies -> b',
+  'requirementDiagram\nelement a {\n}\nelement a {\n}',
+  'requirementDiagram\nelement a {\n}\nrequirement a {\n}',
+  'requirementDiagram\nrequirement a {\n}\nfunctionalRequirement a {\n}',
+  'requirementDiagram\ndirection LR\nelement a {\n}',
+  'requirementDiagram\ndirection RL\ndirection BT\nelement a {\n}',
+  'requirementDiagram\ndirection TB extra\nelement a {\n}',
+  'requirementDiagram\n  direction LR',
+  'requirementDiagram\nelement a {\n}\nstyle a fill:#f9f,stroke:#333\nstyle a,b color:red',
+  'requirementDiagram\nelement a {\n}\nstyle nope fill:red',
+  'requirementDiagram\nelement a {\n}\nstyle a',
+  'requirementDiagram\nelement a {\n}\nclassDef hot fill:#f96,color:white\nclassDef cold,warm stroke:blue\nclass a hot\nclass a,b cold',
+  'requirementDiagram\nelement a:::hot {\n}\nclassDef hot fill:red',
+  'requirementDiagram\nelement a:::hot,cold {\n}\nrequirement r:::x {\n}',
+  'requirementDiagram\nelement a {\n}\na:::hot - satisfies -> a',
+  'requirementDiagram\nelement a {\n}\nclassDef default fill:red',
+  'requirementDiagram\nelement a {\n}\nclassDef',
+  'requirementDiagram\nelement a {\n}\nclass a',
+  'requirementDiagram\nelement a {\n}\nstyle a fill:\tred',
+  'requirementDiagram\nelement a {\n}\nstyle a fill:50%',
+  'requirementDiagram\ntitle T\nelement a {\n}',
+  'requirementDiagram\naccTitle: The title\naccDescr: The description\nelement a {\n}',
+  'requirementDiagram\naccDescr {\nline one\nline two\n}\nelement a {\n}',
+  'requirementDiagram\naccDescr {\nunclosed',
+  'requirementDiagram\naccTitle\nelement a {\n}',
+  'requirementDiagram\naccTitle:\nelement a {\n}',
+  '---\ntitle: Front\n---\nrequirementDiagram\nelement a {\n}',
+  'requirementDiagram\n%% a comment\nelement a {\n%% inside\ntype: x\n}',
+  'requirementDiagram\n\n\nelement a {\n\n\ntype: x\n\n}\n\n',
+  'requirementDiagram\nelement a {\ntype: x\n\n}\n\nelement b {\n}',
+  'requirementDiagram\r\nelement a {\r\ntype: x\r\n}\r\n',
+  'requirementDiagram\relement a {\r}',
+  'requirementDiagram\n\telement a {\n\ttype: x\n\t}',
+  'requirementDiagram\nelement a {\ntype: x;\n}',
+  'requirementDiagram\nelement a { type: x }',
+  'requirementDiagram\nelement a {\ntype: "a\nb"\n}',
+  'requirementDiagram\nelement a {\ntype: **bold** and *em*\n}',
+  'requirementDiagram\nelement a {\ntype: "**bold**"\n}',
+  'requirementDiagram\nrequirement requirement {\n}',
+  'requirementDiagram\nelement element {\n}',
+  'requirementDiagram\nelement contains {\n}',
+  'requirementDiagram\nelement style {\n}',
+  'requirementDiagram\nELEMENT a {\n}\nREQUIREMENT b {\n}\na - SATISFIES -> b',
+  'requirementDiagram\nelement a {\nTYPE: x\nDOCREF: y\n}',
+  'requirementDiagram\nelement a {\n}\n}',
+  'requirementDiagram\n{',
+  'requirementDiagram\n@',
+  'requirementDiagram\nelement a {\n}\n- satisfies -> a',
+  'requirementDiagram\nelement a {\n}\na - satisfies ->',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - satisfies -> b extra',
+  'requirementDiagram\nelement a {\n}\nelement b {\n}\na - satisfies -> b;',
+  'requirementDiagram\n' + Array.from({ length: 20 }, (_, i) => `element e${i} {\ntype: t${i}\n}`).join('\n') + '\n' + Array.from({ length: 19 }, (_, i) => `e${i} - traces -> e${i + 1}`).join('\n'),
+];
+const REQ_WORDS = ['requirement', 'functionalRequirement', 'designConstraint', 'element', 'a', 'b', 'r', '"q"', '"', '{', '}', 'id:', 'text:', 'risk:', 'verifymethod:', 'type:', 'docref:', 'high', 'test', 'x', ':', ':::', '-', '->', '<-', 'contains', 'satisfies', 'traces', 'style', 'classDef', 'class', 'fill:red', ',', 'direction', 'LR', 'title', 'accTitle:', 'accDescr', '%%', 'requirementDiagram', 'é', ';', '1.2', '**b**', ''];
+function randomReq(valid) {
+  const lines = pick(0.95) ? ['requirementDiagram'] : [];
+  const n = int(0, 10);
+  const names = [];
+  for (let i = 0; i < n; i++) {
+    if (valid) {
+      const kind = int(0, 10);
+      if (kind < 3) {
+        const name = pick(0.2) ? `"r ${i}"` : `r${i}`;
+        const cls = pick(0.15) ? ':::hot' : '';
+        lines.push(`${any(['requirement', 'functionalRequirement', 'interfaceRequirement', 'performanceRequirement', 'physicalRequirement', 'designConstraint'])} ${name}${cls} {`);
+        if (pick(0.7)) lines.push(`  id: ${any(['1', '1.2', 'REQ-1', '"x y"'])}`);
+        if (pick(0.7)) lines.push(`  text: ${any(['the text', '"quoted"', '**b**', 'é ü'])}`);
+        if (pick(0.5)) lines.push(`  risk: ${any(['low', 'Medium', 'HIGH'])}`);
+        if (pick(0.5)) lines.push(`  verifymethod: ${any(['analysis', 'demonstration', 'inspection', 'test'])}`);
+        lines.push('}');
+        names.push(name);
+      } else if (kind < 5) {
+        const name = pick(0.2) ? `"e ${i}"` : `e${i}`;
+        lines.push(`element ${name} {`);
+        if (pick(0.7)) lines.push(`  type: ${any(['simulation', '"word doc"', 'x'])}`);
+        if (pick(0.5)) lines.push(`  docref: ${any(['a/b', '"c d"'])}`);
+        lines.push('}');
+        names.push(name);
+      } else if (kind < 8 && names.length) {
+        const rel = any(['contains', 'copies', 'derives', 'satisfies', 'verifies', 'refines', 'traces']);
+        const other = pick(0.1) ? 'nope' : any(names);
+        lines.push(pick(0.8) ? `${any(names)} - ${rel} -> ${other}` : `${other} <- ${rel} - ${any(names)}`);
+      } else if (kind < 9 && names.length) {
+        lines.push(any([`style ${any(names)} fill:#f96`, `classDef hot fill:red,color:white`, `class ${any(names)} hot`, `classDef default stroke:blue`]));
+      } else {
+        lines.push(any(['direction LR', 'direction BT', 'title T', 'accTitle: A', 'accDescr: D', '%% c']));
+      }
+    } else {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(REQ_WORDS));
+      lines.push(' '.repeat(int(0, 4)) + w.join(pick(0.7) ? ' ' : ''));
+    }
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const reqCases = [];
+const reqSources = [...REQ_CURATED];
+for (let c = 0; c < 400; c++) reqSources.push(randomReq(c % 2 === 0));
+const reqBox = (b, is) => ({
+  ast: b.ast, name: b.name, classes: [...b.classes], styles: [...b.styles], slot: b.slot, is,
+  ...(is === 'requirement'
+    ? { kind: b.kind, requirementId: b.requirementId, text: b.text, risk: b.risk, verifyMethod: b.verifyMethod }
+    : { type: b.type, docRef: b.docRef }),
+});
+for (const src of reqSources) {
+  const r = parseRequirement(src);
+  const m = r.model;
+  reqCases.push({
+    src,
+    model: {
+      requirements: m.requirements.map((b) => reqBox(b, 'requirement')),
+      elements: m.elements.map((b) => reqBox(b, 'element')),
+      relations: m.relations.map((e) => ({ ast: e.ast, kind: e.kind, src: e.src, dst: e.dst, from: e.from ?? null, to: e.to ?? null })),
+      classes: m.classes.map((c) => ({ name: c.name, styles: [...c.styles], textStyles: [...c.textStyles] })),
+      direction: m.direction,
+      accTitle: m.accTitle,
+      accDescr: m.accDescr,
+      ...(m.title === undefined ? {} : { title: m.title }),
+    },
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -3181,6 +3356,7 @@ writeFileSync(join(out, 'ishikawa.json'), JSON.stringify(ishikawaCases, null, 1)
 writeFileSync(join(out, 'eventmodeling.json'), JSON.stringify(emCases, null, 1) + '\n');
 writeFileSync(join(out, 'treeview.json'), JSON.stringify(tvCases, null, 1) + '\n');
 writeFileSync(join(out, 'architecture.json'), JSON.stringify(archCases, null, 1) + '\n');
+writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement and ${yamlCases.length} YAML cases`,
 );

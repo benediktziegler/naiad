@@ -178,6 +178,11 @@ pub struct Options {
     #[cfg(feature = "architecture")]
     #[serde(deserialize_with = "null_is_default")]
     pub architecture: naiad_architecture::ArchitectureConfig,
+    /// The `requirement` config section. Requirement lines are drawn with `flowchart.curve`,
+    /// as upstream draws them.
+    #[cfg(feature = "requirement")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub requirement: naiad_requirement::RequirementConfig,
     /// The `block` config section (experimental). Block edges are drawn with
     /// `flowchart.curve`, as Mermaid 12 draws them (every d3 curve it knows).
     #[cfg(feature = "block")]
@@ -388,6 +393,8 @@ impl Default for Options {
             c4: naiad_c4::C4Config::default(),
             #[cfg(feature = "architecture")]
             architecture: naiad_architecture::ArchitectureConfig::default(),
+            #[cfg(feature = "requirement")]
+            requirement: naiad_requirement::RequirementConfig::default(),
             #[cfg(feature = "block")]
             block: naiad_block::BlockConfig::default(),
             #[cfg(feature = "kanban")]
@@ -943,20 +950,18 @@ fn agentflow_config(o: &Options) -> naiad_agentflow::AgentflowConfig {
     naiad_agentflow::AgentflowConfig::from_json(&flowchart, &agentflow)
 }
 
-/// The requirement diagram's settings: Mermaid 12 reads them from the `state` section.
+/// The `requirement` section with `flowchart.curve`, which upstream draws its lines with.
+/// Upstream's config has no `flowchart.curve` unless the source or options set one, and text
+/// output warns about any curve set; `Options` holds the default (`rounded`) in its place, so
+/// that one counts as unset (an explicit `rounded` does not warn, unlike upstream).
 #[cfg(feature = "requirement")]
 fn requirement_config(o: &Options) -> naiad_requirement::RequirementConfig {
-    #[cfg(feature = "state")]
+    let mut config = o.requirement.clone();
+    #[cfg(feature = "flowchart")]
     {
-        serde_json::to_value(&o.state)
-            .and_then(serde_json::from_value)
-            .unwrap_or_default()
+        config.curve = o.flowchart.curve.clone().filter(|c| c != "rounded");
     }
-    #[cfg(not(feature = "state"))]
-    {
-        let _ = o;
-        naiad_requirement::RequirementConfig::default()
-    }
+    config
 }
 
 /// How a diagram this build draws as text is drawn.
@@ -1002,6 +1007,18 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.er,
+                &o.theme_config(),
+                ascii,
+                layout,
+                &o.id,
+            )
+        }),
+        #[cfg(feature = "requirement")]
+        naiad_requirement::ID => Some(|src, pre, o, ascii, layout| {
+            naiad_requirement::render_ascii_preprocessed(
+                src,
+                pre,
+                &requirement_config(o),
                 &o.theme_config(),
                 ascii,
                 layout,
@@ -2152,31 +2169,34 @@ mod tests {
         );
     }
 
-    #[cfg(all(feature = "requirement", feature = "state"))]
+    #[cfg(feature = "requirement")]
     #[test]
-    fn requirements_are_experimental() {
+    fn requirements_render_as_in_mermaid_v13() {
         let src = "requirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: t\n}\ne - satisfies -> r\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "requirement" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "requirement" && d.in_mermaid_v13 && d.supported())
         );
         let r = render_with_warnings(src, &Options::default()).unwrap();
-        assert!(r.svg.starts_with("<svg"));
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
-        // Mermaid 12 reads the `state` section.
-        let o =
-            Options::from_json(r#"{"state":{"titleTopMargin":60,"useMaxWidth":false}}"#).unwrap();
-        assert!(o.unknown_keys().is_empty());
-        assert_eq!(requirement_config(&o).title_top_margin, 60.0);
+        assert!(r.svg.contains("mermaid-requirement"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let o = Options::from_json(
+            r#"{"requirement":{"useMaxWidth":false,"rect_fill":"red","nope":1}}"#,
+        )
+        .unwrap();
         assert!(!requirement_config(&o).use_max_width);
-        let src = format!("---\ntitle: T\nconfig:\n  state:\n    rankSpacing: 20\n---\n{src}");
+        assert_eq!(o.unknown_keys(), ["requirement.nope"]);
+        // Every config key is in the key tree.
+        let all = r##"{"useMaxWidth":true,"rect_fill":"#f9f9f9","text_color":"#333","rect_border_size":"0.5px","rect_border_color":"#bbb","rect_min_width":200,"rect_min_height":200,"fontSize":14,"rect_padding":10,"line_height":20}"##;
+        let config: naiad_requirement::RequirementConfig = serde_json::from_str(all).unwrap();
+        let keys = serde_json::to_value(config).unwrap();
+        let keys = keys.as_object().unwrap();
+        let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
+        let src = format!("---\ntitle: T\nconfig:\n  requirement:\n{yaml}---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert!(
-            r.warnings.iter().all(|w| w.code != "CONFIG_UNKNOWN_KEY"),
-            "{:?}",
-            r.warnings
-        );
+        assert_eq!(keys.len(), 10);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert!(r.svg.contains(">T</text>"), "{}", r.svg);
     }
 

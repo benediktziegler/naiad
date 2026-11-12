@@ -1,0 +1,14 @@
+{
+  "columns": 19,
+  "rows": 19,
+  "warnings": [
+    {
+      "code": "REQUIREMENT_STYLE_DROPPED",
+      "message": "2 styling statements are lost to the order of the text (the first at line 2): `style`, `class` and `:::` reach only the boxes defined before them."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

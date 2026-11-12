@@ -1,0 +1,10 @@
+requirementDiagram
+requirement a_requirement_with_a_really_long_name_that_goes_on {
+id: REQ-0001-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+text: This is a really long text that would be cut in text output because it is longer than forty cells
+}
+element an_element_with_a_long_name {
+type: a long type
+docRef: https://example.com/a/long/path/to/some/document.html
+}
+an_element_with_a_long_name - satisfies -> a_requirement_with_a_really_long_name_that_goes_on

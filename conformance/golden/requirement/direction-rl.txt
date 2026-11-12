@@ -1,0 +1,9 @@
+┌──────────────────────┐
+│   <<Requirement>>    │                     ┌──────────────────┐
+│       test_req       │                     │   <<Element>>    │                  ┌─────────────┐
+├──────────────────────┤                     │   test_entity    │                  │ <<Element>> │
+│ ID: 1                │◄┄┄ <<satisfies>> ┄┄┄┼──────────────────┤◄┄┄ <<traces>> ┄┄┄┤    other    │
+│ Text: the test text. │                     │ Type: simulation │                  └─────────────┘
+│ Risk: High           │                     └──────────────────┘
+│ Verification: Test   │
+└──────────────────────┘

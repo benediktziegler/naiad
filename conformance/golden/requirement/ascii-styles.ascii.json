@@ -1,0 +1,22 @@
+{
+  "columns": 28,
+  "rows": 20,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge curves; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no bold and italic text; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no accTitle and accDescr; dropped."
+    }
+  ]
+}

@@ -27,8 +27,7 @@ pub struct StateConfig {
     pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px.
     pub rank_spacing: ConfigLength,
-    /// How far above the drawing a title sits, in px. State diagrams do not read it; Mermaid
-    /// 12's requirement diagrams (experimental in naiad) do.
+    /// How far above the drawing a title sits, in px. State diagrams do not read it.
     pub title_top_margin: Option<f64>,
 }
 

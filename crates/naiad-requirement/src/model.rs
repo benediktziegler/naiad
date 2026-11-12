@@ -1,98 +1,123 @@
-// Ported from mermaid 12.3.0, `src/diagrams/requirement/requirementDb.ts` and `types.ts`.
+// Ported from @mermaid-js/diagram-requirement 13.0.0-alpha.1, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
-//! What the parser reads from a requirement diagram (v12's DB).
+//! The requirement diagram model: v12's DB contents after the parse.
 
-/// A requirement box.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Requirement {
-    /// Its name (its id in relationships), as written (with v12's entity placeholders).
-    pub name: String,
-    /// Its kind as shown (`Requirement`, `Functional Requirement`, …).
-    pub kind: String,
-    /// `id:`.
-    pub requirement_id: String,
-    /// `text:`.
-    pub text: String,
-    /// `risk:` as shown (`Low`, `Medium`, `High`), or empty.
-    pub risk: String,
-    /// `verifyMethod:` as shown (`Analysis`, …), or empty.
-    pub verify_method: String,
-    /// Inline styles from `style`, `classDef` and `class`.
-    pub css_styles: Vec<String>,
-    /// Its classes, `default` first.
-    pub classes: Vec<String>,
+use serde::Serialize;
+
+/// What a box holds besides its name: a requirement's fields or an element's.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "is")]
+pub enum BoxFields {
+    /// A requirement of one of the six kinds.
+    #[serde(rename_all = "camelCase")]
+    Requirement {
+        /// `Requirement`, `Functional Requirement`, …, `Design Constraint`.
+        kind: String,
+        /// The `id` field.
+        requirement_id: String,
+        /// The `text` field.
+        text: String,
+        /// `Low`, `Medium`, `High` or empty.
+        risk: String,
+        /// `Analysis`, `Demonstration`, `Inspection`, `Test` or empty.
+        verify_method: String,
+    },
+    /// An element.
+    #[serde(rename_all = "camelCase")]
+    Element {
+        /// The `type` field.
+        #[serde(rename = "type")]
+        ty: String,
+        /// The `docref` field.
+        doc_ref: String,
+    },
 }
 
-/// An element box.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Element {
+/// A requirement or an element.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReqBox {
+    /// Its AST id (`requirement:<name>`, `element:<name>`), also its layout id.
+    pub ast: String,
     /// Its name.
     pub name: String,
-    /// `type:`.
-    pub kind: String,
-    /// `docRef:`.
-    pub doc_ref: String,
-    /// Inline styles.
-    pub css_styles: Vec<String>,
-    /// Its classes, `default` first.
+    /// `default` and the classes it has, in the order given.
     pub classes: Vec<String>,
+    /// Its style declarations, in the order copied.
+    pub styles: Vec<String>,
+    /// Its palette slot: requirements first, then elements.
+    pub slot: usize,
+    /// Its fields.
+    #[serde(flatten)]
+    pub fields: BoxFields,
 }
 
-/// A relationship between two boxes, by name.
-#[derive(Debug, Clone, PartialEq)]
+impl ReqBox {
+    /// Whether it is an element.
+    pub fn is_element(&self) -> bool {
+        matches!(self.fields, BoxFields::Element { .. })
+    }
+}
+
+/// A relation between two boxes.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Relation {
+    /// Its AST id (`relation:<src>-><dst>`).
+    pub ast: String,
     /// `contains`, `copies`, `derives`, `satisfies`, `verifies`, `refines` or `traces`.
     pub kind: String,
-    /// The source's name.
+    /// The source name.
     pub src: String,
-    /// The destination's name.
+    /// The target name.
     pub dst: String,
+    /// The AST id of the source box, when one has that name.
+    pub from: Option<String>,
+    /// The AST id of the target box, when one has that name.
+    pub to: Option<String>,
 }
 
 /// A `classDef`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Class {
-    /// Its name.
-    pub id: String,
-    /// Its styles.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequirementClass {
+    /// The class name.
+    pub name: String,
+    /// Its styles, as written.
     pub styles: Vec<String>,
-    /// Its styles with `color` in them, `fill` made `bgFill`.
+    /// The label forms of its colour styles.
     pub text_styles: Vec<String>,
 }
 
-/// A parsed requirement diagram.
-#[derive(Debug, Clone, PartialEq)]
+/// A requirement diagram.
+#[derive(Debug, Clone, PartialEq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RequirementModel {
-    /// The title from the front matter.
-    pub title: String,
-    /// `accTitle`.
-    pub acc_title: String,
-    /// `accDescr`.
-    pub acc_descr: String,
+    /// Requirements, first definitions in source order.
+    pub requirements: Vec<ReqBox>,
+    /// Elements, first definitions in source order.
+    pub elements: Vec<ReqBox>,
+    /// Relations in source order, whatever their ends name.
+    pub relations: Vec<Relation>,
+    /// Classes in definition order.
+    pub classes: Vec<RequirementClass>,
     /// `TB`, `BT`, `LR` or `RL`.
     pub direction: String,
-    /// The requirements, in the order they were first defined.
-    pub requirements: Vec<Requirement>,
-    /// The elements, in the order they were first defined.
-    pub elements: Vec<Element>,
-    /// The relationships, in order.
-    pub relations: Vec<Relation>,
-    /// The classes, in the order they were first defined.
-    pub classes: Vec<Class>,
-}
-
-impl Default for RequirementModel {
-    fn default() -> Self {
-        Self {
-            title: String::new(),
-            acc_title: String::new(),
-            acc_descr: String::new(),
-            direction: "TB".into(),
-            requirements: Vec::new(),
-            elements: Vec::new(),
-            relations: Vec::new(),
-            classes: Vec::new(),
-        }
-    }
+    /// The accessible title.
+    pub acc_title: String,
+    /// The accessible description.
+    pub acc_descr: String,
+    /// The front-matter title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The style-copy limit's message when the parse passed it.
+    #[serde(skip)]
+    pub style_copies: Option<String>,
+    /// Whether the text has `style`, `classDef` or `class` statements.
+    #[serde(skip)]
+    pub has_style: bool,
+    /// Whether the text has `accTitle` or `accDescr` statements.
+    #[serde(skip)]
+    pub has_acc: bool,
 }

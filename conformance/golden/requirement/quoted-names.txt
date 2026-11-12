@@ -1,0 +1,21 @@
+        ┌─────────────────┐
+        │   <<Element>>   │
+        │   an element    │
+        ├─────────────────┤
+        │ Type: some type │
+        │ Doc Ref: a/doc  │
+        └────────┬────────┘
+                 ┆
+                 ┆
+                 ┆
+            <<refines>>
+                 ┆
+                 ┆
+                 ▼
+┌─────────────────────────────────┐
+│         <<Requirement>>         │
+│    a requirement with spaces    │
+├─────────────────────────────────┤
+│ ID: the id                      │
+│ Text: quoted text: with a colon │
+└─────────────────────────────────┘

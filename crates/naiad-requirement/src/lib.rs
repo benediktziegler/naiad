@@ -1,44 +1,39 @@
-//! Requirement diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org).
+//! Requirement diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
+//! (`@mermaid-js/diagram-requirement`): requirements and elements as boxes of fields, joined
+//! by relations such as `satisfies` or `contains`, in SVG and as text.
 //!
-//! **Experimental.** Mermaid 13 (`13.0.0-alpha.2`, the release naiad ports) has no requirement
-//! diagram yet, so there is no upstream output to match byte for byte. This crate ports
-//! Mermaid 12.3.0's requirement diagram (its jison grammar, run from its own LALR tables, the
-//! DB, the `requirementBox` shape, dagre's layout as dagre-d3-es does it, and the edges' paths
-//! and labels) and draws it in Mermaid 13's SVG style. The tests check the parse model and the
-//! geometry against Mermaid 12; the SVG itself is naiad's own and may change when Mermaid 13
-//! ships its requirement diagram.
-//!
-//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. dagre and graphlib:
-//! Copyright (c) 2012-2014 Chris Pettitt; dagre-d3-es: Copyright (c) 2022-2024 Thibaut
-//! Lassalle, David Newell, Alois Klink, Sidharth Vinod and dagre-es contributors; MIT License.
-//! d3: Copyright 2010-2026 Mike Bostock, ISC License. jison: Copyright (c) 2009-2014 Zachary
-//! Carter, MIT License. See `THIRD_PARTY_NOTICES` at the repository root.
+//! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. Pele: Copyright (c) 2026
+//! kepano, MIT License. See `THIRD_PARTY_NOTICES` at the repository root.
 
+pub mod ascii;
+mod builder;
 mod config;
-mod label;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
-mod tables;
+mod tokens;
 
-pub use config::{MAX_SPACING, RequirementConfig};
-pub use label::{FONT_SIZE, LINE_HEIGHT, Label};
-pub use layout::{
-    BoxDraw, BoxLabel, EdgeDraw, EdgeLabelDraw, NodeDraw, RequirementLayout, TitleDraw,
-    layout_requirement,
+pub use builder::{
+    MAX_STYLE_COPIES, REQUIREMENT_DUPLICATE, REQUIREMENT_SHARED_NAME, REQUIREMENT_STYLE_DROPPED,
+    REQUIREMENT_UNKNOWN_NODE,
 };
-pub use model::{Class, Element, Relation, Requirement, RequirementModel};
-pub use parser::{EDGE_LIMIT, NODE_LIMIT, detect, parse};
+pub use config::RequirementConfig;
+pub use layout::{
+    BoxView, Line, MarkerGeometry, Part, Prepared, RelationView, RequirementLayout,
+    layout_requirement, prepare,
+};
+pub use model::{BoxFields, Relation, ReqBox, RequirementClass, RequirementModel};
+pub use parser::{ParseOptions, detect, parse};
 pub use render::{RenderContext, render_requirement};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
-use naiad_core::{Error, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
-/// The diagram id, as Mermaid names it.
+/// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "requirement";
 
 /// Parses, lays out and renders a requirement diagram with the default theme.
@@ -50,7 +45,7 @@ pub const ID: &str = "requirement";
 ///     "requirementDiagram\nrequirement r {\nid: 1\n}\nelement e {\ntype: code\n}\ne - satisfies -> r",
 ///     &naiad_requirement::RequirementConfig::default(),
 ///     &TableMeasurer,
-///     "reqs",
+///     "req",
 /// )
 /// .unwrap();
 /// assert!(svg.starts_with("<svg"));
@@ -76,14 +71,31 @@ pub fn render_svg(
     .map(|r| r.svg)
 }
 
-/// [`render_svg`] for a source that is already preprocessed, with the warnings. The first
-/// warning is always `EXPERIMENTAL_DIAGRAM`.
+/// Parses with `pre`'s diagnostics first; fails on any error, and on a model past the
+/// style-copy limit (`LAYOUT_LIMIT`, before anything is measured).
+fn parsed(src: &str, pre: &Preprocessed) -> Result<(RequirementModel, Vec<Diagnostic>), Error> {
+    let (model, mut diagnostics) = parse(src, Some(pre), &ParseOptions::default());
+    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
+    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
+        return Err(Error::Parse { diagnostics });
+    }
+    if let Some(message) = &model.style_copies {
+        diagnostics.push(Diagnostic::error(
+            "LAYOUT_LIMIT",
+            message.clone(),
+            Range::default(),
+        ));
+        return Err(Error::Parse { diagnostics });
+    }
+    Ok((model, diagnostics))
+}
+
+/// [`render_svg`] for a source that is already preprocessed, with the warnings.
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, and when Mermaid 12
-/// could not draw the diagram either: a relationship with a box that does not exist
-/// (`REQUIREMENT_UNKNOWN_BOX`) or a layout dagre cannot finish (`REQUIREMENT_LAYOUT`).
+/// [`Error::Parse`] when the source or its preprocessing has errors, or the styling passes
+/// the style-copy limit.
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -92,31 +104,71 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
-    diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
-    let model = match model {
-        Some(m) if !diagnostics.iter().any(|d| d.severity == Severity::Error) => m,
-        _ => return Err(Error::Parse { diagnostics }),
-    };
-    let theme = Theme::new(theme, id, &mut diagnostics);
-    let mut warnings = diagnostics;
-    warnings.insert(0, render::experimental());
-    let family = theme.value("fontFamily");
-    let laid = match layout_requirement(&model, config, measurer, &family) {
-        Ok(l) => l,
-        Err(d) => {
-            warnings.push(d);
-            return Err(Error::Parse {
-                diagnostics: warnings,
-            });
+    let (model, mut diagnostics) = parsed(src, pre)?;
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::REQUIREMENT],
+        id,
+        &mut diagnostics,
+    );
+    let mut warnings = diagnostics.clone();
+    let laid = layout_requirement(
+        &model,
+        &theme,
+        measurer,
+        config.curve.as_deref(),
+        &mut warnings,
+    )
+    .map_err(|e| {
+        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+        Error::Parse {
+            diagnostics: diagnostics.clone(),
         }
-    };
+    })?;
     let ctx = RenderContext {
         theme: &theme,
-        config,
+        use_max_width: config.use_max_width,
         id,
-        measurer,
     };
-    let svg = render_requirement(&model, &laid, &ctx, &mut warnings);
+    let svg = render_requirement(&model, &laid, &ctx);
     Ok(Rendered { svg, warnings })
+}
+
+/// Parses a requirement diagram and draws it as text (upstream's `format: 'ascii'`), with
+/// the warnings. `ascii` holds the resolved `ascii` options; `layout` is the resolved
+/// `layout` option, which text output does not use (it warns when it is not a built-in one).
+///
+/// # Errors
+///
+/// [`Error::Parse`] when the source or its preprocessing has errors, [`Error::Internal`] when
+/// the layout fails or the drawing is too large to draw as text.
+pub fn render_ascii_preprocessed(
+    src: &str,
+    pre: &Preprocessed,
+    config: &RequirementConfig,
+    theme: &ThemeConfig,
+    ascii: &naiad_core::ascii::AsciiOptions,
+    layout: &str,
+    id: &str,
+) -> Result<naiad_core::ascii::TextRendered, Error> {
+    let (model, mut diagnostics) = parsed(src, pre)?;
+    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::REQUIREMENT],
+        id,
+        &mut diagnostics,
+    );
+    let mut warnings = diagnostics;
+    let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
+    let text = ascii::ascii(
+        &model,
+        &theme,
+        ascii,
+        config.curve.as_deref(),
+        title,
+        &mut warnings,
+    )
+    .map_err(|e| Error::Internal { message: e.0 })?;
+    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

@@ -1,0 +1,22 @@
+                  ┌─────────────┐
+                  │ <<Element>> │
+                  │    short    │
+                  ├─────────────┤
+                  │ Type: s     │
+                  └──────┬──────┘
+                         ┆
+                         ┆
+                         ┆
+                    <<verifies>>
+                         ┆
+                         ┆
+                         ▼
+┌────────────────────────────────────────────────┐
+│                <<Requirement>>                 │
+│                    long_one                    │
+├────────────────────────────────────────────────┤
+│ ID: REQ_0001_ALPHA                             │
+│ Text: This requirement has a rather long text… │
+│ Risk: Medium                                   │
+│ Verification: Demonstration                    │
+└────────────────────────────────────────────────┘

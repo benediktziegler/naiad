@@ -1,0 +1,21 @@
+ ┌───────────────────────────────────────────────────┐
+ │                    <<Element>>                    │
+ │            an_element_with_a_long_name            │
+ ├───────────────────────────────────────────────────┤
+ │ Type: a long type                                 │
+ │ Doc Ref: https://example.com/a/long/path/to/some… │
+ └─────────────────────────┬─────────────────────────┘
+                           ┆
+                           ┆
+                           ┆
+                     <<satisfies>>
+                           ┆
+                           ┆
+                           ▼
+┌────────────────────────────────────────────────────┐
+│                  <<Requirement>>                   │
+│ a_requirement_with_a_really_long_name_that_goes_on │
+├────────────────────────────────────────────────────┤
+│ ID: REQ-0001-ABCDEFGHIJKLMNOPQRSTUVWXYZ            │
+│ Text: This is a really long text that would b…     │
+└────────────────────────────────────────────────────┘

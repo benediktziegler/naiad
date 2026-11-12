@@ -1,0 +1,14 @@
+{
+  "columns": 34,
+  "rows": 19,
+  "warnings": [
+    {
+      "code": "REQUIREMENT_SHARED_NAME",
+      "message": "A requirement and an element are both named \"x\" (the other at line 2): both are drawn, and relations, `style` and `class` naming \"x\" reach the requirement."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

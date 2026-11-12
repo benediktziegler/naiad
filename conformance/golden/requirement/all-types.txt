@@ -1,0 +1,89 @@
+        ┌───────────────────────────┐
+        │        <<Element>>        │
+        │       test_entity2        │
+        ├───────────────────────────┤
+        │ Type: word doc            │
+        │ Doc Ref: reqs/test_entity │
+        └─────────────┬─────────────┘
+                      ┆
+                      ┆
+                      ┆
+                  <<copies>>
+                      ┆
+                      ┆
+                      ▼
+          ┌──────────────────────┐
+          │   <<Requirement>>    │            ┌──────────────────┐
+          │       test_req       │            │   <<Element>>    │
+          ├──────────────────────┤            │   test_entity    │
+          │ ID: 1                │            ├──────────────────┤
+          │ Text: the test text. │            │ Type: simulation │
+          │ Risk: High           │            └────────┬─────────┘
+          │ Verification: Test   │                     ┆
+          └────┬────────────┬────┘                     ┆
+               ⊕            ┆                          ┆
+               │            ┆                          ┆
+               │            └┄┄┄┄┄┄┄┄┄┄┄┄┐             ┆
+               │                         ┆             ┆
+          <<contains>>               <<traces>>  <<satisfies>>
+               │                         ┆             ┆
+               │                         ┆             ┆
+               │                         ▼             ▼
+┌─────────────────────────────┐  ┌─────────────────────────────┐
+│ <<Performance Requirement>> │  │ <<Functional Requirement>>  │
+│          test_req3          │  │          test_req2          │
+├─────────────────────────────┤  ├─────────────────────────────┤
+│ ID: 1.2                     │  │ ID: 1.1                     │
+│ Text: the third test text.  │  │ Text: the second test text. │
+│ Risk: Medium                │  │ Risk: Low                   │
+│ Verification: Demonstration │  │ Verification: Inspection    │
+└──────────────┬──────────────┘  └─────────────────────────────┘
+               ⊕
+               │
+               │
+          <<contains>>
+               │
+               │
+               │
+┌─────────────────────────────┐
+│  <<Interface Requirement>>  │  ┌───────────────────────────────────┐
+│          test_req4          │  │            <<Element>>            │
+├─────────────────────────────┤  │           test_entity3            │
+│ ID: 1.2.1                   │  ├───────────────────────────────────┤
+│ Text: the fourth test text. │  │ Type: test suite                  │
+│ Risk: Medium                │  │ Doc Ref: github.com/all_the_tests │
+│ Verification: Analysis      │  └─────────────────┬─────────────────┘
+└──────────────┬──────────────┘                    ┆
+               ┆                                   ┆
+               ┆                                   ┆
+               ┆                                   ┆
+          <<derives>>                         <<verifies>>
+               ┆                                   ┆
+               ┆                                   ┆
+               └┄┄┄┄┄┄┄┄┐                 ┌┄┄┄┄┄┄┄┄┘
+                        ▼                 ▼
+                  ┌────────────────────────────┐
+                  │  <<Physical Requirement>>  │
+                  │         test_req5          │
+                  ├────────────────────────────┤
+                  │ ID: 1.2.2                  │
+                  │ Text: the fifth test text. │
+                  │ Risk: Medium               │
+                  │ Verification: Analysis     │
+                  └──────────────┬─────────────┘
+                                 ┆
+                                 ┆
+                                 ┆
+                            <<refines>>
+                                 ┆
+                                 ┆
+                                 ▼
+                  ┌────────────────────────────┐
+                  │   <<Design Constraint>>    │
+                  │         test_req6          │
+                  ├────────────────────────────┤
+                  │ ID: 1.2.3                  │
+                  │ Text: the sixth test text. │
+                  │ Risk: Medium               │
+                  │ Verification: Analysis     │
+                  └────────────────────────────┘

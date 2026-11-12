@@ -855,6 +855,46 @@ pub static ARCHITECTURE: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-requirement` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static REQUIREMENT: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "relationArrowScale", alias: "rqas", kind: Kind::Length },
+        Def { name: "relationColor", alias: "rqrc", kind: Kind::Color },
+        Def { name: "relationLabelBackground", alias: "rqlb", kind: Kind::Color },
+        Def { name: "relationLabelColor", alias: "rqlc", kind: Kind::Color },
+        Def { name: "relationStrokeWidth", alias: "rqw", kind: Kind::Length },
+        Def { name: "requirementBackground", alias: "rqb", kind: Kind::Color },
+        Def { name: "requirementBorderColor", alias: "rqc", kind: Kind::Color },
+        Def { name: "requirementBorderSize", alias: "rqs", kind: Kind::Length },
+        Def { name: "requirementTextColor", alias: "rqt", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("requirementBackground", "mainBkg"), ("requirementBorderColor", "nodeBorder"), ("requirementBorderSize", "strokeWidth"), ("requirementTextColor", "inline(nodeTextColor, textColor)"), ("relationLabelBackground", "inline(linkLabelBkg, edgeLabelBackground)"), ("relationColor", "lineColor"), ("relationLabelColor", "inline(nodeTextColor, textColor)"), ("relationStrokeWidth", "strokeWidth"), ("relationArrowScale", "1")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("requirementBorderSize", "1.3"), ("relationStrokeWidth", "1"), ("relationArrowScale", "1")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[("relationLabelBackground", "#ffffff")], values: &[], tokens: &[("relationArrowScale", "0.8")] },
+            dark: Level { rules: &[("relationLabelBackground", "#16141f")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[("relationLabelBackground", "inline(linkLabelBkg, edgeLabelBackground)")], values: &[], tokens: &[] },
+            dark: Level { rules: &[("relationLabelBackground", "inline(linkLabelBkg, edgeLabelBackground)")], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -880,6 +920,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "eventmodeling" => &EVENTMODELING,
         "treeview" => &TREEVIEW,
         "architecture" => &ARCHITECTURE,
+        "requirement" => &REQUIREMENT,
         _ => return None,
     })
 }

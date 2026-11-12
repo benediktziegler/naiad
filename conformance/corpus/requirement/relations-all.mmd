@@ -1,0 +1,18 @@
+requirementDiagram
+requirement a {
+id: 1
+}
+requirement b {
+id: 2
+}
+element c {
+type: t
+}
+a - contains -> b
+a - copies -> b
+a - derives -> b
+a - satisfies -> c
+c - verifies -> a
+a - refines -> b
+b <- traces - c
+a - contains -> a

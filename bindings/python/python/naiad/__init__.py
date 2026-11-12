@@ -213,9 +213,7 @@ def render(
     ``options`` takes the same keys as naiad's JSON options and Mermaid's config, in
     camelCase, for example ``{"pie": {"legendPosition": "bottom"}}`` or
     ``{"state": {"nodeSpacing": 80, "wrappingWidth": 160}}`` (the ``state`` section also takes
-    ``useMaxWidth``, ``minNodeWidth``, ``rankSpacing`` and ``titleTopMargin``, and builds with
-    the experimental ``requirement`` feature read requirement diagrams' ``useMaxWidth``,
-    ``nodeSpacing``, ``rankSpacing`` and ``titleTopMargin`` from it, as Mermaid 12 does; ``er`` takes ``useMaxWidth``,
+    ``useMaxWidth``, ``minNodeWidth``, ``rankSpacing`` and ``titleTopMargin``); ``er`` takes ``useMaxWidth``,
     ``diagramPadding``, ``minEntityWidth``, ``entityPadding``, ``nodeSpacing`` and
     ``rankSpacing``; ``journey`` takes ``useMaxWidth``, ``diagramMarginX``, ``diagramMarginY``,
     ``leftMargin``, ``maxLabelWidth``, ``width``, ``height``, ``taskMargin``,
@@ -250,6 +248,8 @@ def render(
     ``nodePadding``, ``labelStyle`` and ``nodeColors``; ``c4``, read only by builds with
     the experimental ``c4`` feature, takes Mermaid 12's keys such as ``c4ShapeMargin``,
     ``c4ShapePadding``, ``width``, ``wrap``, ``personFontSize`` and ``person_bg_color``;
+    ``requirement`` takes ``useMaxWidth`` (and accepts Mermaid 12's box keys, such as
+    ``rect_fill``, unused; requirement lines are drawn with ``flowchart.curve``);
     ``architecture`` takes ``useMaxWidth``, ``padding`` and ``iconSize`` (and accepts
     ``fontSize`` and Mermaid 12's ``randomize``, ``nodeSeparation``,
     ``idealEdgeLengthMultiplier``, ``edgeElasticity``, ``numIter`` and ``seed``, unused);

@@ -1,0 +1,14 @@
+{
+  "columns": 19,
+  "rows": 6,
+  "warnings": [
+    {
+      "code": "REQUIREMENT_STYLE_DROPPED",
+      "message": "The style for \"ghost\" is lost: no requirement or element is named \"ghost\". The name after it gets no style either."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

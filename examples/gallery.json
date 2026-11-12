@@ -188,6 +188,13 @@
     ]
   },
   {
+    "heading": "Requirement diagrams",
+    "examples": [
+      { "file": "requirement/safety", "title": "Requirements, elements and their relationships", "alt": "Requirement diagram of a braking requirement containing a response-time requirement and a no-lock constraint, satisfied by a brake controller and verified by a track test" },
+      { "file": "requirement/styled", "title": "Left to right, with a title, markdown and styles", "alt": "Requirement diagram of a login requirement refined by a single sign-on requirement, both satisfied or traced by an auth service, with custom fills" }
+    ]
+  },
+  {
     "heading": "C4 diagrams (experimental)",
     "examples": [
       { "file": "c4/banking", "title": "A system context inside an enterprise boundary", "alt": "C4 context diagram of an internet banking system: a customer, the banking system, an e-mail system and a mainframe inside a dashed enterprise boundary, with labelled relations" },
@@ -199,13 +206,6 @@
     "examples": [
       { "file": "block/system", "title": "Columns, spaces, shapes and edges", "alt": "Block diagram of a frontend, an API gateway, a database and a cache laid out in three columns, with arrows from the frontend to the gateway and from the gateway to the database and cache" },
       { "file": "block/pipeline", "title": "A composite block, a class and padding", "alt": "Block diagram of a pipeline: an ingest block above a group of parse, valid? and store blocks, above a report block" }
-    ]
-  },
-  {
-    "heading": "Requirement diagrams (experimental)",
-    "examples": [
-      { "file": "requirement/safety", "title": "Requirements, elements and their relationships", "alt": "Requirement diagram of a braking requirement containing a response-time requirement and a no-lock constraint, satisfied by a brake controller and verified by a track test" },
-      { "file": "requirement/styled", "title": "Left to right, with a title, markdown and styles", "alt": "Requirement diagram of a login requirement refined by a single sign-on requirement, both satisfied or traced by an auth service, with custom fills" }
     ]
   },
   {

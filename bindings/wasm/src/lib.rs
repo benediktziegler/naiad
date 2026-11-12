@@ -142,11 +142,7 @@ export interface Options {
     minNodeWidth?: number | string | null;
     nodeSpacing?: number | string | null;
     rankSpacing?: number | string | null;
-    /**
-     * How far above the drawing a title sits, px. Only experimental requirement diagrams read
-     * it (they read `useMaxWidth`, `nodeSpacing` and `rankSpacing` from here too, as Mermaid
-     * 12 does; builds with the `requirement` feature, not in the npm package's default build).
-     */
+    /** Accepted and unused by state diagrams. */
     titleTopMargin?: number | string | null;
   } | null;
   /** The `er` config section. Numbers may be strings, as in Mermaid's config. */
@@ -409,6 +405,16 @@ export interface Options {
     messageFontSize?: number | null;
     messageFontFamily?: string | null;
     messageFontWeight?: string | number | null;
+    [key: string]: unknown;
+  } | null;
+  /**
+   * The `requirement` config section: `useMaxWidth`. Mermaid 12's box keys (`rect_fill`,
+   * `text_color`, `rect_border_size`, `rect_border_color`, `rect_min_width`,
+   * `rect_min_height`, `fontSize`, `rect_padding`, `line_height`) are accepted and unused: the
+   * theme draws the boxes. Lines are drawn with `flowchart.curve`.
+   */
+  requirement?: {
+    useMaxWidth?: boolean | null;
     [key: string]: unknown;
   } | null;
   /**

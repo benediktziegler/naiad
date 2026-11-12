@@ -15,11 +15,12 @@ type OwnEngine = Option<(&'static str, &'static [&'static str])>;
 
 /// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
 /// default engine (the layered one when `None`) and the names that alias it.
-const GRAPH_DIAGRAMS: [(&str, OwnEngine); 6] = [
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 7] = [
     ("flowchart", None),
     ("class", None),
     ("state", None),
     ("er", None),
+    ("requirement", None),
     ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
     ("architecture", Some(("compass", &[]))),
 ];
