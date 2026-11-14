@@ -115,6 +115,40 @@ fn detects() {
     assert_eq!(naiad(&["detect"], "nope").status.code(), Some(1));
 }
 
+/// Runs naiad with its standard output closed before it writes (`naiad … | head -0`).
+fn naiad_closed_stdout(args: &[&str], stdin: &str) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_naiad"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    if let Err(e) = child.stdin.take().unwrap().write_all(stdin.as_bytes()) {
+        assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
+    }
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn a_closed_standard_output_is_no_panic() {
+    let out = naiad_closed_stdout(&["detect"], "pie\n");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        !text(&out.stderr).contains("panicked"),
+        "{}",
+        text(&out.stderr)
+    );
+    let out = naiad_closed_stdout(&["check", "--no-cache", "--isolated"], "nope\n");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        !text(&out.stderr).contains("panicked"),
+        "{}",
+        text(&out.stderr)
+    );
+}
+
 #[test]
 fn prints_warnings_unless_quiet() {
     let src = "%%{init: {\"bogus\": 1}}%%\npie\n\"a\" : 1\n";

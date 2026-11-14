@@ -430,10 +430,8 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
         Command::Detect { input } => {
             let (_, src) = read_input(input.as_deref())?;
             match naiad::detect(&src) {
-                Some(id) => {
-                    println!("{id}");
-                    Ok(())
-                }
+                // Through `write_output`: a closed standard output is an error, not a panic.
+                Some(id) => write_output(None, id),
                 None => {
                     eprintln!("error: no diagram type detected");
                     Err(EXIT_INVALID_DIAGRAM)
