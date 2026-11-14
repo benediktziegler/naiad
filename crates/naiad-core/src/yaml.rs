@@ -719,6 +719,7 @@ impl<'a> Reader<'a> {
     fn assign(
         &mut self,
         target: &mut YamlMap,
+        seen: &mut std::collections::HashSet<String>,
         key: String,
         value: YamlValue,
         start: usize,
@@ -732,7 +733,7 @@ impl<'a> Reader<'a> {
             ));
             return Ok(false);
         }
-        if target.iter().any(|(k, _)| *k == key) {
+        if !seen.insert(key.clone()) {
             return fail(format!("duplicated mapping key `{key}`"), start, end);
         }
         target.push((key, value));
@@ -853,6 +854,7 @@ impl<'a> Reader<'a> {
             let is_map = ch == Some(b'{');
             let close = if is_map { b'}' } else { b']' };
             let mut map = YamlMap::new();
+            let mut seen = std::collections::HashSet::new();
             let mut list = Vec::new();
             pos += 1;
             let mut separated = true;
@@ -894,7 +896,9 @@ impl<'a> Reader<'a> {
                         pos = p;
                     }
                     let span = self.span;
-                    if self.assign(&mut map, name.clone(), value, key_at, key_end)? && root {
+                    if self.assign(&mut map, &mut seen, name.clone(), value, key_at, key_end)?
+                        && root
+                    {
                         self.record(name, span);
                     }
                 } else {
@@ -1265,6 +1269,7 @@ impl<'a> Reader<'a> {
             );
         }
         let mut out = YamlMap::new();
+        let mut seen = std::collections::HashSet::new();
         let mut map_end = line_at;
         while self.i < self.lines.len() {
             self.skip_blank();
@@ -1311,7 +1316,8 @@ impl<'a> Reader<'a> {
                 )?;
             }
             let span = self.span;
-            if self.assign(&mut out, key.clone(), value, key_at, key_end)? && depth == 0 {
+            if self.assign(&mut out, &mut seen, key.clone(), value, key_at, key_end)? && depth == 0
+            {
                 self.record(key, span);
             }
             map_end = map_end.max(key_end + 1).max(span.1);

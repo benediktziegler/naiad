@@ -92,3 +92,25 @@ fn matches_upstream() {
         failures[..failures.len().min(15)].join("\n")
     );
 }
+
+/// A mapping with many keys is read in linear time (the duplicate-key check used to scan the
+/// keys read so far).
+#[test]
+fn many_keys_in_one_mapping_are_read_in_linear_time() {
+    let n = 60_000;
+    let mut src = String::new();
+    for i in 0..n {
+        src.push_str(&format!("k{i}: {i}\n"));
+    }
+    let started = std::time::Instant::now();
+    let r = parse_yaml(&src);
+    let took = started.elapsed();
+    assert!(took < std::time::Duration::from_secs(5), "took {took:?}");
+    let YamlValue::Map(m) = r.value else {
+        panic!("not a map")
+    };
+    assert_eq!(m.len(), n);
+
+    src.push_str("k7: again\n");
+    assert!(!parse_yaml(&src).diagnostics.is_empty());
+}
