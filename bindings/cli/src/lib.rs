@@ -41,6 +41,7 @@ mod report;
 mod settings;
 
 use extract::Format as DocFormat;
+use position::LineIndex;
 use report::OutputFormat;
 
 /// Render Mermaid diagrams to SVG, text, PNG or JPEG, without a browser.
@@ -335,6 +336,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 if let Some(q) = quality {
                     opts.raster.quality = Some(q.into());
                 }
+                let locator = LineIndex::new(&src);
                 let image_format = if format == Format::Png {
                     naiad::ImageFormat::Png
                 } else {
@@ -344,17 +346,18 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                     Ok(r) => {
                         if !quiet {
                             for w in &r.warnings {
-                                report_warning(&name, &src, w, error_format);
+                                report_warning(&name, &locator, w, error_format);
                             }
                         }
                         write_bytes(output.as_deref(), &r.data)
                     }
                     Err(e) => {
-                        report(&name, &src, &e, error_format);
+                        report(&name, &locator, &e, error_format);
                         Err(EXIT_INVALID_DIAGRAM)
                     }
                 };
             }
+            let locator = LineIndex::new(&src);
             let result = if format == Format::Ascii {
                 let overrides = naiad::AsciiConfig {
                     charset: charset.map(|c| {
@@ -376,13 +379,13 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 Ok((out, warnings)) => {
                     if !quiet {
                         for w in &warnings {
-                            report_warning(&name, &src, w, error_format);
+                            report_warning(&name, &locator, w, error_format);
                         }
                     }
                     write_output(output.as_deref(), &out)
                 }
                 Err(e) => {
-                    report(&name, &src, &e, error_format);
+                    report(&name, &locator, &e, error_format);
                     Err(EXIT_INVALID_DIAGRAM)
                 }
             }
@@ -505,7 +508,7 @@ fn write_bytes(path: Option<&Path>, data: &[u8]) -> Result<(), u8> {
     })
 }
 
-fn report(name: &str, src: &str, e: &Error, format: ErrorFormat) {
+fn report(name: &str, src: &LineIndex<'_>, e: &Error, format: ErrorFormat) {
     match format {
         ErrorFormat::Json => eprintln!("{}", serde_json::to_string(e).expect("errors serialize")),
         ErrorFormat::Human => match e {
@@ -522,7 +525,7 @@ fn report(name: &str, src: &str, e: &Error, format: ErrorFormat) {
 /// A warning on standard error. Warnings about the options have no place in the source, so
 /// they name `<options>` instead of a line and column. As JSON, a warning carries
 /// `"kind":"warning"`, which tells it apart from an error object.
-fn report_warning(name: &str, src: &str, d: &Diagnostic, format: ErrorFormat) {
+fn report_warning(name: &str, src: &LineIndex<'_>, d: &Diagnostic, format: ErrorFormat) {
     match format {
         ErrorFormat::Json => {
             let mut json = serde_json::to_value(d).expect("diagnostics serialize");

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::cache::{Cache, FileKey};
 use crate::check::{Checked, Counts, NamedFiles, read_bounded};
 use crate::extract::Format;
+use crate::position::LineIndex;
 use crate::report::{self, OutputFormat};
 use crate::settings::Settings;
 use crate::{EXIT_INVALID_DIAGRAM, EXIT_USAGE};
@@ -209,6 +210,14 @@ fn print_checked(
     counts: &mut Counts,
 ) {
     let documentation = input.format != Format::Mermaid;
+    // One line index per source, however many findings it has.
+    let index = LineIndex::new(text);
+    let files: Vec<LineIndex<'_>> = checked
+        .files
+        .iter()
+        .map(|(_, t)| LineIndex::new(t.as_deref().unwrap_or("")))
+        .collect();
+    let empty = LineIndex::new("");
     for f in &checked.findings {
         counts.add(&f.diagnostic);
         let diagram = documentation.then_some(f.diagram);
@@ -216,7 +225,7 @@ fn print_checked(
             None => print(report::finding(
                 format,
                 &input.name,
-                text,
+                &index,
                 &f.diagnostic,
                 diagram,
             )),
@@ -224,9 +233,8 @@ fn print_checked(
                 let src = checked
                     .files
                     .iter()
-                    .find(|(p, _)| p == path)
-                    .and_then(|(_, t)| t.as_deref())
-                    .unwrap_or("");
+                    .position(|(p, _)| p == path)
+                    .map_or(&empty, |i| &files[i]);
                 print(report::finding(
                     format,
                     &path.display().to_string(),

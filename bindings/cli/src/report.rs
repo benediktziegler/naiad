@@ -25,8 +25,10 @@ fn severity(d: &Diagnostic) -> &'static str {
 }
 
 /// `name:line:column: error[CODE]: message`, with a 1-based line and column in characters.
-pub fn human(name: &str, src: &str, d: &Diagnostic) -> String {
-    let at = LineIndex::new(src).position(d.range.start, Unit::Chars);
+///
+/// `index` is the source's line index, made once for all of a source's diagnostics.
+pub(crate) fn human(name: &str, index: &LineIndex<'_>, d: &Diagnostic) -> String {
+    let at = index.position(d.range.start, Unit::Chars);
     format!(
         "{name}:{}:{}: {}[{}]: {}",
         at.line + 1,
@@ -37,19 +39,19 @@ pub fn human(name: &str, src: &str, d: &Diagnostic) -> String {
     )
 }
 
-/// One finding in `format`. `diagram` is its diagram's index in a documentation file.
-pub fn finding(
+/// One finding in `format`, in the source `index` indexes. `diagram` is its diagram's index
+/// in a documentation file.
+pub(crate) fn finding(
     format: OutputFormat,
     name: &str,
-    src: &str,
+    index: &LineIndex<'_>,
     d: &Diagnostic,
     diagram: Option<usize>,
 ) -> String {
-    let index = LineIndex::new(src);
     let start = index.position(d.range.start, Unit::Chars);
     let end = index.position(d.range.end.max(d.range.start), Unit::Chars);
     match format {
-        OutputFormat::Human => human(name, src, d),
+        OutputFormat::Human => human(name, index, d),
         OutputFormat::Json => {
             let mut v = json!({
                 "file": name,
@@ -154,7 +156,8 @@ mod tests {
 
     #[test]
     fn prints_each_format() {
-        let src = "pie\n  😀 x\n";
+        let src = LineIndex::new("pie\n  😀 x\n");
+        let src = &src;
         let d = Diagnostic::error("UNEXPECTED", "Bad, really: 100%", Range::new(10, 11));
         assert_eq!(
             finding(OutputFormat::Human, "a.md", src, &d, None),

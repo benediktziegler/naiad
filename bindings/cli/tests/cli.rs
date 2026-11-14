@@ -317,3 +317,26 @@ fn missing_fonts_are_a_usage_error() {
     assert_eq!(out.status.code(), Some(2));
     assert!(text(&out.stderr).contains("cannot read font"));
 }
+
+/// Reporting each diagnostic with its line and column takes time in proportion to the source,
+/// not to the source before it: this input has one error per line.
+#[test]
+fn reports_many_diagnostics_in_linear_time() {
+    let n = 20_000;
+    let mut src = String::from("agentflow-beta\n");
+    for i in 0..n {
+        src.push_str(&format!("subgraph s{i}\n"));
+    }
+    src.push_str("A\n");
+    for _ in 0..n {
+        src.push_str("end\n");
+    }
+    let started = std::time::Instant::now();
+    let out = naiad(&["render"], &src);
+    let took = started.elapsed();
+    assert!(!out.status.success());
+    let err = text(&out.stderr);
+    assert!(err.lines().count() >= n, "{} lines", err.lines().count());
+    assert!(err.contains("<stdin>:2:"), "{}", &err[..200.min(err.len())]);
+    assert!(took < std::time::Duration::from_secs(8), "took {took:?}");
+}
