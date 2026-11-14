@@ -80,3 +80,25 @@ fn crowded_boxes_lay_out_fast() {
     let took = started.elapsed();
     assert!(took < Duration::from_secs(10), "took {took:?}");
 }
+
+#[test]
+fn unclosed_activations_lay_out_in_linear_time() {
+    // Every message opens one more activation of B, and none is closed. Each activation and
+    // each message used to scan all open activations.
+    let n = 20_000;
+    let mut src = String::from("sequenceDiagram\n");
+    for _ in 0..n {
+        src.push_str("A->>+B: x\n");
+    }
+    let started = Instant::now();
+    let svg = naiad_sequence::render_svg(
+        &src,
+        &naiad_sequence::SequenceConfig::default(),
+        &naiad_core::text::TableMeasurer,
+        "naiad",
+    )
+    .unwrap();
+    let took = started.elapsed();
+    assert!(svg.starts_with("<svg"));
+    assert!(took < Duration::from_secs(8), "took {took:?}");
+}

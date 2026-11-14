@@ -1173,9 +1173,9 @@ struct Reach {
 }
 
 struct Bar {
-    actor: String,
-    startx: f64,
-    stopx: f64,
+    /// Smallest `startx` and largest `stopx` of this bar and the ones below it.
+    lo: f64,
+    hi: f64,
 }
 
 #[derive(Default)]
@@ -1192,7 +1192,7 @@ fn bar_x(env: &Env<'_>, c: usize, depth: usize) -> f64 {
 struct XPass<'e, 'a> {
     env: &'e Env<'a>,
     g: Geometry,
-    open: Vec<Bar>,
+    open: HashMap<String, Vec<Bar>>,
     stack: Vec<String>,
 }
 
@@ -1236,18 +1236,23 @@ impl XPass<'_, '_> {
 
     fn activate(&mut self, actor: &str) {
         let Some(c) = self.env.col(actor) else { return };
-        let depth = self.open.iter().filter(|a| a.actor == actor).count();
+        let depth = self.open.get(actor).map_or(0, Vec::len);
         let x = bar_x(self.env, c, depth);
-        self.open.push(Bar {
-            actor: actor.into(),
-            startx: x,
-            stopx: x + self.env.m.activation_width,
-        });
+        let stopx = x + self.env.m.activation_width;
+        let (lo, hi) = self
+            .open
+            .get(actor)
+            .and_then(|v| v.last())
+            .map_or((x, stopx), |b| (b.lo.min(x), b.hi.max(stopx)));
+        self.open
+            .entry(actor.into())
+            .or_default()
+            .push(Bar { lo, hi });
     }
 
     fn deactivate(&mut self, actor: &str) {
-        if let Some(i) = self.open.iter().rposition(|a| a.actor == actor) {
-            self.open.remove(i);
+        if let Some(v) = self.open.get_mut(actor) {
+            v.pop();
         }
     }
 
@@ -1256,12 +1261,9 @@ impl XPass<'_, '_> {
         let mut left = center - self.env.m.lifeline_half;
         let mut right = center + self.env.m.lifeline_half;
         let id = &self.env.columns[c].p.id;
-        for a in &self.open {
-            if a.actor != *id {
-                continue;
-            }
-            left = left.min(a.startx);
-            right = right.max(a.stopx);
+        if let Some(a) = self.open.get(id).and_then(|v| v.last()) {
+            left = left.min(a.lo);
+            right = right.max(a.hi);
         }
         (left, right)
     }
@@ -1488,7 +1490,7 @@ struct Rows<'e, 'a> {
     started: usize,
     fragments: Vec<Option<FragmentLayout>>,
     rects: Vec<Option<RectLayout>>,
-    open: Vec<OpenBar>,
+    open: HashMap<String, Vec<OpenBar>>,
     created_by: HashMap<String, usize>,
     destroyed_by: HashMap<String, usize>,
     /// Box border columns (cells only): message labels are placed clear of them.
@@ -1670,15 +1672,16 @@ impl Rows<'_, '_> {
 
     fn activate(&mut self, actor: &str, ast: Option<String>, message: Option<String>) {
         let Some(c) = self.env.col(actor) else { return };
-        let depth = self.open.iter().filter(|a| a.actor == actor).count();
+        let depth = self.open.get(actor).map_or(0, Vec::len);
         let x = bar_x(self.env, c, depth);
         let seq = self.started;
         self.started += 1;
-        self.open.push(OpenBar {
+        let y = self.b.y + self.env.m.activation_lead;
+        self.open.entry(actor.into()).or_default().push(OpenBar {
             actor: actor.into(),
             startx: x,
             stopx: x + self.env.m.activation_width,
-            y: self.b.y + self.env.m.activation_lead,
+            y,
             depth,
             ast,
             message,
@@ -1687,10 +1690,9 @@ impl Rows<'_, '_> {
     }
 
     fn deactivate(&mut self, actor: &str) {
-        let Some(i) = self.open.iter().rposition(|a| a.actor == actor) else {
+        let Some(mut a) = self.open.get_mut(actor).and_then(Vec::pop) else {
             return;
         };
-        let mut a = self.open.remove(i);
         let m = &self.env.m;
         let mut end = self.b.y;
         if a.y + m.activation_min > end {
@@ -2605,7 +2607,7 @@ fn layout_once(
         let mut pass = XPass {
             env: &env,
             g: Geometry::default(),
-            open: Vec::new(),
+            open: HashMap::new(),
             stack: Vec::new(),
         };
         pass.visit(&model.statements);
@@ -2642,7 +2644,7 @@ fn layout_once(
         started: 0,
         fragments: Vec::new(),
         rects: Vec::new(),
-        open: Vec::new(),
+        open: HashMap::new(),
         created_by,
         destroyed_by,
         borders,
