@@ -42,6 +42,12 @@ yourself: `await init({ module_or_path: wasmUrl })`, with `wasmUrl` from
 `@naiad/web/naiad_bg.wasm`. `initSync({ module: bytes })` initializes from bytes you already
 have.
 
+The integrator's `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`,
+`maxOutputLength`, `maxLayoutWork`) and Mermaid 12's `maxTextSize` and `maxEdges` bound a
+render as in Mermaid v13 (the source defaults to 50,000 UTF-16 code units); pass `Infinity`
+or `null` for no limit. A breach throws a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`,
+… ; a value that is not a non-negative number is `invalid_options`.
+
 `render` throws an `Error` named `NaiadError`:
 
 ```js

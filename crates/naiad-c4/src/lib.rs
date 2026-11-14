@@ -155,9 +155,10 @@ pub fn render_ascii_preprocessed(
         return Err(naiad_core::svg::non_finite_error(bad));
     }
     warnings.extend(ascii_warnings(&model, &laid));
-    let text =
-        draw_c4(&model, &laid, ascii.glyphs(), ROUTE_BUDGET).map_err(|_| Error::Internal {
-            message: "the drawing is too large to draw as text".into(),
-        })?;
+    // Capped by the integrator's limit, as the SVG layout's budget is.
+    let budget = (ROUTE_BUDGET as f64).min(theme.limits().max_layout_work) as i64;
+    let text = draw_c4(&model, &laid, ascii.glyphs(), budget).map_err(|_| Error::Internal {
+        message: "the drawing is too large to draw as text".into(),
+    })?;
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
 }

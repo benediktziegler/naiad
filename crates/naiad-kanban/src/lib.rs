@@ -83,7 +83,8 @@ fn prepare(
     theme: &ThemeConfig,
     id: &str,
 ) -> Result<(KanbanModel, Theme, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse_with(src, Some(pre), &ParseOptions::default());
+    let (model, mut diagnostics) =
+        parse_with(src, Some(pre), &ParseOptions::with_limits(&theme.limits));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

@@ -111,6 +111,11 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
      lengths and numbers from the `Theme`, never hard-coded, so every theme and
      `themeVariables` work. Config lengths that upstream reads with `config-length.js` are
      `naiad_core::config::ConfigLength`, read with `ConfigLengths` in upstream's order.
+     The `ThemeConfig` also carries the render's integrator settings: `limits` (resolved
+     `naiad_core::limits::Limits`) goes to the parser through `ParseOptions::with_limits`,
+     for the limits upstream's plugin hands its parser (`maxEdges`, `maxNodes`, `maxDepth`),
+     and to any layout that counts its work (`Theme::limits().max_layout_work`). The facade
+     checks the source and output lengths; diagram crates never do.
 3. **Facade** (`crates/naiad`): a cargo feature `<name> = ["dep:naiad-<name>"]`, added to
    `default`; a `#[cfg(feature = "<name>")]` field on `Options` (with
    `#[serde(deserialize_with = "null_is_default")]`) and in `Default`; one

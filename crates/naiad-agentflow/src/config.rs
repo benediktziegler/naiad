@@ -81,6 +81,10 @@ pub struct AgentflowConfig {
     pub inherit_dir: bool,
     /// `flowchart.subGraphTitleMargin`: `top` and `bottom` around a flow's title.
     pub title_margin: Option<Value>,
+    /// The root `maxTextSize` (an integrator key; `None` when unset, infinite for no limit):
+    /// past it, the text is lexed without its comments, as v12 did. The parser's default is
+    /// 50,000.
+    pub max_text_size: Option<f64>,
 }
 
 impl AgentflowConfig {
@@ -94,6 +98,7 @@ impl AgentflowConfig {
             curve: f("curve"),
             inherit_dir: f("inheritDir") == Some(Value::Bool(true)),
             title_margin: f("subGraphTitleMargin"),
+            max_text_size: None,
         }
     }
 

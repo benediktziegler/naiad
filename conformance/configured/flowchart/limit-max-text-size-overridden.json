@@ -1,0 +1,6 @@
+{
+  "maxTextSize": 10,
+  "limits": {
+    "maxSourceLength": 100000
+  }
+}

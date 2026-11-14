@@ -157,7 +157,8 @@ pub fn layout_gantt(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<GanttLayout, LayoutError> {
     let env = Env::new(config, theme, measurer, warnings);
-    let mut steps = Steps::new(schedule::MAX_STEPS);
+    // Capped by the integrator's `limits.maxLayoutWork` (default `MAX_STEPS`).
+    let mut steps = Steps::new(theme.limits().max_layout_work);
     let plan = match schedule::schedule(model, now, &mut steps) {
         Ok(p) => p,
         Err(ScheduleError::Limit(e)) => return Err(e.into()),

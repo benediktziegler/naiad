@@ -20,6 +20,7 @@ THIRD_PARTY_NOTICES in the distribution for Mermaid and the projects it builds o
 from __future__ import annotations
 
 import json
+import math
 from typing import Any, Literal, Mapping, NamedTuple, Optional, Sequence, TypedDict
 
 from . import _naiad
@@ -202,6 +203,35 @@ def _error(data: dict[str, Any]) -> NaiadError:
     return NaiadError(f"render failed: {data!r}", data)
 
 
+_LIMIT_KEYS = (
+    "maxSourceLength",
+    "maxEdges",
+    "maxNodes",
+    "maxDepth",
+    "maxOutputLength",
+    "maxLayoutWork",
+)
+
+
+def _no_limit(value: Any) -> Any:
+    # JSON has no Infinity: naiad reads ``null`` as no limit.
+    return None if isinstance(value, float) and value == math.inf else value
+
+
+def _options_json(opts: dict[str, Any]) -> Optional[str]:
+    """The options as naiad's JSON, ``math.inf`` limits written as ``null`` (no limit)."""
+    if not opts:
+        return None
+    opts = dict(opts)
+    for key in ("maxTextSize", "maxEdges"):
+        if key in opts:
+            opts[key] = _no_limit(opts[key])
+    limits = opts.get("limits")
+    if isinstance(limits, Mapping):
+        opts["limits"] = {k: _no_limit(v) if k in _LIMIT_KEYS else v for k, v in limits.items()}
+    return json.dumps(opts)
+
+
 def render(
     source: str,
     options: Optional[Mapping[str, Any]] = None,
@@ -302,8 +332,15 @@ def render(
     ``"dagre"``, is built in, and mindmaps' default ``"tree"``; others warn and use the
     diagram's default), ``wrap`` (``True``) wraps sequence diagram
     labels, and ``lineHops`` (``True``, ``"arc"`` or ``"gap"``) makes crossing edge lines
-    hop over each other. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
-    merged over ``options``, as Mermaid merges it. ``id`` is the
+    hop over each other. The integrator's ``limits`` (``maxSourceLength``, default 50,000
+    UTF-16 code units of source; ``maxEdges``, 5,000; ``maxNodes``, 10,000; ``maxDepth``,
+    100; ``maxOutputLength``, 4,000,000 code units of output; ``maxLayoutWork``, 1,500,000
+    layout steps) bound a render, and Mermaid 12's top-level ``maxTextSize`` and ``maxEdges``
+    set the first two unless ``limits`` does: each is a non-negative number, or ``None`` or
+    ``math.inf`` for no limit, and a breach raises :class:`ParseError` with
+    ``SOURCE_LIMIT``, ``EDGE_LIMIT``, ``NODE_LIMIT``, ``DEPTH_LIMIT``, ``OUTPUT_LIMIT`` or
+    ``LAYOUT_LIMIT``. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
+    merged over ``options``, as Mermaid merges it; it cannot set the integrator's keys. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
@@ -330,7 +367,7 @@ def render_with_warnings(
     if id is not None:
         opts["id"] = id
     try:
-        svg, warnings = _naiad.render(source, json.dumps(opts) if opts else None)
+        svg, warnings = _naiad.render(source, _options_json(opts))
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
     return Rendered(svg, json.loads(warnings))
@@ -359,7 +396,7 @@ def render_ascii_with_warnings(
     opts = dict(options) if options is not None else {}
     try:
         text, columns, rows, warnings = _naiad.render_ascii(
-            source, json.dumps(opts) if opts else None
+            source, _options_json(opts)
         )
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
@@ -403,7 +440,7 @@ def render_image_with_warnings(
         data, width, height, warnings = _naiad.render_image(
             source,
             format,
-            json.dumps(opts) if opts else None,
+            _options_json(opts),
             [bytes(f) for f in fonts] if fonts else None,
         )
     except _naiad.RenderError as e:

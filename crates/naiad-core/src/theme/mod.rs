@@ -1364,6 +1364,10 @@ pub struct ThemeConfig {
     /// graph diagrams lay out with through [`crate::layout::layout_with`]. Text output always
     /// lays out with `layered`.
     pub engine: crate::layout::GraphEngine,
+    /// The render's resource limits (the integrator's `limits`, `maxTextSize` and
+    /// `maxEdges`): diagram crates hand the edge, node and depth limits to their parsers and
+    /// the layout work limit to layouts that count their work ([`Theme::limits`]).
+    pub limits: crate::limits::Limits,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1389,6 +1393,7 @@ pub struct Theme {
     literal: bool,
     line_hops: Option<crate::svg::HopStyle>,
     engine: crate::layout::GraphEngine,
+    limits: crate::limits::Limits,
     defs: Rc<Defs>,
 }
 
@@ -1421,6 +1426,11 @@ impl Theme {
     /// The graph layout engine the render's `layout` picks.
     pub fn engine(&self) -> crate::layout::GraphEngine {
         self.engine
+    }
+
+    /// The render's resource limits ([`ThemeConfig::limits`]).
+    pub fn limits(&self) -> &crate::limits::Limits {
+        &self.limits
     }
 
     /// The theme `config` asks for, for the render `id` (its gradient's id), with core's
@@ -1491,6 +1501,7 @@ impl Theme {
             literal: config.literal,
             line_hops: config.line_hops,
             engine: config.engine,
+            limits: config.limits,
             defs,
         }
     }

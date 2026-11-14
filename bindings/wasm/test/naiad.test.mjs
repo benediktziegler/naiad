@@ -71,6 +71,18 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.match(e.message, /invalid naiad options/);
     });
 
+    it("takes limits, Infinity for none", () => {
+      const big = PETS + "\n%% " + "x".repeat(50000) + "\n";
+      assert.equal(thrown(() => naiad.render(big)).diagnostics[0].code, "SOURCE_LIMIT");
+      for (const none of [Infinity, null]) {
+        assert.match(naiad.render(big, { limits: { maxSourceLength: none } }), /^<svg/);
+      }
+      assert.equal(thrown(() => naiad.render(PETS, { maxTextSize: 10 })).kind, "parse");
+      for (const bad of [-1, NaN, "5"]) {
+        assert.equal(thrown(() => naiad.render(PETS, { limits: { maxEdges: bad } })).kind, "invalid_options");
+      }
+    });
+
     it("returns warnings", () => {
       const { svg, warnings } = naiad.renderWithWarnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',

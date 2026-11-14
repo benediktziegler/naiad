@@ -14,6 +14,7 @@ pub mod error;
 pub mod jsmath;
 pub mod jsnum;
 pub mod layout;
+pub mod limits;
 pub mod parser_kit;
 pub mod preprocess;
 pub mod svg;

@@ -60,6 +60,16 @@ impl Default for ParseOptions {
     }
 }
 
+impl ParseOptions {
+    /// The options for a render's resource limits: upstream's plugin hands the parser the
+    /// integrator's `maxNodes` (see [`naiad_core::limits`]).
+    pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
+        Self {
+            max_nodes: limits.nodes(),
+        }
+    }
+}
+
 /// Comments, and the text jison matched without returning a token.
 const SKIPPED: KindSet = KindSet::of(&[
     kind::COMMENT,

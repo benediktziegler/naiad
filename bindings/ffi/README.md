@@ -49,6 +49,11 @@ Return codes: `NAIAD_OK`, `NAIAD_RENDER_ERROR` (`{"kind":"parse","diagnostics":[
 `NAIAD_INTERNAL_ERROR` (a bug). Strings are NUL-terminated UTF-8; diagnostic ranges are byte
 offsets. All functions are thread-safe.
 
+The options JSON takes the integrator's `limits` (`maxSourceLength`, default 50,000 UTF-16
+code units of source, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`,
+`maxLayoutWork`) and Mermaid 12's `maxTextSize` and `maxEdges`, as in Mermaid v13; `null` is
+no limit. A breach is a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`, …
+
 Linking the static library also needs the system libraries Rust's standard library uses:
 `-lpthread -ldl -lm` on Linux; on Windows, the list that
 `cargo rustc --release -p naiad-ffi --crate-type staticlib -- --print native-static-libs`

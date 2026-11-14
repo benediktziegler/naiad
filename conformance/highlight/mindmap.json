@@ -79,6 +79,8 @@
   "configured/mindmap/layout-tidy-tree.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[]],
   "configured/mindmap/layout-tree.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[]],
   "configured/mindmap/layout-unknown.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[]],
+  "configured/mindmap/limit-depth.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[]],
+  "configured/mindmap/limit-nodes.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[4,"variable"]],[]],
   "configured/mindmap/line-hops.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[[0,""],[4,"variable"]],[[0,""],[6,"variable"]],[]],
   "configured/mindmap/max-node-width.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"],[6,"delimiter"],[8,"string"],[59,"delimiter"]],[[0,""],[4,"variable"]],[[0,""],[4,"delimiter"],[5,"string"],[65,"delimiter"]],[[0,""],[4,"delimiter"],[5,"string"],[57,"delimiter"]],[[0,""],[4,"delimiter"],[6,"string"],[52,"delimiter"]],[[0,""],[4,"delimiter"],[6,"string"],[55,"delimiter"]],[]],
   "configured/mindmap/no-max-width.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"]],[[0,""],[4,"variable"]],[[0,""],[4,"variable"]],[]],

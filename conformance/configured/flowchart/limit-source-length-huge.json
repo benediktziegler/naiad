@@ -1,0 +1,6 @@
+{
+  "limits": {
+    "maxSourceLength": 1e+300,
+    "maxOutputLength": 1e+300
+  }
+}

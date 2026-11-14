@@ -6,7 +6,9 @@
 //! [`naiad::Error::UnsupportedDiagram`] or, when no type matched, [`naiad::Error::UnknownDiagram`]. `corpus/detect/` holds the
 //! cases about detection and front matter rather than one diagram. Cases under
 //! `conformance/configured/<diagram>/` carry a `<case>.json` with the render options (upstream's
-//! config, such as `{"flowchart": {…}}`) and share the goldens folder.
+//! config, such as `{"flowchart": {…}}`) and share the goldens folder. An `error.json` whose
+//! `code` is `null` is upstream's `TypeError` for options it cannot use (a negative limit):
+//! then naiad's options must fail to read.
 //!
 //! Regenerate goldens with `conformance/tools` (see its `generate.mjs`). Set `NAIAD_BLESS=1`
 //! to write naiad's output next to each failing golden as `<case>.actual.svg` for diffing.
@@ -59,8 +61,23 @@ fn corpus_matches_goldens() {
             let src = fs::read_to_string(&case).unwrap();
             let options_path = case.with_extension("json");
             let options: naiad::Options = if options_path.exists() {
-                let mut o =
-                    naiad::Options::from_json(&fs::read_to_string(&options_path).unwrap()).unwrap();
+                let read = naiad::Options::from_json(&fs::read_to_string(&options_path).unwrap());
+                // Upstream throws a `TypeError` (no error code) for options it cannot use, such
+                // as a negative limit: naiad's options must not read either.
+                let usage_error = fs::read_to_string(golden.join(format!("{name}.error.json")))
+                    .ok()
+                    .and_then(|e| serde_json::from_str::<serde_json::Value>(&e).ok())
+                    .is_some_and(|e| e["code"].is_null());
+                if usage_error {
+                    if read.is_ok() {
+                        failures.push(format!(
+                            "{diagram}/{name}: upstream rejects the options, naiad reads them"
+                        ));
+                    }
+                    checked += 1;
+                    continue;
+                }
+                let mut o = read.unwrap();
                 // A configured case tests a config key, so naiad must know every key.
                 assert!(
                     o.unknown_keys().is_empty(),

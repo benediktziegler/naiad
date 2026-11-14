@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 
 pub use detect::{DIAGRAMS, Diagram};
 pub use naiad_core::ascii::{AsciiConfig, TextRendered};
+pub use naiad_core::limits::{DEFAULT_LIMITS, Limit, LimitOptions, Limits};
 pub use naiad_core::theme::{THEME_NAMES, ThemeConfig};
 pub use naiad_core::{Diagnostic, Error, Range, Rendered, Severity, UPSTREAM_MERMAID_VERSION};
 #[cfg(feature = "raster")]
@@ -80,6 +81,32 @@ pub struct Options {
     /// it: any other value that is not false, `0` or `""` draws arcs. Text output ignores it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_hops: Option<serde_json::Value>,
+    /// v12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
+    /// `limits` sets it (see [`Options::resolved_limits`]). Agentflow diagrams also read it, as
+    /// upstream does: past it they are lexed without their comments.
+    #[serde(
+        deserialize_with = "naiad_core::limits::limit_field",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_text_size: Option<Limit>,
+    /// v12's root `maxEdges`, an integrator key: sets `limits.maxEdges` unless `limits` sets
+    /// it.
+    #[serde(
+        deserialize_with = "naiad_core::limits::limit_field",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_edges: Option<Limit>,
+    /// Upstream's `limits` render option: `maxSourceLength` (default 50,000 UTF-16 code
+    /// units of diagram text, `SOURCE_LIMIT`), `maxEdges` (5,000, `EDGE_LIMIT`), `maxNodes`
+    /// (10,000, `NODE_LIMIT`), `maxDepth` (100, `DEPTH_LIMIT`), `maxOutputLength` (4,000,000
+    /// UTF-16 code units of SVG or text, `OUTPUT_LIMIT`) and `maxLayoutWork` (1,500,000
+    /// steps where a layout counts them, `LAYOUT_LIMIT`). Each wins over `maxTextSize` and
+    /// `maxEdges`. Values are non-negative numbers; JSON has no `Infinity`, so `null` means
+    /// no limit (upstream rejects `null`), and anything else fails to read. A breach fails the
+    /// render with [`Error::Parse`] and the limit's diagnostic. Diagram text cannot set these
+    /// keys (`CONFIG_SECURE_KEY`).
+    #[serde(deserialize_with = "null_is_default")]
+    pub limits: LimitOptions,
     /// The `ascii` config section, read by [`render_ascii`]: `charset` (`unicode` or `ascii`),
     /// `padding` (`compact` or `roomy`) and `maxWidth` (columns). SVG output ignores it.
     #[serde(deserialize_with = "null_is_default")]
@@ -294,7 +321,14 @@ impl Options {
             literal: false,
             line_hops: naiad_core::svg::HopStyle::of(self.line_hops.as_ref()),
             engine: naiad_core::layout::GraphEngine::Layered,
+            limits: self.resolved_limits(),
         }
+    }
+
+    /// The render's resource limits, as upstream's `resolveLimits` reads them: the defaults
+    /// ([`DEFAULT_LIMITS`]), then the root `maxTextSize` and `maxEdges`, then `limits`.
+    pub fn resolved_limits(&self) -> Limits {
+        Limits::resolve(self.max_text_size, self.max_edges, &self.limits)
     }
 
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
@@ -348,6 +382,9 @@ impl Default for Options {
             layout: None,
             wrap: None,
             line_hops: None,
+            max_text_size: None,
+            max_edges: None,
+            limits: LimitOptions::default(),
             ascii: AsciiConfig::default(),
             #[cfg(feature = "raster")]
             raster: RasterConfig::default(),
@@ -941,7 +978,9 @@ fn agentflow_config(o: &Options) -> naiad_agentflow::AgentflowConfig {
     #[cfg(not(feature = "flowchart"))]
     let flowchart = serde_json::Value::Null;
     let agentflow = serde_json::to_value(&o.agentflow).unwrap_or_default();
-    naiad_agentflow::AgentflowConfig::from_json(&flowchart, &agentflow)
+    let mut config = naiad_agentflow::AgentflowConfig::from_json(&flowchart, &agentflow);
+    config.max_text_size = o.max_text_size.map(Limit::get);
+    config
 }
 
 /// The `requirement` section with `flowchart.curve`, which upstream draws its lines with.
@@ -1164,10 +1203,19 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     apply_engine(&mut theme, options, &resolved);
     theme.warnings = resolved.layout_warnings;
     let mut rendered = render(src, &pre, options, &theme)?;
+    limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
     rendered.warnings = warnings;
     Ok(rendered)
+}
+
+/// A breached limit as the render's error: upstream's `LIMIT` error, which carries the one
+/// limit diagnostic.
+fn limit_error(check: Result<(), Diagnostic>) -> Result<(), Error> {
+    check.map_err(|d| Error::Parse {
+        diagnostics: vec![d],
+    })
 }
 
 /// Sets the graph layout engine `resolved` names on `theme`: `swimlane` takes its tuning from
@@ -1200,6 +1248,8 @@ fn prepare<R>(
     options: &Options,
     pick: impl FnOnce(&Diagram) -> Result<R, Error>,
 ) -> Result<(Preprocessed, R, source_config::Resolved), Error> {
+    // Upstream's first step: the source limit, before the text is read at all.
+    limit_error(options.resolved_limits().check_source(src))?;
     let mut pre = preprocess(src);
     if pre
         .diagnostics
@@ -1283,6 +1333,7 @@ pub fn render_ascii_with_overrides(
     // Text output always lays out with the built-in engine: no layout warnings but its own.
     let ascii = naiad_core::ascii::ascii_options(&options.ascii, overrides);
     let mut rendered = render(src, &pre, options, &ascii, &resolved.layout)?;
+    limit_error(options.resolved_limits().check_output(&rendered.text))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
     let max_width = ascii.max_width;
@@ -1388,6 +1439,8 @@ pub fn render_image_with_fonts(
     theme.warnings = resolved.layout_warnings;
     theme.literal = true;
     let rendered = render(src, &pre, options, &theme)?;
+    // The output limit applies to the SVG the image is drawn from.
+    limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(options);
     warnings.extend(rendered.warnings);
     let raster = options.raster.resolve(&mut warnings);
@@ -2658,5 +2711,104 @@ mod tests {
         let json = serde_json::to_value(&e).unwrap();
         assert_eq!(json["kind"], "parse");
         assert_eq!(json["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
+    }
+
+    fn error_codes<T: std::fmt::Debug>(r: Result<T, Error>) -> Vec<String> {
+        match r {
+            Err(Error::Parse { diagnostics }) => diagnostics.into_iter().map(|d| d.code).collect(),
+            other => panic!("expected a parse error, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn limits_read_and_write_json() {
+        let o = Options::from_json(
+            r#"{"maxTextSize": 10, "maxEdges": null, "limits": {"maxNodes": 3, "maxDepth": null}}"#,
+        )
+        .unwrap();
+        assert!(o.unknown_keys().is_empty());
+        let limits = o.resolved_limits();
+        assert_eq!(limits.max_source_length, 10.0);
+        assert_eq!(limits.max_edges, f64::INFINITY);
+        assert_eq!(limits.max_nodes, 3.0);
+        assert_eq!(limits.max_depth, f64::INFINITY);
+        assert_eq!(limits.max_output_length, DEFAULT_LIMITS.max_output_length);
+        // No limit writes `null`, which reads back as no limit.
+        let json = serde_json::to_value(&o).unwrap();
+        assert_eq!(json["maxEdges"], serde_json::Value::Null);
+        assert_eq!(Options::from_json_value(json).unwrap(), o);
+        // `limits: null` is the defaults, as upstream reads a missing `limits`.
+        let o = Options::from_json(r#"{"limits": null}"#).unwrap();
+        assert_eq!(o.resolved_limits(), DEFAULT_LIMITS);
+        for bad in [
+            r#"{"limits": {"maxEdges": -1}}"#,
+            r#"{"limits": {"maxEdges": "5"}}"#,
+            r#"{"maxTextSize": true}"#,
+            r#"{"limits": 5}"#,
+        ] {
+            assert!(Options::from_json(bad).is_err(), "{bad}");
+        }
+        assert_eq!(
+            Options::from_json(r#"{"limits": {"maxWidth": 5}}"#)
+                .unwrap()
+                .unknown_keys(),
+            ["limits.maxWidth"]
+        );
+    }
+
+    #[cfg(feature = "pie")]
+    #[test]
+    fn the_source_limit_comes_first() {
+        let o = Options::from_json(r#"{"maxTextSize": 5}"#).unwrap();
+        // Before preprocessing: unclosed front matter or an unknown type do not matter.
+        for src in ["pie\n\"a\" : 1", "---\nunclosed", "not a diagram at all"] {
+            assert_eq!(error_codes(render_with_warnings(src, &o)), ["SOURCE_LIMIT"]);
+            assert_eq!(
+                error_codes(render_ascii_with_warnings(src, &o)),
+                ["SOURCE_LIMIT"]
+            );
+        }
+        #[cfg(feature = "raster")]
+        assert_eq!(
+            error_codes(render_image("pie\n\"a\" : 1", &o, ImageFormat::Png)),
+            ["SOURCE_LIMIT"]
+        );
+        // The default: 50,000 UTF-16 code units.
+        let long = format!("pie\n%% {}\n\"a\" : 1", "é".repeat(50_000));
+        let r = render(&long, &Options::default());
+        assert_eq!(error_codes(r), ["SOURCE_LIMIT"]);
+        let none = Options::from_json(r#"{"limits": {"maxSourceLength": null}}"#).unwrap();
+        assert!(render(&long, &none).is_ok());
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn diagram_text_cannot_raise_limits() {
+        let o = Options::from_json(r#"{"limits": {"maxEdges": 1}}"#).unwrap();
+        let src = "---\nconfig:\n  limits:\n    maxEdges: 10\n  maxEdges: 10\n---\n%%{init: {\"flowchart\": {\"curve\": \"linear\"}}}%%\nflowchart LR\n  A --> B --> C";
+        assert_eq!(
+            error_codes(render_with_warnings(src, &o)),
+            ["CONFIG_SECURE_KEY", "CONFIG_SECURE_KEY", "EDGE_LIMIT"]
+        );
+        // Limits survive the merge with the source's config, `null` (no limit) included.
+        let o = Options::from_json(r#"{"limits": {"maxEdges": null}, "maxEdges": 1}"#).unwrap();
+        assert!(render(src, &o).is_ok());
+    }
+
+    #[cfg(all(feature = "flowchart", feature = "raster"))]
+    #[test]
+    fn the_output_limit_applies_to_every_output() {
+        let src = "flowchart LR\n  A --> B";
+        let o = Options::from_json(r#"{"limits": {"maxOutputLength": 100}}"#).unwrap();
+        assert_eq!(error_codes(render_with_warnings(src, &o)), ["OUTPUT_LIMIT"]);
+        assert_eq!(
+            error_codes(render_image(src, &o, ImageFormat::Png)),
+            ["OUTPUT_LIMIT"]
+        );
+        let o = Options::from_json(r#"{"limits": {"maxOutputLength": 5}}"#).unwrap();
+        assert_eq!(
+            error_codes(render_ascii_with_warnings(src, &o)),
+            ["OUTPUT_LIMIT"]
+        );
     }
 }

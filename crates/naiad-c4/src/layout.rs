@@ -449,6 +449,9 @@ struct Ctx<'a> {
     measurer: &'a dyn Measurer,
     config: LayoutConfig,
     fonts: Fonts,
+    /// The router's budget: the care budget, capped by the integrator's
+    /// `limits.maxLayoutWork`.
+    budget: f64,
 }
 
 impl Ctx<'_> {
@@ -1023,6 +1026,7 @@ pub fn layout_c4(
         measurer,
         config,
         fonts,
+        budget: m::CARE_BUDGET.min(theme.limits().max_layout_work),
     };
     let room = match units {
         Some(u) => cell_room(shape_room(&config, theme), u.size),
@@ -1194,7 +1198,7 @@ fn route_all(
             b.y + b.height - m::LABEL_EDGE,
         );
     }
-    let mut lanes = Lanes::new(Work::new(m::CARE_BUDGET));
+    let mut lanes = Lanes::new(Work::new(ctx.budget));
     for &f in frames {
         lanes.frame(&boxes[f]);
     }

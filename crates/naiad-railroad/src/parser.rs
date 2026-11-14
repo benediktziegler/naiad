@@ -67,6 +67,16 @@ impl Default for ParseOptions {
     }
 }
 
+impl ParseOptions {
+    /// The options for a render's resource limits: upstream's plugin hands the parser the
+    /// integrator's `maxDepth` (see [`naiad_core::limits`]).
+    pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
+        Self {
+            max_depth: limits.depth(),
+        }
+    }
+}
+
 fn starts_ci(text: &str, word: &str) -> bool {
     text.get(..word.len())
         .is_some_and(|h| h.eq_ignore_ascii_case(word))

@@ -113,7 +113,7 @@ pub fn render_with_engine(
 ) -> Result<Rendered, Error> {
     let options = ParseOptions {
         color_by: config.color_by(),
-        ..ParseOptions::default()
+        ..ParseOptions::with_limits(&theme.limits)
     };
     let (model, mut diagnostics) = parse_with(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());

@@ -64,6 +64,17 @@ impl Default for ParseOptions {
     }
 }
 
+impl ParseOptions {
+    /// The options for a render's resource limits: upstream's plugin hands the parser the
+    /// integrator's `maxNodes` and `maxEdges` (see [`naiad_core::limits`]).
+    pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
+        Self {
+            max_nodes: Some(limits.nodes()),
+            max_edges: Some(limits.edges()),
+        }
+    }
+}
+
 const ROW: &str = "a row such as `Coal,Electricity,12.5`";
 const HEADER: &str = "`sankey`";
 const COMMA: &str = "a comma";

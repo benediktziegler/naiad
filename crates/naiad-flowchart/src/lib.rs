@@ -80,7 +80,7 @@ pub fn render_preprocessed(
 ) -> Result<Rendered, Error> {
     let options = ParseOptions {
         inherit_dir: config.inherit_dir,
-        ..ParseOptions::default()
+        ..ParseOptions::with_limits(&theme.limits)
     };
     let (model, mut diagnostics) = parse(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
@@ -126,7 +126,7 @@ pub fn render_ascii_preprocessed(
 ) -> Result<naiad_core::ascii::TextRendered, Error> {
     let options = ParseOptions {
         inherit_dir: config.inherit_dir,
-        ..ParseOptions::default()
+        ..ParseOptions::with_limits(&theme.limits)
     };
     let (model, mut diagnostics) = parse(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());

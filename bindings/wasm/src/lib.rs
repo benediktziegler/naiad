@@ -50,6 +50,33 @@ export interface Options {
    * arc (`true`, `"arc"`) or a break (`"gap"`). Text output ignores it.
    */
   lineHops?: boolean | "arc" | "gap" | null;
+  /**
+   * Mermaid 12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
+   * `limits` sets it. `Infinity` or `null` for no limit.
+   */
+  maxTextSize?: number | null;
+  /** Mermaid 12's root `maxEdges`: sets `limits.maxEdges` unless `limits` sets it. */
+  maxEdges?: number | null;
+  /**
+   * The integrator's resource limits; each wins over `maxTextSize` and `maxEdges`. Values are
+   * non-negative numbers, `Infinity` (or `null`) for no limit; anything else is
+   * `invalid_options`. A breach is a `parse` error with the limit's diagnostic. Diagram text
+   * cannot set them.
+   */
+  limits?: {
+    /** The longest diagram text in UTF-16 code units (50,000), `SOURCE_LIMIT`. */
+    maxSourceLength?: number | null;
+    /** The most edges (5,000), `EDGE_LIMIT`. */
+    maxEdges?: number | null;
+    /** The most nodes (10,000), `NODE_LIMIT`. */
+    maxNodes?: number | null;
+    /** The deepest nesting (100), `DEPTH_LIMIT`. */
+    maxDepth?: number | null;
+    /** The longest SVG or text output in UTF-16 code units (4,000,000), `OUTPUT_LIMIT`. */
+    maxOutputLength?: number | null;
+    /** The most layout steps where a layout counts them (1,500,000), `LAYOUT_LIMIT`. */
+    maxLayoutWork?: number | null;
+  } | null;
   /** The `ascii` config section, read by `renderAscii`. */
   ascii?: {
     /** `unicode` box drawing (default) or pure `ascii`. */

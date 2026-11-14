@@ -188,11 +188,26 @@ fn render_with_warnings() {
 }
 
 #[test]
+fn limits_are_options() {
+    let (code, json) = render(PETS, Some(r#"{"maxTextSize":10}"#));
+    assert_eq!(code, NAIAD_RENDER_ERROR);
+    assert!(json.contains(r#""code":"SOURCE_LIMIT""#), "{json}");
+    let big = format!("{PETS}\n%% {}\n", "x".repeat(50_000));
+    assert_eq!(render(&big, None).0, NAIAD_RENDER_ERROR);
+    let (code, _) = render(&big, Some(r#"{"limits":{"maxSourceLength":null}}"#));
+    assert_eq!(code, NAIAD_OK);
+}
+
+#[test]
 fn invalid_arguments() {
     let (code, json) = render(PETS, Some(r#"{"pie":"top"}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);
     assert!(json.contains(r#""kind":"invalid_options""#));
     assert_eq!(render(PETS, Some("not json")).0, NAIAD_INVALID_ARGUMENT);
+    // A negative limit does not read, as upstream throws.
+    let (code, json) = render(PETS, Some(r#"{"limits":{"maxEdges":-1}}"#));
+    assert_eq!(code, NAIAD_INVALID_ARGUMENT);
+    assert!(json.contains(r#""kind":"invalid_options""#));
 
     let mut out: *mut c_char = ptr::null_mut();
     // SAFETY: null source is allowed and reported.

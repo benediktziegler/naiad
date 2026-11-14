@@ -30,10 +30,27 @@ pub fn options_and_source(data: &[u8]) -> (naiad::Options, std::borrow::Cow<'_, 
                 .ok()
                 .and_then(|json| naiad::Options::from_json(json).ok())
                 .unwrap_or_default();
-            (options, source(&data[nul + 1..]))
+            (within_default_limits(options), source(&data[nul + 1..]))
         }
         None => (naiad::Options::default(), source(data)),
     }
+}
+
+/// `options` with no limit above upstream's default: an integrator may lift a limit (`null`)
+/// and accept slow renders, which a fuzzer would report as hangs. Lower limits stay.
+pub fn within_default_limits(mut options: naiad::Options) -> naiad::Options {
+    let set = options.resolved_limits();
+    let d = naiad::DEFAULT_LIMITS;
+    let capped = |value: f64, default: f64| naiad::Limit::new(value.min(default));
+    options.limits = naiad::LimitOptions {
+        max_source_length: capped(set.max_source_length, d.max_source_length),
+        max_edges: capped(set.max_edges, d.max_edges),
+        max_nodes: capped(set.max_nodes, d.max_nodes),
+        max_depth: capped(set.max_depth, d.max_depth),
+        max_output_length: capped(set.max_output_length, d.max_output_length),
+        max_layout_work: capped(set.max_layout_work, d.max_layout_work),
+    };
+    options
 }
 
 /// Checks the invariants of a render result:

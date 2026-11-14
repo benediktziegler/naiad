@@ -46,7 +46,16 @@ defmodule Naiad do
   built in, and mindmaps' default `"tree"`; others warn and use the diagram's default), `wrap: true` wraps sequence diagram labels, and
   `line_hops: true` (or `"arc"`, `"gap"`) makes crossing edge lines hop over each other. Config in the
   source (front matter `config` and `%%{init}%%` directives) is merged over the options, as
-  Mermaid merges it.
+  Mermaid merges it; it cannot set the integrator's keys below.
+
+  `:limits` bounds a render, as Mermaid v13's integrator limits do: `max_source_length`
+  (default 50,000 UTF-16 code units of source), `max_edges` (5,000), `max_nodes` (10,000),
+  `max_depth` (100), `max_output_length` (4,000,000 code units of SVG or text) and
+  `max_layout_work` (1,500,000 layout steps). Mermaid 12's `:max_text_size` and `:max_edges`
+  set the first two unless `:limits` does. Each is a non-negative number, or `nil` for no
+  limit (Mermaid's `Infinity`); anything else is `:invalid_options`. A breach is a `:parse`
+  error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, `"NODE_LIMIT"`, `"DEPTH_LIMIT"`,
+  `"OUTPUT_LIMIT"` or `"LAYOUT_LIMIT"`.
 
   naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
   THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.

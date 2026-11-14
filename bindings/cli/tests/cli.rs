@@ -109,6 +109,33 @@ fn bad_options_are_a_usage_error() {
 }
 
 #[test]
+fn limits_are_options() {
+    // Over the default source limit, then raised (`null` is no limit).
+    let big = format!("{PIE}%% {}\n", "x".repeat(50_000));
+    let out = naiad(&["render", "--error-format", "json"], &big);
+    assert_eq!(out.status.code(), Some(1));
+    let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
+    assert_eq!(e["diagnostics"][0]["code"], "SOURCE_LIMIT");
+    let out = naiad(
+        &[
+            "render",
+            "--options",
+            r#"{"limits":{"maxSourceLength":null}}"#,
+        ],
+        &big,
+    );
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let out = naiad(&["render", "--options", r#"{"maxTextSize":10}"#], PIE);
+    assert_eq!(out.status.code(), Some(1));
+    // A negative limit does not read, as upstream throws.
+    let out = naiad(
+        &["render", "--options", r#"{"limits":{"maxEdges":-1}}"#],
+        PIE,
+    );
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
 fn detects() {
     let out = naiad(&["detect"], "%% hi\nsequenceDiagram\n");
     assert_eq!(text(&out.stdout), "sequence\n");
@@ -332,7 +359,9 @@ fn reports_many_diagnostics_in_linear_time() {
         src.push_str("end\n");
     }
     let started = std::time::Instant::now();
-    let out = naiad(&["render"], &src);
+    // The text is longer than the default source limit.
+    let options = r#"{"limits": {"maxSourceLength": null}}"#;
+    let out = naiad(&["render", "--options", options], &src);
     let took = started.elapsed();
     assert!(!out.status.success());
     let err = text(&out.stderr);

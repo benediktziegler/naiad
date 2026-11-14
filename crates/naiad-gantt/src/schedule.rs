@@ -16,9 +16,6 @@ use crate::dates::{self, Unit};
 use crate::model::{Click, GanttModel, Task};
 use crate::time::{self, Time};
 
-/// The default layout work limit (core's `MAX_STEPS`).
-pub const MAX_STEPS: f64 = 1_500_000.0;
-
 const MAX_PASSES: usize = 11;
 const MAX_PUSHED_DAYS: f64 = 10_000.0;
 const MANUAL_END_FORMAT: &str = "YYYY-MM-DD";
@@ -57,7 +54,7 @@ impl Steps {
             return Ok(());
         }
         Err(LimitError(format!(
-            "The gantt chart's schedule needs more than {} steps (it had taken {} when it stopped): every day a task spans is walked for its excluded days, on each pass. Shorten the long tasks or drop the excludes.",
+            "The gantt chart's schedule needs more than {} steps (it had taken {} when it stopped): every day a task spans is walked for its excluded days, on each pass. Shorten the long tasks or drop the excludes; the limit is set by the page or app that renders the diagram (limits.maxLayoutWork).",
             naiad_core::jsnum::to_string(self.max),
             naiad_core::jsnum::to_string(self.taken)
         )))

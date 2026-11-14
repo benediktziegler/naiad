@@ -1,0 +1,6 @@
+{
+  "code": "LIMIT",
+  "diagnostics": [
+    "DEPTH_LIMIT"
+  ]
+}

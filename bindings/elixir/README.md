@@ -36,7 +36,10 @@ map; keys may be atoms or strings, in snake_case or camelCase. `:id` is the rend
 prefix of element ids inside the SVG. `:raster` sets the images of `render_image/3`:
 `scale` (default 1), `width` (pixels), `background` (a CSS colour, default `"white"`) and
 `quality` (JPEG, 1 to 100); `fonts: [File.read!("font.ttf")]` adds fonts to the built-in
-Liberation Sans.
+Liberation Sans. `:limits` (`max_source_length`, default 50,000 UTF-16 code units of
+source, `max_edges`, `max_nodes`, `max_depth`, `max_output_length`, `max_layout_work`) and
+Mermaid 12's `:max_text_size` and `:max_edges` bound a render as in Mermaid v13; `nil` is no
+limit, and a breach is a `:parse` error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, …
 
 Failures come back as `{:error, %Naiad.Error{}}` (or are raised by `render!/2`):
 

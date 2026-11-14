@@ -10,6 +10,7 @@
 //! naiad render diagram.mmd --format ascii --charset ascii --width 80
 //! cat diagram.mmd | naiad render > diagram.svg
 //! naiad render diagram.mmd --options '{"pie":{"legendPosition":"bottom"}}'
+//! naiad render big.mmd --options '{"limits":{"maxSourceLength":200000}}'
 //! naiad detect diagram.mmd
 //! naiad check docs/ README.md                # every diagram, also in Markdown, RST, AsciiDoc, Org
 //! naiad check --output-format github docs/   # annotations in GitHub Actions
@@ -90,7 +91,9 @@ enum Command {
         /// font families other than the built-in Liberation Sans. Repeatable.
         #[arg(long, value_name = "FILE")]
         font: Vec<PathBuf>,
-        /// Render options as JSON, or `@path` to read them from a file.
+        /// Render options as JSON, or `@path` to read them from a file. Mermaid's config
+        /// shape, with the integrator's keys: `limits` raises or lowers the resource limits
+        /// (`{"limits":{"maxSourceLength":200000,"maxEdges":null}}`, `null` for none).
         #[arg(long, value_name = "JSON")]
         options: Option<String>,
         /// The render id: the prefix of element ids inside the SVG. Overrides `options`.

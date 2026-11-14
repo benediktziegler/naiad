@@ -75,10 +75,15 @@ fn parsed(
     src: &str,
     pre: &Preprocessed,
     config: &AgentflowConfig,
+    theme: &ThemeConfig,
 ) -> Result<(AgentflowModel, Vec<Diagnostic>), Error> {
+    let defaults = ParseOptions::with_limits(&theme.limits);
     let options = ParseOptions {
         inherit_dir: config.inherit_dir,
-        ..ParseOptions::default()
+        max_text_size: config
+            .max_text_size
+            .map_or(defaults.max_text_size, naiad_core::limits::count),
+        ..defaults
     };
     let (model, mut diagnostics) = parse(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
@@ -101,7 +106,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parsed(src, pre, config)?;
+    let (model, mut diagnostics) = parsed(src, pre, config, theme)?;
     let theme = Theme::with_tables(
         theme,
         &[&naiad_core::theme::tables::AGENTFLOW],
@@ -142,7 +147,7 @@ pub fn render_ascii_preprocessed(
     layout: &str,
     id: &str,
 ) -> Result<naiad_core::ascii::TextRendered, Error> {
-    let (model, mut diagnostics) = parsed(src, pre, config)?;
+    let (model, mut diagnostics) = parsed(src, pre, config, theme)?;
     diagnostics.extend(naiad_core::ascii::layout_warning(layout));
     let theme = Theme::with_tables(
         theme,

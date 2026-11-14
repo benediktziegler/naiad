@@ -53,6 +53,20 @@ def test_invalid_options_raise_value_error() -> None:
     assert info.value.kind == "invalid_options"
 
 
+def test_limits() -> None:
+    big = PETS + "\n%% " + "x" * 50_000 + "\n"
+    with pytest.raises(naiad.ParseError) as info:
+        naiad.render(big)
+    assert info.value.diagnostics[0]["code"] == "SOURCE_LIMIT"
+    for none in (None, float("inf")):
+        assert naiad.render(big, {"limits": {"maxSourceLength": none}}).startswith("<svg")
+    assert naiad.render(big, {"maxTextSize": float("inf")}).startswith("<svg")
+    with pytest.raises(naiad.ParseError):
+        naiad.render(PETS, {"maxTextSize": 10})
+    with pytest.raises(naiad.InvalidOptionsError):
+        naiad.render(PETS, {"limits": {"maxEdges": -1}})
+
+
 def test_render_with_warnings() -> None:
     svg, warnings = naiad.render_with_warnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"', {"flowchrt": {}}

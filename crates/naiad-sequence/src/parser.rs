@@ -46,6 +46,16 @@ impl Default for ParseOptions {
     }
 }
 
+impl ParseOptions {
+    /// The options for a render's resource limits: upstream's plugin hands the parser the
+    /// integrator's `maxDepth` (see [`naiad_core::limits`]).
+    pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
+        Self {
+            max_depth: limits.depth(),
+        }
+    }
+}
+
 /// Parses a sequence diagram. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(

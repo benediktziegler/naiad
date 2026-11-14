@@ -168,6 +168,38 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
 
+## Integrator limits
+
+`@mermaid-js/core/limits` (R-SEC-5), ported in `naiad_core::limits`:
+
+- `resolveLimits(config, options.limits)`: the defaults (`maxSourceLength` 50,000,
+  `maxEdges` 5,000, `maxNodes` 10,000, `maxDepth` 100, `maxOutputLength` 4,000,000,
+  `maxLayoutWork` 1,500,000), then the root config's `maxTextSize` and `maxEdges` (v12's
+  names), then `limits`. `limits` and `linkSchemes` are integrator *options* (split out of the
+  `initialize()` config by `config-snapshot.js`); `maxTextSize`, `maxEdges` and
+  `securityLevel` stay config keys. All are `INTEGRATOR_ONLY_KEYS`, which diagram text loses
+  with `CONFIG_SECURE_KEY`. A value that is not a non-negative number (`null`, a string,
+  `NaN`, `-1`) throws a plain `TypeError` with no error code; unknown names under `limits` are
+  ignored silently (naiad warns `OPTION_UNKNOWN`).
+- `checkSource` runs in `detect`, before preprocessing, on `text.length` (UTF-16); its message
+  always names `maxTextSize`, even when `limits.maxSourceLength` set the limit.
+  `checkOutput` runs on the SVG in `drawDiagram` and on the text drawing in `drawText`, with
+  the same message for both ("The rendered SVG is …").
+- Thrown `LimitError`s carry no diagnostics, so their goldens are `{"code": "LIMIT",
+  "diagnostics": []}`; parser limits are diagnostics (`EDGE_LIMIT`, …).
+- Plugins hand the limits to their parsers: flowchart, class, ER and agentflow (edges, nodes,
+  depth), block (the same), state, sequence and railroad (depth), mindmap (nodes, depth),
+  kanban (nodes), sankey (nodes, edges). `maxLayoutWork` is read by gantt's schedule (`Steps`,
+  a `LIMIT` error) and by C4's SVG router and text router, where it only caps the routing
+  budget (`min(budget, maxLayoutWork)`; past it lines go straight). Requirement's style-copy
+  cap reports `maxLayoutWork` but is fixed. Core's layout engines count nothing.
+- Agentflow also reads the root `maxTextSize` itself: past it the text is lexed without its
+  comments (v12's `cleaned` text), so `{"maxTextSize": 10, "limits": {"maxSourceLength":
+  100000}}` changes how a label with a `%%` line reads.
+- Count limits compare the number itself (`count > max`, `count >= max` or `count === max +
+  1`, depending on the parser), so a fractional limit can differ by one between parsers; naiad
+  rounds it down.
+
 ## Compass layout
 
 `@mermaid-js/core/layout/compass` (13.0.0-alpha.3), ported in

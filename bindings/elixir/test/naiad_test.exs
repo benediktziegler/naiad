@@ -46,6 +46,19 @@ defmodule NaiadTest do
     assert {:ok, _, []} = Naiad.render_with_warnings(@pets)
   end
 
+  test "takes limits, nil for none" do
+    big = @pets <> "\n%% " <> String.duplicate("x", 50_000) <> "\n"
+
+    assert {:error, %Naiad.Error{kind: :parse, diagnostics: [%{code: "SOURCE_LIMIT"} | _]}} =
+             Naiad.render(big)
+
+    assert {:ok, _} = Naiad.render(big, limits: [max_source_length: nil])
+    assert {:error, %Naiad.Error{kind: :parse}} = Naiad.render(@pets, max_text_size: 10)
+
+    assert {:error, %Naiad.Error{kind: :invalid_options}} =
+             Naiad.render(@pets, limits: [max_edges: -1])
+  end
+
   test "rejects options nested too deep" do
     deep = Enum.reduce(1..100, %{}, fn _, acc -> %{a: acc} end)
 
