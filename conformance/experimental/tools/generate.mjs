@@ -27,7 +27,9 @@ if (installed !== pinned) {
 }
 
 const jobs = [];
-for (const diagram of readdirSync(join(root, 'cases')).sort()) {
+// No experimental diagram has cases at the moment: every type is ported from v13.
+const cases = existsSync(join(root, 'cases')) ? readdirSync(join(root, 'cases')).sort() : [];
+for (const diagram of cases) {
   const inputs = join(root, 'cases', diagram);
   const out = join(root, 'v12', diagram);
   if (existsSync(out)) rmSync(out, { recursive: true });
