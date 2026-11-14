@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use naiad_core::Diagnostic;
-use naiad_core::layout::LayoutModel;
+use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelGroup, LayoutModelNode};
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{
     Attrs, CheckedStyle, PathBuilder, SecurityLevel, SvgWriter, Value, check_link_target,
@@ -181,9 +181,53 @@ pub struct RenderContext<'a> {
     pub link_schemes: Option<&'a [String]>,
 }
 
+/// A laid-out graph with its nodes, edges and groups indexed by id (the first of an id wins,
+/// as a search of the lists finds it).
+struct Laid<'b> {
+    model: &'b LayoutModel,
+    nodes: HashMap<&'b str, &'b LayoutModelNode>,
+    edges: HashMap<&'b str, &'b LayoutModelEdge>,
+    groups: HashMap<&'b str, &'b LayoutModelGroup>,
+}
+
+impl<'b> Laid<'b> {
+    fn new(model: &'b LayoutModel) -> Self {
+        let mut nodes = HashMap::new();
+        for n in &model.nodes {
+            nodes.entry(n.id.as_str()).or_insert(n);
+        }
+        let mut edges = HashMap::new();
+        for e in &model.edges {
+            edges.entry(e.id.as_str()).or_insert(e);
+        }
+        let mut groups = HashMap::new();
+        for g in &model.groups {
+            groups.entry(g.id.as_str()).or_insert(g);
+        }
+        Self {
+            model,
+            nodes,
+            edges,
+            groups,
+        }
+    }
+
+    fn node(&self, id: &str) -> Option<&'b LayoutModelNode> {
+        self.nodes.get(id).copied()
+    }
+
+    fn edge(&self, id: &str) -> Option<&'b LayoutModelEdge> {
+        self.edges.get(id).copied()
+    }
+
+    fn group(&self, id: &str) -> Option<&'b LayoutModelGroup> {
+        self.groups.get(id).copied()
+    }
+}
+
 struct Scene<'a, 'b> {
     w: SvgWriter,
-    layout: &'b LayoutModel,
+    layout: Laid<'b>,
     p: &'b Prepared<'a>,
     ctx: &'b RenderContext<'b>,
     paint: Paint,
@@ -201,7 +245,7 @@ pub fn render_class(
     let paint = paints(ctx.theme, p);
     let mut sc = Scene {
         w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
-        layout: &laid.model,
+        layout: Laid::new(&laid.model),
         p,
         ctx,
         paint,
@@ -252,8 +296,8 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel) {
             view_box: [
                 0.0,
                 0.0,
-                sc.layout.width.ceil().max(1.0),
-                sc.layout.height.ceil().max(1.0),
+                sc.layout.model.width.ceil().max(1.0),
+                sc.layout.model.height.ceil().max(1.0),
             ],
             use_max_width: sc.ctx.config.use_max_width,
             id: sc.ctx.id,

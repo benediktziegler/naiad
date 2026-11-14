@@ -35,3 +35,23 @@ fn callback_ranges_are_bytes() {
     let (a, b) = model.callbacks[0].range;
     assert_eq!(&src[a..b], "callback Ä \"f\"");
 }
+
+#[test]
+fn many_notes_render_in_near_linear_time() {
+    // Looking up each node and edge of the layout by id used to scan all of them.
+    let mut src = String::from("classDiagram\nclass C\n");
+    for _ in 0..20_000 {
+        src.push_str("note \"x\"\nnote for C \"x\"\n");
+    }
+    let started = std::time::Instant::now();
+    let svg = naiad_class::render_svg(
+        &src,
+        &naiad_class::ClassConfig::default(),
+        &naiad_core::text::TableMeasurer,
+        "naiad",
+    )
+    .unwrap();
+    let took = started.elapsed();
+    assert!(svg.starts_with("<svg"));
+    assert!(took < std::time::Duration::from_secs(10), "took {took:?}");
+}
