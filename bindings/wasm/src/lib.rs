@@ -51,6 +51,18 @@ export interface Options {
    */
   lineHops?: boolean | "arc" | "gap" | null;
   /**
+   * Mermaid's `securityLevel`, an integrator key: `"default"` (links may use `http`, `https`,
+   * `mailto` or the `linkSchemes`) or `"strict"` (relative links and images only). Mermaid
+   * 12's `loose`, `antiscript` and `sandbox`, and any other value, act as the default and warn
+   * `SECURITY_LEVEL`. Refused URLs warn `URL_REFUSED`. Diagram text cannot set it.
+   */
+  securityLevel?: "default" | "strict" | "loose" | "antiscript" | "sandbox" | null;
+  /**
+   * The lowercase URL schemes links may use besides relative ones, in place of `http`,
+   * `https` and `mailto` (images never take them). Diagram text cannot set it.
+   */
+  linkSchemes?: string[] | null;
+  /**
    * Mermaid 12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
    * `limits` sets it. `Infinity` or `null` for no limit.
    */

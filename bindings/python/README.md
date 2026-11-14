@@ -56,7 +56,8 @@ camelCase. `id` is the render id, the prefix of element ids inside the SVG. The 
 `limits` (`maxSourceLength`, default 50,000 UTF-16 code units of source, `maxEdges`,
 `maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`) and Mermaid 12's `maxTextSize`
 and `maxEdges` bound a render as in Mermaid v13; `None` or `math.inf` is no limit. A breach
-raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, …
+raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel` (`"default"` or
+`"strict"`) and `linkSchemes` (a list of lowercase schemes) decide which links are kept.
 
 `render_ascii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)

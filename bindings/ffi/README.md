@@ -52,7 +52,9 @@ offsets. All functions are thread-safe.
 The options JSON takes the integrator's `limits` (`maxSourceLength`, default 50,000 UTF-16
 code units of source, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`,
 `maxLayoutWork`) and Mermaid 12's `maxTextSize` and `maxEdges`, as in Mermaid v13; `null` is
-no limit. A breach is a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`, …
+no limit. A breach is a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel`
+(`"default"` or `"strict"`) and `linkSchemes` (an array of lowercase schemes) decide which links
+are kept.
 
 Linking the static library also needs the system libraries Rust's standard library uses:
 `-lpthread -ldl -lm` on Linux; on Windows, the list that

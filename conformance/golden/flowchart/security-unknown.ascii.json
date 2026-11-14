@@ -1,0 +1,14 @@
+{
+  "columns": 49,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "SECURITY_LEVEL",
+      "message": "Unknown securityLevel \"paranoid\"; using the default level."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

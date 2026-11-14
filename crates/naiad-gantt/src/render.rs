@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use naiad_core::Diagnostic;
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{
-    Attr, Root, SecurityLevel, SvgWriter, Value, check_style, check_url, open_root, rotate, scale,
-    transforms, translate,
+    Attr, Root, SvgWriter, Value, check_style, check_url, open_root, rotate, scale, transforms,
+    translate,
 };
 use naiad_core::text::{LabelBox, Style};
 use naiad_core::theme::Theme;
@@ -87,6 +87,7 @@ struct Scene<'a> {
     model: &'a GanttModel,
     layout: &'a GanttLayout,
     paint: Paints,
+    theme: &'a Theme,
 }
 
 /// Writes the whole `<svg>` document for a laid-out gantt chart. Fails with the first number
@@ -107,6 +108,7 @@ pub fn render_gantt(
         },
         model,
         layout,
+        theme,
         paint,
     };
     open(&mut s, theme, use_max_width, id);
@@ -286,14 +288,18 @@ fn draw_bands(s: &mut Scene<'_>) {
 
 /// Each linked bar's checked URL, by bar index, in bar order. One check, and at most one
 /// warning, per URL however many bars carry it.
-fn links_of(layout: &GanttLayout, warnings: &mut Vec<Diagnostic>) -> BTreeMap<usize, String> {
+fn links_of(
+    layout: &GanttLayout,
+    theme: &Theme,
+    warnings: &mut Vec<Diagnostic>,
+) -> BTreeMap<usize, String> {
     let mut urls: HashMap<&str, Option<String>> = HashMap::new();
     let mut out = BTreeMap::new();
     for (i, b) in layout.bars.iter().enumerate() {
         let Some(href) = &b.href else { continue };
-        let url = urls
-            .entry(href.as_str())
-            .or_insert_with(|| check_url(href, SecurityLevel::Default, None, warnings));
+        let url = urls.entry(href.as_str()).or_insert_with(|| {
+            check_url(href, theme.security_level(), theme.link_schemes(), warnings)
+        });
         if let Some(url) = url {
             out.insert(i, url.clone());
         }
@@ -420,7 +426,7 @@ fn draw_tasks(s: &mut Scene<'_>, warnings: &mut Vec<Diagnostic>) {
     if layout.bars.is_empty() {
         return;
     }
-    let links = links_of(layout, warnings);
+    let links = links_of(layout, s.theme, warnings);
     s.out.open("g", &[]);
     for (i, b) in layout.bars.iter().enumerate() {
         if !links.contains_key(&i) {

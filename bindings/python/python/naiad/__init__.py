@@ -339,7 +339,10 @@ def render(
     set the first two unless ``limits`` does: each is a non-negative number, or ``None`` or
     ``math.inf`` for no limit, and a breach raises :class:`ParseError` with
     ``SOURCE_LIMIT``, ``EDGE_LIMIT``, ``NODE_LIMIT``, ``DEPTH_LIMIT``, ``OUTPUT_LIMIT`` or
-    ``LAYOUT_LIMIT``. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
+    ``LAYOUT_LIMIT``. ``securityLevel`` (``"default"`` or ``"strict"``, which allows only
+    relative links and images; other values warn ``SECURITY_LEVEL`` and act as the default)
+    and ``linkSchemes`` (the lowercase schemes links may use instead of ``http``, ``https``
+    and ``mailto``) decide which links are kept; refused ones warn ``URL_REFUSED``. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
     merged over ``options``, as Mermaid merges it; it cannot set the integrator's keys. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.

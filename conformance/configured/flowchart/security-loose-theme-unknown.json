@@ -1,0 +1,5 @@
+{
+  "theme": "nope",
+  "themeVariables": {"primaryColor": "<b>"},
+  "securityLevel": "loose"
+}

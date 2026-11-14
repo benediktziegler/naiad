@@ -67,6 +67,14 @@ def test_limits() -> None:
         naiad.render(PETS, {"limits": {"maxEdges": -1}})
 
 
+def test_security_options() -> None:
+    src = 'flowchart LR\n  A --> B\n  click A "ftp://example.com/a"'
+    assert "ftp://" not in naiad.render(src)
+    assert "ftp://example.com/a" in naiad.render(src, {"linkSchemes": ["ftp"]})
+    _, warnings = naiad.render_with_warnings(src, {"securityLevel": "loose"})
+    assert [w["code"] for w in warnings] == ["SECURITY_LEVEL", "URL_REFUSED"]
+
+
 def test_render_with_warnings() -> None:
     svg, warnings = naiad.render_with_warnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"', {"flowchrt": {}}

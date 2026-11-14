@@ -6,9 +6,7 @@
 //! Draws a laid-out kanban board, in v12's order: the columns (`g.sections`), then the cards
 //! (`g.items`). Each column and card is one group with `data-id` and `data-ast`.
 
-use naiad_core::svg::{
-    Attr, Root, SecurityLevel, SvgWriter, Value, check_color, check_url, open_root,
-};
+use naiad_core::svg::{Attr, Root, SvgWriter, Value, check_color, check_url, open_root};
 use naiad_core::text::{LabelBox, Style};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
@@ -61,12 +59,13 @@ pub fn user_classes(names: &[String]) -> String {
 pub fn ticket_url(
     ticket: Option<&str>,
     config: &KanbanConfig,
+    theme: &Theme,
     warnings: &mut Vec<Diagnostic>,
 ) -> Option<String> {
     let ticket = ticket.filter(|t| !t.is_empty())?;
     let base = config.ticket_base_url()?;
     let url = base.replacen("#TICKET#", ticket, 1);
-    check_url(&url, SecurityLevel::Default, None, warnings)
+    check_url(&url, theme.security_level(), theme.link_schemes(), warnings)
 }
 
 /// One `KANBAN_PRIORITY` naming each card priority that is none of the five, once, in board
@@ -333,7 +332,7 @@ pub fn render_kanban(
                 draw_label(&mut w, t, "label", &paint.text, true);
             }
             if let Some(t) = &card.ticket {
-                match ticket_url(item.ticket.as_deref(), config, warnings) {
+                match ticket_url(item.ticket.as_deref(), config, theme, warnings) {
                     Some(href) => {
                         w.open(
                             "a",

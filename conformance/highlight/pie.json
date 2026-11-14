@@ -23,6 +23,7 @@
   "configured/pie/config-text-position-overflow.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "configured/pie/limit-max-text-size.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "configured/pie/root-font-size.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
+  "configured/pie/security-loose.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "configured/pie/theme-auto.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "configured/pie/theme-base.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "configured/pie/theme-dark.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],

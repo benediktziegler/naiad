@@ -14,6 +14,7 @@ use naiad_core::ascii::{
 };
 use naiad_core::preprocess::is_space;
 use naiad_core::text::Style;
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::KanbanConfig;
@@ -224,6 +225,7 @@ fn ascii_warnings(
     model: &KanbanModel,
     layout: &KanbanLayout,
     config: &KanbanConfig,
+    theme: &Theme,
 ) -> Vec<Diagnostic> {
     let (mut style, mut emphasis, mut link) = (false, false, false);
     let mut columns = vec![None; model.items.len()];
@@ -254,7 +256,9 @@ fn ascii_warnings(
                 emphasis = true;
             }
             // The check's own `URL_REFUSED` is the SVG's to give.
-            if ticket && ticket_url(item.ticket.as_deref(), config, &mut Vec::new()).is_some() {
+            if ticket
+                && ticket_url(item.ticket.as_deref(), config, theme, &mut Vec::new()).is_some()
+            {
                 link = true;
             }
         }
@@ -286,6 +290,7 @@ pub fn ascii(
     model: &KanbanModel,
     layout: &KanbanLayout,
     config: &KanbanConfig,
+    theme: &Theme,
     options: &AsciiOptions,
 ) -> Result<(String, Vec<Diagnostic>), TooLarge> {
     let cells = layout.bounds.width * layout.bounds.height;
@@ -295,6 +300,6 @@ pub fn ascii(
     let mut warnings = Vec::new();
     let cards = layout.cards.iter().map(|c| &model.items[c.item]);
     warnings.extend(priority_warning(cards));
-    warnings.extend(ascii_warnings(model, layout, config));
+    warnings.extend(ascii_warnings(model, layout, config, theme));
     Ok((draw_kanban(layout, options.glyphs()), warnings))
 }

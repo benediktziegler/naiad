@@ -1,0 +1,13 @@
+---
+config:
+  securityLevel: strict
+  linkSchemes: [ftp]
+---
+%%{init: {"securityLevel": "loose"}}%%
+flowchart LR
+  A --> B --> C --> D --> E
+  click A "https://example.com" "Tooltip for A"
+  click B href "/docs/page" _blank
+  click C "ftp://files.example.com/x"
+  click D "mailto:someone@example.com"
+  click E "javascript:alert(1)"

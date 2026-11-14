@@ -136,6 +136,24 @@ fn limits_are_options() {
 }
 
 #[test]
+fn security_options_apply() {
+    let src = "flowchart LR\n  A --> B\n  click A \"https://example.com\"\n";
+    let out = naiad(&["render"], src);
+    assert!(text(&out.stdout).contains("https://example.com"));
+    let out = naiad(
+        &["render", "--options", r#"{"securityLevel":"strict"}"#],
+        src,
+    );
+    assert!(out.status.success());
+    assert!(!text(&out.stdout).contains("https://example.com"));
+    assert!(
+        text(&out.stderr).contains("URL_REFUSED"),
+        "{}",
+        text(&out.stderr)
+    );
+}
+
+#[test]
 fn detects() {
     let out = naiad(&["detect"], "%% hi\nsequenceDiagram\n");
     assert_eq!(text(&out.stdout), "sequence\n");

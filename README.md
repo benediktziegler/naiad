@@ -2374,6 +2374,21 @@ As in Mermaid, diagram text cannot set the integrator's keys (`securityLevel`, `
 and unknown keys, values with markup and unsafe theme variables are dropped; each drop is a
 warning (`CONFIG_SECURE_KEY`, `CONFIG_UNKNOWN_KEY`, `CONFIG_UNSAFE_VALUE`, …).
 
+## Security
+
+The integrator's `securityLevel` and `linkSchemes` decide which URLs a diagram may link to,
+as in Mermaid v13. Under `"default"` links may use `http`, `https` and `mailto` (or the
+schemes `linkSchemes` lists instead, in lowercase) and images `http`, `https` or raster data
+URLs; under `"strict"` only relative links and images (and raster data URLs). Mermaid v12's
+`loose`, `antiscript` and `sandbox`, and any other value, act as `"default"` with a
+`SECURITY_LEVEL` warning. A refused URL is dropped with a `URL_REFUSED` warning. Diagram text
+cannot set either key.
+
+```sh
+naiad render diagram.mmd --options '{"securityLevel":"strict"}'
+naiad render diagram.mmd --options '{"linkSchemes":["https","jira"]}'
+```
+
 ## Limits
 
 As in Mermaid v13, the integrator (never the diagram text) bounds what a render may cost. The

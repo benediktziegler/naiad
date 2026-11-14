@@ -1,0 +1,22 @@
+{
+  "columns": 49,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "THEME_UNAVAILABLE",
+      "message": "Theme \"nope\" is not available; using redux-color."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.primaryColor value \"<b>\" is not allowed and was dropped."
+    },
+    {
+      "code": "SECURITY_LEVEL",
+      "message": "securityLevel \"loose\" is no longer supported and is treated as the default level."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

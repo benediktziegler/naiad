@@ -199,6 +199,17 @@ fn limits_are_options() {
 }
 
 #[test]
+fn security_options_apply() {
+    let src = "flowchart LR\n  A --> B\n  click A \"ftp://example.com/a\"";
+    let (code, svg) = render(src, None);
+    assert_eq!(code, NAIAD_OK);
+    assert!(!svg.contains("ftp://"));
+    let (code, svg) = render(src, Some(r#"{"linkSchemes":["ftp"]}"#));
+    assert_eq!(code, NAIAD_OK);
+    assert!(svg.contains("ftp://example.com/a"));
+}
+
+#[test]
 fn invalid_arguments() {
     let (code, json) = render(PETS, Some(r#"{"pie":"top"}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);

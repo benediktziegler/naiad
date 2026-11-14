@@ -15,9 +15,7 @@ use std::collections::HashMap;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::PX_PROFILE;
 use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelGroup, LayoutModelNode};
-use naiad_core::svg::{
-    Attrs, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
-};
+use naiad_core::svg::{Attrs, SvgWriter, Value, check_link_target, check_url, translate};
 use naiad_core::text::{Font, LabelBox, Measurer, layout_label};
 use naiad_core::theme::Theme;
 
@@ -633,9 +631,14 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
         sc.w.text(tip);
         sc.w.close();
     }
-    let href = v
-        .and_then(|v| v.link.as_deref())
-        .and_then(|l| check_url(l, SecurityLevel::Default, None, sc.warnings));
+    let href = v.and_then(|v| v.link.as_deref()).and_then(|l| {
+        check_url(
+            l,
+            sc.ctx.theme.security_level(),
+            sc.ctx.theme.link_schemes(),
+            sc.warnings,
+        )
+    });
     if let Some(href) = &href {
         let target = check_link_target(v.and_then(|v| v.link_target.as_deref()), sc.warnings);
         sc.w.open(

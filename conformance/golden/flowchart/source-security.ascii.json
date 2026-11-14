@@ -1,0 +1,22 @@
+{
+  "columns": 49,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "CONFIG_SECURE_KEY",
+      "message": "Config key \"securityLevel\" can only be set by the integrator, not by diagram text; ignored."
+    },
+    {
+      "code": "CONFIG_SECURE_KEY",
+      "message": "Config key \"linkSchemes\" can only be set by the integrator, not by diagram text; ignored."
+    },
+    {
+      "code": "CONFIG_SECURE_KEY",
+      "message": "Config key \"securityLevel\" can only be set by the integrator, not by diagram text; ignored."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

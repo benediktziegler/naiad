@@ -59,6 +59,17 @@ defmodule NaiadTest do
              Naiad.render(@pets, limits: [max_edges: -1])
   end
 
+  test "takes security_level and link_schemes" do
+    src = ~s(flowchart LR\n  A --> B\n  click A "ftp://example.com/a")
+    assert {:ok, svg} = Naiad.render(src)
+    refute svg =~ "ftp://"
+    assert {:ok, svg} = Naiad.render(src, link_schemes: ["ftp"])
+    assert svg =~ "ftp://example.com/a"
+
+    assert {:ok, _, [%{code: "SECURITY_LEVEL"}, %{code: "URL_REFUSED"}]} =
+             Naiad.render_with_warnings(src, security_level: "loose")
+  end
+
   test "rejects options nested too deep" do
     deep = Enum.reduce(1..100, %{}, fn _, acc -> %{a: acc} end)
 

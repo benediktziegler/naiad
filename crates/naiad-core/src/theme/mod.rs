@@ -1368,6 +1368,13 @@ pub struct ThemeConfig {
     /// `maxEdges`): diagram crates hand the edge, node and depth limits to their parsers and
     /// the layout work limit to layouts that count their work ([`Theme::limits`]).
     pub limits: crate::limits::Limits,
+    /// The integrator's `securityLevel`, as configured: [`Theme::new`] resolves it after the
+    /// theme's own warnings (`SECURITY_LEVEL` for a value v13 does not know), as upstream
+    /// resolves it after the theme, and diagrams read [`Theme::security_level`].
+    pub security_level: Option<Value>,
+    /// The integrator's `linkSchemes`: the URL schemes links may use besides relative ones
+    /// (default `http`, `https` and `mailto`), read with [`Theme::link_schemes`].
+    pub link_schemes: Option<Vec<String>>,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1394,6 +1401,8 @@ pub struct Theme {
     line_hops: Option<crate::svg::HopStyle>,
     engine: crate::layout::GraphEngine,
     limits: crate::limits::Limits,
+    security_level: crate::svg::SecurityLevel,
+    link_schemes: Option<Vec<String>>,
     defs: Rc<Defs>,
 }
 
@@ -1431,6 +1440,18 @@ impl Theme {
     /// The render's resource limits ([`ThemeConfig::limits`]).
     pub fn limits(&self) -> &crate::limits::Limits {
         &self.limits
+    }
+
+    /// The render's security level ([`ThemeConfig::security_level`], resolved), for
+    /// [`check_url`](crate::svg::check_url) and [`check_image_url`](crate::svg::check_image_url).
+    pub fn security_level(&self) -> crate::svg::SecurityLevel {
+        self.security_level
+    }
+
+    /// The integrator's link schemes ([`ThemeConfig::link_schemes`]), for
+    /// [`check_url`](crate::svg::check_url).
+    pub fn link_schemes(&self) -> Option<&[String]> {
+        self.link_schemes.as_deref()
     }
 
     /// The theme `config` asks for, for the render `id` (its gradient's id), with core's
@@ -1491,6 +1512,9 @@ impl Theme {
             let p = palette_source(s, vars, author_dark, &table_palettes, None);
             Resolver::new(s, Rc::clone(&defs), true, Rc::clone(&overrides), p)
         });
+        // Upstream's render context resolves the level right after the theme.
+        let security_level =
+            crate::svg::resolve_security_level(config.security_level.as_ref(), warnings);
         Theme {
             main: Resolver::new(spec, Rc::clone(&defs), dark, overrides, palettes),
             night,
@@ -1502,6 +1526,8 @@ impl Theme {
             line_hops: config.line_hops,
             engine: config.engine,
             limits: config.limits,
+            security_level,
+            link_schemes: config.link_schemes.clone(),
             defs,
         }
     }

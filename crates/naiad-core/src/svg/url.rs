@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/url.ts`. The stripping of characters
+// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/svg/url.ts`. The stripping of characters
 // that could hide a scheme is a port of @braintree/sanitize-url
 // (https://github.com/braintree/sanitize-url, MIT, (c) 2017 Braintree) as Pele reimplements it
 // (src/util/url.ts @ 3a2f075).
@@ -24,6 +24,66 @@ pub enum SecurityLevel {
 }
 
 const DEFAULT_SCHEMES: &[&str] = &["http", "https", "mailto"];
+
+/// v12's levels that v13 dropped: they act as the default, with a warning.
+const V12_LEVELS: [&str; 3] = ["loose", "antiscript", "sandbox"];
+
+/// Maps a configured `securityLevel` (upstream's `resolveSecurityLevel`) to one of the two
+/// v13 levels: unset or `"default"` is [`SecurityLevel::Default`], `"strict"` is
+/// [`SecurityLevel::Strict`], and anything else is the default with a `SECURITY_LEVEL`
+/// warning (v12's `loose`, `antiscript` and `sandbox` by name, other values as JSON).
+pub fn resolve_security_level(
+    value: Option<&serde_json::Value>,
+    warnings: &mut Vec<Diagnostic>,
+) -> SecurityLevel {
+    use serde_json::Value;
+    let value = match value {
+        None | Some(Value::Null) => return SecurityLevel::Default,
+        Some(Value::String(s)) if s == "default" => return SecurityLevel::Default,
+        Some(Value::String(s)) if s == "strict" => return SecurityLevel::Strict,
+        Some(v) => v,
+    };
+    let shown = js_string(value);
+    let message = if V12_LEVELS.contains(&shown.as_str()) {
+        format!(
+            "securityLevel \"{shown}\" is no longer supported and is treated as the default level."
+        )
+    } else {
+        format!(
+            "Unknown securityLevel {}; using the default level.",
+            crate::jsnum::json_stringify(value)
+        )
+    };
+    warnings.push(Diagnostic::warning(
+        "SECURITY_LEVEL",
+        message,
+        Range::default(),
+    ));
+    SecurityLevel::Default
+}
+
+/// JavaScript's `String(value)` of a JSON value.
+fn js_string(value: &serde_json::Value) -> String {
+    use serde_json::Value;
+    match value {
+        Value::Null => "null".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => crate::jsnum::to_string(n.as_f64().unwrap_or(f64::NAN)),
+        Value::String(s) => s.clone(),
+        Value::Array(items) => items
+            .iter()
+            .map(|v| {
+                if v.is_null() {
+                    String::new()
+                } else {
+                    js_string(v)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        Value::Object(_) => "[object Object]".into(),
+    }
+}
 
 fn is_ctrl(c: char) -> bool {
     matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}' | '\u{2000}'..='\u{200d}' | '\u{feff}' | '\u{fffe}' | '\u{ffff}')
@@ -408,6 +468,32 @@ pub fn check_link_target(target: Option<&str>, warnings: &mut Vec<Diagnostic>) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_security_levels() {
+        let level = |json: &str| {
+            let mut w = Vec::new();
+            let v: serde_json::Value = serde_json::from_str(json).unwrap();
+            let l = resolve_security_level(Some(&v), &mut w);
+            (l, w.into_iter().map(|d| d.message).collect::<Vec<_>>())
+        };
+        assert_eq!(level(r#""strict""#), (SecurityLevel::Strict, vec![]));
+        assert_eq!(level(r#""default""#), (SecurityLevel::Default, vec![]));
+        assert_eq!(level("null"), (SecurityLevel::Default, vec![]));
+        let v12 =
+            "securityLevel \"sandbox\" is no longer supported and is treated as the default level.";
+        assert_eq!(level(r#""sandbox""#).1, [v12]);
+        // `String(["sandbox"])` is `sandbox`, as upstream reads it.
+        assert_eq!(level(r#"["sandbox"]"#).1, [v12]);
+        assert_eq!(
+            level("5.0").1,
+            ["Unknown securityLevel 5; using the default level."]
+        );
+        assert_eq!(
+            level(r#""Strict""#).1,
+            ["Unknown securityLevel \"Strict\"; using the default level."]
+        );
+    }
 
     #[test]
     fn checks_urls() {

@@ -25,7 +25,6 @@ pub use parser::{ParseOptions, detect, parse};
 pub use render::{RenderContext, render_class};
 
 use naiad_core::preprocess::Preprocessed;
-use naiad_core::svg::SecurityLevel;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
@@ -103,8 +102,8 @@ pub fn render_preprocessed(
         theme: &theme,
         config,
         id,
-        security_level: SecurityLevel::Default,
-        link_schemes: None,
+        security_level: theme.security_level(),
+        link_schemes: theme.link_schemes(),
     };
     let svg = render_class(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })

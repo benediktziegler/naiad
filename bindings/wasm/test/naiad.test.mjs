@@ -83,6 +83,14 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       }
     });
 
+    it("takes securityLevel and linkSchemes", () => {
+      const src = 'flowchart LR\n  A --> B\n  click A "ftp://example.com/a"';
+      assert.doesNotMatch(naiad.render(src), /ftp:/);
+      assert.match(naiad.render(src, { linkSchemes: ["ftp"] }), /ftp:\/\/example.com\/a/);
+      const { warnings } = naiad.renderWithWarnings(src, { securityLevel: "loose" });
+      assert.deepEqual(warnings.map((w) => w.code), ["SECURITY_LEVEL", "URL_REFUSED"]);
+    });
+
     it("returns warnings", () => {
       const { svg, warnings } = naiad.renderWithWarnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',

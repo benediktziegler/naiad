@@ -81,6 +81,19 @@ pub struct Options {
     /// it: any other value that is not false, `0` or `""` draws arcs. Text output ignores it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_hops: Option<serde_json::Value>,
+    /// Mermaid's `securityLevel`, an integrator key: `"default"` (links may use `http`,
+    /// `https`, `mailto` or the `linkSchemes`, images `http`, `https` or raster data URLs) or
+    /// `"strict"` (relative links and images, and raster data URLs, only). v12's `loose`,
+    /// `antiscript` and `sandbox`, and any other value, act as the default with a
+    /// `SECURITY_LEVEL` warning. Refused URLs are dropped with `URL_REFUSED`. Diagram text
+    /// cannot set it (`CONFIG_SECURE_KEY`). `null` is unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub security_level: Option<serde_json::Value>,
+    /// Mermaid's `linkSchemes`, an integrator key: the lowercase URL schemes links may use
+    /// besides relative ones, in place of `http`, `https` and `mailto` (images never take
+    /// them). An array of strings; `null` is the default. Diagram text cannot set it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link_schemes: Option<Vec<String>>,
     /// v12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
     /// `limits` sets it (see [`Options::resolved_limits`]). Agentflow diagrams also read it, as
     /// upstream does: past it they are lexed without their comments.
@@ -322,6 +335,8 @@ impl Options {
             line_hops: naiad_core::svg::HopStyle::of(self.line_hops.as_ref()),
             engine: naiad_core::layout::GraphEngine::Layered,
             limits: self.resolved_limits(),
+            security_level: self.security_level.clone(),
+            link_schemes: self.link_schemes.clone(),
         }
     }
 
@@ -382,6 +397,8 @@ impl Default for Options {
             layout: None,
             wrap: None,
             line_hops: None,
+            security_level: None,
+            link_schemes: None,
             max_text_size: None,
             max_edges: None,
             limits: LimitOptions::default(),
@@ -2810,5 +2827,60 @@ mod tests {
             error_codes(render_ascii_with_warnings(src, &o)),
             ["OUTPUT_LIMIT"]
         );
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn security_options() {
+        let src = "flowchart LR\n  A --> B\n  click A \"ftp://x.example/a\"\n  click B \"https://x.example/b\"";
+        let codes = |json: &str| -> Vec<String> {
+            let o = Options::from_json(json).unwrap();
+            assert!(o.unknown_keys().is_empty(), "{json}");
+            render_with_warnings(src, &o)
+                .unwrap()
+                .warnings
+                .into_iter()
+                .map(|d| d.code)
+                .collect()
+        };
+        assert_eq!(codes("{}"), ["URL_REFUSED"]);
+        // `null` is unset, as upstream's config merge drops it.
+        assert_eq!(
+            codes(r#"{"securityLevel": null, "linkSchemes": null}"#),
+            ["URL_REFUSED"]
+        );
+        assert_eq!(
+            codes(r#"{"securityLevel": "strict"}"#),
+            ["URL_REFUSED", "URL_REFUSED"]
+        );
+        assert_eq!(
+            codes(r#"{"securityLevel": {"a": 1}}"#),
+            ["SECURITY_LEVEL", "URL_REFUSED"]
+        );
+        assert_eq!(
+            codes(r#"{"linkSchemes": ["ftp", "https"]}"#),
+            Vec::<String>::new()
+        );
+        // Diagram text cannot set them.
+        let o = Options::from_json(r#"{"linkSchemes": ["ftp"]}"#).unwrap();
+        let fm = format!("---\nconfig:\n  securityLevel: strict\n  linkSchemes: []\n---\n{src}");
+        let warnings: Vec<String> = render_with_warnings(&fm, &o)
+            .unwrap()
+            .warnings
+            .into_iter()
+            .map(|d| d.code)
+            .collect();
+        assert_eq!(
+            warnings,
+            ["CONFIG_SECURE_KEY", "CONFIG_SECURE_KEY", "URL_REFUSED"]
+        );
+        // `linkSchemes` is a list of strings.
+        for bad in [r#"{"linkSchemes": "ftp"}"#, r#"{"linkSchemes": [1]}"#] {
+            assert!(Options::from_json(bad).is_err(), "{bad}");
+        }
+        let o =
+            Options::from_json(r#"{"securityLevel": "strict", "linkSchemes": ["ftp"]}"#).unwrap();
+        let json = serde_json::to_value(&o).unwrap();
+        assert_eq!(Options::from_json_value(json).unwrap(), o);
     }
 }

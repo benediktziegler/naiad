@@ -1,0 +1,8 @@
+{
+  "linkSchemes": [
+    "jira"
+  ],
+  "kanban": {
+    "ticketBaseUrl": "jira://browse/#TICKET#"
+  }
+}

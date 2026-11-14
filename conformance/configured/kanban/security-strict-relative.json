@@ -1,0 +1,6 @@
+{
+  "securityLevel": "strict",
+  "kanban": {
+    "ticketBaseUrl": "/browse/#TICKET#"
+  }
+}

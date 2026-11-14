@@ -1,0 +1,6 @@
+{
+  "securityLevel": "strict",
+  "linkSchemes": [
+    "ftp"
+  ]
+}

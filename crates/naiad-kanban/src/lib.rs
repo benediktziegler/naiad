@@ -157,7 +157,7 @@ pub fn render_ascii_preprocessed(
     let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
     let laid = laid_out(&model, config, &theme, &CellMeasurer, true, &mut warnings);
     let (text, dropped) =
-        ascii::ascii(&model, &laid, config, ascii).map_err(|_| Error::Internal {
+        ascii::ascii(&model, &laid, config, &theme, ascii).map_err(|_| Error::Internal {
             message: "the drawing is too large to draw as text".into(),
         })?;
     warnings.extend(dropped);
