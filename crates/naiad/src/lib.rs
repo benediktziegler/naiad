@@ -211,11 +211,13 @@ pub struct Options {
     #[cfg(feature = "usecase")]
     #[serde(deserialize_with = "null_is_default")]
     pub usecase: naiad_usecase::UsecaseConfig,
-    /// The `swimlane` config section (experimental). Swimlane diagrams also read the
-    /// `flowchart` section, as Mermaid 12 does.
-    #[cfg(feature = "swimlane")]
+    /// The `swimlane` config section: the `swimlane` layout engine's switches
+    /// (`ignoreCrossLaneEdges`, `optimizeRanksByCrossings`, `automaticLaneOrdering`) and its
+    /// `lineHops` (default `arc`), which any graph diagram laid out with `layout: swimlane`
+    /// reads. `swimlane-beta` diagrams read `theme`, `useMaxWidth` and `look` here before the
+    /// `flowchart` section.
     #[serde(deserialize_with = "null_is_default")]
-    pub swimlane: naiad_swimlane::SwimlaneSection,
+    pub swimlane: naiad_core::layout::swimlane::SwimlaneSection,
     /// The `agentflow` config section. Agentflow diagrams also read `padding`, `curve`,
     /// `inheritDir` and `subGraphTitleMargin` from the `flowchart` section, as upstream does.
     #[cfg(feature = "agentflow")]
@@ -409,8 +411,7 @@ impl Default for Options {
             railroad: naiad_railroad::RailroadConfig::default(),
             #[cfg(feature = "usecase")]
             usecase: naiad_usecase::UsecaseConfig::default(),
-            #[cfg(feature = "swimlane")]
-            swimlane: naiad_swimlane::SwimlaneSection::default(),
+            swimlane: naiad_core::layout::swimlane::SwimlaneSection::default(),
             #[cfg(feature = "agentflow")]
             agentflow: naiad_agentflow::AgentflowSection::default(),
             unknown_keys: Vec::new(),
@@ -548,8 +549,9 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        // `swimlane-beta` is a flowchart on the `swimlane` layout (D534).
         #[cfg(feature = "flowchart")]
-        naiad_flowchart::ID => Some(|src, pre, o, theme| {
+        naiad_flowchart::ID | "swimlane" => Some(|src, pre, o, theme| {
             naiad_flowchart::render_preprocessed(
                 src,
                 pre,
@@ -711,7 +713,12 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
-                naiad_mindmap::engine_for(layout),
+                match naiad_mindmap::engine_for(layout) {
+                    naiad_mindmap::Engine::Swimlane(_) => {
+                        naiad_mindmap::Engine::Swimlane(o.swimlane.tuning())
+                    }
+                    engine => engine,
+                },
             )
         }),
         #[cfg(feature = "gantt")]
@@ -801,7 +808,12 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
-                naiad_architecture::engine_for(layout),
+                match naiad_architecture::engine_for(layout) {
+                    naiad_core::layout::GraphEngine::Swimlane(_) => {
+                        naiad_core::layout::GraphEngine::Swimlane(o.swimlane.tuning())
+                    }
+                    engine => engine,
+                },
             )
         }),
         #[cfg(feature = "block")]
@@ -895,17 +907,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
-        #[cfg(feature = "swimlane")]
-        naiad_swimlane::ID => Some(|src, pre, o, theme| {
-            naiad_swimlane::render_preprocessed(
-                src,
-                pre,
-                &swimlane_config(o),
-                theme,
-                &naiad_core::text::TableMeasurer,
-                &o.id,
-            )
-        }),
         #[cfg(feature = "agentflow")]
         naiad_agentflow::ID => Some(|src, pre, o, theme| {
             naiad_agentflow::render_preprocessed(
@@ -919,17 +920,6 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         _ => None,
     }
-}
-
-/// The swimlane diagram's settings: Mermaid 12 reads the `flowchart` and `swimlane` sections.
-#[cfg(feature = "swimlane")]
-fn swimlane_config(o: &Options) -> naiad_swimlane::SwimlaneConfig {
-    #[cfg(feature = "flowchart")]
-    let flowchart = serde_json::to_value(&o.flowchart).unwrap_or_default();
-    #[cfg(not(feature = "flowchart"))]
-    let flowchart = serde_json::Value::Null;
-    let swimlane = serde_json::to_value(&o.swimlane).unwrap_or_default();
-    naiad_swimlane::SwimlaneConfig::from_json(&flowchart, &swimlane)
 }
 
 /// The agentflow diagram's settings: upstream reads the `agentflow` section and parts of the
@@ -981,7 +971,7 @@ type AsciiFn = fn(
 fn ascii_renderer(id: &str) -> Option<AsciiFn> {
     match id {
         #[cfg(feature = "flowchart")]
-        naiad_flowchart::ID => Some(|src, pre, o, ascii, layout| {
+        naiad_flowchart::ID | "swimlane" => Some(|src, pre, o, ascii, layout| {
             naiad_flowchart::render_ascii_preprocessed(
                 src,
                 pre,
@@ -1171,13 +1161,35 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     })?;
     let options = resolved.options.as_ref().unwrap_or(options);
     let mut theme = options.theme_config();
+    apply_engine(&mut theme, options, &resolved);
     theme.warnings = resolved.layout_warnings;
-    theme.engine = naiad_core::layout::GraphEngine::named(Some(&resolved.layout));
     let mut rendered = render(src, &pre, options, &theme)?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
     rendered.warnings = warnings;
     Ok(rendered)
+}
+
+/// Sets the graph layout engine `resolved` names on `theme`: `swimlane` takes its tuning from
+/// the `swimlane` section, whose `lineHops` (default `arc`) then sets the line-hop style of a
+/// graph diagram, as upstream's `hopStyle` reads the engine's section.
+fn apply_engine(
+    theme: &mut naiad_core::theme::ThemeConfig,
+    options: &Options,
+    resolved: &source_config::Resolved,
+) {
+    use naiad_core::layout::GraphEngine;
+    theme.engine = match GraphEngine::named(Some(&resolved.layout)) {
+        GraphEngine::Swimlane(_) => GraphEngine::Swimlane(options.swimlane.tuning()),
+        engine => engine,
+    };
+    if resolved.graph && resolved.layout == "swimlane" {
+        theme.line_hops = naiad_core::svg::HopStyle::with_section(
+            options.line_hops.as_ref(),
+            options.swimlane.line_hops.as_ref(),
+            &serde_json::Value::String("arc".into()),
+        );
+    }
 }
 
 /// The steps both outputs share: preprocess (failing on its errors), detect the type, pick
@@ -1372,8 +1384,8 @@ pub fn render_image_with_fonts(
     })?;
     let options = resolved.options.as_ref().unwrap_or(options);
     let mut theme = options.theme_config();
+    apply_engine(&mut theme, options, &resolved);
     theme.warnings = resolved.layout_warnings;
-    theme.engine = naiad_core::layout::GraphEngine::named(Some(&resolved.layout));
     theme.literal = true;
     let rendered = render(src, &pre, options, &theme)?;
     let mut warnings = option_warnings(options);
@@ -1441,8 +1453,9 @@ mod tests {
     #[test]
     fn unsupported_and_unknown() {
         let o = Options::default();
-        // Every type has a renderer; a build without one of the features lacks it.
-        if !cfg!(feature = "swimlane") {
+        // Every type has a renderer; a build without one of the features lacks it
+        // (`swimlane-beta` draws as a flowchart).
+        if !cfg!(feature = "flowchart") {
             assert_eq!(
                 render("swimlane-beta\n  a", &o),
                 Err(Error::UnsupportedDiagram {
@@ -1463,7 +1476,7 @@ mod tests {
                 .find(|d| d.id == "swimlane")
                 .unwrap()
                 .supported(),
-            cfg!(feature = "swimlane")
+            cfg!(feature = "flowchart")
         );
         assert!(DIAGRAMS.iter().any(|d| d.id == "pie" && d.in_mermaid_v13));
         assert_eq!(
@@ -2436,41 +2449,65 @@ mod tests {
         assert_eq!(r.warnings[0].code, "USECASE_CONFIG_IGNORED");
     }
 
-    #[cfg(feature = "swimlane")]
+    #[cfg(feature = "flowchart")]
     #[test]
-    fn swimlanes_are_experimental() {
+    fn swimlanes_are_flowcharts_on_the_swimlane_layout() {
         let src = "swimlane-beta LR\n  subgraph A[Sales]\n    a --> b\n  end\n";
         assert!(
             DIAGRAMS
                 .iter()
-                .any(|d| d.id == "swimlane" && !d.in_mermaid_v13 && d.supported())
+                .any(|d| d.id == "swimlane" && d.in_mermaid_v13 && d.supported())
         );
         assert_eq!(detect(src).unwrap(), "swimlane");
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(
-            r.svg.contains("aria-roledescription=\"swimlane\""),
+            r.svg.contains("aria-roledescription=\"flowchart\""),
             "{}",
             r.svg
         );
+        assert!(r.svg.contains("cluster swimlane"), "{}", r.svg);
         assert!(r.svg.contains(">Sales<"), "{}", r.svg);
-        assert_eq!(r.warnings[0].code, "EXPERIMENTAL_DIAGRAM");
-        let o = Options::from_json(
-            r#"{"swimlane":{"lineHops":"gap","nope":1},"flowchart":{"stepNumbers":true}}"#,
-        )
-        .unwrap();
-        assert_eq!(o.unknown_keys()[0], "swimlane.nope");
-        #[cfg(feature = "flowchart")]
-        assert_eq!(o.unknown_keys().len(), 1);
-        let c = swimlane_config(&o);
-        assert_eq!(c.line_hops, naiad_swimlane::LineHops::Gap);
-        #[cfg(feature = "flowchart")]
-        assert!(c.step_numbers);
-        // Front matter sets the sections too.
-        let padded = format!("---\nconfig:\n  flowchart:\n    diagramPadding: 40\n---\n{src}");
-        let wide = render_with_warnings(&padded, &Options::default()).unwrap();
-        #[cfg(feature = "flowchart")]
-        assert_ne!(wide.svg, r.svg);
-        let _ = wide;
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let flowchart = "---\nconfig:\n  layout: swimlane\n---\nflowchart LR\n  subgraph A[Sales]\n    a --> b\n  end\n";
+        assert_eq!(render(flowchart, &Options::default()).unwrap(), r.svg);
+        let o = Options::from_json(r#"{"swimlane":{"lineHops":"gap","nope":1}}"#).unwrap();
+        assert_eq!(o.unknown_keys(), ["swimlane.nope"]);
+        // The swimlane section's `useMaxWidth` beats the flowchart section's.
+        let fixed = "---\nconfig:\n  swimlane:\n    useMaxWidth: false\n---\n";
+        let r = render(&format!("{fixed}{src}"), &Options::default()).unwrap();
+        assert!(!r.contains("max-width"), "{r}");
+        // Text output lays out with the layered engine and says so.
+        let text = render_ascii_with_warnings(src, &Options::default()).unwrap();
+        assert_eq!(text.warnings[0].code, "ASCII_DROPPED");
+    }
+
+    /// A fuzz finding: a long cycle beside two chains took minutes to route. Past the
+    /// swimlane engine's limit the layout fails at once; just below it, a render stays quick.
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn swimlane_layouts_past_the_limit_fail_fast() {
+        use std::fmt::Write as _;
+        let graph = |cycle: usize, chain: usize| {
+            let mut src = String::from("swimlane-beta LR\n");
+            for i in 0..cycle {
+                writeln!(src, "n{i} --> n{}", i + 1).unwrap();
+            }
+            writeln!(src, "n{cycle} --> n2").unwrap();
+            for i in 0..chain {
+                writeln!(src, "b{i} --> b{}", i + 1).unwrap();
+            }
+            src.push_str("x --> y\n");
+            src
+        };
+        let start = std::time::Instant::now();
+        match render(&graph(150, 80), &Options::default()) {
+            Err(Error::Parse { diagnostics }) => {
+                assert_eq!(diagnostics[0].code, "LAYOUT_FAILED", "{diagnostics:?}");
+            }
+            other => panic!("{other:?}"),
+        }
+        render(&graph(40, 20), &Options::default()).unwrap();
+        assert!(start.elapsed() < std::time::Duration::from_secs(10));
     }
 
     #[cfg(feature = "agentflow")]

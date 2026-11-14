@@ -635,6 +635,7 @@ fn layout_graph(
         height,
         parent: parent.clone(),
         span: None,
+        shape: None,
     };
     let mut nodes: Vec<LayoutNode> = boxes
         .iter()

@@ -1,0 +1,11 @@
+%%{init: {"theme": "dark", "swimlane": {"theme": "forest"}}}%%
+swimlane-beta LR
+  subgraph Sales
+    A[Order] --> B{Paid?}
+  end
+  subgraph Ops
+    C[Ship] --> D([Done])
+  end
+  B -->|yes| C
+  B -.->|no| A
+  style C fill:#f9f

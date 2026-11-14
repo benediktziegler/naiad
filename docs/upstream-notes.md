@@ -152,19 +152,20 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   corners (`A`, `Q`) and the default `basis` curve never hop. The value is read for its
   JavaScript truthiness: `"gap"` is a break, any other truthy value (`true`, `"arc"`, `1`,
   `"x"`) an arc, and no value is warned about. An engine section's own `lineHops` (`elk`,
-  `swimlane`) beats it; naiad has neither engine yet. Edges are outlined by flowchart, class,
+  `swimlane`) beats it (see "Swimlane layout" below; naiad has no `elk`). Edges are outlined by flowchart, class,
   state, ER and mindmap.
 - **Core layout additions**: `layout/compass` (architecture's grid engine) and
   `layered/sides.js` (`honourSides`, a post-pass that reroutes edge ends to the sides an edge
   asks for; sides are hints, D503) are ported (`naiad_core::layout::compass`, `layout/sides.rs`;
-  see "Compass layout" below); `layout/swimlane` (about 3,900 lines) is not yet. A node may
+  see "Compass layout" below), and so is `layout/swimlane` (about 3,900 lines; see "Swimlane
+  layout" below). A node may
   carry `anchorY`, an edge `sides` and `border`, a graph `align` hints.
 - **New plugins** (all `13.0.0-alpha.1`, about 53k lines of JS): agentflow, architecture,
   block, c4, eventmodeling, ishikawa, railroad, requirement, treeView and usecase. All but
   architecture and eventmodeling have text output. naiad's v12 ports of them (and of
-  swimlane) match none of about 690 alpha.3 renders of `conformance/experimental/cases`,
-  though every case upstream rejects but five is rejected by naiad too. They stay experimental
-  until each is ported from v13, one PR each.
+  swimlane) matched none of about 690 alpha.3 renders of `conformance/experimental/cases`,
+  though every case upstream rejects but five is rejected by naiad too. Each is now ported from
+  v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
 
 ## Compass layout
@@ -1175,112 +1176,39 @@ port.
   classes, bold and italic text, business marks and icon, hollow and awesome actors, edge
   animation, the config keys text ignores, and accessibility text.
 
-## Swimlane diagrams (experimental, from Mermaid 12)
+## Swimlane layout (`layout/swimlane`, and `swimlane-beta`)
 
-Mermaid v13 has no swimlane diagrams, so `crates/naiad-swimlane` ports `swimlane-beta` from
-`mermaid@12.3.0`. v12 builds it with `createFlowDiagram`: the flowchart jison grammar
-(`src/diagrams/flowchart/parser/flow.jison`, dumped with `jison-tables.mjs swimlanesDiagram`),
-`FlowDB` and its `getData`, and the swimlane layout and renderer
-(`rendering-util/layout-algorithms/swimlanes`). The first PR ports the parser and the DB.
+v13 has no swimlane plugin: `swimlane-beta` is a flowchart whose default layout is core's
+`swimlane` engine (`src/layout/swimlane/`, ported file by file into
+`naiad_core::layout::swimlane`), and whose config sections are `[swimlane, flowchart]`. The
+SVG of a `swimlane-beta` diagram is the SVG of the same text as a flowchart with
+`layout: swimlane`. naiad's v12 port (`naiad-swimlane`) is gone.
 
-- The text is parsed as `encodeEntities(cleaned) + "\n"`, after `flowParser` replaces
-  `/}\s*\n/g` with `"}\n"`; naiad keeps the origins of joined bytes for diagnostics.
-- The compiled lexer differs from `flow.jison`: `(?!\n||)`, `=(?!)` and `\.(?!)` match nothing,
-  `NODE_STRING` excludes `=`, and the ellipse text is `[^()[\]{}]|!\)+`. The `LINK` rule comes
-  before `NODE_STRING`, so `x-->y` lexes as the link `x-->`: nodes named `x` or `o` followed
-  by a link fail to parse, as in v12. Only the first `graph` keyword enters the direction state.
-- An anonymous `subgraph` (no id) is an error in v12's DB (`SUBGRAPH_ID` in naiad). Link
-  styles must name existing edges by canonical index (`LINK_STYLE_INDEX`).
-- `click` URLs go through `formatUrl`, i.e. @braintree/sanitize-url 7.1.2 with the WHATWG URL
-  serialization for `http(s)` (`https://example.com` becomes `https://example.com/`); naiad
-  implements the serialization only as far as these URLs need it. Labels, titles and
-  accessibility texts are sanitized with DOMPurify twice (`naiad_marked::html::purify`).
-- v12 stops at `maxEdges` (500) with an error (`EDGE_LIMIT`); naiad also limits vertices
-  (10,000, `NODE_LIMIT`) and subgraphs (2,000, `NODE_LIMIT`).
-- The lexer's direction and `LINK_ID` rules are lookaheads over the rest of the line; naiad
-  caches them per line so long lines stay linear.
-
-The second PR ports the layout (`layoutCore.ts`, `pipeline.ts`, the `phase*` files, the
-orthogonal router and `postProcessing.ts` with `direction/*`):
-
-- The layout data is `getData` after `prepareSwimlaneLayout` (a lane per subgraph, and each
-  labelled edge gets an `edge-label-*` node plus two layout-only edges). v12 measures every
-  node by drawing it first (`tools/geometry/swimlane.mjs` wraps v12's `swimlane` layout
-  loader and records every node's box and every edge's points); the tests compare naiad's
-  sizes and layout with them.
-- Painting a lane (`clusters/swimlane.js`) widens it to its label and writes the size back
-  into the layout data; the recorder keeps the box the layout gave it, read when the painter
-  sets `offsetX`, just before it writes the size.
-- `flowAxisStretch` leaves out groups and edge labels even when `applyLrDirectionTransform`
-  hands it only content nodes.
-- The router leaves self-loops without points, and v12's `insertEdge` then throws reading
-  `points.filter`: v12 draws no swimlane diagram with a self-loop.
-- `localeCompare` (ICU, root locale) orders ids in several passes; naiad's
-  `layout/collate.rs` stands in for it on the characters ids use.
-- `toFixed` keys are exact (half up on the exact binary value), computed with integers.
-- The router and the clean-up passes compare every route with every other route and node:
-  their time grows fast (v12's too). naiad lays out at most 120 nodes and 80 edges and fails
-  with `LAYOUT_LIMIT` beyond (a naiad limit; the largest layouts take a few seconds).
-
-The third PR ports the node shapes (`rendering-elements/shapes.ts`, `nodes.ts`'s `insertNode`
-and `shapes/*.ts`), which size the nodes: `createGraphWithElements` draws every node that is
-not a group and takes the `getBBox` of its group (not the outline `updateNodeBounds` reads).
-
-- The generator renders with the `redux-color` theme, whose look is `neo`: neo paddings differ
-  (`squareRect` 16 by 12, `subroutine` 28 by 24, circles grow by 16), and a label shorter than
-  `minWidth` (120) is widened to it.
-- `@{ shape: … }` accepts only lowercase names (`No such shape: X. Shape names should be
-  lowercase.`), so camelCase handlers (`squareRect`, `lean_right`, `labelRect`, the icon
-  shapes, …) are reached only through flowchart syntax, icons, collapsed subgraphs and edge
-  labels; the other diagrams' boxes (class, ER, kanban, mindmap, use case) are not reachable.
-  `A(-x-)` asks for `ellipse`, which the registry lacks: v12 fails.
-- `state` passes no label paddings, so its rectangle is `NaN` wide and draws nothing: the
-  node is as big as its label. Edge label nodes are `labelRect` with `width: 0`.
-- Outlines are drawn with roughjs at roughness 0, which keeps lines on their segments and
-  curves on their control points but turns arcs and quadratic curves into cubics
-  (path-data-parser's `normalize`) and ellipses into a Catmull-Rom curve through a few points,
-  which bulges past the ellipse (a 2 px anchor measures 2.002 wide). naiad ports that much of
-  roughjs (`shapes/rough.rs`); a lone `M` draws nothing there.
-- `imageSquare` waits for `img.decode()`, which jsdom lacks, so v12 fails on image nodes in
-  the generator; naiad cannot load images and takes `assetWidth` by `assetHeight` as the
-  natural size. Unknown icons (no icon pack is registered) measure 80 by 80.
-- The BPMN shapes reserve their whole extent with a transparent `bpmn-bounds` rectangle; their
-  glyphs and markers need `node.icon` and `node.markers`, which swimlane nodes never set.
-
-The fourth PR draws the diagram (`swimlanes/render.ts`, `rendering-elements/edges.js` with
-`edgeMarker.ts` and `lineJump.ts`, `clusters/swimlane.js` and the step badges):
-
-- `render.ts` prefixes the DOM id of every node from the DB with `${diagramId}-`; nodes
-  added later (the default lane, edge label nodes) keep their bare id.
-- Only the `point`, `circle` and `cross` markers are inserted; their ids are
-  `${id}_swimlane-${type}${Start|End}`, with `-margin` in the neo look for edges that are not
-  animated, and `_${colour}` when the edge has a stroke colour. In the neo look
-  `markerOffsets2` hides the ends under the markers with `stroke-dasharray: 0 S L-S-E E`;
-  jsdom's `getTotalLength` is 0, so the generator's dash arrays are wrong and the tests drop
-  the style; naiad measures the real path length.
-- d3 curves round to 3 digits (d3-shape's default); `generateRoundedPath` does not round.
-- Line hops (`lineJump.ts`, `swimlane.lineHops`: `arc`, `gap` or `false`) apply only to the
-  linear, rounded and step curves, with a jump radius of 6 and numbers rounded to 3 digits;
-  the dash array is recomputed when its pattern matches. Pairs of segments are compared
-  quadratically; naiad stops after 4,000,000 pairs.
-- Edge steps (`flowchart.stepNumbers`) park the highlight and the dot with
-  `translate() scale(0)`, which jsdom still counts in `getBBox`: the generator skips
-  `scale(0)` elements, as a browser does. Badges are placed beside obstacles in a
-  `g.edge-step-badges` layer after the root group.
-- The title is centred on the root's box at `y = -titleTopMargin` and left out of the
-  viewBox, which is the root box grown by `diagramPadding` (8).
-- Icon nodes draw nothing (no icon pack is registered).
-
-The fifth PR adds the facade feature. v12 reads the `flowchart` section (`padding`,
-`minNodeWidth`, `wrappingWidth`, `nodeSpacing`, `rankSpacing`, `diagramPadding`,
-`titleTopMargin`, `curve`, `inheritDir`, `useMaxWidth`, `stepNumbers`, `stepDuration`) and
-the `swimlane` section (`lineHops`, `ignoreCrossLaneEdges`, `optimizeRanksByCrossings`,
-`automaticLaneOrdering`), with `??` defaults and JavaScript truthiness. naiad reads the same
-keys from `Options.flowchart` (which keeps `titleTopMargin`, `stepNumbers` and `stepDuration`
-as written for this) and `Options.swimlane`; a length that is not a number from 0 below
-10000 keeps its default instead of drawing `NaN`. `flowchart.curve` defaults to v13's
-`rounded` in naiad's options, so a facade render without a curve draws rounded edges where
-v12 draws `basis`.
+- `swimlane` is a peer of `layered`: every graph diagram may pick it (mindmap and
+  architecture too) with no warning. Text output warns `ASCII_DROPPED` for any layout but
+  `layered` or `dagre` and draws the layered layout.
+- Lanes are the flowchart's top-level subgraphs (`layout.groups` whose flow view has no
+  parent), plus the default lane `__swimlane_default__` the engine makes for nodes outside
+  any lane; lanes the engine made are drawn first, with paint slot `subgraphs.len() + k`.
+  `SWIMLANE_SHARED_NODE` and `SWIMLANE_NESTED_LANE` are warned at layout. The parser model
+  gains `listed` on a subgraph, set only when a member is kept by an earlier subgraph outside
+  it.
+- Config: the `swimlane` section's `ignoreCrossLaneEdges`, `optimizeRanksByCrossings` and
+  `automaticLaneOrdering` are read by truthiness. `hopStyle(config, layers, section)`: a
+  shared `lineHops: false` the author set turns hops off; else the section's own `lineHops`
+  the author set, then the shared key, then the section default (`arc` for swimlane). The
+  section is the aliased layout name, for graph diagrams only.
+- A section chain (`[swimlane, flowchart]`): `directiveConfig` sends each `%%{init}%%` key to
+  the first section whose key tree has it, else to the last; `resolveAppearance` resolves the
+  keys both schemas share (`layout`, `look`, `theme`, `useMaxWidth`, `useWidth`) per layer,
+  first defined value wins, and writes them into every section; `theme` and `layout` must be
+  strings and land at the top level too.
+- Cost: upstream's router and clean-up passes are far from linear. A dense graph of 50 nodes
+  and 100 labelled edges takes upstream 54 s (about 5 minutes at 100 nodes); naiad takes 0.3 s,
+  with the same output (the rail-channel pass counts the crossings a candidate changes rather
+  than all of them). Dense graphs still grow fast (10 to 25 s at 300 edges), so naiad stops
+  at 200 nodes (a labelled edge's label counts as a node) and 120 edges with the layered
+  engine's limit diagnostics.
 
 ## Agentflow diagrams (`@mermaid-js/diagram-agentflow`)
 

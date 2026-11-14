@@ -1,0 +1,14 @@
+{
+  "columns": 24,
+  "rows": 141,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"swimlane\" is not used."
+    },
+    {
+      "code": "ASCII_SHAPE",
+      "message": "Text output draws these shapes as plain boxes: delay, h-cyl, lin-cyl, curv-trap, div-rect, tri."
+    }
+  ]
+}

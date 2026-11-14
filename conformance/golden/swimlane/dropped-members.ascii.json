@@ -1,0 +1,10 @@
+{
+  "columns": 39,
+  "rows": 7,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"swimlane\" is not used."
+    }
+  ]
+}

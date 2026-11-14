@@ -89,9 +89,12 @@ fn reports_json_errors() {
     let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
     assert_eq!(e["kind"], "parse");
     assert_eq!(e["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
-    // Every type has a renderer; only a build without the feature lacks swimlane diagrams.
-    if !cfg!(feature = "swimlane") {
-        let out = naiad(&["render", "--error-format", "json"], "swimlane-beta\n  a");
+    // Every type has a renderer; a build without the flowchart feature (which swimlane
+    // diagrams draw with) reports them as unsupported. Workspace feature unification can turn
+    // `naiad/flowchart` on for this binary when this crate's feature is off, so either answer
+    // is read.
+    let out = naiad(&["render", "--error-format", "json"], "swimlane-beta\n  a");
+    if out.status.code() != Some(0) {
         assert_eq!(out.status.code(), Some(1));
         let e: serde_json::Value = serde_json::from_str(&text(&out.stderr)).unwrap();
         assert_eq!(e["kind"], "unsupported_diagram");

@@ -230,10 +230,10 @@
     ]
   },
   {
-    "heading": "Swimlane diagrams (experimental)",
+    "heading": "Swimlane diagrams",
     "examples": [
       { "file": "swimlane/orders", "title": "An order flow across three lanes, with a decision and edge labels", "alt": "Swimlane diagram drawn left to right with lanes for the customer, the shop and the warehouse: the customer places an order and pays, the shop checks the stock and either refunds or sends the order to the warehouse, which picks, packs and ships it back to the customer" },
-      { "file": "swimlane/release", "title": "Numbered edge steps and a dotted edge label", "alt": "Swimlane diagram of a release, drawn top to bottom with lanes for developers, CI and operations: writing and reviewing the change, running the tests and building packages, and deploying, with the four steps numbered in badges and a dotted rollback edge back to the developers" }
+      { "file": "swimlane/release", "title": "Lanes drawn top to bottom, a database node and a dotted edge label", "alt": "Swimlane diagram of a release, drawn top to bottom with lanes for developers, CI and operations: writing and reviewing the change, running the tests and building packages, and deploying, with a dotted rollback edge back to the developers" }
     ]
   },
   {

@@ -6,7 +6,7 @@
 //! directives, merged over the render options as Mermaid merges it over `initialize()`.
 
 use crate::{Diagnostic, Options, Range};
-use naiad_core::config::{Object, merge, resolve_appearance, resolve_text, text_config};
+use naiad_core::config::{Object, merge, resolve_appearance_in, resolve_text, text_config_in};
 use naiad_core::preprocess::Preprocessed;
 use serde_json::Value;
 
@@ -15,8 +15,10 @@ type OwnEngine = Option<(&'static str, &'static [&'static str])>;
 
 /// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
 /// default engine (the layered one when `None`) and the names that alias it.
-const GRAPH_DIAGRAMS: [(&str, OwnEngine); 9] = [
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 10] = [
     ("flowchart", None),
+    // A flowchart: its plugin has no engine of its own; the type asks for `swimlane` below.
+    ("swimlane", None),
     ("class", None),
     ("state", None),
     ("er", None),
@@ -38,6 +40,8 @@ pub(crate) struct Resolved {
     /// The layout asked for, else the diagram's own default (`tree` for mindmaps, else
     /// `layered`).
     pub layout: String,
+    /// Whether the diagram is laid out by a graph layout engine (reads `layout`).
+    pub graph: bool,
 }
 
 /// Merges the config in `pre` over `options` for a diagram of type `id` (its config section);
@@ -45,7 +49,14 @@ pub(crate) struct Resolved {
 /// the author's config.
 pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options) -> Resolved {
     let id = config_section(id);
-    let sources = text_config(pre, Some(id));
+    // A type may read its own section on top of its plugin's (`swimlane` over `flowchart`,
+    // D534): both, highest first.
+    let sections: &[&str] = if id == "swimlane" {
+        &["swimlane", "flowchart"]
+    } else {
+        std::slice::from_ref(&id)
+    };
+    let sources = text_config_in(pre, sections);
     let mut warnings = Vec::new();
     let text = resolve_text(&sources, &mut warnings);
     // Without config in the source only the theme and layout are read from the site layer:
@@ -54,7 +65,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     // (`usecase`, `agentflow`),
     // so the options are not serialized: that would be most of a small render's time.
     let scoped = section_theme(options, id);
-    let mut site = if sources.is_empty() {
+    let mut site = if sources.is_empty() && sections.len() == 1 {
         let mut site = Object::new();
         for (key, value) in [("theme", &options.theme), ("layout", &options.layout)] {
             if let Some(value) = value {
@@ -106,12 +117,17 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     if elk {
         plugin.insert("layout".into(), "elk".into());
     }
+    // The type's default layout (`swimlane-beta` asks for `swimlane`) sits below the author's
+    // config too.
+    if id == "swimlane" {
+        plugin.insert("layout".into(), "swimlane".into());
+    }
     let mut defaults = Object::new();
     defaults.insert("theme".into(), "redux-color".into());
     defaults.insert("layout".into(), "layered".into());
     let layers = [&text, &site, &plugin, &defaults];
 
-    let options = if sources.is_empty() {
+    let options = if sources.is_empty() && sections.len() == 1 {
         // A section's `theme` lands on the top level.
         scoped
             .filter(|theme| options.theme.as_ref() != Some(*theme))
@@ -123,7 +139,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     } else {
         let mut merged = site.clone();
         merge(&mut merged, &text);
-        resolve_appearance(&mut merged, Some(id), &layers);
+        resolve_appearance_in(&mut merged, sections, &layers);
         // Config sections read any value in them, but a section that is not an object (say
         // `pie: 5`) is the defaults, as upstream reads `config.pie ?? {}`.
         for (key, value) in merged.iter_mut() {
@@ -143,7 +159,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             })
     };
     let mut appearance = Object::new();
-    resolve_appearance(&mut appearance, Some(id), &layers);
+    resolve_appearance_in(&mut appearance, sections, &layers);
     let layout = appearance
         .get("layout")
         .and_then(Value::as_str)
@@ -156,6 +172,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             None => Vec::new(),
         },
         layout: layout.to_owned(),
+        graph: own.is_some(),
     }
 }
 
@@ -244,8 +261,8 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
 /// The warning for a layout naiad does not have: it lays out with the diagram's own engine
 /// (`own`, with its aliases) or the built-in layered one.
 fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
-    // `compass` is a peer of `layered` that any graph diagram may pick.
-    if matches!(name, "layered" | "dagre" | "compass") {
+    // `compass` and `swimlane` are peers of `layered` that any graph diagram may pick.
+    if matches!(name, "layered" | "dagre" | "compass" | "swimlane") {
         return None;
     }
     let engine = match own {

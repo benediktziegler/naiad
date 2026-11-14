@@ -123,10 +123,11 @@ fn render_errors_are_json() {
     let error: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(error["kind"], "parse");
     assert_eq!(error["diagnostics"][0]["code"], "PIE_NEGATIVE_VALUE");
-    // Every type has a renderer; a build without the experimental features (the default)
-    // lacks swimlane diagrams.
-    if !cfg!(feature = "swimlane") {
-        let (code, json) = render("swimlane-beta\n  a", None);
+    // Every type has a renderer; a build without the flowchart feature (which swimlane
+    // diagrams draw with) reports them as unsupported. Workspace feature unification can turn
+    // `naiad/flowchart` on when this crate's feature is off, so either answer is read.
+    let (code, json) = render("swimlane-beta\n  a", None);
+    if code != NAIAD_OK {
         assert_eq!(code, NAIAD_RENDER_ERROR);
         assert_eq!(
             json,

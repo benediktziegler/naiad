@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "missed comma between flow collection entries (3:1)\n\n 1 | {\n 2 |  shape: [rect \n 3 | }\n-----^"
- }
-}

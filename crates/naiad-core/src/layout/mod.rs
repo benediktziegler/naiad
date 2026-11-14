@@ -13,6 +13,8 @@ pub mod graph;
 #[allow(clippy::needless_range_loop)]
 pub mod layered;
 mod sides;
+/// The `swimlane` engine.
+pub mod swimlane;
 #[allow(clippy::needless_range_loop)]
 pub mod tree;
 pub mod types;
@@ -31,6 +33,8 @@ pub enum GraphEngine {
     Layered,
     /// The grid engine architecture lays out with.
     Compass,
+    /// The swimlane engine, with the `swimlane` config section's tuning.
+    Swimlane(swimlane::Tuning),
 }
 
 impl GraphEngine {
@@ -38,6 +42,7 @@ impl GraphEngine {
     pub fn named(name: Option<&str>) -> GraphEngine {
         match name {
             Some("compass") => GraphEngine::Compass,
+            Some("swimlane") => GraphEngine::Swimlane(swimlane::Tuning::default()),
             _ => GraphEngine::Layered,
         }
     }
@@ -52,5 +57,6 @@ pub fn layout_with(engine: GraphEngine, graph: &LayoutGraph) -> Result<LayoutMod
     match engine {
         GraphEngine::Layered => layout(graph),
         GraphEngine::Compass => compass::layout_compass(graph),
+        GraphEngine::Swimlane(tuning) => swimlane::layout_swimlane(graph, tuning),
     }
 }

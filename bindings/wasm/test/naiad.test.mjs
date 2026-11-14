@@ -111,12 +111,9 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.match(e.message, /Infinity/);
     });
 
-    // The npm package leaves the experimental diagram types out, so swimlane diagrams are
-    // unsupported here.
-    it("throws for unsupported and unknown diagrams", () => {
-      const unsupported = thrown(() => naiad.render("swimlane-beta\n  a"));
-      assert.equal(unsupported.kind, "unsupported_diagram");
-      assert.equal(unsupported.diagram, "swimlane");
+    // Every type has a renderer: `swimlane-beta` draws as a flowchart on the swimlane layout.
+    it("throws for unknown diagrams", () => {
+      assert.match(naiad.render("swimlane-beta\n  a"), /cluster swimlane/);
       assert.equal(thrown(() => naiad.render("nope")).kind, "unknown_diagram");
     });
 

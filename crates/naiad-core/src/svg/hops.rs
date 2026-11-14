@@ -45,6 +45,34 @@ impl HopStyle {
             HopStyle::Arc
         })
     }
+
+    /// Upstream's `hopStyle` for a render whose engine has a config section with its own
+    /// `lineHops` (`swimlane`): `shared` is the root key and `own` the section's as the author
+    /// set them (`None` when unset), `own_default` the section's default. A shared `false` the
+    /// author set turns hops off; else the section's key the author set wins, then the shared
+    /// key the author set, then the section's default.
+    pub fn with_section(
+        shared: Option<&serde_json::Value>,
+        own: Option<&serde_json::Value>,
+        own_default: &serde_json::Value,
+    ) -> Option<HopStyle> {
+        use serde_json::Value as J;
+        let set = |v: Option<&J>| {
+            matches!(v, Some(J::Bool(_)))
+                || matches!(v, Some(J::String(s)) if s == "arc" || s == "gap")
+        };
+        if set(shared) && shared == Some(&J::Bool(false)) {
+            return None;
+        }
+        let own_value = own.filter(|v| !v.is_null()).unwrap_or(own_default);
+        if set(own) {
+            Self::of(Some(own_value))
+        } else if set(shared) {
+            Self::of(shared)
+        } else {
+            Self::of(Some(own_value))
+        }
+    }
 }
 
 /// The arc's radius. Fixed: a hop reads as one because every hop is the same size.

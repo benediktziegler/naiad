@@ -938,6 +938,7 @@ fn layout_graph(
     let nodes = nodes
         .iter()
         .map(|v| LayoutNode {
+            shape: None,
             id: v.id.clone(),
             width: v.width,
             height: v.height,

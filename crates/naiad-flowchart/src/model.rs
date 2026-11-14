@@ -161,6 +161,10 @@ pub struct Subgraph {
     /// `@{ … }` data.
     #[serde(serialize_with = "naiad_core::yaml::serialize_map")]
     pub metadata: Option<YamlMap>,
+    /// Every member it listed, when one of them an earlier subgraph kept (outside this one),
+    /// for swimlane's shared-node warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub listed: Option<Vec<String>>,
 }
 
 /// A `click … href` link.
@@ -429,7 +433,8 @@ pub(crate) struct FlowBuilder {
     acc_descr: String,
     edge_at: HashMap<String, usize>,
     pair_count: HashMap<(String, String), usize>,
-    members: std::collections::HashSet<String>,
+    /// Each member's subgraph: the first that lists it.
+    members: HashMap<String, String>,
     sub_count: usize,
     nodes_hit: bool,
     edges_hit: bool,
@@ -1020,13 +1025,40 @@ impl FlowBuilder {
         let id = id.unwrap_or_else(|| format!("subGraph{}", self.sub_count));
         self.sub_count += 1;
         let nodes: Vec<String> = node_list
-            .into_iter()
-            .filter(|n| !self.members.contains(n) && *n != id)
+            .iter()
+            .filter(|n| !self.members.contains_key(*n) && **n != id)
+            .cloned()
             .collect();
         for n in &nodes {
-            self.members.insert(n.clone());
+            self.members.insert(n.clone(), id.clone());
         }
-        let subgraph = Subgraph {
+        // A member another, earlier subgraph kept, for swimlane's shared-node warning (D536):
+        // not this one, nor one nested in it (its keeper's chain reaches this subgraph or its
+        // list).
+        fn inside<'m>(
+            members: &'m HashMap<String, String>,
+            id: &str,
+            seen: &std::collections::HashSet<String>,
+            mut k: Option<&'m String>,
+        ) -> bool {
+            let mut walked = std::collections::HashSet::new();
+            while let Some(c) = k {
+                if walked.contains(c) {
+                    break;
+                }
+                if c == id || seen.contains(c) {
+                    return true;
+                }
+                walked.insert(c);
+                k = members.get(c);
+            }
+            false
+        }
+        let members = &self.members;
+        let shared = node_list
+            .iter()
+            .any(|n| *n != id && !inside(members, &id, &seen, members.get(n)));
+        let mut subgraph = Subgraph {
             ast: ast_for(&id),
             id: id.clone(),
             title: js_trim(title_text.map_or("", |t| t.text.as_str())).to_owned(),
@@ -1035,9 +1067,21 @@ impl FlowBuilder {
             classes: Vec::new(),
             dir,
             metadata: None,
+            listed: None,
         };
-        match self.subgraph_at.get(&id) {
-            Some(&i) => self.subgraphs[i].nodes.extend(subgraph.nodes),
+        let at = self.subgraph_at.get(&id).copied();
+        if shared {
+            let target = match at {
+                Some(i) => &mut self.subgraphs[i],
+                None => &mut subgraph,
+            };
+            target
+                .listed
+                .get_or_insert_with(Vec::new)
+                .extend(node_list.iter().cloned());
+        }
+        match at {
+            Some(i) => self.subgraphs[i].nodes.extend(subgraph.nodes),
             None => {
                 self.subgraphs.push(subgraph);
                 self.subgraph_at

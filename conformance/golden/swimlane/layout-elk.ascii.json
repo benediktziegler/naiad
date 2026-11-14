@@ -1,0 +1,14 @@
+{
+  "columns": 73,
+  "rows": 9,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"elk\" is not used."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
+    }
+  ]
+}

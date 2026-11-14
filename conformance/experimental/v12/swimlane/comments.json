@@ -1,5 +1,0 @@
-{
- "parse": {
-  "error": "Parse error on line 2:\n...ane-beta LRA --> B %% trailingB --> C\n----------------------^\nExpecting 'SEMI', 'NEWLINE', 'EOF', 'AMP', 'START_LINK', 'LINK', 'LINK_ID', got 'NODE_STRING'"
- }
-}

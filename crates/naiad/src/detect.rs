@@ -49,15 +49,6 @@ const fn v13_in(id: &'static str, section: &'static str, matches: fn(&str) -> bo
     }
 }
 
-const fn other(id: &'static str, matches: fn(&str) -> bool) -> Diagram {
-    Diagram {
-        id,
-        in_mermaid_v13: false,
-        section: id,
-        matches,
-    }
-}
-
 /// `body` starts with `word`.
 fn starts(body: &str, word: &str) -> bool {
     body.starts_with(word)
@@ -140,7 +131,7 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("pie", |b| starts(b, "pie")),
     v13("requirement", |b| starts(b, "requirement")),
     v13("sequence", |b| starts(b, "sequenceDiagram")),
-    other("swimlane", |b| starts_word(b, "swimlane-beta", false)),
+    v13("swimlane", |b| starts_word(b, "swimlane-beta", false)),
     v13("flowchart", |b| {
         starts(b, "graph") || starts(b, "flowchart")
     }),

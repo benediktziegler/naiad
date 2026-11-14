@@ -49,11 +49,13 @@ pub const ID: &str = "architecture";
 pub const ARCHITECTURE_CONFIG_IGNORED: &str = "ARCHITECTURE_CONFIG_IGNORED";
 
 /// The engine a `layout` name lays an architecture diagram out with: the layered engine for
-/// `layered` and `dagre`, else `compass` (the default, and the stand-in for ELK and unknown
+/// `layered` and `dagre`, the swimlane engine for `swimlane` (with the default tuning), else
+/// `compass` (the default, and the stand-in for ELK and unknown
 /// names).
 pub fn engine_for(layout: Option<&str>) -> GraphEngine {
     match layout {
         Some("layered" | "dagre") => GraphEngine::Layered,
+        Some("swimlane") => GraphEngine::Swimlane(naiad_core::layout::swimlane::Tuning::default()),
         _ => GraphEngine::Compass,
     }
 }

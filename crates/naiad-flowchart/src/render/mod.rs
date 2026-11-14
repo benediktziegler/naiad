@@ -6,6 +6,7 @@
 
 mod assets;
 mod edges;
+mod lanes;
 mod nesting;
 mod prepare;
 mod shapes;
@@ -58,14 +59,13 @@ pub struct FlowchartConfig {
     pub min_node_width: ConfigLength,
     /// Subgraphs inherit their parent's direction.
     pub inherit_dir: bool,
-    /// `titleTopMargin`, as written. Flowcharts do not read it; Mermaid 12's swimlane
-    /// diagrams (naiad's experimental `swimlane` feature) do.
+    /// `titleTopMargin`, as written: in upstream's schema, and read by no flowchart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_top_margin: Option<Json>,
-    /// `stepNumbers`, as written, read only by swimlane diagrams (see `title_top_margin`).
+    /// `stepNumbers`, as written: in upstream's schema, and read by no flowchart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step_numbers: Option<Json>,
-    /// `stepDuration`, as written, read only by swimlane diagrams (see `title_top_margin`).
+    /// `stepDuration`, as written: in upstream's schema, and read by no flowchart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step_duration: Option<Json>,
     /// `subGraphTitleMargin` (`top` and `bottom`), as written. Flowcharts do not read it;
@@ -185,6 +185,8 @@ pub struct FlowLayout<'a> {
     pub model: LayoutModel,
     /// The measured views the engine laid out.
     pub flow: Prepared<'a>,
+    /// The lanes, when the `swimlane` engine laid it out.
+    pub lanes: Option<Vec<String>>,
 }
 
 /// Measures the model and lays it out with the layered engine.
@@ -219,8 +221,19 @@ pub fn layout_flowchart_in<'a>(
 ) -> Result<FlowLayout<'a>, LayoutError> {
     let mut flow = prepare(model, config, theme, measurer, units, warnings);
     flow.graph.available_width = available_width;
-    let laid = naiad_core::layout::layout_with(theme.engine(), &flow.graph)?;
-    Ok(FlowLayout { model: laid, flow })
+    let engine = theme.engine();
+    let laid = naiad_core::layout::layout_with(engine, &flow.graph)?;
+    // Its warnings at layout, once per layout.
+    let lanes = matches!(engine, naiad_core::layout::GraphEngine::Swimlane(_)).then(|| {
+        let lanes = lanes::lanes_of(&laid, &flow);
+        lanes::lane_warnings(model, &flow, &lanes, warnings);
+        lanes
+    });
+    Ok(FlowLayout {
+        model: laid,
+        flow,
+        lanes,
+    })
 }
 
 const THICK: f64 = 3.5;
@@ -320,6 +333,7 @@ struct Paint {
     node: NodePaint,
     cluster: Option<ClusterPaint>,
     collapsed_line: Option<String>,
+    lane_stroke: Option<String>,
     border: Vec<String>,
     bkg: Vec<String>,
     edge_label: Option<(String, String)>,
@@ -327,7 +341,10 @@ struct Paint {
 
 impl Paint {
     fn slot_of(&self, view: &View<'_>) -> Option<Slot> {
-        let order = view.order?;
+        self.slot_at(view.order?)
+    }
+
+    fn slot_at(&self, order: usize) -> Option<Slot> {
         if self.border.is_empty() {
             return None;
         }
@@ -341,7 +358,7 @@ impl Paint {
 }
 
 /// Every theme variable the body uses, looked up before the root is written.
-fn paints(theme: &Theme, flow: &Prepared<'_>) -> Paint {
+fn paints(theme: &Theme, flow: &Prepared<'_>, lanes: bool) -> Paint {
     let heads = arrowheads(theme);
     let node = NodePaint {
         font: theme.font(),
@@ -356,7 +373,8 @@ fn paints(theme: &Theme, flow: &Prepared<'_>) -> Paint {
         arrow: theme.color("arrowheadColor"),
         shadow: (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow")),
     };
-    let cluster = (!flow.groups.is_empty()).then(|| ClusterPaint {
+    // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
+    let cluster = (!flow.groups.is_empty() || lanes).then(|| ClusterPaint {
         fill: theme.color("clusterBkg"),
         stroke: theme.outline("clusterBorder"),
         stroke_width: theme.length("clusterStrokeWidth"),
@@ -367,6 +385,7 @@ fn paints(theme: &Theme, flow: &Prepared<'_>) -> Paint {
         .iter()
         .any(|v| v.shape == "collapsedGroup")
         .then(|| theme.color("clusterBorder"));
+    let lane_stroke = lanes.then(|| theme.color("clusterBorder"));
     let border = theme.palette("borderColorArray");
     let bkg = theme.palette("bkgColorArray");
     let edge_label = flow
@@ -379,6 +398,7 @@ fn paints(theme: &Theme, flow: &Prepared<'_>) -> Paint {
         node,
         cluster,
         collapsed_line,
+        lane_stroke,
         border,
         bkg,
         edge_label,
@@ -406,6 +426,8 @@ struct Scene<'a, 'b> {
     ctx: &'b RenderContext<'b>,
     paint: Paint,
     warnings: &'b mut Vec<Diagnostic>,
+    lanes: Option<&'b [String]>,
+    subgraph_count: usize,
 }
 
 /// Writes the whole `<svg>` document for a laid-out flowchart.
@@ -416,7 +438,7 @@ pub fn render_flowchart(
     warnings: &mut Vec<Diagnostic>,
 ) -> String {
     let flow = &laid.flow;
-    let paint = paints(ctx.theme, flow);
+    let paint = paints(ctx.theme, flow, laid.lanes.is_some());
     let mut scene = Scene {
         w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
         layout: &laid.model,
@@ -424,6 +446,8 @@ pub fn render_flowchart(
         ctx,
         paint,
         warnings,
+        lanes: laid.lanes.as_deref(),
+        subgraph_count: model.subgraphs.len(),
     };
     open_root(&mut scene, model);
     if scene.paint.cluster.is_some() {
@@ -498,53 +522,160 @@ fn text_element(w: &mut SvgWriter, tag: &'static str, text: &str, id: Option<Str
 }
 
 fn draw_clusters(sc: &mut Scene<'_, '_>) {
-    let cluster = sc.paint.cluster.as_ref().expect("checked");
     sc.w.open("g", &[("class", Some(s("clusters")))]);
-    for g in &sc.flow.groups {
-        let Some(b) = sc.layout.groups.iter().find(|b| b.id == g.id) else {
-            continue;
-        };
-        let fill = g.style.shape.str("fill");
-        let slot = sc.paint.slot_of(g);
-        let head = Attrs::new()
-            .with("class", s(format!("cluster{}", cls(&g.classes))))
-            .with("data-id", s(g.id.clone()))
-            .with("data-ast", s(g.ast.clone()))
-            .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())));
-        sc.w.open("g", &head);
-        let rect = Attrs::new()
-            .with("x", n(b.x - b.width / 2.0))
-            .with("y", n(b.y - b.height / 2.0))
-            .with("width", n(b.width))
-            .with("height", n(b.height))
+    if let Some(lanes) = sc.lanes {
+        // Lanes the engine made (the default lane for loose nodes) have no subgraph. v12 gives
+        // the default lane the slot after every subgraph's, so it never takes the first one.
+        let mut made = sc.subgraph_count;
+        for id in lanes {
+            if sc.flow.view(id).is_some() {
+                continue;
+            }
+            if let Some(b) = sc.layout.groups.iter().find(|b| b.id == *id) {
+                draw_lane(sc, id, b, None, Some(made));
+                made += 1;
+            }
+        }
+        for g in &sc.flow.groups {
+            let Some(b) = sc.layout.groups.iter().find(|b| b.id == g.id) else {
+                continue;
+            };
+            if lanes.contains(&g.id) {
+                draw_lane(sc, &g.id, b, Some(g), g.order);
+            } else {
+                draw_plain_cluster(sc, g, b);
+            }
+        }
+    } else {
+        for g in &sc.flow.groups {
+            if let Some(b) = sc.layout.groups.iter().find(|b| b.id == g.id) {
+                draw_plain_cluster(sc, g, b);
+            }
+        }
+    }
+    sc.w.close();
+}
+
+/// A lane as v12's swimlane cluster: `rect.swimlane-body` (unfilled), `rect.swimlane-title`
+/// (filled `clusterBkg`), both stroked `clusterBorder`, then the label, centred in the band and
+/// turned −90° when the band is on the left. `view` is `None` for a lane the engine made.
+fn draw_lane(
+    sc: &mut Scene<'_, '_>,
+    id: &str,
+    b: &naiad_core::layout::LayoutModelGroup,
+    view: Option<&View<'_>>,
+    order: Option<usize>,
+) {
+    let cluster = sc.paint.cluster.as_ref().expect("checked");
+    let slot = order.and_then(|o| sc.paint.slot_at(o));
+    let parts = lanes::lane_box(b, sc.layout.direction);
+    let head = Attrs::new()
+        .with(
+            "class",
+            s(format!(
+                "cluster swimlane{}",
+                cls(view.map_or(&[][..], |v| &v.classes[..]))
+            )),
+        )
+        .with("data-id", s(id))
+        .with("data-ast", view.map(|v| s(v.ast.clone())))
+        .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())));
+    sc.w.open("g", &head);
+    let paint_of = |rect: [f64; 4], class: &str, fill: String| {
+        let mut a = Attrs::new()
+            .with("class", s(class))
+            .with("x", n(rect[0]))
+            .with("y", n(rect[1]))
+            .with("width", n(rect[2]))
+            .with("height", n(rect[3]))
             .with(
                 "fill",
-                s(slot
-                    .as_ref()
-                    .and_then(|x| x.fill.clone())
-                    .unwrap_or_else(|| cluster.fill.clone())),
+                s(slot.as_ref().and_then(|x| x.fill.clone()).unwrap_or(fill)),
             )
             .with(
                 "stroke",
-                s(slot
-                    .as_ref()
-                    .map_or_else(|| cluster.stroke.clone(), |x| x.stroke.clone())),
+                slot.as_ref()
+                    .map(|x| x.stroke.clone())
+                    .or_else(|| sc.paint.lane_stroke.clone())
+                    .map(Value::Str),
             )
-            .with("stroke-width", s(cluster.stroke_width.clone()))
-            .with("filter", sc.paint.node.shadow.clone().map(Value::Str))
-            .spread(&g.style.shape);
-        sc.w.outline("group", "rect", &rect);
+            .with("stroke-width", s(cluster.stroke_width.clone()));
+        if let Some(v) = view {
+            a = a.spread(&v.style.shape);
+        }
+        a
+    };
+    let body = paint_of(parts.body, "swimlane-body", "none".into());
+    let title = paint_of(parts.title, "swimlane-title", cluster.fill.clone());
+    sc.w.outline("group", "rect", &body);
+    sc.w.outline("group", "rect", &title);
+    if let Some(v) = view {
+        let (x, y) = (b.title.x, b.title.y);
+        let fill = v.style.shape.str("fill");
         let ink = fill.and_then(|f| sc.ctx.theme.ink(f));
         let label = Attrs::new()
-            .with("class", s("cluster-label"))
+            .with("class", s("cluster-label swimlane-label"))
+            .with(
+                "transform",
+                parts
+                    .turned
+                    .then(|| s(naiad_core::svg::rotate(-90.0, Some((x, y))))),
+            )
             .with(
                 "fill",
                 s(ink.map_or_else(|| cluster.text.clone(), str::to_owned)),
             )
-            .spread(&g.style.text);
-        sc.w.label(&g.label, b.title.x, b.title.y, &label);
-        sc.w.close();
+            .spread(&v.style.text);
+        sc.w.label(&v.label, x, y, &label);
     }
+    sc.w.close();
+}
+
+fn draw_plain_cluster(
+    sc: &mut Scene<'_, '_>,
+    g: &View<'_>,
+    b: &naiad_core::layout::LayoutModelGroup,
+) {
+    let cluster = sc.paint.cluster.as_ref().expect("checked");
+    let fill = g.style.shape.str("fill");
+    let slot = sc.paint.slot_of(g);
+    let head = Attrs::new()
+        .with("class", s(format!("cluster{}", cls(&g.classes))))
+        .with("data-id", s(g.id.clone()))
+        .with("data-ast", s(g.ast.clone()))
+        .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())));
+    sc.w.open("g", &head);
+    let rect = Attrs::new()
+        .with("x", n(b.x - b.width / 2.0))
+        .with("y", n(b.y - b.height / 2.0))
+        .with("width", n(b.width))
+        .with("height", n(b.height))
+        .with(
+            "fill",
+            s(slot
+                .as_ref()
+                .and_then(|x| x.fill.clone())
+                .unwrap_or_else(|| cluster.fill.clone())),
+        )
+        .with(
+            "stroke",
+            s(slot
+                .as_ref()
+                .map_or_else(|| cluster.stroke.clone(), |x| x.stroke.clone())),
+        )
+        .with("stroke-width", s(cluster.stroke_width.clone()))
+        .with("filter", sc.paint.node.shadow.clone().map(Value::Str))
+        .spread(&g.style.shape);
+    sc.w.outline("group", "rect", &rect);
+    let ink = fill.and_then(|f| sc.ctx.theme.ink(f));
+    let label = Attrs::new()
+        .with("class", s("cluster-label"))
+        .with(
+            "fill",
+            s(ink.map_or_else(|| cluster.text.clone(), str::to_owned)),
+        )
+        .spread(&g.style.text);
+    sc.w.label(&g.label, b.title.x, b.title.y, &label);
     sc.w.close();
 }
 

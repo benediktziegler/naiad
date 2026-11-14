@@ -1,0 +1,11 @@
+classDiagram
+  namespace Shop {
+    class Order
+    class Item
+  }
+  namespace Billing {
+    class Invoice
+  }
+  Order "1" --> "*" Item : has
+  Order --> Invoice
+  Invoice <|-- Receipt

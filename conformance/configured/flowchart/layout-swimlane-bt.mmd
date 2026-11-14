@@ -1,0 +1,11 @@
+flowchart BT
+  subgraph One
+    subgraph Inner
+      a --> b
+    end
+  end
+  subgraph Two
+    c{{hex}} --> d{dia}
+  end
+  b -->|label| c
+  d --> a

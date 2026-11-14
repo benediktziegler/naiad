@@ -82,12 +82,12 @@ export interface Options {
     wrappingWidth?: number | null;
     minNodeWidth?: number | null;
     inheritDir?: boolean | null;
-    /** Read only by swimlane diagrams (the experimental `swimlane` feature), as Mermaid 12. */
-    titleTopMargin?: number | null;
-    /** Read only by swimlane diagrams: edge steps show their number when `true`. */
-    stepNumbers?: boolean | null;
-    /** Read only by swimlane diagrams: the seconds an edge step takes (1). */
-    stepDuration?: number | null;
+    /** In Mermaid's schema; accepted and unused. */
+    titleTopMargin?: unknown;
+    /** In Mermaid's schema; accepted and unused. */
+    stepNumbers?: unknown;
+    /** In Mermaid's schema; accepted and unused. */
+    stepDuration?: unknown;
     /** Read only by agentflow diagrams: the space above and below a flow's title. */
     subGraphTitleMargin?: { top?: number | null; bottom?: number | null } | null;
   } | null;
@@ -610,15 +610,13 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
-   * The `swimlane` config section, read only by builds with the experimental `swimlane`
-   * feature (not in the npm package's default build). Mermaid 12's keys: `lineHops`
-   * (`"arc"`, the default, `"gap"`, or `false` for none), `ignoreCrossLaneEdges` (true),
-   * `optimizeRanksByCrossings` (true) and `automaticLaneOrdering` (false). Swimlane
-   * diagrams also read the `flowchart` section as Mermaid 12 does: `padding`, `minNodeWidth`,
-   * `wrappingWidth`, `nodeSpacing`, `rankSpacing`, `diagramPadding`, `titleTopMargin`,
-   * `curve`, `inheritDir`, `useMaxWidth`, `stepNumbers` and `stepDuration` (a length that is
-   * not a number from 0 below 10000 keeps its default). `theme`, `look`, `layout`,
-   * `useMaxWidth` and `useWidth` are accepted and unused.
+   * The `swimlane` config section, read by core's `swimlane` layout (the default of
+   * `swimlane-beta` diagrams, which are flowcharts, and any graph diagram's `layout:
+   * "swimlane"`): `lineHops` (`"arc"`, the default, `"gap"`, or `false` for none; it beats
+   * the root `lineHops`), and `ignoreCrossLaneEdges` (true), `optimizeRanksByCrossings`
+   * (true) and `automaticLaneOrdering` (false), read for their truthiness. For a
+   * `swimlane-beta` diagram, `theme`, `layout`, `look`, `useMaxWidth` and `useWidth` beat
+   * the `flowchart` section's, which it reads too.
    */
   swimlane?: {
     lineHops?: "arc" | "gap" | false | null;

@@ -772,6 +772,7 @@ fn layout_graph(
                 height: e.height,
                 parent: e.parent.clone(),
                 span: None,
+                shape: None,
             })
             .collect(),
         groups: groups

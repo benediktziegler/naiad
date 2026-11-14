@@ -151,6 +151,9 @@ pub struct LayoutNode {
     /// architecture service's icon centre; default: the middle). `compass` reads it, and
     /// `layered` for the ends it moves onto a named side.
     pub anchor_y: Option<f64>,
+    /// Its shape's name (`diam`, `hex`, …): `swimlane` reads it to tell diamonds and hexagons,
+    /// whose faces end in a vertex.
+    pub shape: Option<String>,
 }
 
 /// The box an end marker is drawn in, for end labels to keep clear of.

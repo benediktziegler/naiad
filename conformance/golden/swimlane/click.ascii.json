@@ -1,0 +1,18 @@
+{
+  "columns": 38,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "CALLBACK_IGNORED",
+      "message": "`click … callback` and `call` are ignored: install the interactions plugin to run callbacks."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output lays out with the built-in layered engine; layout \"swimlane\" is not used."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no links, tooltips and callbacks; dropped."
+    }
+  ]
+}

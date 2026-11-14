@@ -129,6 +129,13 @@ pub fn yaml_to_json(value: &YamlValue) -> Value {
 /// directive (v12's `detectInit`). An `init` object's `config` key moves into `section`, the
 /// diagram's config section.
 pub fn text_config(pre: &Preprocessed, section: Option<&str>) -> Vec<TextConfig> {
+    text_config_in(pre, section.as_slice())
+}
+
+/// [`text_config`] for a type that reads a chain of config sections, highest first
+/// (`["swimlane", "flowchart"]`, D534): each key of an `init` object's `config` goes to the
+/// first section when that section's schema has it, else to the last.
+pub fn text_config_in(pre: &Preprocessed, sections: &[&str]) -> Vec<TextConfig> {
     let mut out = Vec::new();
     if let Some(fm) = &pre.front_matter
         && let Some(config) = &fm.config
@@ -149,17 +156,38 @@ pub fn text_config(pre: &Preprocessed, section: Option<&str>) -> Vec<TextConfig>
             && let Some(Value::Object(args)) = &d.args
         {
             let mut args = args.clone();
-            if let (Some(config), Some(section)) = (args.get("config").cloned(), section) {
-                let moved = match (args.get(section), &config) {
-                    (Some(Value::Object(own)), Value::Object(extra)) => {
-                        let mut own = own.clone();
-                        merge_into(&mut own, extra);
-                        Value::Object(own)
-                    }
-                    _ => config,
-                };
-                js_insert(&mut args, section.to_owned(), moved);
+            if let (Some(config), Some(&first)) = (args.get("config").cloned(), sections.first()) {
                 args.shift_remove("config");
+                let parts: Vec<(&str, Value)> = match (sections.get(1), &config) {
+                    (Some(&last), Value::Object(entries)) => {
+                        let own = keys::KEY_TREE.child(first);
+                        entries
+                            .iter()
+                            .map(|(k, v)| {
+                                let to = if own.and_then(|o| o.child(k)).is_some() {
+                                    first
+                                } else {
+                                    last
+                                };
+                                let mut one = Object::new();
+                                one.insert(k.clone(), v.clone());
+                                (to, Value::Object(one))
+                            })
+                            .collect()
+                    }
+                    _ => vec![(first, config)],
+                };
+                for (section, value) in parts {
+                    let moved = match (args.get(section), &value) {
+                        (Some(Value::Object(own)), Value::Object(extra)) => {
+                            let mut own = own.clone();
+                            merge_into(&mut own, extra);
+                            Value::Object(own)
+                        }
+                        _ => value,
+                    };
+                    js_insert(&mut args, section.to_owned(), moved);
+                }
             }
             args
         } else {
@@ -466,30 +494,67 @@ fn same_value_zero(a: &Value, b: &Value) -> bool {
 /// global defaults) that sets them as a string. Within a layer the value in `section` beats
 /// the global one, and the section of `config` follows the chosen value.
 pub fn resolve_appearance(config: &mut Object, section: Option<&str>, layers: &[&Object]) {
-    fn scoped<'a>(layer: &'a Object, section: Option<&str>) -> Option<&'a Object> {
-        match layer.get(section?) {
+    resolve_appearance_in(config, section.as_slice(), layers);
+}
+
+/// The keys [`resolve_appearance_in`] resolves for `sections`: `theme` and `layout`, or for a
+/// chain of sections every key all their schemas have (`theme`, `layout`, `useMaxWidth`, …).
+pub fn appearance_keys(sections: &[&str]) -> Vec<&'static str> {
+    if sections.len() < 2 {
+        return APPEARANCE_KEYS.to_vec();
+    }
+    let Some(Node::Tree(first)) = keys::KEY_TREE.child(sections[0]) else {
+        return Vec::new();
+    };
+    first
+        .iter()
+        .map(|(k, _)| *k)
+        .filter(|k| {
+            sections.iter().all(|s| {
+                keys::KEY_TREE
+                    .child(s)
+                    .is_some_and(|t| t.child(k).is_some())
+            })
+        })
+        .collect()
+}
+
+const APPEARANCE_KEYS: [&str; 2] = ["theme", "layout"];
+
+/// [`resolve_appearance`] for a chain of `sections`, highest first (D534): every key of
+/// [`appearance_keys`] is read from the sections of each layer in turn (and, for `theme` and
+/// `layout`, the top level, as a string), and written into every section.
+pub fn resolve_appearance_in(config: &mut Object, sections: &[&str], layers: &[&Object]) {
+    fn scoped<'a>(layer: &'a Object, section: &str) -> Option<&'a Object> {
+        match layer.get(section) {
             Some(Value::Object(s)) => Some(s),
             _ => None,
         }
     }
-    for key in ["theme", "layout"] {
-        for layer in layers {
-            let value = [
-                scoped(layer, section).and_then(|s| s.get(key).cloned()),
-                layer.get(key).cloned(),
-            ]
-            .into_iter()
+    for key in appearance_keys(sections) {
+        let top = APPEARANCE_KEYS.contains(&key);
+        let value = layers
+            .iter()
+            .flat_map(|layer| {
+                sections
+                    .iter()
+                    .map(|s| scoped(layer, s).and_then(|s| s.get(key).cloned()))
+                    .chain([if top { layer.get(key).cloned() } else { None }])
+                    .collect::<Vec<_>>()
+            })
             .flatten()
-            .find(Value::is_string);
-            let Some(value) = value else { continue };
+            .find(|v| if top { v.is_string() } else { !v.is_null() });
+        let Some(value) = value else { continue };
+        if top {
             js_insert(config, key.into(), value.clone());
-            if let Some(section) = section
-                && let Some(Value::Object(s)) = config.get_mut(section)
-                && s.get(key).is_some_and(|v| *v != value)
-            {
-                s.insert(key.into(), value);
+        }
+        for s in sections {
+            let current = scoped(config, s).and_then(|o| o.get(key));
+            if (sections.len() > 1 || current.is_some()) && current != Some(&value) {
+                let mut section = scoped(config, s).cloned().unwrap_or_default();
+                section.insert(key.into(), value.clone());
+                js_insert(config, (*s).to_owned(), Value::Object(section));
             }
-            break;
         }
     }
 }

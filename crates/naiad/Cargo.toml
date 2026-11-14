@@ -74,8 +74,6 @@ venn = ["dep:naiad-venn"]
 railroad = ["dep:naiad-railroad"]
 ## Use case diagrams (`usecase-beta`, actors, use cases and system boundaries).
 usecase = ["dep:naiad-usecase"]
-## Swimlane diagrams (experimental, `swimlane-beta` from Mermaid 12, not in `default`).
-swimlane = ["dep:naiad-swimlane"]
 ## Agentflow diagrams (`agentflow-beta`, tasks, tools and decisions in flows).
 agentflow = ["dep:naiad-agentflow"]
 ## Event models (`eventmodeling`, frames in UI, command and event swimlanes).
@@ -83,8 +81,9 @@ eventmodeling = ["dep:naiad-eventmodeling"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
 ## (about 1.6 MB).
 raster = ["dep:naiad-raster"]
-## Every experimental diagram type.
-experimental = ["swimlane"]
+## Every experimental diagram type (none left: every type is ported from Mermaid v13; kept
+## so that builds that ask for it still build).
+experimental = []
 
 [dependencies]
 naiad-core.workspace = true
@@ -117,7 +116,6 @@ naiad-venn = { workspace = true, optional = true }
 naiad-wardley = { workspace = true, optional = true }
 naiad-railroad = { workspace = true, optional = true }
 naiad-usecase = { workspace = true, optional = true }
-naiad-swimlane = { workspace = true, optional = true }
 naiad-agentflow = { workspace = true, optional = true }
 naiad-eventmodeling = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }

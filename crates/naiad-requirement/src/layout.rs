@@ -589,6 +589,7 @@ fn nodes_and_edges(
     let nodes = boxes
         .iter()
         .map(|v| LayoutNode {
+            shape: None,
             anchor_y: None,
             id: v.id.clone(),
             width: v.width,

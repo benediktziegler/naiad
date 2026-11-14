@@ -1,0 +1,11 @@
+flowchart TB
+  subgraph Customer
+    A[Order] --> B(Pay)
+  end
+  subgraph Shop
+    C{Stock?} -->|yes| D[Ship]
+    C -->|no| E[Refund]
+  end
+  B --> C
+  E --> A
+  F[Loose] --> A

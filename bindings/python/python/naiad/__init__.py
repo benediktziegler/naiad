@@ -278,11 +278,12 @@ def render(
     ``diagramPadding``, ``actorFontSize``, ``actorFontFamily``, ``actorFontWeight``,
     ``usecaseFontSize``, ``usecaseFontFamily``, ``usecaseFontWeight``, ``colorScheme``
     (``"role"`` or ``"rotate"``), and ``theme`` and ``layout``, which beat the root ones; ``swimlane``, read
-    only by builds with the experimental ``swimlane`` feature, takes Mermaid 12's keys
-    ``lineHops`` (``"arc"``, ``"gap"`` or ``False``), ``ignoreCrossLaneEdges``,
-    ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``, and swimlane diagrams read
-    the ``flowchart`` section as Mermaid 12 does, including ``titleTopMargin``,
-    ``stepNumbers`` and ``stepDuration``; ``treeView`` takes ``useMaxWidth``,
+    by the ``swimlane`` layout (the default of ``swimlane-beta`` diagrams, which are
+    flowcharts, and of any graph diagram with ``layout: "swimlane"``), takes ``lineHops``
+    (``"arc"``, ``"gap"`` or ``False``, beating the root ``lineHops``),
+    ``ignoreCrossLaneEdges``, ``optimizeRanksByCrossings`` and ``automaticLaneOrdering``,
+    and for ``swimlane-beta`` its ``theme``, ``layout``, ``look``, ``useMaxWidth`` and
+    ``useWidth`` beat the ``flowchart`` section's; ``treeView`` takes ``useMaxWidth``,
     ``rowIndent``, ``paddingX``, ``paddingY``, ``lineThickness``, ``showIcons``,
     ``defaultIconPack``, ``filenameIcons`` and ``extensionIcons``; ``agentflow`` takes
     ``nodeSpacing``, ``rankSpacing``, ``wrappingWidth``, ``minNodeWidth``,

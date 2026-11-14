@@ -695,6 +695,7 @@ fn layout_graph(
             .iter()
             .map(|n| LayoutNode {
                 anchor_y: None,
+                shape: Some(n.shape.clone()),
                 id: n.id.clone(),
                 width: n.w,
                 height: n.h,

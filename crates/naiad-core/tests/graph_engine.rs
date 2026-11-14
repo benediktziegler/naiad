@@ -67,6 +67,7 @@ fn graph(g: &Value) -> LayoutGraph {
             .unwrap()
             .iter()
             .map(|n| LayoutNode {
+                shape: None,
                 anchor_y: n.get("anchorY").map(f),
                 id: string(&n["id"]).unwrap(),
                 width: f(&n["width"]),

@@ -45,7 +45,6 @@ naiad-venn = { path = "../crates/naiad-venn" }
 naiad-wardley = { path = "../crates/naiad-wardley" }
 naiad-railroad = { path = "../crates/naiad-railroad" }
 naiad-usecase = { path = "../crates/naiad-usecase" }
-naiad-swimlane = { path = "../crates/naiad-swimlane" }
 naiad-agentflow = { path = "../crates/naiad-agentflow" }
 naiad-eventmodeling = { path = "../crates/naiad-eventmodeling" }
 naiad-treeview = { path = "../crates/naiad-treeview" }

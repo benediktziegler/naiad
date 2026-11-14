@@ -32,12 +32,14 @@ pub const ID: &str = "mindmap";
 pub const MINDMAP_CONFIG_IGNORED: &str = "MINDMAP_CONFIG_IGNORED";
 
 /// The engine a `layout` name lays a mindmap out with: the layered engine for `layered` and
-/// `dagre`, the compass engine for `compass`, else the tree (the default, its aliases `cose-bilkent` and `tidy-tree`, and the
+/// `dagre`, the compass engine for `compass`, the swimlane engine for `swimlane` (with the
+/// default tuning), else the tree (the default, its aliases `cose-bilkent` and `tidy-tree`, and the
 /// stand-in for ELK and unknown names).
 pub fn engine_for(layout: Option<&str>) -> Engine {
     match layout {
         Some("layered" | "dagre") => Engine::Layered,
         Some("compass") => Engine::Compass,
+        Some("swimlane") => Engine::Swimlane(naiad_core::layout::swimlane::Tuning::default()),
         _ => Engine::Tree,
     }
 }

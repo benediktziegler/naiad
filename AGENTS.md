@@ -142,8 +142,10 @@ c4, …) from **`mermaid@12.3.0`** as experimental crates. There is no v13 outpu
 the byte-identical rule does not apply. Since `13.0.0-alpha.3`, v13 ships every type in the
 detect table (agentflow, architecture, block, c4, eventmodeling, ishikawa, railroad,
 requirement, treeView and usecase as new plugins, swimlane as a flowchart with core's
-swimlane layout). A crate that is still a v12 port stays experimental (`in_mermaid_v13:
-false`) until it is ported from v13 as a normal diagram (last bullet). For the v12 ports:
+swimlane layout), and every one of them is now ported from v13: no experimental crate is
+left, and the `experimental` feature is empty. The rules below stay for a type a later
+upstream release drops or a v12-only type naiad takes on; such a crate stays experimental
+(`in_mermaid_v13: false`) until it is ported from v13 as a normal diagram (last bullet):
 
 - **Port v12.** The parser, DB and geometry come from v12's `src/diagrams/<name>/` (in
   `conformance/experimental/tools/node_modules/mermaid` after `npm ci`), and the libraries it
@@ -160,10 +162,10 @@ false`) until it is ported from v13 as a normal diagram (last bullet). For the v
   rather than porting them again.
 - **jison grammars**: do not rewrite the grammar. Dump v12's LALR tables with
   `node conformance/experimental/tools/jison-tables.mjs <chunk name> <crate>/src/tables.rs`
-  (for example `swimlanesDiagram`; add the command to the `tables` script in
+  (for example `swimlanesDiagram`, the chunk the v12 swimlane port used; add the command to the `tables` script in
   `conformance/experimental/tools/package.json` and the file to the fixture paths CI checks),
   drive them with `naiad_core::v12::jison::parse`, and port only the lexer rules and the
-  productions' actions (`naiad-swimlane` is the template).
+  productions' actions (the v12 `naiad-swimlane` crate in git history is the template).
 - **Draw in the v13 style**: `naiad_core::svg::open_root`, the theme's aliases, `var(--_ff)`,
   and diagram colours as `--_alias:var(--mermaid-<v12 variable>,<v12 redux-color value>)`.
 - **Facade**: a cargo feature `<name>` that is *not* in `default`, listed in the

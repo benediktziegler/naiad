@@ -20,6 +20,9 @@ use crate::outline::{Outline, bang_outline, cloud_outline, outline_box};
 /// The layout engine a render uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Engine {
+    /// The swimlane engine (`swimlane`), which any graph diagram may pick, with the `swimlane`
+    /// section's tuning.
+    Swimlane(naiad_core::layout::swimlane::Tuning),
     /// Core's two-sided tree (the default, and `cose-bilkent` and `tidy-tree`).
     #[default]
     Tree,
@@ -421,6 +424,7 @@ pub fn layout_mindmap(
                 id: v.id.clone(),
                 width: v.width,
                 height: v.height,
+                shape: Some(v.shape.as_str().into()),
                 ..LayoutNode::default()
             })
             .collect(),
@@ -438,6 +442,7 @@ pub fn layout_mindmap(
         Engine::Tree => layout_tree(&graph)?,
         Engine::Layered => layered(&graph)?,
         Engine::Compass => naiad_core::layout::compass::layout_compass(&graph)?,
+        Engine::Swimlane(tuning) => naiad_core::layout::swimlane::layout_swimlane(&graph, tuning)?,
     };
     Ok(MindmapLayout { laid, nodes, edges })
 }
