@@ -98,8 +98,10 @@ for (const c of cases.filter((c) => c.set === 'scaled')) {
 
 lines.push(
   '',
-  '– means the renderer rejected the input: merman stops at its default layout work budget',
-  '(`max_layout_work_units`) and edge limit.',
+  '– means the renderer rejected the input (merman stops at its default layout work budget,',
+  '`max_layout_work_units`, and edge limit; mermaid-rs-renderer crashes on one corpus input)',
+  'or was not run on it: once one render of a generated diagram takes over 10 s, the larger',
+  'sizes of that diagram are skipped.',
 );
 
 const bindings = BINDINGS.filter(([k]) => runs[k]);
@@ -123,7 +125,7 @@ if (bindings.length > 2) {
     row([`corpus: ${d} (${ids.length})`, ...bindings.map(([k]) => cell(k, ids))]);
   }
   row([`**corpus: all (${allIds.length})**`, ...bindings.map(([k]) => `**${cell(k, allIds)}**`)]);
-  for (const c of cases.filter((c) => c.set === 'scaled' && (c.size === 10 || c.size === 500))) {
+  for (const c of cases.filter((c) => c.set === 'scaled' && (c.size === 10 || c.size === 2000))) {
     row([`${c.diagram} ${c.size}`, ...bindings.map(([k]) => cell(k, [c.id]))]);
   }
 }

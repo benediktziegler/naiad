@@ -20,10 +20,10 @@ BUDGET_NS = int(os.environ.get("BENCH_TIME_MS", "300")) * 1_000_000
 MIN_ITERS = int(os.environ.get("BENCH_MIN_ITERS", "5"))
 
 
-def measure(src):
+def measure(src, options):
     first = time.perf_counter_ns()
     try:
-        svg = naiad.render(src)
+        svg = naiad.render(src, options)
     except Exception as e:  # noqa: BLE001 - any failure counts as failing the input
         return {"ok": False, "error": str(e).split("\n")[0]}
     min_iters = min(MIN_ITERS, 3) if time.perf_counter_ns() - first >= BUDGET_NS else MIN_ITERS
@@ -31,7 +31,7 @@ def measure(src):
     start = time.perf_counter_ns()
     while len(samples) < min_iters or time.perf_counter_ns() - start < BUDGET_NS:
         t = time.perf_counter_ns()
-        naiad.render(src)
+        naiad.render(src, options)
         samples.append(time.perf_counter_ns() - t)
         if len(samples) >= 100_000:
             break
@@ -51,7 +51,8 @@ def main():
         cases = json.load(f)
     for case in cases:
         with open(case["path"], encoding="utf-8") as f:
-            results[case["id"]] = measure(f.read())
+            limits = case.get("limits")
+            results[case["id"]] = measure(f.read(), {"limits": limits} if limits else None)
         print(f"naiad-python {case['id']}: {json.dumps(results[case['id']])}", file=sys.stderr)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(

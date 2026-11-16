@@ -6,7 +6,8 @@
 // - `corpus/<diagram>/<case>`: every conformance/corpus input that upstream renders (it has a
 //   golden .svg, not an .error.json). These are small feature tests, a few lines each.
 // - `scaled/<diagram>-<n>`: generated diagrams of growing size (n nodes, messages, classes,
-//   states or entities), the same text for every renderer, written to bench/out/inputs/.
+//   states or entities), the same text for every renderer, written to bench/out/inputs/,
+//   rendered with raised `limits` (LIMITS below).
 // The generator is deterministic, so every run and every machine times the same inputs.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -90,7 +91,19 @@ const generators = {
   },
 };
 
-const SIZES = [10, 50, 200, 500];
+const SIZES = [10, 50, 200, 500, 1000, 2000];
+
+// Both naiad and mermaid 13 refuse sources over 50,000 characters and stop at a layout work
+// budget by default (`limits`, set by the integrator). The larger generated inputs pass both,
+// so every renderer that has these limits gets them raised for the generated inputs; the
+// corpus renders with default options.
+const LIMITS = {
+  maxSourceLength: 10_000_000,
+  maxEdges: 1_000_000,
+  maxNodes: 1_000_000,
+  maxOutputLength: 1_000_000_000,
+  maxLayoutWork: 1e15,
+};
 
 const cases = [];
 for (const diagram of readdirSync(join(root, 'conformance/corpus')).sort()) {
@@ -108,7 +121,7 @@ for (const [diagram, generate] of Object.entries(generators)) {
     const path = join(inputs, `${diagram}-${n}.mmd`);
     const src = generate(n);
     writeFileSync(path, src);
-    cases.push({ id: `scaled/${diagram}-${n}`, set: 'scaled', diagram, size: n, path, bytes: src.length });
+    cases.push({ id: `scaled/${diagram}-${n}`, set: 'scaled', diagram, size: n, path, bytes: src.length, limits: LIMITS });
   }
 }
 writeFileSync(join(out, 'cases.json'), JSON.stringify(cases, null, 2) + '\n');

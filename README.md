@@ -2460,9 +2460,9 @@ still build.
 
 ## Performance
 
-naiad renders a typical small diagram in about 125 µs and a 500-node flowchart in about 15 ms,
-single-threaded. That is on par with mermaid 13 in Node (faster on large diagrams, slower on
-tiny ones) and 60 to several thousand times faster than mermaid 12 in a browser; a one-shot
+naiad renders a typical small diagram in about 60 µs and a 500-node flowchart in about 10 ms,
+single-threaded. That is 1.3× faster than mermaid 13 in Node on small diagrams and 1.3 to 7×
+on large ones, and 40 to several thousand times faster than mermaid 12 in a browser; a one-shot
 CLI render takes milliseconds where `mmdc` takes seconds.
 [docs/benchmarks.md](docs/benchmarks.md) has the tables, the other Rust renderers
 (mermaid-rs-renderer, merman), and `bench/run.sh` to reproduce them.

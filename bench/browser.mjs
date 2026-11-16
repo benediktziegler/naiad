@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { measure, budgetMs, minIters } from './timing.mjs';
+import { measure, budgetMs, minIters, runCases } from './timing.mjs';
 
 const [manifest, out] = process.argv.slice(2);
 const version = JSON.parse(readFileSync(new URL('node_modules/mermaid12/package.json', import.meta.url))).version;
@@ -17,20 +17,19 @@ const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePa
 const page = await browser.newPage();
 await page.setContent('<!doctype html><html><body></body></html>');
 await page.addScriptTag({ path: fileURLToPath(new URL('node_modules/mermaid12/dist/mermaid.min.js', import.meta.url)) });
+// mermaid 12 has no `limits`: its text and edge limits (50,000 characters, 500 edges) are
+// raised to what the generated inputs need, like the other renderers'.
 await page.evaluate(`
-  mermaid.initialize({ startOnLoad: false, maxEdges: 5000 }); // mermaid 13's edge limit (12 stops at 500)
+  mermaid.initialize({ startOnLoad: false, maxTextSize: 10000000, maxEdges: 1000000 });
   window.__measure = ${measure.toString()};
   window.__render = async (src) => (await mermaid.render('naiad', src)).svg;
 `);
 
-const results = {};
-for (const c of JSON.parse(readFileSync(manifest, 'utf8'))) {
-  const src = readFileSync(c.path, 'utf8');
-  results[c.id] = await page.evaluate(
+const results = await runCases(JSON.parse(readFileSync(manifest, 'utf8')), 'mermaid12', (c) =>
+  page.evaluate(
     ([src, budgetMs, minIters]) => window.__measure(window.__render, src, budgetMs, minIters),
-    [src, budgetMs, minIters],
-  );
-  console.error(`mermaid12 ${c.id}: ${JSON.stringify(results[c.id])}`);
-}
+    [readFileSync(c.path, 'utf8'), budgetMs, minIters],
+  ),
+);
 await browser.close();
 writeFileSync(out, JSON.stringify({ engine: 'mermaid12', version, results }, null, 2) + '\n');

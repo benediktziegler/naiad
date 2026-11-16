@@ -12,10 +12,10 @@ budget = String.to_integer(System.get_env("BENCH_TIME_MS", "300")) * 1_000_000
 min_iters = String.to_integer(System.get_env("BENCH_MIN_ITERS", "5"))
 now = fn -> System.monotonic_time(:nanosecond) end
 
-measure = fn src ->
+measure = fn src, options ->
   first = now.()
 
-  case Naiad.render(src) do
+  case Naiad.render(src, options) do
     {:error, error} ->
       %{ok: false, error: error |> Exception.message() |> String.split("\n") |> hd()}
 
@@ -26,7 +26,7 @@ measure = fn src ->
       samples =
         Stream.repeatedly(fn ->
           t = now.()
-          Naiad.render(src)
+          Naiad.render(src, options)
           now.() - t
         end)
         |> Enum.reduce_while([], fn sample, acc ->
@@ -50,8 +50,9 @@ results =
   manifest
   |> File.read!()
   |> JSON.decode!()
-  |> Enum.map(fn %{"id" => id, "path" => path} ->
-    result = measure.(File.read!(path))
+  |> Enum.map(fn %{"id" => id, "path" => path} = c ->
+    options = if c["limits"], do: %{"limits" => c["limits"]}, else: []
+    result = measure.(File.read!(path), options)
     IO.puts(:stderr, "naiad-elixir #{id}: #{JSON.encode!(result)}")
     {id, result}
   end)
