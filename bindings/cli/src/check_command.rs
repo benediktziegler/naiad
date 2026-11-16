@@ -4,8 +4,9 @@
 use std::collections::BTreeSet;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::cache::{Cache, FileKey};
+use crate::cache::{Cache, FileKey, Hit};
 use crate::check::{Checked, Counts, NamedFiles, read_bounded};
 use crate::extract::Format;
 use crate::position::LineIndex;
@@ -99,24 +100,54 @@ pub fn run(args: Args) -> u8 {
         .unwrap_or_else(|| settings.cache_dir.clone());
     let mut cache = (!args.no_cache).then(|| Cache::open(&cache_dir, &settings));
     let mut diagrams = 0;
-    for input in &inputs {
-        if let (Some(cache), Some(path)) = (cache.as_mut(), &input.path)
-            && let Some(hit) = cache.get(path, input.format)
-        {
-            let mut checked = hit.checked;
-            // Read what the findings are in, to print their lines and columns.
-            let text = if checked.findings.iter().any(|f| f.file.is_none()) {
-                read_bounded(path, MAX_INPUT_BYTES).unwrap_or_default()
-            } else {
-                String::new()
-            };
-            let files = NamedFiles::new(&settings.root, path.parent());
-            for (p, t) in &mut checked.files {
-                if checked.findings.iter().any(|f| f.file.as_ref() == Some(p)) {
-                    *t = files.read(p).ok();
-                }
+    // Files are checked a chunk at a time, on as many threads as the machine has, and printed
+    // in order once their chunk is done; a chunk bounds what is held before it is printed.
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    for chunk in inputs.chunks(threads * CHUNK_PER_THREAD) {
+        // Cache hits first: looking one up reads the file, but checks nothing.
+        let hits: Vec<Option<Hit>> = chunk
+            .iter()
+            .map(|input| match (cache.as_mut(), &input.path) {
+                (Some(cache), Some(path)) => cache.get(path, input.format),
+                _ => None,
+            })
+            .collect();
+        let todo: Vec<&Input> = chunk
+            .iter()
+            .zip(&hits)
+            .filter(|(input, hit)| hit.is_none() && input.path.is_some())
+            .map(|(input, _)| input)
+            .collect();
+        let mut fresh = check_files(&todo, &settings, threads).into_iter();
+        for (input, hit) in chunk.iter().zip(hits) {
+            if let (Some(hit), Some(path)) = (hit, &input.path) {
+                diagrams += print_hit(
+                    hit,
+                    path,
+                    input,
+                    &settings,
+                    args.output_format,
+                    &mut print,
+                    &mut counts,
+                );
+                continue;
             }
+            let Fresh { key, text, checked } = match input.path {
+                Some(_) => fresh.next().expect("one result per file checked"),
+                None => check_file(input, &settings),
+            };
+            let text = match text {
+                Ok(t) => t,
+                Err(e) => {
+                    failed_io = true;
+                    print(report::unreadable(args.output_format, &input.name, &e));
+                    continue;
+                }
+            };
             diagrams += checked.diagrams;
+            if let (Some(cache), Some(path)) = (cache.as_mut(), &input.path) {
+                cache.set(path, key, input.format, &checked);
+            }
             print_checked(
                 &checked,
                 input,
@@ -127,43 +158,7 @@ pub fn run(args: Args) -> u8 {
                 },
                 &mut counts,
             );
-            continue;
         }
-        let key = input.path.as_deref().and_then(FileKey::of);
-        let text = match &input.path {
-            None => {
-                let mut s = String::new();
-                io::stdin().read_to_string(&mut s).map(|_| s)
-            }
-            Some(p) => read_bounded(p, MAX_INPUT_BYTES),
-        };
-        let text = match text {
-            Ok(t) => t,
-            Err(e) => {
-                failed_io = true;
-                print(report::unreadable(args.output_format, &input.name, &e));
-                continue;
-            }
-        };
-        let dir = input.path.as_deref().and_then(Path::parent);
-        let files = NamedFiles::new(&settings.root, dir);
-        let checked = settings
-            .checker
-            .document(&text, input.format, dir, &mut |p| files.read(p));
-        diagrams += checked.diagrams;
-        if let (Some(cache), Some(path)) = (cache.as_mut(), &input.path) {
-            cache.set(path, key, input.format, &checked);
-        }
-        print_checked(
-            &checked,
-            input,
-            &text,
-            args.output_format,
-            &mut |line| {
-                print(line);
-            },
-            &mut counts,
-        );
     }
     if let Some(cache) = cache
         && let Err(e) = cache.persist()
@@ -194,6 +189,101 @@ pub fn run(args: Args) -> u8 {
     } else {
         0
     }
+}
+
+/// Files a chunk holds per thread (see [`run`]).
+const CHUNK_PER_THREAD: usize = 16;
+
+/// A file read and checked.
+struct Fresh {
+    /// Its size and time before it was read, for the cache.
+    key: Option<FileKey>,
+    /// Its text, or why it could not be read.
+    text: io::Result<String>,
+    /// What the check found (nothing when the file could not be read).
+    checked: Checked,
+}
+
+/// Reads and checks one file, or standard input.
+fn check_file(input: &Input, settings: &Settings) -> Fresh {
+    let key = input.path.as_deref().and_then(FileKey::of);
+    let text = match &input.path {
+        None => {
+            let mut s = String::new();
+            io::stdin().read_to_string(&mut s).map(|_| s)
+        }
+        Some(p) => read_bounded(p, MAX_INPUT_BYTES),
+    };
+    let checked = match &text {
+        Ok(text) => {
+            let dir = input.path.as_deref().and_then(Path::parent);
+            let files = NamedFiles::new(&settings.root, dir);
+            settings
+                .checker
+                .document(text, input.format, dir, &mut |p| files.read(p))
+        }
+        Err(_) => Checked::default(),
+    };
+    Fresh { key, text, checked }
+}
+
+/// Reads and checks `inputs` on up to `threads` threads, and returns the results in order.
+/// Each check is independent and deterministic, so the results do not depend on the threads.
+fn check_files(inputs: &[&Input], settings: &Settings, threads: usize) -> Vec<Fresh> {
+    let threads = threads.min(inputs.len());
+    if threads <= 1 {
+        return inputs.iter().map(|i| check_file(i, settings)).collect();
+    }
+    let next = AtomicUsize::new(0);
+    let mut done: Vec<(usize, Fresh)> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(input) = inputs.get(i) else {
+                            return done;
+                        };
+                        done.push((i, check_file(input, settings)));
+                    }
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
+            .collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, f)| f).collect()
+}
+
+/// Prints a cached file's findings and returns how many diagrams it holds.
+fn print_hit(
+    hit: Hit,
+    path: &Path,
+    input: &Input,
+    settings: &Settings,
+    format: OutputFormat,
+    print: &mut dyn FnMut(String),
+    counts: &mut Counts,
+) -> usize {
+    let mut checked = hit.checked;
+    // Read what the findings are in, to print their lines and columns.
+    let text = if checked.findings.iter().any(|f| f.file.is_none()) {
+        read_bounded(path, MAX_INPUT_BYTES).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let files = NamedFiles::new(&settings.root, path.parent());
+    for (p, t) in &mut checked.files {
+        if checked.findings.iter().any(|f| f.file.as_ref() == Some(p)) {
+            *t = files.read(p).ok();
+        }
+    }
+    print_checked(&checked, input, &text, format, print, counts);
+    checked.diagrams
 }
 
 fn plural(n: usize) -> &'static str {

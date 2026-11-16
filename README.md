@@ -2143,7 +2143,7 @@ error; `--quiet` hides them.
 
 `naiad check` checks every diagram in Mermaid files and in the Mermaid blocks of documentation
 files, without writing anything, and exits with 1 when one has an error (2 when a file cannot
-be read):
+be read). It checks files on as many threads as the machine has and prints them in order:
 
 ```sh
 naiad check                         # standard input

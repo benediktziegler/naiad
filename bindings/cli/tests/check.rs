@@ -128,6 +128,41 @@ fn walks_folders_in_order_and_respects_gitignore() {
 }
 
 #[test]
+fn prints_files_in_order_however_many_threads_check_them() {
+    // More files than a chunk holds on most machines, a large one first, and standard input
+    // between them: the output is in the order of the arguments all the same.
+    let dir = temp("order");
+    let slices: String = (0..3_000).map(|i| format!("  \"x{i}\" : 1\n")).collect();
+    let big = format!("pie\n{slices}  \"Dogs\" 386\n");
+    fs::write(dir.join("000.mmd"), big).unwrap();
+    let mut want = vec![format!("000.mmd:3002:10: error[UNEXPECTED]: {MSG}")];
+    let mut args = vec!["check".to_string(), "000.mmd".to_string()];
+    for i in 1..300 {
+        let name = format!("{i:03}.mmd");
+        if i % 3 == 0 {
+            fs::write(dir.join(&name), BAD).unwrap();
+            want.push(format!("{name}:2:10: error[UNEXPECTED]: {MSG}"));
+        } else {
+            fs::write(dir.join(&name), PIE).unwrap();
+        }
+        args.push(name);
+        if i == 150 {
+            args.push("-".into());
+            want.push(format!("<stdin>:2:10: error[UNEXPECTED]: {MSG}"));
+        }
+    }
+    args.push("--no-cache".into());
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let out = naiad_in(&dir, &args, BAD);
+    assert_eq!(text(&out.stdout), want.join("\n") + "\n");
+    assert_eq!(
+        text(&out.stderr),
+        "301 files, 301 diagrams: 101 errors, 0 warnings\n"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn reads_diagram_files_that_documents_name() {
     let dir = temp("files");
     fs::write(dir.join("flow.mmd"), BAD).unwrap();
