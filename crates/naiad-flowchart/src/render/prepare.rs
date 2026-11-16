@@ -57,15 +57,18 @@ pub struct Prepared<'a> {
     pub edges: Vec<EdgeView<'a>>,
     /// The theme paddings, in px.
     pub pads: Pads,
+    /// The first node view, else the first group view, of each id: index into `nodes`, or
+    /// `nodes.len()` + index into `groups`.
+    by_id: std::collections::HashMap<String, usize>,
 }
 
 impl Prepared<'_> {
     /// The view drawn for `id`, a node or a group.
     pub fn view(&self, id: &str) -> Option<&View<'_>> {
+        let &i = self.by_id.get(id)?;
         self.nodes
-            .iter()
-            .find(|v| v.id == id)
-            .or_else(|| self.groups.iter().find(|v| v.id == id))
+            .get(i)
+            .or_else(|| self.groups.get(i - self.nodes.len()))
     }
 }
 
@@ -300,12 +303,17 @@ pub fn prepare<'a>(
         &mut length,
         warnings,
     );
+    let mut by_id = std::collections::HashMap::with_capacity(nodes.len() + groups.len());
+    for (i, v) in nodes.iter().chain(&groups).enumerate() {
+        by_id.entry(v.id.clone()).or_insert(i);
+    }
     Prepared {
         graph,
         groups,
         nodes,
         edges,
         pads: m.pads,
+        by_id,
     }
 }
 
@@ -465,7 +473,9 @@ fn edge_views<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Vec<EdgeView<'a>> {
     let edge_wrap = m.units.builder.edge_wrap;
-    let has_view = |id: &str| nodes.iter().any(|v| v.id == id) || groups.iter().any(|v| v.id == id);
+    let viewed: std::collections::HashSet<&str> =
+        nodes.iter().chain(groups).map(|v| v.id.as_str()).collect();
+    let has_view = |id: &str| viewed.contains(id);
     let mut out = Vec::new();
     let mut ids: std::collections::HashSet<String> = std::collections::HashSet::new();
     for e in &model.edges {

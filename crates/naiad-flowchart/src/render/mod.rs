@@ -17,7 +17,7 @@ use std::rc::Rc;
 use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLength;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile};
-use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelNode, RoutePoint};
+use naiad_core::layout::{LayoutError, LayoutModel, LayoutModelEdge, LayoutModelNode, RoutePoint};
 use naiad_core::svg::{
     Attrs, CheckedStyle, SecurityLevel, SvgWriter, Value, check_link_target, check_url, translate,
 };
@@ -263,8 +263,8 @@ fn n(v: f64) -> Value {
     Value::Num(v)
 }
 
-fn node_box<'m>(l: &'m LayoutModel, id: &str) -> Option<&'m LayoutModelNode> {
-    l.nodes.iter().find(|b| b.id == id)
+fn node_box<'b>(sc: &Scene<'_, 'b>, id: &str) -> Option<&'b LayoutModelNode> {
+    sc.boxes.get(id).copied()
 }
 
 /// Moves a route end from the node's box onto the outline of the shape drawn in it.
@@ -428,6 +428,20 @@ struct Scene<'a, 'b> {
     warnings: &'b mut Vec<Diagnostic>,
     lanes: Option<&'b [String]>,
     subgraph_count: usize,
+    /// The laid-out box of each node id (the first, as a scan would find it).
+    boxes: HashMap<&'b str, &'b LayoutModelNode>,
+    /// The route of each edge id (the first, as a scan would find it).
+    routes: HashMap<&'b str, &'b LayoutModelEdge>,
+}
+
+/// The first item of each id: what `items.iter().find()` returns, without a scan per lookup
+/// (a scan per node and edge made drawing quadratic in the graph's size).
+fn first_by_id<T>(items: &[T], id: impl Fn(&T) -> &str) -> HashMap<&str, &T> {
+    let mut map = HashMap::with_capacity(items.len());
+    for it in items {
+        map.entry(id(it)).or_insert(it);
+    }
+    map
 }
 
 /// Writes the whole `<svg>` document for a laid-out flowchart.
@@ -448,6 +462,8 @@ pub fn render_flowchart(
         warnings,
         lanes: laid.lanes.as_deref(),
         subgraph_count: model.subgraphs.len(),
+        boxes: first_by_id(&laid.model.nodes, |b| &b.id),
+        routes: first_by_id(&laid.model.edges, |r| &r.id),
     };
     open_root(&mut scene, model);
     if scene.paint.cluster.is_some() {
@@ -711,7 +727,7 @@ fn edge_class(e: &crate::model::Edge) -> String {
 
 fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let edge = e.edge;
-    let route = sc.layout.edges.iter().find(|r| r.id == e.id);
+    let route = sc.routes.get(e.id.as_str()).copied();
     let head = Attrs::new()
         .with("class", s(edge_class(edge)))
         .with("data-id", s(edge.id.clone()))
@@ -727,13 +743,13 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         points[0] = inset(
             points[0],
             sc.flow.view(&e.source),
-            node_box(sc.layout, &e.source),
+            node_box(sc, &e.source),
             pads,
         );
         points[last] = inset(
             points[last],
             sc.flow.view(&e.target),
-            node_box(sc.layout, &e.target),
+            node_box(sc, &e.target),
             pads,
         );
         let curve = if e.source == e.target {
@@ -803,13 +819,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
 }
 
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
-    let Some(at) = sc
-        .layout
-        .edges
-        .iter()
-        .find(|r| r.id == e.id)
-        .and_then(|r| r.label)
-    else {
+    let Some(at) = sc.routes.get(e.id.as_str()).and_then(|r| r.label) else {
         return;
     };
     if e.label.width == 0.0 {
@@ -838,7 +848,7 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
 }
 
 fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
-    let Some(b) = node_box(sc.layout, &view.id) else {
+    let Some(b) = node_box(sc, &view.id) else {
         return;
     };
     let v = view.vertex;
