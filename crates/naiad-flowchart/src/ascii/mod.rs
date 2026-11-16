@@ -36,8 +36,12 @@ pub fn ascii(
     let width = options.max_width.map(f64::from);
     let flow = layout_flowchart_in(model, config, theme, &CellMeasurer, &units, width, warnings)?;
     let glyphs = options.glyphs();
-    let repaired = repair_routes(&flow.flow.graph, &flow.model)
-        .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+    let repaired = repair_routes(
+        &flow.flow.graph,
+        &flow.model,
+        theme.limits().max_layout_work,
+    )
+    .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
     warnings.extend(warnings::ascii_warnings(
         model,
         &flow.flow,

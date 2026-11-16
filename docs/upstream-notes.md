@@ -193,6 +193,11 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   a `LIMIT` error) and by C4's SVG router and text router, where it only caps the routing
   budget (`min(budget, maxLayoutWork)`; past it lines go straight). Requirement's style-copy
   cap reports `maxLayoutWork` but is fixed. Core's layout engines count nothing.
+  naiad also caps core's text-output route search (`ascii/repair.ts`, a fixed 20M expanded
+  cells upstream) at two cells per `maxLayoutWork` step, so a large text diagram stops near
+  the same time budget as the rest; with the default limit that is 3M cells, which the
+  benchmarks' 2,000-link use case diagram reaches and its 500-link one does not
+  (naiad-only; `crates/naiad/tests/text_limits.rs`).
 - Agentflow also reads the root `maxTextSize` itself: past it the text is lexed without its
   comments (v12's `cleaned` text), so `{"maxTextSize": 10, "limits": {"maxSourceLength":
   100000}}` changes how a label with a `%%` line reads.

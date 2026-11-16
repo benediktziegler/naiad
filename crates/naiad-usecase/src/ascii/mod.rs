@@ -48,8 +48,12 @@ pub fn ascii(
     // the layout.
     p.graph.available_width = options.max_width.map(f64::from);
     let laid = lay_out(p, &layout)?;
-    let repaired = repair_routes(&laid.prepared.graph, &laid.model)
-        .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+    let repaired = repair_routes(
+        &laid.prepared.graph,
+        &laid.model,
+        theme.limits().max_layout_work,
+    )
+    .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
     warnings.extend(ascii_warnings(model, &laid.prepared));
     warnings.extend(route_warning(&repaired.unresolved, "relationships"));
     Ok(draw::draw_usecase(

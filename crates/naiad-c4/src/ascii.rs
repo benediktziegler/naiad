@@ -5,12 +5,13 @@
 //! Draws a C4 layout laid out on the cell profile onto the text grid: frames, relations routed
 //! round the shapes, the shapes, arrowheads, header and element text, then relation labels.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use naiad_core::ascii::{
     BoxForm, BoxOptions, Canvas, CellRect, Charset, DX, DY, Dir, Glyphs, arm_of, cell_width,
     draw_box, draw_text, finish, glyph_for, graphemes, opposite, side_of,
 };
+use naiad_core::hash::{FastMap, FastSet};
 use naiad_core::jsnum::{hypot, round};
 use naiad_core::preprocess::{is_space, js_trim};
 use naiad_core::{Diagnostic, Range};
@@ -78,7 +79,7 @@ impl Grid {
 }
 
 #[derive(Default)]
-struct CellSet(HashSet<(i64, i64)>);
+struct CellSet(FastSet<(i64, i64)>);
 
 impl CellSet {
     fn add(&mut self, x: i64, y: i64) {
@@ -876,9 +877,9 @@ fn search(req: &Request, guide: &[Fp], field: &Field, budget: &mut Budget) -> Op
     if !in_bounds(start.x, start.y) || !in_bounds(end.x, end.y) {
         return None;
     }
-    let mut cost: HashMap<i64, f64> = HashMap::new();
-    let mut parent: HashMap<i64, i64> = HashMap::new();
-    let mut closed: HashSet<i64> = HashSet::new();
+    let mut cost: FastMap<i64, f64> = FastMap::default();
+    let mut parent: FastMap<i64, i64> = FastMap::default();
+    let mut closed: FastSet<i64> = FastSet::default();
     let mut open = Heap::default();
     let first = key_of(start.x, start.y, opposite(req.start_into));
     cost.insert(first, 0.0);

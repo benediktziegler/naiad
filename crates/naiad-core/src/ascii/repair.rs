@@ -4,7 +4,9 @@
 //! Snaps the edge routes of a grid layout to cells and re-routes the stretches that collide,
 //! with an A* search in growing windows.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+
+use crate::hash::{FastMap, FastSet};
 
 use super::glyphs::{DOWN, DX, DY, Dir, LEFT, RIGHT, UP, into, opposite};
 use super::snap::{Cell, snap_route};
@@ -22,6 +24,10 @@ const DEFAULT_MAX_SEARCH: usize = 400_000;
 /// keep their snapped route and warn `ASCII_ROUTE`. A 300-node, 600-edge flowchart expands
 /// about 7 million.
 const MAX_TOTAL_EXPANDED: usize = 20_000_000;
+/// Search states expanded per step of the render's `maxLayoutWork` (see
+/// [`crate::limits::Limits::max_layout_work`]): the default 1,500,000 steps allow 3,000,000
+/// expansions, about a second of searching. Within [`MAX_TOTAL_EXPANDED`] either way.
+const EXPANDED_PER_STEP: f64 = 2.0;
 /// The most cells a drawing may have: beyond this the field is not built.
 pub const MAX_CELLS: f64 = 16_000_000.0;
 
@@ -121,11 +127,11 @@ struct Field<'a> {
     boxes: Vec<u32>,
     node_ids: Vec<&'a str>,
     /// Every label and title over a cell: overlaps keep all their owners.
-    labels: HashMap<usize, Vec<String>>,
-    frames: HashMap<usize, Vec<Frame>>,
-    owners: HashMap<usize, Vec<Owner>>,
-    parent: HashMap<&'a str, &'a str>,
-    edge_ids: HashMap<usize, String>,
+    labels: FastMap<usize, Vec<String>>,
+    frames: FastMap<usize, Vec<Frame>>,
+    owners: FastMap<usize, Vec<Owner>>,
+    parent: FastMap<&'a str, &'a str>,
+    edge_ids: FastMap<usize, String>,
 }
 
 struct EdgeInfo<'a> {
@@ -136,7 +142,7 @@ struct EdgeInfo<'a> {
     src_arm: Dir,
     tgt_arm: Dir,
     is_loop: bool,
-    ends: HashSet<usize>,
+    ends: FastSet<usize>,
 }
 
 impl<'a> Field<'a> {
@@ -148,11 +154,11 @@ impl<'a> Field<'a> {
             height,
             boxes: vec![0; (width * height) as usize],
             node_ids: model.nodes.iter().map(|n| n.id.as_str()).collect(),
-            labels: HashMap::new(),
-            frames: HashMap::new(),
-            owners: HashMap::new(),
-            parent: HashMap::new(),
-            edge_ids: HashMap::new(),
+            labels: FastMap::default(),
+            frames: FastMap::default(),
+            owners: FastMap::default(),
+            parent: FastMap::default(),
+            edge_ids: FastMap::default(),
         };
         for n in &graph.nodes {
             if let Some(p) = &n.parent {
@@ -503,6 +509,8 @@ struct Ctx<'f, 'a> {
     edge: &'f EdgeInfo<'a>,
     turn_penalty: f64,
     max_search: usize,
+    /// The most states expanded in all, from [`MAX_TOTAL_EXPANDED`] and the work limit.
+    max_total: usize,
 }
 
 #[allow(clippy::too_many_arguments)] // as upstream's `search`
@@ -514,7 +522,7 @@ fn search(
     t: (i64, i64),
     t_out: Dir,
     window: Window,
-    own: &HashSet<i64>,
+    own: &FastSet<i64>,
 ) -> Option<Vec<(i64, i64)>> {
     let field = ctx.field;
     let edge = ctx.edge;
@@ -526,10 +534,10 @@ fn search(
     let states = (ww * wh * 4) as usize;
     let goal = states;
     // Sparse: at most `max_search` states are expanded, while the window can hold millions.
-    let mut cost: HashMap<usize, f64> = HashMap::new();
-    let mut from: HashMap<usize, usize> = HashMap::new();
+    let mut cost: FastMap<usize, f64> = FastMap::default();
+    let mut from: FastMap<usize, usize> = FastMap::default();
     let cost_of =
-        |cost: &HashMap<usize, f64>, at: usize| cost.get(&at).copied().unwrap_or(f64::INFINITY);
+        |cost: &FastMap<usize, f64>, at: usize| cost.get(&at).copied().unwrap_or(f64::INFINITY);
     let state =
         |x: i64, y: i64, d: Dir| (((y - window.top) * ww + (x - window.left)) * 4) as usize + d;
     let mut heap = Heap::default();
@@ -545,7 +553,7 @@ fn search(
             break;
         }
         expanded += 1;
-        if expanded > ctx.max_search || *expanded_total >= MAX_TOTAL_EXPANDED {
+        if expanded > ctx.max_search || *expanded_total >= ctx.max_total {
             return None;
         }
         *expanded_total += 1;
@@ -636,7 +644,7 @@ fn edge_infos<'a>(graph: &'a LayoutGraph, model: &'a LayoutModel) -> Vec<EdgeInf
             src_arm: into(p.ports.0),
             tgt_arm: into(p.ports.1),
             is_loop: e.source == e.target,
-            ends: HashSet::new(),
+            ends: FastSet::default(),
         });
     }
     out
@@ -699,8 +707,11 @@ fn snapped_paths<'a>(
 /// node box, another edge's label, a group title or frame (other than a straight crossing of a
 /// group the edge enters or leaves), or into another edge's cell other than a right-angle
 /// crossing. Routes come back in cell indices, corners only. `None` when the drawing has more
-/// than [`MAX_CELLS`] cells.
-pub fn repair_routes(graph: &LayoutGraph, model: &LayoutModel) -> Option<Repaired> {
+/// than [`MAX_CELLS`] cells. `max_work` is the render's `maxLayoutWork`: past
+/// [`EXPANDED_PER_STEP`] search states per step (and never past [`MAX_TOTAL_EXPANDED`]), the
+/// stretches left keep their snapped route and warn `ASCII_ROUTE`.
+pub fn repair_routes(graph: &LayoutGraph, model: &LayoutModel, max_work: f64) -> Option<Repaired> {
+    let max_total = crate::limits::count(max_work * EXPANDED_PER_STEP).min(MAX_TOTAL_EXPANDED);
     let grid = graph.grid.unwrap_or(1.0);
     // Also refuses NaN sizes.
     let cells = model.width / grid * (model.height / grid);
@@ -726,6 +737,7 @@ pub fn repair_routes(graph: &LayoutGraph, model: &LayoutModel) -> Option<Repaire
                 edge,
                 turn_penalty: 3.0,
                 max_search: DEFAULT_MAX_SEARCH,
+                max_total,
             };
             if edge.is_loop {
                 (None, false)
@@ -756,7 +768,7 @@ fn hit_at(
     edge: &EdgeInfo,
     path: &Path,
     i: usize,
-    seen: &mut HashSet<i64>,
+    seen: &mut FastSet<i64>,
 ) -> Option<Hit> {
     let cell = path.cells[i];
     if !seen.insert(cell) {
@@ -769,7 +781,7 @@ fn hit_at(
 
 fn collisions(field: &Field, edge: &EdgeInfo, path: &Path) -> Vec<Collision> {
     let mut out = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = FastSet::default();
     for i in 0..path.cells.len() {
         if let Some((kind, with)) = hit_at(field, edge, path, i, &mut seen) {
             out.push(Collision {
@@ -818,7 +830,7 @@ fn detour(
             b.right = b.right.max(path.xs[i]);
             b.bottom = b.bottom.max(path.ys[i]);
         }
-        let own: HashSet<i64> = out
+        let own: FastSet<i64> = out
             .cells
             .iter()
             .chain(path.cells[end + 1..].iter())
@@ -865,7 +877,7 @@ fn repair(ctx: &Ctx, path: &Path, result: &mut Repaired) -> Option<Path> {
     let field = ctx.field;
     let edge = ctx.edge;
     let n = path.cells.len() - 1;
-    let mut seen = HashSet::new();
+    let mut seen = FastSet::default();
     let bad: Vec<Option<Hit>> = (0..=n)
         .map(|i| hit_at(field, edge, path, i, &mut seen))
         .collect();

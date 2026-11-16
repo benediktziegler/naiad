@@ -42,7 +42,7 @@ pub fn ascii(
         er,
     };
     let glyphs = options.glyphs();
-    let repaired = repair_routes(&laid.er.graph, &laid.model)
+    let repaired = repair_routes(&laid.er.graph, &laid.model, theme.limits().max_layout_work)
         .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
     warnings.extend(warnings::ascii_warnings(model, &laid.er));
     // A stretch no lane was found for stays as snapped; say which relationships cross or share.

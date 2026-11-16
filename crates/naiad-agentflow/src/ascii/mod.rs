@@ -37,8 +37,12 @@ pub fn ascii(
     let width = options.max_width.map(f64::from);
     let laid = layout_agentflow_in(model, config, theme, &CellMeasurer, &units, width, warnings)?;
     let glyphs = options.glyphs();
-    let repaired = repair_routes(&laid.flow.graph, &laid.model)
-        .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
+    let repaired = repair_routes(
+        &laid.flow.graph,
+        &laid.model,
+        theme.limits().max_layout_work,
+    )
+    .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
     warnings.extend(warnings::ascii_warnings(model, &laid.flow, config));
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "edges"));
