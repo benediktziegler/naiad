@@ -94,6 +94,12 @@ pub struct Options {
     /// them). An array of strings; `null` is the default. Diagram text cannot set it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link_schemes: Option<Vec<String>>,
+    /// Mermaid's `output`, an integrator key: `cssVariables: false` writes every theme
+    /// colour, length, font and filter as its value instead of `var(--_alias)`, with no
+    /// alias declarations on the root and no `auto` style sheet (`auto` draws light), for
+    /// renderers without CSS custom properties. Diagram text cannot set it.
+    #[serde(deserialize_with = "null_is_default")]
+    pub output: OutputOptions,
     /// v12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
     /// `limits` sets it (see [`Options::resolved_limits`]). Agentflow diagrams also read it, as
     /// upstream does: past it they are lexed without their comments.
@@ -338,6 +344,7 @@ impl Options {
             security_level: self.security_level.clone(),
             link_schemes: self.link_schemes.clone(),
             text_output: false,
+            no_css_variables: self.output.css_variables == Some(serde_json::Value::Bool(false)),
         }
     }
 
@@ -366,6 +373,16 @@ impl Options {
     pub fn set_unknown_keys(&mut self, keys: Vec<String>) {
         self.unknown_keys = keys;
     }
+}
+
+/// Mermaid's `output` integrator option.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OutputOptions {
+    /// `cssVariables` (default `true`): only `false` turns the CSS variables off, as upstream
+    /// reads it; any other value keeps them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub css_variables: Option<serde_json::Value>,
 }
 
 /// A `null` config section is the defaults, as upstream's config merge reads it.
@@ -408,6 +425,7 @@ impl Default for Options {
             line_hops: None,
             security_level: None,
             link_schemes: None,
+            output: OutputOptions::default(),
             max_text_size: None,
             max_edges: None,
             limits: LimitOptions::default(),
@@ -2950,6 +2968,38 @@ mod tests {
         }
         let o =
             Options::from_json(r#"{"securityLevel": "strict", "linkSchemes": ["ftp"]}"#).unwrap();
+        let json = serde_json::to_value(&o).unwrap();
+        assert_eq!(Options::from_json_value(json).unwrap(), o);
+    }
+
+    #[cfg(feature = "pie")]
+    #[test]
+    fn output_css_variables() {
+        let src = "pie\n\"a\": 1";
+        let svg = |json: &str| {
+            let o = Options::from_json(json).unwrap();
+            assert!(o.unknown_keys().is_empty(), "{json}");
+            render(src, &o).unwrap()
+        };
+        let on = svg("{}");
+        assert!(on.contains("var(--_"));
+        // Only `false` turns them off, as upstream reads `cssVariables !== false`.
+        for json in [
+            r#"{"output": null}"#,
+            r#"{"output": {"cssVariables": null}}"#,
+            r#"{"output": {"cssVariables": true}}"#,
+            r#"{"output": {"cssVariables": "false"}}"#,
+        ] {
+            assert_eq!(svg(json), on, "{json}");
+        }
+        let off = svg(r#"{"output": {"cssVariables": false}}"#);
+        assert!(!off.contains("var("), "{off}");
+        // Diagram text cannot set it, and config in the source keeps the option.
+        let o = Options::from_json(r#"{"output": {"cssVariables": false}}"#).unwrap();
+        let fm = format!("---\nconfig:\n  output:\n    cssVariables: true\n---\n{src}");
+        let r = render_with_warnings(&fm, &o).unwrap();
+        assert!(!r.svg.contains("var("));
+        assert_eq!(r.warnings[0].code, "CONFIG_SECURE_KEY");
         let json = serde_json::to_value(&o).unwrap();
         assert_eq!(Options::from_json_value(json).unwrap(), o);
     }

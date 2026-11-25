@@ -339,6 +339,8 @@
 "\"strict\""
 "\"loose\""
 "\"linkSchemes\""
+"\"output\""
+"\"cssVariables\""
 "\"maxTextSize\""
 "\"maxEdges\""
 "\"limits\""

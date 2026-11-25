@@ -72,7 +72,11 @@ redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`regis
 - Theme warnings come after the parse warnings: the theme is built at draw time.
 - The diagram-scoped `theme` (`flowchart.theme`) beats the root one; naiad applies it from
   the diagram text (below), but render options do not have it (an unknown option).
-- Not ported: `output.cssVariables: false` (literal colours).
+- `output.cssVariables: false` (an integrator option, `options.cssVariables !== false` in
+  `createTheme`): `color`, `font` and `filter` give the value, `length` the number, gradient
+  stops the colour; the root declares no aliases and `auto` writes no style sheet (its night
+  palette is still resolved, and unused). `number`, `padding`, `value` and palettes are
+  unchanged. naiad's `ThemeConfig::no_css_variables`.
 
 ## Mermaid 13.0.0-alpha.2
 

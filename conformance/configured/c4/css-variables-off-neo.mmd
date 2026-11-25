@@ -1,0 +1,11 @@
+C4Context
+  title System context
+  Person(user, "User", "Someone who uses it")
+  Enterprise_Boundary(b0, "Company") {
+    System(app, "App", "The main system")
+    SystemDb(db, "Store", "Keeps the data")
+  }
+  System_Ext(mail, "Mail", "Sends e-mail")
+  Rel(user, app, "Uses", "HTTPS")
+  Rel(app, db, "Reads and writes")
+  Rel(app, mail, "Sends e-mail with")

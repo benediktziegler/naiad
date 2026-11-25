@@ -2354,6 +2354,15 @@ let tree = usvg::Tree::from_str(&svg, &usvg::Options::default())?;
 Text is measured for Arial's metrics, as in the images: draw it with Arial or Liberation Sans
 so labels fit their boxes.
 
+Mermaid's own answer is the integrator option `output: {cssVariables: false}`, which naiad
+ports byte for byte: theme colours, lengths, fonts and filters are written as values instead of
+`var()`, the root declares no aliases, and `theme: "auto"` draws light. Unlike the flat SVG,
+the root keeps Mermaid's `width="100%"`.
+
+```sh
+naiad render diagram.mmd --options '{"output":{"cssVariables":false}}'
+```
+
 ## Themes
 
 Every theme Mermaid v13 ships is ported: `redux-color` (the default), `redux`, `redux-dark`,

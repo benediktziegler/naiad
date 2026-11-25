@@ -63,6 +63,12 @@ export interface Options {
    */
   linkSchemes?: string[] | null;
   /**
+   * Mermaid's `output`, an integrator key: `cssVariables: false` writes theme colours,
+   * lengths, fonts and filters as values instead of `var(--_alias)`, without alias
+   * declarations on the root or the `auto` style sheet. Diagram text cannot set it.
+   */
+  output?: { cssVariables?: boolean | null } | null;
+  /**
    * Mermaid 12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
    * `limits` sets it. `Infinity` or `null` for no limit.
    */

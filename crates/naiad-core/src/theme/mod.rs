@@ -1378,6 +1378,10 @@ pub struct ThemeConfig {
     /// A text output render (`format: 'ascii'`): inline spans warn `ASCII_DROPPED` rather
     /// than `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` ([`Theme::inline`]).
     pub text_output: bool,
+    /// Upstream's `output.cssVariables: false` (an integrator option): colours, lengths,
+    /// fonts, filters and gradient stops are written as their values rather than as
+    /// `var(--_alias)`, and the root declares no aliases and `auto` writes no style sheet.
+    pub no_css_variables: bool,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1401,6 +1405,8 @@ pub struct Theme {
     used: RefCell<Vec<usize>>,
     palettes: RefCell<Vec<(&'static str, Vec<String>)>>,
     literal: bool,
+    /// `output.cssVariables` is on: values are read through their aliases.
+    vars: bool,
     line_hops: Option<crate::svg::HopStyle>,
     engine: crate::layout::GraphEngine,
     limits: crate::limits::Limits,
@@ -1527,6 +1533,7 @@ impl Theme {
             used: RefCell::new(Vec::new()),
             palettes: RefCell::new(Vec::new()),
             literal: config.literal,
+            vars: !config.no_css_variables,
             line_hops: config.line_hops,
             engine: config.engine,
             limits: config.limits,
@@ -1568,9 +1575,21 @@ impl Theme {
         format!("var(--_{})", d.alias)
     }
 
-    /// A colour, as `var(--_alias)`.
+    /// A variable's value when `output.cssVariables` is off, else `var(--_alias)`.
+    fn value_or_reference(&self, name: &str, kind: Option<Kind>) -> String {
+        if self.vars {
+            return self.reference(name, kind);
+        }
+        let i = self.defs.of(name);
+        if let Some(k) = kind {
+            assert!(self.defs.get(i).kind == k, "{name} is not a {k:?}");
+        }
+        self.main.get(i).lit.clone()
+    }
+
+    /// A colour, as `var(--_alias)` (its value when `output.cssVariables` is off).
     pub fn color(&self, name: &str) -> String {
-        self.reference(name, Some(Kind::Color))
+        self.value_or_reference(name, Some(Kind::Color))
     }
 
     /// An outline colour: the gradient when the theme draws one, else [`color`](Self::color).
@@ -1592,10 +1611,12 @@ impl Theme {
             return None;
         }
         let stop = |name: &str| {
-            format!(
-                "var(--mermaid-{name},{})",
-                self.main.get(self.defs.of(name)).lit
-            )
+            let lit = &self.main.get(self.defs.of(name)).lit;
+            if self.vars {
+                format!("var(--mermaid-{name},{lit})")
+            } else {
+                lit.clone()
+            }
         };
         Some(Gradient {
             id: format!("{}-gradient", self.scope),
@@ -1604,19 +1625,25 @@ impl Theme {
         })
     }
 
-    /// A length, as `var(--_alias)`.
+    /// A length, as `var(--_alias)` (its number when `output.cssVariables` is off).
     pub fn length(&self, name: &str) -> String {
-        self.reference(name, Some(Kind::Length))
+        let v = self.value_or_reference(name, Some(Kind::Length));
+        if self.vars {
+            v
+        } else {
+            crate::jsnum::to_string(parse_number(&v))
+        }
     }
 
-    /// The font family to draw with, as `var(--_ff)`.
+    /// The font family to draw with, as `var(--_ff)` (its value when `output.cssVariables`
+    /// is off).
     pub fn font(&self) -> String {
-        self.reference("fontFamily", None)
+        self.value_or_reference("fontFamily", None)
     }
 
-    /// A filter, as `var(--_alias)`.
+    /// A filter, as `var(--_alias)` (its value when `output.cssVariables` is off).
     pub fn filter(&self, name: &str) -> String {
-        self.reference(name, Some(Kind::Filter))
+        self.value_or_reference(name, Some(Kind::Filter))
     }
 
     /// A number (a length in px, a padding, an opacity).
@@ -1762,6 +1789,9 @@ impl Theme {
     /// The alias declarations read so far, as a `style` attribute tail. Under `auto`, the
     /// colours go to the [style sheet](Self::auto_declarations) instead.
     pub fn root_style_text(&self) -> String {
+        if !self.vars {
+            return String::new();
+        }
         let used = self.used.borrow();
         let colours = self.night.as_ref().map(|_| false);
         let mut out = String::new();
@@ -1803,7 +1833,7 @@ impl Theme {
     /// Under `auto`, the colour declarations read so far for light and for dark.
     #[allow(clippy::type_complexity)]
     pub fn auto_declarations(&self) -> Option<(Vec<(String, String)>, Vec<(String, String)>)> {
-        let night = self.night.as_ref()?;
+        let night = self.night.as_ref().filter(|_| self.vars)?;
         let used = self.used.borrow();
         Some((
             Self::decl_pairs(&self.main, &used, Some(true)),

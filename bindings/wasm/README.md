@@ -52,7 +52,8 @@ render as in Mermaid v13 (the source defaults to 50,000 UTF-16 code units); pass
 or `null` for no limit. A breach throws a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`,
 … ; a value that is not a non-negative number is `invalid_options`. `securityLevel`
 (`"default"` or `"strict"`) and `linkSchemes` (an array of lowercase schemes) decide which links
-are kept.
+are kept. `output: { cssVariables: false }` writes theme values instead of CSS variables, as
+Mermaid does.
 
 `render` throws an `Error` named `NaiadError`:
 
