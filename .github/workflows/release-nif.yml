@@ -44,13 +44,10 @@ jobs:
       - name: Read the package version
         id: version
         shell: bash
+        # Fails unless mix.exs, the NIF crate and the tag all carry the workspace version.
         run: |
-          version=$(sed -n 's/^  @version "\(.*\)"$/\1/p' bindings/elixir/mix.exs)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$version" ]]; then
-            echo "::error::tag ${GITHUB_REF#refs/tags/} does not match mix.exs version $version"
-            exit 1
-          fi
+          scripts/version.sh --check
+          echo "version=$(scripts/version.sh)" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.job.target }}

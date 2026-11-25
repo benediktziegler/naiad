@@ -64,6 +64,7 @@ conformance/         upstream fixtures and the Node tools that regenerate them (
 bench/               render benchmarks against mermaid and other renderers; bench/rust is its
                      own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
+docs/releasing.md        how to release (one version for every package: scripts/version.sh)
 examples/            example diagrams rendered into the README gallery (examples/generate.sh)
 fuzz/                cargo-fuzz targets (own cargo workspace, nightly), run with scripts/fuzz.sh
 ```
