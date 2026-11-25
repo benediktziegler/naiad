@@ -1,0 +1,15 @@
+---
+title: Support triage
+---
+agentflow-beta LR
+  in[/"Ticket arrives"/] --> classify["Classify"]
+  classify --> route{"Route?"}
+  flow research["Research"]
+    lookup[["Search docs"]] --> notes[/"Write notes"/]
+    kb@{ shape: lin-doc, label: "Knowledge base" }
+  end fa:fa-car
+  route -- known --> lookup
+  route -.-|unknown| escalate{{"Escalate"}}
+  notes --> reply["Reply"]
+  kb --> notes
+  escalate --x reply

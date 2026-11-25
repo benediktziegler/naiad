@@ -307,6 +307,8 @@ pub fn prepare<'a>(
     let root_dir = layout_dir(Some(&model.direction)).unwrap_or(Dir::TB);
     let (groups, nodes, flow_dir) = node_views(model, root_dir, &mut m, warnings);
     let edges = edge_views(model, &groups, &nodes, &mut m, curve, warnings);
+    // The labels' inline spans warn before the title margins are read.
+    warnings.extend(m.inline.take());
     let top = r.margin.get(
         "top",
         config.title_margin_side("top").as_ref(),

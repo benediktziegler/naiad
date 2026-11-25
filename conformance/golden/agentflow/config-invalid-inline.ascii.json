@@ -1,0 +1,38 @@
+{
+  "columns": 130,
+  "rows": 20,
+  "warnings": [
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored flowchart.padding: it is not a number from 0 up to 10000; using 15"
+    },
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored agentflow.minNodeWidth: it is not a number from 0 up to 10000; using 120"
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (fa:fa-…): the text is shown as written."
+    },
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored flowchart.subGraphTitleMargin.top: it is not a number from 0 up to 10000; using 0"
+    },
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored agentflow.nodeSpacing: it is not a number from 0 up to 10000; using 50"
+    },
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored agentflow.rankSpacing: it is not a number from 0 up to 10000; using 50"
+    },
+    {
+      "code": "AGENTFLOW_CONFIG_INVALID",
+      "message": "Ignored agentflow.titleTopMargin: it is not a number from 0 up to 10000; using 25"
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no options that only shape the SVG (agentflow.minNodeWidth, agentflow.titleTopMargin, flowchart.padding, flowchart.subGraphTitleMargin); dropped."
+    }
+  ]
+}
