@@ -63,6 +63,7 @@ pub fn layout_agentflow_in<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<AgentflowLayout<'a>, LayoutError> {
     let mut flow = prepare::prepare(model, config, theme, measurer, units, warnings);
+    warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &flow.graph)?;
     if flow.graph.grid.is_none() {

@@ -44,6 +44,7 @@ pub fn ascii(
         Some((units, ascii)),
         warnings,
     );
+    warnings.extend(theme.inline().take());
     // The width budget is the engine's available width, which tightens spacing and may turn
     // the layout.
     p.graph.available_width = options.max_width.map(f64::from);

@@ -9,7 +9,9 @@
 use std::collections::HashMap;
 
 use naiad_core::svg::{PathBuilder, check_style};
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
+};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
 
@@ -405,6 +407,7 @@ struct Env<'a> {
     m: Metrics,
     fonts: Fonts,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
 }
 
 impl Env<'_> {
@@ -414,7 +417,10 @@ impl Env<'_> {
             font,
             if max > 0.0 { max } else { 1.0 },
             self.measurer,
-            LabelOptions::default(),
+            LabelOptions {
+                inline: Some(self.inline),
+                ..LabelOptions::default()
+            },
         )
     }
 }
@@ -802,7 +808,12 @@ pub fn layout_journey(
 ) -> JourneyLayout {
     let m = metrics(config, Some(warnings));
     let fonts = fonts(config, theme, Some(warnings));
-    let env = Env { m, fonts, measurer };
+    let env = Env {
+        m,
+        fonts,
+        measurer,
+        inline: theme.inline(),
+    };
     warn_scores(&model.tasks, warnings);
     let slots = actor_slots(model);
     let (legend, widest) = legend_of(&env, &slots);

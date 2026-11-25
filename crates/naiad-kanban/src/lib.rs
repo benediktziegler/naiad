@@ -107,12 +107,13 @@ fn laid_out(
         size: theme.number("fontSize"),
         weight: FONT_WEIGHT,
     };
-    let (laid, ignored) = layout_kanban(model, config, font, measurer, cells);
+    let (laid, ignored) = layout_kanban(model, config, font, measurer, cells, theme.inline());
     warnings.extend(
         ignored
             .into_iter()
             .map(|(_, m)| Diagnostic::warning(KANBAN_CONFIG_IGNORED, m, Range::default())),
     );
+    warnings.extend(theme.inline().take());
     laid
 }
 

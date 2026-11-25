@@ -1375,6 +1375,9 @@ pub struct ThemeConfig {
     /// The integrator's `linkSchemes`: the URL schemes links may use besides relative ones
     /// (default `http`, `https` and `mailto`), read with [`Theme::link_schemes`].
     pub link_schemes: Option<Vec<String>>,
+    /// A text output render (`format: 'ascii'`): inline spans warn `ASCII_DROPPED` rather
+    /// than `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` ([`Theme::inline`]).
+    pub text_output: bool,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1404,6 +1407,7 @@ pub struct Theme {
     security_level: crate::svg::SecurityLevel,
     link_schemes: Option<Vec<String>>,
     defs: Rc<Defs>,
+    inline: crate::text::Inline,
 }
 
 impl std::fmt::Debug for Theme {
@@ -1529,7 +1533,16 @@ impl Theme {
             security_level,
             link_schemes: config.link_schemes.clone(),
             defs,
+            inline: crate::text::Inline::new(config.text_output),
         }
+    }
+
+    /// The render's inline spans: labels laid out with them warn
+    /// `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` once each (`ASCII_DROPPED` in text output);
+    /// the diagram takes the warnings
+    /// with [`Inline::take`](crate::text::Inline::take).
+    pub fn inline(&self) -> &crate::text::Inline {
+        &self.inline
     }
 
     /// The theme's name.

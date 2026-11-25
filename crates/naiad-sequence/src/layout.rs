@@ -8,12 +8,15 @@
 //! renderer (`sequence_metrics` with the cell profile).
 
 use std::borrow::Cow;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::svg::check_style;
-use naiad_core::text::{Font, LabelBox, Measurer, font_size_px, layout_label};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
+};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
 
@@ -520,13 +523,38 @@ struct Env<'a> {
     order: Vec<&'a str>,
     index: HashMap<&'a str, usize>,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
+    /// `SEQUENCE_MATH` was given in this round.
+    math_shown: Cell<bool>,
     columns: Vec<Column<'a>>,
-    warnings: Vec<Diagnostic>,
+    /// The round's warnings, the labels' inline span warnings among them as given.
+    warnings: RefCell<Vec<Diagnostic>>,
 }
 
 impl<'a> Env<'a> {
     fn measure(&self, text: &str, font: &Font, max: f64) -> LabelBox {
-        layout_label(text, font, if max > 0.0 { max } else { 1.0 }, self.measurer)
+        let label = layout_label_with(
+            text,
+            font,
+            if max > 0.0 { max } else { 1.0 },
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.inline),
+                ..LabelOptions::default()
+            },
+        );
+        let mut warnings = self.warnings.borrow_mut();
+        warnings.extend(self.inline.take());
+        if !self.math_shown.get() && shows_math(&label) && self.inline.not_rendered("math") {
+            self.math_shown.set(true);
+            warnings.push(Diagnostic::warning(
+                SEQUENCE_MATH,
+                "SEQUENCE_MATH is deprecated and goes in the next alpha: read MATH_NOT_RENDERED (or ASCII_DROPPED in text output). Math ($$…$$) is shown as written.",
+                    Range::default(),
+            ));
+        }
+        drop(warnings);
+        label
     }
 
     /// A message's text; in cells its sequence number goes in front, as `1. text`.
@@ -1876,7 +1904,7 @@ impl Rows<'_, '_> {
             .copied()
             .filter(|id| self.env.col(id).is_none())
             .collect();
-        self.env.warnings.push(Diagnostic::warning(
+        self.env.warnings.borrow_mut().push(Diagnostic::warning(
             "SEQUENCE_UNKNOWN_PARTICIPANT",
             format!(
                 "Left out a statement that names an undeclared participant: {}",
@@ -2413,9 +2441,10 @@ pub fn layout_sequence(
         layout_once(model, cfg, theme, measurer, units, grow, gaps)
     };
     let none = HashMap::new();
+    // Every round warns, as upstream's rounds do.
     let (mut first, mut ws) = once(&none, &HashMap::new());
+    warnings.append(&mut ws);
     if units.grid.is_none() {
-        warnings.append(&mut ws);
         return first;
     }
     // In cells a lifeline is a line of cells that text must not cut: a message label wider than
@@ -2432,6 +2461,7 @@ pub fn layout_sequence(
             *gaps.entry(id).or_insert(0.0) += d;
         }
         (first, ws) = once(&none, &gaps);
+        warnings.append(&mut ws);
     }
     if !first.boxes.is_empty() {
         // In cells a box border is a line of cells that text must not cut: a box whose own self
@@ -2439,9 +2469,9 @@ pub fn layout_sequence(
         let grow = box_growth(model, &first);
         if !grow.is_empty() {
             (first, ws) = once(&grow, &gaps);
+            warnings.append(&mut ws);
         }
     }
-    warnings.append(&mut ws);
     first
 }
 
@@ -2571,8 +2601,10 @@ fn layout_once(
             .map(|(i, p)| (p.id.as_str(), i))
             .collect(),
         measurer,
+        inline: theme.inline(),
+        math_shown: Cell::new(false),
         columns: Vec::new(),
-        warnings: ws,
+        warnings: RefCell::new(ws),
     };
     measure_columns(model, &mut env);
     actor_margins(model, &mut env);
@@ -2713,5 +2745,21 @@ fn layout_once(
         height,
     };
     layout.bounds = enclose(view, &layout);
-    (layout, env.warnings)
+    (layout, env.warnings.into_inner())
+}
+
+/// Deprecated alias of core's `MATH_NOT_RENDERED`, given next to it (or next to
+/// `ASCII_DROPPED` for math, in text output) when a label shows a `$$…$$` pair as written.
+pub const SEQUENCE_MATH: &str = "SEQUENCE_MATH";
+
+/// Whether a label shows a `$$…$$` pair as written (no run is a box in naiad).
+fn shows_math(label: &LabelBox) -> bool {
+    let text = label
+        .lines
+        .iter()
+        .map(|l| l.iter().map(|r| r.text.as_str()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    text.find("$$")
+        .is_some_and(|at| text[at + 2..].contains("$$"))
 }

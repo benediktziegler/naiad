@@ -11,7 +11,7 @@ use naiad_core::ascii::{
     arm_of, cell_width, draw_box, draw_text, glyph_for,
 };
 use naiad_core::preprocess::is_space;
-use naiad_core::text::{Font, LabelOptions, Style, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelOptions, Style, layout_label_with};
 use naiad_core::{Diagnostic, Range};
 
 use crate::model::IshikawaModel;
@@ -29,7 +29,7 @@ fn tree(glyphs: &Glyphs) -> [&'static str; 3] {
 }
 
 /// A label as one line of plain text, and whether it had bold or italic text.
-fn plain(text: &str, ascii: bool) -> (String, bool) {
+fn plain(text: &str, ascii: bool, inline: &Inline) -> (String, bool) {
     // The cell measurer ignores the font.
     let font = Font {
         family: String::new(),
@@ -41,7 +41,10 @@ fn plain(text: &str, ascii: bool) -> (String, bool) {
         &font,
         f64::INFINITY,
         &CellMeasurer,
-        LabelOptions::default(),
+        LabelOptions {
+            inline: Some(inline),
+            ..LabelOptions::default()
+        },
     );
     let emphasised = label.lines.iter().any(|l| {
         l.iter()
@@ -72,7 +75,11 @@ fn trim_end(s: &str) -> &str {
 }
 
 /// Draws the outline as text, with the warnings: an empty body is its title alone.
-pub fn ascii(model: &IshikawaModel, options: &AsciiOptions) -> (String, Vec<Diagnostic>) {
+pub fn ascii(
+    model: &IshikawaModel,
+    options: &AsciiOptions,
+    inline: &Inline,
+) -> (String, Vec<Diagnostic>) {
     let title = plain_title(model.title.as_deref());
     let Some(effect) = &model.effect else {
         return (title.unwrap_or_default(), Vec::new());
@@ -80,7 +87,7 @@ pub fn ascii(model: &IshikawaModel, options: &AsciiOptions) -> (String, Vec<Diag
     let glyphs = options.glyphs();
     let ascii = glyphs.name == Charset::Ascii;
     let mut dropped = false;
-    let (head, e) = plain(&effect.text, ascii);
+    let (head, e) = plain(&effect.text, ascii, inline);
     dropped |= e;
     let mut canvas = Canvas::new();
     let width = cell_width(&head) + 2 * TRUNK;
@@ -106,7 +113,7 @@ pub fn ascii(model: &IshikawaModel, options: &AsciiOptions) -> (String, Vec<Diag
     // `prefixes[d]`: what comes before a depth-`d` cause's connector.
     let mut prefixes: Vec<String> = vec![String::new(), " ".repeat(TRUNK)];
     model.each_cause(&model.roots, |cause, depth, last| {
-        let (text, e) = plain(&cause.text, ascii);
+        let (text, e) = plain(&cause.text, ascii, inline);
         dropped |= e;
         let prefix = prefixes[depth].clone();
         let line = format!("{prefix}{}{text}", if last { last_tee } else { tee });

@@ -97,7 +97,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, theme, warnings) = prepare(src, pre, theme, id)?;
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
     let family = theme.value("fontFamily");
     let laid = layout_ishikawa(
         &model,
@@ -105,6 +105,7 @@ pub fn render_preprocessed(
         theme.number("fontSize"),
         config.diagram_padding(),
         measurer,
+        theme.inline(),
     );
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]
@@ -113,6 +114,7 @@ pub fn render_preprocessed(
     {
         return Err(naiad_core::svg::non_finite_error(bad));
     }
+    warnings.extend(theme.inline().take());
     let svg = render_ishikawa(&model, &laid, &theme, config, id);
     Ok(Rendered { svg, warnings })
 }
@@ -130,8 +132,19 @@ pub fn render_ascii_preprocessed(
     ascii: &AsciiOptions,
     id: &str,
 ) -> Result<TextRendered, Error> {
-    let (model, _theme, mut warnings) = prepare(src, pre, theme, id)?;
-    let (text, dropped) = ascii::ascii(&model, ascii);
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    // Upstream lays the diagram out before its text hook runs (which does not read the
+    // layout): the labels' inline spans warn in the layout's order.
+    layout_ishikawa(
+        &model,
+        &theme.value("fontFamily"),
+        theme.number("fontSize"),
+        IshikawaConfig::default().diagram_padding(),
+        &naiad_core::ascii::CellMeasurer,
+        theme.inline(),
+    );
+    let (text, dropped) = ascii::ascii(&model, ascii, theme.inline());
+    warnings.extend(theme.inline().take());
     warnings.extend(dropped);
     Ok(TextRendered::new(text, warnings))
 }

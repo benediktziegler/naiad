@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use naiad_core::jsnum::{self, hypot};
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, VerticalMetrics, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, VerticalMetrics, layout_label_with,
 };
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
@@ -447,6 +447,7 @@ struct Spacing {
 /// What lays the diagram out: the measurer, config, fonts.
 struct Ctx<'a> {
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
     config: LayoutConfig,
     fonts: Fonts,
     /// The router's budget: the care budget, capped by the integrator's
@@ -477,6 +478,7 @@ impl Ctx<'_> {
             max_width,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: false,
                 style,
                 keep_words: true,
@@ -1024,6 +1026,7 @@ pub fn layout_c4(
     let fonts = section.fonts(&family, warnings);
     let ctx = Ctx {
         measurer,
+        inline: theme.inline(),
         config,
         fonts,
         budget: m::CARE_BUDGET.min(theme.limits().max_layout_work),

@@ -8,7 +8,7 @@
 //! Not ported yet: markdown strings (a label in backticks is laid out as markdown upstream).
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, LabelBox, Measurer, layout_label};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::arc::{Angles, centroid, pie_angles};
@@ -199,7 +199,12 @@ pub fn layout(
         section: font(theme.number("pieSectionTextSize")),
         legend: font(theme.number("pieLegendTextSize")),
     };
-    let measure = |text: &str, f: &Font| layout_label(text, f, f64::INFINITY, measurer);
+    let options = LabelOptions {
+        inline: Some(theme.inline()),
+        ..LabelOptions::default()
+    };
+    let measure =
+        |text: &str, f: &Font| layout_label_with(text, f, f64::INFINITY, measurer, options);
     let outer_stroke_width = theme.number("pieOuterStrokeWidth");
     let stroke_width = theme.number("pieStrokeWidth");
     let o = options_of(config);

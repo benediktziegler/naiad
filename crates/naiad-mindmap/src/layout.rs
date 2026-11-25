@@ -238,6 +238,7 @@ impl Builder<'_> {
             self.wrap,
             self.measurer,
             LabelOptions {
+                inline: Some(self.theme.inline()),
                 markdown: true,
                 ..LabelOptions::default()
             },

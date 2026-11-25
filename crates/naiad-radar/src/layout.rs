@@ -386,11 +386,21 @@ pub fn layout_radar(
             f64::INFINITY,
             measurer,
             LabelOptions {
+                inline: Some(theme.inline()),
                 markdown: true,
                 ..LabelOptions::default()
             },
         ),
-        None => layout_label_with(text, f, f64::INFINITY, measurer, LabelOptions::default()),
+        None => layout_label_with(
+            text,
+            f,
+            f64::INFINITY,
+            measurer,
+            LabelOptions {
+                inline: Some(theme.inline()),
+                ..LabelOptions::default()
+            },
+        ),
     };
     // Measure first: axis labels, legend rows, the title.
     let axis_text: Vec<LabelBox> = model

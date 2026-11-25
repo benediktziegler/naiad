@@ -6,6 +6,7 @@
 //! Not ported yet: icon glyphs, which need an icons extension; icon shapes draw their frame.
 
 use naiad_core::svg::{Attrs, SecurityLevel, SvgWriter, Value, check_image_url};
+use naiad_core::text::Inline;
 use naiad_core::{Diagnostic, Range};
 
 use super::View;
@@ -80,7 +81,8 @@ pub fn draw_image(
 }
 
 /// The icon's frame, when it has a form. Without an icons extension there is no glyph.
-pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, warnings: &mut Vec<Diagnostic>) {
+/// Its warnings go through the render's inline spans, as the render's icon warning.
+pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, inline: &Inline) {
     let v = view.vertex.expect("an icon node has a vertex");
     let size = asset(v.asset_height, ICON);
     let top = asset_top(view, size);
@@ -94,9 +96,7 @@ pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, warnings: &mut Vec<D
             "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.",
         ),
     ] {
-        if !warnings.iter().any(|d| d.code == code) {
-            warnings.push(Diagnostic::warning(code, message, Range::default()));
-        }
+        inline.warn(Diagnostic::warning(code, message, Range::default()));
     }
     match v.form.as_deref() {
         Some("circle") => {

@@ -119,6 +119,7 @@ pub fn render_preprocessed(
         ));
     }
     let laid = layout_block(&model, &theme, padding, measurer).map_err(|_| too_large())?;
+    warnings.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

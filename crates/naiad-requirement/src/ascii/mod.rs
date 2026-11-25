@@ -34,6 +34,7 @@ pub fn ascii(
 ) -> Result<String, LayoutError> {
     let units = cell_profile(options.roomy);
     let mut p = prepare(model, theme, &CellMeasurer, &units, curve, warnings);
+    warnings.extend(theme.inline().take());
     // The width budget is the engine's available width, which tightens spacing and may turn
     // the layout.
     p.graph.available_width = options.max_width.map(f64::from);

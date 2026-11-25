@@ -178,6 +178,7 @@ pub fn layout_gantt(
     let mut c = chart::Chart::new(&env, model, &plan);
     let sections = parts::sections_of(&mut c);
     let bands = parts::bands_of(&mut c);
+    warnings.extend(theme.inline().take());
     let excludes = if c.domain.is_some() {
         parts::excludes_of(&mut c, warnings, &mut steps)?
     } else {

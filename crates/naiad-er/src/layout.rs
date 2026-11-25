@@ -18,7 +18,7 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
 
@@ -201,6 +201,7 @@ pub fn layout_er<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ErLayout<'a>, LayoutError> {
     let er = prepare(model, config, theme, measurer, units, warnings);
+    warnings.extend(theme.inline().take());
     let model = naiad_core::layout::layout_with(theme.engine(), &er.graph)?;
     Ok(ErLayout { model, er })
 }
@@ -296,6 +297,7 @@ struct Measure<'m> {
     pad: (f64, f64),
     rule: f64,
     measurer: &'m dyn Measurer,
+    inline: &'m Inline,
     class_defs: HashMap<&'m str, Vec<&'m str>>,
     styles: HashMap<String, Rc<CheckedStyle>>,
 }
@@ -308,6 +310,7 @@ impl Measure<'_> {
             max,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: false,
                 style: bits,
                 keep_words: false,
@@ -337,6 +340,8 @@ impl Measure<'_> {
         if let Some(s) = self.styles.get(&key) {
             return s.clone();
         }
+        // The labels measured so far warn first.
+        warnings.extend(self.inline.take());
         let style = Rc::new(check_style(&decls, warnings));
         self.styles.insert(key, style.clone());
         style
@@ -509,6 +514,7 @@ pub fn prepare<'a>(
         // Rules take a cell in text and no room in px.
         rule: if units.grid.is_some() { 1.0 } else { 0.0 },
         measurer,
+        inline: theme.inline(),
         class_defs,
         styles: HashMap::new(),
     };

@@ -106,6 +106,7 @@ pub fn render_preprocessed(
         &options,
         &theme.value("fontFamily"),
         measurer,
+        theme.inline(),
         &mut diagnostics,
     ) {
         Ok(l) => l,
@@ -120,6 +121,7 @@ pub fn render_preprocessed(
             return Err(Error::Parse { diagnostics });
         }
     };
+    diagnostics.extend(theme.inline().take());
     let svg = render_venn(
         &model,
         &laid,

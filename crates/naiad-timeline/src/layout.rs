@@ -7,7 +7,9 @@
 //! `timelineRendererVertical`). Labels are measured first; every length comes from the
 //! metrics below.
 
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
+};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
 
@@ -275,6 +277,7 @@ struct Env<'a> {
     title_font: Font,
     title_reference_font: Font,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
 }
 
 fn length_of(l: &Length, fallback: f64, path: &str, warnings: &mut Vec<Diagnostic>) -> f64 {
@@ -298,7 +301,7 @@ fn length_of(l: &Length, fallback: f64, path: &str, warnings: &mut Vec<Diagnosti
 impl<'a> Env<'a> {
     fn new(
         config: &TimelineConfig,
-        theme: &Theme,
+        theme: &'a Theme,
         measurer: &'a dyn Measurer,
         warnings: &mut Vec<Diagnostic>,
     ) -> Self {
@@ -341,6 +344,7 @@ impl<'a> Env<'a> {
                 weight: TITLE_FONT_WEIGHT,
             },
             measurer,
+            inline: theme.inline(),
         }
     }
 
@@ -350,7 +354,10 @@ impl<'a> Env<'a> {
             font,
             wrap.max(MIN_WRAP),
             self.measurer,
-            LabelOptions::default(),
+            LabelOptions {
+                inline: Some(self.inline),
+                ..LabelOptions::default()
+            },
         )
     }
 

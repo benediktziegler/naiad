@@ -98,5 +98,6 @@ pub fn render_preprocessed(
         id,
     };
     let svg = render_quadrant(&model, &laid, &ctx);
+    warnings.extend(theme.inline().take());
     Ok(Rendered { svg, warnings })
 }

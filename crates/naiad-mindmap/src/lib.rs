@@ -138,12 +138,14 @@ pub fn render_with_engine(
     }
     let (svg, icons) = render_mindmap(&model, &laid, &theme, config.use_max_width(), id);
     if let Some(message) = icons {
-        diagnostics.push(Diagnostic::warning(
+        // Through the inline spans: it is the render's icon warning.
+        theme.inline().warn(Diagnostic::warning(
             ICON_NOT_RENDERED,
             message,
             Range::default(),
         ));
     }
+    diagnostics.extend(theme.inline().take());
     Ok(Rendered {
         svg,
         warnings: diagnostics,

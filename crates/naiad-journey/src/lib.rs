@@ -90,6 +90,7 @@ pub fn render_preprocessed(
     );
     let mut warnings = diagnostics;
     let laid = layout_journey(&model, config, &theme, measurer, &mut warnings);
+    warnings.extend(theme.inline().take());
     let ctx = RenderContext {
         theme: &theme,
         config,

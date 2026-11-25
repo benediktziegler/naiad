@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::Options;
@@ -230,6 +230,7 @@ pub fn layout_venn(
     options: &Options,
     family: &str,
     measurer: &dyn Measurer,
+    inline: &Inline,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<VennLayout, LayoutError> {
     let Options { width, height, .. } = *options;
@@ -251,6 +252,7 @@ pub fn layout_venn(
             max_width,
             measurer,
             LabelOptions {
+                inline: Some(inline),
                 keep_words: true,
                 ..LabelOptions::default()
             },

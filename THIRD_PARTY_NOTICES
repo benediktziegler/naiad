@@ -128,6 +128,7 @@ Parts of @mermaid-js/core are themselves ported from, or based on, Pele
 those files carry Pele's notice too. Ported so far:
 
   crates/naiad-core/src/text/label.rs       (upstream src/text/label.ts)
+  crates/naiad-core/src/text/inline.rs      (upstream src/text/inline.ts)
   crates/naiad-core/src/text/measurer.rs    (upstream src/text/table.ts, Pele's metricsMeasurer)
   crates/naiad-core/src/svg/escape.rs       (upstream src/svg/escape.ts)
   crates/naiad-core/src/svg/url.rs          (upstream src/svg/url.ts, Pele's src/util/url.ts

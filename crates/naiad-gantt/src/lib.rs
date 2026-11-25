@@ -121,6 +121,7 @@ pub fn render_preprocessed(
             return Err(Error::Parse { diagnostics });
         }
     };
+    diagnostics.extend(theme.inline().take());
     let svg = render_gantt(
         &model,
         &laid,

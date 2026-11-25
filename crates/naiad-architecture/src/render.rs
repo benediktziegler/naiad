@@ -14,8 +14,9 @@ use naiad_core::layout::{LayoutModelEdge, LayoutModelNode, Side as LSide};
 use naiad_core::svg::{
     Attr, PathBuilder, Root, SvgWriter, Value, open_root, rotate, scale, transforms, translate,
 };
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
 use naiad_core::theme::Theme;
+use naiad_core::{Diagnostic, Range};
 
 use crate::builtins::{ART_SIZE, WHITE, builtin, draw_builtin};
 use crate::layout::{ArchitectureLayout, METRICS, NodeKind, NodeView, Sizes};
@@ -285,6 +286,7 @@ struct Ctx<'a> {
     font: &'a Font,
     measurer: &'a dyn Measurer,
     sizes: &'a Sizes,
+    inline: &'a Inline,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -335,6 +337,7 @@ fn place_label(
         if wrap > 0.0 { wrap } else { f64::INFINITY },
         ctx.measurer,
         LabelOptions {
+            inline: Some(ctx.inline),
             markdown: true,
             ..LabelOptions::default()
         },
@@ -498,7 +501,16 @@ fn fit_text_icon(text: &str, ctx: &Ctx<'_>) -> Option<LabelBox> {
     if room.is_nan() || room <= 0.0 {
         return None;
     }
-    let label = layout_label_with(text, ctx.font, room, ctx.measurer, LabelOptions::default());
+    let label = layout_label_with(
+        text,
+        ctx.font,
+        room,
+        ctx.measurer,
+        LabelOptions {
+            inline: Some(ctx.inline),
+            ..LabelOptions::default()
+        },
+    );
     let bottoms: Vec<f64> = (0..label.lines.len())
         .map(|i| (i + 1) as f64 * label.line_height)
         .collect();
@@ -603,13 +615,14 @@ pub fn render_architecture(
     measurer: &dyn Measurer,
     use_max_width: bool,
     id: &str,
-) -> (String, Vec<(&'static str, String)>) {
+) -> (String, Vec<Diagnostic>) {
     let sizes = &layout.sizes;
     let paint = Paints::read(theme, sizes.group_dash);
     let ctx = Ctx {
         font: &layout.font,
         measurer,
         sizes,
+        inline: theme.inline(),
     };
     let nodes: HashMap<&str, &LayoutModelNode> = layout
         .laid
@@ -704,7 +717,6 @@ pub fn render_architecture(
     draw_nodes(&mut w, model, layout, &ctx, &paint, &nodes, &mut unresolved);
     draw_groups(&mut w, model, layout, &paint, &mut unresolved);
     w.close();
-    let mut warnings = Vec::new();
     if !unresolved.is_empty() {
         let mut names: Vec<String> = Vec::new();
         for u in unresolved {
@@ -712,21 +724,24 @@ pub fn render_architecture(
                 names.push(u);
             }
         }
-        warnings.push((
+        // Through the inline spans: it is the render's icon warning.
+        ctx.inline.warn(Diagnostic::warning(
             ICON_NOT_RENDERED,
             format!(
                 "Icons not rendered: {}. Architecture draws database, server, disk, internet, cloud, blank and unknown itself; any other icon needs an icons extension with its pack (logos:aws or logos-aws). Each is drawn as a \"?\" square.",
                 list_names(&names)
             ),
+            Range::default(),
         ));
     }
+    let mut warnings = ctx.inline.take();
     let missing: Vec<String> = edges
         .iter()
         .filter(|e| e.points.len() < 2)
         .map(|e| e.ast.clone())
         .collect();
     if !missing.is_empty() {
-        warnings.push((
+        warnings.push(Diagnostic::warning(
             ARCHITECTURE_EDGE_NOT_DRAWN,
             format!(
                 "The layout engine routed no line for {}; {} left out of the drawing.",
@@ -737,17 +752,19 @@ pub fn render_architecture(
                     "they are"
                 }
             ),
+            Range::default(),
         ));
     }
     let shrunk = edges.iter().filter(|e| e.shrunk).count();
     if shrunk > 0 {
-        warnings.push((
+        warnings.push(Diagnostic::warning(
             ARCHITECTURE_ARROW_SHRUNK,
             format!(
                 "The arrowheads of {shrunk} edge{} were shrunk to fit their line: at architecture.iconSize {} they are longer than the line's end.",
                 if shrunk == 1 { "" } else { "s" },
                 jsnum::to_string(sizes.icon_size)
             ),
+            Range::default(),
         ));
     }
     (w.finish(), warnings)

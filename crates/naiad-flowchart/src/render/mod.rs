@@ -220,6 +220,7 @@ pub fn layout_flowchart_in<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<FlowLayout<'a>, LayoutError> {
     let mut flow = prepare(model, config, theme, measurer, units, warnings);
+    warnings.extend(theme.inline().take());
     flow.graph.available_width = available_width;
     let engine = theme.engine();
     let laid = naiad_core::layout::layout_with(engine, &flow.graph)?;
@@ -920,7 +921,8 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
     if let Some(url) = img {
         assets::draw_image(&mut sc.w, view, url, sc.ctx.security_level, sc.warnings);
     } else if icon.is_some() {
-        assets::draw_icon(&mut sc.w, view, &shape_attrs, sc.warnings);
+        assets::draw_icon(&mut sc.w, view, &shape_attrs, sc.ctx.theme.inline());
+        sc.warnings.extend(sc.ctx.theme.inline().take());
     } else {
         draw_shape(
             &view.shape,

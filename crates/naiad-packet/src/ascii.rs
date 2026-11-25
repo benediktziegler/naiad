@@ -12,7 +12,7 @@ use naiad_core::ascii::{
     draw_box, draw_text, graphemes,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, LabelBox, Style, layout_label};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Style, layout_label_with};
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::PacketOptions;
@@ -109,6 +109,7 @@ pub fn ascii(
     model: &PacketModel,
     options: &PacketOptions,
     ascii: &AsciiOptions,
+    inline: &Inline,
 ) -> Result<(String, Vec<Diagnostic>), TooLarge> {
     let glyphs = ascii.glyphs();
     let show_bits = options.show_bits;
@@ -125,7 +126,12 @@ pub fn ascii(
         size: 1.0,
         weight: 400,
     };
-    let measure = |text: &str| layout_label(text, &font, f64::INFINITY, &CellMeasurer);
+    let label_options = LabelOptions {
+        inline: Some(inline),
+        ..LabelOptions::default()
+    };
+    let measure =
+        |text: &str| layout_label_with(text, &font, f64::INFINITY, &CellMeasurer, label_options);
     let labels: Vec<LabelBox> = model.fields.iter().map(|f| measure(&f.label)).collect();
     let title = model.title.as_deref().map(measure);
     let emphasis = labels.iter().any(emphasised) || title.as_ref().is_some_and(emphasised);

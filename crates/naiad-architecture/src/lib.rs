@@ -40,7 +40,7 @@ use naiad_core::layout::GraphEngine;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig, tables};
-use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
+use naiad_core::{Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "architecture";
@@ -145,11 +145,7 @@ pub fn render_with_engine(
     }
     let (svg, warnings) =
         render_architecture(&model, &laid, &theme, measurer, config.use_max_width, id);
-    diagnostics.extend(
-        warnings
-            .into_iter()
-            .map(|(code, message)| Diagnostic::warning(code, message, Range::default())),
-    );
+    diagnostics.extend(warnings);
     Ok(Rendered {
         svg,
         warnings: diagnostics,

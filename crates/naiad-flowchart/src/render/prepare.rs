@@ -146,6 +146,7 @@ struct Measure<'m> {
     cells: bool,
     units: UnitProfile,
     measurer: &'m dyn Measurer,
+    inline: &'m naiad_core::text::Inline,
     styles: HashMap<String, Rc<CheckedStyle>>,
     class_defs: HashMap<String, Vec<String>>,
 }
@@ -158,6 +159,7 @@ impl Measure<'_> {
             max,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown,
                 style: bits,
                 keep_words: false,
@@ -188,15 +190,10 @@ impl Measure<'_> {
             return s.clone();
         }
         let mut found = Vec::new();
+        // The labels measured so far warn first.
+        warnings.extend(self.inline.take());
         let style = Rc::new(check_style(&decls, &mut found));
-        for d in found {
-            if !warnings
-                .iter()
-                .any(|w| w.code == d.code && w.message == d.message)
-            {
-                warnings.push(d);
-            }
-        }
+        warnings.append(&mut found);
         self.styles.insert(key, style.clone());
         style
     }
@@ -284,6 +281,7 @@ pub fn prepare<'a>(
         cells: units.grid.is_some(),
         units,
         measurer,
+        inline: theme.inline(),
         styles: HashMap::new(),
         class_defs,
     };

@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, LabelBox, Measurer, Style, layout_label};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::v12::d3::ticks as d3_ticks;
 use naiad_core::{Diagnostic, Range};
 
@@ -315,6 +315,7 @@ struct Measured {
 
 struct Texts<'a> {
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
     family: String,
 }
 
@@ -328,7 +329,16 @@ impl Texts<'_> {
     }
 
     fn label(&self, text: &str, size: f64) -> Measured {
-        let label = layout_label(text, &self.font(size), f64::INFINITY, self.measurer);
+        let label = layout_label_with(
+            text,
+            &self.font(size),
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.inline),
+                ..LabelOptions::default()
+            },
+        );
         Measured {
             text: text.to_owned(),
             size,
@@ -1431,21 +1441,25 @@ fn with_data_labels(plot: &mut PlotLayout, o: &Options, horizontal: bool, texts:
 
 // ---- the chart -----------------------------------------------------------------------------
 
-/// Lays out an XY chart in px. `warnings` gets the layout's warnings, one per code.
+/// Lays out an XY chart in px. `warnings` gets the layout's warnings, one per code, and
+/// the inline span warnings of its labels (`inline`) in the order given.
 pub fn layout_xy_chart(
     model: &XyChartModel,
     o: &Options,
     family: &str,
     measurer: &dyn Measurer,
+    inline: &Inline,
     warnings: &mut Vec<Diagnostic>,
 ) -> XyChartLayout {
     let mut warn = |code: &str, message: &str| {
+        warnings.extend(inline.take());
         if !warnings.iter().any(|w| w.code == code) {
             warnings.push(Diagnostic::warning(code, message, Range::default()));
         }
     };
     let texts = Texts {
         measurer,
+        inline,
         family: family.to_owned(),
     };
     let horizontal = model.orientation.unwrap_or(o.chart_orientation) == Orientation::Horizontal;

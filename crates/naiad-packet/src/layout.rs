@@ -5,7 +5,7 @@
 //! Lays out a packet diagram in px, on v12's canvas.
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, LabelBox, Measurer, Style, layout_label};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::PacketOptions;
@@ -241,7 +241,12 @@ pub fn layout_packet(
         title: font(theme.number("packetTitleFontSize")),
     };
     let stroke_width = theme.number("packetBlockStrokeWidth");
-    let measure = |text: &str, f: &Font| layout_label(text, f, f64::INFINITY, measurer);
+    let options = LabelOptions {
+        inline: Some(theme.inline()),
+        ..LabelOptions::default()
+    };
+    let measure =
+        |text: &str, f: &Font| layout_label_with(text, f, f64::INFINITY, measurer, options);
     let m = measurer.metrics(&fonts.byte);
     let (ascent, descent) = (m.ascent, m.descent);
     let floor = jsnum::min(fonts.label.size, fonts.byte.size);

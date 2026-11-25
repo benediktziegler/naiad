@@ -18,7 +18,7 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
 
@@ -200,6 +200,7 @@ pub fn layout_state<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<StateLayout<'a>, StateLayoutError> {
     let prepared = prepare(model, config, theme, measurer, warnings);
+    warnings.extend(theme.inline().take());
     if prepared.too_deep {
         return Err(StateLayoutError::TooDeep);
     }
@@ -250,6 +251,7 @@ struct Measure<'m> {
     wrap: f64,
     min_width: f64,
     measurer: &'m dyn Measurer,
+    inline: &'m Inline,
     class_defs: HashMap<&'m str, &'m [String]>,
     styles: HashMap<String, Rc<CheckedStyle>>,
 }
@@ -264,6 +266,7 @@ impl Measure<'_> {
             max,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: true,
                 style: bits,
                 keep_words: false,
@@ -296,6 +299,8 @@ impl Measure<'_> {
         if let Some(s) = self.styles.get(&key) {
             return s.clone();
         }
+        // The labels measured so far warn first.
+        warnings.extend(self.inline.take());
         let style = Rc::new(check_style(&decls, warnings));
         self.styles.insert(key, style.clone());
         style
@@ -519,6 +524,7 @@ pub fn prepare<'a>(
         wrap: from_px(&units, wrap, true, 0.0),
         min_width: from_px(&units, min_width, true, 0.0),
         measurer,
+        inline: theme.inline(),
         class_defs,
         styles: HashMap::new(),
     };
@@ -615,6 +621,7 @@ pub fn prepare<'a>(
             transition: None,
         });
     }
+    warnings.extend(theme.inline().take());
     let node_spacing = length.get("nodeSpacing", &config.node_spacing, None, warnings);
     let rank_spacing = length.get("rankSpacing", &config.rank_spacing, None, warnings);
     let graph = layout_graph(

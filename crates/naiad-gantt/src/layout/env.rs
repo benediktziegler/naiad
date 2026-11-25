@@ -5,7 +5,7 @@
 
 use naiad_core::jsnum;
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
@@ -144,6 +144,7 @@ pub struct Env<'a> {
     /// The fonts.
     pub fonts: Fonts,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
 }
 
 /// `&`, `<` and a `\` before `n` escaped: task labels are plain text, as v12 drew them.
@@ -202,7 +203,7 @@ impl<'a> Env<'a> {
     /// Reads the config and theme.
     pub fn new(
         config: &GanttConfig,
-        theme: &Theme,
+        theme: &'a Theme,
         measurer: &'a dyn Measurer,
         warnings: &mut Vec<Diagnostic>,
     ) -> Self {
@@ -275,6 +276,7 @@ impl<'a> Env<'a> {
             width,
             fonts,
             measurer,
+            inline: theme.inline(),
         }
     }
 
@@ -290,6 +292,7 @@ impl<'a> Env<'a> {
             f64::INFINITY,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 style,
                 ..LabelOptions::default()
             },

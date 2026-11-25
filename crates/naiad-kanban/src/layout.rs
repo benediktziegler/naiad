@@ -6,7 +6,7 @@
 //! geometry. It lays out in px for SVG, or in text cells with lengths of its own.
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
 
 use crate::config::{KanbanConfig, MIN_WRAP, WRAP_INSET};
 use crate::model::{KanbanModel, PriorityKind, is_bar_priority};
@@ -226,6 +226,7 @@ struct Env<'a> {
     font: Font,
     cells: bool,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
 }
 
 impl Env<'_> {
@@ -236,6 +237,7 @@ impl Env<'_> {
             wrap,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: true,
                 keep_words: !self.cells,
                 ..LabelOptions::default()
@@ -270,7 +272,8 @@ struct CardInput<'m> {
     priority: Option<&'m str>,
 }
 
-/// Lays out `model` in px (`cells` false) or in text cells, with `font` and `measurer`.
+/// Lays out `model` in px (`cells` false) or in text cells, with `font` and `measurer`;
+/// labels give their inline span warnings to `inline`.
 /// Returns the layout and the `KANBAN_CONFIG_IGNORED` warnings (path, message), in
 /// upstream's order.
 pub fn layout_kanban(
@@ -279,6 +282,7 @@ pub fn layout_kanban(
     font: Font,
     measurer: &dyn Measurer,
     cells: bool,
+    inline: &Inline,
 ) -> (KanbanLayout, Vec<(String, String)>) {
     let (asked, padding_px, ignored) = config.lengths();
     let mut warnings: Vec<(String, String)> =
@@ -322,6 +326,7 @@ pub fn layout_kanban(
         font,
         cells,
         measurer,
+        inline,
     };
     (lay_out(&env, model), warnings)
 }

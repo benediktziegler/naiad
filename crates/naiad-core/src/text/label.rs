@@ -6,8 +6,10 @@
 //! Label layout: explicit line breaks, the HTML subset, character references, markdown
 //! strings (emphasis, inline code, bullets) and greedy wrapping.
 //!
-//! Not ported yet: inline boxes (icons, KaTeX).
+//! Inline spans are found through [`Inline`] and always shown as written: naiad has no math
+//! or icons extension to box them.
 
+use super::inline::Inline;
 use super::measurer::{Font, Measurer, Style};
 use crate::preprocess::{is_space, js_trim};
 
@@ -45,13 +47,15 @@ pub struct LabelBox {
 
 /// How [`layout_label_with`] reads the text.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct LabelOptions {
+pub struct LabelOptions<'a> {
     /// A markdown string: emphasis, inline code, escapes and bullets.
     pub markdown: bool,
     /// Style flags every run starts with.
     pub style: Style,
     /// A word wider than the line keeps a line of its own rather than being split.
     pub keep_words: bool,
+    /// The render's inline spans: the label's `$$…$$` and `fa:fa-…` spans warn there.
+    pub inline: Option<&'a Inline>,
 }
 
 /// [`layout_label_with`] with default options.
@@ -68,8 +72,11 @@ pub fn layout_label_with(
     font: &Font,
     max_width: f64,
     measurer: &dyn Measurer,
-    options: LabelOptions,
+    options: LabelOptions<'_>,
 ) -> LabelBox {
+    if let Some(inline) = options.inline {
+        inline.extract(raw);
+    }
     let base = options.style;
     let m = measurer.metrics(font);
     let mut left = false;

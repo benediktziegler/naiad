@@ -122,10 +122,11 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, theme, warnings) = prepare(src, pre, config, theme, id)?;
+    let (model, theme, mut warnings) = prepare(src, pre, config, theme, id)?;
     // The parse already warned about each option it could not use.
     let (options, _) = config.checked();
     let laid = layout_packet(&model, &options, &theme, measurer);
+    warnings.extend(theme.inline().take());
     // Huge sizes overflow to infinity; upstream throws when it writes one.
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
@@ -148,11 +149,13 @@ pub fn render_ascii_preprocessed(
     ascii: &AsciiOptions,
     id: &str,
 ) -> Result<TextRendered, Error> {
-    let (model, _, mut warnings) = prepare(src, pre, config, theme, id)?;
+    let (model, theme, mut warnings) = prepare(src, pre, config, theme, id)?;
     let (options, _) = config.checked();
-    let (text, dropped) = ascii::ascii(&model, &options, ascii).map_err(|_| Error::Internal {
-        message: "the drawing is too large to draw as text".into(),
-    })?;
+    let (text, dropped) =
+        ascii::ascii(&model, &options, ascii, theme.inline()).map_err(|_| Error::Internal {
+            message: "the drawing is too large to draw as text".into(),
+        })?;
+    warnings.extend(theme.inline().take());
     warnings.extend(dropped);
     Ok(TextRendered::new(text, warnings))
 }

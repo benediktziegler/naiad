@@ -17,7 +17,8 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label,
+    layout_label_with,
 };
 use naiad_core::theme::Theme;
 
@@ -320,6 +321,7 @@ fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
 struct Env<'m> {
     font: Font,
     measurer: &'m dyn Measurer,
+    inline: &'m Inline,
     styles: HashMap<String, Rc<CheckedStyle>>,
 }
 
@@ -331,6 +333,7 @@ impl Env<'_> {
             f64::INFINITY,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: true,
                 style: bits,
                 keep_words: false,
@@ -343,6 +346,8 @@ impl Env<'_> {
         if let Some(s) = self.styles.get(&key) {
             return s.clone();
         }
+        // The labels measured so far warn first.
+        warnings.extend(self.inline.take());
         let style = Rc::new(check_style(decls, warnings));
         self.styles.insert(key, style.clone());
         style
@@ -525,6 +530,7 @@ pub fn prepare<'a>(
             weight: 400,
         },
         measurer,
+        inline: theme.inline(),
         styles: HashMap::new(),
     };
     let boxes: Vec<BoxView<'a>> = model
@@ -712,6 +718,7 @@ pub fn layout_requirement<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<RequirementLayout<'a>, LayoutError> {
     let prepared = prepare(model, theme, measurer, &PX_PROFILE, curve, warnings);
+    warnings.extend(theme.inline().take());
     let laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)?;
     Ok(RequirementLayout {
         model: laid,

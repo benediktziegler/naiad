@@ -94,6 +94,7 @@ pub fn render_preprocessed(
             .map(|p| Diagnostic::warning("CYNEFIN_CONFIG_INVALID", p.message, Range::default())),
     );
     let laid = layout_cynefin(&model, &options, &theme, id, measurer);
+    diagnostics.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

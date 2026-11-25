@@ -21,7 +21,7 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, Value, check_style};
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
@@ -519,6 +519,7 @@ fn value_text(v: &Value) -> String {
 
 struct Measure<'m> {
     measurer: &'m dyn Measurer,
+    inline: &'m Inline,
     class_defs: HashMap<&'m str, &'m [String]>,
     styles: HashMap<String, Rc<CheckedStyle>>,
     warned: HashSet<String>,
@@ -586,6 +587,7 @@ impl<'m> Measure<'m> {
             max,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown,
                 style: if italic { Style::ITALIC } else { Style::NONE },
                 keep_words: false,
@@ -610,6 +612,8 @@ impl<'m> Measure<'m> {
         if let Some(s) = self.styles.get(&key) {
             return s.clone();
         }
+        // The labels measured so far warn first.
+        warnings.extend(self.inline.take());
         let style = Rc::new(check_style(&decls, warnings));
         self.styles.insert(key, style.clone());
         style
@@ -1083,6 +1087,7 @@ pub fn prepare<'a>(
         },
         measure: Measure {
             measurer,
+            inline: theme.inline(),
             class_defs: model
                 .class_defs
                 .iter()
@@ -1221,6 +1226,7 @@ pub fn layout_usecase<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<UsecaseLayout<'a>, LayoutError> {
     let prepared = prepare(model, config, theme, measurer, None, warnings);
+    warnings.extend(theme.inline().take());
     let engine = theme.engine();
     lay_out(prepared, &|g| naiad_core::layout::layout_with(engine, g))
 }

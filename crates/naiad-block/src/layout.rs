@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use naiad_core::jsnum::{self, hypot};
 use naiad_core::svg::check_style;
 use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
 
@@ -219,13 +219,20 @@ impl<'a> Fonts<'a> {
     }
 }
 
-fn measure(text: &str, font: &Font, style: Style, measurer: &dyn Measurer) -> LabelBox {
+fn measure(
+    text: &str,
+    font: &Font,
+    style: Style,
+    measurer: &dyn Measurer,
+    inline: &Inline,
+) -> LabelBox {
     layout_label_with(
         text,
         font,
         f64::INFINITY,
         measurer,
         LabelOptions {
+            inline: Some(inline),
             style,
             ..LabelOptions::default()
         },
@@ -325,6 +332,7 @@ fn measure_grid<'a>(
     model: &'a BlockModel,
     fonts: &mut Fonts<'_>,
     measurer: &dyn Measurer,
+    inline: &Inline,
     padding: f64,
     pads: &Pads,
 ) -> Result<(Vec<GNode>, Vec<Item<'a>>), TooLarge> {
@@ -371,7 +379,7 @@ fn measure_grid<'a>(
             None
         } else {
             let (f, bits) = fonts.of(block);
-            Some(measure(&block.label, &f, bits, measurer))
+            Some(measure(&block.label, &f, bits, measurer, inline))
         };
         let nat = natural(
             block,
@@ -906,7 +914,8 @@ pub fn layout_block(
 ) -> Result<BlockLayout, TooLarge> {
     let pads = pads_of(theme, padding);
     let mut fonts = Fonts::new(model, theme);
-    let (mut nodes, items) = measure_grid(model, &mut fonts, measurer, padding, &pads)?;
+    let (mut nodes, items) =
+        measure_grid(model, &mut fonts, measurer, theme.inline(), padding, &pads)?;
     size_grid(&mut nodes, padding);
     place_grid(&mut nodes, padding);
     let blocks: Vec<Placed> = items
@@ -915,7 +924,7 @@ pub fn layout_block(
         .collect();
     let base = fonts.base.clone();
     let edges = edges_of(&model.edges, &blocks, |text| {
-        measure(text, &base, Style::default(), measurer)
+        measure(text, &base, Style::default(), measurer, theme.inline())
     });
     let bounds = bounds_of(&blocks, &edges);
     Ok(BlockLayout {

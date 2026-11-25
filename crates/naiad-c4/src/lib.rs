@@ -109,6 +109,7 @@ pub fn render_preprocessed(
         None,
         &mut warnings,
     );
+    warnings.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }
@@ -151,6 +152,7 @@ pub fn render_ascii_preprocessed(
         Some(units),
         &mut warnings,
     );
+    warnings.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

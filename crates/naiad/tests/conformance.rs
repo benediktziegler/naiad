@@ -89,7 +89,13 @@ fn corpus_matches_goldens() {
             } else {
                 options.clone()
             };
-            let result = naiad::render(&src, &options);
+            let rendered = naiad::render_with_warnings(&src, &options);
+            if let Ok(r) = &rendered
+                && let Some(failure) = check_warnings(&golden, &name, &diagram, &r.warnings)
+            {
+                failures.push(failure);
+            }
+            let result = rendered.map(|r| r.svg);
             let svg_path = golden.join(format!("{name}.svg"));
             let err_path = golden.join(format!("{name}.error.json"));
             let label = format!("{diagram}/{name}");
@@ -179,6 +185,43 @@ fn corpus_matches_goldens() {
         failures.len(),
         failures.join("\n\n")
     );
+}
+
+/// Checks an SVG render's warnings against `<case>.warnings.json` (upstream's codes and
+/// messages, in order), which upstream writes when it warned: no file means no warnings.
+fn check_warnings(
+    golden: &Path,
+    name: &str,
+    diagram: &str,
+    warnings: &[naiad::Diagnostic],
+) -> Option<String> {
+    let path = golden.join(format!("{name}.warnings.json"));
+    if !golden.join(format!("{name}.svg")).exists() {
+        return None;
+    }
+    let want: Vec<(String, String)> = match fs::read_to_string(&path) {
+        Ok(text) => {
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+            v.as_array()
+                .unwrap()
+                .iter()
+                .map(|w| {
+                    (
+                        w["code"].as_str().unwrap().to_owned(),
+                        w["message"].as_str().unwrap().to_owned(),
+                    )
+                })
+                .collect()
+        }
+        Err(_) => Vec::new(),
+    };
+    let got: Vec<(String, String)> = warnings
+        .iter()
+        .map(|w| (w.code.clone(), w.message.clone()))
+        .collect();
+    (got != want).then(|| {
+        format!("{diagram}/{name}: warnings differ\n  upstream {want:?}\n  naiad    {got:?}")
+    })
 }
 
 /// Checks the text output against `<case>.txt` and `<case>.ascii.json` (its size and

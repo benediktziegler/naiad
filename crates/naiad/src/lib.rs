@@ -337,6 +337,15 @@ impl Options {
             limits: self.resolved_limits(),
             security_level: self.security_level.clone(),
             link_schemes: self.link_schemes.clone(),
+            text_output: false,
+        }
+    }
+
+    /// [`Options::theme_config`] for a text output render.
+    fn text_theme_config(&self) -> ThemeConfig {
+        ThemeConfig {
+            text_output: true,
+            ..self.theme_config()
         }
     }
 
@@ -1032,7 +1041,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.flowchart,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 layout,
                 &o.id,
@@ -1046,7 +1055,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &config,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1057,7 +1066,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.er,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 layout,
                 &o.id,
@@ -1069,7 +1078,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &requirement_config(o),
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 layout,
                 &o.id,
@@ -1081,7 +1090,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &naiad_info::InfoConfig::default(),
-                &o.theme_config(),
+                &o.text_theme_config(),
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
@@ -1092,7 +1101,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.packet,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1103,14 +1112,20 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.kanban,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
         }),
         #[cfg(feature = "ishikawa")]
         naiad_ishikawa::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_ishikawa::render_ascii_preprocessed(src, pre, &o.theme_config(), ascii, &o.id)
+            naiad_ishikawa::render_ascii_preprocessed(
+                src,
+                pre,
+                &o.text_theme_config(),
+                ascii,
+                &o.id,
+            )
         }),
         #[cfg(feature = "treeview")]
         naiad_treeview::ID => Some(|src, pre, o, ascii, _layout| {
@@ -1118,7 +1133,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.tree_view,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1132,7 +1147,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.railroad,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1143,7 +1158,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.usecase,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 layout,
                 &o.id,
@@ -1155,7 +1170,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &c4_config(o),
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1166,7 +1181,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &o.block,
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 &o.id,
             )
@@ -1177,7 +1192,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
                 src,
                 pre,
                 &agentflow_config(o),
-                &o.theme_config(),
+                &o.text_theme_config(),
                 ascii,
                 layout,
                 &o.id,

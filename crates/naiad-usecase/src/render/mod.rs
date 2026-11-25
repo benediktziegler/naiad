@@ -443,7 +443,15 @@ pub fn render_usecase(
     draw_boundaries(&mut sc);
     draw_edges(&mut sc);
     draw_edge_labels(&mut sc);
-    draw_nodes(&mut sc, warnings);
+    if draw_nodes(&mut sc) {
+        // Through the inline spans: it is the render's icon warning.
+        ctx.theme.inline().warn(Diagnostic::warning(
+            ICON_NOT_RENDERED,
+            "Icons are not rendered without an icons extension: usecase icon actors draw their frame alone.",
+            Range::default(),
+        ));
+    }
+    warnings.extend(ctx.theme.inline().take());
     if moved {
         sc.w.close();
     }
@@ -736,9 +744,10 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
     sc.w.close();
 }
 
-fn draw_nodes(sc: &mut Scene<'_, '_>, warnings: &mut Vec<Diagnostic>) {
+/// Draws the nodes; true when an icon actor's icon was not drawn.
+fn draw_nodes(sc: &mut Scene<'_, '_>) -> bool {
     if sc.p.nodes.is_empty() {
-        return;
+        return false;
     }
     sc.w.open("g", &[("class", Some(s("nodes")))]);
     let mut counted = 0;
@@ -762,13 +771,7 @@ fn draw_nodes(sc: &mut Scene<'_, '_>, warnings: &mut Vec<Diagnostic>) {
         }
     }
     sc.w.close();
-    if missed > 0 {
-        warnings.push(Diagnostic::warning(
-            ICON_NOT_RENDERED,
-            "Icons are not rendered without an icons extension: usecase icon actors draw their frame alone.",
-            Range::default(),
-        ));
-    }
+    missed > 0
 }
 
 /// The outline's fill and stroke: the slot's under `rotate`, else the role's; style wins.

@@ -13,7 +13,7 @@ use naiad_core::layout::{
     Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
     LayoutNode, LayoutSpacing, Padding, Size,
 };
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::{ClassConfig, Lengths};
@@ -232,6 +232,7 @@ struct Measure<'m> {
     font: Font,
     terminal: Font,
     measurer: &'m dyn Measurer,
+    inline: &'m Inline,
 }
 
 impl Measure<'_> {
@@ -246,6 +247,7 @@ impl Measure<'_> {
             max,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 markdown: true,
                 style,
                 keep_words: false,
@@ -378,7 +380,8 @@ pub fn prepare<'a>(
     measurer: &dyn Measurer,
     warnings: &mut Vec<Diagnostic>,
 ) -> Prepared<'a> {
-    let lengths = config.lengths(warnings);
+    let mut later = Vec::new();
+    let lengths = config.lengths(warnings, &mut later);
     let units = PX_PROFILE;
     let font = Font {
         family: theme.value("fontFamily"),
@@ -393,6 +396,7 @@ pub fn prepare<'a>(
         font,
         terminal,
         measurer,
+        inline: theme.inline(),
     };
     let hierarchical = config.hierarchical_namespaces;
     let group_of =
@@ -548,6 +552,9 @@ pub fn prepare<'a>(
     }
 
     let curve = curve_kind(Some(config.curve.as_deref().unwrap_or("rounded")));
+    // The labels are measured: their inline span warnings, then the later lengths'.
+    warnings.extend(theme.inline().take());
+    warnings.append(&mut later);
     let graph = layout_graph(
         model,
         &lengths,
@@ -728,6 +735,7 @@ pub fn layout_class<'a>(
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<ClassLayout<'a>, LayoutError> {
     let class = prepare(model, config, theme, measurer, warnings);
+    warnings.extend(theme.inline().take());
     let laid = naiad_core::layout::layout_with(theme.engine(), &class.graph)?;
     Ok(ClassLayout { model: laid, class })
 }

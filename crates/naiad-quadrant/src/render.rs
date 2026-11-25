@@ -6,7 +6,7 @@
 
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attrs, SvgWriter, Value, check_color, rotate, transforms, translate};
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::QuadrantChartConfig;
@@ -128,7 +128,20 @@ fn anchors(layout: &QuadrantLayout) -> Vec<&Anchor> {
     v
 }
 
-fn measure_all(layout: &QuadrantLayout, family: &str, measurer: &dyn Measurer) -> Labels {
+fn measure_all(
+    layout: &QuadrantLayout,
+    family: &str,
+    measurer: &dyn Measurer,
+    inline: &Inline,
+) -> Labels {
+    // Upstream measures the labels above or left of the square, then the title, first (for
+    // their lifts): their inline spans warn in that order.
+    for l in layout.axis_labels.iter().filter(|l| l.before) {
+        inline.extract(&l.text.label.text);
+    }
+    if let Some((_, t)) = &layout.title {
+        inline.extract(&t.label.text);
+    }
     let boxes: Vec<LabelBox> = anchors(layout)
         .iter()
         .map(|at| {
@@ -144,6 +157,7 @@ fn measure_all(layout: &QuadrantLayout, family: &str, measurer: &dyn Measurer) -
                 f64::INFINITY,
                 measurer,
                 LabelOptions {
+                    inline: Some(inline),
                     markdown: at.label.markdown,
                     style: Style::NONE,
                     keep_words: false,
@@ -302,7 +316,7 @@ pub fn render_quadrant(
 ) -> String {
     let theme = ctx.theme;
     let family = theme.value("fontFamily");
-    let labels = measure_all(layout, &family, ctx.measurer);
+    let labels = measure_all(layout, &family, ctx.measurer, theme.inline());
     let paint = paints(theme, layout);
     let b = bounds(layout, &paint, &labels);
     let mut w = SvgWriter::new();

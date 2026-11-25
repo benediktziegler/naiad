@@ -84,6 +84,7 @@ pub fn render_preprocessed(
         &mut diagnostics,
     );
     let l = layout(&model, config, &theme, measurer);
+    diagnostics.extend(theme.inline().take());
     // A huge `textPosition` moves the percentages to infinity; upstream throws then.
     if let Some(bad) = l
         .slices

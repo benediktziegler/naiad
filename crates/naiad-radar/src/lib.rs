@@ -101,6 +101,7 @@ pub fn render_preprocessed(
             .map(|p| Diagnostic::warning(RADAR_CONFIG_INVALID, p.message, Range::default())),
     );
     let laid = layout_radar(&model, &options, &theme, measurer);
+    diagnostics.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite(config.use_max_width()) {
         return Err(naiad_core::svg::non_finite_error(bad));
     }

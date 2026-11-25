@@ -10,7 +10,7 @@
 
 use naiad_core::jsnum;
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::CynefinOptions;
@@ -638,11 +638,13 @@ struct Env<'a> {
     o: &'a CynefinOptions,
     fonts: Fonts,
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
 }
 
 impl Env<'_> {
-    fn options(f: &TextFont, markdown: bool) -> LabelOptions {
+    fn options(&self, f: &TextFont, markdown: bool) -> LabelOptions<'_> {
         LabelOptions {
+            inline: Some(self.inline),
             markdown,
             style: if f.italic { Style::ITALIC } else { Style::NONE },
             keep_words: false,
@@ -655,7 +657,7 @@ impl Env<'_> {
             &f.font,
             f64::INFINITY,
             self.measurer,
-            Self::options(f, false),
+            self.options(f, false),
         )
     }
 
@@ -668,7 +670,7 @@ impl Env<'_> {
                 &f.font,
                 f64::INFINITY,
                 self.measurer,
-                Self::options(f, true),
+                self.options(f, true),
             ),
             _ => self.plain(text, f),
         }
@@ -711,6 +713,7 @@ pub fn layout_cynefin(
             title: font(domain_size + TITLE_SIZE_DELTA, BOLD, false),
         },
         measurer,
+        inline: theme.inline(),
     };
     let declared = |name: DomainName| model.domains.iter().find(|d| d.name == name);
     let ast_of = |name: DomainName| declared(name).map(|d| d.ast.clone());

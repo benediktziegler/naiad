@@ -8,7 +8,7 @@
 
 use naiad_core::jsmath;
 use naiad_core::jsnum::{self, hypot};
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
 
 use crate::model::{IshikawaModel, upper};
 
@@ -301,6 +301,7 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
 
 struct Env<'a> {
     measurer: &'a dyn Measurer,
+    inline: &'a Inline,
     head: Font,
     label: Font,
     cos: f64,
@@ -316,6 +317,7 @@ impl Env<'_> {
             max_width,
             self.measurer,
             LabelOptions {
+                inline: Some(self.inline),
                 keep_words: true,
                 ..LabelOptions::default()
             },
@@ -323,17 +325,20 @@ impl Env<'_> {
     }
 }
 
-/// Lays out `model` with the theme's font family and size and the config's padding.
+/// Lays out `model` with the theme's font family and size and the config's padding; labels
+/// give their inline span warnings to `inline`.
 pub fn layout_ishikawa(
     model: &IshikawaModel,
     family: &str,
     font_size: f64,
     padding: f64,
     measurer: &dyn Measurer,
+    inline: &Inline,
 ) -> IshikawaLayout {
     let angle = m::ANGLE_DEGREES * std::f64::consts::PI / 180.0;
     let env = Env {
         measurer,
+        inline,
         head: Font {
             family: family.to_owned(),
             size: m::HEAD_FONT_SIZE,

@@ -68,14 +68,19 @@ pub(crate) struct Lengths {
 impl ClassConfig {
     /// The lengths, read in upstream's order, each refused one warning once. The defaults are
     /// upstream's `configDefaults` without `padding`, which v12 read as unset: its documented
-    /// 12 padded class boxes, but namespaces got 16 and notes 6.
-    pub(crate) fn lengths(&self, warnings: &mut Vec<Diagnostic>) -> Lengths {
+    /// 12 padded class boxes, but namespaces got 16 and notes 6. Upstream reads `padding`
+    /// before it measures the labels and the rest after: their warnings go to `later`.
+    pub(crate) fn lengths(
+        &self,
+        warnings: &mut Vec<Diagnostic>,
+        later: &mut Vec<Diagnostic>,
+    ) -> Lengths {
         let mut r = ConfigLengths::new("class", "CLASS_CONFIG_IGNORED");
         Lengths {
             padding: r.get("padding", &self.padding, None, warnings),
-            node_spacing: r.get("nodeSpacing", &self.node_spacing, None, warnings),
-            rank_spacing: r.get("rankSpacing", &self.rank_spacing, None, warnings),
-            diagram_padding: r.get("diagramPadding", &self.diagram_padding, Some(8.0), warnings),
+            node_spacing: r.get("nodeSpacing", &self.node_spacing, None, later),
+            rank_spacing: r.get("rankSpacing", &self.rank_spacing, None, later),
+            diagram_padding: r.get("diagramPadding", &self.diagram_padding, Some(8.0), later),
         }
     }
 }

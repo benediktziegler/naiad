@@ -236,6 +236,7 @@ pub fn layout_architecture(
             max_width,
             measurer,
             LabelOptions {
+                inline: Some(theme.inline()),
                 markdown: true,
                 ..LabelOptions::default()
             },
