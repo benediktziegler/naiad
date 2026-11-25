@@ -39,6 +39,7 @@ svg = naiad.render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85')
 svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}}, id="pets")
 
 svg, warnings = naiad.render_with_warnings(source)   # warnings: refused links, ignored config, …
+svg = naiad.render(source, flat=True)   # literal colours and a fixed size, for resvg, CairoSVG, …
 
 text = naiad.render_ascii(source, {"ascii": {"charset": "ascii", "maxWidth": 80}})
 text, columns, rows, warnings = naiad.render_ascii_with_warnings(source)
@@ -63,6 +64,11 @@ raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel`
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
 or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
 in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.
+
+`flat=True` writes every theme colour as a literal value instead of a CSS variable and gives
+the root `<svg>` a fixed size, for SVG renderers without CSS custom properties (resvg, CairoSVG,
+a native UI). It is naiad's own output, not Mermaid's, and `theme: "auto"` draws the light
+colours.
 
 `render_image` draws the diagram as a PNG or JPEG image with resvg. The `raster` options set
 `scale` (pixels per SVG unit, default 1), `width` (pixels, wins over `scale`), `background`

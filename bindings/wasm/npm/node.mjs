@@ -6,6 +6,8 @@ const naiad = createRequire(import.meta.url)("./node/naiad.js");
 
 export const render = naiad.render;
 export const renderWithWarnings = naiad.renderWithWarnings;
+export const renderFlatSvg = naiad.renderFlatSvg;
+export const renderFlatSvgWithWarnings = naiad.renderFlatSvgWithWarnings;
 export const renderAscii = naiad.renderAscii;
 export const renderAsciiWithWarnings = naiad.renderAsciiWithWarnings;
 /** Only in builds with the `raster` feature; `undefined` otherwise. */

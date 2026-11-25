@@ -83,6 +83,36 @@ pub unsafe extern "C" fn naiad_render_with_warnings(
     }
 }
 
+/// Renders a Mermaid diagram to a flat SVG document (naiad's own output, not Mermaid's): every
+/// theme colour is a literal value instead of a CSS variable and the root `<svg>` has a fixed
+/// size, for SVG renderers without CSS custom properties, such as resvg or a native UI.
+/// `theme: "auto"` draws the light colours. Arguments and results are those of
+/// [`naiad_render_with_warnings`]; `warnings_out` may be null.
+///
+/// # Safety
+///
+/// As [`naiad_render_with_warnings`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn naiad_render_flat_svg(
+    source: *const c_char,
+    options_json: *const c_char,
+    out: *mut *mut c_char,
+    warnings_out: *mut *mut c_char,
+) -> c_int {
+    // SAFETY: the caller's guarantees are this function's.
+    unsafe {
+        render_with(
+            source,
+            options_json,
+            out,
+            warnings_out,
+            |source, options| {
+                naiad::render_flat_svg_with_warnings(source, options).map(|r| (r.svg, r.warnings))
+            },
+        )
+    }
+}
+
 /// Draws a Mermaid diagram as text in character cells, as Mermaid's `format: 'ascii'` does:
 /// flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams. Arguments and results are
 /// those of [`naiad_render_with_warnings`], with the text (`\n` line ends, no trailing spaces) in

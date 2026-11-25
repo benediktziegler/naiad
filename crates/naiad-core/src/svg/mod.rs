@@ -5,6 +5,7 @@
 //! upstream's streaming writer for the same calls.
 
 mod escape;
+mod flatten;
 mod hops;
 mod path;
 mod root;
@@ -13,6 +14,7 @@ mod url;
 mod writer;
 
 pub use escape::{esc, esc_attr, non_finite_error, num};
+pub use flatten::{Flattened, flatten};
 pub use hops::{HopStyle, hop_paths};
 pub use path::{PathBuilder, rotate, scale, transforms, translate};
 pub use root::{Root, open_root, open_root_with};

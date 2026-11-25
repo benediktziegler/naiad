@@ -813,6 +813,17 @@ export interface Rendered {
 export function renderWithWarnings(source: string, options?: Options | null): Rendered;
 
 /**
+ * Renders a Mermaid diagram to a flat SVG document (naiad's own, not Mermaid's output): every
+ * theme colour is a literal value instead of a CSS variable and the root has a fixed size, for
+ * SVG renderers without CSS custom properties (resvg, a native UI). `theme: "auto"` draws the
+ * light colours. Throws as `render` does.
+ */
+export function renderFlatSvg(source: string, options?: Options | null): string;
+
+/** `renderFlatSvg`, returning the SVG with the warnings. Throws as it does. */
+export function renderFlatSvgWithWarnings(source: string, options?: Options | null): Rendered;
+
+/**
  * Draws a Mermaid diagram as text in character cells (Mermaid's `format: 'ascii'`):
  * flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams. `\n` line ends, no trailing
  * spaces. The `ascii` options pick the glyphs, spacing and width.
@@ -976,6 +987,33 @@ pub fn render_with_warnings(source: &str, options: Option<JsValue>) -> Result<Js
     rendered
         .serialize(&serializer)
         .map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))
+}
+
+/// Renders a Mermaid diagram to a flat SVG document (`naiad::render_flat_svg`). Its
+/// TypeScript signature is in `TS_TYPES`.
+#[wasm_bindgen(js_name = renderFlatSvg, skip_typescript)]
+pub fn render_flat_svg(source: &str, options: Option<JsValue>) -> Result<String, JsValue> {
+    render_flat_inner(source, options).map(|r| r.svg)
+}
+
+/// [`render_flat_svg`], returning `{ svg, warnings }`.
+#[wasm_bindgen(js_name = renderFlatSvgWithWarnings, skip_typescript)]
+pub fn render_flat_svg_with_warnings(
+    source: &str,
+    options: Option<JsValue>,
+) -> Result<JsValue, JsValue> {
+    let rendered = render_flat_inner(source, options)?;
+    let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+    rendered
+        .serialize(&serializer)
+        .map_err(|e| JsValue::from(js_sys::Error::new(&e.to_string())))
+}
+
+fn render_flat_inner(source: &str, options: Option<JsValue>) -> Result<naiad::Rendered, JsValue> {
+    let options = read_options(options)?;
+    let mut result = naiad::render_flat_svg_with_warnings(source, &options);
+    naiad::convert_result_ranges(source, &mut result, OffsetUnit::Utf16);
+    result.map_err(|e| naiad_error(&e.to_string(), &e))
 }
 
 /// Draws a Mermaid diagram as text. Its TypeScript signature is in `TS_TYPES`.

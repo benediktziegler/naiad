@@ -237,6 +237,7 @@ def render(
     options: Optional[Mapping[str, Any]] = None,
     *,
     id: Optional[str] = None,  # noqa: A002 - matches the option's name
+    flat: bool = False,
 ) -> str:
     """Render a Mermaid diagram to an SVG document.
 
@@ -347,6 +348,11 @@ def render(
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.
 
+    ``flat=True`` (naiad's own, not Mermaid's output) writes every theme colour as a literal
+    value instead of a CSS variable and gives the root a fixed size, for SVG renderers without
+    CSS custom properties, such as resvg, CairoSVG or a native UI; ``theme: "auto"`` then
+    draws the light colours.
+
     The render releases the GIL, so threads can render in parallel.
 
     Raises :class:`ParseError` when the source has errors, :class:`UnknownDiagramError` or
@@ -354,7 +360,7 @@ def render(
     :class:`InternalError` when it cannot be drawn for another reason, and
     :class:`InvalidOptionsError` (a :class:`ValueError`) when ``options`` is invalid.
     """
-    return render_with_warnings(source, options, id=id).svg
+    return render_with_warnings(source, options, id=id, flat=flat).svg
 
 
 def render_with_warnings(
@@ -362,6 +368,7 @@ def render_with_warnings(
     options: Optional[Mapping[str, Any]] = None,
     *,
     id: Optional[str] = None,  # noqa: A002 - matches the option's name
+    flat: bool = False,
 ) -> Rendered:
     """Like :func:`render`, but returns the SVG together with the warnings: refused links,
     dropped styles, config in the source that does not apply (``CONFIG_UNKNOWN_KEY``,
@@ -370,7 +377,7 @@ def render_with_warnings(
     if id is not None:
         opts["id"] = id
     try:
-        svg, warnings = _naiad.render(source, _options_json(opts))
+        svg, warnings = _naiad.render(source, _options_json(opts), flat)
     except _naiad.RenderError as e:
         raise _error(json.loads(e.args[0])) from None
     return Rendered(svg, json.loads(warnings))

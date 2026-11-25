@@ -37,14 +37,20 @@ mod atoms {
 /// overflow the dirty scheduler's stack. Real options nest two or three levels deep.
 const MAX_OPTIONS_DEPTH: usize = 32;
 
-/// `{:ok, svg, warnings}` or `{:error, %{kind: …, message: …, …}}`.
+/// `{:ok, svg, warnings}` or `{:error, %{kind: …, message: …, …}}`. `flat` renders the flat
+/// SVG (`naiad::render_flat_svg`): literal colours and a fixed size.
 #[rustler::nif(schedule = "DirtyCpu")]
-fn render<'a>(env: Env<'a>, source: &str, options: Term<'a>) -> NifResult<Term<'a>> {
+fn render<'a>(env: Env<'a>, source: &str, options: Term<'a>, flat: bool) -> NifResult<Term<'a>> {
     let options = match read_options(options) {
         Ok(options) => options,
         Err(reason) => return invalid_options(env, &reason),
     };
-    Ok(match naiad::render_with_warnings(source, &options) {
+    let result = if flat {
+        naiad::render_flat_svg_with_warnings(source, &options)
+    } else {
+        naiad::render_with_warnings(source, &options)
+    };
+    Ok(match result {
         Ok(rendered) => {
             let warnings = encode_diagnostics(env, &rendered.warnings)?;
             (atoms::ok(), rendered.svg, warnings).encode(env)

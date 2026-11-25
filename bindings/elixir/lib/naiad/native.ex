@@ -34,7 +34,7 @@ defmodule Naiad.Native do
       x86_64-unknown-linux-musl
     )
 
-  def render(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
+  def render(_source, _options, _flat), do: :erlang.nif_error(:nif_not_loaded)
   def render_ascii(_source, _options), do: :erlang.nif_error(:nif_not_loaded)
   def render_image(_source, _format, _options, _fonts), do: :erlang.nif_error(:nif_not_loaded)
   def detect(_source), do: :erlang.nif_error(:nif_not_loaded)

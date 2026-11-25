@@ -12,8 +12,6 @@
 //! embedded Liberation Sans fonts are under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
 //! See `THIRD_PARTY_NOTICES` at the repository root.
 
-mod flatten;
-
 use std::sync::Arc;
 
 use naiad_core::theme::color::{Rgba, parse_color};
@@ -216,7 +214,7 @@ pub fn rasterize(
     fonts: &[&[u8]],
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<Image, Error> {
-    let flat = flatten::flatten(svg);
+    let flat = naiad_core::svg::flatten(svg);
     if let Some(v) = &flat.oversized {
         return Err(Error::Internal {
             message: format!("{OVERSIZED} (viewBox {v})"),

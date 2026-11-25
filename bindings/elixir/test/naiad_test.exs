@@ -120,6 +120,17 @@ defmodule NaiadTest do
     assert {:error, %Naiad.Error{kind: :parse}} = Naiad.render_ascii("flowchart LR\n  A -->")
   end
 
+  test "renders flat SVG" do
+    assert {:ok, svg} = Naiad.render(@pets, flat: true, theme: "dark")
+    assert String.starts_with?(svg, "<svg") and not String.contains?(svg, "var(")
+    assert {:ok, ^svg} = Naiad.render(@pets, %{"flat" => true, "theme" => "dark"})
+    assert {:ok, plain} = Naiad.render(@pets)
+    assert String.contains?(plain, "var(")
+
+    assert {:ok, _, [%{code: "OPTION_UNKNOWN"}]} =
+             Naiad.render_with_warnings(@pets, flat: true, nope: 1)
+  end
+
   test "draws diagrams as images" do
     assert {:ok, <<0x89, "PNG", _::binary>>} = Naiad.render_image(@pets)
 

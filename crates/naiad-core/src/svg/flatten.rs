@@ -1,15 +1,17 @@
-//! Makes naiad's SVG drawable by a renderer without CSS custom properties.
+//! Makes naiad's SVG drawable by a renderer without CSS custom properties (naiad's own, not
+//! a port).
 //!
 //! naiad's SVG reads its theme through CSS variables: the root's `style` declares aliases
-//! (`--_pb:#28253d`, rendered with [`ThemeConfig::literal`](naiad_core::theme::ThemeConfig)
+//! (`--_pb:#28253d`, rendered with [`ThemeConfig::literal`](crate::theme::ThemeConfig)
 //! so each colour is a plain value), and elements paint with `fill="var(--_pb)"`. resvg knows
 //! no `var()`, so this pass substitutes them, gives the root a fixed size, and counts what the
-//! raster cannot draw.
+//! raster cannot draw. `naiad-raster` draws the result with resvg, and
+//! `naiad::render_flat_svg` hands it to integrators that draw SVG with usvg or resvg themselves.
 
 use std::collections::HashMap;
 
-use naiad_core::svg::esc_attr;
-use naiad_core::theme::color::{format_color, parse_color};
+use super::esc_attr;
+use crate::theme::color::{format_color, parse_color};
 
 /// Nested `var()` deeper than this is treated as a cycle.
 const MAX_DEPTH: usize = 32;
@@ -18,7 +20,7 @@ const MAX_VALUE: usize = 16 * 1024;
 
 /// What [`flatten`] found.
 #[derive(Debug, Default)]
-pub(crate) struct Flattened {
+pub struct Flattened {
     /// The SVG, without `var()`.
     pub svg: String,
     /// The `viewBox` size: the image size at scale 1.
@@ -34,7 +36,7 @@ pub(crate) struct Flattened {
 /// Substitutes every `var()` in attributes and `style` declarations with the root's custom
 /// properties, drops what does not resolve (the renderer's default applies, as a browser's
 /// "invalid at computed-value time" does), and sizes the root `<svg>` to its `viewBox`.
-pub(crate) fn flatten(svg: &str) -> Flattened {
+pub fn flatten(svg: &str) -> Flattened {
     let mut out = Flattened {
         svg: String::with_capacity(svg.len()),
         ..Flattened::default()

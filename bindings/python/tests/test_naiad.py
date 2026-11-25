@@ -196,6 +196,17 @@ def test_error_data_is_json() -> None:
     assert json.loads(json.dumps(info.value.data)) == {"kind": "unknown_diagram"}
 
 
+def test_render_flat() -> None:
+    svg = naiad.render(PETS, {"theme": "dark"}, flat=True)
+    assert svg.startswith("<svg") and "var(" not in svg
+    assert "var(" in naiad.render(PETS)
+    out = naiad.render_with_warnings(PETS, {"nope": 1}, flat=True)
+    assert out.svg == naiad.render(PETS, flat=True)
+    assert [w["code"] for w in out.warnings] == ["OPTION_UNKNOWN"]
+    with pytest.raises(naiad.UnknownDiagramError):
+        naiad.render("nope", flat=True)
+
+
 def test_render_image() -> None:
     png = naiad.render_image(PETS)
     assert png.startswith(b"\x89PNG\r\n\x1a\n")

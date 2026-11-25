@@ -296,6 +296,18 @@ fn renders_images_like_the_library() {
 }
 
 #[test]
+fn renders_flat_svg_like_the_library() {
+    let flat = naiad::render_flat_svg(PIE, &naiad::Options::default()).unwrap();
+    let out = naiad(&["render", "--flat"], PIE);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(text(&out.stdout), flat + "\n");
+    for format in ["ascii", "png"] {
+        let out = naiad(&["render", "-f", format, "--flat"], PIE);
+        assert_eq!(out.status.code(), Some(2), "{format}");
+    }
+}
+
+#[test]
 fn the_output_extension_picks_the_format() {
     let dir = std::env::temp_dir().join(format!("naiad-cli-img-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

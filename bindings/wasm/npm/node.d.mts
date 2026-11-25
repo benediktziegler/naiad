@@ -2,6 +2,8 @@
 export {
   render,
   renderWithWarnings,
+  renderFlatSvg,
+  renderFlatSvgWithWarnings,
   renderAscii,
   renderAsciiWithWarnings,
   detect,

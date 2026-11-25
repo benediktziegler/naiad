@@ -2337,6 +2337,23 @@ it cannot read (`oklch()`, `var()`) take the theme's defaults. Nothing is fetche
 (in some experimental diagrams) with `RASTER_HTML_SKIPPED`. Images larger than 16384
 pixels a side or 32 megapixels are scaled down to fit, with a `RASTER_TOO_LARGE` warning.
 
+### Flat SVG
+
+Renderers without CSS custom properties, such as resvg, CairoSVG or a native UI, cannot draw
+naiad's SVG, which paints through `var()`. The flat SVG is the one images are drawn from:
+every theme colour is a literal value and the root `<svg>` has a fixed size. It is naiad's own
+output, not Mermaid's, and `theme: "auto"` draws the light colours: `render_flat_svg` in Rust,
+`render(..., flat=True)` in Python, `flat: true` in Elixir, `renderFlatSvg` in WASM,
+`naiad_render_flat_svg` in C, and `naiad render --flat` on the command line.
+
+```rust
+let svg = naiad::render_flat_svg(source, &naiad::Options::default())?;
+let tree = usvg::Tree::from_str(&svg, &usvg::Options::default())?;
+```
+
+Text is measured for Arial's metrics, as in the images: draw it with Arial or Liberation Sans
+so labels fit their boxes.
+
 ## Themes
 
 Every theme Mermaid v13 ships is ported: `redux-color` (the default), `redux`, `redux-dark`,

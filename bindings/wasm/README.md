@@ -29,6 +29,10 @@ Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "asc
 plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
 `renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.
 
+`renderFlatSvg` (and `renderFlatSvgWithWarnings`) writes every theme colour as a literal value
+instead of a CSS variable and gives the root a fixed size, for SVG renderers without CSS custom
+properties; it is naiad's own output, not Mermaid's.
+
 PNG and JPEG output (`renderImage(source, "png", { raster: { scale: 2 } })`, returning a
 `Uint8Array`; a fourth argument, an array of `Uint8Array` font files, adds fonts besides the
 built-in Liberation Sans) is in builds with the `raster` cargo feature (`NAIAD_WASM_FEATURES=raster

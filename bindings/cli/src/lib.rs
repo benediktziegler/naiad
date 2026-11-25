@@ -91,6 +91,11 @@ enum Command {
         /// font families other than the built-in Liberation Sans. Repeatable.
         #[arg(long, value_name = "FILE")]
         font: Vec<PathBuf>,
+        /// SVG: literal colours instead of CSS variables and a fixed size, for renderers
+        /// without CSS custom properties such as usvg and resvg (naiad's own, not Mermaid's
+        /// output).
+        #[arg(long)]
+        flat: bool,
         /// Render options as JSON, or `@path` to read them from a file. Mermaid's config
         /// shape, with the integrator's keys: `limits` raises or lowers the resource limits
         /// (`{"limits":{"maxSourceLength":200000,"maxEdges":null}}`, `null` for none).
@@ -248,6 +253,7 @@ where
         background,
         quality,
         font,
+        flat,
         ..
     } = &mut cli.command
     {
@@ -262,6 +268,8 @@ where
             Some(
                 "--scale, --background, --quality and --font apply to images only; add --format png or jpeg",
             )
+        } else if f != Format::Svg && *flat {
+            Some("--flat applies to SVG output only")
         } else if f == Format::Png && quality.is_some() {
             Some("--quality applies to JPEG output only")
         } else if scale.is_some_and(|s| !(s.is_finite() && s > 0.0)) {
@@ -301,6 +309,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
             background,
             quality,
             font,
+            flat,
             options,
             id,
             error_format,
@@ -375,6 +384,8 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 };
                 naiad::render_ascii_with_overrides(&src, &opts, &overrides)
                     .map(|r| (r.text, r.warnings))
+            } else if flat {
+                naiad::render_flat_svg_with_warnings(&src, &opts).map(|r| (r.svg, r.warnings))
             } else {
                 naiad::render_with_warnings(&src, &opts).map(|r| (r.svg, r.warnings))
             };

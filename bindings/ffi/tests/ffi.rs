@@ -7,8 +7,9 @@ use std::ptr;
 
 use naiad_ffi::{
     NAIAD_INVALID_ARGUMENT, NAIAD_OK, NAIAD_RENDER_ERROR, naiad_bytes_free, naiad_detect,
-    naiad_render, naiad_render_ascii, naiad_render_image, naiad_render_image_with_fonts,
-    naiad_render_with_warnings, naiad_string_free, naiad_upstream_mermaid_version, naiad_version,
+    naiad_render, naiad_render_ascii, naiad_render_flat_svg, naiad_render_image,
+    naiad_render_image_with_fonts, naiad_render_with_warnings, naiad_string_free,
+    naiad_upstream_mermaid_version, naiad_version,
 };
 
 const PETS: &str = "pie title Pets\n  \"Dogs\" : 386\n  \"Cats\" : 85\n  \"Rats\" : 15";
@@ -65,6 +66,28 @@ fn render_ascii(source: &str, options: Option<&str>) -> (i32, String, Option<Str
         })
     };
     (code, take(out).unwrap(), take(warnings))
+}
+
+#[test]
+fn renders_flat_svg() {
+    let source = CString::new(PETS).unwrap();
+    let options = CString::new(r#"{"theme":"dark","nope":1}"#).unwrap();
+    let mut out: *mut c_char = ptr::null_mut();
+    let mut warnings: *mut c_char = ptr::null_mut();
+    // SAFETY: valid C strings and valid out pointers.
+    let code = unsafe {
+        naiad_render_flat_svg(source.as_ptr(), options.as_ptr(), &mut out, &mut warnings)
+    };
+    assert_eq!(code, NAIAD_OK);
+    let svg = take(out).unwrap();
+    assert!(svg.starts_with("<svg") && !svg.contains("var("), "{svg}");
+    assert!(take(warnings).unwrap().contains("OPTION_UNKNOWN"));
+    // Warnings are optional.
+    // SAFETY: valid C strings and a valid out pointer.
+    let code =
+        unsafe { naiad_render_flat_svg(source.as_ptr(), ptr::null(), &mut out, ptr::null_mut()) };
+    assert_eq!(code, NAIAD_OK);
+    assert!(!take(out).unwrap().contains("var("));
 }
 
 #[test]

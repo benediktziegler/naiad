@@ -1445,21 +1445,8 @@ pub fn render_image_with_fonts(
     format: ImageFormat,
     fonts: &[&[u8]],
 ) -> Result<ImageRendered, Error> {
-    let (pre, render, resolved) = prepare(src, options, |diagram| {
-        renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
-            diagram: diagram.id.into(),
-        })
-    })?;
-    let options = resolved.options.as_ref().unwrap_or(options);
-    let mut theme = options.theme_config();
-    apply_engine(&mut theme, options, &resolved);
-    theme.warnings = resolved.layout_warnings;
-    theme.literal = true;
-    let rendered = render(src, &pre, options, &theme)?;
-    // The output limit applies to the SVG the image is drawn from.
-    limit_error(theme.limits.check_output(&rendered.svg))?;
-    let mut warnings = option_warnings(options);
-    warnings.extend(rendered.warnings);
+    let (rendered, options) = render_literal(src, options)?;
+    let mut warnings = rendered.warnings;
     let raster = options.raster.resolve(&mut warnings);
     let image = naiad_raster::rasterize(&rendered.svg, format, &raster, fonts, &mut warnings)?;
     Ok(ImageRendered {
@@ -1468,6 +1455,74 @@ pub fn render_image_with_fonts(
         height: image.height,
         warnings,
     })
+}
+
+/// Renders a diagram to an SVG document that renderers without CSS custom properties can
+/// draw, such as usvg and resvg: every theme colour is a literal value instead of a `var()`,
+/// and the root `<svg>` has a fixed `width` and `height` (its `viewBox` size). This is the SVG
+/// `render_image` draws, for integrators that draw SVG themselves (an editor's preview, a
+/// native UI). Unlike [`render`], it is not upstream's output byte for byte, and
+/// `theme: "auto"` draws the light colours.
+///
+/// ```
+/// # #[cfg(feature = "pie")] {
+/// let svg = naiad::render_flat_svg("pie\n  \"Dogs\" : 386", &naiad::Options::default()).unwrap();
+/// assert!(svg.starts_with("<svg") && !svg.contains("var("));
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// As [`render`], and [`Error::Internal`] when the diagram is too large to draw (an infinite
+/// size, or one past 32-bit floats, as a diagram whose config overflows writes).
+pub fn render_flat_svg(src: &str, options: &Options) -> Result<String, Error> {
+    render_flat_svg_with_warnings(src, options).map(|r| r.svg)
+}
+
+/// [`render_flat_svg`], with the warnings of [`render_with_warnings`].
+///
+/// # Errors
+///
+/// As [`render_flat_svg`].
+pub fn render_flat_svg_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
+    let (mut rendered, _) = render_literal(src, options)?;
+    let flat = naiad_core::svg::flatten(&rendered.svg);
+    if let Some(v) = flat.oversized {
+        return Err(Error::Internal {
+            message: format!("the diagram is too large to draw (viewBox {v})"),
+        });
+    }
+    rendered.svg = flat.svg;
+    Ok(rendered)
+}
+
+/// [`render_with_warnings`] with the theme's colour aliases declared as literal values
+/// ([`ThemeConfig::literal`]), as [`render_flat_svg`] and `render_image` need them, and the
+/// options the source's config resolved to.
+fn render_literal<'a>(
+    src: &str,
+    options: &'a Options,
+) -> Result<(Rendered, std::borrow::Cow<'a, Options>), Error> {
+    let (pre, render, mut resolved) = prepare(src, options, |diagram| {
+        renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
+            diagram: diagram.id.into(),
+        })
+    })?;
+    let options = resolved
+        .options
+        .take()
+        .map_or(std::borrow::Cow::Borrowed(options), std::borrow::Cow::Owned);
+    let mut theme = options.theme_config();
+    apply_engine(&mut theme, &options, &resolved);
+    theme.warnings = resolved.layout_warnings;
+    theme.literal = true;
+    let mut rendered = render(src, &pre, &options, &theme)?;
+    // The output limit applies to the SVG before it is flattened or drawn.
+    limit_error(theme.limits.check_output(&rendered.svg))?;
+    let mut warnings = option_warnings(&options);
+    warnings.append(&mut rendered.warnings);
+    rendered.warnings = warnings;
+    Ok((rendered, options))
 }
 
 /// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know. The problem is in the

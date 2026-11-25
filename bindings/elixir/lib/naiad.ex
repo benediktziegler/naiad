@@ -36,6 +36,11 @@ defmodule Naiad do
   `width` (pixels, wins over `scale`), `background` (a CSS colour, default `"white"`;
   `"transparent"` for a see-through PNG) and `quality` (JPEG, 1 to 100, default 90).
 
+  `flat: true` makes `render/2` write every theme colour as a literal value instead of a CSS
+  variable and give the root a fixed size, for SVG renderers without CSS custom properties
+  (resvg, a native UI); it is naiad's own output, not Mermaid's, and `theme: "auto"` then
+  draws the light colours.
+
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
   `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their
   box heights. `:theme` picks one of Mermaid's themes (`"redux-color"` by default,
@@ -104,7 +109,9 @@ defmodule Naiad do
   @spec render_with_warnings(String.t(), keyword() | map()) ::
           {:ok, String.t(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}
   def render_with_warnings(source, options \\ []) when is_binary(source) do
-    case Naiad.Native.render(source, normalize(options)) do
+    {flat, options} = pop_option(normalize(options), :flat, false)
+
+    case Naiad.Native.render(source, options, flat == true) do
       {:ok, svg, warnings} -> {:ok, svg, warnings}
       {:error, error} -> {:error, Naiad.Error.from_native(error)}
     end
@@ -186,7 +193,8 @@ defmodule Naiad do
           {:ok, binary(), [Naiad.Error.diagnostic()]} | {:error, Naiad.Error.t()}
   def render_image_with_warnings(source, format \\ :png, options \\ [])
       when is_binary(source) and is_atom(format) do
-    {fonts, options} = pop_fonts(normalize(options))
+    {fonts, options} = pop_option(normalize(options), :fonts, [])
+    fonts = List.wrap(fonts)
 
     case Naiad.Native.render_image(source, Atom.to_string(format), options, fonts) do
       {:ok, image, _width, _height, warnings} -> {:ok, image, warnings}
@@ -194,15 +202,14 @@ defmodule Naiad do
     end
   end
 
-  defp pop_fonts(options) when is_map(options) do
-    {fonts, rest} = Map.pop(options, :fonts, [])
-    {fonts, rest} = if fonts == [], do: Map.pop(rest, "fonts", []), else: {fonts, rest}
-    {List.wrap(fonts), rest}
+  # Takes a key the NIF reads as an argument, not as an option, out of the options.
+  defp pop_option(options, key, default) when is_map(options) do
+    {value, rest} = Map.pop(options, key, default)
+    if value == default, do: Map.pop(rest, Atom.to_string(key), default), else: {value, rest}
   end
 
-  defp pop_fonts(options) when is_list(options) do
-    {fonts, rest} = Keyword.pop(options, :fonts, [])
-    {List.wrap(fonts), rest}
+  defp pop_option(options, key, default) when is_list(options) do
+    Keyword.pop(options, key, default)
   end
 
   @doc """

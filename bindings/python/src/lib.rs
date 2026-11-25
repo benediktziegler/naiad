@@ -22,11 +22,23 @@ create_exception!(
 /// Returns the SVG and the warnings as a JSON array. Raises `RenderError(json)` when the
 /// render fails or `options` is not valid (kind `invalid_options`). Diagnostic ranges are
 /// code point offsets, as Python indexes strings. The GIL is released while rendering.
+/// `flat` renders the flat SVG (`naiad::render_flat_svg`): literal colours and a fixed size.
 #[pyfunction]
-#[pyo3(signature = (source, options=None))]
-fn render(py: Python<'_>, source: &str, options: Option<&str>) -> PyResult<(String, String)> {
+#[pyo3(signature = (source, options=None, flat=false))]
+fn render(
+    py: Python<'_>,
+    source: &str,
+    options: Option<&str>,
+    flat: bool,
+) -> PyResult<(String, String)> {
     let options = read_options(options)?;
-    let mut result = py.detach(|| naiad::render_with_warnings(source, &options));
+    let mut result = py.detach(|| {
+        if flat {
+            naiad::render_flat_svg_with_warnings(source, &options)
+        } else {
+            naiad::render_with_warnings(source, &options)
+        }
+    });
     naiad::convert_result_ranges(source, &mut result, OffsetUnit::Char);
     match result {
         Ok(rendered) => {
