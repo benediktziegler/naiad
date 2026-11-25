@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons not rendered: \"bomb\". Mindmap ::icon() references no icons extension draws, or not written as pack:name or \"<pack> <pack>-<name>\", are shown as written."
+  }
+]

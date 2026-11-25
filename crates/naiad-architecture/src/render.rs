@@ -18,9 +18,10 @@ use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_la
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
-use crate::builtins::{ART_SIZE, WHITE, builtin, draw_builtin};
+use crate::builtins::{ART_SIZE, BUILTIN_PACK, WHITE, builtin, draw_builtin};
 use crate::layout::{ArchitectureLayout, METRICS, NodeKind, NodeView, Sizes};
 use crate::model::{ArchitectureModel, Edge, Side};
+use naiad_core::icons::Glyph;
 
 /// Icons drawn as v12's `?` square.
 pub const ICON_NOT_RENDERED: &str = "ICON_NOT_RENDERED";
@@ -481,15 +482,26 @@ fn draw_art(w: &mut SvgWriter, name: &str, size: f64, at: P) {
     draw_builtin(w, name, t);
 }
 
-/// Draws the icon `name` in a `size` square with its corner at `at`: a built-in, else v12's
-/// `?` square. True when it drew the `?` (naiad has no icon packs).
-fn draw_icon(w: &mut SvgWriter, name: &str, size: f64, at: P) -> bool {
+/// Draws the icon `name` in a `size` square with its corner at `at`: a built-in, the icons
+/// extension's glyph, or v12's `?` square. True when it drew the `?` for a name no extension
+/// warned about (the render's one `ICON_NOT_RENDERED` lists it).
+fn draw_icon(w: &mut SvgWriter, inline: &Inline, name: &str, size: f64, at: P) -> bool {
     if let Some(own) = builtin(name) {
         draw_art(w, own, size, at);
         return false;
     }
+    let glyph = naiad_core::icons::glyph(inline, name, size, Some(BUILTIN_PACK), None);
+    if let Glyph::Drawn(g) = &glyph {
+        w.open(
+            "g",
+            &[("transform", Some(Value::Str(translate(at.x, at.y))))],
+        );
+        w.fragment(g);
+        w.close();
+        return false;
+    }
     draw_art(w, "unknown", size, at);
-    true
+    !matches!(glyph, Glyph::Unresolved)
 }
 
 /// A text icon's text: laid out as a label wrapped to the square less v12's 1 px margin, cut
@@ -511,9 +523,7 @@ fn fit_text_icon(text: &str, ctx: &Ctx<'_>) -> Option<LabelBox> {
             ..LabelOptions::default()
         },
     );
-    let bottoms: Vec<f64> = (0..label.lines.len())
-        .map(|i| (i + 1) as f64 * label.line_height)
-        .collect();
+    let bottoms = line_bottoms(&label);
     let mut most = 0;
     while most < bottoms.len() && bottoms[most] <= room {
         most += 1;
@@ -545,8 +555,32 @@ fn fit_text_icon(text: &str, ctx: &Ctx<'_>) -> Option<LabelBox> {
         indents,
         width,
         height: bottoms[most - 1],
+        baselines: label
+            .baselines
+            .as_ref()
+            .map(|b| b[..most.min(b.len())].to_vec()),
         ..label
     })
+}
+
+/// Where each line of `label` ends, down from its top: `lineHeight` apart, or as far as an
+/// inline box grew a line (a line is as tall as its tallest box above and below the baseline).
+fn line_bottoms(label: &LabelBox) -> Vec<f64> {
+    label
+        .lines
+        .iter()
+        .enumerate()
+        .map(|(i, line)| {
+            let Some(baselines) = &label.baselines else {
+                return (i + 1) as f64 * label.line_height;
+            };
+            let mut below = label.line_height - label.baseline;
+            for b in line.iter().filter_map(|r| r.inline.as_ref()) {
+                below = jsnum::max(below, b.height - b.baseline);
+            }
+            baselines[i] + below
+        })
+        .collect()
 }
 
 /// `runs` cut from the end until it and an ellipsis fit in `room`, and its width.
@@ -563,6 +597,7 @@ fn with_ellipsis(
             let dots = ctx.measurer.width(ELLIPSIS, ctx.font, style);
             return (
                 vec![naiad_core::text::Run {
+                    inline: None,
                     text: ELLIPSIS.into(),
                     style,
                     width: dots,
@@ -572,7 +607,7 @@ fn with_ellipsis(
         };
         let rest = width - last.width;
         let dots = ctx.measurer.width(ELLIPSIS, ctx.font, last.style);
-        if rest + dots <= room {
+        if !last.is_box() && rest + dots <= room {
             // The longest head of this run that fits with the ellipsis (whole code points).
             let chars: Vec<char> = last.text.chars().collect();
             let text_of = |k: usize| {
@@ -715,7 +750,7 @@ pub fn render_architecture(
     let mut unresolved: Vec<String> = Vec::new();
     draw_edges(&mut w, &paint, &edges);
     draw_nodes(&mut w, model, layout, &ctx, &paint, &nodes, &mut unresolved);
-    draw_groups(&mut w, model, layout, &paint, &mut unresolved);
+    draw_groups(&mut w, model, layout, &paint, ctx.inline, &mut unresolved);
     w.close();
     if !unresolved.is_empty() {
         let mut names: Vec<String> = Vec::new();
@@ -947,7 +982,7 @@ fn draw_service(
     }
     let corner = P { x: 0.0, y: 0.0 };
     if let Some(icon) = &service.icon {
-        if draw_icon(w, icon, size, corner) {
+        if draw_icon(w, ctx.inline, icon, size, corner) {
             unresolved.push(icon.clone());
         }
     } else if let Some(text) = &service.icon_text {
@@ -994,6 +1029,7 @@ fn draw_groups(
     model: &ArchitectureModel,
     layout: &ArchitectureLayout,
     paint: &Paints,
+    inline: &Inline,
     unresolved: &mut Vec<String>,
 ) {
     let sizes = &layout.sizes;
@@ -1042,7 +1078,7 @@ fn draw_groups(
                     x: left,
                     y: middle - icon / 2.0,
                 };
-                if draw_icon(w, name, icon, at) {
+                if draw_icon(w, inline, name, icon, at) {
                     unresolved.push(name.clone());
                 }
             }

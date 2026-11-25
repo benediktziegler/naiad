@@ -89,6 +89,10 @@ conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
                              (dist/generated/*.monarch.js), copied as data into
                              bindings/cli/src/highlight/grammars.json for the CLI's
                              language server
+  @mermaid-js/plugin-icons   (13.0.0-alpha.3) the icons extension: icon names, pack
+                             lookup, body conversion and attribute checks, label icons,
+                             glyphs and postRender (crates/naiad-core/src/icons), with
+                             core's inline boxes (src/text/inline, label and writer parts)
 
 The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copied from
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
@@ -207,6 +211,39 @@ Mermaid 12's `formatUrl` calls it.
 MIT License
 
 Copyright (c) 2017 Braintree
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+@iconify/utils
+--------------
+
+crates/naiad-core/src/icons/name.rs and crates/naiad-core/src/icons/resolve.rs port
+@mermaid-js/plugin-icons' `src/name.ts` and `src/resolve.ts`, which are ported from Iconify's
+utilities 3.1.7 (https://github.com/iconify/iconify): the icon lookup (`getIconData`,
+`getIconsTree`, `mergeIconData`, `mergeIconTransformations`), the box and transform part of
+`iconToSVG`, and the icon name split (`stringToIcon`). @iconify/utils is used under the MIT
+License:
+
+MIT License
+
+Copyright (c) 2021-PRESENT Vjacheslav Trushkin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

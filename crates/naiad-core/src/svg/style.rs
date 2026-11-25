@@ -416,6 +416,15 @@ pub struct CheckedStyle {
     pub text: Attrs,
 }
 
+/// Whether `name` is a property [`check_style`] keeps as a presentation attribute (upstream's
+/// `STYLE_PROPERTIES`), as the static name.
+pub fn style_property(name: &str) -> Option<&'static str> {
+    PROPERTIES
+        .iter()
+        .find(|(p, _, _)| *p == name)
+        .map(|(p, _, _)| *p)
+}
+
 /// Checks Mermaid style declarations (`["fill:#f9f", "stroke-width:4px"]`). Unknown properties
 /// and unsafe values are dropped with a warning. Later declarations win.
 pub fn check_style(declarations: &[String], warnings: &mut Vec<Diagnostic>) -> CheckedStyle {

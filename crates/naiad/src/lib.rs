@@ -100,6 +100,14 @@ pub struct Options {
     /// renderers without CSS custom properties. Diagram text cannot set it.
     #[serde(deserialize_with = "null_is_default")]
     pub output: OutputOptions,
+    /// Icon packs (upstream's `registerIconPacks` with `@mermaid-js/plugin-icons` registered):
+    /// `[{"name": "fa", "icons": <Iconify JSON>}]`. With them, label icons (`fa:fa-car`) are
+    /// drawn as inline boxes and icon shapes (flowchart `@{ icon: … }`, architecture and
+    /// mindmap icons) as glyphs; an icon no pack has is shown as written with one
+    /// `ICON_NOT_RENDERED` naming it. An empty list turns the extension on with no packs.
+    /// SVG and image output only. Diagram text cannot set it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon_packs: Option<naiad_core::icons::IconPackList>,
     /// v12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
     /// `limits` sets it (see [`Options::resolved_limits`]). Agentflow diagrams also read it, as
     /// upstream does: past it they are lexed without their comments.
@@ -345,13 +353,18 @@ impl Options {
             link_schemes: self.link_schemes.clone(),
             text_output: false,
             no_css_variables: self.output.css_variables == Some(serde_json::Value::Bool(false)),
+            inline: self
+                .icon_packs
+                .clone()
+                .map(|packs| std::rc::Rc::new(naiad_core::text::Inline::with_icons(packs))),
         }
     }
 
-    /// [`Options::theme_config`] for a text output render.
+    /// [`Options::theme_config`] for a text output render, which draws no icons.
     fn text_theme_config(&self) -> ThemeConfig {
         ThemeConfig {
             text_output: true,
+            inline: None,
             ..self.theme_config()
         }
     }
@@ -426,6 +439,7 @@ impl Default for Options {
             security_level: None,
             link_schemes: None,
             output: OutputOptions::default(),
+            icon_packs: None,
             max_text_size: None,
             max_edges: None,
             limits: LimitOptions::default(),
@@ -1253,11 +1267,32 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     apply_engine(&mut theme, options, &resolved);
     theme.warnings = resolved.layout_warnings;
     let mut rendered = render(src, &pre, options, &theme)?;
+    post_render(&theme, &mut rendered)?;
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
     rendered.warnings = warnings;
     Ok(rendered)
+}
+
+/// The icons extension's `postRender`, when the render has icon packs: label icons take
+/// their label's colour, and the render's icon warnings follow the diagram's. As upstream, what
+/// it leaves is checked against the SVG allow-list again: numbers it refuses fail the render.
+fn post_render(
+    theme: &naiad_core::theme::ThemeConfig,
+    rendered: &mut Rendered,
+) -> Result<(), Error> {
+    if let Some(inline) = &theme.inline {
+        if let Some(problem) = naiad_core::icons::post_render(inline, &mut rendered.svg) {
+            return Err(Error::Internal {
+                message: format!(
+                    "An extension's postRender output fails the allow-list: {problem}"
+                ),
+            });
+        }
+        rendered.warnings.append(&mut inline.take());
+    }
+    Ok(())
 }
 
 /// A breached limit as the render's error: upstream's `LIMIT` error, which carries the one
@@ -1550,6 +1585,7 @@ fn render_literal<'a>(
     theme.warnings = resolved.layout_warnings;
     theme.literal = true;
     let mut rendered = render(src, &pre, &options, &theme)?;
+    post_render(&theme, &mut rendered)?;
     // The output limit applies to the SVG before it is flattened or drawn.
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(&options);
@@ -2915,6 +2951,70 @@ mod tests {
             error_codes(render_ascii_with_warnings(src, &o)),
             ["OUTPUT_LIMIT"]
         );
+    }
+
+    #[cfg(feature = "flowchart")]
+    #[test]
+    fn icon_packs() {
+        const GLYPH: &str = "M0 0h16v16H0z";
+        let packs = r#"[{"name": "fa", "icons": {"icons": {"car": {"body": "<path d=\"M0 0h16v16H0z\"/>"}}}}]"#;
+        let src = "flowchart LR\n  a[\"fa:fa-car Car\"]";
+        let render = |options: &str, src: &str| {
+            let o = Options::from_json(options).unwrap();
+            assert!(o.unknown_keys().is_empty(), "{options}");
+            render_with_warnings(src, &o).unwrap()
+        };
+        assert!(!render("{}", src).svg.contains(GLYPH));
+        let r = render(&format!(r#"{{"iconPacks": {packs}}}"#), src);
+        assert!(r.svg.contains(GLYPH));
+        assert!(r.warnings.is_empty());
+        // An empty list turns the extension on: the icon is not resolved, and says why.
+        let r = render(r#"{"iconPacks": []}"#, src);
+        assert_eq!(r.warnings[0].code, "ICON_NOT_RENDERED");
+        assert!(
+            r.warnings[0]
+                .message
+                .contains(r#"no pack "fa" is registered"#)
+        );
+        // A later pack of the same name replaces the earlier one.
+        let two = format!(
+            r#"{{"iconPacks": [{{"name": "fa", "icons": {{"icons": {{}}}}}}, {}]}}"#,
+            &packs[1..packs.len() - 1]
+        );
+        assert!(render(&two, src).svg.contains(GLYPH));
+        // Diagram text cannot set it.
+        let fm = format!("---\nconfig:\n  iconPacks: {packs}\n---\n{src}");
+        let r = render("{}", &fm);
+        assert!(!r.svg.contains(GLYPH));
+        assert!(!r.warnings.is_empty());
+        // A pack must be `{ name, icons }`.
+        for bad in [
+            r#"[{"name": "fa"}]"#,
+            r#"[{"name": "", "icons": {}}]"#,
+            r#"[{"name": "fa", "loader": 1, "icons": {}}]"#,
+            r#"{"fa": {}}"#,
+        ] {
+            assert!(
+                Options::from_json(&format!(r#"{{"iconPacks": {bad}}}"#)).is_err(),
+                "{bad}"
+            );
+        }
+        // With the extension on, numbers the SVG allow-list refuses fail the render, as
+        // upstream checks a postRender's output again.
+        #[cfg(feature = "sankey")]
+        {
+            let sankey = "sankey\nA,B,1\n";
+            let huge = r#"{"sankey": {"width": 1e308}}"#;
+            let svg = render_with_warnings(sankey, &Options::from_json(huge).unwrap())
+                .unwrap()
+                .svg;
+            assert!(svg.contains("Infinity"));
+            let on = r#"{"iconPacks": [], "sankey": {"width": 1e308}}"#;
+            match render_with_warnings(sankey, &Options::from_json(on).unwrap()) {
+                Err(Error::Internal { message }) => assert!(message.contains("allow-list")),
+                other => panic!("{other:?}"),
+            }
+        }
     }
 
     #[cfg(feature = "flowchart")]

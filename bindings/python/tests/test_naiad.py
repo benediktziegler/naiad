@@ -75,6 +75,17 @@ def test_security_options() -> None:
     assert [w["code"] for w in warnings] == ["SECURITY_LEVEL", "URL_REFUSED"]
 
 
+def test_icon_packs() -> None:
+    src = 'flowchart LR\n  a["fa:fa-my_car Car"]'
+    packs = [{"name": "fa", "icons": {"icons": {"my_car": {"body": '<path d="M0 0h16v16H0z"/>'}}}}]
+    assert "M0 0h16v16H0z" not in naiad.render(src)
+    assert "M0 0h16v16H0z" in naiad.render(src, {"iconPacks": packs})
+    _, warnings = naiad.render_with_warnings('flowchart LR\n  a["fab:fa-x"]', {"iconPacks": packs})
+    assert [w["code"] for w in warnings] == ["ICON_NOT_RENDERED"]
+    with pytest.raises(naiad.InvalidOptionsError):
+        naiad.render(src, {"iconPacks": [{"name": "fa"}]})
+
+
 def test_render_with_warnings() -> None:
     svg, warnings = naiad.render_with_warnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"', {"flowchrt": {}}

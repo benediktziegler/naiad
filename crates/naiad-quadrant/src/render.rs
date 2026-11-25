@@ -136,11 +136,16 @@ fn measure_all(
 ) -> Labels {
     // Upstream measures the labels above or left of the square, then the title, first (for
     // their lifts): their inline spans warn in that order.
+    let font_of = |at: &Anchor| Font {
+        family: family.to_owned(),
+        size: at.font_size,
+        weight: FONT_WEIGHT,
+    };
     for l in layout.axis_labels.iter().filter(|l| l.before) {
-        inline.extract(&l.text.label.text);
+        inline.extract(&l.text.label.text, &font_of(&l.text), measurer);
     }
     if let Some((_, t)) = &layout.title {
-        inline.extract(&t.label.text);
+        inline.extract(&t.label.text, &font_of(t), measurer);
     }
     let boxes: Vec<LabelBox> = anchors(layout)
         .iter()
@@ -276,7 +281,7 @@ fn draw_text(w: &mut SvgWriter, at: &Anchor, label: &LabelBox, lift: f64, fill: 
     let transform = transforms(&[&translate(at.x, at.y), &rotate(at.rotation, None)]);
     let plain = (label.lines.len() == 1 && label.lines[0].len() == 1)
         .then(|| &label.lines[0][0])
-        .filter(|r| r.style == Style::NONE);
+        .filter(|r| r.style == Style::NONE && !r.is_box());
     if let Some(run) = plain {
         let attrs = Attrs::new()
             .with("x", n(0.0))

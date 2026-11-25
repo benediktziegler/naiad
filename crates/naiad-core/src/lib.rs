@@ -12,6 +12,7 @@ pub mod ascii;
 pub mod config;
 pub mod error;
 pub mod hash;
+pub mod icons;
 pub mod jsmath;
 pub mod jsnum;
 pub mod layout;

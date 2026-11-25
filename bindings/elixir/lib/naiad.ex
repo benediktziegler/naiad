@@ -67,6 +67,9 @@ defmodule Naiad do
   lowercase schemes links may use instead of `http`, `https` and `mailto`) decide which links
   are kept; refused ones warn `"URL_REFUSED"`. `output: %{css_variables: false}` writes theme
   colours, lengths, fonts and filters as values instead of CSS variables, as Mermaid does.
+  `:icon_packs` (a list of `%{name: ..., icons: ...}`, `icons` a pack's Iconify JSON, whose
+  keys are kept as written rather than camelCased) turns on Mermaid's icons extension: icons
+  in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
 
   naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
   THIRD_PARTY_NOTICES for Mermaid and the projects it builds on.

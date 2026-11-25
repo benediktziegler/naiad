@@ -1,0 +1,15 @@
+flowchart LR
+  a@{ icon: "fa:car", form: "circle", label: "Car" }
+  b@{ icon: "fa:bus", form: "square", label: "Bus", pos: "t" }
+  c@{ icon: "fa:auto", form: "rounded", label: "Flipped", h: 64 }
+  d@{ icon: "fa:rot", label: "Rotated" }
+  e@{ icon: "fa:flip", form: "circle", w: 80, h: 30 }
+  f@{ icon: "fab:git", form: "square", label: "Offset view box" }
+  g@{ icon: "fa:nope", form: "circle", label: "Missing" }
+  h@{ icon: "zz:x", form: "square" }
+  i@{ icon: "car", label: "No pack" }
+  j@{ icon: "fa:loop", form: "rounded" }
+  a --> b --> c --> d
+  e --> f --> g --> h --> i --> j
+  style a stroke:#0a0
+  style b fill:#ffd,stroke:blue

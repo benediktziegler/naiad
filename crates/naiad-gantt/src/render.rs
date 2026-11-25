@@ -167,7 +167,9 @@ fn draw_text(out: &mut Out, x: f64, y: f64, anchor: Anchor, t: &LabelBox, attrs:
         return;
     }
     let run = (t.lines.len() == 1 && t.lines[0].len() == 1).then(|| &t.lines[0][0]);
-    if let Some(run) = run.filter(|r| !r.style.has(Style::MONO) && !r.style.has(Style::UNDERLINE)) {
+    if let Some(run) =
+        run.filter(|r| !r.is_box() && !r.style.has(Style::MONO) && !r.style.has(Style::UNDERLINE))
+    {
         let mut a = attrs.to_vec();
         a.extend([
             ("x", num(x)),
@@ -457,6 +459,7 @@ fn draw_section(s: &mut Scene<'_>, t: &SectionTitle, i: usize) {
     }
     let pitch = t.line_height;
     let b = LabelBox {
+        baselines: None,
         lines: text.lines.clone(),
         indents: text.indents.clone(),
         widths: text.widths.clone(),

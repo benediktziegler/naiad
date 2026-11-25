@@ -6,7 +6,8 @@
 //! A streaming SVG writer.
 //!
 //! Not ported yet: the element and attribute allow-list checks, the tree backing used for
-//! `postRender` hooks, outlines and labels with inline boxes.
+//! `postRender` hooks (the icons extension's, the one naiad has, edits the written SVG
+//! instead: [`crate::icons::post_render`]) and outlines.
 
 use super::escape::{esc, esc_attr, esc_attr_into, esc_into, num_into};
 use super::hops::HopStyle;
@@ -468,6 +469,10 @@ impl SvgWriter {
         if lines.is_empty() {
             return;
         }
+        if lines.iter().any(|l| l.iter().any(Run::is_box)) {
+            self.label_boxed(label, cx, cy, attrs);
+            return;
+        }
         let top = cy - label.height / 2.0;
         let left = label.left.then(|| cx - label.width / 2.0);
         let anchor = if left.is_none() { "middle" } else { "start" };
@@ -504,6 +509,74 @@ impl SvgWriter {
             }
         }
         self.close();
+    }
+
+    /// A label with inline boxes: every line is placed from its measured widths, with
+    /// `text-anchor: start`, so the text after a box starts where the box ends. The text is one
+    /// `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline
+    /// on the line's, carrying the label's paint (`class`, `fill`, `style`) for its node to
+    /// inherit.
+    fn label_boxed(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr]) {
+        let top = cy - label.height / 2.0;
+        let left = label.left.then(|| cx - label.width / 2.0);
+        let mut boxes: Vec<(f64, f64, &Run)> = Vec::new();
+        let mut open = false;
+        for (i, line) in label.lines.iter().enumerate() {
+            let y = top + label.baseline_of(i);
+            let width: f64 = line.iter().map(|r| r.width).sum();
+            let mut x = match left {
+                None => cx - width / 2.0,
+                Some(l) => l + label.indents.get(i).copied().unwrap_or(0.0),
+            };
+            let mut placed = false;
+            for run in line {
+                if let Some(b) = &run.inline {
+                    boxes.push((x, y - b.baseline, run));
+                    placed = false;
+                } else {
+                    if !open {
+                        let mut a = Attrs(attrs.to_vec());
+                        a.set("text-anchor", Value::from("start"));
+                        a.set("xml:space", Value::from("preserve"));
+                        self.open("text", &a);
+                        open = true;
+                    }
+                    self.open("tspan", &span_attrs(run, (!placed).then_some((x, y))));
+                    self.text(&run.text);
+                    self.close();
+                    placed = true;
+                }
+                x += run.width;
+            }
+        }
+        if open {
+            self.close();
+        }
+        let get = |name: &str| {
+            attrs
+                .iter()
+                .find(|(n, _)| *n == name)
+                .and_then(|(_, v)| v.clone())
+        };
+        for (x, y, run) in boxes {
+            let at = super::path::translate(x, y);
+            let transform = match get("transform") {
+                None => at,
+                Some(Value::Str(t)) => super::path::transforms(&[&t, &at]),
+                Some(_) => at,
+            };
+            self.open(
+                "g",
+                &[
+                    ("class", get("class")),
+                    ("fill", get("fill")),
+                    ("style", get("style")),
+                    ("transform", Some(Value::Str(transform))),
+                ],
+            );
+            self.fragment(&run.inline.as_ref().expect("a box run").node);
+            self.close();
+        }
     }
 
     /// Writes a `<style>` element.

@@ -921,7 +921,15 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
     if let Some(url) = img {
         assets::draw_image(&mut sc.w, view, url, sc.ctx.security_level, sc.warnings);
     } else if icon.is_some() {
-        assets::draw_icon(&mut sc.w, view, &shape_attrs, sc.ctx.theme.inline());
+        // The glyph takes the author's stroke, else nodeBorder (`node.stroke`, the gradient
+        // under neo).
+        let paint = view
+            .style
+            .shape
+            .str("stroke")
+            .unwrap_or(&sc.paint.node.stroke)
+            .to_owned();
+        assets::draw_icon(&mut sc.w, view, &shape_attrs, &paint, sc.ctx.theme);
         sc.warnings.extend(sc.ctx.theme.inline().take());
     } else {
         draw_shape(

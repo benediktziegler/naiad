@@ -1,0 +1,10 @@
+flowchart TD
+  a["fa:fa-car Car and fa:fa-bus bus"] -- "fab:fa-git edge" --> b("fa:fa-tall tall fa:fa-flip")
+  b --> c{"fa:fa-nope missing, fas:fa-car no pack"}
+  subgraph s["fa:fa-auto group title"]
+    d["**bold** fa:fa-car `code` fa:fa-rot"]
+  end
+  c --> d
+  style d color:#c00
+  classDef warm fill:#fee,color:#a00
+  class a warm

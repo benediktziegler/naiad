@@ -126,7 +126,7 @@ fn render_image<'a>(
 }
 
 fn read_options(options: Term<'_>) -> Result<naiad::Options, String> {
-    to_json(options, 0)
+    to_json(options, 0, Keys::Camel)
         .and_then(|json| naiad::Options::from_json_value(json).map_err(|e| e.to_string()))
 }
 
@@ -231,9 +231,35 @@ fn encode_diagnostic<'a>(env: Env<'a>, d: &naiad::Diagnostic) -> NifResult<Term<
     )
 }
 
+/// How [`to_json`] writes the keys of a map or keyword list.
+#[derive(Clone, Copy, PartialEq)]
+enum Keys {
+    /// camelCase, as every option key.
+    Camel,
+    /// The root `iconPacks` list: its items are packs.
+    Packs,
+    /// One `{name, icons}` pack: camelCase keys, its `icons` (Iconify JSON) verbatim.
+    Pack,
+    /// As written: the icon names and keys of a pack's Iconify JSON.
+    Verbatim,
+}
+
+impl Keys {
+    /// The mode of the value under `key`, at `depth`.
+    fn under(self, key: &str, depth: usize) -> Keys {
+        match self {
+            Keys::Camel if depth == 0 && key == "iconPacks" => Keys::Packs,
+            Keys::Pack if key == "icons" => Keys::Verbatim,
+            Keys::Verbatim => Keys::Verbatim,
+            _ => Keys::Camel,
+        }
+    }
+}
+
 /// Converts an Elixir term to JSON. Maps and keyword lists become objects with camelCase
-/// keys; atoms other than `true`, `false` and `nil` become strings.
-fn to_json(term: Term<'_>, depth: usize) -> Result<Value, String> {
+/// keys, except the Iconify JSON of the `iconPacks`, whose keys stay as written; atoms other
+/// than `true`, `false` and `nil` become strings.
+fn to_json(term: Term<'_>, depth: usize, keys: Keys) -> Result<Value, String> {
     if depth > MAX_OPTIONS_DEPTH {
         return Err(format!(
             "options nest deeper than {MAX_OPTIONS_DEPTH} levels"
@@ -271,7 +297,9 @@ fn to_json(term: Term<'_>, depth: usize) -> Result<Value, String> {
                 .decode::<rustler::MapIterator>()
                 .map_err(|_| "bad map")?
             {
-                object.insert(key_string(key)?, to_json(value, depth + 1)?);
+                let key = key_string(key, keys != Keys::Verbatim)?;
+                let value = to_json(value, depth + 1, keys.under(&key, depth))?;
+                object.insert(key, value);
             }
             Ok(Value::Object(object))
         }
@@ -285,13 +313,22 @@ fn to_json(term: Term<'_>, depth: usize) -> Result<Value, String> {
                 let mut object = Map::new();
                 for item in items {
                     let pair = get_tuple(item).map_err(|_| "bad keyword list")?;
-                    object.insert(key_string(pair[0])?, to_json(pair[1], depth + 1)?);
+                    let key = key_string(pair[0], keys != Keys::Verbatim)?;
+                    let value = to_json(pair[1], depth + 1, keys.under(&key, depth))?;
+                    object.insert(key, value);
                 }
                 Ok(Value::Object(object))
             } else {
                 items
                     .into_iter()
-                    .map(|item| to_json(item, depth + 1))
+                    .map(|item| {
+                        let mode = if keys == Keys::Packs {
+                            Keys::Pack
+                        } else {
+                            keys
+                        };
+                        to_json(item, depth + 1, mode)
+                    })
                     .collect::<Result<_, _>>()
                     .map(Value::Array)
             }
@@ -300,15 +337,18 @@ fn to_json(term: Term<'_>, depth: usize) -> Result<Value, String> {
     }
 }
 
-/// A map key as a camelCase string: `:legend_position` and `"legend_position"` become
-/// `"legendPosition"`.
-fn key_string(key: Term<'_>) -> Result<String, String> {
+/// A map key as a string, camelCase when `camel`: `:legend_position` and `"legend_position"`
+/// become `"legendPosition"`.
+fn key_string(key: Term<'_>, camel: bool) -> Result<String, String> {
     let raw = if key.is_atom() {
         key.atom_to_string().map_err(|_| "bad atom key")?
     } else {
         key.decode::<String>()
             .map_err(|_| "map keys must be atoms or strings")?
     };
+    if !camel {
+        return Ok(raw);
+    }
     let mut out = String::with_capacity(raw.len());
     let mut upper = false;
     for c in raw.chars() {

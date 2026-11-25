@@ -1382,6 +1382,10 @@ pub struct ThemeConfig {
     /// fonts, filters and gradient stops are written as their values rather than as
     /// `var(--_alias)`, and the root declares no aliases and `auto` writes no style sheet.
     pub no_css_variables: bool,
+    /// The render's inline spans, when the caller keeps them (to run the icons extension's
+    /// [`post_render`](crate::icons::post_render) after the draw): the theme reads and warns
+    /// through these. `None`: the theme makes its own from `text_output`.
+    pub inline: Option<std::rc::Rc<crate::text::Inline>>,
 }
 
 /// The neo gradient that outlines take: its id and stops.
@@ -1413,7 +1417,7 @@ pub struct Theme {
     security_level: crate::svg::SecurityLevel,
     link_schemes: Option<Vec<String>>,
     defs: Rc<Defs>,
-    inline: crate::text::Inline,
+    inline: std::rc::Rc<crate::text::Inline>,
 }
 
 impl std::fmt::Debug for Theme {
@@ -1540,7 +1544,10 @@ impl Theme {
             security_level,
             link_schemes: config.link_schemes.clone(),
             defs,
-            inline: crate::text::Inline::new(config.text_output),
+            inline: config
+                .inline
+                .clone()
+                .unwrap_or_else(|| std::rc::Rc::new(crate::text::Inline::new(config.text_output))),
         }
     }
 
@@ -1550,6 +1557,19 @@ impl Theme {
     /// with [`Inline::take`](crate::text::Inline::take).
     pub fn inline(&self) -> &crate::text::Inline {
         &self.inline
+    }
+
+    /// The icon `name` fitted into a `size` square (upstream's `RenderContext.icon`), through
+    /// the icons extension: [`Glyph::None`](crate::icons::Glyph::None) when the render has no
+    /// icon packs.
+    pub fn icon(
+        &self,
+        name: &str,
+        size: f64,
+        fallback: Option<&str>,
+        paint: Option<&str>,
+    ) -> crate::icons::Glyph {
+        crate::icons::glyph(&self.inline, name, size, fallback, paint)
     }
 
     /// The theme's name.

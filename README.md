@@ -2415,6 +2415,24 @@ naiad render diagram.mmd --options '{"securityLevel":"strict"}'
 naiad render diagram.mmd --options '{"linkSchemes":["https","jira"]}'
 ```
 
+## Icons
+
+Mermaid v13 draws icons through its icons extension (`@mermaid-js/plugin-icons`) and the icon
+packs an integrator registers. naiad has the extension built in: the root option `iconPacks`
+takes the packs, `[{ "name": "fa", "icons": <the pack's Iconify JSON> }]`, and turns it on
+(even an empty list does). Icons in labels (`fa:fa-car`, in every diagram) and the icon shapes
+of flowchart (`@{ icon: "fa:car" }`), architecture, mindmap (`::icon(fa fa-car)`) and treeView
+then draw the packs' glyphs, byte for byte as Mermaid does with the same packs; icons it cannot
+draw warn `ICON_NOT_RENDERED`, and icons drawn without the parts the SVG allow-list refuses
+(gradients, scripts, …) warn `ICON_SIMPLIFIED`. Without `iconPacks`, naiad draws what Mermaid
+draws without the extension: icons in labels are shown as written. Diagram text cannot set the
+option, and naiad never loads packs itself.
+
+```sh
+# options.json: {"iconPacks": [{"name": "logos", "icons": <@iconify-json/logos's icons.json>}]}
+naiad render diagram.mmd --options @options.json
+```
+
 ## Limits
 
 As in Mermaid v13, the integrator (never the diagram text) bounds what a render may cost. The
@@ -2455,7 +2473,7 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | sankey     | Renders as SVG; matches upstream byte for byte on the corpus and on 260 generated parse cases |
 | cynefin    | Renders as SVG (`cynefin-beta`); matches upstream byte for byte on the corpus and on 264 generated parse cases |
 | radar      | Renders as SVG (`radar-beta`); matches upstream byte for byte on the corpus and on 336 generated parse cases |
-| mindmap    | Renders as SVG, with the tree and layered layouts; matches upstream byte for byte on the corpus and on 355 generated parse cases; icons are shown as written |
+| mindmap    | Renders as SVG, with the tree and layered layouts; matches upstream byte for byte on the corpus and on 355 generated parse cases; `::icon()` draws a glyph from the `iconPacks`, else is shown as written |
 | treemap    | Renders as SVG; matches upstream byte for byte on the corpus, on 342 generated parse cases and on 3,000 generated treemaps |
 | kanban     | Renders, as SVG and text; matches upstream byte for byte on the corpus and on 373 generated parse cases |
 | gitGraph   | Renders as SVG; matches upstream byte for byte on the corpus, on 366 generated parse cases and on 1,500 generated graphs |
@@ -2465,18 +2483,17 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | wardley    | Renders as SVG (`wardley-beta`); matches upstream byte for byte on the corpus, on 440 generated parse cases and on 4,000 generated maps |
 | ishikawa   | Renders, as SVG and text; matches upstream byte for byte on the corpus, on 337 generated parse cases and on 4,500 generated diagrams |
 | eventmodeling | Renders as SVG; matches upstream byte for byte on the corpus, on 475 generated parse cases and on 3,500 generated models |
-| treeView   | Renders, as SVG and text (`treeView-beta`, indented and box-drawn trees); matches upstream byte for byte on the corpus, on 485 generated parse cases and on 6,000 generated trees; icons other than the built-in folder and file leave their slot empty with a warning |
+| treeView   | Renders, as SVG and text (`treeView-beta`, indented and box-drawn trees); matches upstream byte for byte on the corpus, on 485 generated parse cases and on 6,000 generated trees; icons other than the built-in folder and file come from the `iconPacks`, else leave their slot empty with a warning |
 | requirement | Renders, as SVG and text; matches upstream byte for byte on the corpus, on 495 generated parse cases and on 1,500 generated diagrams (SVG, text and warnings) |
 | railroad   | Renders, as SVG and text (`railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`); matches upstream byte for byte on the corpus, on 690 generated parse cases and on 1,500 generated diagrams (SVG and text) |
 | block      | Renders, as SVG and text (`block-beta`, `block`); matches upstream byte for byte on the corpus, on 680 generated parse cases and on 3,000 generated diagrams (SVG and text) |
 | c4         | Renders, as SVG and text (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`); matches upstream byte for byte on the corpus, on 668 generated parse cases and on 3,250 generated diagrams (SVG and text) |
 | usecase    | Renders, as SVG and text (`usecase-beta`); matches upstream byte for byte on the corpus, on 714 generated parse cases and on 3,500 generated diagrams (SVG and text); icon actors draw their frame alone with a warning |
 | agentflow  | Renders, as SVG and text (`agentflow-beta`); matches upstream byte for byte on the corpus, on 697 generated parse cases and on 2,500 generated diagrams (SVG and text) |
-| architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack draw its `?` square with a warning |
+| architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |
 | swimlane   | Renders, as SVG and text (`swimlane-beta`: a flowchart on core's `swimlane` layout, which any graph diagram may pick with `layout: swimlane`); matches upstream byte for byte on the corpus; past 200 nodes and edge labels or 120 edges the layout fails (upstream takes minutes well below that) |
 
-Not ported yet in the core: icon packs (icon nodes draw their frame and a
-warning). Each ported file's header lists what it leaves out.
+Each ported file's header lists what it leaves out.
 
 ### Experimental diagrams
 

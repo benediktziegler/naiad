@@ -1529,3 +1529,33 @@ and `removeBorderNodes`, which sizes each cluster to its border nodes.
   on an empty match that changes no state, on popping the last state and past 100 states;
   `safeTokenize` then draws the line plain and keeps the state. Lines of 20,000 UTF-16 units
   or more are not tokenized.
+
+## Icons extension (`@mermaid-js/plugin-icons`, 13.0.0-alpha.3)
+
+- Icons are an extension: `registerExternalDiagrams([icons])` adds an inline provider for
+  `(fa[bdklrs]?):fa-([\w-]+)` in labels and the context's `icon(name, size, options)` that
+  flowchart (icon shapes), architecture (services, groups; bare names in the
+  `mermaid-architecture` pack), mindmap (`::icon()`, see `mindmapIconName`) and treeView ask
+  for glyphs. Packs come from `registerIconPacks([{ name, icons }])` (Iconify JSON; `prefix`
+  becomes the registered name; a name registered again replaces its pack in place). naiad's
+  `iconPacks` option is that list; pack loaders (`{ name, loader }`), pending placeholders and
+  `ICON_PACKS_UNSUPPORTED` have no counterpart, since the packs are given whole.
+- `ctx.icon` returns `undefined` with no extension (each diagram then warns its own
+  `ICON_NOT_RENDERED` wording), `null` when the extension cannot draw the name (it warns
+  itself, in `postRender`), or the glyph: the icon's Iconify box fitted into a `size` square,
+  centred, its body converted into allow-listed nodes. A paint colour becomes the glyph's
+  `color`; a gradient (`url(…)`) is painted onto its `currentColor` attributes instead.
+- A label icon is an inline box of the font size (baseline 0.875 em) holding the glyph with its
+  `currentColor` fills dropped; one still painting `currentColor` gets the class
+  `mermaid-label-icon`, which `postRender` replaces by `color` = the nearest ancestor's `fill`
+  (style first). Core lays boxes out as unbreakable pieces (`grownBaselines` grows a line to
+  its tallest box) and writes them after the line's text, each in a `g` at its measured place.
+- With any extension that has `postRender`, core checks the finished SVG against the
+  allow-list again (`inertProblem`) and fails the render as `INTERNAL` on a problem. The
+  writer's own output fails it only on numbers the allow-list refuses (`Infinity` in a
+  `viewBox`, more than 15 digits), so naiad ports that part only: huge configs that render
+  without the extension fail with it, as upstream.
+- Mermaid in Node discovers every `@mermaid-js/plugin-*` package in `node_modules`, so with
+  plugin-icons installed in `conformance/tools` every render would have the extension.
+  `generate.mjs` turns discovery off (`initialize({ discovery: false })`) and registers the
+  extension only on the instance for cases whose config has `iconPacks`.

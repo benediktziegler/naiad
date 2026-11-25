@@ -1,0 +1,10 @@
+[
+  {
+    "code": "ICON_UNAVAILABLE",
+    "message": "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED."
+  },
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons not rendered: fa:nope (pack \"fa\" has no icon \"nope\"), zz:x (no pack \"zz\" is registered), car (not a pack:name icon name), fa:loop (pack \"fa\" has no icon \"loop\"). Icons outside labels get no glyph."
+  }
+]

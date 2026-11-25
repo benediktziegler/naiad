@@ -6,6 +6,7 @@
 
 mod escape;
 mod flatten;
+mod fragment;
 mod hops;
 mod path;
 mod root;
@@ -15,12 +16,13 @@ mod writer;
 
 pub use escape::{esc, esc_attr, non_finite_error, num};
 pub use flatten::{Flattened, flatten};
+pub use fragment::{Child, Fragment};
 pub use hops::{HopStyle, hop_paths};
 pub use path::{PathBuilder, rotate, scale, transforms, translate};
 pub use root::{Root, open_root, open_root_with};
 pub use style::{
     CheckedStyle, check_color, check_filter, check_length, check_style, hash36, is_unsafe_style,
-    split_top_level, style_scope, theme_style_sheet,
+    split_top_level, style_property, style_scope, theme_style_sheet,
 };
 pub use url::{
     SecurityLevel, check_image_url, check_link_target, check_url, resolve_security_level,

@@ -56,7 +56,8 @@ code units of source, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`,
 no limit. A breach is a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel`
 (`"default"` or `"strict"`) and `linkSchemes` (an array of lowercase schemes) decide which links
 are kept. `"output": {"cssVariables": false}` writes theme values instead of CSS variables, as
-Mermaid does.
+Mermaid does. `iconPacks` (`[{ name, icons }]`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
+extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
 
 Linking the static library also needs the system libraries Rust's standard library uses:
 `-lpthread -ldl -lm` on Linux; on Windows, the list that

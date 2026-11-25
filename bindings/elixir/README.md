@@ -41,6 +41,9 @@ source, `max_edges`, `max_nodes`, `max_depth`, `max_output_length`, `max_layout_
 Mermaid 12's `:max_text_size` and `:max_edges` bound a render as in Mermaid v13; `nil` is no
 limit, and a breach is a `:parse` error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, …
 `:security_level` (`"default"` or `"strict"`) and `:link_schemes` decide which links are kept.
+`:icon_packs` (a list of `%{name: …, icons: …}`, `icons` a pack's Iconify JSON, its keys kept as
+written) turns on Mermaid's icons extension: icons in labels (`fa:fa-car`) and icon shapes draw
+the packs' glyphs.
 
 Failures come back as `{:error, %Naiad.Error{}}` (or are raised by `render!/2`):
 

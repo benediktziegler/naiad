@@ -326,11 +326,13 @@ fn transform_of(t: Option<&Transform>) -> Option<Value> {
 /// Plain text, left-aligned where the layout put it.
 fn draw_text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
     let label = LabelBox {
+        baselines: None,
         lines: t
             .lines
             .iter()
             .map(|text| {
                 vec![Run {
+                    inline: None,
                     text: text.clone(),
                     style: Style::NONE,
                     width: 0.0,

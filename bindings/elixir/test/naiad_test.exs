@@ -59,6 +59,28 @@ defmodule NaiadTest do
              Naiad.render(@pets, limits: [max_edges: -1])
   end
 
+  test "takes icon_packs, their Iconify JSON as written" do
+    src = ~s(flowchart LR\n  a["fa:fa-my_car Car"])
+
+    packs = [
+      %{
+        name: "fa",
+        icons: %{"icons" => %{"my_car" => %{"body" => ~s(<path d="M0 0h16v16H0z"/>)}}}
+      }
+    ]
+
+    assert {:ok, svg} = Naiad.render(src)
+    refute svg =~ "M0 0h16v16H0z"
+    assert {:ok, svg} = Naiad.render(src, icon_packs: packs)
+    assert svg =~ "M0 0h16v16H0z"
+
+    assert {:ok, _, [%{code: "ICON_NOT_RENDERED"}]} =
+             Naiad.render_with_warnings(~s(flowchart LR\n  a["fab:fa-x"]), icon_packs: packs)
+
+    assert {:error, %Naiad.Error{kind: :invalid_options}} =
+             Naiad.render(src, icon_packs: [%{name: "fa"}])
+  end
+
   test "takes security_level and link_schemes" do
     src = ~s(flowchart LR\n  A --> B\n  click A "ftp://example.com/a")
     assert {:ok, svg} = Naiad.render(src)

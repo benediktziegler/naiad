@@ -1,4 +1,5 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`,
+// and 13.0.0-alpha.3 (inline boxes).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.
@@ -6,10 +7,13 @@
 //! Label layout: explicit line breaks, the HTML subset, character references, markdown
 //! strings (emphasis, inline code, bullets) and greedy wrapping.
 //!
-//! Inline spans are found through [`Inline`] and always shown as written: naiad has no math
-//! or icons extension to box them.
+//! Inline spans are found through [`Inline`]: those it boxes (icons, when the render has icon
+//! packs) are laid out as unbreakable runs that may grow their line; the rest are shown as
+//! written.
 
-use super::inline::Inline;
+use std::rc::Rc;
+
+use super::inline::{Inline, InlineBox, PLACEHOLDER};
 use super::measurer::{Font, Measurer, Style};
 use crate::preprocess::{is_space, js_trim};
 
@@ -22,6 +26,26 @@ pub struct Run {
     pub style: Style,
     /// Its advance width in px.
     pub width: f64,
+    /// An inline box (upstream's `kind: 'box'` run): `text` is the span as written and
+    /// `width` the box's.
+    pub inline: Option<Rc<InlineBox>>,
+}
+
+impl Run {
+    /// A run of text.
+    pub fn text(text: impl Into<String>, style: Style, width: f64) -> Self {
+        Run {
+            text: text.into(),
+            style,
+            width,
+            inline: None,
+        }
+    }
+
+    /// Whether the run is an inline box.
+    pub fn is_box(&self) -> bool {
+        self.inline.is_some()
+    }
 }
 
 /// A laid-out label: lines of runs and the box they fill.
@@ -43,6 +67,19 @@ pub struct LabelBox {
     pub baseline: f64,
     /// Lines start at the left edge rather than centred.
     pub left: bool,
+    /// Each line's baseline below the top when inline boxes grew a line; `height` then is
+    /// the sum of the grown lines.
+    pub baselines: Option<Vec<f64>>,
+}
+
+impl LabelBox {
+    /// Line `i`'s baseline below the top.
+    pub fn baseline_of(&self, i: usize) -> f64 {
+        match &self.baselines {
+            Some(b) => b[i],
+            None => i as f64 * self.line_height + self.baseline,
+        }
+    }
 }
 
 /// How [`layout_label_with`] reads the text.
@@ -74,16 +111,24 @@ pub fn layout_label_with(
     measurer: &dyn Measurer,
     options: LabelOptions<'_>,
 ) -> LabelBox {
-    if let Some(inline) = options.inline {
-        inline.extract(raw);
-    }
+    let spans = options.inline.and_then(|i| i.extract(raw, font, measurer));
+    let src = spans.as_ref().map_or(raw, |s| s.source.as_str());
+    let boxes: &[Rc<InlineBox>] = spans.as_ref().map_or(&[], |s| &s.boxes);
     let base = options.style;
     let m = measurer.metrics(font);
     let mut left = false;
+    let grown = spans.is_some();
     let boxed = |lines: Vec<Vec<Run>>, indents: Vec<f64>, widths: Vec<f64>, left: bool| {
         let width = widths.iter().copied().fold(0.0, f64::max);
+        let baselines = if grown {
+            grown_baselines(&lines, m.ascent, m.line_height)
+        } else {
+            None
+        };
         LabelBox {
-            height: lines.len() as f64 * m.line_height,
+            height: baselines
+                .as_ref()
+                .map_or(lines.len() as f64 * m.line_height, |b| b.1),
             lines,
             indents,
             widths,
@@ -91,21 +136,18 @@ pub fn layout_label_with(
             line_height: m.line_height,
             baseline: m.ascent,
             left,
+            baselines: baselines.map(|b| b.0),
         }
     };
-    let text = js_trim(raw);
+    let text = js_trim(src);
     if text.is_empty() {
         return boxed(vec![], vec![], vec![], false);
     }
     let markdown = options.markdown;
-    if !is_slow(text) && !(markdown && bullet_at(text).is_some()) {
+    if spans.is_none() && !is_slow(text) && !(markdown && bullet_at(text).is_some()) {
         let width = measurer.width(text, font, base);
         if width <= max_width {
-            let run = Run {
-                text: text.to_owned(),
-                style: base,
-                width,
-            };
+            let run = Run::text(text, base, width);
             return boxed(vec![vec![run]], vec![0.0], vec![width], false);
         }
     }
@@ -114,7 +156,7 @@ pub fn layout_label_with(
     let mut widths = Vec::new();
     let mut tags = Tags::default();
     let sources: Vec<(String, Option<usize>)> = if markdown {
-        markdown_lines(raw)
+        markdown_lines(src)
     } else {
         plain_lines(text)
             .into_iter()
@@ -122,7 +164,7 @@ pub fn layout_label_with(
             .collect()
     };
     for (source, bullet) in sources {
-        let pieces = tidy(inline(&source, base, &mut tags, markdown));
+        let pieces = tidy(inline(&source, base, &mut tags, markdown, boxes));
         let mut indent = 0.0;
         let mut hang = 0.0;
         if let Some(b) = bullet {
@@ -150,6 +192,7 @@ pub fn layout_label_with(
                     Piece {
                         text: BULLETS[b].to_owned(),
                         style: base,
+                        boxed: None,
                     },
                 );
             }
@@ -161,6 +204,29 @@ pub fn layout_label_with(
         }
     }
     boxed(lines, indents, widths, left)
+}
+
+/// Baselines of lines grown around boxes taller than the font, with the label's height, or
+/// `None` when every line keeps the font's height.
+fn grown_baselines(lines: &[Vec<Run>], ascent: f64, line_height: f64) -> Option<(Vec<f64>, f64)> {
+    let descent = line_height - ascent;
+    let mut at = Vec::with_capacity(lines.len());
+    let mut y = 0.0;
+    let mut grown = false;
+    for line in lines {
+        let mut above = ascent;
+        let mut below = descent;
+        for b in line.iter().filter_map(|r| r.inline.as_ref()) {
+            above = f64::max(above, b.baseline);
+            below = f64::max(below, b.height - b.baseline);
+        }
+        if above > ascent || below > descent {
+            grown = true;
+        }
+        at.push(y + above);
+        y += above + below;
+    }
+    grown.then_some((at, y))
 }
 
 const BULLETS: [&str; 2] = ["\u{2022} ", "\u{25e6} "];
@@ -333,6 +399,47 @@ struct Tags {
 struct Piece {
     text: String,
     style: Style,
+    /// An inline box: `text` is its placeholder character.
+    boxed: Option<Rc<InlineBox>>,
+}
+
+impl Piece {
+    fn new(text: String, style: Style) -> Self {
+        Piece {
+            text,
+            style,
+            boxed: None,
+        }
+    }
+}
+
+/// The box a placeholder character stands for.
+fn box_at(boxes: &[Rc<InlineBox>], ch: char) -> Option<&Rc<InlineBox>> {
+    (ch as u32)
+        .checked_sub(PLACEHOLDER)
+        .and_then(|i| boxes.get(i as usize))
+}
+
+/// Pushes `src` in one style, its box placeholders as box pieces (upstream's `pushSource`).
+fn push_source(out: &mut Vec<Piece>, src: &str, style: Style, boxes: &[Rc<InlineBox>]) {
+    let mut chunk = String::new();
+    for ch in src.chars() {
+        let Some(b) = box_at(boxes, ch) else {
+            chunk.push(ch);
+            continue;
+        };
+        if !chunk.is_empty() {
+            out.push(Piece::new(std::mem::take(&mut chunk), style));
+        }
+        out.push(Piece {
+            text: ch.to_string(),
+            style,
+            boxed: Some(Rc::clone(b)),
+        });
+    }
+    if !chunk.is_empty() {
+        out.push(Piece::new(chunk, style));
+    }
 }
 
 const BOLD_TAGS: &[&str] = &["b", "strong"];
@@ -460,7 +567,13 @@ pub fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
 
 /// Splits one line into styled pieces: HTML subset tags and character references, and in
 /// markdown strings emphasis, inline code and backslash escapes. Emphasis stays in its line.
-fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Piece> {
+fn inline(
+    source: &str,
+    base: Style,
+    tags: &mut Tags,
+    markdown: bool,
+    boxes: &[Rc<InlineBox>],
+) -> Vec<Piece> {
     let mut out = Vec::new();
     let mut text = String::new();
     let mut marked = Style::NONE;
@@ -480,10 +593,7 @@ fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Pie
             return;
         }
         if !text.is_empty() {
-            out.push(Piece {
-                text: std::mem::take(text),
-                style: *style,
-            });
+            out.push(Piece::new(std::mem::take(text), *style));
         }
         *style = next;
     };
@@ -492,6 +602,18 @@ fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Pie
     let mut k = 0;
     while k < chars.len() {
         let (i, ch) = chars[k];
+        if let Some(b) = box_at(boxes, ch) {
+            if !text.is_empty() {
+                out.push(Piece::new(std::mem::take(&mut text), style));
+            }
+            out.push(Piece {
+                text: ch.to_string(),
+                style,
+                boxed: Some(Rc::clone(b)),
+            });
+            k += 1;
+            continue;
+        }
         if ch == '<'
             && let Some((closing, name, len)) = tag_at(source, i)
             && HTML_TAGS.split(' ').any(|t| t == name)
@@ -522,15 +644,9 @@ fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Pie
                 && end > i + 1
             {
                 if !text.is_empty() {
-                    out.push(Piece {
-                        text: std::mem::take(&mut text),
-                        style,
-                    });
+                    out.push(Piece::new(std::mem::take(&mut text), style));
                 }
-                out.push(Piece {
-                    text: source[i + 1..end].to_owned(),
-                    style: style | Style::MONO,
-                });
+                push_source(&mut out, &source[i + 1..end], style | Style::MONO, boxes);
                 k = chars.partition_point(|&(b, _)| b < end + 1);
                 continue;
             }
@@ -570,7 +686,7 @@ fn inline(source: &str, base: Style, tags: &mut Tags, markdown: bool) -> Vec<Pie
         k += 1;
     }
     if !text.is_empty() {
-        out.push(Piece { text, style });
+        out.push(Piece::new(text, style));
     }
     out
 }
@@ -580,6 +696,11 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
     let mut out: Vec<Piece> = Vec::new();
     let mut space = true;
     for piece in pieces {
+        if piece.boxed.is_some() {
+            out.push(piece);
+            space = false;
+            continue;
+        }
         let mut text = String::with_capacity(piece.text.len());
         let mut in_blank = false;
         for c in piece.text.chars() {
@@ -600,12 +721,10 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
             continue;
         }
         space = text.ends_with(' ');
-        out.push(Piece {
-            text,
-            style: piece.style,
-        });
+        out.push(Piece::new(text, piece.style));
     }
     if let Some(last) = out.last_mut()
+        && last.boxed.is_none()
         && last.text.ends_with(' ')
     {
         last.text.pop();
@@ -711,6 +830,17 @@ fn wrap(
         }
     };
     for piece in pieces {
+        if let Some(b) = &piece.boxed {
+            // One unbreakable piece: it starts a new line when it does not fit, and is never
+            // split.
+            if width > 0.0 && width + b.width > max {
+                out.push(std::mem::take(&mut current));
+                width = 0.0;
+            }
+            width += b.width;
+            current.push(piece);
+            continue;
+        }
         let style = piece.style;
         let parts = word_pieces(&piece.text);
         for p in 0..parts.len() {
@@ -758,13 +888,10 @@ fn wrap(
             if !keep && width == 0.0 && lead + core_width > max {
                 let rest = split(part, style, &measure, max, &mut out);
                 width += measure(&rest, style);
-                current.push(Piece { text: rest, style });
+                current.push(Piece::new(rest, style));
                 continue;
             }
-            current.push(Piece {
-                text: part.to_owned(),
-                style,
-            });
+            current.push(Piece::new(part.to_owned(), style));
             width += lead + core_width + trail;
         }
     }
@@ -790,10 +917,7 @@ fn split(
         let w = measure(ch.encode_utf8(&mut [0; 4]), style);
         let joined = chunk.is_empty() || prev == Some(ZWJ) || w == 0.0 || is_space(ch);
         if !joined && chunk_width + w > max {
-            out.push(vec![Piece {
-                text: std::mem::take(&mut chunk),
-                style,
-            }]);
+            out.push(vec![Piece::new(std::mem::take(&mut chunk), style)]);
             chunk_width = 0.0;
         }
         chunk.push(ch);
@@ -808,14 +932,22 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
     let mut merged: Vec<Piece> = Vec::new();
     for piece in pieces {
         match merged.last_mut() {
-            Some(last) if last.style == piece.style => last.text.push_str(&piece.text),
+            Some(last)
+                if last.boxed.is_none() && piece.boxed.is_none() && last.style == piece.style =>
+            {
+                last.text.push_str(&piece.text);
+            }
             _ => merged.push(piece),
         }
     }
-    if let Some(first) = merged.first_mut() {
+    if let Some(first) = merged.first_mut()
+        && first.boxed.is_none()
+    {
         first.text = first.text.trim_start_matches(is_space).to_owned();
     }
-    if let Some(last) = merged.last_mut() {
+    if let Some(last) = merged.last_mut()
+        && last.boxed.is_none()
+    {
         last.text = last.text.trim_end_matches(is_space).to_owned();
         // A soft hyphen at a line break shows as '-'.
         if broken && last.text.ends_with(SHY) {
@@ -826,12 +958,17 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
     merged
         .into_iter()
         .filter_map(|p| {
+            if let Some(b) = p.boxed {
+                return Some(Run {
+                    text: b.text.clone(),
+                    style: p.style,
+                    width: b.width,
+                    inline: Some(b),
+                });
+            }
             let text: String = p.text.chars().filter(|&c| !is_hint(c)).collect();
-            (!text.is_empty()).then(|| Run {
-                width: measurer.width(&text, font, p.style),
-                text,
-                style: p.style,
-            })
+            (!text.is_empty())
+                .then(|| Run::text(text.clone(), p.style, measurer.width(&text, font, p.style)))
         })
         .collect()
 }

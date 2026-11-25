@@ -5,6 +5,7 @@
 //! at the repository root.
 
 mod config;
+mod icons;
 mod layout;
 mod lexer;
 mod model;

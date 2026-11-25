@@ -345,7 +345,9 @@ def render(
     and ``linkSchemes`` (the lowercase schemes links may use instead of ``http``, ``https``
     and ``mailto``) decide which links are kept; refused ones warn ``URL_REFUSED``.
     ``output`` with ``cssVariables`` ``False`` writes theme colours, lengths, fonts and
-    filters as values instead of CSS variables, as Mermaid does. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
+    filters as values instead of CSS variables, as Mermaid does. ``iconPacks`` (a list of
+    ``{"name": ..., "icons": ...}``, ``icons`` a pack's Iconify JSON) turns on Mermaid's icons
+    extension: icons in labels (``fa:fa-car``) and icon shapes draw the packs' glyphs. Config in the source (front matter ``config`` and ``%%{init}%%`` directives) is
     merged over ``options``, as Mermaid merges it; it cannot set the integrator's keys. ``id`` is the
     render id, the prefix of element ids inside the SVG (default ``"naiad"``); it overrides
     ``options["id"]``. Warnings are dropped; :func:`render_with_warnings` returns them.

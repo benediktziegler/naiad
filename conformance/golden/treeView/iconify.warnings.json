@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons not rendered: fa:nope (pack \"fa\" has no icon \"nope\"). Icons outside labels get no glyph."
+  }
+]

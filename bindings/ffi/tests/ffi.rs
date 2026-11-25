@@ -233,6 +233,21 @@ fn security_options_apply() {
 }
 
 #[test]
+fn icon_packs_apply() {
+    let src = "flowchart LR\n  a[\"fa:fa-my_car Car\"]";
+    let packs = r#"{"iconPacks":[{"name":"fa","icons":{"icons":{"my_car":{"body":"<path d=\"M0 0h16v16H0z\"/>"}}}}]}"#;
+    let (code, svg) = render(src, None);
+    assert_eq!(code, NAIAD_OK);
+    assert!(!svg.contains("M0 0h16v16H0z"));
+    let (code, svg) = render(src, Some(packs));
+    assert_eq!(code, NAIAD_OK);
+    assert!(svg.contains("M0 0h16v16H0z"));
+    let (code, json) = render(src, Some(r#"{"iconPacks":[{"name":"fa"}]}"#));
+    assert_eq!(code, NAIAD_INVALID_ARGUMENT);
+    assert!(json.contains(r#""kind":"invalid_options""#));
+}
+
+#[test]
 fn invalid_arguments() {
     let (code, json) = render(PETS, Some(r#"{"pie":"top"}"#));
     assert_eq!(code, NAIAD_INVALID_ARGUMENT);

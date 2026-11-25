@@ -1,0 +1,14 @@
+[
+  {
+    "code": "ICON_UNAVAILABLE",
+    "message": "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED."
+  },
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons not rendered: bad:x (pack \"bad\" is not Iconify JSON). Icons outside labels get no glyph."
+  },
+  {
+    "code": "ICON_SIMPLIFIED",
+    "message": "Icons drawn simplified (gradients, masks, references and other parts an icon may not hold are dropped, url() paints become currentColor): fa:fa-odd, fa:odd."
+  }
+]

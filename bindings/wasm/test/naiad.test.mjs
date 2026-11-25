@@ -100,6 +100,15 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       assert.deepEqual(warnings.map((w) => w.code), ["SECURITY_LEVEL", "URL_REFUSED"]);
     });
 
+    it("takes iconPacks", () => {
+      const src = 'flowchart LR\n  a["fa:fa-my_car Car"]';
+      const iconPacks = [{ name: "fa", icons: { icons: { my_car: { body: '<path d="M0 0h16v16H0z"/>' } } } }];
+      assert.doesNotMatch(naiad.render(src), /M0 0h16v16H0z/);
+      assert.match(naiad.render(src, { iconPacks }), /M0 0h16v16H0z/);
+      const { warnings } = naiad.renderWithWarnings('flowchart LR\n  a["fab:fa-x"]', { iconPacks });
+      assert.deepEqual(warnings.map((w) => w.code), ["ICON_NOT_RENDERED"]);
+    });
+
     it("returns warnings", () => {
       const { svg, warnings } = naiad.renderWithWarnings(
         'flowchart TD\n  A --> B\n  click A "javascript:alert(1)"',

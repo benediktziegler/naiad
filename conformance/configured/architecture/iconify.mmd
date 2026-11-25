@@ -1,0 +1,15 @@
+architecture-beta
+  group cloud(logos:aws)[Cloud]
+  group edge(fa:nope)[Edge] in cloud
+  service a(fa:car)[Car] in cloud
+  service b(car)[Fallback pack] in cloud
+  service c(server)[Built in] in edge
+  service d(logos-rust)[Dashed name]
+  service e(fa:bus)[fa:fa-car label icon]
+  service f "fa:fa-car text icon fab:fa-git with a long tail that is cut"[Text icon]
+  service g(zz:x)[Missing]
+  a:R --> L:b
+  b:R --> L:c
+  d:B -- T:e
+  e:R -- L:f
+  f:R -- L:g

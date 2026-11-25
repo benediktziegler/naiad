@@ -10,6 +10,7 @@
 //! The built-in `file` and `folder` glyphs are drawn here; naiad has no icons extension, so any
 //! other icon leaves its slot empty and the render warns `ICON_NOT_RENDERED` once.
 
+use naiad_core::icons::Glyph;
 use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root, translate};
 use naiad_core::text::Style;
 use naiad_core::theme::Theme;
@@ -111,7 +112,7 @@ pub fn render_tree_view(
     let mut next = 0;
     for (i, row) in layout.rows.iter().enumerate() {
         let ast = row.node.map(|k| model.nodes[k].ast_id.as_str());
-        draw_row(&mut w, model, row, ast, &paint, &mut missed);
+        draw_row(&mut w, model, row, ast, &paint, theme, &mut missed);
         while let Some(l) = layout.lines.get(next) {
             if !(l.kind == LineKind::Stem || l.row < i + 1) {
                 break;
@@ -129,13 +130,14 @@ pub fn render_tree_view(
                 names.push(m);
             }
         }
-        warnings.push(icons_not_rendered(&names));
+        warnings.push(icons_not_rendered(&names, theme.inline().icons().is_some()));
     }
     w.finish()
 }
 
-/// The render's one `ICON_NOT_RENDERED`, for the icons it could not draw.
-fn icons_not_rendered(names: &[String]) -> Diagnostic {
+/// The render's one `ICON_NOT_RENDERED`, for the icons it could not draw and no icons extension
+/// warned about (`extension`: whether the render has one).
+fn icons_not_rendered(names: &[String], extension: bool) -> Diagnostic {
     let quoted: Vec<String> = names
         .iter()
         .take(LISTED)
@@ -148,10 +150,17 @@ fn icons_not_rendered(names: &[String]) -> Diagnostic {
     };
     Diagnostic::warning(
         ICON_NOT_RENDERED,
-        format!(
-            "Icons are not rendered without an icons extension: {}{more}. TreeView draws only its own file and folder icons, and leaves the slot empty.",
-            quoted.join(", ")
-        ),
+        if extension {
+            format!(
+                "Icons not rendered: {}{more}. No icons extension draws them; treeView draws only its own file and folder icons, and leaves the slot empty.",
+                quoted.join(", ")
+            )
+        } else {
+            format!(
+                "Icons are not rendered without an icons extension: {}{more}. TreeView draws only its own file and folder icons, and leaves the slot empty.",
+                quoted.join(", ")
+            )
+        },
         Range::default(),
     )
 }
@@ -163,6 +172,7 @@ fn draw_row(
     row: &Row,
     ast: Option<&str>,
     paint: &Paints,
+    theme: &Theme,
     missed: &mut Vec<String>,
 ) {
     let id = ast.map(|a| Value::Str(a.to_owned()));
@@ -185,7 +195,7 @@ fn draw_row(
         );
     }
     if let Some(icon) = &row.icon
-        && !draw_icon(w, icon, id.clone(), &paint.icon)
+        && !draw_icon(w, icon, id.clone(), &paint.icon, theme)
     {
         missed.push(icon.name.clone());
     }
@@ -273,12 +283,26 @@ fn draw_line(
     );
 }
 
-/// Draws a row's icon; false when it is not drawn (not a built-in glyph).
-fn draw_icon(w: &mut SvgWriter, icon: &Icon, id: Option<Value>, paint: &str) -> bool {
-    if !is_builtin_icon(&icon.name) {
-        return false;
-    }
+/// Draws a row's icon: a built-in glyph, or one of the icons extension's, in the icon's square
+/// and painted with the icon colour. False when it is not drawn and no extension warned about
+/// it (there is none).
+fn draw_icon(
+    w: &mut SvgWriter,
+    icon: &Icon,
+    id: Option<Value>,
+    paint: &str,
+    theme: &Theme,
+) -> bool {
     let size = icon.rect.width;
+    let glyph = if is_builtin_icon(&icon.name) {
+        None
+    } else {
+        match theme.icon(&icon.name, size, None, Some(paint)) {
+            Glyph::None => return false,
+            Glyph::Unresolved => return true,
+            Glyph::Drawn(g) => Some(g),
+        }
+    };
     w.open(
         "g",
         &[
@@ -291,7 +315,9 @@ fn draw_icon(w: &mut SvgWriter, icon: &Icon, id: Option<Value>, paint: &str) -> 
             ("color", st(paint)),
         ],
     );
-    if icon.name.ends_with(":folder") {
+    if let Some(g) = glyph {
+        w.fragment(&g);
+    } else if icon.name.ends_with(":folder") {
         w.leaf(
             "path",
             &[

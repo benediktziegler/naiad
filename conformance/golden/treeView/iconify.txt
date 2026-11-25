@@ -1,0 +1,7 @@
+src/
+├── main.rs
+├── a.rs
+├── b.rs
+├── c.rs
+├── d.rs
+└── e.rs

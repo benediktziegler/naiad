@@ -471,6 +471,7 @@ fn measured(
         line_height,
         baseline,
         left,
+        baselines: None,
     }
 }
 

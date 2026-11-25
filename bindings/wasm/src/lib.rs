@@ -69,6 +69,14 @@ export interface Options {
    */
   output?: { cssVariables?: boolean | null } | null;
   /**
+   * Icon packs for Mermaid's icons extension (`@mermaid-js/plugin-icons`), an integrator key:
+   * `{ name, icons }`, `icons` a pack's Iconify JSON. Given (even empty), the extension is on:
+   * `fa:fa-car` in labels and icon shapes (flowchart, architecture, mindmap, treeView) draw the
+   * pack's glyphs, as `registerIconPacks` does in Mermaid. A later pack replaces an earlier one
+   * of the same name. Diagram text cannot set it.
+   */
+  iconPacks?: { name: string; icons: Record<string, unknown> }[] | null;
+  /**
    * Mermaid 12's root `maxTextSize`, an integrator key: sets `limits.maxSourceLength` unless
    * `limits` sets it. `Infinity` or `null` for no limit.
    */

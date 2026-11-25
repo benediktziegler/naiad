@@ -60,7 +60,8 @@ and `maxEdges` bound a render as in Mermaid v13; `None` or `math.inf` is no limi
 raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel` (`"default"` or
 `"strict"`) and `linkSchemes` (a list of lowercase schemes) decide which links are kept.
 `{"output": {"cssVariables": False}}` writes theme values instead of CSS variables, as Mermaid
-does.
+does. `iconPacks` (a list of `{"name": …, "icons": …}`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
+extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
 
 `render_ascii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
 Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)

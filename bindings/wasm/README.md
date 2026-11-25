@@ -53,7 +53,8 @@ or `null` for no limit. A breach throws a `parse` error with `SOURCE_LIMIT`, `ED
 … ; a value that is not a non-negative number is `invalid_options`. `securityLevel`
 (`"default"` or `"strict"`) and `linkSchemes` (an array of lowercase schemes) decide which links
 are kept. `output: { cssVariables: false }` writes theme values instead of CSS variables, as
-Mermaid does.
+Mermaid does. `iconPacks` (`[{ name, icons }]`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
+extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
 
 `render` throws an `Error` named `NaiadError`:
 

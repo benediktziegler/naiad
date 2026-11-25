@@ -5,8 +5,10 @@
 //!
 //! Not ported yet: icon glyphs, which need an icons extension; icon shapes draw their frame.
 
-use naiad_core::svg::{Attrs, SecurityLevel, SvgWriter, Value, check_image_url};
+use naiad_core::icons::Glyph;
+use naiad_core::svg::{Attrs, SecurityLevel, SvgWriter, Value, check_image_url, translate};
 use naiad_core::text::Inline;
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use super::View;
@@ -80,30 +82,36 @@ pub fn draw_image(
     w.leaf("image", &attrs);
 }
 
-/// The icon's frame, when it has a form. Without an icons extension there is no glyph.
-/// Its warnings go through the render's inline spans, as the render's icon warning.
-pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, inline: &Inline) {
+/// The frame, when the icon has a form, then the glyph the icons extension has for it, in the
+/// frame's square. With the glyph the frame is borderless (its stroke is its fill) and the glyph
+/// takes `paint`: its `color`, or under `useGradient` the gradient on its `currentColor` paints.
+/// Without one the frame keeps its outline, and it warns as [`icon_missed`].
+pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, paint: &str, theme: &Theme) {
     let v = view.vertex.expect("an icon node has a vertex");
     let size = asset(v.asset_height, ICON);
     let top = asset_top(view, size);
-    for (code, message) in [
-        (
-            "ICON_NOT_RENDERED",
-            "Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.",
-        ),
-        (
-            "ICON_UNAVAILABLE",
-            "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.",
-        ),
-    ] {
-        inline.warn(Diagnostic::warning(code, message, Range::default()));
+    let found = theme.icon(v.icon.as_deref().unwrap_or(""), size, None, Some(paint));
+    let glyph = match found {
+        Glyph::Drawn(g) => Some(g),
+        Glyph::None => {
+            icon_missed(theme.inline(), true);
+            None
+        }
+        Glyph::Unresolved => {
+            icon_missed(theme.inline(), false);
+            None
+        }
+    };
+    let mut f = a.clone();
+    if glyph.is_some() {
+        f.set("stroke", a.get("fill").cloned());
     }
     match v.form.as_deref() {
         Some("circle") => {
             let attrs = Attrs::new()
                 .with("cy", Value::Num(top + size / 2.0))
                 .with("r", Value::Num(size / 2.0))
-                .spread(a);
+                .spread(&f);
             w.outline("node", "circle", &attrs);
         }
         Some(form @ ("square" | "rounded")) => {
@@ -113,9 +121,41 @@ pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, inline: &Inline) {
                 .with("width", Value::Num(size))
                 .with("height", Value::Num(size))
                 .with("rx", (form == "rounded").then_some(Value::Num(8.0)))
-                .spread(a);
+                .spread(&f);
             w.outline("node", "rect", &attrs);
         }
         _ => {}
     }
+    let Some(glyph) = glyph else { return };
+    w.open(
+        "g",
+        &[("transform", Some(Value::Str(translate(-size / 2.0, top))))],
+    );
+    w.fragment(&glyph);
+    w.close();
+}
+
+/// When an icon shape's glyph is not drawn: there is no icons extension, or it has no glyph
+/// for it (`missing`), and flowchart says `ICON_NOT_RENDERED` itself; or the extension reported
+/// it unresolved and says `ICON_NOT_RENDERED`, naming it. Beside it, for one alpha, the
+/// deprecated alias `ICON_UNAVAILABLE`. Both go through the render's deduplicating warnings.
+fn icon_missed(inline: &Inline, missing: bool) {
+    if inline.icons().is_none() {
+        inline.warn(Diagnostic::warning(
+            "ICON_NOT_RENDERED",
+            "Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.",
+            Range::default(),
+        ));
+    } else if missing {
+        inline.warn(Diagnostic::warning(
+            "ICON_NOT_RENDERED",
+            "Icons not rendered: no icons extension has a glyph for an icon shape, which draws its frame alone, or nothing without a form.",
+            Range::default(),
+        ));
+    }
+    inline.warn(Diagnostic::warning(
+        "ICON_UNAVAILABLE",
+        "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.",
+        Range::default(),
+    ));
 }

@@ -16,10 +16,15 @@
 // The diagrams in ASCII (those naiad draws as text) are also rendered with `format: 'ascii'`:
 // `<case>.txt` is the drawing and `<case>.ascii.json` its size and warnings, or
 // `<case>.ascii-error.json` when upstream refuses it.
+//
+// A configured case whose config has `iconPacks` (`[{ name, icons }]`, Iconify JSON) renders
+// with `@mermaid-js/plugin-icons` and those packs registered, on a Mermaid instance of its own;
+// naiad reads the same key as `Options::icon_packs`.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import mermaid from 'mermaid';
+import mermaid, { createMermaid } from 'mermaid';
+import { icons } from '@mermaid-js/plugin-icons';
 
 // Gantt charts read the local time zone; naiad works in UTC.
 process.env.TZ = 'UTC';
@@ -37,6 +42,19 @@ if (installed !== pinned) {
 // The diagram types naiad draws as text.
 const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'usecase', 'agentflow']);
 
+// Mermaid in Node registers every `@mermaid-js/plugin-*` package it finds in node_modules
+// (discovery); the icons extension must be on only for the cases that ask for it.
+mermaid.initialize({ discovery: false });
+
+// A Mermaid instance with the icons extension and these packs.
+function withIcons(packs) {
+  const m = createMermaid();
+  m.initialize({ discovery: false });
+  m.registerExternalDiagrams([icons]);
+  m.registerIconPacks(packs);
+  return m;
+}
+
 let count = 0;
 const diagrams = new Set(
   ['corpus', 'configured'].flatMap((dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir)) : [])),
@@ -52,8 +70,10 @@ for (const diagram of [...diagrams].sort()) {
       const name = basename(file, '.mmd');
       const src = readFileSync(join(inputs, file), 'utf8');
       const config = dir === 'configured' ? JSON.parse(readFileSync(join(inputs, `${name}.json`), 'utf8')) : {};
+      const m = config.iconPacks === undefined ? mermaid : withIcons(config.iconPacks);
+      delete config.iconPacks;
       try {
-        const r = await mermaid.render('naiad', src, { now: NOW, config: { ...config, deterministic: true } });
+        const r = await m.render('naiad', src, { now: NOW, config: { ...config, deterministic: true } });
         writeFileSync(join(out, `${name}.svg`), r.svg + '\n');
         const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
         if (warnings.length > 0) writeFileSync(join(out, `${name}.warnings.json`), JSON.stringify(warnings, null, 2) + '\n');
@@ -64,7 +84,7 @@ for (const diagram of [...diagrams].sort()) {
       count++;
       if (!ASCII.has(diagram)) continue;
       try {
-        const r = await mermaid.render('naiad', src, { format: 'ascii', now: NOW, config: { ...config, deterministic: true } });
+        const r = await m.render('naiad', src, { format: 'ascii', now: NOW, config: { ...config, deterministic: true } });
         const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
         writeFileSync(join(out, `${name}.txt`), r.text + '\n');
         writeFileSync(join(out, `${name}.ascii.json`), JSON.stringify({ columns: r.columns, rows: r.rows, warnings }, null, 2) + '\n');

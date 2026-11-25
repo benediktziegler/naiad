@@ -9,11 +9,12 @@
 
 use std::collections::HashMap;
 
+use naiad_core::icons::Glyph;
 use naiad_core::layout::{LayoutModelEdge, RoutePoint, Side};
-use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root};
+use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root, translate};
 use naiad_core::theme::Theme;
 
-use crate::layout::{MindmapLayout, NodeView};
+use crate::layout::{IconView, MindmapLayout, NodeView};
 use crate::model::{MindmapModel, Shape};
 
 /// v12 `MAX_SECTIONS`: slot 0 is the root's, sections take 1–11.
@@ -243,12 +244,36 @@ pub fn render_mindmap(
         },
     );
     draw_edges(&mut w, model, layout, &paint);
-    let shown = draw_nodes(&mut w, model, layout, &paint);
+    let shown = draw_nodes(&mut w, model, layout, &paint, theme);
     w.close();
-    let warning = shown.then(|| {
-        "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written.".to_owned()
-    });
+    let warning = (!shown.is_empty()).then(|| icons_not_rendered(&shown, theme));
     (w.finish(), warning)
+}
+
+/// How many references the warning names, and how long each may be.
+const LISTED: usize = 8;
+const LONGEST: usize = 60;
+
+/// The message of the render's one `ICON_NOT_RENDERED`, for the references shown as written
+/// that no extension warned about.
+fn icons_not_rendered(references: &[String], theme: &Theme) -> String {
+    if theme.inline().icons().is_none() {
+        return "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written.".to_owned();
+    }
+    let quoted: Vec<String> = references
+        .iter()
+        .take(LISTED)
+        .map(|r| naiad_core::jsnum::json_string_prefix(naiad_core::preprocess::js_trim(r), LONGEST))
+        .collect();
+    let more = if references.len() > LISTED {
+        format!(" and {} more", references.len() - LISTED)
+    } else {
+        String::new()
+    };
+    format!(
+        "Icons not rendered: {}{more}. Mindmap ::icon() references no icons extension draws, or not written as pack:name or \"<pack> <pack>-<name>\", are shown as written.",
+        quoted.join(", ")
+    )
 }
 
 /// `Math.max(1, v)`.
@@ -349,32 +374,42 @@ fn edge_path(route: &LayoutModelEdge) -> String {
         .done()
 }
 
-/// Draws the nodes; whether an icon was shown as written.
+/// Draws the nodes; the icon references shown as written that no extension warned about.
 fn draw_nodes(
     w: &mut SvgWriter,
     model: &MindmapModel,
     layout: &MindmapLayout,
     paint: &Paints,
-) -> bool {
+    theme: &Theme,
+) -> Vec<String> {
     let places: HashMap<&str, (f64, f64)> = layout
         .laid
         .nodes
         .iter()
         .map(|n| (n.id.as_str(), (n.x, n.y)))
         .collect();
-    let mut shown = false;
+    let mut shown = Vec::new();
     w.open("g", &[("class", s("mindmap-nodes"))]);
     for v in &layout.nodes {
         let Some(&(x, y)) = places.get(v.id.as_str()) else {
             continue;
         };
-        shown |= draw_node(w, model, v, x + v.frame.dx, y + v.frame.dy, paint);
+        shown.extend(draw_node(
+            w,
+            model,
+            v,
+            x + v.frame.dx,
+            y + v.frame.dy,
+            paint,
+            theme,
+        ));
     }
     w.close();
     shown
 }
 
-/// One node, its frame centred at (`x`, `y`); whether its icon is shown as written.
+/// One node, its frame centred at (`x`, `y`); its icon reference when that is shown as written
+/// and no extension warned about it.
 fn draw_node(
     w: &mut SvgWriter,
     model: &MindmapModel,
@@ -382,7 +417,8 @@ fn draw_node(
     x: f64,
     y: f64,
     paint: &Paints,
-) -> bool {
+    theme: &Theme,
+) -> Option<String> {
     let node = &model.nodes[v.index];
     let section = node.section.map_or(-1, |s| s as i64);
     let p = &paint.nodes[slot_of(node.section)];
@@ -430,19 +466,19 @@ fn draw_node(
             ],
         );
     }
-    let mut as_written = false;
-    if let (Some(icon), Some(_)) = (&v.icon, &node.icon) {
-        w.label(
-            &icon.text,
+    let mut as_written = None;
+    if let (Some(icon), Some(written)) = (&v.icon, &node.icon)
+        && draw_icon(
+            w,
+            theme,
+            &written.text,
+            icon,
             x + icon.at.x,
             y + icon.at.y,
-            &[
-                ("class", s("mindmap-icon")),
-                ("fill", s(&p.text)),
-                ("font-size", n(icon.size)),
-            ],
-        );
-        as_written = true;
+            &p.text,
+        )
+    {
+        as_written = Some(written.text.clone());
     }
     w.label(
         &v.label,
@@ -452,6 +488,46 @@ fn draw_node(
     );
     w.close();
     as_written
+}
+
+/// Draws the icon `reference` in its slot centred at (`x`, `y`): the glyph, or it as written.
+/// True when it is shown as written and no extension warned about it.
+fn draw_icon(
+    w: &mut SvgWriter,
+    theme: &Theme,
+    reference: &str,
+    icon: &IconView,
+    x: f64,
+    y: f64,
+    paint: &str,
+) -> bool {
+    let glyph = crate::icons::mindmap_icon_name(reference).map_or(Glyph::None, |name| {
+        theme.icon(&name, icon.glyph, None, Some(paint))
+    });
+    if let Glyph::Drawn(g) = &glyph {
+        let half = icon.glyph / 2.0;
+        w.open(
+            "g",
+            &[
+                ("class", s("mindmap-icon")),
+                ("transform", s(&translate(x - half, y - half))),
+            ],
+        );
+        w.fragment(g);
+        w.close();
+        return false;
+    }
+    w.label(
+        &icon.text,
+        x,
+        y,
+        &[
+            ("class", s("mindmap-icon")),
+            ("fill", s(paint)),
+            ("font-size", n(icon.size)),
+        ],
+    );
+    !matches!(glyph, Glyph::Unresolved)
 }
 
 /// The plain node: rounded corners, the bottom ones square when `flat`.

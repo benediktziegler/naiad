@@ -1,0 +1,10 @@
+{
+  "columns": 38,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (fa:fa-…): the text is shown as written."
+    }
+  ]
+}

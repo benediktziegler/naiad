@@ -1,0 +1,82 @@
+{
+  "iconPacks": [
+    {
+      "name": "fa",
+      "icons": {
+        "prefix": "fa",
+        "width": 24,
+        "height": 20,
+        "icons": {
+          "car": {
+            "body": "<path d=\"M1 1h22v18H1z\" fill=\"currentColor\"/>"
+          },
+          "bus": {
+            "body": "<g><circle cx=\"12\" cy=\"10\" r=\"8\" fill=\"#e33\"/><rect x=\"2\" y=\"2\" width=\"4\" height=\"4\" stroke=\"currentColor\" fill=\"none\"/></g>"
+          },
+          "tall": {
+            "body": "<path d=\"M4 0h4v32H4z\" fill=\"currentColor\"/>",
+            "width": 12,
+            "height": 32
+          },
+          "odd": {
+            "body": "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><path d=\"M0 0h10v10z\" fill=\"url(#g)\"/><script>alert(1)</script><path d=\"M2 2h4v4z\" onclick=\"x()\" fill=\"currentColor\"/>"
+          }
+        },
+        "aliases": {
+          "auto": {
+            "parent": "car",
+            "hFlip": true
+          },
+          "rot": {
+            "parent": "bus",
+            "rotate": 1
+          },
+          "flip": {
+            "parent": "tall",
+            "vFlip": true,
+            "rotate": 2
+          },
+          "loop": {
+            "parent": "loop2"
+          },
+          "loop2": {
+            "parent": "loop"
+          }
+        }
+      }
+    },
+    {
+      "name": "fab",
+      "icons": {
+        "prefix": "fab",
+        "left": -2,
+        "top": -2,
+        "width": 20,
+        "height": 20,
+        "icons": {
+          "git": {
+            "body": "<path d=\"M0 0L16 16M16 0L0 16\" stroke=\"currentColor\" stroke-width=\"2\"/>"
+          }
+        }
+      }
+    },
+    {
+      "name": "logos",
+      "icons": {
+        "prefix": "logos",
+        "icons": {
+          "rust": {
+            "body": "<circle cx=\"8\" cy=\"8\" r=\"7\" fill=\"#b7410e\"/>"
+          },
+          "aws": {
+            "body": "<path d=\"M0 8h16\" stroke=\"#f90\" stroke-width=\"3\"/>"
+          }
+        }
+      }
+    }
+  ],
+  "theme": "neo",
+  "themeVariables": {
+    "useGradient": true
+  }
+}
