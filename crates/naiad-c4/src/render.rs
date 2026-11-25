@@ -85,7 +85,8 @@ impl Colours<'_> {
     }
 
     fn checked_json(&mut self, value: Option<&Json>, where_: String) -> Option<String> {
-        let value = value?;
+        // A `null` key is unset: the config merge drops it.
+        let value = value.filter(|v| !v.is_null())?;
         let c = match value {
             Json::String(v) => check_color(v),
             _ => None,
