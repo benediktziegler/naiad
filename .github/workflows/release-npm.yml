@@ -2,7 +2,8 @@
 #
 # Runs on a `v*` tag. Publishing uses npm trusted publishing (OIDC): add this repository and
 # this workflow file as a trusted publisher of `@naiad/web` on npmjs.com, which needs the
-# `naiad` npm organization. Packages get provenance statements. Run it by hand
+# `naiad` npm organization. The trusted publisher is set on the package's settings page, so the
+# first version is published by hand (see docs/releasing.md). Run it by hand
 # (workflow_dispatch) to build and test the package without publishing.
 name: Release npm
 
@@ -31,6 +32,8 @@ jobs:
         working-directory: bindings/wasm
     steps:
       - uses: actions/checkout@v7
+      # The package takes its version from Cargo.toml; refuse to publish it under another tag.
+      - run: ../../scripts/version.sh --check
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -49,5 +52,7 @@ jobs:
           name: npm-package
           path: bindings/wasm/pkg/*.tgz
       - if: startsWith(github.ref, 'refs/tags/v')
-        run: npm publish --provenance --access public
+        # Trusted publishing adds a provenance statement by itself when the repository is
+        # public; `--provenance` would fail the publish while it is private.
+        run: npm publish --access public
         working-directory: bindings/wasm/pkg
