@@ -66,6 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The wheels take their version from Cargo.toml; refuse to publish it under another tag.
+      - run: scripts/version.sh --check
       - run: rm -f bindings/python/{LICENSE,THIRD_PARTY_NOTICES} && cp LICENSE THIRD_PARTY_NOTICES bindings/python/
       - uses: PyO3/maturin-action@v1
         with:

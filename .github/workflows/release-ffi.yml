@@ -37,6 +37,8 @@ jobs:
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
     steps:
       - uses: actions/checkout@v7
+      # The archives are named after the Cargo.toml version; refuse to attach them to another tag.
+      - run: scripts/version.sh --check
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.job.target }}
