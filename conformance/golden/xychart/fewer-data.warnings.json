@@ -1,0 +1,6 @@
+[
+  {
+    "code": "XYCHART_MISSING_VALUE",
+    "message": "A plot has fewer values than categories: those points are not drawn"
+  }
+]

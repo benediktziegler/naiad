@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SANKEY_INVALID_VALUE",
+    "message": "3 links have a value that is not a finite number of 0 or more (the first is the value \"Infinity\" of the link from \"A\" to \"B\"), so each counts as 0."
+  }
+]

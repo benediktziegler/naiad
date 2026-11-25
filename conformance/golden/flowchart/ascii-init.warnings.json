@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ELK_NOT_INSTALLED",
+    "message": "Layout \"elk\" needs @mermaid-js/layout-elk, which is not registered; using the built-in layered engine."
+  }
+]

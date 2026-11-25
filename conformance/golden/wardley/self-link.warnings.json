@@ -1,0 +1,6 @@
+[
+  {
+    "code": "WARDLEY_LINK_DROPPED",
+    "message": "The link `A -> A` is not drawn: it links `A` to itself."
+  }
+]

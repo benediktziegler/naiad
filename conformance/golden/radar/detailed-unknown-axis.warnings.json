@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_UNKNOWN_AXIS",
+    "message": "`Z` in curve `c` names no axis: the value is ignored. Declare the axis with `axis`, or use the name of one."
+  }
+]

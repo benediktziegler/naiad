@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEMAP_CONFIG_INVALID",
+    "message": "treemap.valueFormat is 5, not a d3-format specifier; using the default \",\""
+  }
+]

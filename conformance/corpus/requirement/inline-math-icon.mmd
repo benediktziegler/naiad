@@ -1,0 +1,11 @@
+requirementDiagram
+  requirement r1 {
+    id: 1
+    text: "load $$x$$"
+    risk: high
+    verifymethod: test
+  }
+  element e1 {
+    type: "fa:fa-gear module"
+  }
+  e1 - satisfies -> r1

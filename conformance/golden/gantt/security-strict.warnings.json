@@ -1,0 +1,6 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"https://mermaidjs.github.io/\" was removed: only relative links are allowed."
+  }
+]

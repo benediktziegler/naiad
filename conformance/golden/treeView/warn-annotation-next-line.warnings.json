@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEVIEW_ANNOTATION_NEXT_LINE",
+    "message": "`## on its own line` starts a line, so it annotates `a`, the node before it. Write it after that name, on its line."
+  }
+]

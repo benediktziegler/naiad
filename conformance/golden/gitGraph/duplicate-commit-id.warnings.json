@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GIT_DUPLICATE_ID",
+    "message": "The commit id `A` is already used: this commit replaces the earlier one, which is no longer drawn. Give each commit its own id."
+  }
+]

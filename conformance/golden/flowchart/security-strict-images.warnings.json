@@ -1,0 +1,10 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The image \"https://example.com/x.png\" was removed: only relative and data:image sources are allowed."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The image \"ftp://example.com/x.png\" was removed: only relative and data:image sources are allowed."
+  }
+]

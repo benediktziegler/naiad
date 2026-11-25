@@ -1,0 +1,6 @@
+[
+  {
+    "code": "REQUIREMENT_UNKNOWN_NODE",
+    "message": "The relation from \"a\" to \"ghost\" names \"ghost\", which no requirement or element is called: it is left out of the drawing."
+  }
+]

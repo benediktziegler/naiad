@@ -1,0 +1,6 @@
+[
+  {
+    "code": "BLOCK_SIZE_INVALID",
+    "message": "`columns 0` reads as `columns auto` and a span `:0` as `:1`, as mermaid@12 could not draw them."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.useWidth: it is not a number of at least 0; using 1200"
+  }
+]

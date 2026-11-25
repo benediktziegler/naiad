@@ -1,0 +1,10 @@
+[
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.width is \"wide\", not a number of 1 or more; using the default 600"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.curveTension is 3, not a number from 0 to 1; using the default 0.17"
+  }
+]

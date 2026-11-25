@@ -1,0 +1,30 @@
+[
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.titleTopMargin: it is not a number of at least 0; using 25"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.barHeight: it is not a number of at least 0; using 20"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.barGap: it is not a number of at least 0; using 4"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.topPadding: it is not a number of at least 0; using 50"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.rightPadding: it is not a number of at least 0; using 75"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.leftPadding: it is not a number of at least 0; using 75"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.gridLineStartPadding: it is not a number of at least 0; using 35"
+  }
+]

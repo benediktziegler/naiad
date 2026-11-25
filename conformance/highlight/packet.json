@@ -22,6 +22,7 @@
   "corpus/packet/front-matter.mmd": [[[0,"annotation"]],[[0,"variable"],[5,""]],[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[6,"delimiter"],[7,""],[8,"string"]],[]],
   "corpus/packet/header-only.mmd": [[[0,"keyword"]],[]],
   "corpus/packet/huge-range.mmd": [[[0,"keyword"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[8,"delimiter"],[9,""],[10,"string"]],[]],
+  "corpus/packet/inline-math-icon.mmd": [[[0,"keyword"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[6,"delimiter"],[7,""],[8,"string"]],[[0,""],[2,"number"],[4,"delimiter"],[5,"number"],[7,"delimiter"],[8,""],[9,"string"]],[]],
   "corpus/packet/keyword-comment.mmd": [[[0,"keyword"],[6,"comment"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[6,"delimiter"],[7,""],[8,"string"]],[]],
   "corpus/packet/long-label.mmd": [[[0,"keyword"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[5,"delimiter"],[6,""],[7,"string"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[6,"delimiter"],[7,""],[8,"string"]],[]],
   "corpus/packet/mixed-syntax.mmd": [[[0,"keyword"]],[[0,""],[2,"number"],[3,"delimiter"],[4,"number"],[5,"delimiter"],[6,""],[7,"string"]],[[0,""],[2,"delimiter"],[3,"number"],[4,"delimiter"],[5,""],[6,"string"]],[[0,""],[2,"number"],[3,"delimiter"],[4,""],[5,"string"]],[[0,""],[2,"delimiter"],[3,"number"],[5,"delimiter"],[6,""],[7,"string"]],[]],

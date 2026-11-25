@@ -1,0 +1,10 @@
+[
+  {
+    "code": "MATH_NOT_RENDERED",
+    "message": "Math ($$…$$) is not rendered without a math extension: the TeX is shown as written."
+  },
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons (fa:fa-…) are not rendered without an icons extension: the text is shown as written."
+  }
+]

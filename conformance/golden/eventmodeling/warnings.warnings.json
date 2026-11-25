@@ -1,0 +1,18 @@
+[
+  {
+    "code": "EVENTMODELING_INVALID_SOURCE",
+    "message": "A event can only receive input from a command, not from 'evt'."
+  },
+  {
+    "code": "EVENTMODELING_UNKNOWN_SOURCE",
+    "message": "Frame 01 names the source frame 05, which no frame has, so no relation is drawn from it."
+  },
+  {
+    "code": "EVENTMODELING_UNKNOWN_DATA",
+    "message": "Frame 03 refers to the data `Nope`, which no `data` block defines, so it shows no data from it."
+  },
+  {
+    "code": "EVENTMODELING_UNKNOWN_FRAME",
+    "message": "This note is on frame 09, which no frame has."
+  }
+]

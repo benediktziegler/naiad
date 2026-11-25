@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SCALE_IGNORED",
+    "message": "`scale … width` does nothing (v12 ignores it too): set the width with `state.useMaxWidth` or the container instead."
+  }
+]

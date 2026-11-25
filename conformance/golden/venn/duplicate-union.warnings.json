@@ -1,0 +1,6 @@
+[
+  {
+    "code": "VENN_DUPLICATE",
+    "message": "A set or overlap is declared more than once: `union B,A:2` at line 5 and `set A:7` at line 6 repeat earlier ones. Each copy is drawn, and the last size counts; declare each once."
+  }
+]

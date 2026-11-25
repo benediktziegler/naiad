@@ -1,0 +1,6 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.treeViewLabelFontSize value \"1em\" is not allowed and was dropped."
+  }
+]

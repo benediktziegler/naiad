@@ -1,0 +1,10 @@
+[
+  {
+    "code": "CONFIG_REMOVED_KEY",
+    "message": "Config key \"flowchart.htmlLabels\" was removed in 13.0.0 and has no effect. Labels are SVG text only; there is no HTML label mode (D5). Replacement: none; labels support a markdown subset rendered as SVG text."
+  },
+  {
+    "code": "ELK_NOT_INSTALLED",
+    "message": "Layout \"elk\" needs @mermaid-js/layout-elk, which is not registered; using the built-in layered engine."
+  }
+]

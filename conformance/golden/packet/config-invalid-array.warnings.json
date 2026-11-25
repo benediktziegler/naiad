@@ -1,0 +1,10 @@
+[
+  {
+    "code": "PACKET_CONFIG_INVALID",
+    "message": "packet.bitWidth is {\"w\":3}, not a number of 1 or more; using the default 32."
+  },
+  {
+    "code": "PACKET_CONFIG_INVALID",
+    "message": "packet.paddingX is [1.5,2,{\"a\":true}], not a number of 0 or more; using the default 5."
+  }
+]

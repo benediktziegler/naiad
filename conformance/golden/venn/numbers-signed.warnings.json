@@ -1,0 +1,6 @@
+[
+  {
+    "code": "VENN_INVALID_SIZE",
+    "message": "A size below 0 is laid out as 0: `set C:-1` at line 4. Use a size of 0 or more."
+  }
+]

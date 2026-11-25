@@ -1,0 +1,10 @@
+[
+  {
+    "code": "EVENTMODELING_INVALID_SOURCE",
+    "message": "A ui can only receive input from a read model, not from 'ui'."
+  },
+  {
+    "code": "EVENTMODELING_UNKNOWN_SOURCE",
+    "message": "Frame 03 names the source frame 09, which no frame has, so no relation is drawn from it."
+  }
+]

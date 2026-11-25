@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CLASS_NOT_APPLIED",
+    "message": "`:::hot` on a state written on its own sets no class (v12 ignores it too): use it in a top-level transition, or write `class Idle hot` at the top level."
+  }
+]

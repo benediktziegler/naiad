@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEVIEW_NAME_READ_AS_TITLE",
+    "message": "`title.txt` is read as an empty `title` and a node `.txt`. Put the name in quotes, `\"title.txt\"`."
+  }
+]

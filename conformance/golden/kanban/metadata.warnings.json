@@ -1,0 +1,6 @@
+[
+  {
+    "code": "KANBAN_PRIORITY",
+    "message": "Kanban priority \"urgent\" is not drawn: use Very High, High, Medium, Low or Very Low (case-sensitive)."
+  }
+]

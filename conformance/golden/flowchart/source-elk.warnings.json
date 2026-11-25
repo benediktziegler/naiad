@@ -1,0 +1,14 @@
+[
+  {
+    "code": "CONFIG_UNSAFE_VALUE",
+    "message": "Config value of \"themeVariables.nodeBorder\" contains markup or a data URL; ignored."
+  },
+  {
+    "code": "ELK_NOT_INSTALLED",
+    "message": "Layout \"elk\" needs @mermaid-js/layout-elk, which is not registered; using the built-in layered engine."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.lineColor value \"url(x)\" is not allowed and was dropped."
+  }
+]

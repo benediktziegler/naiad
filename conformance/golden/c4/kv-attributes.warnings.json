@@ -1,0 +1,6 @@
+[
+  {
+    "code": "C4_NAMED_ARGUMENT_MOVED",
+    "message": "`$label` is written where the label belongs: it sets `label`, and the label is empty."
+  }
+]

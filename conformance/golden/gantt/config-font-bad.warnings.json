@@ -1,0 +1,10 @@
+[
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.fontSize: it is not a font size; using 11"
+  },
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.sectionFontSize: it is not a font size; using 11"
+  }
+]

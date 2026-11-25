@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons are not rendered without an icons extension: \"pack1:icon1\", \"pack2:icon2\", \"pack3:icon3\", \"pack4:icon4\", \"pack5:icon5\", \"pack6:icon6\", \"pack7:icon7\", \"pack8:icon8\" and 2 more. TreeView draws only its own file and folder icons, and leaves the slot empty."
+  }
+]

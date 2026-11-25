@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CONTAINMENT_VIOLATION",
+    "message": "Container \"a\" cannot contain \"b\" because \"b\" already contains it. The nesting that would close the loop is dropped."
+  }
+]

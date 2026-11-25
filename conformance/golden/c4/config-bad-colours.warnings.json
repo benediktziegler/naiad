@@ -1,0 +1,10 @@
+[
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped c4.boundaryFontFamily \"x;y{}\": it is not a font family Mermaid allows"
+  },
+  {
+    "code": "C4_COLOR_INVALID",
+    "message": "Not a colour, so the default is drawn instead: c4.person_bg_color \"url(javascript:x)\", c4.system_border_color 12"
+  }
+]

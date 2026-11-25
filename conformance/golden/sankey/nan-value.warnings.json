@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SANKEY_INVALID_VALUE",
+    "message": "The value \"abc\" of the link from \"A\" to \"B\" is not a number, so the link counts as 0."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form."
+  },
+  {
+    "code": "ICON_UNAVAILABLE",
+    "message": "ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED."
+  }
+]

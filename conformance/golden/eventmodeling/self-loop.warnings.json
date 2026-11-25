@@ -1,0 +1,6 @@
+[
+  {
+    "code": "EVENTMODELING_INVALID_SOURCE",
+    "message": "A command can only receive input from a ui or processor, not from 'cmd'."
+  }
+]

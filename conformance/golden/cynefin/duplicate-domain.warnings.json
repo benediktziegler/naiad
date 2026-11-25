@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CYNEFIN_DUPLICATE_DOMAIN",
+    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block."
+  }
+]

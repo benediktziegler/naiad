@@ -1,0 +1,6 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The image \"ftp://example.com/x.png\" was removed: only http, https, relative and data:image (png, jpeg, gif, webp) sources are allowed."
+  }
+]

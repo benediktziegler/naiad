@@ -2,7 +2,8 @@
 //
 //   cd conformance/tools && npm ci && npm run generate
 //
-// Every `corpus/<diagram>/<case>.mmd` gets `golden/<diagram>/<case>.svg`, or
+// Every `corpus/<diagram>/<case>.mmd` gets `golden/<diagram>/<case>.svg`, and
+// `<case>.warnings.json` (the render's warnings) when upstream warned, or
 // `golden/<diagram>/<case>.error.json` (the diagnostic codes) when upstream rejects it.
 // `configured/<diagram>/<case>.mmd` comes with `<case>.json`, config merged into the render's
 // config such as `{"flowchart": {"curve": "linear"}}`, which the Rust harness reads as
@@ -52,8 +53,10 @@ for (const diagram of [...diagrams].sort()) {
       const src = readFileSync(join(inputs, file), 'utf8');
       const config = dir === 'configured' ? JSON.parse(readFileSync(join(inputs, `${name}.json`), 'utf8')) : {};
       try {
-        const { svg } = await mermaid.render('naiad', src, { now: NOW, config: { ...config, deterministic: true } });
-        writeFileSync(join(out, `${name}.svg`), svg + '\n');
+        const r = await mermaid.render('naiad', src, { now: NOW, config: { ...config, deterministic: true } });
+        writeFileSync(join(out, `${name}.svg`), r.svg + '\n');
+        const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
+        if (warnings.length > 0) writeFileSync(join(out, `${name}.warnings.json`), JSON.stringify(warnings, null, 2) + '\n');
       } catch (e) {
         const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
         writeFileSync(join(out, `${name}.error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');

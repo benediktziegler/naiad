@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RAILROAD_CONFIG_INVALID",
+    "message": "Not usable, so drawn with what each names instead: railroad.padding 20000 (the default 10), railroad.verticalSeparation \"x\" (the default 8), railroad.strokeWidth true (the default 2), railroad.terminalFill 7 (the theme's), railroad.specialFill \"expression(x)\" (the theme's), railroad.fontFamily \"a;b{\" (the theme's), railroad.fontSize -3 (the theme's)"
+  }
+]

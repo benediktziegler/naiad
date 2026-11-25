@@ -1,0 +1,10 @@
+[
+  {
+    "code": "TREEVIEW_CONFIG_INVALID",
+    "message": "treeView.filenameIcons is [\"a\"], not a map of names to icons; using the default {}"
+  },
+  {
+    "code": "TREEVIEW_CONFIG_INVALID",
+    "message": "treeView.extensionIcons is \"rs\", not a map of names to icons; using the default {}"
+  }
+]

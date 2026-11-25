@@ -1,0 +1,10 @@
+[
+  {
+    "code": "NODE_DATA_COERCED",
+    "message": "Node \"a\": label 5 is read as \"5\" (as in v12); write it as a quoted string."
+  },
+  {
+    "code": "NODE_DATA_COERCED",
+    "message": "Node \"c\": labelType \"other\" is read as `markdown` (as in v12); write it as `text`, `string` or `markdown`."
+  }
+]

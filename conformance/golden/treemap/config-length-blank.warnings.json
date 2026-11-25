@@ -1,0 +1,10 @@
+[
+  {
+    "code": "TREEMAP_CONFIG_INVALID",
+    "message": "treemap.nodeWidth is \"\", not a number of 0 or more; using the default 100"
+  },
+  {
+    "code": "TREEMAP_CONFIG_INVALID",
+    "message": "treemap.padding is \"  \", not a number of 0 or more; using the default 10"
+  }
+]

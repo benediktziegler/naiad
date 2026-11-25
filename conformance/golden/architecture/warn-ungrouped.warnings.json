@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ARCHITECTURE_GROUP_EDGE_UNGROUPED",
+    "message": "`{group}` after `a` is ignored: `a` is in no group, so the edge has no group border to meet. Put `a` in a group with `in`, or drop the `{group}`."
+  }
+]

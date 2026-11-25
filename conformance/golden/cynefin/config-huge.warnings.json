@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.padding is 1e+306, not a number of 0 or more that keeps the canvas finite; using the default 40"
+  }
+]

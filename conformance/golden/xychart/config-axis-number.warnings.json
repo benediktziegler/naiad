@@ -1,0 +1,10 @@
+[
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.xAxis is 7, not an object; using the defaults"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.yAxis is \"big\", not an object; using the defaults"
+  }
+]

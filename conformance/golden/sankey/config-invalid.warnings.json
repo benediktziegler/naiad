@@ -1,0 +1,34 @@
+[
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.width is -1, not a number of 0 or more; using the default 600"
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.height is \"tall\", not a number of 0 or more; using the default 400"
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.nodePadding is [1.5,2], not a number of 0 or more; using the default 12"
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.nodeAlignment is \"middle\", not one of left, right, center, justify; using the default \"justify\""
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.showValues is \"yes\", not true or false; using the default true"
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.prefix is 1, not a string; using the default \"\""
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.labelStyle is \"fancy\", not one of legacy, outlined; using the default \"legacy\""
+  },
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.useMaxWidth is 0, not true or false; using the default true"
+  }
+]

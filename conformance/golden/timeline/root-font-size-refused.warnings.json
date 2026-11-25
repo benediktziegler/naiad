@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TIMELINE_CONFIG_IGNORED",
+    "message": "Ignored fontSize: it is not a number of at least 0; using 16"
+  }
+]

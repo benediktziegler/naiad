@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEMAP_CLASSDEF_NEXT_LINE",
+    "message": "`classDef bare` has no styles on its line, so it takes the next line (`\"A\": 3:::bare`) as its styles. Write the styles after the class name, on its line."
+  }
+]

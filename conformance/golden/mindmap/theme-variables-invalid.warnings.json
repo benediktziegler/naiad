@@ -1,0 +1,18 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.hexagonSlant value \"-1\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.radius value \"x\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.fontSize value \"big\" is not allowed and was dropped."
+  },
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written."
+  }
+]

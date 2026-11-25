@@ -1,0 +1,14 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.venn1 value \"url(x)\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.venn2 value \"red;\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.vennSetTextColor value \"5\" is not allowed and was dropped."
+  }
+]

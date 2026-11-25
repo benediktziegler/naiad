@@ -1,0 +1,10 @@
+[
+  {
+    "code": "TIMELINE_CONFIG_IGNORED",
+    "message": "Ignored timeline.leftMargin: it is not a number of at least 0; using 150"
+  },
+  {
+    "code": "TIMELINE_CONFIG_IGNORED",
+    "message": "Ignored timeline.padding: it is not a number of at least 0; using 50"
+  }
+]

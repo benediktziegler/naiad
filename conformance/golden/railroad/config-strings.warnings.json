@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RAILROAD_CONFIG_INVALID",
+    "message": "Not usable, so drawn with what each names instead: railroad.arcRadius \"-3\" (the default 10)"
+  }
+]

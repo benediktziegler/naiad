@@ -1,0 +1,46 @@
+[
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"stadium\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"circle\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"cylinder\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"odd\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"trapezoid\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"inv_trapezoid\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"lean_left\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"doublecircle\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"ellipse\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"doc\" was removed in v0.8.1, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_REMOVED",
+    "message": "shape \"delay\" was removed in v0.8.1, using \"roundedRect\""
+  }
+]

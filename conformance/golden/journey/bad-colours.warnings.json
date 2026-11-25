@@ -1,0 +1,10 @@
+[
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.actorColours value \"javascript:alert(1)\": it is not a CSS colour Mermaid allows"
+  },
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.titleColor value \"expression(1)\": it is not a CSS colour Mermaid allows"
+  }
+]

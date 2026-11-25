@@ -1,0 +1,14 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.radarLegendFontSize value \"big\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.radarAxisStrokeWidth value \"-3\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.radarGraticuleOpacity value \"x\" is not allowed and was dropped."
+  }
+]

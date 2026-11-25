@@ -1,0 +1,6 @@
+[
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "the padding 1e+300 leaves no chart on a 1e+300 × 1e+308 canvas; using 48"
+  }
+]

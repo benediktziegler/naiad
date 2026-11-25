@@ -1,0 +1,14 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.xyChartBackgroundColor value \"url(x)\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.xyChartTitleColor value \"red;\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.xyChartXAxisLineColor value \"5\" is not allowed and was dropped."
+  }
+]

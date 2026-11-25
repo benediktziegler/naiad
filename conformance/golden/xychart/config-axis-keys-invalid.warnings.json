@@ -1,0 +1,14 @@
+[
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.xAxis.showLabel is \"yes\", not a boolean; using the default true"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.xAxis.labelFontSize is \"x\", not a number; using the default 14"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.yAxis.showTick is 0, not a boolean; using the default true"
+  }
+]

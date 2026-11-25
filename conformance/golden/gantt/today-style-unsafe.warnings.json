@@ -1,0 +1,6 @@
+[
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Value \"url(x)\" for fill is not allowed and was dropped."
+  }
+]

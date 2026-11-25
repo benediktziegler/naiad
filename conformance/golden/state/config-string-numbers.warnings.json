@@ -1,0 +1,10 @@
+[
+  {
+    "code": "STATE_CONFIG_IGNORED",
+    "message": "Ignored state.minNodeWidth: it is not a number from 0 up to 10000; using 120"
+  },
+  {
+    "code": "STATE_CONFIG_IGNORED",
+    "message": "Ignored state.rankSpacing: it is not a number from 0 up to 10000; using the default"
+  }
+]

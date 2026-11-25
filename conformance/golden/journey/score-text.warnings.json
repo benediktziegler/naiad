@@ -1,0 +1,6 @@
+[
+  {
+    "code": "JOURNEY_SCORE",
+    "message": "Journey scores are drawn from 0 to 5: \"Words\" (NaN). A score that is not a number is drawn at 3, others at the nearest end."
+  }
+]

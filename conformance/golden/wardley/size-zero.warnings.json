@@ -1,0 +1,6 @@
+[
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "size [0, 0] has a width and a height below 1; using 900 × 600"
+  }
+]

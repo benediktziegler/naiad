@@ -1,0 +1,6 @@
+[
+  {
+    "code": "REQUIREMENT_DUPLICATE",
+    "message": "2 requirements or elements are defined again (the first: \"a\"); the first definition of each is kept, and the later ones are left out."
+  }
+]

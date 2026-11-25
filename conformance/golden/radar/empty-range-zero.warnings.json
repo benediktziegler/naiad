@@ -1,0 +1,10 @@
+[
+  {
+    "code": "RADAR_EMPTY_RANGE",
+    "message": "Every value is 0, so the chart has no range: every curve is drawn at the centre."
+  },
+  {
+    "code": "RADAR_CURVE_SKIPPED",
+    "message": "The curve `y` has 2 values for 3 axes: it is not drawn. Give it one value per axis."
+  }
+]

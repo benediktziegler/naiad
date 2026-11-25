@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.seed is {\"a\":1}, not a finite number; using the default 0"
+  }
+]

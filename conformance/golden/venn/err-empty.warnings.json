@@ -1,0 +1,6 @@
+[
+  {
+    "code": "VENN_EMPTY",
+    "message": "The diagram has no sets, so only its title is drawn. Add a set with `set A`."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "MINDMAP_CONFIG_IGNORED",
+    "message": "Ignored mindmap.padding: it is not a number of at least 0; using 10"
+  }
+]

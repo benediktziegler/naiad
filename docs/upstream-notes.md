@@ -112,12 +112,32 @@ Against alpha.1, only 11 of 796 goldens of the nine diagrams changed (besides
   v13, one PR each (all thirteen are done, see their sections). The corpus case `detect/info` is now a
   v13 syntax error; a build without the `info` feature fails it with `UnsupportedDiagram`,
   which the harness accepts for a type naiad has not ported or does not build.
-- **Core additions** the new diagrams use, not ported yet: a tree layout (`layout/tree`, for
+- **Core additions** the new diagrams use, ported with them: a tree layout (`layout/tree`, for
   mindmap), user-space gradients and `mix-blend-mode` (venn), a `maxLayoutWork`
   limit (1.5M steps, `LAYOUT_LIMIT`), `keepWords` in label wrapping, `RenderOptions.now` and the
   icon state `'pending'`.
 
 ## Mermaid 13.0.0-alpha.3
+
+- **Inline spans** (`text/inline.ts`, D176, D291): without a math or icons extension, every
+  `$$…$$` and `fa:fa-…` span is shown as written, and the render warns once per feature:
+  `MATH_NOT_RENDERED`, `ICON_NOT_RENDERED`, or `ASCII_DROPPED` (`Text output has no math …`,
+  `… no icons …`) in text output. naiad ports this as `naiad_core::text::Inline`, one per render
+  on the `Theme` (`Theme::inline`, text output from `ThemeConfig::text_output`); a label laid out
+  with `LabelOptions::inline` warns there, and the diagram takes the warnings into its list
+  where upstream gives them. Only labels upstream lays out with `ctx.inline` take part (not
+  eventmodeling, gitGraph, sankey, treemap, wardley, railroad, info). A diagram's own icon
+  warning (architecture, mindmap, usecase, flowchart icon shapes) goes through `Inline::warn`
+  and counts as the render's icon warning: whichever comes first is the one given.
+- The warnings come in the order upstream gives them, which follows its measuring order:
+  quadrant measures the labels above or left of the square and the title first; ishikawa lays
+  the diagram out before its text hook; class reads `padding` before its labels and the other
+  lengths after; style warnings of a node come after the labels measured before it. Sequence
+  also gives its deprecated `SEQUENCE_MATH` once per layout round, after `MATH_NOT_RENDERED`.
+- Upstream does not deduplicate warnings: a refused style value used by two style lists warns
+  twice (flowchart, agentflow), and every sequence layout round in text output warns again.
+- The conformance goldens hold each SVG render's warnings (`<case>.warnings.json`, written when
+  there are any); the harness compares codes, messages and order.
 
 Released 2026-11-11. Of the 23 plugins alpha.2 shipped, only core, flowchart and sequence
 changed in `dist` (the others got a version bump only), and of 2,346 goldens only two changed
@@ -735,7 +755,7 @@ has a theme table and no text form.
   font sizes and stroke widths (`cynefinDomainFontSize`, `cynefinBoundaryWidth`, …), with
   classic light and dark values; redux and neo fall back to classic.
 - Core warns `MATH_NOT_RENDERED` and `ICON_NOT_RENDERED` for `$$…$$` and `fa:fa-…` in any
-  diagram's labels; naiad does not yet, in any diagram (the SVG is the same).
+  diagram's labels (see "Inline spans" below).
 
 ## Radar charts
 

@@ -1,0 +1,14 @@
+[
+  {
+    "code": "SANKEY_VALUE_TRAILING_TEXT",
+    "message": "Only the number at the start of the value \"1;\" is read (1): the text \";\" after it is ignored."
+  },
+  {
+    "code": "SANKEY_VALUE_TRAILING_TEXT",
+    "message": "Only the number at the start of the value \"2 3\" is read (2): the text \"3\" after it is ignored."
+  },
+  {
+    "code": "SANKEY_VALUE_TRAILING_TEXT",
+    "message": "Only the number at the start of the value \"4 apples\" is read (4): the text \"apples\" after it is ignored."
+  }
+]

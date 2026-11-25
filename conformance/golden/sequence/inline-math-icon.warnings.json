@@ -1,0 +1,14 @@
+[
+  {
+    "code": "MATH_NOT_RENDERED",
+    "message": "Math ($$…$$) is not rendered without a math extension: the TeX is shown as written."
+  },
+  {
+    "code": "SEQUENCE_MATH",
+    "message": "SEQUENCE_MATH is deprecated and goes in the next alpha: read MATH_NOT_RENDERED (or ASCII_DROPPED in text output). Math ($$…$$) is shown as written."
+  },
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons (fa:fa-…) are not rendered without an icons extension: the text is shown as written."
+  }
+]

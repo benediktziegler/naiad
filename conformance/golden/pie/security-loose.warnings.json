@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SECURITY_LEVEL",
+    "message": "securityLevel \"loose\" is no longer supported and is treated as the default level."
+  }
+]

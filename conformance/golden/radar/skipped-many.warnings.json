@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_CURVE_SKIPPED",
+    "message": "The curve `x` has 2 values for 1 axis (and 2 more curves): it is not drawn. Give it one value per axis."
+  }
+]

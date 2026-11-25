@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEVIEW_CONFIG_INVALID",
+    "message": "treeView.lineThickness is \"thick\", not a number of 0 or more; using the default 1"
+  }
+]

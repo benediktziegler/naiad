@@ -1,0 +1,6 @@
+[
+  {
+    "code": "EVENTMODELING_CONFIG_INVALID",
+    "message": "Ignored eventmodeling.useMaxWidth: \"no\" is not true or false; using true"
+  }
+]

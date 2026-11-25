@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEMAP_INVALID_VALUE",
+    "message": "Some values are not plain numbers: `1_000` (read as 1), `1.2.3` (read as 1.2). Write digits, with `.` before the decimals and `,` only between groups of three; a value that is not a number takes no area."
+  }
+]

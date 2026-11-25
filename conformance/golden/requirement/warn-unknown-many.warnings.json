@@ -1,0 +1,6 @@
+[
+  {
+    "code": "REQUIREMENT_UNKNOWN_NODE",
+    "message": "3 relations name a requirement or element that is not defined (the first: from \"a\" to \"nope\"); they are left out of the drawing."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.cynefinItemFontSize value \"big\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.cynefinArrowWidth value \"-3\" is not allowed and was dropped."
+  }
+]

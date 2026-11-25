@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ER_CONFIG_IGNORED",
+    "message": "Ignored er.rankSpacing: it is not a number from 0 up to 10000; using 80"
+  }
+]

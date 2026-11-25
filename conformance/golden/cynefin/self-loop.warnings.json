@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CYNEFIN_SELF_LOOP",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 2. A transition goes from one domain to another."
+  }
+]

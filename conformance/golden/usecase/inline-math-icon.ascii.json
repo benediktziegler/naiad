@@ -1,0 +1,14 @@
+{
+  "columns": 24,
+  "rows": 8,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (fa:fa-…): the text is shown as written."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no business marks, icons and the hollow and awesome actor figures; dropped."
+    }
+  ]
+}

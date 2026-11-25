@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_EXCLUDES_NOT_DRAWN",
+    "message": "The chart spans more than 5 years, so excluded days are not drawn (they still push task ends out)."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "BLOCK_CONFIG_INVALID",
+    "message": "block.padding is 5000, over 1000; using 1000"
+  }
+]

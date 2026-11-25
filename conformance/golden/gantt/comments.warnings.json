@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_BAD_DURATION",
+    "message": "\"2d %% trailing\": neither a date in the dateFormat nor a duration such as \"3d\", so the task gets no duration."
+  }
+]

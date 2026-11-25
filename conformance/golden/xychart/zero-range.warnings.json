@@ -1,0 +1,6 @@
+[
+  {
+    "code": "XYCHART_EMPTY_RANGE",
+    "message": "An axis range is empty (min = max): its values are drawn at the axis middle"
+  }
+]

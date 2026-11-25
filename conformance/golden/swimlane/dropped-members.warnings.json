@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SWIMLANE_SHARED_NODE",
+    "message": "Swimlane node \"b\" is listed in lanes \"One\" and \"Two\"; it is drawn in \"One\" only."
+  }
+]

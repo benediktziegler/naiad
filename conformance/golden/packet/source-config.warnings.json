@@ -1,0 +1,6 @@
+[
+  {
+    "code": "PACKET_CONFIG_INVALID",
+    "message": "packet.rowHeight is \"tall\", not a number of 1 or more; using the default 32."
+  }
+]

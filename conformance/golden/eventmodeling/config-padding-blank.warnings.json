@@ -1,0 +1,6 @@
+[
+  {
+    "code": "EVENTMODELING_CONFIG_INVALID",
+    "message": "Ignored eventmodeling.padding: \" \" is not a number of 0 or more that keeps the diagram finite; using 30"
+  }
+]

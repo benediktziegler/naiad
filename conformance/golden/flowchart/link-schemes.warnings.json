@@ -1,0 +1,10 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"mailto:someone@example.com\" was removed: only ftp, https and relative links are allowed."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"javascript:alert(1)\" was removed: only ftp, https and relative links are allowed."
+  }
+]

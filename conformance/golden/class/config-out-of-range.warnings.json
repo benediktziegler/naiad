@@ -1,0 +1,14 @@
+[
+  {
+    "code": "CLASS_CONFIG_IGNORED",
+    "message": "Ignored class.padding: it is not a number from 0 up to 10000; using the default"
+  },
+  {
+    "code": "CLASS_CONFIG_IGNORED",
+    "message": "Ignored class.nodeSpacing: it is not a number from 0 up to 10000; using the default"
+  },
+  {
+    "code": "CLASS_CONFIG_IGNORED",
+    "message": "Ignored class.diagramPadding: it is not a number from 0 up to 10000; using 8"
+  }
+]

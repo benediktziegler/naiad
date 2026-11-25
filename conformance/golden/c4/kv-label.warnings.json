@@ -1,0 +1,10 @@
+[
+  {
+    "code": "C4_NAMED_ARGUMENT_MOVED",
+    "message": "`$key` is written where the alias belongs: it sets `key`, and the alias is empty."
+  },
+  {
+    "code": "C4_NAMED_ARGUMENT_MOVED",
+    "message": "`$key` is written where the label belongs: it sets `key`, and the label is empty."
+  }
+]

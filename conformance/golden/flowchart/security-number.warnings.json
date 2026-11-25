@@ -1,0 +1,14 @@
+[
+  {
+    "code": "SECURITY_LEVEL",
+    "message": "Unknown securityLevel 5; using the default level."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"ftp://files.example.com/x\" was removed: only http, https, mailto and relative links are allowed."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"javascript:alert(1)\" was removed: only http, https, mailto and relative links are allowed."
+  }
+]

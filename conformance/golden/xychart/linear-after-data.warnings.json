@@ -1,0 +1,6 @@
+[
+  {
+    "code": "XYCHART_PLOT_BEFORE_AXIS",
+    "message": "Plots before this `x-axis` keep the x positions they had without it (on categories they are drawn at the start of the axis); put the `x-axis` before the plots."
+  }
+]

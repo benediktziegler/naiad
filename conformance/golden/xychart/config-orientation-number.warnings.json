@@ -1,0 +1,6 @@
+[
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.chartOrientation is 1, not \"vertical\" or \"horizontal\"; using \"vertical\""
+  }
+]

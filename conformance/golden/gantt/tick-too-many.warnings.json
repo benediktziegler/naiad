@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_TICK_INTERVAL_IGNORED",
+    "message": "tickInterval 1millisecond would draw more than 10000 ticks (about 259200000), so automatic ticks are drawn instead."
+  }
+]

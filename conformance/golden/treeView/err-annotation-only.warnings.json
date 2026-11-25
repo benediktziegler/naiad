@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TREEVIEW_ANNOTATION_NEXT_LINE",
+    "message": "`## floating` starts a line, so it annotates `a`, the node before it. Write it after that name, on its line."
+  }
+]

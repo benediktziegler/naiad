@@ -1,0 +1,6 @@
+[
+  {
+    "code": "EVENTMODELING_INVALID_SOURCE",
+    "message": "A read model can only receive input from a event, not from 'cmd'."
+  }
+]

@@ -25,6 +25,7 @@
   "corpus/ishikawa/header-same-line.mmd": [[[0,"keyword"],[8,""],[9,"string"]],[[0,""],[2,"string"]],[]],
   "corpus/ishikawa/html.mmd": [[[0,"keyword"]],[[0,"string"]],[[0,""],[2,"string"]],[[0,""],[4,"string"]],[[0,""],[4,"string"]],[]],
   "corpus/ishikawa/init-semicolons.mmd": [[[0,"annotation"]],[[0,"keyword"]],[[0,"string"]],[[0,""],[2,"string"]],[[0,""],[4,"string"]],[]],
+  "corpus/ishikawa/inline-math-icon.mmd": [[[0,"keyword"]],[[0,""],[2,"string"]],[[0,""],[4,"string"]],[[0,""],[6,"string"]],[]],
   "corpus/ishikawa/leaves.mmd": [[[0,"keyword"]],[[0,"string"]],[[0,""],[2,"string"]],[[0,""],[2,"string"]],[[0,""],[2,"string"]],[]],
   "corpus/ishikawa/long-labels.mmd": [[[0,"keyword"]],[[0,"string"]],[[0,""],[2,"string"]],[[0,""],[4,"string"]],[[0,""],[6,"string"]],[]],
   "corpus/ishikawa/lower-only.mmd": [[[0,"keyword"]],[[0,"string"]],[[0,""],[2,"string"]],[[0,""],[2,"string"]],[[0,""],[4,"string"]],[[0,""],[4,"string"]],[[0,""],[4,"string"]],[]],

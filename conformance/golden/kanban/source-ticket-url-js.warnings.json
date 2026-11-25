@@ -1,0 +1,6 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"javascript:alert(1)\" was removed: only http, https, mailto and relative links are allowed."
+  }
+]

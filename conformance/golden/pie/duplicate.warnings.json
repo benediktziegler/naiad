@@ -1,0 +1,6 @@
+[
+  {
+    "code": "PIE_DUPLICATE_SLICE",
+    "message": "Section \"A\" is repeated: the value 2 is ignored and the first value, 1, is kept. Give each section its own label."
+  }
+]

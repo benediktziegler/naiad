@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SANKEY_VALUE_TRAILING_TEXT",
+    "message": "Only the number at the start of the value \"2 %% not a comment here\" is read (2): the text \"%% not a comment here\" after it is ignored."
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "code": "ARCHITECTURE_GROUP_EDGE_UNGROUPED",
+    "message": "`{group}` after `web` is ignored: `web` is in no group, so the edge has no group border to meet. Put `web` in a group with `in`, or drop the `{group}`."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.archEdgeColor value \"url(x)\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.archEdgeWidth value \"wide\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.lineColor value \"red;\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.fontSize value \"huge\" is not allowed and was dropped."
+  }
+]

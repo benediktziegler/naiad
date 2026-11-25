@@ -1,0 +1,22 @@
+[
+  {
+    "code": "THEME_UNAVAILABLE",
+    "message": "Theme \"nope\" is not available; using redux-color."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.primaryColor value \"<b>\" is not allowed and was dropped."
+  },
+  {
+    "code": "SECURITY_LEVEL",
+    "message": "securityLevel \"loose\" is no longer supported and is treated as the default level."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"ftp://files.example.com/x\" was removed: only http, https, mailto and relative links are allowed."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"javascript:alert(1)\" was removed: only http, https, mailto and relative links are allowed."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.width is 0, not a number of 1 or more; using the default 800"
+  },
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.height is 0.5, not a number of 1 or more; using the default 600"
+  },
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.padding is -1, not a number of 0 or more; using the default 40"
+  }
+]

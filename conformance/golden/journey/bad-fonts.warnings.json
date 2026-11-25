@@ -1,0 +1,6 @@
+[
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.taskFontFamily \"x;y{}\": it is not a font family Mermaid allows"
+  }
+]

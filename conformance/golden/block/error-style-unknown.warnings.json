@@ -1,0 +1,6 @@
+[
+  {
+    "code": "BLOCK_STYLE_UNKNOWN",
+    "message": "`style` names a block the diagram does not have: `b`. Declare it, or check the spelling."
+  }
+]

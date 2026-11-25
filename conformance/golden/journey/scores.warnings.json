@@ -1,0 +1,6 @@
+[
+  {
+    "code": "JOURNEY_SCORE",
+    "message": "Journey scores are drawn from 0 to 5: \"Over\" (9), \"Under\" (-2), \"Big\" (1000). A score that is not a number is drawn at 3, others at the nearest end."
+  }
+]

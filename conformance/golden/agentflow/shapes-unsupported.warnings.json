@@ -1,0 +1,14 @@
+[
+  {
+    "code": "SHAPE_UNSUPPORTED",
+    "message": "shape \"cloud\" is not supported, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_UNSUPPORTED",
+    "message": "shape \"bang\" is not supported, using \"roundedRect\""
+  },
+  {
+    "code": "SHAPE_UNSUPPORTED",
+    "message": "shape \"notch-rect\" is not supported, using \"roundedRect\""
+  }
+]

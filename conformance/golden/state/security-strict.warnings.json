@@ -1,0 +1,6 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"https://example.com\" was removed: only relative links are allowed."
+  }
+]

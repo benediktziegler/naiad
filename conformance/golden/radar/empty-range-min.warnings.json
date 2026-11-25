@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_EMPTY_RANGE",
+    "message": "`min 3` is the largest value too, so the chart has no range: every curve is drawn at the centre."
+  }
+]

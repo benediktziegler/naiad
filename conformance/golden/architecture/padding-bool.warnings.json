@@ -1,0 +1,14 @@
+[
+  {
+    "code": "ARCHITECTURE_GROUP_EDGE_UNGROUPED",
+    "message": "`{group}` after `web` is ignored: `web` is in no group, so the edge has no group border to meet. Put `web` in a group with `in`, or drop the `{group}`."
+  },
+  {
+    "code": "ARCHITECTURE_CONFIG_IGNORED",
+    "message": "Ignored architecture.iconSize: it is not a number from 0 up to 10000; using 80"
+  },
+  {
+    "code": "ARCHITECTURE_CONFIG_IGNORED",
+    "message": "Ignored architecture.padding: it is not a number from 0 up to 10000; using 40"
+  }
+]

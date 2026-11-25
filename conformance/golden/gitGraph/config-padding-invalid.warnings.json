@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GIT_CONFIG_IGNORED",
+    "message": "Ignored gitGraph.diagramPadding: it is not a number of at least 0; using 8"
+  }
+]

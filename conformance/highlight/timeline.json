@@ -13,6 +13,7 @@
   "corpus/timeline/event-before-period.mmd": [[[0,"keyword"]],[[0,""],[2,"string"]],[]],
   "corpus/timeline/front-matter-title.mmd": [[[0,"annotation"]],[[0,"variable"],[5,""]],[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"variable"],[7,"string"]],[]],
   "corpus/timeline/hash-entities.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"comment"]],[]],
+  "corpus/timeline/inline-math-icon.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[7,"string"]],[[0,""],[2,"variable"],[7,"string"]],[]],
   "corpus/timeline/invalid-colon.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"],[7,""]],[]],
   "corpus/timeline/keywords-case.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[6,"string"]],[]],
   "corpus/timeline/line-breaks.mmd": [[[0,"keyword"]],[[0,""],[2,"variable"],[15,"string"]],[[0,""],[2,"variable"],[8,"string"]],[]],

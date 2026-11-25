@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ISHIKAWA_INDENT_CLAMPED",
+    "message": "2 causes are indented less than the first cause (`Deep first` at line 3), so they are read as top-level causes: `Shallow one` at line 4, `Shallower` at line 5. Indent them at least as deep as the first cause to nest them."
+  }
+]

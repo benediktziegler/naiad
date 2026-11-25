@@ -1,0 +1,10 @@
+[
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.sectionColours value \"url(x)\": it is not a CSS colour Mermaid allows"
+  },
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.sectionColours value \"3\": it is not a CSS colour Mermaid allows"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "FRONT_MATTER_NOT_A_MAPPING",
+    "message": "The front matter should be a YAML mapping such as `title: …`; it was ignored."
+  }
+]

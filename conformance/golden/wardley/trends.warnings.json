@@ -1,0 +1,6 @@
+[
+  {
+    "code": "WARDLEY_UNKNOWN_TARGET",
+    "message": "`evolve Ghost` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve)."
+  }
+]

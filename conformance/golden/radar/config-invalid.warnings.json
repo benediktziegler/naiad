@@ -1,0 +1,38 @@
+[
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.width is \"wide\", not a number of 1 or more; using the default 600"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.height is true, not a number of 1 or more; using the default 600"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.marginTop is [1], not a number of 0 or more; using the default 50"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.marginRight is -1, not a number of 0 or more; using the default 50"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.marginBottom is {\"a\":1}, not a number of 0 or more; using the default 50"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.marginLeft is \"\", not a number of 0 or more; using the default 50"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.axisScaleFactor is \"-2\", not a number of 0 or more; using the default 1"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.axisLabelFactor is \"  \", not a number of 0 or more; using the default 1.05"
+  },
+  {
+    "code": "RADAR_CONFIG_INVALID",
+    "message": "radar.curveTension is 2, not a number from 0 to 1; using the default 0.17"
+  }
+]

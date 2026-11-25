@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SWIMLANE_NESTED_LANE",
+    "message": "Swimlane subgraph \"Inner\" is nested in \"One\"; only top-level subgraphs are lanes, so it is drawn as a plain box."
+  }
+]

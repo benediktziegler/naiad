@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CYNEFIN_CONFIG_INVALID",
+    "message": "cynefin.boundaryAmplitude is 100, not a number from 0 to 50; using 50"
+  }
+]

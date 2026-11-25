@@ -1,0 +1,18 @@
+[
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.useMaxWidth is \"false\", not a boolean; using the default true"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.showDataLabel is \"true\", not a boolean; using the default false"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.showTitle is 0, not a boolean; using the default true"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.showLegend is \"no\", not a boolean; using the default true"
+  }
+]

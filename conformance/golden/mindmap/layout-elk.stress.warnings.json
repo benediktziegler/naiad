@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ELK_NOT_INSTALLED",
+    "message": "Layout \"elk.stress\" needs @mermaid-js/layout-elk, which is not registered; using the built-in tree engine."
+  }
+]

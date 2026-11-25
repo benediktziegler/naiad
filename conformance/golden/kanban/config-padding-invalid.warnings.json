@@ -1,0 +1,10 @@
+[
+  {
+    "code": "KANBAN_CONFIG_IGNORED",
+    "message": "Ignored kanban.sectionWidth: it is not a number from 0 to 10000; using 200"
+  },
+  {
+    "code": "KANBAN_CONFIG_IGNORED",
+    "message": "Ignored kanban.padding: it is not a number from 0 to 10000; using 8"
+  }
+]

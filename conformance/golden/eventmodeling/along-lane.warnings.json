@@ -1,0 +1,6 @@
+[
+  {
+    "code": "EVENTMODELING_INVALID_SOURCE",
+    "message": "A event can only receive input from a command, not from 'evt'."
+  }
+]

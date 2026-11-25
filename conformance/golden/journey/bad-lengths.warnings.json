@@ -1,0 +1,22 @@
+[
+  {
+    "code": "JOURNEY_CONFIG",
+    "message": "Ignored journey.diagramMarginX true: a length is a number from 0 to 10000 px; the default 50 is used"
+  },
+  {
+    "code": "JOURNEY_CONFIG",
+    "message": "Ignored journey.maxLabelWidth [1]: a length is a number from 0 to 10000 px; the default 360 is used"
+  },
+  {
+    "code": "JOURNEY_CONFIG",
+    "message": "Ignored journey.width -1: a length is a number from 0 to 10000 px; the default 150 is used"
+  },
+  {
+    "code": "JOURNEY_CONFIG",
+    "message": "Ignored journey.height \"50\": a length is a number from 0 to 10000 px; the default 50 is used"
+  },
+  {
+    "code": "JOURNEY_CONFIG",
+    "message": "Ignored journey.taskMargin 1000000000: a length is a number from 0 to 10000 px; the default 50 is used"
+  }
+]

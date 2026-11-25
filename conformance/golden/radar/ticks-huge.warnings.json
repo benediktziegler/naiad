@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_TICKS_CLAMPED",
+    "message": "`ticks 1000.5` is more than 32: the chart draws 32 rings."
+  }
+]

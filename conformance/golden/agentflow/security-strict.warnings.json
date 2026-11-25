@@ -1,0 +1,10 @@
+[
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"https://example.com\" was removed: only relative links are allowed."
+  },
+  {
+    "code": "URL_REFUSED",
+    "message": "The link \"ftp://example.com/x\" was removed: only relative links are allowed."
+  }
+]

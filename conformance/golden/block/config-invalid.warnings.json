@@ -1,0 +1,6 @@
+[
+  {
+    "code": "BLOCK_CONFIG_INVALID",
+    "message": "block.padding is -3, not a finite number of 0 or more; using 8"
+  }
+]

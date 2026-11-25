@@ -1,0 +1,22 @@
+[
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "wardley-beta.height is \"x\", not a number of 1 or more; using the default 600"
+  },
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "wardley-beta.padding is true, not a number of 0 or more; using the default 48"
+  },
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "wardley-beta.nodeRadius is [1], not a number above 0; using the default 6"
+  },
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "wardley-beta.nodeLabelOffset is {}, not a number of 0 or more; using the default 8"
+  },
+  {
+    "code": "WARDLEY_CONFIG_INVALID",
+    "message": "wardley-beta.axisFontSize is \"14px\", not a number of 0 or more; using the default 12"
+  }
+]

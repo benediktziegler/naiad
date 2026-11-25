@@ -46,6 +46,7 @@
   "corpus/gantt/includes-week-format.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[9,"string"]],[]],
   "corpus/gantt/inclusive-end-dates.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[12,"string"]],[[0,""],[2,"variable"],[11,"string"]],[]],
   "corpus/gantt/init-directive.mmd": [[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[4,"string"]],[]],
+  "corpus/gantt/inline-math-icon.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[15,"string"]],[]],
   "corpus/gantt/invalid-date.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[4,"string"]],[]],
   "corpus/gantt/invalid-duration.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[4,"string"]],[[0,""],[2,"variable"],[4,"string"]],[]],
   "corpus/gantt/iso-fallback.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"variable"],[12,"string"]],[[0,""],[2,"variable"],[9,"string"]],[]],

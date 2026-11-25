@@ -1,0 +1,6 @@
+[
+  {
+    "code": "C4_OFFSET_INVALID",
+    "message": "`offsetX` takes a whole number of pixels; `x` counts as 0."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "REQUIREMENT_STYLE_DROPPED",
+    "message": "The default class reaches only the boxes defined before it: \"b\" (line 6) and 1 more get none of its styles. Move the `classDef default` after the last definition."
+  }
+]

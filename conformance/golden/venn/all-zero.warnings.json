@@ -1,0 +1,6 @@
+[
+  {
+    "code": "VENN_ZERO_SET",
+    "message": "Not drawn: sets `A` and `B` of size 0, and every overlap with them. Give each set a size above 0."
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "C4_COLOR_INVALID",
+    "message": "Not a colour, so the default is drawn instead: c4.external_container_bg_color \"\""
+  }
+]

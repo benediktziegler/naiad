@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_CONFIG_IGNORED",
+    "message": "Ignored gantt.numberSectionStyles: it is not a number of at least 1; using 4"
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "code": "CONFIG_SECURE_KEY",
+    "message": "Config key \"maxTextSize\" can only be set by the integrator, not by diagram text; ignored."
+  },
+  {
+    "code": "CONFIG_SECURE_KEY",
+    "message": "Config key \"maxEdges\" can only be set by the integrator, not by diagram text; ignored."
+  },
+  {
+    "code": "CONFIG_SECURE_KEY",
+    "message": "Config key \"limits\" can only be set by the integrator, not by diagram text; ignored."
+  },
+  {
+    "code": "CONFIG_SECURE_KEY",
+    "message": "Config key \"limits\" can only be set by the integrator, not by diagram text; ignored."
+  }
+]

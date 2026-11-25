@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CALLBACK_IGNORED",
+    "message": "`click … callback` and `call` are ignored: install the interactions plugin to run callbacks."
+  }
+]

@@ -11,6 +11,7 @@
   "corpus/journey/entities.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"],[17,""],[19,"variable"],[25,"comment"]],[[0,""],[2,"keyword"],[20,""]],[[0,""],[4,"variable"],[13,""],[14,"variable"],[20,""],[21,"string"],[36,""],[37,"variable"]],[[0,""],[4,"variable"],[8,"comment"]],[]],
   "corpus/journey/front-matter-title.mmd": [[[0,"annotation"]],[[0,"variable"],[5,""]],[[0,"annotation"]],[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[8,"string"]],[]],
   "corpus/journey/hash-entities.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"],[13,"comment"]],[[0,""],[2,"keyword"],[13,"comment"]],[[0,""],[4,"variable"],[10,"comment"]],[[0,""],[4,"variable"],[8,"comment"]],[]],
+  "corpus/journey/inline-math-icon.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[8,"string"]],[[0,""],[4,"variable"],[10,"string"]],[]],
   "corpus/journey/legend-wide.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[8,"string"]],[[0,""],[4,"variable"],[9,"string"]],[]],
   "corpus/journey/line-breaks.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[20,"string"]],[[0,""],[4,"variable"],[9,"string"]],[]],
   "corpus/journey/long-names.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[2,"keyword"]],[[0,""],[4,"variable"],[73,"string"]],[[0,""],[4,"variable"],[9,"string"]],[]],

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "CONFIG_UNKNOWN_KEY",
+    "message": "Unknown config key \"bogus\"; ignored."
+  }
+]

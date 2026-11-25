@@ -1,0 +1,10 @@
+[
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.width is \"wide\", not a number; using the default 700"
+  },
+  {
+    "code": "XYCHART_CONFIG_INVALID",
+    "message": "xyChart.titleFontSize is true, not a number; using the default 20"
+  }
+]

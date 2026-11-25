@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_EMPTY_RANGE",
+    "message": "`max 0` gives the chart no range, as values start at 0: every curve is drawn at the centre."
+  }
+]

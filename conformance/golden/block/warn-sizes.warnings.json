@@ -1,0 +1,10 @@
+[
+  {
+    "code": "BLOCK_SIZE_INVALID",
+    "message": "`columns 0` reads as `columns auto` and a span `:0` as `:1`, as mermaid@12 could not draw them."
+  },
+  {
+    "code": "BLOCK_TRUNCATED",
+    "message": "A span is at most 1000 columns and a `space` at most 100000 cells; larger ones are cut to that."
+  }
+]

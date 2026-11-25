@@ -1,0 +1,6 @@
+[
+  {
+    "code": "RADAR_EMPTY_RANGE",
+    "message": "`max 2.0` and `min 2` are the same value: every curve is drawn at the centre."
+  }
+]

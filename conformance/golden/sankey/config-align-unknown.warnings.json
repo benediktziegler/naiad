@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SANKEY_CONFIG_INVALID",
+    "message": "sankey.nodeAlignment is \"middle\", not one of left, right, center, justify; using the default \"justify\""
+  }
+]
