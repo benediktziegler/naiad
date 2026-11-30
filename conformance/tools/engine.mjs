@@ -11,6 +11,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { layered, lnode, ledge, Kind } = await import(
   pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/layered/layered.js')).href
 );
+// The layered engine takes the grid as hooks (alpha.4); the fixture keeps the cell size.
+const { gridHooks } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/layered/grid.js')).href
+);
 
 // mulberry32: a small seeded generator, so the fixture is reproducible.
 let seed = 0x5eed;
@@ -52,6 +56,7 @@ for (let c = 0; c < 400; c++) {
     }
     if (pick(0.1)) e.tailEnd = size(10, 30);
     if (pick(0.1)) e.headEnd = size(10, 30);
+    if (pick(0.2)) e.heads = int(0, 3);
     edges.push(e);
   }
   if (variant === 'ports') {
@@ -86,7 +91,7 @@ for (let c = 0; c < 400; c++) {
     edges: edges.map((x) => ({ ...x, points: [] })),
     opt: { ...opt, groups: opt.groups && { of: [...opt.groups.of], parent: [...opt.groups.parent] } },
   };
-  const result = layered(nodes, edges, opt);
+  const result = layered(nodes, edges, opt.grid ? { ...opt, grid: gridHooks(opt.grid) } : opt);
   cases.push({
     variant,
     ...input,

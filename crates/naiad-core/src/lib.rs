@@ -19,6 +19,7 @@ pub mod layout;
 pub mod limits;
 pub mod parser_kit;
 pub mod preprocess;
+pub mod shared;
 pub mod svg;
 pub mod text;
 pub mod theme;

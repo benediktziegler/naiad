@@ -12,7 +12,7 @@ use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
+    Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
     LayoutSpacing, Padding, Size,
 };
 use naiad_core::preprocess::js_trim;
@@ -787,6 +787,7 @@ fn layout_graph(
             .map(|g| {
                 let titled = g.label.height > 0.0;
                 LayoutGroup {
+                    title_position: None,
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: g.subgraph.direction.as_deref().map(dir_of),
@@ -815,6 +816,12 @@ fn layout_graph(
                 label: (e.label.width > 0.0).then_some(Size {
                     width: e.label.width + b.label_patch.0,
                     height: e.label.height + b.label_patch.1,
+                }),
+                // A relationship has a cardinality marker at both ends, so its label stays
+                // midway (D682).
+                heads: Some(EdgeHeads {
+                    source: true,
+                    target: true,
                 }),
                 ..LayoutEdge::default()
             })

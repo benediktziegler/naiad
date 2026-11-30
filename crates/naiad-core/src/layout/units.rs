@@ -83,7 +83,7 @@ pub const PX_BUILDER: BuilderMetrics = BuilderMetrics {
     node_pad: (16.0, 12.0),
     group_pad: 20.0,
     title_pad: 16.0,
-    label_patch: (12.0, 4.0),
+    label_patch: (16.0, 8.0),
     head_room: 7.0,
     wrap_width: 200.0,
     edge_wrap: 200.0,

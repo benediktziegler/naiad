@@ -6,9 +6,9 @@
 use naiad_core::layout::compass::layout_compass;
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
-    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeRouting, EdgeSides, EndMarker, LayoutEdge,
+    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeHeads, EdgeRouting, EdgeSides, EndMarker, LayoutEdge,
     LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Padding, Side,
-    Size, layout, layout_tree,
+    Size, TitlePosition, layout, layout_tree,
 };
 use serde_json::Value;
 
@@ -105,6 +105,10 @@ fn graph(g: &Value) -> LayoutGraph {
                     end_label: size(&e["endLabel"]),
                     start_marker: marker(&e["startMarker"]),
                     end_marker: marker(&e["endMarker"]),
+                    heads: e.get("heads").map(|h| EdgeHeads {
+                        source: h["source"] == true,
+                        target: h["target"] == true,
+                    }),
                 }
             })
             .collect(),
@@ -123,6 +127,7 @@ fn graph(g: &Value) -> LayoutGraph {
                     left: f(&x["padding"]["left"]),
                 },
                 title: size(&x["title"]),
+                title_position: x["titlePosition"].as_str().and_then(TitlePosition::parse),
             })
             .collect(),
         spacing: spacing(&g["spacing"]),
@@ -257,7 +262,7 @@ fn check(name: &str, engine: fn(&LayoutGraph) -> Result<LayoutModel, LayoutError
             failures.push(format!(
                 "case {c} (grid {}): {}",
                 case["grid"],
-                why[..why.len().min(3)].join("; ")
+                why[..why.len().min(if only.is_some() { 99 } else { 3 })].join("\n  ")
             ));
         }
     }

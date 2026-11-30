@@ -98,7 +98,12 @@ impl Space {
 
     /// The first-added rect `r` overlaps, other than those owned by `skip`.
     pub fn hit(&self, r: &Rect, skip: i64) -> Option<Rect> {
-        let ok = |k: usize| self.owners[k] != skip && hits(&self.rects[k], r);
+        self.hit_by(r, |o| o == skip)
+    }
+
+    /// The first-added rect `r` overlaps, other than those whose owner `skips` says to skip.
+    pub fn hit_by(&self, r: &Rect, skips: impl Fn(i64) -> bool) -> Option<Rect> {
+        let ok = |k: usize| !skips(self.owners[k]) && hits(&self.rects[k], r);
         let mut best: Option<usize> = None;
         let mut consider = |k: usize| {
             if best.is_none_or(|b| k < b) && ok(k) {
@@ -416,6 +421,87 @@ fn run_spot(
             if hit(p).is_none() {
                 return Some(p);
             }
+        }
+    }
+    None
+}
+
+/// The box a run from point `k` to point `k + 1` of `p` covers (flat: no height or no width).
+fn run_box(p: &[f64], k: usize) -> Rect {
+    let (x0, x1) = if p[2 * k] < p[2 * k + 2] {
+        (p[2 * k], p[2 * k + 2])
+    } else {
+        (p[2 * k + 2], p[2 * k])
+    };
+    let (y0, y1) = if p[2 * k + 1] < p[2 * k + 3] {
+        (p[2 * k + 1], p[2 * k + 3])
+    } else {
+        (p[2 * k + 3], p[2 * k + 1])
+    };
+    Rect { x0, y0, x1, y1 }
+}
+
+/// Which way run `k` of `p` goes along its axis: 1, -1, or 0 when it has no length.
+fn run_way(p: &[f64], k: usize) -> f64 {
+    let v = p[2 * k + 2] - p[2 * k] + p[2 * k + 3] - p[2 * k + 1];
+    if v > 0.0 {
+        1.0
+    } else if v < 0.0 {
+        -1.0
+    } else {
+        v
+    }
+}
+
+/// `p` (simplified route points) with each inner run that `blocked` says crosses a node slid
+/// across its direction until it is clear: half a cell gap past the node, or a stub past it, on
+/// the nearer side first (#767). The runs on either side stretch with it; a slide is kept only
+/// when they stay clear and keep their direction. A route with fewer than two bends is returned
+/// as it is (D507 keeps v12's look for those), and so is a run no slide clears. `None` when
+/// nothing moved.
+pub fn detour(p: &[f64], blocked: impl Fn(&Rect) -> Option<Rect>) -> Option<Vec<f64>> {
+    let n = p.len() / 2;
+    if n < 4 {
+        return None;
+    }
+    let mut out: Option<Vec<f64>> = None;
+    for k in 1..=n - 3 {
+        let cur = out.as_deref().unwrap_or(p);
+        if let Some(b) = blocked(&run_box(cur, k))
+            && let Some(q) = slid(cur, k, &b, &blocked)
+        {
+            out = Some(q);
+        }
+    }
+    out
+}
+
+/// `p` with run `k` slid off the node box `b`, or `None` when no slide keeps it clear.
+fn slid(p: &[f64], k: usize, b: &Rect, blocked: &impl Fn(&Rect) -> Option<Rect>) -> Option<Vec<f64>> {
+    let flat = (p[2 * k + 1] - p[2 * k + 3]).abs() < 0.01;
+    // The coordinate that slides: y for a flat run, x for an upright one.
+    let c = usize::from(flat);
+    let at = p[2 * k + c];
+    let (lo, hi) = if flat { (b.y0, b.y1) } else { (b.x0, b.x1) };
+    let mut tries = [hi + M.gap / 2.0, lo - M.gap / 2.0, hi + M.stub, lo - M.stub];
+    // Stable, as JavaScript's sort.
+    tries.sort_by(|u, v| {
+        ((u - at).abs() - (v - at).abs())
+            .partial_cmp(&0.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    for v in tries {
+        let mut q = p.to_vec();
+        q[2 * k + c] = v;
+        q[2 * k + 2 + c] = v;
+        let clear = [k - 1, k, k + 1]
+            .iter()
+            .all(|&j| blocked(&run_box(&q, j)).is_none());
+        let kept = [k - 1, k + 1]
+            .iter()
+            .all(|&j| run_way(&q, j) == run_way(p, j));
+        if clear && kept {
+            return Some(q);
         }
     }
     None

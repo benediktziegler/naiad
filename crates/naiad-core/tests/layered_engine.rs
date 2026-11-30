@@ -67,6 +67,7 @@ fn run(case: &Value) -> Vec<String> {
             edge.head_fixed = e["headFixed"].as_bool().unwrap();
             edge.tail_end = num(&e["tailEnd"]);
             edge.head_end = num(&e["headEnd"]);
+            edge.heads = e["heads"].as_u64().map_or(1, |h| h as u8);
             edge
         })
         .collect();

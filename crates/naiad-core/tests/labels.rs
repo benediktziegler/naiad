@@ -42,6 +42,7 @@ fn matches_upstream() {
             style: Style(case["style"].as_u64().unwrap() as u8),
             keep_words: false,
             inline: None,
+            tags_only: false,
         };
         let b = layout_label_with(text, &font, max, &TableMeasurer, options);
         let want = &case["box"];

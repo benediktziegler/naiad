@@ -72,6 +72,10 @@ pub struct FlowchartConfig {
     /// agentflows do.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sub_graph_title_margin: Option<Json>,
+    /// `subGraphTitlePosition`, as written: where every subgraph's title sits
+    /// (`top-left` … `bottom-right`); any other value warns and is ignored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sub_graph_title_position: Option<Json>,
 }
 
 /// [`FlowchartConfig`] as written: every key optional, `null` the same as missing.
@@ -91,6 +95,7 @@ struct RawConfig {
     step_numbers: Option<Json>,
     step_duration: Option<Json>,
     sub_graph_title_margin: Option<Json>,
+    sub_graph_title_position: Option<Json>,
 }
 
 /// JavaScript truthiness.
@@ -136,6 +141,7 @@ impl From<RawConfig> for FlowchartConfig {
             step_numbers: raw.step_numbers.filter(|v| !v.is_null()),
             step_duration: raw.step_duration.filter(|v| !v.is_null()),
             sub_graph_title_margin: raw.sub_graph_title_margin.filter(|v| !v.is_null()),
+            sub_graph_title_position: raw.sub_graph_title_position.filter(|v| !v.is_null()),
         }
     }
 }
@@ -156,7 +162,17 @@ impl Default for FlowchartConfig {
             step_numbers: None,
             step_duration: None,
             sub_graph_title_margin: None,
+            sub_graph_title_position: None,
         }
+    }
+}
+
+// From the node's box to the outline drawn in it; an icon's frame is not in the table.
+fn outline_inset(view: &View, side: u8, t: f64, pads: &Pads) -> f64 {
+    if view.vertex.is_some_and(|v| v.icon.is_some()) {
+        assets::icon_inset(view, side, t, pads.pad)
+    } else {
+        shape_inset(&view.shape, view.w, view.h, side, t, &pads.framed(view.frame))
     }
 }
 
@@ -171,6 +187,8 @@ pub struct View<'a> {
     pub w: f64,
     pub h: f64,
     pub dy: f64,
+    pub dx: f64,
+    pub frame: Option<shapes::Frame>,
     pub style: Rc<CheckedStyle>,
     pub classes: Vec<String>,
     pub parent: Option<String>,
@@ -239,7 +257,6 @@ pub fn layout_flowchart_in<'a>(
 
 const THICK: f64 = 3.5;
 const DOTTED: &str = "2";
-const LABEL_PAD: f64 = 4.0;
 
 fn cls(names: &[String]) -> String {
     let mut out = String::new();
@@ -286,7 +303,7 @@ fn inset(
     if (dy.abs() - b.height / 2.0).abs() < 0.5 {
         let side = if dy < 0.0 { 0 } else { 2 };
         let a =
-            shape_inset(&view.shape, view.w, view.h, side, dx, pads) + (b.height - view.h) / 2.0;
+            outline_inset(view, side, dx, pads) + (b.height - view.h) / 2.0;
         return RoutePoint {
             y: p.y + if side == 0 { a } else { -a },
             ..p
@@ -294,7 +311,7 @@ fn inset(
     }
     if (dx.abs() - b.width / 2.0).abs() < 0.5 {
         let side = if dx < 0.0 { 3 } else { 1 };
-        let a = shape_inset(&view.shape, view.w, view.h, side, dy, pads) + (b.width - view.w) / 2.0;
+        let a = outline_inset(view, side, dy, pads) + (b.width - view.w) / 2.0;
         return RoutePoint {
             x: p.x + if side == 3 { a } else { -a },
             ..p
@@ -418,6 +435,8 @@ pub struct RenderContext<'a> {
     pub security_level: SecurityLevel,
     /// Extra URL schemes allowed in links.
     pub link_schemes: Option<&'a [String]>,
+    /// Measures the front-matter title.
+    pub measurer: &'a dyn Measurer,
 }
 
 struct Scene<'a, 'b> {
@@ -466,7 +485,30 @@ pub fn render_flowchart(
         boxes: first_by_id(&laid.model.nodes, |b| &b.id),
         routes: first_by_id(&laid.model.edges, |r| &r.id),
     };
-    open_root(&mut scene, model);
+    // v12's `flowchartTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing (D652).
+    let top_margin = length_or(ctx.config.title_top_margin.as_ref(), 25.0);
+    let title = naiad_core::shared::document::place_title(
+        model.title.as_deref(),
+        laid.model.width,
+        top_margin,
+        &ctx.theme.value("fontFamily"),
+        18.0,
+        ctx.measurer,
+        Some(ctx.theme.inline()),
+    );
+    let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
+    let pad = match &ctx.config.diagram_padding {
+        naiad_core::config::ConfigLength::Px(v) => *v,
+        naiad_core::config::ConfigLength::Refused(v) => length_or(Some(v), 8.0),
+        naiad_core::config::ConfigLength::Unset => 8.0,
+    };
+    let view_box = naiad_core::shared::document::titled_view_box(
+        laid.model.width,
+        laid.model.height,
+        title.as_ref(),
+        pad,
+    );
+    open_root(&mut scene, model, view_box);
     if scene.paint.cluster.is_some() {
         draw_clusters(&mut scene);
     }
@@ -503,11 +545,30 @@ pub fn render_flowchart(
         draw_node(&mut scene, view, tips.get(view.id.as_str()).copied());
     }
     scene.w.close();
+    if let (Some(title), Some(ink)) = (title, ink) {
+        let attrs = Attrs::new()
+            .with("class", s("flowchartTitleText"))
+            .with("fill", s(ink))
+            .with("font-size", n(18.0));
+        scene.w.label(&title.label, title.x, title.y, &attrs);
+    }
     scene.w.close();
     scene.w.finish()
 }
 
-fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
+/// A config number as JavaScript arithmetic reads it: a number, or a numeric string's number;
+/// `fallback` for a missing one.
+fn length_or(v: Option<&Json>, fallback: f64) -> f64 {
+    match v {
+        None | Some(Json::Null) => fallback,
+        Some(Json::Number(n)) => n.as_f64().unwrap_or(fallback),
+        Some(Json::String(s)) => naiad_core::config::length::numeric(s).unwrap_or(f64::NAN),
+        Some(Json::Bool(b)) => f64::from(u8::from(*b)),
+        Some(_) => f64::NAN,
+    }
+}
+
+fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel, view_box: [f64; 4]) {
     let font = sc.paint.node.font.clone();
     let font_size = sc.paint.node.font_size.clone();
     naiad_core::svg::open_root(
@@ -515,12 +576,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel) {
         &naiad_core::svg::Root {
             class: "mermaid-flowchart",
             roledescription: "flowchart",
-            view_box: [
-                0.0,
-                0.0,
-                sc.layout.width.ceil().max(1.0),
-                sc.layout.height.ceil().max(1.0),
-            ],
+            view_box,
             use_max_width: sc.ctx.config.use_max_width,
             id: sc.ctx.id,
             title: naiad_core::preprocess::js_trim(&model.acc_title),
@@ -764,9 +820,12 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
             marker_trim(e.start, &sc.paint.heads),
             marker_trim(e.end, &sc.paint.heads),
         );
-        let animated =
-            edge.animate == Some(true) || edge.animation.as_deref().is_some_and(|a| !a.is_empty());
-        let attrs = Attrs::new()
+        let animated = naiad_core::shared::document::animate_edge(
+            &mut sc.w,
+            edge.animate == Some(true),
+            edge.animation.as_deref(),
+        );
+        let mut attrs = Attrs::new()
             .with("d", s(path.d.clone()))
             .with("stroke-width", (edge.stroke == "thick").then_some(n(THICK)))
             .with(
@@ -777,8 +836,17 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
                 "stroke-linecap",
                 (edge.stroke == "dotted" && !animated).then(|| s("butt")),
             )
-            .spread(&e.style.shape)
-            .with("fill", s("none"));
+            .spread(&e.style.shape);
+        if animated {
+            // The moving dashes replace the edge's own pattern and any `linkStyle` one, as in v12.
+            attrs = attrs
+                .with(
+                    "stroke-dasharray",
+                    s(naiad_core::shared::document::ANIMATED_DASH),
+                )
+                .with("stroke-dashoffset", None);
+        }
+        let attrs = attrs.with("fill", s("none"));
         sc.w.outline("edge", "path", &attrs);
         let head_paint = Attrs::new()
             .with(
@@ -802,6 +870,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
             },
             &head_paint,
             &heads,
+            false,
         );
         marker(
             &mut sc.w,
@@ -814,11 +883,13 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
             },
             &head_paint,
             &heads,
+            false,
         );
     }
     sc.w.close();
 }
 
+/// An edge's label as a tag, bordered in the edge's own stroke (D626, D627).
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let Some(at) = sc.routes.get(e.id.as_str()).and_then(|r| r.label) else {
         return;
@@ -827,25 +898,25 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         return;
     }
     let (fill, text) = sc.paint.edge_label.clone().expect("checked");
-    let lw = e.label.width + 2.0 * LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[
-            ("class", Some(s("edgeLabel"))),
-            ("data-id", Some(s(e.edge.id.clone()))),
-        ],
+    let own = Attrs::new().with("fill", s(text)).spread(&e.style.text);
+    let stroke = e
+        .style
+        .shape
+        .get("stroke")
+        .cloned()
+        .unwrap_or_else(|| s(sc.paint.node.line.clone()));
+    naiad_core::shared::graph::edge_label(
+        &mut sc.w,
+        &e.label,
+        (at.x, at.y),
+        &e.edge.id,
+        &naiad_core::shared::graph::TagPaint {
+            fill: Some(s(fill)),
+            stroke: Some(stroke),
+            text: &own,
+            patch: PX_PROFILE.builder.label_patch,
+        },
     );
-    let rect = Attrs::new()
-        .with("x", n(at.x - lw / 2.0))
-        .with("y", n(at.y - e.label.height / 2.0))
-        .with("width", n(lw))
-        .with("height", n(e.label.height))
-        .with("rx", n(3.0))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
-    let label = Attrs::new().with("fill", s(text)).spread(&e.style.text);
-    sc.w.label(&e.label, at.x, at.y, &label);
-    sc.w.close();
 }
 
 fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
@@ -864,7 +935,12 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
         .with("data-id", s(view.id.clone()))
         .with("data-ast", s(view.ast.clone()))
         .with("data-color-id", slot.as_ref().map(|x| s(x.id.clone())))
-        .with("transform", s(translate(b.x, b.y)));
+        .with("transform", s(translate(b.x, b.y)))
+        // The pointer cursor of a clickable node (#355, D605).
+        .with(
+            "cursor",
+            view.classes.iter().any(|c| c == "clickable").then(|| s("pointer")),
+        );
     sc.w.open("g", &head);
     if let Some(tip) = tip {
         text_element(&mut sc.w, "title", tip, None);
@@ -929,7 +1005,7 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
             .str("stroke")
             .unwrap_or(&sc.paint.node.stroke)
             .to_owned();
-        assets::draw_icon(&mut sc.w, view, &shape_attrs, &paint, sc.ctx.theme);
+        assets::draw_icon(&mut sc.w, view, &shape_attrs, &paint, sc.ctx.theme, sc.flow.pads.pad);
         sc.warnings.extend(sc.ctx.theme.inline().take());
     } else {
         draw_shape(
@@ -939,7 +1015,7 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
             view.h,
             &shape_attrs,
             &line_attrs,
-            &sc.flow.pads,
+            &sc.flow.pads.framed(view.frame),
         );
     }
     let fill = view.style.shape.str("fill");
@@ -950,7 +1026,7 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
         _ => None,
     };
     let label = Attrs::new().with("fill", ink).spread(&view.style.text);
-    sc.w.label(&view.label, 0.0, view.dy, &label);
+    sc.w.label(&view.label, view.dx, view.dy, &label);
     if href.is_some() {
         sc.w.close();
     }

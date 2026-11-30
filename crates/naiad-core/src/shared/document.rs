@@ -1,0 +1,103 @@
+// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/svg/document.ts`.
+// Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+
+//! The front-matter title over a drawing, and the animation of an edge.
+
+use crate::svg::{Attrs, SvgWriter, Value};
+use crate::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
+
+/// v12's `.edge-animation-*` dash pattern: it replaces the edge's own (`!important`).
+pub const ANIMATED_DASH: &str = "9,5";
+
+/// Animates the open edge group as v12's `.edge-animation-fast|slow` did, and says whether it
+/// did: the dash pattern runs from offset 900 to 0, linearly and forever, in 20 s (`fast`, and a
+/// bare `animate`) or 50 s (`slow`). An `<animate>` and no keyframes, which would need a
+/// `<style>` (R-SEC-2, D606). The caller gives its line [`ANIMATED_DASH`] and round caps.
+pub fn animate_edge(w: &mut SvgWriter, animate: bool, animation: Option<&str>) -> bool {
+    if !animate && animation.is_none() {
+        return false;
+    }
+    w.leaf(
+        "animate",
+        &Attrs::new()
+            .with("attributeName", Value::from("stroke-dashoffset"))
+            .with("from", Value::Num(900.0))
+            .with("to", Value::Num(0.0))
+            .with(
+                "dur",
+                Value::Num(if animation == Some("slow") { 50.0 } else { 20.0 }),
+            )
+            .with("repeatCount", Value::from("indefinite")),
+    );
+    true
+}
+
+/// A title laid out and placed: its label's middle at (`x`, `y`).
+#[derive(Debug, Clone)]
+pub struct PlacedTitle {
+    /// The laid-out text.
+    pub label: LabelBox,
+    /// The middle across.
+    pub x: f64,
+    /// The middle down.
+    pub y: f64,
+}
+
+/// `text` laid out in `family` at `size` px, centred over a drawing `width` wide whose top is at
+/// 0, its baseline `top_margin` above it. None for a missing or blank title.
+pub fn place_title(
+    text: Option<&str>,
+    width: f64,
+    top_margin: f64,
+    family: &str,
+    size: f64,
+    measurer: &dyn Measurer,
+    inline: Option<&Inline>,
+) -> Option<PlacedTitle> {
+    let t = crate::preprocess::js_trim(text?);
+    if t.is_empty() {
+        return None;
+    }
+    let font = Font {
+        family: family.to_owned(),
+        size,
+        weight: 400,
+    };
+    let label = layout_label_with(
+        t,
+        &font,
+        f64::INFINITY,
+        measurer,
+        LabelOptions {
+            inline,
+            tags_only: true,
+            ..LabelOptions::default()
+        },
+    );
+    Some(title_at(label, width, top_margin))
+}
+
+/// A title laid out already, centred over a drawing `width` wide, its baseline `top_margin`
+/// above.
+pub fn title_at(label: LabelBox, width: f64, top_margin: f64) -> PlacedTitle {
+    PlacedTitle {
+        x: width / 2.0,
+        y: label.height / 2.0 - top_margin - label.baseline,
+        label,
+    }
+}
+
+/// The viewBox of a drawing `width` × `height` from the origin, grown to hold `title` with `pad`
+/// around it, in whole pixels: the box itself (at least 1 × 1) without a title.
+pub fn titled_view_box(width: f64, height: f64, title: Option<&PlacedTitle>, pad: f64) -> [f64; 4] {
+    let w = width.ceil().max(1.0);
+    let h = height.ceil().max(1.0);
+    let Some(title) = title else {
+        return [0.0, 0.0, w, h];
+    };
+    let half = title.label.width / 2.0;
+    let x0 = 0f64.min(title.x - half - pad).floor();
+    let y0 = 0f64.min(title.y - title.label.height / 2.0 - pad).floor();
+    let x1 = w.max(title.x + half + pad).ceil();
+    [x0, y0, x1 - x0, h - y0]
+}

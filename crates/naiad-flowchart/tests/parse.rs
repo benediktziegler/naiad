@@ -251,7 +251,7 @@ fn matches_upstream() {
         "{} of {} cases differ:\n{}",
         failures.len(),
         cases.len(),
-        failures[..failures.len().min(15)].join("\n")
+        failures[..failures.len().min(if only.is_some() { 1 } else { 200 })].join("\n")
     );
 }
 

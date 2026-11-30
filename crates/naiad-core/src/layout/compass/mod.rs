@@ -19,8 +19,9 @@ use std::collections::{HashMap, HashSet};
 
 use self::grid::{BOTTOM, DX, DY, GridEdge, GridHint, GridInput, GridResult, LEFT, RIGHT, TOP};
 use self::metrics::METRICS as M;
-use self::route::{Port, Rect, Space, clear_spot, hits, route, simplify, to_route};
+use self::route::{Port, Rect, Space, clear_spot, detour, hits, route, simplify, to_route};
 use super::graph::finite;
+use super::types::{title_align, title_low};
 use super::{
     AlignAxis, Dir, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutModelEdge,
     LayoutModelGroup, LayoutModelNode, Point, RoutePoint, Side, Size,
@@ -607,12 +608,18 @@ impl<'a> Pixels<'a> {
         let pad = self.group(g).padding;
         let left = pad.left + self.ins_l[g];
         let mut right = pad.right + self.ins_r[g];
-        let top = (if self.head_h[g] > 0.0 {
-            jsnum::max(pad.top, self.head_h[g] + M.title_gap)
-        } else {
-            pad.top
-        }) + self.ins_t[g];
-        let bottom = pad.bottom + self.ins_b[g];
+        // The title's band: the padding of its side, or the title and its gap where that is more.
+        let low = title_low(self.group(g));
+        let head_h = self.head_h[g];
+        let band = |own: f64| {
+            if head_h > 0.0 {
+                jsnum::max(own, head_h + M.title_gap)
+            } else {
+                own
+            }
+        };
+        let top = (if low { pad.top } else { band(pad.top) }) + self.ins_t[g];
+        let bottom = (if low { band(pad.bottom) } else { pad.bottom }) + self.ins_b[g];
         if self.head_w[g] > 0.0 {
             let mut inner = left + right;
             for c in self.c0[g]..=self.c1[g] {
@@ -701,8 +708,8 @@ impl<'a> Pixels<'a> {
         self.node_space = Space::new(M.gap + mean);
         self.clutter = Space::new(M.gap + mean);
         self.lines = Space::new(M.gap + mean);
-        for r in &self.node_rects {
-            self.node_space.add(*r, -1);
+        for (i, r) in self.node_rects.iter().enumerate() {
+            self.node_space.add(*r, i as i64);
         }
     }
 
@@ -786,7 +793,7 @@ impl<'a> Pixels<'a> {
                 e.x = jsnum::min(e.x1, e.x + M.loop_part);
             }
         }
-        let mut points = simplify(&route(&s, &e));
+        let mut points = self.route_points(k, &s, &e);
         if points.len() < 4 {
             points.push(e.x);
             points.push(e.y);
@@ -808,6 +815,18 @@ impl<'a> Pixels<'a> {
     }
 
     /// Records an edge's runs (owned by it) and its markers, for end labels to keep clear of.
+    /// Edge `k`'s route from `s` to `e`, simplified, with each run between two bends that would
+    /// cross a node other than the edge's ends moved off it (#767).
+    fn route_points(&self, k: usize, s: &Port, e: &Port) -> Vec<f64> {
+        let (a, b) = (self.end_a[k] as i64, self.end_b[k] as i64);
+        let routed = simplify(&route(s, e));
+        // Simplified again only when it moved: a second pass folds a loop's out-and-back run.
+        match detour(&routed, |r| self.node_space.hit_by(r, |i| i == a || i == b)) {
+            Some(moved) => simplify(&moved),
+            None => routed,
+        }
+    }
+
     fn add_lines(&mut self, k: usize, points: &[f64]) {
         let mut i = 0;
         while i + 3 < points.len() {
@@ -983,17 +1002,27 @@ impl<'a> Pixels<'a> {
         })
     }
 
-    /// A group's box and its title's centre: at the left, or after the edges that come down there.
+    /// A group's box and its title's centre: at the left, or after the edges that come down
+    /// there. A `title_position` moves it: to the bottom, and to the middle or the right.
     fn group_box(&mut self, g: usize) -> (Rect, Point) {
         let r = self.group_rect(g);
         let (x, y) = (r.x0, r.y0);
         let w = r.x1 - r.x0;
         let head_w = self.head_w[g];
-        let band = y + self.head_h[g] + M.title_gap;
+        let group = self.group(g);
+        let low = title_low(group);
+        let side = if group.title_position.is_some() {
+            title_align(group)
+        } else {
+            -1.0
+        };
+        // The band the title is in, from `lo` to `hi`.
+        let depth = self.head_h[g] + M.title_gap;
+        let (lo, hi) = if low { (r.y1 - depth, r.y1) } else { (y, y + depth) };
         let mut crossings = Vec::new();
         for run in self.runs.chunks_exact(3) {
-            let (rx, lo, hi) = (run[0], run[1], run[2]);
-            if lo < band && hi > y && rx > x && rx < x + w {
+            let (rx, from, to) = (run[0], run[1], run[2]);
+            if from < hi && to > lo && rx > x && rx < x + w {
                 crossings.push(rx);
             }
         }
@@ -1009,12 +1038,19 @@ impl<'a> Pixels<'a> {
         if start + head_w > x + w - M.title_right {
             start = x + M.title_left;
         }
+        if side == 0.0 {
+            start = x + (w - head_w) / 2.0;
+        }
+        if side > 0.0 {
+            start = x + w - M.title_left - head_w;
+        }
         self.grow(r);
+        let drop = M.title_top + self.head_h[g] / 2.0;
         (
             r,
             Point {
                 x: start + head_w / 2.0,
-                y: y + M.title_top + self.head_h[g] / 2.0,
+                y: if low { r.y1 - drop } else { y + drop },
             },
         )
     }

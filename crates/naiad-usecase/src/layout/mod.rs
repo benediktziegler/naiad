@@ -959,6 +959,7 @@ fn layout_graph(
             let titled = g.tab.is_some() || g.label.height > 0.0;
             let (pad, titled_top) = sizing.frame;
             LayoutGroup {
+                title_position: None,
                 id: g.id.clone(),
                 parent: None,
                 direction: None,
