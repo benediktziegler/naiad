@@ -14,6 +14,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::graph::{LayoutError, finite};
 use super::types::{
+    title_align, title_low, title_point,
     Axis, LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelEdge, LayoutModelGroup,
     LayoutModelNode, Point, RoutePoint, Side,
 };
@@ -733,17 +734,21 @@ pub fn layout_tree(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
         .iter()
         .map(|g| {
             let r = boxes[&g.id];
-            let cx = (r.x0 + r.x1) / 2.0 + dx;
+            let frame = [r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy];
+            let p = &g.padding;
+            let (tx, ty) = title_point(
+                g,
+                frame,
+                (if title_low(g) { p.bottom } else { p.top }) / 2.0,
+                if title_align(g) < 0.0 { p.left } else { p.right },
+            );
             LayoutModelGroup {
                 id: g.id.clone(),
-                x: cx,
+                x: (r.x0 + r.x1) / 2.0 + dx,
                 y: (r.y0 + r.y1) / 2.0 + dy,
                 width: r.x1 - r.x0,
                 height: r.y1 - r.y0,
-                title: Point {
-                    x: cx,
-                    y: r.y0 + g.padding.top / 2.0 + dy,
-                },
+                title: Point { x: tx, y: ty },
             }
         })
         .collect();

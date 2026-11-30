@@ -790,6 +790,7 @@ fn layout_graph(
                     }
                 };
                 LayoutGroup {
+                    title_position: None,
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: sc.group_dir.get(&g.id).copied().flatten(),

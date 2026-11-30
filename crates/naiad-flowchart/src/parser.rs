@@ -110,7 +110,8 @@ pub fn parse(
     }
     let FlowParser { mut db, .. } = p;
     let diags = std::mem::take(&mut db.diags);
-    let model = db.model();
+    let mut model = db.model();
+    model.title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
     diagnostics.extend(diags.into_iter().map(|d| to_diagnostic(&utf, d)));
     (model, diagnostics)
 }
@@ -388,6 +389,9 @@ struct FlowParser<'a> {
     view: SourceView,
     db: FlowBuilder,
     ids: AstIds,
+    /// Vertices a `style` line made, by name, with that line's AST id, until a node mention
+    /// names them. One that no mention names takes the line's id (#987).
+    styled_only: Vec<(String, String)>,
     tokens: TokenStream,
     i: usize,
     lines: Option<LineIndex>,
@@ -424,6 +428,7 @@ impl<'a> FlowParser<'a> {
                 inherit_dir: options.inherit_dir,
             }),
             ids: AstIds::default(),
+            styled_only: Vec::new(),
             tokens,
             i: 0,
             lines: None,
@@ -944,6 +949,7 @@ impl<'a> FlowParser<'a> {
 
     fn vertex(&mut self) -> Rule<NodeRef> {
         let (name, name_range) = self.id_string()?;
+        self.styled_only.retain(|(n, _)| *n != name);
         let parts = self.shape()?;
         let ast = self.node_ast(&name);
         self.db.add_vertex(&name, ast, name_range, parts);
@@ -1088,11 +1094,14 @@ impl<'a> FlowParser<'a> {
                 self.i += 1;
             }
             if self.kind() != t::AMP {
-                if data.is_some() {
-                    return Err(self.fail(
-                        &[t::AMP],
-                        Some("after shape data `@{ … }` only `&` and another node may follow on the line"),
-                    ));
+                // 12.3.0's flowchart lets blanks after `@{ … }` end the node (D621).
+                if let Some(data) = data {
+                    let last = nodes.len() - 1;
+                    let node = NodeRef {
+                        name: nodes[last].name.clone(),
+                        range: nodes[last].range,
+                    };
+                    self.apply_data(&node, data);
                 }
                 return Ok(nodes);
             }
@@ -1358,6 +1367,7 @@ impl<'a> FlowParser<'a> {
                 self.expect(t::SPACE, &[])?;
                 let styles = self.styles_opt()?;
                 let ast = self.node_ast(&id);
+                let known = self.db.has_vertex(&id);
                 self.db.add_vertex(
                     &id,
                     ast,
@@ -1367,6 +1377,11 @@ impl<'a> FlowParser<'a> {
                         ..Parts::default()
                     },
                 );
+                let stmt = self.ids.statement("style");
+                if !known && self.db.has_vertex(&id) {
+                    self.styled_only.retain(|(n, _)| *n != id);
+                    self.styled_only.push((id, stmt));
+                }
                 self.separator()?;
                 Ok(Stmt::Nothing)
             }
@@ -1567,6 +1582,9 @@ impl<'a> FlowParser<'a> {
                 frame.opener,
             );
             self.close_subgraph(frame);
+        }
+        for (name, ast) in std::mem::take(&mut self.styled_only) {
+            self.db.set_vertex_ast(&name, ast);
         }
     }
 

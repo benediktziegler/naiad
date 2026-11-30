@@ -11,7 +11,7 @@ use std::rc::Rc;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::{EngineMetrics, PX_PROFILE, UnitProfile};
 use naiad_core::layout::{
-    Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode,
+    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode,
     LayoutSpacing, Size,
 };
 use naiad_core::preprocess::js_trim;
@@ -618,6 +618,11 @@ fn nodes_and_edges(
             }),
             start_marker: room.filter(|_| e.contains),
             end_marker: room.filter(|_| !e.contains),
+            // A `contains` marker sits at the source; the label moves away from it (D682).
+            heads: e.contains.then_some(EdgeHeads {
+                source: true,
+                target: false,
+            }),
             ..LayoutEdge::default()
         })
         .collect();

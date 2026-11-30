@@ -12,7 +12,8 @@ use super::compound::{CEdge, CNode, cnode, compound_layout, inherit_crossed_dire
 use super::layered::{LayeredOptions, edge_on, floor_to};
 use super::types::{
     Axis, Dir, EdgeRouting, EndMarker, LayoutGraph, LayoutModel, LayoutModelEdge, LayoutModelGroup,
-    LayoutModelNode, LayoutSpacing, Point, RoutePoint, Side, Size,
+    LayoutEdge, LayoutGroup, LayoutModelNode, LayoutSpacing, Point, RoutePoint, Side, Size,
+    title_align, title_low,
 };
 use super::units::{EngineMetrics, PX_ENGINE};
 use crate::jsnum::{cmp, hypot, round as js_round, sort_by};
@@ -616,6 +617,19 @@ fn scale_on(v: f64, scale: f64, grid: f64) -> f64 {
     }
 }
 
+// A group's title (`title_position`): `bottom-…` puts it and its room below the content,
+// `…-left` and `…-right` at that side. Sets the group's padding above and below (already
+// scaled) with the title's height and the frame's `cell`, and returns the padding the title
+// sits in.
+fn title_band(g: &LayoutGroup, c: &mut CNode, pad_top: f64, pad_bottom: f64, cell: f64) -> f64 {
+    let title_h = g.title.map_or(0.0, |t| t.height);
+    c.title_low = title_low(g);
+    c.title_side = title_align(g);
+    c.pad_top = pad_top + (if c.title_low { 0.0 } else { title_h }) + cell;
+    c.pad_bottom = pad_bottom + (if c.title_low { title_h } else { 0.0 }) + cell;
+    if c.title_low { pad_bottom } else { pad_top }
+}
+
 fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
     let mm = graph.metrics.unwrap_or(PX_ENGINE);
     let grid = grid_of(graph);
@@ -630,8 +644,9 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
         c.seq = i as f64;
         cnodes.push(c);
     }
-    // Pele places the title in the top padding: half of `padding.top` above it, half below.
-    let mut pad_tops = Vec::new();
+    // Pele places the title in the top padding: half of `padding.top` above it, half below. A
+    // title at the bottom sits in the bottom padding the same way.
+    let mut bands = Vec::new();
     for (j, g) in graph.groups.iter().enumerate() {
         index.insert(&g.id, node_count + j);
         let mut c = cnode(0.0, 0.0, -1);
@@ -639,10 +654,14 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
         c.dir = g.direction;
         // On the grid the frame takes a cell of its own, and the padding is blank cells inside it.
         c.pad_x = scaled(g.padding.left.max(g.padding.right), pad_scale) + grid;
-        let pad_top = scaled(g.padding.top, pad_scale);
-        pad_tops.push(pad_top);
-        c.pad_top = pad_top + g.title.map_or(0.0, |t| t.height) + grid;
-        c.pad_bottom = scaled(g.padding.bottom, pad_scale) + grid;
+        let pad_bottom = scaled(g.padding.bottom, pad_scale);
+        bands.push(title_band(
+            g,
+            &mut c,
+            scaled(g.padding.top, pad_scale),
+            pad_bottom,
+            grid,
+        ));
         c.min_w = g.title.map_or(0.0, |t| t.width) + 2.0 * c.pad_x;
         c.seq = (node_count + j) as f64;
         c.span = f64::INFINITY;
@@ -692,11 +711,19 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
     let mut loop_side = vec![0u8; cnodes.len()];
     let mut loop_count = vec![0usize; cnodes.len()];
     let mut loops_seen = vec![0usize; cnodes.len()];
+    // How far out the loops already placed on each side of a node reach (#768).
+    let mut loop_used = vec![0.0f64; 2 * cnodes.len()];
     let mut cedges: Vec<CEdge> = Vec::with_capacity(graph.edges.len());
     for (k, e) in graph.edges.iter().enumerate() {
         let (src, dst) = ends[k];
         let label_w = e.label.map_or(0.0, |l| l.width);
         let label_h = e.label.map_or(0.0, |l| l.height);
+        // An end label next to a middle label keeps `end_label_along` from it too (D607).
+        let gap = if e.label.is_some() {
+            mm.end_label_along
+        } else {
+            0.0
+        };
         if src == dst {
             loop_count[src] += 1;
             let below = sideways(&cnodes, src);
@@ -715,8 +742,9 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             minlen: 1f64.max(js_round(e.min_len)),
             label_w,
             label_h,
-            start: e.start_label,
-            end: e.end_label,
+            start: e.start_label.map(|l| (l, before(graph, e, false) + gap)),
+            end: e.end_label.map(|l| (l, before(graph, e, true) + gap)),
+            heads: e.heads.map_or(1, |h| u8::from(h.target) | (2 * u8::from(h.source))),
             route: Vec::new(),
             label_x: 0.0,
             label_y: 0.0,
@@ -758,7 +786,8 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             height: n.height,
         })
         .collect();
-    // The groups as laid out; the title sits midway down the top padding.
+    // The groups as laid out. The title sits midway down the padding of its side (`bands`), in
+    // the middle or `pad_x` in from the side it is at.
     let groups: Vec<LayoutModelGroup> = graph
         .groups
         .iter()
@@ -767,15 +796,19 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             let c = &cnodes[node_count + j];
             let x = c.x + pad;
             let y = c.y + pad;
-            let top = y - c.h / 2.0;
-            let title_y = top + pad_tops[j] / 2.0 + g.title.map_or(0.0, |t| t.height) / 2.0;
+            let (width, height) = g.title.map_or((0.0, 0.0), |t| (t.width, t.height));
+            let title = Point {
+                x: x + c.title_side * (c.w / 2.0 - c.pad_x - width / 2.0),
+                y: y + (if c.title_low { 1.0 } else { -1.0 })
+                    * (c.h / 2.0 - bands[j] / 2.0 - height / 2.0),
+            };
             LayoutModelGroup {
                 id: g.id.clone(),
                 x,
                 y,
                 width: c.w,
                 height: c.h,
-                title: Point { x, y: title_y },
+                title,
             }
         })
         .collect();
@@ -804,7 +837,14 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             let mut model = if grid != 0.0 {
                 grid_loop(bx(src), below, e.label, &mm, grid, nth, loop_count[src])
             } else {
-                self_loop(bx(src), below, e.label, &mm)
+                self_loop(
+                    bx(src),
+                    below,
+                    e.label,
+                    &mm,
+                    nth,
+                    &mut loop_used[2 * src..2 * src + 2],
+                )
             };
             model.id = e.id.clone();
             edges.push(model);
@@ -990,6 +1030,21 @@ fn grid_obstacles(model: &LayoutModel, grid: f64) -> Obstacles {
 
 // Edge-end labels, placed once the routes are final: each sits beside the segment that leaves its
 // end's side, out from the side and off the line, clear of what is already placed.
+// The room along an edge before an end label (D102): `end_label_along` past the end's own
+// marker, and at the target past `head_room` where that is longer (D607).
+fn before(graph: &LayoutGraph, e: &LayoutEdge, head: bool) -> f64 {
+    let marker = (if head { e.end_marker } else { e.start_marker }).map_or(0.0, |m| m.length);
+    graph.metrics.unwrap_or(PX_ENGINE).end_label_along
+        + crate::jsnum::max(
+            marker,
+            if head {
+                graph.head_room.unwrap_or(0.0)
+            } else {
+                0.0
+            },
+        )
+}
+
 fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutModel {
     if !graph
         .edges
@@ -999,7 +1054,6 @@ fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutM
         return model;
     }
     let mm = graph.metrics.unwrap_or(PX_ENGINE);
-    let head_room = graph.head_room.unwrap_or(0.0);
     let mut walls: Vec<Bounds> = model
         .nodes
         .iter()
@@ -1060,7 +1114,7 @@ fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutM
                 &points,
                 ports.0,
                 size,
-                mm.end_label_along,
+                before(graph, e, false),
                 across,
                 grid,
                 &walls,
@@ -1076,7 +1130,7 @@ fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutM
                 &back,
                 ports.1,
                 size,
-                mm.end_label_along + head_room,
+                before(graph, e, true),
                 across,
                 grid,
                 &walls,
@@ -1382,12 +1436,29 @@ fn grid_loop(
 }
 
 // A loop out of one side of a node and back, beside it across the flow.
-fn self_loop(b: Rect, below: bool, label: Option<Size>, mm: &EngineMetrics) -> LayoutModelEdge {
+// A loop out of one side of a node and back, beside it across the flow. The node's loops take
+// its two sides in turn (#768, D618): the `nth` takes the far side when `nth` is odd, and starts
+// past the loops already on that side, which `used` holds for the near and far side and this
+// one adds to. Its ends spread towards the corners, so it never runs along an inner one.
+fn self_loop(
+    b: Rect,
+    below: bool,
+    label: Option<Size>,
+    mm: &EngineMetrics,
+    nth: usize,
+    used: &mut [f64],
+) -> LayoutModelEdge {
+    let i = nth & 1;
+    let s = 1.0 - 2.0 * i as f64;
+    let off = used[i];
+    let size = label.map_or(0.0, |l| if below { l.height } else { l.width });
+    used[i] = off + mm.loop_ + if size != 0.0 { size + mm.loop_gap } else { 0.0 };
+    let f = 0.5 - 0.25 / ((nth >> 1) + 1) as f64;
     if below {
-        let y = b.y + b.height / 2.0;
-        let out = y + mm.loop_;
-        let x0 = b.x - b.width / 4.0;
-        let x1 = b.x + b.width / 4.0;
+        let y = b.y + (s * b.height) / 2.0;
+        let out = y + s * (off + mm.loop_);
+        let x0 = b.x - b.width * f;
+        let x1 = b.x + b.width * f;
         return loop_model(
             vec![
                 RoutePoint {
@@ -1413,15 +1484,15 @@ fn self_loop(b: Rect, below: bool, label: Option<Size>, mm: &EngineMetrics) -> L
             ],
             label.map(|l| Point {
                 x: b.x,
-                y: out + mm.loop_gap + l.height / 2.0,
+                y: out + s * mm.loop_gap + (s * l.height) / 2.0,
             }),
-            Side::Bottom,
+            if s > 0.0 { Side::Bottom } else { Side::Top },
         );
     }
-    let x = b.x + b.width / 2.0;
-    let out = x + mm.loop_;
-    let y0 = b.y - b.height / 4.0;
-    let y1 = b.y + b.height / 4.0;
+    let x = b.x + (s * b.width) / 2.0;
+    let out = x + s * (off + mm.loop_);
+    let y0 = b.y - b.height * f;
+    let y1 = b.y + b.height * f;
     loop_model(
         vec![
             RoutePoint {
@@ -1446,9 +1517,9 @@ fn self_loop(b: Rect, below: bool, label: Option<Size>, mm: &EngineMetrics) -> L
             },
         ],
         label.map(|l| Point {
-            x: out + mm.loop_gap + l.width / 2.0,
+            x: out + s * mm.loop_gap + (s * l.width) / 2.0,
             y: b.y,
         }),
-        Side::Right,
+        if s > 0.0 { Side::Right } else { Side::Left },
     )
 }

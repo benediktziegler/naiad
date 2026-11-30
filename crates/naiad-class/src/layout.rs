@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
+    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
     LayoutNode, LayoutSpacing, Padding, Size,
 };
 use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
@@ -668,6 +668,7 @@ fn layout_graph(
             .map(|g| {
                 let titled = g.label.height > 0.0;
                 LayoutGroup {
+                    title_position: None,
                     id: g.layout_id.clone(),
                     parent: g.parent.clone(),
                     direction: None,
@@ -684,6 +685,12 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                // The engine takes a marker at the target alone as given; others say where
+                // theirs are (D682): a label sits midway along the line the markers leave.
+                heads: (e.start_marker != "none" || e.end_marker == "none").then_some(EdgeHeads {
+                    source: e.start_marker != "none",
+                    target: e.end_marker != "none",
+                }),
                 sides: Default::default(),
                 border: Default::default(),
                 id: e.layout_id.clone(),

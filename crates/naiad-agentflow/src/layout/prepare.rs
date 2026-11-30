@@ -717,6 +717,7 @@ fn layout_graph(
             .map(|g| {
                 let titled = g.label.height > 0.0;
                 LayoutGroup {
+                    title_position: None,
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: layout_dir(g.flow.dir.as_deref()),

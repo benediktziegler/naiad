@@ -216,6 +216,9 @@ pub struct FlowModel {
     pub acc_title: String,
     /// `accDescr`.
     pub acc_descr: String,
+    /// The front matter's `title`, drawn over the chart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// `linkStyle default interpolate`.
     pub default_interpolate: Option<String>,
     /// `linkStyle default` declarations.
@@ -491,6 +494,18 @@ impl FlowBuilder {
             start: at.0,
             end: at.1,
         });
+    }
+
+    /// Sets the AST id of the vertex `id`, if there is one.
+    pub fn set_vertex_ast(&mut self, id: &str, ast: String) {
+        if let Some(&i) = self.vertex_at.get(id) {
+            self.vertices[i].ast = ast;
+        }
+    }
+
+    /// Whether there is a vertex `id`.
+    pub fn has_vertex(&self, id: &str) -> bool {
+        self.vertex_at.contains_key(id)
     }
 
     pub fn vertex_ast(&self, id: &str) -> Option<&str> {
@@ -1119,6 +1134,7 @@ impl FlowBuilder {
             callbacks: self.callbacks,
             acc_title: self.acc_title,
             acc_descr: self.acc_descr,
+            title: None,
             default_interpolate: self.default_interpolate,
             default_style: self.default_style,
         }

@@ -29,6 +29,7 @@ const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
 const pick = (p) => rand() < p;
 const any = (list) => list[int(0, list.length - 1)];
 const DIRS = ['TB', 'BT', 'LR', 'RL'];
+const TITLE_AT = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'];
 
 const cases = [];
 for (let c = 0; c < 300; c++) {
@@ -47,6 +48,7 @@ for (let c = 0; c < 300; c++) {
     if (j > 0 && pick(0.4)) g.parent = `g${int(0, j - 1)}`;
     if (pick(0.3)) g.direction = any(DIRS);
     if (pick(0.7)) g.title = { width: size(20, 120), height: grid ? 1 : 18 };
+    if (pick(0.3)) g.titlePosition = any(TITLE_AT);
     groups.push(g);
   }
   const nodes = [];
@@ -68,6 +70,7 @@ for (let c = 0; c < 300; c++) {
     if (pick(0.08)) e.endLabel = { width: size(10, 40), height: size(10, 20) };
     if (pick(0.1)) e.startMarker = { length: 8, width: 8 };
     if (pick(0.2)) e.endMarker = { length: 10, width: 10 };
+    if (pick(0.2)) e.heads = { source: pick(0.5), target: pick(0.5) };
     edges.push(e);
   }
   const graph = {
@@ -137,6 +140,7 @@ for (let c = 0; c < 300; c++) {
     const g = { id: `g${j}`, padding: { top: 20, right: 10, bottom: 10, left: 10 } };
     if (j > 0 && pick(0.4)) g.parent = `g${int(0, j - 1)}`;
     if (pick(0.5)) g.title = { width: size(20, 300), height: 18 };
+    if (pick(0.3)) g.titlePosition = any(TITLE_AT);
     groups.push(g);
   }
   const roots = c % 5 === 4 ? int(2, 3) : 1;
@@ -202,6 +206,7 @@ function sidedGraph(c) {
     if (pick(0.05)) g.parent = `g${int(0, groupCount - 1)}`;
     if (pick(0.03)) g.parent = 'nowhere';
     if (pick(0.6)) g.title = { width: size(10, 200), height: size(10, 30) };
+    if (pick(0.3)) g.titlePosition = any(TITLE_AT);
     groups.push(g);
   }
   const nodes = [];

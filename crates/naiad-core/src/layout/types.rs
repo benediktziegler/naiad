@@ -191,6 +191,18 @@ pub struct LayoutEdge {
     /// Ends that meet the border of the group their node sits in rather than the node
     /// (architecture's `{group}`). Only `compass` reads it.
     pub border: EdgeBorder,
+    /// The ends that carry an arrowhead, which shortens the line there; `None`: only the target
+    /// does. A label sits midway along the line that shows (D682): on an edge with a head at one
+    /// end it moves toward the other end, and with heads at both ends or none it stays midway.
+    pub heads: Option<EdgeHeads>,
+}
+
+/// Which ends of an edge carry an arrowhead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(missing_docs)]
+pub struct EdgeHeads {
+    pub source: bool,
+    pub target: bool,
 }
 
 /// The sides an edge's ends name, if any.
@@ -240,6 +252,67 @@ pub struct LayoutGroup {
     pub padding: Padding,
     /// Its title, measured.
     pub title: Option<Size>,
+    /// Where the title sits. `None`: where the engine always put it (`layered`, `tree` at the
+    /// top in the middle, `compass` at the top left). `swimlane` ignores it.
+    pub title_position: Option<TitlePosition>,
+}
+
+/// Where a group's title sits: at the top or the bottom, at the left, the middle or the right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(missing_docs)]
+pub enum TitlePosition {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+}
+
+impl TitlePosition {
+    /// The position as written (`top-left`, …), or `None`.
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "top-left" => Self::TopLeft,
+            "top-center" => Self::TopCenter,
+            "top-right" => Self::TopRight,
+            "bottom-left" => Self::BottomLeft,
+            "bottom-center" => Self::BottomCenter,
+            "bottom-right" => Self::BottomRight,
+            _ => return None,
+        })
+    }
+}
+
+/// Whether the group's title sits in its bottom padding (upstream's `titleLow`).
+pub fn title_low(g: &LayoutGroup) -> bool {
+    matches!(
+        g.title_position,
+        Some(TitlePosition::BottomLeft | TitlePosition::BottomCenter | TitlePosition::BottomRight)
+    )
+}
+
+/// How the title is aligned: -1 at the left, 1 at the right, 0 centred or as the engine does
+/// (upstream's `titleAlign`).
+pub fn title_align(g: &LayoutGroup) -> f64 {
+    match g.title_position {
+        Some(TitlePosition::TopLeft | TitlePosition::BottomLeft) => -1.0,
+        Some(TitlePosition::TopRight | TitlePosition::BottomRight) => 1.0,
+        _ => 0.0,
+    }
+}
+
+/// The centre of a group's title in the frame `x0…x1`, `y0…y1`: `drop` in from the border of
+/// the title's side, and for a title at the left or right, `inset` in from that border
+/// (upstream's `titlePoint`).
+pub fn title_point(g: &LayoutGroup, frame: [f64; 4], drop: f64, inset: f64) -> (f64, f64) {
+    let [x0, y0, x1, y1] = frame;
+    let side = title_align(g);
+    let reach = (x1 - x0) / 2.0 - inset - g.title.map_or(0.0, |t| t.width) / 2.0;
+    (
+        (x0 + x1) / 2.0 + side * reach,
+        if title_low(g) { y1 - drop } else { y0 + drop },
+    )
 }
 
 /// Spacing between nodes, ranks and edges.

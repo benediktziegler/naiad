@@ -1,0 +1,8 @@
+//! Drawing code the diagrams share, ported from `@mermaid-js/shared` (new in 13.0.0-alpha.4,
+//! which moved it out of the diagram packages).
+
+pub mod arrowheads;
+pub mod document;
+pub mod graph;
+pub mod route;
+pub mod shapes;

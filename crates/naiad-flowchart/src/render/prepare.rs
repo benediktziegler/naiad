@@ -8,11 +8,13 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use naiad_core::Diagnostic;
+use naiad_core::yaml::{YamlValue, get};
+use naiad_core::{Diagnostic, Range};
+use serde_json::Value as Json;
 use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
+    Dir, EdgeHeads, EdgeRouting, TitlePosition, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
     Size as LSize,
 };
 use naiad_core::svg::{CheckedStyle, check_style};
@@ -22,14 +24,12 @@ use naiad_core::text::{
 use naiad_core::theme::Theme;
 
 use super::assets::asset_size;
-use super::edges::{Curve, curve_kind};
+use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
 use super::nesting::{Nesting, dir_of, nesting};
-use super::shapes::{Pads, Xy, canonical_shape, shape_has_label, shape_size, shape_span};
+use super::shapes::{Pads, canonical_shape, shape_has_label, shape_size, shape_span};
 use super::{FlowchartConfig, View, defaults};
 use crate::model::{Edge, FlowModel, LabelType, Vertex};
 
-/// The smallest hexagon slant drawn.
-const MIN_SLANT: f64 = 1.0;
 
 /// One drawn edge.
 #[allow(missing_docs)]
@@ -149,9 +149,18 @@ struct Measure<'m> {
     inline: &'m naiad_core::text::Inline,
     styles: HashMap<String, Rc<CheckedStyle>>,
     class_defs: HashMap<String, Vec<String>>,
+    /// The curve names reported unknown so far: each is reported once.
+    curves: CurveReporter,
 }
 
 impl Measure<'_> {
+    /// The curve kind for a curve name, warning once for each unknown name.
+    fn curve_of(&mut self, curve: Option<&str>, warnings: &mut Vec<Diagnostic>) -> Curve {
+        let kind = self.curves.curve(curve);
+        warnings.append(&mut self.curves.warnings);
+        kind
+    }
+
     fn label(&self, text: &str, markdown: bool, f: &Font, max: f64, bits: Style) -> LabelBox {
         layout_label_with(
             text,
@@ -201,27 +210,7 @@ impl Measure<'_> {
 }
 
 fn pads_of(theme: &Theme, pad: f64) -> Pads {
-    let pad_of = |name: &str| theme.padding(name, pad);
-    let xy = |shape: &str| Xy {
-        x: pad_of(&format!("{shape}PaddingX")),
-        y: pad_of(&format!("{shape}PaddingY")),
-    };
-    Pads {
-        node: xy("node"),
-        r: theme.number("radius"),
-        pad,
-        stadium: xy("stadium"),
-        hexagon: xy("hexagon"),
-        hexagon_slant: theme.number("hexagonSlant").max(MIN_SLANT),
-        subroutine: xy("subroutine"),
-        cylinder: xy("cylinder"),
-        lean: xy("lean"),
-        odd: xy("odd"),
-        ring_gap: theme.number("doubleCircleGap"),
-        ring_pad: pad_of("doubleCirclePadding"),
-        circle_pad: pad_of("circlePadding"),
-        circle_min: theme.number("circleMinDiameter"),
-    }
+    naiad_core::shared::shapes::kit::theme_pads(theme, pad)
 }
 
 /// Measures the model and builds the layout graph. Every length comes from the unit profile:
@@ -285,6 +274,7 @@ pub fn prepare<'a>(
         inline: theme.inline(),
         styles: HashMap::new(),
         class_defs,
+        curves: CurveReporter::new(),
     };
     let root_dir = dir_of(Some(&model.direction)).unwrap_or(Dir::TB);
     let nest = nesting(model, root_dir);
@@ -300,6 +290,7 @@ pub fn prepare<'a>(
         &units,
         config,
         &mut length,
+        &mut m.curves,
         warnings,
     );
     let mut by_id = std::collections::HashMap::with_capacity(nodes.len() + groups.len());
@@ -333,6 +324,8 @@ fn node_views<'a>(
         w: 0.0,
         h: 0.0,
         dy: 0.0,
+        dx: 0.0,
+        frame: None,
         style: blank_style.clone(),
         classes: Vec::new(),
         parent: nest.parent_of.get(id).cloned(),
@@ -400,6 +393,10 @@ fn node_views<'a>(
                 m,
                 Some(v),
             );
+            // A fork or join bar lies across the flow: 10 × 70 where it runs sideways (D604).
+            if view.shape == "fork" && !m.cells && sideways(nest.flow_dir(&view.id)) {
+                std::mem::swap(&mut view.w, &mut view.h);
+            }
         }
     }
     for view in &mut groups {
@@ -445,7 +442,7 @@ fn measure_node(
         "circle" | "dbl-circ" | "collapsedGroup"
     );
     let s = match v {
-        Some(v) if asset => asset_size(v, lw, lh),
+        Some(v) if asset => asset_size(v, lw, lh, m.pads.pad),
         _ => shape_size(
             &view.shape,
             if lw > 0.0 && has && !keep_width {
@@ -460,6 +457,8 @@ fn measure_node(
     view.w = s.w;
     view.h = s.h;
     view.dy = s.dy;
+    view.dx = s.dx;
+    view.frame = s.frame;
 }
 
 fn edge_views<'a>(
@@ -516,11 +515,12 @@ fn edge_views<'a>(
             edge_wrap,
             bits,
         );
-        let curve = curve_kind(
+        let curve = m.curve_of(
             e.interpolate
                 .as_deref()
                 .or(model.default_interpolate.as_deref())
                 .or(config.curve.as_deref()),
+            warnings,
         );
         out.push(EdgeView {
             edge: e,
@@ -537,6 +537,69 @@ fn edge_views<'a>(
     out
 }
 
+// Where a subgraph's title sits (mermaid-js/mermaid#2977): `flowchart.subGraphTitlePosition`
+// for every subgraph, `id@{ titlePosition: … }` for one.
+const TITLE_POSITIONS: [&str; 6] = [
+    "top-left",
+    "top-center",
+    "top-right",
+    "bottom-left",
+    "bottom-center",
+    "bottom-right",
+];
+
+fn title_position(v: &str) -> Option<&'static str> {
+    TITLE_POSITIONS.iter().find(|&&p| p == v).copied()
+}
+
+/// The config's title position, warning (once) for a value that is not one.
+fn config_title_position(
+    config: Option<&Json>,
+    warnings: &mut Vec<Diagnostic>,
+) -> Option<&'static str> {
+    let config = config?;
+    let fallback = config.as_str().and_then(title_position);
+    if fallback.is_none() {
+        let path = "flowchart.subGraphTitlePosition";
+        warnings.push(Diagnostic::warning(
+            "FLOWCHART_CONFIG_IGNORED",
+            format!(
+                "Ignored {path}: it is not one of {}; using the default",
+                TITLE_POSITIONS.join(", ")
+            ),
+            Range::default(),
+        ));
+    }
+    fallback
+}
+
+/// A subgraph's own title position, else the config's; a value that is not one warns.
+fn own_title_position(
+    own: Option<&YamlValue>,
+    id: &str,
+    fallback: Option<&'static str>,
+    warnings: &mut Vec<Diagnostic>,
+) -> Option<&'static str> {
+    let Some(own) = own else {
+        return fallback;
+    };
+    if let YamlValue::String(s) = own
+        && let Some(at) = title_position(s)
+    {
+        return Some(at);
+    }
+    let instead = fallback.unwrap_or("the default");
+    warnings.push(Diagnostic::warning(
+        "FLOWCHART_TITLE_POSITION",
+        format!(
+            "Ignored titlePosition of subgraph \"{id}\": it is not one of {}; using {instead}",
+            TITLE_POSITIONS.join(", ")
+        ),
+        Range::default(),
+    ));
+    fallback
+}
+
 #[allow(clippy::too_many_arguments)]
 fn layout_graph(
     model: &FlowModel,
@@ -548,6 +611,7 @@ fn layout_graph(
     units: &UnitProfile,
     config: &FlowchartConfig,
     length: &mut ConfigLengths,
+    curves: &mut CurveReporter,
     warnings: &mut Vec<Diagnostic>,
 ) -> LayoutGraph {
     let b = &units.builder;
@@ -586,12 +650,35 @@ fn layout_graph(
     let spacing = spacing_on(along_x, !along_x);
     let down = spacing_on(false, true);
     let turned = down.node != spacing.node || down.rank != spacing.rank;
-    let curve = curve_kind(
+    let curve = curves.curve(
         model
             .default_interpolate
             .as_deref()
             .or(config.curve.as_deref()),
     );
+    warnings.append(&mut curves.warnings);
+    let fallback = if units.grid.is_none() {
+        config_title_position(config.sub_graph_title_position.as_ref(), warnings)
+    } else {
+        None
+    };
+    let title_at = |g: &View<'_>, titled: bool, warnings: &mut Vec<Diagnostic>| {
+        // Text output keeps the title on the top border (D82).
+        (titled && units.grid.is_none())
+            .then(|| {
+                let own = nest
+                    .subgraphs
+                    .get(g.id.as_str())
+                    .and_then(|s| s.metadata.as_ref())
+                    .and_then(|m| get(m, "titlePosition"));
+                own_title_position(own, &g.id, fallback, warnings)
+            })
+            .flatten()
+    };
+    let positions: Vec<Option<&'static str>> = groups
+        .iter()
+        .map(|g| title_at(g, g.label.height > 0.0, warnings))
+        .collect();
     LayoutGraph {
         align: Vec::new(),
         direction: root_dir,
@@ -611,9 +698,15 @@ fn layout_graph(
             .collect(),
         groups: groups
             .iter()
-            .map(|g| {
+            .zip(&positions)
+            .map(|(g, &at)| {
                 let titled = g.label.height > 0.0;
+                // The title's room goes with it: a title at the bottom has it below the content.
+                let low = at.is_some_and(|at| at.starts_with("bottom"));
+                let (top, bottom) = if titled { (b.title_pad, b.group_pad) } else { (b.group_pad, b.group_pad) };
+                let (top, bottom) = if low { (bottom, top) } else { (top, bottom) };
                 LayoutGroup {
+                    title_position: at.and_then(TitlePosition::parse),
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: dir_of(
@@ -622,9 +715,9 @@ fn layout_graph(
                             .and_then(|s| s.dir.as_deref()),
                     ),
                     padding: Padding {
-                        top: if titled { b.title_pad } else { b.group_pad },
+                        top,
                         right: b.group_pad,
-                        bottom: b.group_pad,
+                        bottom,
                         left: b.group_pad,
                     },
                     title: titled.then_some(LSize {
@@ -643,6 +736,12 @@ fn layout_graph(
                 source: e.source.clone(),
                 target: e.target.clone(),
                 min_len: e.edge.length.unwrap_or(1.0),
+                // The engine takes a head at the target alone as given; others say where theirs
+                // are (D682).
+                heads: (e.start != "none" || e.end == "none").then_some(EdgeHeads {
+                    source: e.start != "none",
+                    target: e.end != "none",
+                }),
                 label: (e.label.width > 0.0).then_some(LSize {
                     width: e.label.width + b.label_patch.0,
                     height: e.label.height + b.label_patch.1,
@@ -658,11 +757,7 @@ fn layout_graph(
             b.diagram_padding
         }),
         routing: Some(if units.grid.is_none() {
-            match curve {
-                Curve::Linear => EdgeRouting::Straight,
-                Curve::Curved => EdgeRouting::Curved,
-                _ => EdgeRouting::Stepped,
-            }
+            curve_routing(curve)
         } else {
             EdgeRouting::Stepped
         }),

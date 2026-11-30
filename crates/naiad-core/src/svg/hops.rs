@@ -288,6 +288,8 @@ struct Hop {
     d: f64,
     point: Point,
     r: f64,
+    /// Half its width along the run, when a merged hop is wider than its radius.
+    w: Option<f64>,
 }
 
 /// The hops of every line, by line and command index, in first-found order.
@@ -322,6 +324,7 @@ fn hops_of(lines: &[Option<Vec<Command>>]) -> Hops {
             d: t * hypot(run.b.x - run.a.x, run.b.y - run.a.y),
             point,
             r: JUMP_RADIUS,
+            w: None,
         });
     };
     for i in 0..runs.len() {
@@ -362,6 +365,8 @@ fn fitted(hops: &[Hop], length: f64) -> Vec<Hop> {
             (h.r >= min).then_some(h)
         })
         .collect();
+    // The radius each has room for at the run's ends, before its neighbours squeeze it.
+    let room: Vec<f64> = list.iter().map(|h| h.r).collect();
     for k in 0..list.len().saturating_sub(1) {
         let gap = list[k + 1].d - list[k].d;
         if list[k].r + list[k + 1].r > gap {
@@ -369,9 +374,46 @@ fn fitted(hops: &[Hop], length: f64) -> Vec<Hop> {
             list[k + 1].r = js_min(list[k + 1].r, gap / 2.0);
         }
     }
-    // Checked again: two crossings too close to carry a hop each carry none.
-    list.retain(|h| h.r >= min);
-    list
+    // Neighbours too close to carry a hop each carry one hop over them all (D650, #793; v12 drew
+    // none), from the first crossing less a radius to the last plus one; the hops beside the
+    // cluster bound its radius.
+    let mut out = Vec::new();
+    let mut k = 0;
+    while k < list.len() {
+        let first = list[k];
+        if first.r >= min {
+            out.push(first);
+            k += 1;
+            continue;
+        }
+        let mut j = k;
+        while j + 1 < list.len() && list[j + 1].r < min {
+            j += 1;
+        }
+        let last = list[j];
+        let before = k.checked_sub(1).map(|i| list[i]);
+        let after = list.get(j + 1).copied();
+        let r = js_min(
+            js_min(room[k], room[j]),
+            js_min(
+                before.map_or(JUMP_RADIUS, |b| first.d - b.d - b.r),
+                after.map_or(JUMP_RADIUS, |a| a.d - last.d - a.r),
+            ),
+        );
+        if r >= min {
+            out.push(Hop {
+                d: (first.d + last.d) / 2.0,
+                point: Point {
+                    x: (first.point.x + last.point.x) / 2.0,
+                    y: (first.point.y + last.point.y) / 2.0,
+                },
+                r,
+                w: Some((last.d - first.d) / 2.0 + r),
+            });
+        }
+        k = j + 1;
+    }
+    out
 }
 
 /// `Math.min` of two numbers: NaN if either is.
@@ -410,11 +452,19 @@ fn with_hops(commands: &[Command], hops: &[(usize, Vec<Hop>)], style: HopStyle) 
                     .unwrap_or(&[]);
                 for h in fitted(run, length) {
                     drawn += 1;
-                    b = b.line_to(h.point.x - ux * h.r, h.point.y - uy * h.r);
-                    let x = h.point.x + ux * h.r;
-                    let y = h.point.y + uy * h.r;
+                    let w = h.w.unwrap_or(h.r);
+                    b = b.line_to(h.point.x - ux * w, h.point.y - uy * w);
+                    let x = h.point.x + ux * w;
+                    let y = h.point.y + uy * w;
+                    // A merged hop is half an ellipse along the run, as tall as any other hop;
+                    // one over crossings at the same point is a plain hop.
+                    let turn = if w - h.r > ENDPOINT_EPSILON {
+                        (uy / ux).atan() * 180.0 / std::f64::consts::PI
+                    } else {
+                        0.0
+                    };
                     b = match style {
-                        HopStyle::Arc => b.arc_to(h.r, h.r, 0.0, false, sweep, x, y),
+                        HopStyle::Arc => b.arc_to(w, h.r, turn, false, sweep, x, y),
                         HopStyle::Gap => b.move_to(x, y),
                     };
                 }

@@ -16,7 +16,7 @@ use std::collections::HashMap;
 
 use super::layered::{
     Groups, Kind, LEdge, LNode, LayeredOptions, ease, edge_on, floor_to, layered, ledge, lnode,
-    mid_cell, orient, rank,
+    mid_cell, orient,
 };
 use super::types::{Dir, Side, Size};
 use super::units::{EngineMetrics, PX_ENGINE};
@@ -73,6 +73,10 @@ pub struct CNode {
     pub pad_x: f64,
     pub pad_top: f64,
     pub pad_bottom: f64,
+    /// The title sits in the bottom padding.
+    pub title_low: bool,
+    /// The title's side: -1 left, 1 right, 0 the middle.
+    pub title_side: f64,
     pub min_w: f64,
     /// Its place in the order it was written in.
     pub seq: f64,
@@ -96,6 +100,8 @@ pub fn cnode(w: f64, h: f64, parent: i32) -> CNode {
         pad_x: 0.0,
         pad_top: 0.0,
         pad_bottom: 0.0,
+        title_low: false,
+        title_side: 0.0,
         min_w: 0.0,
         seq: 0.0,
         span: 0.0,
@@ -115,10 +121,12 @@ pub struct CEdge {
     pub minlen: f64,
     pub label_w: f64,
     pub label_h: f64,
-    /// Its source end label.
-    pub start: Option<Size>,
-    /// Its target end label.
-    pub end: Option<Size>,
+    /// Its source end label, and the room along the edge before it (D102, D607).
+    pub start: Option<(Size, f64)>,
+    /// Its target end label, and the room before it.
+    pub end: Option<(Size, f64)>,
+    /// The ends with an arrowhead, as `LEdge::heads` (D682).
+    pub heads: u8,
     /// Output: the route, as (x, y, axis) triples; axis 0 runs along y, 1 along x.
     pub route: Vec<f64>,
     pub label_x: f64,
@@ -561,6 +569,23 @@ fn free_top(b: &CNode, edges: &[CEdge], grid: f64, pitch: f64) -> f64 {
     mid
 }
 
+// Where a line that wants to end at `want` on the top of `member` ends, so that it is not drawn
+// on another line ending there (mermaid-js/mermaid#8824): the first place `pitch` clear of every
+// x in `taken`, in steps of `pitch` from `want` to the right (the labels are on that side), else
+// to the left, no nearer a corner than half a pitch. With no such place it stays at `want`.
+fn free_across(want: f64, taken: &[f64], pitch: f64, member: &CNode) -> f64 {
+    for step in [pitch, -pitch] {
+        let mut x = want;
+        while taken.iter().any(|t| (t - x).abs() < pitch - 1e-6) {
+            x += step;
+        }
+        if 2.0 * (x - member.x).abs() <= member.w - pitch {
+            return x;
+        }
+    }
+    want
+}
+
 // The left end of a run `w` long from `start` on, `gap` clear of every line at `xs`.
 fn clear_of(start: f64, w: f64, xs: &[f64], gap: f64) -> f64 {
     let mut at = start;
@@ -605,7 +630,6 @@ struct OwnEdge {
     group: usize,
     member: usize,
     from_group: bool,
-    from_top: bool,
     offset: f64,
 }
 
@@ -632,11 +656,10 @@ fn own_edges_of(
             group,
             member,
             from_group,
-            from_top: grid > 0.0 || e.label_w > 0.0,
             offset: 0.0,
         };
         out.push(own);
-        if grid == 0.0 && own.from_top {
+        if grid == 0.0 {
             let idx = out.len() - 1;
             match by_member.iter_mut().find(|(m, _)| *m == member) {
                 Some((_, lines)) => lines.push(idx),
@@ -709,6 +732,8 @@ struct Port {
     inner: usize,
     out: bool,
     side: Side,
+    // On the top side of the group its edge's own member is in: it ends below the title (#415).
+    below: bool,
     hint: f64,
     px: f64,
     py: f64,
@@ -728,6 +753,8 @@ struct Level {
     dir: Dir,
     items: Vec<usize>,
     edges: Vec<LevelEdge>,
+    // The unlabelled edges between this level's group and its own member, in px (#405, #415).
+    own: Vec<LevelEdge>,
     ports: Vec<Port>,
     // Port index by `edge * 2 + (out ? 0 : 1)`.
     port_of: HashMap<usize, usize>,
@@ -803,18 +830,10 @@ impl Compound<'_> {
         }
     }
 
-    // The room an edge-end label takes along the flow of its level, with the room before it.
-    fn end_room(&self, size: Option<Size>, vertical: bool, head: bool) -> f64 {
+    // The room an edge-end label takes along the flow of its level, with the room before it (D102).
+    fn end_room(&self, size: Option<(Size, f64)>, vertical: bool) -> f64 {
         match size {
-            Some(size) => {
-                (if vertical { size.height } else { size.width })
-                    + self.mm.end_label_along
-                    + if head {
-                        self.opt.head_room.unwrap_or(0.0)
-                    } else {
-                        0.0
-                    }
-            }
+            Some((size, along)) => (if vertical { size.height } else { size.width }) + along,
             None => 0.0,
         }
     }
@@ -906,15 +925,16 @@ impl Compound<'_> {
             if sized {
                 edge.label_w = if vertical { e.label_w } else { e.label_h };
                 edge.label_h = if vertical { e.label_h } else { e.label_w };
+                edge.heads = e.heads;
                 edge.tail_dx = self.offset(le.a, le.e, true, sized, vertical);
                 edge.head_dx = self.offset(le.b, le.e, false, sized, vertical);
                 edge.tail_fixed = self.held(le.a, le.e, true);
                 edge.head_fixed = self.held(le.b, le.e, false);
                 if le.a == e.src {
-                    edge.tail_end = self.end_room(e.start, vertical, false);
+                    edge.tail_end = self.end_room(e.start, vertical);
                 }
                 if le.b == e.dst {
-                    edge.head_end = self.end_room(e.end, vertical, true);
+                    edge.head_end = self.end_room(e.end, vertical);
                 }
             }
             ledges.push(edge);
@@ -955,13 +975,13 @@ impl Compound<'_> {
                     edge.tail_dx = self.offset(port.inner, port.e, true, sized, vertical);
                     edge.tail_fixed = self.held(port.inner, port.e, true);
                     if sized && port.inner == e.src {
-                        edge.tail_end = self.end_room(e.start, vertical, false);
+                        edge.tail_end = self.end_room(e.start, vertical);
                     }
                 } else {
                     edge.head_dx = self.offset(port.inner, port.e, false, sized, vertical);
                     edge.head_fixed = self.held(port.inner, port.e, false);
                     if sized && port.inner == e.dst {
-                        edge.head_end = self.end_room(e.end, vertical, true);
+                        edge.head_end = self.end_room(e.end, vertical);
                     }
                 }
                 ledges.push(edge);
@@ -994,9 +1014,6 @@ impl Compound<'_> {
         let grid = self.grid;
         let mut rightmost = f64::NEG_INFINITY;
         for o in own {
-            if !o.from_top {
-                continue;
-            }
             let m = o.member;
             let mut d = m;
             let mut x = 0.0;
@@ -1128,12 +1145,11 @@ impl Compound<'_> {
                 continue;
             }
             let Built {
-                mut lnodes,
+                lnodes,
                 mut ledges,
                 ..
             } = self.build(q, false);
             orient(&lnodes, &mut ledges);
-            rank(&mut lnodes, &ledges, 1);
             let start = start_side(self.order[q].dir);
             let level_edges = self.order[q].edges.clone();
             for (i, le) in level_edges.iter().enumerate() {
@@ -1221,6 +1237,9 @@ impl Compound<'_> {
                     grid,
                 );
             }
+            if self.order[q].ports.iter().any(|p| p.below) {
+                band_h += self.opt.port_sep;
+            }
             let box_h = content_h + pad_top + band_h + group.as_ref().map_or(0.0, |g| g.pad_bottom);
             let off_x = if grid != 0.0 {
                 floor_to((box_w - content_w) / 2.0, grid)
@@ -1270,7 +1289,7 @@ impl Compound<'_> {
                     let mut bx = route[at];
                     let mut by = route[at + 1];
                     match port.side {
-                        Side::Top => by = 0.0,
+                        Side::Top => by = if port.below { pad_top } else { 0.0 },
                         Side::Bottom => by = box_h,
                         Side::Left => bx = 0.0,
                         Side::Right => bx = box_w,
@@ -1372,20 +1391,27 @@ impl Compound<'_> {
         };
         for q in 0..self.order.len() {
             let level = &self.order[q];
-            for le in &level.edges {
+            // An edge between a group and its own member runs only through its ports: from the
+            // group's border inwards, level by level, or outwards to it (#415).
+            for le in level.edges.iter().chain(&level.own) {
                 let e = &self.edges[le.e];
                 let mut route = Vec::new();
                 let mut item = e.src;
-                while self.nodes[item].parent != level.id {
+                while item as i32 != level.id && self.nodes[item].parent != level.id {
                     let lv = self.level(self.nodes[item].parent as usize);
                     let port = &lv.ports[lv.port_of[&(le.e * 2)]];
                     append(&mut route, &port.route, lv.x, lv.y);
                     item = self.nodes[item].parent as usize;
                 }
-                append(&mut route, &level.routes[&le.e], level.x, level.y);
+                let own = || {
+                    let k = le.e * 2 + usize::from(e.src as i32 == level.id);
+                    &level.ports[level.port_of[&k]].route
+                };
+                let part = level.routes.get(&le.e).unwrap_or_else(own);
+                append(&mut route, part, level.x, level.y);
                 let mut inward = Vec::new();
                 let mut item = e.dst;
-                while self.nodes[item].parent != level.id {
+                while item as i32 != level.id && self.nodes[item].parent != level.id {
                     inward.push(self.nodes[item].parent as usize);
                     item = self.nodes[item].parent as usize;
                 }
@@ -1433,6 +1459,7 @@ pub fn compound_layout(
             items,
             edges: Vec::new(),
             ports: Vec::new(),
+            own: Vec::new(),
             port_of: HashMap::new(),
             routes: HashMap::new(),
             x: 0.0,
@@ -1587,21 +1614,38 @@ pub fn compound_layout(
             b = nodes[b].parent as usize;
         }
         if a == b {
-            stray.push(ei);
-            continue;
+            // Unlabelled edges between a group and its own member, in px (#405, #415).
+            if grid != 0.0 || e.label_w > 0.0 {
+                stray.push(ei);
+                continue;
+            }
+            order[level_of[&(a as i32)]].own.push(LevelEdge { e: ei, a, b });
+        } else {
+            while nodes[a].parent != nodes[b].parent {
+                a_path.push(a);
+                b_path.push(b);
+                a = nodes[a].parent as usize;
+                b = nodes[b].parent as usize;
+            }
+            let q = level_of[&nodes[a].parent];
+            order[q].edges.push(LevelEdge { e: ei, a, b });
         }
-        while nodes[a].parent != nodes[b].parent {
-            a_path.push(a);
-            b_path.push(b);
-            a = nodes[a].parent as usize;
-            b = nodes[b].parent as usize;
-        }
-        let q = level_of[&nodes[a].parent];
-        order[q].edges.push(LevelEdge { e: ei, a, b });
+        // A port in each level the edge crosses a border of. An edge between a group and its own
+        // member (`a` = `b`, the group) has one in every level from the group down to the member,
+        // so it is laid out inside the group like an edge that crosses it: in through the side the
+        // levels start at, or out through the side they end at.
         for (path, out) in [(&a_path, true), (&b_path, false)] {
             for &inner in path {
                 let q = level_of[&nodes[inner].parent];
                 let level = &mut order[q];
+                let mut side = Side::Top;
+                if a == b {
+                    side = start_side(level.dir);
+                    if out {
+                        side = side.opposite();
+                    }
+                }
+                let below = a == b && level.id == a as i32 && side == Side::Top;
                 level
                     .port_of
                     .insert(ei * 2 + usize::from(!out), level.ports.len());
@@ -1609,7 +1653,8 @@ pub fn compound_layout(
                     e: ei,
                     inner,
                     out,
-                    side: Side::Top,
+                    side,
+                    below,
                     hint: f64::NAN,
                     px: 0.0,
                     py: 0.0,
@@ -1845,17 +1890,6 @@ pub fn compound_layout(
     let own_by_group = std::mem::take(&mut c.own_by_group);
     let (nodes, edges) = (c.nodes, c.edges);
     for o in &own_edges {
-        let (a, b) = (
-            nodes[edges[o.ei].src].clone(),
-            nodes[edges[o.ei].dst].clone(),
-        );
-        let e = &mut edges[o.ei];
-        e.route = vec![a.x, a.y, 0.0, b.x, b.y, 0.0];
-        e.label_x = (a.x + b.x) / 2.0;
-        e.label_y = (a.y + b.y) / 2.0;
-        if !o.from_top {
-            continue;
-        }
         // Between a group and its own member, either way: down from the group's top to the
         // member's top.
         let group = &nodes[o.group];
@@ -1866,10 +1900,31 @@ pub fn compound_layout(
             x = free_top(member, edges, grid, edge_on(mm.port_pitch, grid));
             frame = group.y - group.h / 2.0 + grid;
         } else {
-            x = member.x + o.offset;
+            // Where the other edges of the member, the own ones placed before this one too, end
+            // on its top.
+            let m = o.member;
+            let taken: Vec<f64> = edges
+                .iter()
+                .enumerate()
+                .filter_map(|(oi, e)| {
+                    let r = &e.route;
+                    let k = if e.dst == m {
+                        r.len().checked_sub(3)?
+                    } else if e.src == m {
+                        0
+                    } else {
+                        return None;
+                    };
+                    (oi != o.ei && r.len() > k + 1 && (r[k + 1] - top).abs() < 1e-6)
+                        .then(|| r[k])
+                })
+                .collect();
+            x = free_across(member.x + o.offset, &taken, mm.port_pitch, member);
             let mut f = group.y - group.h / 2.0;
             let title = 0f64.max(group.min_w - 2.0 * group.pad_x) / 2.0;
-            if title > 0.0 && (x - group.x).abs() < title + mm.end_label_across {
+            // The title's middle: the group's, or `title` in from the padding of its side.
+            let mid = group.x + group.title_side * (group.w / 2.0 - group.pad_x - title);
+            if !group.title_low && title > 0.0 && (x - mid).abs() < title + mm.end_label_across {
                 f += group.pad_top;
             }
             frame = f;
@@ -1885,9 +1940,7 @@ pub fn compound_layout(
         let group = &nodes[*g];
         let mut rightmost_line = f64::NEG_INFINITY;
         for o in own {
-            if o.from_top {
-                rightmost_line = rightmost_line.max(edges[o.ei].route[0]);
-            }
+            rightmost_line = rightmost_line.max(edges[o.ei].route[0]);
         }
         let band_top = band_tops
             .iter()

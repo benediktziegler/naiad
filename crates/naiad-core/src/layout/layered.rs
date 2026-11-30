@@ -101,6 +101,9 @@ pub struct LEdge {
     pub tail_end: f64,
     /// The room an end label at the head needs along the flow.
     pub head_end: f64,
+    /// The ends with an arrowhead: 1 the head, 2 the tail, 3 both, 0 none. A label sits midway
+    /// along the line that shows (D682): toward the end without one, or midway for both or none.
+    pub heads: u8,
     /// Output: the edge runs against the flow.
     pub reversed: bool,
     /// Output: the route, as x, y pairs from tail to head.
@@ -141,6 +144,7 @@ pub fn ledge(tail: usize, head: usize, minlen: f64, label_w: f64, label_h: f64) 
         head_fixed: false,
         tail_end: 0.0,
         head_end: 0.0,
+        heads: 1,
         reversed: false,
         points: Vec::new(),
         label_x: 0.0,
@@ -150,7 +154,7 @@ pub fn ledge(tail: usize, head: usize, minlen: f64, label_w: f64, label_h: f64) 
 
 /// Every input `layered` reads from `nodes` and `edges`. Equal inputs and options give equal layouts.
 pub fn layout_inputs(nodes: &[LNode], edges: &[LEdge]) -> Vec<f64> {
-    let mut inputs = Vec::with_capacity(nodes.len() * 7 + edges.len() * 11);
+    let mut inputs = Vec::with_capacity(nodes.len() * 7 + edges.len() * 12);
     for n in nodes {
         inputs.extend([n.w, n.h, n.kind as u8 as f64, n.pin, n.hint, n.key, n.span]);
     }
@@ -168,6 +172,7 @@ pub fn layout_inputs(nodes: &[LNode], edges: &[LEdge]) -> Vec<f64> {
             b(e.head_fixed),
             e.tail_end,
             e.head_end,
+            f64::from(e.heads),
         ]);
     }
     inputs
@@ -569,7 +574,12 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
                     h[d] = e.label_h;
                     kind[d] = Kind::Label;
                     label_node[ei] = d as i64;
-                    heads[r as usize] |= if e.reversed { 2 } else { 1 };
+                    // 1 where the label moves up the ranks, 2 down, 3 where it stays midway.
+                    heads[r as usize] |= if e.heads == 1 || e.heads == 2 {
+                        if (e.heads == 2) != e.reversed { 2 } else { 1 }
+                    } else {
+                        3
+                    };
                 } else {
                     kind[d] = Kind::Dummy;
                 }
@@ -821,6 +831,9 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         spread(&mut g, nodes, efk, etk);
     }
     let mut xs = position(&mut g, opt);
+    if !opt.grid.is_some_and(|grid| grid > 0.0) {
+        pull_to_held(&g, opt, &mut xs, &efh, &eth);
+    }
     let empty = empty_ranks(&g);
     let empty_ref = empty.as_deref();
     if let (Some(efk), Some(etk)) = (&efk, &etk) {
@@ -992,7 +1005,8 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         between[rnk[i]] = false;
     }
     for r in 1..max_rank {
-        if opt.tracks || !between[r] || (heads[r] != 1 && heads[r] != 2) {
+        // The grid skips the shift, not `tracks` (D682).
+        if grid != 0.0 || !between[r] || (heads[r] != 1 && heads[r] != 2) {
             continue;
         }
         let shift = (opt.head_room.unwrap_or(0.0) / 2.0)
@@ -3401,6 +3415,87 @@ fn reduce_crossings(g: &mut G, nodes: &[LNode]) -> (usize, usize) {
 }
 
 // Half the room a node, bend or port takes across the flow, with its share of the gap beside it.
+/// Pulls what leads to a held end towards it (#650, new in v13). Brandes-Köpf lines up only one
+/// bend with each node, so the ends held along a group's side leave the rest of their bends
+/// packed together. Sweeping up the ranks from the held heads, then down from the held tails: a
+/// bend, or a node with no edges on the far side, moves to the median of where its edges end on
+/// the near side, when one of those is held or was pulled in the same sweep. A rank with
+/// something more than `IN_LINE` out of place is then placed again, in order and no closer than
+/// `position` keeps it: each node goes as far towards its place as it can pushed from the left,
+/// and from the right, and takes the middle of the two.
+fn pull_to_held(g: &G, opt: &LayeredOptions, xs: &mut [f64], efh: &[u8], eth: &[u8]) {
+    if !efh.contains(&1) && !eth.contains(&1) {
+        return;
+    }
+    let mut pulled = vec![0u8; g.n];
+    let gap = |i: usize| half_room(g, opt, g.order[i - 1]) + half_room(g, opt, g.order[i]);
+    for bit in [1u8, 2] {
+        let down = bit > 1;
+        // The side the pull comes from, and the one a node must have no edges on to be pulled.
+        let (from, list, other, held, away) = if down {
+            (&g.pred_start, &g.pred_e, &g.ef, efh, &g.succ_start)
+        } else {
+            (&g.succ_start, &g.succ_e, &g.et, eth, &g.pred_start)
+        };
+        for step in 1..=g.max_rank {
+            let r = if down { step } else { g.max_rank - step };
+            let s = g.layer_start[r];
+            let end = g.layer_start[r + 1];
+            let mut lo = Vec::with_capacity(end - s);
+            let mut any = false;
+            for i in s..end {
+                let v = g.order[i];
+                lo.push(xs[v]);
+                let kind = g.kind[v];
+                if pulled[v] != 0
+                    || kind as u8 > Kind::Label as u8
+                    || (kind == Kind::Node && away[v + 1] > away[v])
+                {
+                    continue;
+                }
+                let mut ends = Vec::new();
+                let mut pull = false;
+                for &e in &list[from[v]..from[v + 1]] {
+                    let w = other[e];
+                    if held[e] != 0 || pulled[w] == bit {
+                        pull = true;
+                    }
+                    ends.push(
+                        xs[w] + if down {
+                            g.efd[e] - g.etd[e]
+                        } else {
+                            g.etd[e] - g.efd[e]
+                        },
+                    );
+                }
+                if !pull {
+                    continue;
+                }
+                ends.sort_by(f64::total_cmp);
+                let k = ends.len();
+                lo[i - s] = (ends[(k - 1) >> 1] + ends[k >> 1]) / 2.0;
+                pulled[v] = bit;
+                if (lo[i - s] - xs[v]).abs() > IN_LINE {
+                    any = true;
+                }
+            }
+            if !any {
+                continue;
+            }
+            let mut hi = lo.clone();
+            for i in s + 1..end {
+                lo[i - s] = lo[i - s].max(lo[i - s - 1] + gap(i));
+            }
+            for i in (s + 1..end).rev() {
+                hi[i - s - 1] = hi[i - s - 1].min(hi[i - s] - gap(i));
+            }
+            for i in s..end {
+                xs[g.order[i]] = (lo[i - s] + hi[i - s]) / 2.0;
+            }
+        }
+    }
+}
+
 fn half_room(g: &G, opt: &LayeredOptions, v: usize) -> f64 {
     g.w[v] / 2.0
         + (if g.kind[v] == Kind::Node {
