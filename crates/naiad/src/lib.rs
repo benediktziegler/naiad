@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each diagram type is a crate behind a cargo feature, so a build carries only the diagrams it
-//! needs. This version reproduces `mermaid@13.0.0-alpha.3` ([`UPSTREAM_MERMAID_VERSION`]).
+//! needs. This version reproduces `mermaid@13.0.0-alpha.4` ([`UPSTREAM_MERMAID_VERSION`]).
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
@@ -353,10 +353,11 @@ impl Options {
             link_schemes: self.link_schemes.clone(),
             text_output: false,
             no_css_variables: self.output.css_variables == Some(serde_json::Value::Bool(false)),
-            inline: self
-                .icon_packs
-                .clone()
-                .map(|packs| std::rc::Rc::new(naiad_core::text::Inline::with_icons(packs))),
+            // Always the facade's, so that it can warn of the tags labels dropped.
+            inline: Some(std::rc::Rc::new(self.icon_packs.clone().map_or_else(
+                || naiad_core::text::Inline::new(false),
+                naiad_core::text::Inline::with_icons,
+            ))),
         }
     }
 
@@ -364,7 +365,7 @@ impl Options {
     fn text_theme_config(&self) -> ThemeConfig {
         ThemeConfig {
             text_output: true,
-            inline: None,
+            inline: Some(std::rc::Rc::new(naiad_core::text::Inline::new(true))),
             ..self.theme_config()
         }
     }
@@ -659,7 +660,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
         #[cfg(feature = "sequence")]
         naiad_sequence::ID => Some(|src, pre, o, theme| {
             // The root `wrap` wraps labels too, as upstream reads it.
-            let mut config = o.sequence.clone();
+            let mut config = o.sequence.clone().with_root_font_size(o.font_size.clone());
             config.wrap |= o.wrap == Some(serde_json::Value::Bool(true));
             naiad_sequence::render_preprocessed(
                 src,
@@ -1062,169 +1063,101 @@ type AsciiFn = fn(
     &Options,
     &naiad_core::ascii::AsciiOptions,
     &str,
+    &naiad_core::theme::ThemeConfig,
 ) -> Result<TextRendered, Error>;
 
 /// The text renderer for a diagram id, when the type has one and this build has it.
 fn ascii_renderer(id: &str) -> Option<AsciiFn> {
     match id {
         #[cfg(feature = "flowchart")]
-        naiad_flowchart::ID | "swimlane" => Some(|src, pre, o, ascii, layout| {
+        naiad_flowchart::ID | "swimlane" => Some(|src, pre, o, ascii, layout, theme| {
             naiad_flowchart::render_ascii_preprocessed(
                 src,
                 pre,
                 &o.flowchart,
-                &o.text_theme_config(),
+                theme,
                 ascii,
                 layout,
                 &o.id,
             )
         }),
         #[cfg(feature = "sequence")]
-        naiad_sequence::ID => Some(|src, pre, o, ascii, _layout| {
-            let mut config = o.sequence.clone();
+        naiad_sequence::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            let mut config = o.sequence.clone().with_root_font_size(o.font_size.clone());
             config.wrap |= o.wrap == Some(serde_json::Value::Bool(true));
-            naiad_sequence::render_ascii_preprocessed(
-                src,
-                pre,
-                &config,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+            naiad_sequence::render_ascii_preprocessed(src, pre, &config, theme, ascii, &o.id)
         }),
         #[cfg(feature = "er")]
-        naiad_er::ID => Some(|src, pre, o, ascii, layout| {
-            naiad_er::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.er,
-                &o.text_theme_config(),
-                ascii,
-                layout,
-                &o.id,
-            )
+        naiad_er::ID => Some(|src, pre, o, ascii, layout, theme| {
+            naiad_er::render_ascii_preprocessed(src, pre, &o.er, theme, ascii, layout, &o.id)
         }),
         #[cfg(feature = "requirement")]
-        naiad_requirement::ID => Some(|src, pre, o, ascii, layout| {
+        naiad_requirement::ID => Some(|src, pre, o, ascii, layout, theme| {
             naiad_requirement::render_ascii_preprocessed(
                 src,
                 pre,
                 &requirement_config(o),
-                &o.text_theme_config(),
+                theme,
                 ascii,
                 layout,
                 &o.id,
             )
         }),
         #[cfg(feature = "info")]
-        naiad_info::ID => Some(|src, pre, o, _ascii, _layout| {
+        naiad_info::ID => Some(|src, pre, o, _ascii, _layout, theme| {
             naiad_info::render_ascii_preprocessed(
                 src,
                 pre,
                 &naiad_info::InfoConfig::default(),
-                &o.text_theme_config(),
+                theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
             )
         }),
         #[cfg(feature = "packet")]
-        naiad_packet::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_packet::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.packet,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_packet::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_packet::render_ascii_preprocessed(src, pre, &o.packet, theme, ascii, &o.id)
         }),
         #[cfg(feature = "kanban")]
-        naiad_kanban::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_kanban::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.kanban,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_kanban::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_kanban::render_ascii_preprocessed(src, pre, &o.kanban, theme, ascii, &o.id)
         }),
         #[cfg(feature = "ishikawa")]
-        naiad_ishikawa::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_ishikawa::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_ishikawa::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_ishikawa::render_ascii_preprocessed(src, pre, theme, ascii, &o.id)
         }),
         #[cfg(feature = "treeview")]
-        naiad_treeview::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_treeview::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.tree_view,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_treeview::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_treeview::render_ascii_preprocessed(src, pre, &o.tree_view, theme, ascii, &o.id)
         }),
         #[cfg(feature = "railroad")]
         naiad_railroad::ID
         | naiad_railroad::EBNF_ID
         | naiad_railroad::ABNF_ID
-        | naiad_railroad::PEG_ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_railroad::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.railroad,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        | naiad_railroad::PEG_ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_railroad::render_ascii_preprocessed(src, pre, &o.railroad, theme, ascii, &o.id)
         }),
         #[cfg(feature = "usecase")]
-        naiad_usecase::ID => Some(|src, pre, o, ascii, layout| {
+        naiad_usecase::ID => Some(|src, pre, o, ascii, layout, theme| {
             naiad_usecase::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.usecase,
-                &o.text_theme_config(),
-                ascii,
-                layout,
-                &o.id,
+                src, pre, &o.usecase, theme, ascii, layout, &o.id,
             )
         }),
         #[cfg(feature = "c4")]
-        naiad_c4::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_c4::render_ascii_preprocessed(
-                src,
-                pre,
-                &c4_config(o),
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_c4::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_c4::render_ascii_preprocessed(src, pre, &c4_config(o), theme, ascii, &o.id)
         }),
         #[cfg(feature = "block")]
-        naiad_block::ID => Some(|src, pre, o, ascii, _layout| {
-            naiad_block::render_ascii_preprocessed(
-                src,
-                pre,
-                &o.block,
-                &o.text_theme_config(),
-                ascii,
-                &o.id,
-            )
+        naiad_block::ID => Some(|src, pre, o, ascii, _layout, theme| {
+            naiad_block::render_ascii_preprocessed(src, pre, &o.block, theme, ascii, &o.id)
         }),
         #[cfg(feature = "agentflow")]
-        naiad_agentflow::ID => Some(|src, pre, o, ascii, layout| {
+        naiad_agentflow::ID => Some(|src, pre, o, ascii, layout, theme| {
             naiad_agentflow::render_ascii_preprocessed(
                 src,
                 pre,
                 &agentflow_config(o),
-                &o.text_theme_config(),
+                theme,
                 ascii,
                 layout,
                 &o.id,
@@ -1283,6 +1216,8 @@ fn post_render(
     rendered: &mut Rendered,
 ) -> Result<(), Error> {
     if let Some(inline) = &theme.inline {
+        // `warnHtmlDropped`, after the diagram's draw.
+        rendered.warnings.extend(inline.html_dropped());
         if let Some(problem) = naiad_core::icons::post_render(inline, &mut rendered.svg) {
             return Err(Error::Internal {
                 message: format!(
@@ -1417,10 +1352,13 @@ pub fn render_ascii_with_overrides(
     let options = resolved.options.as_ref().unwrap_or(options);
     // Text output always lays out with the built-in engine: no layout warnings but its own.
     let ascii = naiad_core::ascii::ascii_options(&options.ascii, overrides);
-    let mut rendered = render(src, &pre, options, &ascii, &resolved.layout)?;
+    let theme = options.text_theme_config();
+    let mut rendered = render(src, &pre, options, &ascii, &resolved.layout, &theme)?;
     limit_error(options.resolved_limits().check_output(&rendered.text))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
+    // `warnHtmlDropped`, after the diagram's draw.
+    warnings.extend(theme.inline.as_ref().and_then(|i| i.html_dropped()));
     let max_width = ascii.max_width;
     // Never cropped; say so when it still does not fit.
     if let Some(max) = max_width

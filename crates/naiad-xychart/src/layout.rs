@@ -1352,9 +1352,10 @@ fn fit(start: f64, fits: impl Fn(f64) -> bool) -> f64 {
     f
 }
 
-/// v12's data labels, each bar plot with its own values: every bar with an area gets one;
+/// v12's data labels, each bar plot with its own values: every bar with an area may get one;
 /// each tries font sizes down from a start until its text fits by the 0.7 character-width
-/// approximation, and all take the smallest. None when that is not a positive size.
+/// approximation. A bar whose fitted size is under 1 px gets none; the others all take the
+/// smallest of their sizes. None when no bar has room.
 fn with_data_labels(plot: &mut PlotLayout, o: &Options, horizontal: bool, texts: &Texts<'_>) {
     let PlotLayout::Bar {
         bars, data_labels, ..
@@ -1362,41 +1363,44 @@ fn with_data_labels(plot: &mut PlotLayout, o: &Options, horizontal: bool, texts:
     else {
         return;
     };
-    let items: Vec<(Rect, String)> = bars
+    let char_w = DATA_LABEL_CHAR_WIDTH;
+    let margin = DATA_LABEL_MARGIN;
+    // A bar whose fitted size is under 1 px gets no label; the others all take the smallest of
+    // their sizes (D611, #537).
+    let items: Vec<(Rect, String, f64)> = bars
         .iter()
         .filter(|b| b.rect.width > 0.0 && b.rect.height > 0.0)
-        .map(|b| (b.rect, jsnum::to_string(b.value)))
+        .map(|b| {
+            let bar = b.rect;
+            let text = jsnum::to_string(b.value);
+            let n = text.encode_utf16().count() as f64;
+            let fitted = if horizontal {
+                fit(bar.height * DATA_LABEL_START, |f| {
+                    f * n * char_w <= bar.width - margin
+                })
+            } else {
+                fit(bar.width / (n * char_w), |f| {
+                    let w = f * n * char_w;
+                    let center = bar.x + bar.width / 2.0;
+                    let across =
+                        center - w / 2.0 >= bar.x && center + w / 2.0 <= bar.x + bar.width;
+                    across && bar.y + margin + f <= bar.y + bar.height
+                })
+            };
+            (bar, text, fitted.floor())
+        })
+        .filter(|item| item.2 > 0.0)
         .collect();
     if items.is_empty() {
         return;
     }
-    let char_w = DATA_LABEL_CHAR_WIDTH;
-    let margin = DATA_LABEL_MARGIN;
-    let mut smallest = f64::INFINITY;
-    for (bar, text) in &items {
-        let n = text.encode_utf16().count() as f64;
-        let size = if horizontal {
-            fit(bar.height * DATA_LABEL_START, |f| {
-                f * n * char_w <= bar.width - margin
-            })
-        } else {
-            fit(bar.width / (n * char_w), |f| {
-                let w = f * n * char_w;
-                let center = bar.x + bar.width / 2.0;
-                let across = center - w / 2.0 >= bar.x && center + w / 2.0 <= bar.x + bar.width;
-                across && bar.y + margin + f <= bar.y + bar.height
-            })
-        };
-        smallest = jsnum::min(smallest, size);
-    }
-    let size = smallest.floor();
-    if size.is_nan() || size <= 0.0 {
-        return;
-    }
+    let size = items
+        .iter()
+        .fold(f64::INFINITY, |min, item| jsnum::min(min, item.2));
     let outside = o.show_data_label_outside_bar;
     *data_labels = items
         .iter()
-        .map(|(bar, text)| {
+        .map(|(bar, text, _)| {
             let m = texts.plain(text, size);
             if horizontal {
                 let x = if outside {

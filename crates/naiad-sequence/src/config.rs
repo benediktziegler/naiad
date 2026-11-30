@@ -73,6 +73,11 @@ pub struct SequenceConfig {
     pub note_font_size: Option<String>,
     /// Note font weight.
     pub note_font_weight: Option<String>,
+    /// The root `fontSize`, as written: before the theme's for actor, message and note text,
+    /// as v12's `setConf` copied it (D620). Not a `sequence` key; set with
+    /// [`with_root_font_size`](Self::with_root_font_size).
+    #[serde(skip)]
+    pub root_font_size: Option<String>,
 }
 
 impl Default for SequenceConfig {
@@ -209,6 +214,16 @@ impl From<RawConfig> for SequenceConfig {
             note_font_family: string(r.note_font_family),
             note_font_size: text(r.note_font_size),
             note_font_weight: weight(r.note_font_weight),
+            root_font_size: None,
         }
+    }
+}
+
+impl SequenceConfig {
+    /// This config with the root `fontSize` (a JSON string or number; anything else is unset).
+    #[must_use]
+    pub fn with_root_font_size(mut self, value: Option<Value>) -> Self {
+        self.root_font_size = text(value);
+        self
     }
 }

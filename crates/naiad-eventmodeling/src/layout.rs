@@ -1,16 +1,17 @@
 // Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/layout/layout.ts`,
-// `src/layout/metrics.ts` and `src/layout/types.ts`.
+// `src/layout/metrics.ts` and `src/layout/types.ts`; routes under a row from 13.0.0-alpha.4.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The event modeling layout, in px: boxes sized from their text and placed left to right,
 //! each in its lane; lanes stacked in index order; relations between box edges.
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 
 use crate::convert::expand_tabs;
 use crate::model::EventModel;
 use crate::structure::{Band, event_model_structure};
+use crate::under::{Sized, Under, plan_under};
 
 /// Upstream's `EVENTMODELING_METRICS`.
 pub mod metrics {
@@ -48,10 +49,14 @@ pub mod metrics {
     pub const HEAD_LENGTH: f64 = 10.0;
     /// The arrowhead's width.
     pub const HEAD_WIDTH: f64 = 7.0;
-    /// How far a self loop rises over its box.
-    pub const SELF_LOOP_RISE: f64 = 10.0;
+    /// How far a self loop hangs under its box.
+    pub const SELF_LOOP_DEPTH: f64 = 25.0;
     /// A self loop's width.
-    pub const SELF_LOOP_WIDTH: f64 = 10.0;
+    pub const SELF_LOOP_WIDTH: f64 = 20.0;
+    /// How far a route under a row drops below the lowest box bottom it spans.
+    pub const UNDER_DROP: f64 = 25.0;
+    /// Between the channels of routes under a row whose spans overlap.
+    pub const UNDER_STEP: f64 = 10.0;
     /// A self loop's distance from the box's right edge.
     pub const SELF_LOOP_INSET: f64 = 10.0;
 }
@@ -141,7 +146,9 @@ pub enum Route {
     Up,
     /// Along a lane.
     Along,
-    /// A loop over the top of its box.
+    /// Along a lane, under the boxes it skips (D659).
+    Under,
+    /// A loop under its box.
     SelfLoop,
 }
 
@@ -188,6 +195,7 @@ pub struct EventModelLayout {
 struct Env<'a> {
     font: &'a Font,
     measurer: &'a dyn Measurer,
+    inline: Option<&'a Inline>,
 }
 
 impl Env<'_> {
@@ -199,6 +207,8 @@ impl Env<'_> {
             self.measurer,
             LabelOptions {
                 style,
+                inline: self.inline,
+                tags_only: true,
                 ..LabelOptions::default()
             },
         )
@@ -235,13 +245,15 @@ fn placed(text: LabelBox, x: f64, y: f64) -> PlacedLabel {
     }
 }
 
-/// Lays out an event model in px; `padding` is the checked `eventmodeling.padding`.
+/// Lays out an event model in px; `padding` is the checked `eventmodeling.padding`; `inline`
+/// collects the tags labels drop.
 pub fn layout_event_model(
     model: &EventModel,
     family: &str,
     font_size: f64,
     padding: f64,
     measurer: &dyn Measurer,
+    inline: Option<&Inline>,
 ) -> EventModelLayout {
     let font = Font {
         family: family.to_owned(),
@@ -251,6 +263,7 @@ pub fn layout_event_model(
     let env = Env {
         font: &font,
         measurer,
+        inline,
     };
     let structure = event_model_structure(model);
     let mut lane_right: Vec<Option<f64>> = vec![None; structure.lanes.len()];
@@ -299,10 +312,26 @@ pub fn layout_event_model(
     for s in &sized {
         max_r = jsnum::max(max_r, s.4 + s.5 + m::BOX_PADDING);
     }
+    // The routes under a row (D659), in depths below the lane top, so their lanes can grow.
+    let under = plan_under(
+        &structure.relations,
+        &sized
+            .iter()
+            .map(|s| Sized {
+                lane: s.3,
+                x: s.4,
+                width: s.5,
+                height: s.6,
+            })
+            .collect::<Vec<_>>(),
+        structure.lanes.len(),
+    );
     let mut lanes = Vec::with_capacity(structure.lanes.len());
     let mut y = 0.0;
     for (k, lane) in structure.lanes.iter().enumerate() {
-        let height = jsnum::max(m::LANE_MIN_HEIGHT, lane_tallest[k]) + 2.0 * m::LANE_PADDING;
+        let fit = jsnum::max(m::LANE_MIN_HEIGHT, lane_tallest[k]) + 2.0 * m::LANE_PADDING;
+        // A lane holding a route under its row or a self loop reaches `LANE_PADDING` below it.
+        let height = jsnum::max(fit, under.depth[k] + m::LANE_PADDING);
         let text = env.label(&lane.label, f64::INFINITY, Style::BOLD);
         let label_at = Point {
             x: m::LANE_LABEL_X,
@@ -352,7 +381,8 @@ pub fn layout_event_model(
     let relations: Vec<RelationLayout> = structure
         .relations
         .iter()
-        .map(|r| relation_of(r, &boxes, &lanes))
+        .enumerate()
+        .map(|(k, r)| relation_of(r, &boxes, &lanes, under.routes.get(&k)))
         .collect();
     let bounds = inflate(union(&drawn(&lanes, &boxes, &relations)), padding);
     EventModelLayout {
@@ -513,21 +543,28 @@ fn relation_of(
     r: &crate::structure::StructRelation,
     boxes: &[BoxLayout],
     lanes: &[LaneLayout],
+    below: Option<&Under>,
 ) -> RelationLayout {
     let s = &boxes[r.source].rect;
     let t = &boxes[r.target].rect;
+    let lane_y = |l: usize| lanes.get(l).map_or(0.0, |l| l.rect.y);
+    let lane_top = lane_y(boxes[r.source].lane);
     let (route, points) = if r.source == r.target {
         let to = s.x + s.width - m::SELF_LOOP_INSET;
-        let from = to - m::SELF_LOOP_WIDTH;
-        let over = s.y - m::SELF_LOOP_RISE;
         (
             Route::SelfLoop,
-            vec![
-                Point { x: from, y: s.y },
-                Point { x: from, y: over },
-                Point { x: to, y: over },
-                Point { x: to, y: s.y },
-            ],
+            under_row(
+                s,
+                s,
+                to - m::SELF_LOOP_WIDTH,
+                to,
+                s.y + s.height + m::SELF_LOOP_DEPTH,
+            ),
+        )
+    } else if let Some(b) = below {
+        (
+            Route::Under,
+            under_row(s, t, b.from, b.to, lane_top + b.depth),
         )
     } else if boxes[r.source].lane == boxes[r.target].lane {
         (
@@ -544,8 +581,7 @@ fn relation_of(
             ],
         )
     } else {
-        let lane_y = |l: usize| lanes.get(l).map_or(0.0, |l| l.rect.y);
-        let up = lane_y(boxes[r.source].lane) > lane_y(boxes[r.target].lane);
+        let up = lane_top > lane_y(boxes[r.target].lane);
         (
             if up { Route::Up } else { Route::Down },
             vec![
@@ -571,6 +607,24 @@ fn relation_of(
         points,
         head,
     }
+}
+
+fn under_row(s: &Rect, t: &Rect, from: f64, to: f64, channel: f64) -> Vec<Point> {
+    vec![
+        Point {
+            x: from,
+            y: s.y + s.height,
+        },
+        Point {
+            x: from,
+            y: channel,
+        },
+        Point { x: to, y: channel },
+        Point {
+            x: to,
+            y: t.y + t.height,
+        },
+    ]
 }
 
 /// v12's arrowhead (`0 0, 10 3.5, 0 7`, tip at the line's end) along the last segment.

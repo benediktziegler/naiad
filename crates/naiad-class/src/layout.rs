@@ -251,6 +251,7 @@ impl Measure<'_> {
                 markdown: true,
                 style,
                 keep_words: false,
+                ..Default::default()
             },
         )
     }

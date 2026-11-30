@@ -20,12 +20,32 @@ fn nested(depth: usize) -> String {
 fn deep_nesting_fails_in_linear_time() {
     let src = nested(20_000);
     let started = Instant::now();
-    let (_, diagnostics) = parse(&src, None, &ParseOptions::default());
+    let options = ParseOptions {
+        max_edges: usize::MAX,
+        ..ParseOptions::default()
+    };
+    let (_, diagnostics) = parse(&src, None, &options);
     let took = started.elapsed();
     let codes: Vec<&str> = diagnostics.iter().map(|d| d.code.as_str()).collect();
     assert_eq!(codes, ["DEPTH_LIMIT"]);
     // Quadratic, this took seconds even in release builds.
     assert!(took < Duration::from_secs(5), "took {took:?}");
+}
+
+#[test]
+fn too_many_participants_or_messages_fail() {
+    let options = ParseOptions {
+        max_nodes: 2,
+        max_edges: 1,
+        ..ParseOptions::default()
+    };
+    let (_, diagnostics) = parse(
+        "sequenceDiagram\nA->>B: x\nB->>C: y\nC->>A: z\n",
+        None,
+        &options,
+    );
+    let codes: Vec<&str> = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    assert_eq!(codes, ["NODE_LIMIT", "EDGE_LIMIT"]);
 }
 
 #[test]
@@ -91,13 +111,23 @@ fn unclosed_activations_lay_out_in_linear_time() {
         src.push_str("A->>+B: x\n");
     }
     let started = Instant::now();
-    let svg = naiad_sequence::render_svg(
+    let theme = naiad_core::theme::ThemeConfig {
+        limits: naiad_core::limits::Limits {
+            max_edges: f64::INFINITY,
+            ..naiad_core::limits::DEFAULT_LIMITS
+        },
+        ..naiad_core::theme::ThemeConfig::default()
+    };
+    let svg = naiad_sequence::render_preprocessed(
         &src,
+        &naiad_core::preprocess::preprocess(&src),
         &naiad_sequence::SequenceConfig::default(),
+        &theme,
         &naiad_core::text::TableMeasurer,
         "naiad",
     )
-    .unwrap();
+    .unwrap()
+    .svg;
     let took = started.elapsed();
     assert!(svg.starts_with("<svg"));
     assert!(took < Duration::from_secs(8), "took {took:?}");

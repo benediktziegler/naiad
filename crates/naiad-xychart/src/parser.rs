@@ -344,6 +344,11 @@ impl<'a> XyChartParser<'a> {
         token_value(self.src, &self.v12, &self.lexed, j)
     }
 
+    /// Whether blanks lie between the last token consumed and token `i`.
+    fn blanks_before(&self, i: usize) -> bool {
+        (self.last + 1..i).any(|j| self.tokens().kind.get(j) == Some(&t::BLANKS))
+    }
+
     /// Consumes the current token; its text as v12 read it.
     fn take(&mut self) -> String {
         let text = self.value(self.pos);
@@ -815,7 +820,9 @@ impl<'a> XyChartParser<'a> {
         Ok(PointNode { value, label })
     }
 
-    /// jison's `text`: a run of `alphaNumToken`s joined without blanks, or a string.
+    /// jison's `text`: a run of `alphaNumToken`s, or a string. Blanks between two of the tokens
+    /// are one space (#683, v12's fix mermaid-js/mermaid#8575; 12.2.0 joined them with none), so
+    /// `title Sales Report` reads `Sales Report`; a line break after a blank is one of the blanks.
     fn text(&mut self, names: &[&str]) -> Rule<TextNode> {
         if !self.is(TEXT_START) {
             return self.fail(names);
@@ -827,6 +834,9 @@ impl<'a> XyChartParser<'a> {
         }
         let mut text = self.take();
         while self.is(ALPHA_NUM) {
+            if self.blanks_before(self.pos) {
+                text.push(' ');
+            }
             text.push_str(&self.take());
         }
         Ok(TextNode {

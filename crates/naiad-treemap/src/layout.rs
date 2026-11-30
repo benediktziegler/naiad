@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use naiad_core::jsnum;
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, Measurer, Style, entity_at, font_size_px};
+use naiad_core::text::{Font, Measurer, Style, font_size_px};
 use naiad_core::theme::Theme;
 
 use crate::config::TreemapOptions;
@@ -320,26 +320,10 @@ impl TreemapLayout<'_> {
     }
 }
 
-/// A name as drawn: character references decoded, tags left as text.
+/// A name as drawn: character references decoded, tags left as text (upstream's
+/// `decodeEntities`).
 pub fn plain_text(text: &str) -> String {
-    if !text.contains('&') {
-        return text.to_owned();
-    }
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    while i < text.len() {
-        if text.as_bytes()[i] == b'&'
-            && let Some((decoded, len)) = entity_at(text, i)
-        {
-            out.push_str(&decoded);
-            i += len;
-            continue;
-        }
-        let c = text[i..].chars().next().expect("in bounds");
-        out.push(c);
-        i += c.len_utf8();
-    }
-    out
+    naiad_core::text::decode_entities(text)
 }
 
 /// CSS weights for a `font-weight` value.
@@ -426,22 +410,28 @@ pub fn truncate(measurer: &dyn Measurer, text: &str, font: &Font, space: f64) ->
 }
 
 /// d3's `scaleOrdinal` with an implicit domain: a key's slot is its first-lookup index mod n.
+/// The first `reserved` keys keep their own slots and the rest cycle through the slots past
+/// them, so the fills' slot 0 (`transparent`) stays the hidden root's (D612).
 struct Ordinal<'k> {
     n: usize,
+    reserved: usize,
     index: HashMap<&'k str, usize>,
 }
 
 impl<'k> Ordinal<'k> {
-    fn new(n: usize) -> Self {
+    fn new(n: usize, reserved: usize) -> Self {
         Self {
             n,
+            reserved,
             index: HashMap::new(),
         }
     }
 
     fn slot(&mut self, key: &'k str) -> usize {
         let size = self.index.len();
-        *self.index.entry(key).or_insert(size) % self.n
+        let i = *self.index.entry(key).or_insert(size);
+        let r = self.reserved;
+        if i < r { i } else { r + (i - r) % (self.n - r) }
     }
 }
 
@@ -583,8 +573,8 @@ pub fn layout_treemap<'m>(
     let complex = tree.leaves.len() > m::COMPLEX_LEAVES;
     let fit = if complex { COMPLEX } else { SIMPLE };
     let name = |t: usize| tree.tiles[t].node.map_or("", |n| n.name.as_str());
-    let mut fills = Ordinal::new(m::FILL_SLOTS);
-    let mut labels = Ordinal::new(m::LABEL_SLOTS);
+    let mut fills = Ordinal::new(m::FILL_SLOTS, 1);
+    let mut labels = Ordinal::new(m::LABEL_SLOTS, 0);
     for &t in &tree.branches {
         fills.slot(name(t));
     }

@@ -97,6 +97,9 @@ pub struct Node {
     pub icon: Option<Icon>,
     /// The colour section; `None` for the root.
     pub section: Option<usize>,
+    /// The label was written as a markdown string, whose backticks are not in `label`; v13
+    /// reads bullets and inline code there only (D564).
+    pub markdown: bool,
 }
 
 /// A parsed mindmap.

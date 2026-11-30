@@ -6,5 +6,9 @@
   {
     "code": "STYLE_VALUE_DROPPED",
     "message": "Dropped journey.sectionColours value \"3\": it is not a CSS colour Mermaid allows"
+  },
+  {
+    "code": "STYLE_VALUE_DROPPED",
+    "message": "Dropped journey.actorColours value \"nope\": it is not a CSS colour Mermaid allows"
   }
 ]

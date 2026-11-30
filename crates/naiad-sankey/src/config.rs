@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 
 use naiad_core::jsnum;
-use naiad_core::svg::check_color;
+use naiad_core::svg::check_css_color;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -256,7 +256,7 @@ impl SankeyConfig {
             Some(Value::String(s)) if s == "gradient" => LinkColor::Gradient,
             Some(Value::String(s)) if s == "source" => LinkColor::Source,
             Some(Value::String(s)) if s == "target" => LinkColor::Target,
-            Some(v) => match v.as_str().and_then(check_color) {
+            Some(v) => match v.as_str().and_then(check_css_color) {
                 Some(c) => LinkColor::Color(c),
                 None => {
                     dropped.push(("linkColor".into(), shown(v)));
@@ -269,7 +269,7 @@ impl SankeyConfig {
             None => {}
             Some(Value::Object(map)) => {
                 for (id, value) in jsnum::js_entries(map) {
-                    match value.as_str().and_then(check_color) {
+                    match value.as_str().and_then(check_css_color) {
                         Some(c) => {
                             node_colors.insert(id.clone(), c);
                         }

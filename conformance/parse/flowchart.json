@@ -2411,7 +2411,7 @@
    "vertices": [
     {
      "id": "X",
-     "ast": "n:X",
+     "ast": "style:1",
      "text": "X",
      "labelType": "text",
      "styles": [
@@ -2422,7 +2422,7 @@
     },
     {
      "id": "Y",
-     "ast": "n:Y",
+     "ast": "style:2",
      "text": "Y",
      "labelType": "text",
      "styles": [
@@ -2600,7 +2600,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     }
    ],
    "edges": [],
@@ -5927,6 +5928,25 @@
      "type": "ellipse"
     },
     {
+     "id": "Ab3",
+     "ast": "n:Ab3",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "round"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
+     "text": "1",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": []
+    },
+    {
      "id": "v",
      "ast": "n:v",
      "text": "text",
@@ -5946,6 +5966,45 @@
      "end": "A",
      "type": "arrow_open",
      "stroke": "dotted",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:A>Ab3",
+     "isUserDefinedId": true,
+     "start": "A",
+     "end": "Ab3",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_Ab3_id_0",
+     "ast": "e:Ab3>id",
+     "isUserDefinedId": false,
+     "start": "Ab3",
+     "end": "id",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_id_1_0",
+     "ast": "e:id>1",
+     "isUserDefinedId": false,
+     "start": "id",
+     "end": "1",
+     "type": "arrow_open",
+     "stroke": "invisible",
      "text": "",
      "labelType": "text",
      "classes": [],
@@ -6026,14 +6085,6 @@
     "range": [
      178,
      207
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     208,
-     211
     ]
    },
    {
@@ -6270,7 +6321,7 @@
    "vertices": [
     {
      "id": "n1",
-     "ast": "n:n1",
+     "ast": "style:1",
      "text": "n1",
      "labelType": "text",
      "styles": [
@@ -6465,10 +6516,58 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
+     "text": "md",
+     "labelType": "markdown",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "square"
+    },
+    {
+     "id": "x-y",
+     "ast": "n:x-y",
+     "text": "quoted",
+     "labelType": "string",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "square"
     }
    ],
-   "edges": [],
+   "edges": [
+    {
+     "id": "e1",
+     "ast": "e:v>1",
+     "isUserDefinedId": true,
+     "start": "v",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_1_x-y_0",
+     "ast": "e:1>x-y",
+     "isUserDefinedId": false,
+     "start": "1",
+     "end": "x-y",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    }
+   ],
    "classes": [],
    "subgraphs": [],
    "tooltips": [],
@@ -6477,16 +6576,7 @@
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     33,
-     36
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "graph LR\r\nA@{ shape: circle } --> n1@{ shape: circle } --- end2[\\text/] x--x Ab3(-text-)\r\n  id -. t .-> Ab3[a (b)] --o v[] <--> Ab3[/text\\]\r\nid(-text-) ->n1@{ shape: circle } -. t .-> end2{text} --o é;\r\nv@{ shape: circle } ==> end2[/text/] --o 1((text)) == t ==> 1[\"`md`\"]",
@@ -8661,7 +8751,7 @@
     },
     {
      "id": "v",
-     "ast": "n:v",
+     "ast": "style:1",
      "text": "v",
      "labelType": "text",
      "styles": [
@@ -9233,7 +9323,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "subroutine"
+     "type": "circle"
     },
     {
      "id": "Ab3",
@@ -9282,7 +9372,27 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
+     "props": [],
+     "type": "circle"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
+     "text": "1",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
      "props": []
+    },
+    {
+     "id": "v",
+     "ast": "n:v",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "diamond"
     }
    ],
    "edges": [
@@ -9337,6 +9447,32 @@
      "labelType": "text",
      "classes": [],
      "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:x-y>1",
+     "isUserDefinedId": true,
+     "start": "x-y",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_1_v_0",
+     "ast": "e:1>v",
+     "isUserDefinedId": false,
+     "start": "1",
+     "end": "v",
+     "type": "arrow_point",
+     "stroke": "thick",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
     }
    ],
    "classes": [
@@ -9376,11 +9512,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "SHAPE_DATA",
     "severity": "error",
     "range": [
-     123,
-     126
+     131,
+     160
     ]
    },
    {
@@ -9784,7 +9920,7 @@
     },
     {
      "id": "é",
-     "ast": "n:é",
+     "ast": "style:1",
      "text": "é",
      "labelType": "text",
      "styles": [
@@ -10374,7 +10510,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     }
    ],
    "edges": [],
@@ -12086,7 +12223,7 @@
     },
     {
      "id": "é",
-     "ast": "n:é",
+     "ast": "style:1",
      "text": "é",
      "labelType": "text",
      "styles": [
@@ -12274,6 +12411,19 @@
      "isUserDefinedId": true,
      "start": "é",
      "end": "x-y",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_id_1_0",
+     "ast": "e:id>1",
+     "isUserDefinedId": false,
+     "start": "id",
+     "end": "1",
      "type": "arrow_point",
      "stroke": "normal",
      "text": "",
@@ -12972,7 +13122,7 @@
     },
     {
      "id": "id",
-     "ast": "n:id",
+     "ast": "style:1",
      "text": "id",
      "labelType": "text",
      "styles": [
@@ -14215,7 +14365,7 @@
     },
     {
      "id": "1",
-     "ast": "n:1",
+     "ast": "style:1",
      "text": "1",
      "labelType": "text",
      "styles": [
@@ -14453,7 +14603,7 @@
     },
     {
      "id": "A",
-     "ast": "n:A",
+     "ast": "style:2",
      "text": "A",
      "labelType": "text",
      "styles": [
@@ -15788,11 +15938,12 @@
     {
      "id": "B",
      "ast": "n:B",
-     "text": "B",
-     "labelType": "text",
+     "text": "L",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "cyl"
     },
     {
      "id": "1",
@@ -17130,7 +17281,7 @@
     },
     {
      "id": "id",
-     "ast": "n:id",
+     "ast": "style:1",
      "text": "id",
      "labelType": "text",
      "styles": [
@@ -17745,7 +17896,7 @@
     },
     {
      "id": "A",
-     "ast": "n:A",
+     "ast": "style:1",
      "text": "A",
      "labelType": "text",
      "styles": [
@@ -17964,7 +18115,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     },
     {
      "id": "1",
@@ -19809,7 +19961,7 @@
     },
     {
      "id": "id",
-     "ast": "n:id",
+     "ast": "style:1",
      "text": "id",
      "labelType": "text",
      "styles": [
@@ -19934,6 +20086,16 @@
      "type": "stadium"
     },
     {
+     "id": "id",
+     "ast": "n:id",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "round"
+    },
+    {
      "id": "node_2",
      "ast": "n:node_2",
      "text": "text",
@@ -19974,16 +20136,6 @@
      "type": "subroutine"
     },
     {
-     "id": "id",
-     "ast": "n:id",
-     "text": "text",
-     "labelType": "text",
-     "styles": [],
-     "classes": [],
-     "props": [],
-     "type": "round"
-    },
-    {
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "text",
@@ -20019,6 +20171,36 @@
    ],
    "edges": [
     {
+     "id": "L_end2_end2_0",
+     "ast": "e:end2>end2",
+     "isUserDefinedId": false,
+     "start": "end2",
+     "end": "end2",
+     "type": "arrow_open",
+     "stroke": "invisible",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:end2>id",
+     "isUserDefinedId": true,
+     "start": "end2",
+     "end": "id",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "style": [
+      "stroke:red",
+      "fill:none"
+     ]
+    },
+    {
      "id": "L_end2_node_2_0",
      "ast": "e:end2>node_2",
      "isUserDefinedId": false,
@@ -20042,11 +20224,7 @@
      "text": "",
      "labelType": "text",
      "classes": [],
-     "length": 1,
-     "style": [
-      "stroke:red",
-      "fill:none"
-     ]
+     "length": 1
     },
     {
      "id": "L_A_1_0",
@@ -20062,9 +20240,9 @@
      "length": 1
     },
     {
-     "id": "e1",
+     "id": "L_1_id_0",
      "ast": "e:1>id",
-     "isUserDefinedId": true,
+     "isUserDefinedId": false,
      "start": "1",
      "end": "id",
      "type": "arrow_point",
@@ -20227,14 +20405,6 @@
    "accDescr": ""
   },
   "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     52,
-     55
-    ]
-   },
    {
     "code": "UNEXPECTED",
     "severity": "error",
@@ -20820,11 +20990,21 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "trapezoid"
+     "type": "round"
     },
     {
      "id": "B",
      "ast": "n:B",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "cylinder"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
      "text": "text",
      "labelType": "text",
      "styles": [],
@@ -20865,6 +21045,32 @@
      "end": "B",
      "type": "arrow_open",
      "stroke": "dotted",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:B>1",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_1_end2_0",
+     "ast": "e:1>end2",
+     "isUserDefinedId": false,
+     "start": "1",
+     "end": "end2",
+     "type": "arrow_point",
+     "stroke": "normal",
      "text": "",
      "labelType": "text",
      "classes": [],
@@ -20913,16 +21119,7 @@
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     125,
-     128
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "flowchart RL\nclass é,é c\nlinkStyle default interpolate linear\n  n1@{ label: x ----> é[x -.-> A[/text/] --> id(text)\n  node_2(((text))) -- C\ndirection RL\n  A{{text}} ----> v ==> node_2((text))\n  é@{ shape: rect }@{ label: y } e1@--> id(text) --- Ab3[\"`md`\"] == t ==> 1",
@@ -20946,9 +21143,81 @@
      "styles": [],
      "classes": [],
      "props": []
+    },
+    {
+     "id": "id",
+     "ast": "n:id",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "round"
+    },
+    {
+     "id": "Ab3",
+     "ast": "n:Ab3",
+     "text": "md",
+     "labelType": "markdown",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "square"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
+     "text": "1",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": []
     }
    ],
-   "edges": [],
+   "edges": [
+    {
+     "id": "e1",
+     "ast": "e:é>id",
+     "isUserDefinedId": true,
+     "start": "é",
+     "end": "id",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "linear"
+    },
+    {
+     "id": "L_id_Ab3_0",
+     "ast": "e:id>Ab3",
+     "isUserDefinedId": false,
+     "start": "id",
+     "end": "Ab3",
+     "type": "arrow_open",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "linear"
+    },
+    {
+     "id": "L_Ab3_1_0",
+     "ast": "e:Ab3>1",
+     "isUserDefinedId": false,
+     "start": "Ab3",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "thick",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "linear"
+    }
+   ],
    "classes": [],
    "subgraphs": [],
    "tooltips": [],
@@ -20981,14 +21250,6 @@
     "range": [
      195,
      224
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     225,
-     228
     ]
    }
   ]
@@ -21504,7 +21765,7 @@
    "vertices": [
     {
      "id": "Ab3",
-     "ast": "n:Ab3",
+     "ast": "style:1",
      "text": "Ab3",
      "labelType": "text",
      "styles": [
@@ -23520,7 +23781,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     },
     {
      "id": "Ab3",
@@ -24441,7 +24703,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     },
     {
      "id": "Ab3",
@@ -24488,6 +24751,32 @@
      "start": "node_2",
      "end": "id",
      "type": "arrow_cross",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_id_x-y_0",
+     "ast": "e:id>x-y",
+     "isUserDefinedId": false,
+     "start": "id",
+     "end": "x-y",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 3
+    },
+    {
+     "id": "e1",
+     "ast": "e:x-y>id",
+     "isUserDefinedId": true,
+     "start": "x-y",
+     "end": "id",
+     "type": "arrow_point",
      "stroke": "normal",
      "text": "",
      "labelType": "text",
@@ -24548,14 +24837,6 @@
    "accDescr": "d4"
   },
   "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     139,
-     142
-    ]
-   },
    {
     "code": "CALLBACK_IGNORED",
     "severity": "warning",
@@ -24708,7 +24989,7 @@
     },
     {
      "id": "end2",
-     "ast": "n:end2",
+     "ast": "style:1",
      "text": "end2",
      "labelType": "text",
      "styles": [
@@ -24970,7 +25251,7 @@
     },
     {
      "id": "end2",
-     "ast": "n:end2",
+     "ast": "style:1",
      "text": "end2",
      "labelType": "text",
      "styles": [
@@ -25823,7 +26104,17 @@
     {
      "id": "x-y",
      "ast": "n:x-y",
-     "text": "x-y",
+     "text": "L",
+     "labelType": "markdown",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "cyl"
+    },
+    {
+     "id": "C",
+     "ast": "n:C",
+     "text": "C",
      "labelType": "text",
      "styles": [],
      "classes": [],
@@ -25851,6 +26142,32 @@
     }
    ],
    "edges": [
+    {
+     "id": "L_é_x-y_0",
+     "ast": "e:é>x-y",
+     "isUserDefinedId": false,
+     "start": "é",
+     "end": "x-y",
+     "type": "arrow_open",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:x-y>C",
+     "isUserDefinedId": true,
+     "start": "x-y",
+     "end": "C",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
     {
      "id": "L_id_id_0",
      "ast": "e:id>id",
@@ -25907,11 +26224,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "UNCLOSED",
     "severity": "error",
     "range": [
-     54,
-     57
+     62,
+     66
     ]
    },
    {
@@ -26799,7 +27116,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:1",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -27498,11 +27815,22 @@
     {
      "id": "id",
      "ast": "n:id",
-     "text": "id",
+     "text": "L",
+     "labelType": "markdown",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "cyl"
+    },
+    {
+     "id": "é",
+     "ast": "n:é",
+     "text": "text",
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "subroutine"
     },
     {
      "id": "C",
@@ -27543,16 +27871,6 @@
      "classes": [],
      "props": [],
      "type": "square"
-    },
-    {
-     "id": "é",
-     "ast": "n:é",
-     "text": "text",
-     "labelType": "text",
-     "styles": [],
-     "classes": [],
-     "props": [],
-     "type": "subroutine"
     }
    ],
    "edges": [
@@ -27578,6 +27896,45 @@
      "type": "arrow_open",
      "stroke": "invisible",
      "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_v_id_0",
+     "ast": "e:v>id",
+     "isUserDefinedId": false,
+     "start": "v",
+     "end": "id",
+     "type": "arrow_cross",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:id>é",
+     "isUserDefinedId": true,
+     "start": "id",
+     "end": "é",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_é_node_2_0",
+     "ast": "e:é>node_2",
+     "isUserDefinedId": false,
+     "start": "é",
+     "end": "node_2",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "t",
      "labelType": "text",
      "classes": [],
      "length": 1
@@ -27648,8 +28005,8 @@
      "length": 1
     },
     {
-     "id": "L_é_node_2_0",
-     "ast": "e:é>node_2",
+     "id": "L_é_node_2_2",
+     "ast": "e:é>node_2#2",
      "isUserDefinedId": false,
      "start": "é",
      "end": "node_2",
@@ -27695,16 +28052,7 @@
    "accTitle": "t3",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     153,
-     156
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "flowchart \r\nid\r\n  v <--> n1([text]) & C[[text]] :::c C{{text}}\r\né[\"quoted\"]\r\nend\r\nC[/text/] ->A{{text}} ==> Ab3@{ label: x\r\n  é[\"`md`\"]-->node_2[text] --x Ab3[(text)];\r\nsubgraph s2\r\ndirection BT\r\n1[x",
@@ -28090,11 +28438,12 @@
     {
      "id": "v",
      "ast": "n:v",
-     "text": "v",
-     "labelType": "text",
+     "text": "L",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "cyl"
     },
     {
      "id": "id",
@@ -28645,7 +28994,7 @@
     },
     {
      "id": "C",
-     "ast": "n:C",
+     "ast": "style:1",
      "text": "C",
      "labelType": "text",
      "styles": [
@@ -29173,7 +29522,7 @@
    "vertices": [
     {
      "id": "1",
-     "ast": "n:1",
+     "ast": "style:1",
      "text": "1",
      "labelType": "text",
      "styles": [
@@ -29855,7 +30204,7 @@
     },
     {
      "id": "id",
-     "ast": "n:id",
+     "ast": "style:1",
      "text": "id",
      "labelType": "text",
      "styles": [
@@ -30345,7 +30694,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "subroutine"
+     "type": "lean_left"
     },
     {
      "id": "x-y",
@@ -30375,7 +30724,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "circle"
     },
     {
      "id": "v",
@@ -30418,16 +30767,6 @@
      "type": "lean_right"
     },
     {
-     "id": "end2",
-     "ast": "n:end2",
-     "text": "text",
-     "labelType": "text",
-     "styles": [],
-     "classes": [],
-     "props": [],
-     "type": "ellipse"
-    },
-    {
      "id": "node_2",
      "ast": "n:node_2",
      "text": "text",
@@ -30436,6 +30775,16 @@
      "classes": [],
      "props": [],
      "type": "subroutine"
+    },
+    {
+     "id": "end2",
+     "ast": "n:end2",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "ellipse"
     },
     {
      "id": "id",
@@ -30528,6 +30877,32 @@
      "length": 1
     },
     {
+     "id": "e1",
+     "ast": "e:B>node_2",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "node_2",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_node_2_A_0",
+     "ast": "e:node_2>A",
+     "isUserDefinedId": false,
+     "start": "node_2",
+     "end": "A",
+     "type": "arrow_point",
+     "stroke": "thick",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
      "id": "L_end2_node_2_0",
      "ast": "e:end2>node_2",
      "isUserDefinedId": false,
@@ -30573,16 +30948,7 @@
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     233,
-     236
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "graph TD\n  é{text} :::c A[]\n  Ab3[|f:v|t] <--> node_2(text) --o 1[(text)]\nsubgraph \nclass id,id c\nclassDef hot fill:#361,color:red\nend\n  id@{ shape: rect }@{ label: y } --o C(-text-) -.- n1@{ shape: cyl, label: \"L\" } & n1\n  B[/text/]",
@@ -32406,6 +32772,23 @@
    ],
    "edges": [
     {
+     "id": "L_n1_n1_0",
+     "ast": "e:n1>n1",
+     "isUserDefinedId": false,
+     "start": "n1",
+     "end": "n1",
+     "type": "arrow_point",
+     "stroke": "dotted",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "style": [
+      "stroke:red",
+      "fill:none"
+     ]
+    },
+    {
      "id": "L_x-y_id_0",
      "ast": "e:x-y>id",
      "isUserDefinedId": false,
@@ -32416,11 +32799,7 @@
      "text": "",
      "labelType": "text",
      "classes": [],
-     "length": 1,
-     "style": [
-      "stroke:red",
-      "fill:none"
-     ]
+     "length": 1
     },
     {
      "id": "L_id_v_0",
@@ -32730,12 +33109,12 @@
     {
      "id": "B",
      "ast": "n:B",
-     "text": "text",
-     "labelType": "text",
+     "text": "L",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hexagon"
+     "type": "cyl"
     },
     {
      "id": "Ab3",
@@ -32858,6 +33237,19 @@
      "length": 1
     },
     {
+     "id": "L_Ab3_B_0",
+     "ast": "e:Ab3>B",
+     "isUserDefinedId": false,
+     "start": "Ab3",
+     "end": "B",
+     "type": "arrow_cross",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
      "id": "L_end2_1_0",
      "ast": "e:end2>1",
      "isUserDefinedId": false,
@@ -32936,8 +33328,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     204,
-     207
+     216,
+     217
     ]
    }
   ]
@@ -35572,7 +35964,7 @@
     },
     {
      "id": "n1",
-     "ast": "n:n1",
+     "ast": "style:1",
      "text": "n1",
      "labelType": "text",
      "styles": [
@@ -36282,7 +36674,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:2",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -42381,7 +42773,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:1",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -43164,23 +43556,24 @@
      "props": []
     },
     {
+     "id": "1",
+     "ast": "n:1",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "circle"
+    },
+    {
      "id": "n1",
-     "ast": "n:n1",
+     "ast": "style:1",
      "text": "n1",
      "labelType": "text",
      "styles": [
       "fill:#f9f",
       "stroke:#333"
      ],
-     "classes": [],
-     "props": []
-    },
-    {
-     "id": "1",
-     "ast": "n:1",
-     "text": "1",
-     "labelType": "text",
-     "styles": [],
      "classes": [],
      "props": []
     },
@@ -43195,7 +43588,34 @@
      "type": "square"
     }
    ],
-   "edges": [],
+   "edges": [
+    {
+     "id": "L_A_end2_0",
+     "ast": "e:A>end2",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "end2",
+     "type": "arrow_open",
+     "stroke": "invisible",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:end2>1",
+     "isUserDefinedId": true,
+     "start": "end2",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    }
+   ],
    "classes": [],
    "subgraphs": [],
    "tooltips": [
@@ -43221,14 +43641,6 @@
     "range": [
      50,
      79
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     80,
-     83
     ]
    },
    {
@@ -43560,7 +43972,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "circle"
     },
     {
      "id": "id",
@@ -43603,7 +44016,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:1",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -43689,7 +44102,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "diamond"
+     "type": "circle"
     },
     {
      "id": "A",
@@ -43724,12 +44137,12 @@
     {
      "id": "v",
      "ast": "n:v",
-     "text": "text",
-     "labelType": "text",
+     "text": "L",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "round"
+     "type": "cyl"
     },
     {
      "id": "é",
@@ -43843,6 +44256,45 @@
      "labelType": "text",
      "classes": [],
      "length": 1
+    },
+    {
+     "id": "L_end2_v_0",
+     "ast": "e:end2>v",
+     "isUserDefinedId": false,
+     "start": "end2",
+     "end": "v",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_v_v_0",
+     "ast": "e:v>v",
+     "isUserDefinedId": false,
+     "start": "v",
+     "end": "v",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_v_é_2",
+     "ast": "e:v>é#2",
+     "isUserDefinedId": false,
+     "start": "v",
+     "end": "é",
+     "type": "arrow_circle",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
     }
    ],
    "classes": [],
@@ -43853,16 +44305,7 @@
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     210,
-     213
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "flowchart RL\n  v[\\text/] & end2[] -- t --> A[\"quoted\"]\nclassDef c fill:#113,color:red\nn1 ----> n1[] ==> n1{text}\n  x-y[\\text/] -.-> Ab3[[text]] ->v[/text\\]\nclass é,n1 c\nAb3{text} -->|t| v[a (b)]-->id[\"quoted\"] --x node_2[\"quoted\"]\nclass x-y,Ab3 c\nstyle end2 fill:#f9f,stroke:#333",
@@ -43916,7 +44359,7 @@
     },
     {
      "id": "end2",
-     "ast": "n:end2",
+     "ast": "style:1",
      "text": "end2",
      "labelType": "text",
      "styles": [
@@ -47119,7 +47562,7 @@
    "vertices": [
     {
      "id": "x-y",
-     "ast": "n:x-y",
+     "ast": "style:1",
      "text": "x-y",
      "labelType": "text",
      "styles": [
@@ -47150,7 +47593,7 @@
     },
     {
      "id": "1",
-     "ast": "n:1",
+     "ast": "style:2",
      "text": "1",
      "labelType": "text",
      "styles": [
@@ -47983,8 +48426,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     71,
-     74
+     83,
+     84
     ]
    }
   ]
@@ -48508,7 +48951,7 @@
    "vertices": [
     {
      "id": "C",
-     "ast": "n:C",
+     "ast": "style:1",
      "text": "C",
      "labelType": "text",
      "styles": [
@@ -50456,7 +50899,7 @@
     },
     {
      "id": "node_2",
-     "ast": "n:node_2",
+     "ast": "style:1",
      "text": "node_2",
      "labelType": "text",
      "styles": [
@@ -51116,7 +51559,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:1",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -54027,7 +54470,7 @@
     },
     {
      "id": "é",
-     "ast": "n:é",
+     "ast": "style:1",
      "text": "é",
      "labelType": "text",
      "styles": [
@@ -55479,7 +55922,34 @@
      "type": "inv_trapezoid"
     }
    ],
-   "edges": [],
+   "edges": [
+    {
+     "id": "L_é_é_0",
+     "ast": "e:é>é",
+     "isUserDefinedId": false,
+     "start": "é",
+     "end": "é",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:x-y>é",
+     "isUserDefinedId": true,
+     "start": "x-y",
+     "end": "é",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    }
+   ],
    "classes": [],
    "subgraphs": [],
    "tooltips": [],
@@ -55585,7 +56055,7 @@
     },
     {
      "id": "é",
-     "ast": "n:é",
+     "ast": "style:1",
      "text": "é",
      "labelType": "text",
      "styles": [
@@ -56896,7 +57366,7 @@
     },
     {
      "id": "v",
-     "ast": "n:v",
+     "ast": "style:1",
      "text": "v",
      "labelType": "text",
      "styles": [
@@ -58136,7 +58606,7 @@
     },
     {
      "id": "B",
-     "ast": "n:B",
+     "ast": "style:1",
      "text": "B",
      "labelType": "text",
      "styles": [
@@ -58169,7 +58639,7 @@
     },
     {
      "id": "A",
-     "ast": "n:A",
+     "ast": "style:2",
      "text": "A",
      "labelType": "text",
      "styles": [
@@ -60403,7 +60873,7 @@
     },
     {
      "id": "A",
-     "ast": "n:A",
+     "ast": "style:1",
      "text": "A",
      "labelType": "text",
      "styles": [
@@ -61863,7 +62333,7 @@
     },
     {
      "id": "A",
-     "ast": "n:A",
+     "ast": "style:1",
      "text": "A",
      "labelType": "text",
      "styles": [
@@ -65252,7 +65722,7 @@
    "vertices": [
     {
      "id": "id",
-     "ast": "n:id",
+     "ast": "style:1",
      "text": "id",
      "labelType": "text",
      "styles": [
@@ -65808,7 +66278,7 @@
     },
     {
      "id": "v",
-     "ast": "n:v",
+     "ast": "style:1",
      "text": "v",
      "labelType": "text",
      "styles": [
@@ -66436,7 +66906,7 @@
     },
     {
      "id": "n1",
-     "ast": "n:n1",
+     "ast": "style:1",
      "text": "n1",
      "labelType": "text",
      "styles": [
@@ -69046,11 +69516,25 @@
     {
      "id": "v",
      "ast": "n:v",
-     "text": "v",
+     "text": "text",
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "subroutine"
+    },
+    {
+     "id": "1",
+     "ast": "n:1",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [
+      "clickable"
+     ],
+     "props": [],
+     "type": "odd",
+     "link": "https://e.x/0"
     },
     {
      "id": "C",
@@ -69088,8 +69572,47 @@
      "length": 1
     },
     {
-     "id": "L_id_v_0",
+     "id": "L_end2_id_0",
+     "ast": "e:end2>id",
+     "isUserDefinedId": false,
+     "start": "end2",
+     "end": "id",
+     "type": "arrow_point",
+     "stroke": "dotted",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
      "ast": "e:id>v",
+     "isUserDefinedId": true,
+     "start": "id",
+     "end": "v",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_v_1_0",
+     "ast": "e:v>1",
+     "isUserDefinedId": false,
+     "start": "v",
+     "end": "1",
+     "type": "arrow_point",
+     "stroke": "thick",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_id_v_2",
+     "ast": "e:id>v#2",
      "isUserDefinedId": false,
      "start": "id",
      "end": "v",
@@ -69139,14 +69662,6 @@
     "range": [
      22,
      25
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     144,
-     147
     ]
    }
   ]
@@ -71281,7 +71796,7 @@
     },
     {
      "id": "n1",
-     "ast": "n:n1",
+     "ast": "style:1",
      "text": "n1",
      "labelType": "text",
      "styles": [
@@ -71858,7 +72373,7 @@
     },
     {
      "id": "v",
-     "ast": "n:v",
+     "ast": "style:1",
      "text": "v",
      "labelType": "text",
      "styles": [
@@ -72443,6 +72958,32 @@
      "length": 1
     },
     {
+     "id": "L_node_2_B_0",
+     "ast": "e:node_2>B",
+     "isUserDefinedId": false,
+     "start": "node_2",
+     "end": "B",
+     "type": "arrow_point",
+     "stroke": "dotted",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "e1",
+     "ast": "e:B>B",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "B",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
      "id": "L_node_2_1_0",
      "ast": "e:node_2>1",
      "isUserDefinedId": false,
@@ -72490,8 +73031,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     147,
-     150
+     171,
+     172
     ]
    }
   ]
@@ -73075,6 +73616,19 @@
    ],
    "edges": [
     {
+     "id": "L_A_x-y_0",
+     "ast": "e:A>x-y",
+     "isUserDefinedId": false,
+     "start": "A",
+     "end": "x-y",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "t",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
      "id": "L_id_v_0",
      "ast": "e:id>v",
      "isUserDefinedId": false,
@@ -73312,11 +73866,12 @@
     {
      "id": "B",
      "ast": "n:B",
-     "text": "B",
-     "labelType": "text",
+     "text": "L",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "type": "cyl"
     },
     {
      "id": "end2",
@@ -73527,6 +74082,25 @@
      "props": []
     },
     {
+     "id": "end2",
+     "ast": "n:end2",
+     "text": "end2",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": []
+    },
+    {
+     "id": "n1",
+     "ast": "n:n1",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "trapezoid"
+    },
+    {
      "id": "é",
      "ast": "n:é",
      "text": "text",
@@ -73537,7 +74111,34 @@
      "type": "subroutine"
     }
    ],
-   "edges": [],
+   "edges": [
+    {
+     "id": "e1",
+     "ast": "e:id>end2",
+     "isUserDefinedId": true,
+     "start": "id",
+     "end": "end2",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_end2_n1_0",
+     "ast": "e:end2>n1",
+     "isUserDefinedId": false,
+     "start": "end2",
+     "end": "n1",
+     "type": "arrow_point",
+     "stroke": "dotted",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    }
+   ],
    "classes": [],
    "subgraphs": [],
    "tooltips": [
@@ -73579,14 +74180,6 @@
     "range": [
      92,
      121
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     122,
-     125
     ]
    },
    {
@@ -74400,6 +74993,16 @@
      "props": []
     },
     {
+     "id": "A",
+     "ast": "n:A",
+     "text": "text",
+     "labelType": "text",
+     "styles": [],
+     "classes": [],
+     "props": [],
+     "type": "trapezoid"
+    },
+    {
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "Ab3",
@@ -74418,16 +75021,6 @@
      "classes": [],
      "props": [],
      "type": "odd"
-    },
-    {
-     "id": "A",
-     "ast": "n:A",
-     "text": "text",
-     "labelType": "text",
-     "styles": [],
-     "classes": [],
-     "props": [],
-     "type": "trapezoid"
     },
     {
      "id": "node_2",
@@ -74453,8 +75046,21 @@
    "edges": [
     {
      "id": "e1",
-     "ast": "e:end2>node_2",
+     "ast": "e:C>A",
      "isUserDefinedId": true,
+     "start": "C",
+     "end": "A",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
+     "id": "L_end2_node_2_0",
+     "ast": "e:end2>node_2",
+     "isUserDefinedId": false,
      "start": "end2",
      "end": "node_2",
      "type": "arrow_point",
@@ -74480,14 +75086,6 @@
     "range": [
      13,
      42
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     43,
-     46
     ]
    },
    {
@@ -75437,7 +76035,7 @@
     },
     {
      "id": "C",
-     "ast": "n:C",
+     "ast": "style:1",
      "text": "C",
      "labelType": "text",
      "styles": [
@@ -75824,7 +76422,7 @@
     },
     {
      "id": "v",
-     "ast": "n:v",
+     "ast": "style:1",
      "text": "v",
      "labelType": "text",
      "styles": [
@@ -77927,7 +78525,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "hexagon"
     },
     {
      "id": "B",
@@ -77937,7 +78535,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "doublecircle"
+     "type": "circle"
     },
     {
      "id": "é",
@@ -77952,12 +78550,12 @@
     {
      "id": "end2",
      "ast": "n:end2",
-     "text": "text",
-     "labelType": "text",
+     "text": "md",
+     "labelType": "markdown",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "round"
+     "type": "square"
     },
     {
      "id": "x-y",
@@ -78142,6 +78740,48 @@
      "interpolate": "basis"
     },
     {
+     "id": "L_id_B_0",
+     "ast": "e:id>B",
+     "isUserDefinedId": false,
+     "start": "id",
+     "end": "B",
+     "type": "arrow_open",
+     "stroke": "invisible",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "basis"
+    },
+    {
+     "id": "e1",
+     "ast": "e:B>end2",
+     "isUserDefinedId": true,
+     "start": "B",
+     "end": "end2",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "basis"
+    },
+    {
+     "id": "L_end2_v_0",
+     "ast": "e:end2>v",
+     "isUserDefinedId": false,
+     "start": "end2",
+     "end": "v",
+     "type": "arrow_point",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "interpolate": "basis"
+    },
+    {
      "id": "L_x-y_node_2_0",
      "ast": "e:x-y>node_2",
      "isUserDefinedId": false,
@@ -78193,16 +78833,7 @@
    "accDescr": "d5",
    "defaultInterpolate": "basis"
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "range": [
-     313,
-     316
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "graph TB\nv e1@--> C & C[\\text/] --- end2\nAb3@{ shape: cyl, label: \"L\" } :::c x-y[] --- x-y[\\text/];\nx-y@{ icon: a }\n  end2[/text/] -. t .-> id([text]);\n  B>text] --- C-->id@{ shape: cyl, label: \"L\" } x--x n1@{ label: x\n  node_2[/text/] --x node_2((text))\nsubgraph s1\n  n1@{ shape: rect }@{ label: y } & A@{ shape: rect }@{ label: y } -- t --> Ab3>text]",
@@ -80313,7 +80944,7 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hexagon"
+     "type": "circle"
     },
     {
      "id": "node_2",
@@ -80388,6 +81019,23 @@
    ],
    "edges": [
     {
+     "id": "L_x-y_x-y_0",
+     "ast": "e:x-y>x-y",
+     "isUserDefinedId": false,
+     "start": "x-y",
+     "end": "x-y",
+     "type": "arrow_circle",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1,
+     "style": [
+      "stroke:red",
+      "fill:none"
+     ]
+    },
+    {
      "id": "L_B_B_0",
      "ast": "e:B>B",
      "isUserDefinedId": false,
@@ -80398,11 +81046,7 @@
      "text": "",
      "labelType": "text",
      "classes": [],
-     "length": 1,
-     "style": [
-      "stroke:red",
-      "fill:none"
-     ]
+     "length": 1
     },
     {
      "id": "e1",
@@ -82186,6 +82830,19 @@
      "length": 1
     },
     {
+     "id": "L_v_B_0",
+     "ast": "e:v>B",
+     "isUserDefinedId": false,
+     "start": "v",
+     "end": "B",
+     "type": "arrow_circle",
+     "stroke": "normal",
+     "text": "",
+     "labelType": "text",
+     "classes": [],
+     "length": 1
+    },
+    {
      "id": "L_A_B_0",
      "ast": "e:A>B",
      "isUserDefinedId": false,
@@ -82238,8 +82895,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     73,
-     76
+     85,
+     86
     ]
    }
   ]
@@ -82280,7 +82937,7 @@
     },
     {
      "id": "end2",
-     "ast": "n:end2",
+     "ast": "style:1",
      "text": "end2",
      "labelType": "text",
      "styles": [

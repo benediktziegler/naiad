@@ -166,6 +166,7 @@ fn measure_all(
                     markdown: at.label.markdown,
                     style: Style::NONE,
                     keep_words: false,
+                    ..Default::default()
                 },
             )
         })

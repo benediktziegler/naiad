@@ -2,5 +2,9 @@
   {
     "code": "ARCHITECTURE_GROUP_EDGE_UNGROUPED",
     "message": "`{group}` after `web` is ignored: `web` is in no group, so the edge has no group border to meet. Put `web` in a group with `in`, or drop the `{group}`."
+  },
+  {
+    "code": "ARCHITECTURE_PLACEMENT_IGNORED",
+    "message": "Layout \"layered\" does not place services on the sides their edges name (L, R, T, B); the sides only set where lines attach. It also ignores `{group}` on an edge end (the line meets the service, not the group border)."
   }
 ]

@@ -591,6 +591,7 @@ impl<'m> Measure<'m> {
                 markdown,
                 style: if italic { Style::ITALIC } else { Style::NONE },
                 keep_words: false,
+                ..Default::default()
             },
         )
     }

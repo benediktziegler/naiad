@@ -195,6 +195,9 @@ fn js_trim_end(s: &str) -> &str {
     s.trim_end_matches(is_space)
 }
 
+/// What `scalar` and `anchors_mapping` fail with.
+const NO_ANCHORS: &str = "tags, anchors and aliases (`!`, `&`, `*`) are not supported";
+
 /// The leading white space's length in bytes, for offsets.
 fn leading(s: &str) -> usize {
     s.len() - js_trim_start(s).len()
@@ -762,10 +765,7 @@ impl<'a> Reader<'a> {
         }
         let c = s.as_bytes()[0];
         if matches!(c, b'!' | b'&' | b'*') {
-            return fail1(
-                "tags, anchors and aliases (`!`, `&`, `*`) are not supported",
-                at,
-            );
+            return fail1(NO_ANCHORS, at);
         }
         if c == b'@' || c == b'`' {
             return fail1(
@@ -1085,6 +1085,29 @@ impl<'a> Reader<'a> {
         })
     }
 
+    /// Whether `text`, the plain value on line `self.i - 1`, is an anchor over a nested block
+    /// mapping (`k: &a` above `  x: 1`). `scalar` would reject the anchor, but the mapping's
+    /// first line is read as the value's continuation and fails first, on its indentation (#774).
+    fn anchors_mapping(&self, text: &str, indent: isize) -> bool {
+        // `^&\S+$`
+        let anchor = text
+            .strip_prefix('&')
+            .is_some_and(|r| !r.is_empty() && !r.chars().any(is_space));
+        if !anchor {
+            return false;
+        }
+        let mut j = self.i;
+        while j < self.lines.len() && js_trim(self.line(j)).is_empty() {
+            j += 1;
+        }
+        let line = if j < self.lines.len() {
+            self.line(j)
+        } else {
+            ""
+        };
+        leading_units(line) as isize > indent && split_key(js_trim(line)).is_some()
+    }
+
     fn inline_value(
         &mut self,
         rest: &str,
@@ -1132,6 +1155,9 @@ impl<'a> Reader<'a> {
         let text_end = self.shift(at, &text);
         let mut last_end = text_end;
         self.printable(at, text_end)?;
+        if self.anchors_mapping(&text, indent) {
+            return fail1(NO_ANCHORS, at);
+        }
         self.plain_start(&text, at, slot)?;
         if let Some(ind) = mapping_indicator(&text, true) {
             return fail1(

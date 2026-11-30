@@ -5,6 +5,10 @@
     {
       "code": "ASCII_DROPPED",
       "message": "Text output has no bold and italic text; dropped."
+    },
+    {
+      "code": "HTML_DROPPED",
+      "message": "Labels do not draw <u>."
     }
   ]
 }

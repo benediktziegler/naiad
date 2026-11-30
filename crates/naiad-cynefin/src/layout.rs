@@ -642,12 +642,13 @@ struct Env<'a> {
 }
 
 impl Env<'_> {
-    fn options(&self, f: &TextFont, markdown: bool) -> LabelOptions<'_> {
+    fn options(&self, f: &TextFont, markdown: bool, inline: bool) -> LabelOptions<'_> {
         LabelOptions {
-            inline: Some(self.inline),
+            inline: inline.then_some(self.inline),
             markdown,
             style: if f.italic { Style::ITALIC } else { Style::NONE },
             keep_words: false,
+            ..Default::default()
         }
     }
 
@@ -657,7 +658,7 @@ impl Env<'_> {
             &f.font,
             f64::INFINITY,
             self.measurer,
-            self.options(f, false),
+            self.options(f, false, false),
         )
     }
 
@@ -670,9 +671,15 @@ impl Env<'_> {
                 &f.font,
                 f64::INFINITY,
                 self.measurer,
-                self.options(f, true),
+                self.options(f, true, true),
             ),
-            _ => self.plain(text, f),
+            _ => layout_label_with(
+                text,
+                &f.font,
+                f64::INFINITY,
+                self.measurer,
+                self.options(f, false, true),
+            ),
         }
     }
 }
@@ -718,14 +725,48 @@ pub fn layout_cynefin(
     let declared = |name: DomainName| model.domains.iter().find(|d| d.name == name);
     let ast_of = |name: DomainName| declared(name).map(|d| d.ast.clone());
     let (hw, hh) = (o.width / 2.0, o.height / 2.0);
+    // Every drawn item's label, laid out first (upstream's `itemLabels`).
+    let lists: Vec<(DomainName, Vec<LabelBox>)> = DOMAINS
+        .iter()
+        .filter_map(|&name| {
+            let items = declared(name).map_or(&[][..], |d| &d.items[..]);
+            (!items.is_empty()).then(|| {
+                let labels = drawn_items(name, items)
+                    .iter()
+                    .map(|item| env.rich(&item.label, &env.fonts.item))
+                    .collect();
+                (name, labels)
+            })
+        })
+        .collect();
+    let list = |name: DomainName| lists.iter().find(|(n, _)| *n == name).map(|(_, l)| l);
+    // Each row is half the canvas, or taller when a quadrant's list runs past it (D617).
+    let row = |names: [DomainName; 2]| {
+        let mut height = hh;
+        for name in names {
+            let Some(labels) = list(name) else {
+                continue;
+            };
+            let mut end = hh / 2.0 + first_badge_top(name, o.show_domain_descriptions);
+            for text in labels {
+                end += BADGE_HEIGHT + extra_lines(text) + BADGE_GAP;
+            }
+            if end > height {
+                height = end;
+            }
+        }
+        height
+    };
+    let top = row([DomainName::Complex, DomainName::Complicated]);
+    let bottom = row([DomainName::Chaotic, DomainName::Clear]);
     let quadrants: Vec<Quadrant> = QUADRANTS
         .iter()
         .map(|&name| {
-            let (x, y) = match name {
-                DomainName::Complex => (0.0, 0.0),
-                DomainName::Complicated => (hw, 0.0),
-                DomainName::Chaotic => (0.0, hh),
-                _ => (hw, hh),
+            let (x, y, height) = match name {
+                DomainName::Complex => (0.0, 0.0, top),
+                DomainName::Complicated => (hw, 0.0, top),
+                DomainName::Chaotic => (0.0, top, bottom),
+                _ => (hw, top, bottom),
             };
             Quadrant {
                 name,
@@ -733,7 +774,7 @@ pub fn layout_cynefin(
                     x,
                     y,
                     width: hw,
-                    height: hh,
+                    height,
                 },
                 center: pt(x + hw / 2.0, y + hh / 2.0),
                 ast: ast_of(name),
@@ -741,7 +782,7 @@ pub fn layout_cynefin(
         })
         .collect();
     let confusion = Ellipse {
-        center: pt(o.width / 2.0, o.height / 2.0),
+        center: pt(o.width / 2.0, top),
         rx: o.width * ELLIPSE_RADIUS,
         ry: o.height * ELLIPSE_RADIUS,
         stroke_width: ELLIPSE_STROKE_WIDTH,
@@ -756,7 +797,7 @@ pub fn layout_cynefin(
     };
     let seed = resolve_seed(o.seed, id);
     let (labels, subtitles) = fixed_texts(&env, &quadrants, &confusion);
-    let (items, overflow) = badges(&env, &declared, &center);
+    let (items, overflow) = badges(&env, &declared, &center, &list);
     let transitions = model
         .transitions
         .iter()
@@ -816,16 +857,23 @@ pub fn layout_cynefin(
             text,
         }
     });
+    // The horizon follows the upper row's bottom edge and the cliff spans the lower row.
+    let mut horizon = horizon_curve(o.width, o.height, seed, o.boundary_amplitude);
+    let mut cliff = cliff_curve(o.width, o.height);
+    if top != hh || bottom != hh {
+        horizon = map_y(&horizon, |y| y - hh + top);
+        cliff = map_y(&cliff, |y| top + (y - hh) * (bottom / hh));
+    }
     let mut l = CynefinLayout {
         width: o.width,
-        height: o.height,
+        height: top + bottom,
         padding: o.padding,
         show_domain_descriptions: o.show_domain_descriptions,
         seed,
         quadrants,
-        fold: fold_curve(o.width, o.height, seed, o.boundary_amplitude),
-        horizon: horizon_curve(o.width, o.height, seed, o.boundary_amplitude),
-        cliff: cliff_curve(o.width, o.height),
+        fold: fold_curve(o.width, top + bottom, seed, o.boundary_amplitude),
+        horizon: horizon,
+        cliff,
         confusion,
         strokes,
         labels,
@@ -905,28 +953,50 @@ fn fixed_texts(env: &Env<'_>, quadrants: &[Quadrant], e: &Ellipse) -> (Vec<Fixed
     (labels, subtitles)
 }
 
+/// `curve` with `f` applied to every y.
+fn map_y(curve: &Curve, f: impl Fn(f64) -> f64) -> Curve {
+    let at = |p: Point| pt(p.x, f(p.y));
+    Curve {
+        from: at(curve.from),
+        segments: curve
+            .segments
+            .iter()
+            .map(|s| Segment {
+                c1: at(s.c1),
+                c2: at(s.c2),
+                to: at(s.to),
+            })
+            .collect(),
+    }
+}
+
+/// Where a domain's first badge starts, under its centre.
+fn first_badge_top(name: DomainName, desc: bool) -> f64 {
+    match (name == DomainName::Confusion, desc) {
+        (true, true) => 22.0,
+        (true, false) => 14.0,
+        (false, true) => 25.0,
+        (false, false) => 15.0,
+    }
+}
+
 /// Item badges: centred on the domain, stepping down; confusion shows three.
-fn badges<'m>(
+fn badges<'m, 'l>(
     env: &Env<'_>,
     declared: &dyn Fn(DomainName) -> Option<&'m Domain>,
     center: &dyn Fn(DomainName) -> Point,
+    lists: &dyn Fn(DomainName) -> Option<&'l Vec<LabelBox>>,
 ) -> (Vec<Badge>, Option<Badge>) {
     let desc = env.o.show_domain_descriptions;
     let mut items = Vec::new();
     let mut overflow = None;
     for name in DOMAINS {
-        let Some(domain) = declared(name).filter(|d| !d.items.is_empty()) else {
+        let (Some(domain), Some(labels)) = (declared(name), lists(name)) else {
             continue;
         };
         let c = center(name);
         let shown = drawn_items(name, &domain.items);
-        let first = match (name == DomainName::Confusion, desc) {
-            (true, true) => 22.0,
-            (true, false) => 14.0,
-            (false, true) => 25.0,
-            (false, false) => 15.0,
-        };
-        let mut top = c.y + first;
+        let mut top = c.y + first_badge_top(name, desc);
         let mut badge = |text: LabelBox, item: Option<(String, String)>| {
             let width = text.width + BADGE_PADDING_X * 2.0;
             // 26 px is a minimum that grows with the label's extra lines.
@@ -945,9 +1015,11 @@ fn badges<'m>(
                 item,
             }
         };
-        for item in shown {
-            let text = env.rich(&item.label, &env.fonts.item);
-            items.push(badge(text, Some((item.ast.clone(), item.label.clone()))));
+        for (item, text) in shown.iter().zip(labels) {
+            items.push(badge(
+                text.clone(),
+                Some((item.ast.clone(), item.label.clone())),
+            ));
         }
         let count = domain.items.len() - shown.len();
         if count > 0 {

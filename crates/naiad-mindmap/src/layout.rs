@@ -11,7 +11,9 @@ use naiad_core::layout::{
     layout as layered, layout_tree,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label, layout_label_with};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, Markup, Measurer, layout_label_with, v12_label,
+};
 use naiad_core::theme::Theme;
 
 use crate::model::{MindmapModel, Shape};
@@ -213,7 +215,17 @@ impl Builder<'_> {
                 size,
                 ..self.font.clone()
             };
-            layout_label(text, &font, MAX_SAFE_INTEGER, self.measurer)
+            layout_label_with(
+                text,
+                &font,
+                MAX_SAFE_INTEGER,
+                self.measurer,
+                LabelOptions {
+                    inline: Some(self.theme.inline()),
+                    tags_only: true,
+                    ..LabelOptions::default()
+                },
+            )
         };
         let full = at(self.font.size);
         let fit = jsnum::min(
@@ -232,15 +244,27 @@ impl Builder<'_> {
 
     fn node_view(&self, model: &MindmapModel, index: usize) -> NodeView {
         let node = &model.nodes[index];
+        // Bullets and inline code are read in a markdown string only (D564).
+        let (shown, mode) = if node.markdown {
+            (
+                node.label.clone(),
+                LabelOptions {
+                    markup: Markup::Markdown,
+                    ..LabelOptions::default()
+                },
+            )
+        } else {
+            v12_label(&node.label)
+        };
         let label = layout_label_with(
-            &node.label,
+            &shown,
             &self.font,
             self.wrap,
             self.measurer,
             LabelOptions {
                 inline: Some(self.theme.inline()),
-                markdown: true,
-                ..LabelOptions::default()
+                keep_words: true,
+                ..mode
             },
         );
         let shape = if node.shape == Shape::Default && self.rounded {

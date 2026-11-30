@@ -566,7 +566,11 @@ pub fn cook(src: &[u16], start: usize, end: usize, view: &SourceView) -> Vec<u16
             if j > i + 1 && j < to && cu(text, j) == u32::from(b';') {
                 let name = &text[i + 1..j];
                 let numeric = name.iter().all(|&u| (48..=57).contains(&u));
-                out.push(u16::from(b'&'));
+                // A name core cannot decode stays `#name;`, as the author wrote it (D561).
+                let known = numeric
+                    || crate::text::entity_at(&format!("&{};", String::from_utf16_lossy(name)), 0)
+                        .is_some();
+                out.push(u16::from(if known { b'&' } else { b'#' }));
                 if numeric {
                     out.push(u16::from(b'#'));
                 }

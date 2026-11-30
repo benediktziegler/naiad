@@ -590,6 +590,27 @@ fn visit_rule(rule: &RuleLayout, f: &mut dyn FnMut(Rect, bool)) {
     }
 }
 
+/// A terminal's text as the SVG draws it with its spaces kept (`xml:space="preserve"`, #774):
+/// a space for each tab and line break.
+fn drawn_text(text: &str) -> String {
+    text.replace(['\t', '\n', '\r'], " ")
+}
+
+/// Whether a terminal's text draws nothing: only spaces, tabs and line breaks (#774).
+pub fn is_blank_text(text: &str) -> bool {
+    text.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r'))
+}
+
+/// Whether the SVG must keep `text`'s spaces (`xml:space="preserve"`) to draw it as measured:
+/// a space at either end, two in a row, or a tab or line break.
+pub fn keeps_spaces(text: &str) -> bool {
+    !is_blank_text(text)
+        && (text.starts_with(' ')
+            || text.ends_with(' ')
+            || text.contains("  ")
+            || text.contains(['\t', '\n', '\r']))
+}
+
 struct Placer<'a> {
     o: Lengths,
     m: Metrics,
@@ -615,7 +636,7 @@ impl Placer<'_> {
     fn rule(&mut self, rule: &Rule, y: f64) -> RuleLayout {
         let padding = self.o.padding;
         let mr = self.o.marker_radius;
-        let name = format!("{} =", rule.name);
+        let name = format!("{} =", naiad_core::text::decode_entities(&rule.name));
         let name_width = self.measurer.width(&name, self.rule_font, Style::NONE);
         let marker_x = name_width + self.m.name_gap;
         let def_x = marker_x + self.m.definition_gap;
@@ -708,8 +729,21 @@ impl Placer<'_> {
         dash: Option<[f64; 2]>,
     ) -> Placed {
         let padding = self.o.padding;
-        let tw = self.width(&text);
-        let th = self.line_height;
+        // Entity codes are decoded (D563), so the box is sized for, and the SVG and the text
+        // output draw, the characters.
+        let text = naiad_core::text::decode_entities(&text);
+        // A terminal in px is measured as the SVG draws it (#774): a blank one as nothing, so
+        // its box is the padding alone (v12's empty bbox). The text output keeps its cell.
+        let literal = kind == "terminal" && self.rule_room.is_none();
+        let blank = literal && is_blank_text(&text);
+        let tw = if blank {
+            0.0
+        } else if literal {
+            self.width(&drawn_text(&text))
+        } else {
+            self.width(&text)
+        };
+        let th = if blank { 0.0 } else { self.line_height };
         let width = tw + 2.0 * padding;
         let h = th + 2.0 * padding;
         Placed {

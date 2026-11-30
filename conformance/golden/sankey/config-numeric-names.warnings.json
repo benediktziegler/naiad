@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SANKEY_COLOR_INVALID",
+    "message": "Not a colour, so the default is drawn instead: sankey.nodeColors.1 \"nope\""
+  }
+]

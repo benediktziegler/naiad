@@ -7,8 +7,8 @@
 │        [Person]         │        │      Sends e-mail       │
 │   Someone who uses it   │        ╰─────────────────────────╯
 ╰───────────────┬─────────╯                ▲
-                │       ┌    Sends    ─────┘
-              Uses      │ e-mail with
+                │       ┌ Sends e-  ───────┘
+              Uses      │ mail with
              [HTTPS]    │
 ┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┼┄┄┄┄┄ Company ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
 ┆               │       │    [ENTERPRISE]                            ┆

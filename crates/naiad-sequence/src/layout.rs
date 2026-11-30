@@ -389,6 +389,14 @@ pub fn fonts_of(
 ) -> Fonts {
     let family = theme.value("fontFamily");
     let size = theme.number("fontSize");
+    // A set root `fontSize` comes before the theme's for actor, message and note text, as
+    // v12's `setConf` copied it; the title keeps the theme's (D620).
+    let text = cfg
+        .root_font_size
+        .as_deref()
+        .and_then(|v| font_size_px(v, size))
+        .filter(|&p| p > 0.0)
+        .unwrap_or(size);
     let mut font = |key: &str, f: &Option<String>, s: &Option<String>, w: &Option<String>| {
         let mut safe = None;
         if let Some(f) = f
@@ -412,7 +420,7 @@ pub fn fonts_of(
         let px = s.as_deref().and_then(|s| font_size_px(s, size));
         Font {
             family: safe.unwrap_or_else(|| family.clone()),
-            size: px.filter(|&p| p > 0.0).unwrap_or(size),
+            size: px.filter(|&p| p > 0.0).unwrap_or(text),
             // The measurer only asks whether the weight is bold (600 or more).
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             weight: weight_of(w.as_deref()).min(f64::from(u16::MAX)) as u16,
@@ -538,8 +546,10 @@ impl<'a> Env<'a> {
             font,
             if max > 0.0 { max } else { 1.0 },
             self.measurer,
+            // v12 sequence broke a label at `<br>` only: a written `\n` is text (#763, D564).
             LabelOptions {
                 inline: Some(self.inline),
+                no_backslash_break: true,
                 ..LabelOptions::default()
             },
         );

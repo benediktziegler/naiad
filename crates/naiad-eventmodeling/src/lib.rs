@@ -14,6 +14,7 @@ mod parser;
 mod render;
 mod structure;
 mod tokens;
+mod under;
 mod view;
 
 pub use config::{DEFAULT_PADDING, EVENTMODELING_CONFIG_INVALID, EventModelingConfig};
@@ -99,6 +100,7 @@ pub fn render_preprocessed(
         theme.number("fontSize"),
         padding,
         measurer,
+        Some(theme.inline()),
     );
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]

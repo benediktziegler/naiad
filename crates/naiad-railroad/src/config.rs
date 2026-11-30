@@ -9,7 +9,7 @@
 
 use naiad_core::jsnum;
 use naiad_core::preprocess::js_trim;
-use naiad_core::svg::{check_color, check_style};
+use naiad_core::svg::{check_css_color, check_style};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -301,7 +301,7 @@ impl RailroadConfig {
         for (key, _) in COLOUR_KEYS {
             let Some(v) = self.get(key) else { continue };
             let colour = match v {
-                Value::String(s) => check_color(js_trim(s)),
+                Value::String(s) => check_css_color(js_trim(s)),
                 _ => None,
             };
             match colour {

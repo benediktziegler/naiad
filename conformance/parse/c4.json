@@ -499,12 +499,112 @@
    "relations": [
     {
      "ast": "rel:a->b",
+     "kind": "rel",
+     "from": "a",
+     "to": "b",
+     "label": "Uses",
+     "extra": [],
+     "techn": "HTTPS",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@2",
+     "kind": "birel",
+     "from": "a",
+     "to": "b",
+     "label": "Talks",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@3",
+     "kind": "rel_u",
+     "from": "a",
+     "to": "b",
+     "label": "u",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@4",
+     "kind": "rel_u",
+     "from": "a",
+     "to": "b",
+     "label": "u",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@5",
+     "kind": "rel_d",
+     "from": "a",
+     "to": "b",
+     "label": "d",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@6",
+     "kind": "rel_d",
+     "from": "a",
+     "to": "b",
+     "label": "d",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@7",
+     "kind": "rel_l",
+     "from": "a",
+     "to": "b",
+     "label": "l",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@8",
+     "kind": "rel_l",
+     "from": "a",
+     "to": "b",
+     "label": "l",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@9",
+     "kind": "rel_r",
+     "from": "a",
+     "to": "b",
+     "label": "r",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@10",
+     "kind": "rel_r",
+     "from": "a",
+     "to": "b",
+     "label": "r",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@11",
      "kind": "rel_b",
      "from": "a",
      "to": "b",
      "label": "b",
      "extra": [],
-     "techn": "HTTPS",
+     "techn": "",
      "descr": ""
     }
    ],
@@ -930,7 +1030,7 @@
      "kind": "rel",
      "from": "a",
      "to": "b",
-     "label": "five",
+     "label": "one",
      "extra": [],
      "techn": "",
      "descr": ""
@@ -941,6 +1041,16 @@
      "from": "b",
      "to": "a",
      "label": "two",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@2",
+     "kind": "rel",
+     "from": "a",
+     "to": "b",
+     "label": "five",
      "extra": [],
      "techn": "",
      "descr": ""
@@ -1638,20 +1748,11 @@
    ],
    "boundaries": [],
    "relations": [],
+   "direction": "TB",
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "C4_DIRECTION",
-    "severity": "error",
-    "message": "C4 has no `direction` statement: elements are laid out in statement order. A line holding `direction TB`, `BT`, `RL` or `LR` is read as one, even inside a label; reword it.",
-    "range": [
-     10,
-     24
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "C4Context\n  direction LR",
@@ -1660,20 +1761,11 @@
    "elements": [],
    "boundaries": [],
    "relations": [],
+   "direction": "LR",
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "C4_DIRECTION",
-    "severity": "error",
-    "message": "C4 has no `direction` statement: elements are laid out in statement order. A line holding `direction TB`, `BT`, `RL` or `LR` is read as one, even inside a label; reword it.",
-    "range": [
-     10,
-     24
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "C4Context\n  direction XX",
@@ -1689,7 +1781,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      12,
      13
@@ -2399,7 +2491,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      42,
      43
@@ -3183,7 +3275,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      209,
      210
@@ -3503,7 +3595,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      195,
      196
@@ -3864,7 +3956,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      56,
      57
@@ -4260,7 +4352,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      55,
      56
@@ -5450,7 +5542,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      58,
      59
@@ -5849,7 +5941,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      178,
      179
@@ -6057,7 +6149,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      14,
      15
@@ -6075,7 +6167,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      84,
      85
@@ -6376,7 +6468,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      94,
      95
@@ -6821,12 +6913,12 @@
    "relations": [
     {
      "ast": "rel:c->d",
-     "kind": "rel_b",
+     "kind": "rel_u",
      "from": "c",
      "to": "d",
      "label": "",
      "extra": [],
-     "techn": "Ü",
+     "techn": "",
      "descr": ""
     },
     {
@@ -6837,6 +6929,16 @@
      "label": "Web app",
      "extra": [],
      "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:c->d@2",
+     "kind": "rel_b",
+     "from": "c",
+     "to": "d",
+     "label": "",
+     "extra": [],
+     "techn": "Ü",
      "descr": ""
     }
    ],
@@ -6870,6 +6972,15 @@
      152,
      153
     ]
+   },
+   {
+    "code": "C4_UNKNOWN_END",
+    "severity": "error",
+    "message": "C4 rel \"c\" -> \"d\" references an unknown shape or boundary",
+    "range": [
+     194,
+     217
+    ]
    }
   ]
  },
@@ -6896,7 +7007,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a line break, got `d`.",
+    "message": "Expected a line break, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      35,
      36
@@ -6959,7 +7070,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      259,
      260
@@ -7031,7 +7142,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      136,
      137
@@ -8053,6 +8164,16 @@
      "kind": "rel",
      "from": "(c",
      "to": "d",
+     "label": "Web app",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:(c->d@2",
+     "kind": "rel",
+     "from": "(c",
+     "to": "d",
      "label": "",
      "extra": [],
      "techn": "A",
@@ -8081,6 +8202,15 @@
     "range": [
      49,
      78
+    ]
+   },
+   {
+    "code": "C4_UNKNOWN_END",
+    "severity": "error",
+    "message": "C4 rel \"(c\" -> \"d\" references an unknown shape or boundary",
+    "range": [
+     117,
+     144
     ]
    },
    {
@@ -8301,7 +8431,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      59,
      60
@@ -8693,7 +8823,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      93,
      94
@@ -8800,7 +8930,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      78,
      79
@@ -9185,7 +9315,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      89,
      90
@@ -10769,7 +10899,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      137,
      138
@@ -11370,7 +11500,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      124,
      125
@@ -11454,10 +11584,10 @@
    "relations": [
     {
      "ast": "rel:d->a",
-     "kind": "rel",
+     "kind": "rel_b",
      "from": "d",
      "to": "a",
-     "label": "Ü",
+     "label": "A",
      "extra": [],
      "techn": "Web app",
      "descr": ""
@@ -11468,6 +11598,16 @@
      "from": "a",
      "to": "d",
      "label": "Web app",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:d->a@2",
+     "kind": "rel",
+     "from": "d",
+     "to": "a",
+     "label": "Ü",
      "extra": [],
      "techn": "",
      "descr": ""
@@ -11513,6 +11653,15 @@
     "range": [
      47,
      69
+    ]
+   },
+   {
+    "code": "C4_UNKNOWN_END",
+    "severity": "error",
+    "message": "C4 rel \"d\" -> \"a\" references an unknown shape or boundary",
+    "range": [
+     72,
+     86
     ]
    },
    {
@@ -11808,7 +11957,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      60,
      61
@@ -12646,9 +12795,19 @@
      "kind": "rel_b",
      "from": "b",
      "to": "b",
-     "label": "A",
+     "label": "Ü",
      "extra": [],
      "techn": "A",
+     "descr": ""
+    },
+    {
+     "ast": "rel:b->b@2",
+     "kind": "rel_b",
+     "from": "b",
+     "to": "b",
+     "label": "A",
+     "extra": [],
+     "techn": "",
      "descr": ""
     }
    ],
@@ -12943,7 +13102,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      14,
      15
@@ -14819,7 +14978,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      15,
      16
@@ -15164,7 +15323,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      184,
      185
@@ -15272,7 +15431,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      38,
      39
@@ -15679,7 +15838,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      12,
      13
@@ -16104,7 +16263,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      112,
      113
@@ -16855,7 +17014,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      43,
      44
@@ -17381,7 +17540,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      16,
      17
@@ -17390,7 +17549,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      41,
      42
@@ -18136,7 +18295,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      127,
      128
@@ -18732,10 +18891,10 @@
    "relations": [
     {
      "ast": "rel:a->d",
-     "kind": "rel_u",
+     "kind": "rel",
      "from": "a",
      "to": "d",
-     "label": "Ü",
+     "label": "",
      "extra": [],
      "techn": "",
      "descr": ""
@@ -18746,6 +18905,16 @@
      "from": "b",
      "to": "c",
      "label": "x<br>y",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->d@2",
+     "kind": "rel_u",
+     "from": "a",
+     "to": "d",
+     "label": "Ü",
      "extra": [],
      "techn": "",
      "descr": ""
@@ -18771,6 +18940,15 @@
     "range": [
      127,
      151
+    ]
+   },
+   {
+    "code": "C4_UNKNOWN_END",
+    "severity": "error",
+    "message": "C4 rel \"a\" -> \"d\" references an unknown shape or boundary",
+    "range": [
+     207,
+     227
     ]
    }
   ]
@@ -19191,7 +19369,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      71,
      72
@@ -19394,7 +19572,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      14,
      15
@@ -19403,7 +19581,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      26,
      27
@@ -20358,7 +20536,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      135,
      136
@@ -20494,7 +20672,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      57,
      58
@@ -21947,7 +22125,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      14,
      15
@@ -21974,7 +22152,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      134,
      135
@@ -23169,7 +23347,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      41,
      42
@@ -23187,7 +23365,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      82,
      83
@@ -23353,7 +23531,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a line break, got `d`.",
+    "message": "Expected a line break, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      206,
      207
@@ -25643,7 +25821,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      13,
      14
@@ -26687,7 +26865,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      97,
      98
@@ -26721,7 +26899,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      12,
      13
@@ -27149,12 +27327,21 @@
   },
   "diagnostics": [
    {
-    "code": "C4_DIRECTION",
+    "code": "UNEXPECTED",
     "severity": "error",
-    "message": "C4 has no `direction` statement: elements are laid out in statement order. A line holding `direction TB`, `BT`, `RL` or `LR` is read as one, even inside a label; reword it.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `(`.",
     "range": [
-     13,
-     44
+     15,
+     16
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `L`.",
+    "range": [
+     40,
+     41
     ]
    },
    {
@@ -27260,7 +27447,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      128,
      129
@@ -27269,7 +27456,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      169,
      170
@@ -28093,12 +28280,12 @@
     ]
    },
    {
-    "code": "C4_DIRECTION",
+    "code": "UNEXPECTED",
     "severity": "error",
-    "message": "C4 has no `direction` statement: elements are laid out in statement order. A line holding `direction TB`, `BT`, `RL` or `LR` is read as one, even inside a label; reword it.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `b`.",
     "range": [
-     172,
-     190
+     174,
+     175
     ]
    },
    {
@@ -29171,7 +29358,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      41,
      42
@@ -29226,7 +29413,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      15,
      16
@@ -29467,7 +29654,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      105,
      106
@@ -29652,7 +29839,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      224,
      225
@@ -29792,7 +29979,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      93,
      94
@@ -29901,7 +30088,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      12,
      13
@@ -29919,7 +30106,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      47,
      48
@@ -30058,7 +30245,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      88,
      89
@@ -30791,7 +30978,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      54,
      55
@@ -31431,7 +31618,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      199,
      200
@@ -31530,7 +31717,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      111,
      112
@@ -31796,7 +31983,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      79,
      80
@@ -32291,7 +32478,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      15,
      16
@@ -32309,7 +32496,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      43,
      44
@@ -33675,7 +33862,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      123,
      124
@@ -34880,7 +35067,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      23,
      24
@@ -35156,7 +35343,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`.",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
     "range": [
      133,
      134

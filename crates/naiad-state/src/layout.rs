@@ -270,6 +270,7 @@ impl Measure<'_> {
                 markdown: true,
                 style: bits,
                 keep_words: false,
+                ..Default::default()
             },
         )
     }

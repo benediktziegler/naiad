@@ -136,20 +136,36 @@ fn faces() -> &'static [(&'static str, Unpacked)] {
     })
 }
 
+/// Names measured with the Courier New row (D644): Courier, the generic monospace families, and
+/// the monospace fonts whose advance is within 1% of Courier New's 600/1000 em.
+const MONO_ALIASES: &[&str] = &[
+    "courier",
+    "monospace",
+    "ui-monospace",
+    "andale mono",
+    "dejavu sans mono",
+    "liberation mono",
+    "menlo",
+    "monaco",
+    "pt mono",
+];
+
+/// The built-in face for a family name (lower case), through the monospace aliases.
 fn face(name: &str) -> Option<&'static Unpacked> {
+    let name = if MONO_ALIASES.contains(&name) {
+        "courier new"
+    } else {
+        name
+    };
     faces().iter().find(|(n, _)| *n == name).map(|(_, f)| f)
 }
 
 fn face_for(stack: &str) -> &'static Unpacked {
     // The usual stack is ASCII: match it without building `family_names`.
     let found = if stack.is_ascii() {
-        stack.split(',').find_map(|name| {
-            let name = family_name(name).trim();
-            faces()
-                .iter()
-                .find(|(n, _)| n.eq_ignore_ascii_case(name))
-                .map(|(_, f)| f)
-        })
+        stack
+            .split(',')
+            .find_map(|name| face(&family_name(name).trim().to_ascii_lowercase()))
     } else {
         family_names(stack).iter().find_map(|name| face(name))
     };

@@ -77,19 +77,22 @@ const CELLS: Lengths = Lengths {
 struct MetaRow {
     grow: f64,
     lift: f64,
-    stack: bool,
 }
 
 const PX_META_ROW: MetaRow = MetaRow {
     grow: 0.5,
     lift: 0.25,
-    stack: false,
 };
 
 const CELL_META_ROW: MetaRow = MetaRow {
     grow: 1.0,
     lift: 0.0,
-    stack: true,
+};
+
+/// A card whose ticket and assignee do not fit side by side stacks them, in either unit.
+const STACKED_META_ROW: MetaRow = MetaRow {
+    grow: 1.0,
+    lift: 0.0,
 };
 
 /// v12 places every column's top at `−COLUMN_TOP × W`.
@@ -423,18 +426,17 @@ fn card_of(
     top: f64,
 ) -> CardLayout {
     let l = env.lengths;
-    let meta = env.meta;
     let wrap = env.section_width - l.wrap_inset;
     let title = env.measure(Some(source.title), wrap);
     let ticket = env.measure(source.ticket, wrap);
     let assignee = env.measure(source.assigned, wrap);
     let width = env.section_width - l.card_inset;
     let left = centre - width / 2.0;
-    let stacked = meta.stack
-        && match (&ticket, &assignee) {
-            (Some(t), Some(a)) => t.width + a.width >= width - 2.0 * l.label_inset,
-            _ => false,
-        };
+    let stacked = match (&ticket, &assignee) {
+        (Some(t), Some(a)) => t.width + a.width >= width - 2.0 * l.label_inset,
+        _ => false,
+    };
+    let meta = if stacked { STACKED_META_ROW } else { env.meta };
     let meta_row = if stacked {
         height_of(ticket.as_ref()) + height_of(assignee.as_ref())
     } else {

@@ -195,7 +195,16 @@ fn draw_expression(paints: &Paints, w: &mut SvgWriter, e: &Placed, translated: b
             ),
         ];
         w.leaf("rect", &attrs);
-        draw_text(w, t, &e.ast, &[("fill", paints.get(text))]);
+        let literal = e.kind == "terminal" && crate::layout::keeps_spaces(&t.text);
+        draw_text(
+            w,
+            t,
+            &e.ast,
+            &[
+                ("fill", paints.get(text)),
+                ("xml:space", s("preserve").filter(|_| literal)),
+            ],
+        );
     }
     w.close();
 }

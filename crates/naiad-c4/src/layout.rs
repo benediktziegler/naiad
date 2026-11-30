@@ -482,6 +482,7 @@ impl Ctx<'_> {
                 markdown: false,
                 style,
                 keep_words: true,
+                ..Default::default()
             },
         );
         Some(Measured {

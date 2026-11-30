@@ -149,7 +149,10 @@ struct Frame<'a> {
 }
 
 impl Frame<'_> {
-    fn measure(&self, text: &str, font: &Font, style: Style) -> Text {
+    /// Entity codes are decoded here (D563): a name is measured and drawn as its characters.
+    fn measure(&self, written: &str, font: &Font, style: Style) -> Text {
+        let text = naiad_core::text::decode_entities(written);
+        let text = text.as_str();
         let empty = text.is_empty();
         Text {
             text: text.to_owned(),
