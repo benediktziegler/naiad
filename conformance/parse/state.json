@@ -2068,14 +2068,6 @@
     "severity": "warning",
     "range": [
      18,
-     25
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     26,
      27
     ]
    }
@@ -2568,7 +2560,8 @@
    "classes": [],
    "links": [],
    "accTitle": "",
-   "accDescr": ""
+   "accDescr": "",
+   "title": "FM"
   },
   "diagnostics": []
  },
@@ -3900,7 +3893,7 @@
     "severity": "warning",
     "range": [
      155,
-     164
+     166
     ]
    }
   ]
@@ -4575,7 +4568,7 @@
     "severity": "warning",
     "range": [
      91,
-     100
+     102
     ]
    },
    {
@@ -4583,38 +4576,6 @@
     "severity": "warning",
     "range": [
      142,
-     156
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     157,
-     160
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     161,
-     166
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     167,
-     168
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     169,
      170
     ]
    }
@@ -4631,8 +4592,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "é",
@@ -5123,8 +5083,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "A",
@@ -5640,22 +5599,6 @@
     "severity": "warning",
     "range": [
      119,
-     128
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     131,
-     132
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     133,
      135
     ]
    },
@@ -5846,15 +5789,7 @@
     "severity": "warning",
     "range": [
      70,
-     79
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     80,
-     83
+     85
     ]
    }
   ]
@@ -6295,7 +6230,7 @@
     "severity": "warning",
     "range": [
      53,
-     68
+     70
     ]
    }
   ]
@@ -6750,8 +6685,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "1",
@@ -6858,22 +6792,6 @@
     "severity": "warning",
     "range": [
      152,
-     161
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     164,
-     165
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     166,
      168
     ]
    }
@@ -7155,14 +7073,6 @@
     "severity": "warning",
     "range": [
      19,
-     28
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     29,
      34
     ]
    }
@@ -7582,8 +7492,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "Idle",
@@ -8175,8 +8084,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "1",
@@ -8532,14 +8440,6 @@
     "severity": "warning",
     "range": [
      56,
-     65
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     66,
      70
     ]
    },
@@ -8548,14 +8448,6 @@
     "severity": "warning",
     "range": [
      83,
-     92
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     93,
      98
     ]
    },
@@ -8564,22 +8456,6 @@
     "severity": "warning",
     "range": [
      110,
-     132
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     133,
-     136
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     137,
      138
     ]
    },
@@ -8894,14 +8770,6 @@
     "severity": "warning",
     "range": [
      78,
-     87
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     88,
      91
     ]
    }
@@ -9317,14 +9185,6 @@
     "severity": "warning",
     "range": [
      135,
-     142
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     143,
      144
     ]
    }
@@ -10675,14 +10535,6 @@
     "severity": "warning",
     "range": [
      53,
-     60
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     61,
      62
     ]
    },
@@ -10691,46 +10543,6 @@
     "severity": "warning",
     "range": [
      148,
-     157
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     158,
-     162
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     163,
-     164
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     165,
-     166
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     167,
-     168
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     169,
      173
     ]
    },
@@ -10968,8 +10780,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "D",
@@ -11129,14 +10940,6 @@
     "severity": "warning",
     "range": [
      83,
-     92
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     93,
      96
     ]
    }
@@ -11600,30 +11403,6 @@
     "severity": "warning",
     "range": [
      58,
-     67
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     68,
-     73
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     74,
-     75
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     76,
      77
     ]
    },
@@ -11632,7 +11411,7 @@
     "severity": "warning",
     "range": [
      147,
-     156
+     158
     ]
    }
   ]
@@ -11800,8 +11579,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "Comp",
@@ -11867,38 +11645,6 @@
     "severity": "warning",
     "range": [
      77,
-     86
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     87,
-     88
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     89,
-     90
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     91,
-     92
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     93,
      94
     ]
    },
@@ -12126,38 +11872,6 @@
     "severity": "warning",
     "range": [
      122,
-     131
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     132,
-     135
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     136,
-     137
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     138,
-     139
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     140,
      141
     ]
    },
@@ -12166,15 +11880,7 @@
     "severity": "warning",
     "range": [
      172,
-     183
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     184,
-     187
+     189
     ]
    }
   ]
@@ -12348,8 +12054,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     }
    ],
    "regions": [],
@@ -12389,14 +12094,6 @@
     "severity": "warning",
     "range": [
      74,
-     81
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     82,
      83
     ]
    }
@@ -12535,22 +12232,6 @@
     "severity": "warning",
     "range": [
      64,
-     76
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     77,
-     80
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     81,
      82
     ]
    }
@@ -12793,30 +12474,6 @@
     "severity": "warning",
     "range": [
      81,
-     90
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     91,
-     94
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     95,
-     96
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     97,
      98
     ]
    },
@@ -12825,14 +12482,6 @@
     "severity": "warning",
     "range": [
      152,
-     170
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     171,
      173
     ]
    }
@@ -13566,14 +13215,6 @@
     "severity": "warning",
     "range": [
      37,
-     46
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     47,
      48
     ]
    }
@@ -13794,22 +13435,6 @@
     "severity": "warning",
     "range": [
      28,
-     40
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     41,
-     44
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     45,
      46
     ]
    }
@@ -13994,22 +13619,6 @@
     "severity": "warning",
     "range": [
      91,
-     104
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     105,
-     106
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     107,
      116
     ]
    },
@@ -14366,8 +13975,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "state",
@@ -14703,14 +14311,6 @@
     "severity": "warning",
     "range": [
      104,
-     113
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     114,
      115
     ]
    }
@@ -15101,8 +14701,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "D"
+     "styles": []
     }
    ],
    "regions": [],
@@ -15412,22 +15011,6 @@
     "severity": "warning",
     "range": [
      47,
-     60
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     61,
-     64
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     65,
      74
     ]
    }
@@ -15814,14 +15397,6 @@
     "severity": "warning",
     "range": [
      19,
-     28
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     29,
      34
     ]
    }
@@ -17002,8 +16577,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "A",
@@ -17515,7 +17089,7 @@
     "severity": "warning",
     "range": [
      46,
-     55
+     57
     ]
    },
    {
@@ -17838,14 +17412,6 @@
     "severity": "warning",
     "range": [
      36,
-     43
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     44,
      45
     ]
    },
@@ -18429,7 +17995,7 @@
      "descriptions": [],
      "classes": [],
      "styles": [],
-     "parent": "D"
+     "parent": "Comp"
     },
     {
      "id": "é",
@@ -18622,8 +18188,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "B",
@@ -18938,14 +18503,6 @@
     "severity": "warning",
     "range": [
      18,
-     27
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     28,
      29
     ]
    },
@@ -18954,14 +18511,6 @@
     "severity": "warning",
     "range": [
      46,
-     55
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     56,
      57
     ]
    }
@@ -19511,7 +19060,7 @@
     "severity": "warning",
     "range": [
      49,
-     58
+     60
     ]
    }
   ]
@@ -19687,30 +19236,6 @@
     "severity": "warning",
     "range": [
      74,
-     83
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     84,
-     85
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     86,
-     87
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     88,
      89
     ]
    }
@@ -20401,30 +19926,6 @@
     "severity": "warning",
     "range": [
      46,
-     55
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     56,
-     59
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     60,
-     61
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     62,
      63
     ]
    },
@@ -21002,22 +20503,6 @@
     "severity": "warning",
     "range": [
      28,
-     37
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     40,
-     41
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     42,
      44
     ]
    },
@@ -21026,38 +20511,6 @@
     "severity": "warning",
     "range": [
      53,
-     62
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     63,
-     66
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     69,
-     70
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     71,
-     72
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     73,
      74
     ]
    }
@@ -21286,22 +20739,6 @@
     "severity": "warning",
     "range": [
      143,
-     152
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     157,
-     158
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     159,
      160
     ]
    }
@@ -21485,30 +20922,6 @@
     "severity": "warning",
     "range": [
      72,
-     81
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     86,
-     87
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     88,
-     89
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     90,
      91
     ]
    }
@@ -21771,8 +21184,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "A",
@@ -22635,22 +22047,6 @@
     "severity": "warning",
     "range": [
      34,
-     43
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     46,
-     47
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     48,
      50
     ]
    }
@@ -22676,8 +22072,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "x_y",
@@ -23040,46 +22435,6 @@
     "severity": "warning",
     "range": [
      89,
-     101
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     102,
-     106
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     107,
-     109
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     110,
-     114
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     115,
-     116
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     117,
      119
     ]
    }
@@ -23136,8 +22491,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "D"
+     "styles": []
     },
     {
      "id": "root_end",
@@ -23259,38 +22613,6 @@
     "severity": "warning",
     "range": [
      83,
-     92
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     93,
-     96
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     97,
-     98
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     99,
-     100
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     101,
      102
     ]
    }
@@ -23573,22 +22895,6 @@
     "severity": "warning",
     "range": [
      24,
-     35
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     36,
-     39
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     40,
      44
     ]
    }
@@ -23605,8 +22911,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "B",
@@ -24053,14 +23358,6 @@
     "severity": "warning",
     "range": [
      124,
-     133
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     134,
      138
     ]
    }
@@ -24489,7 +23786,7 @@
     "severity": "warning",
     "range": [
      47,
-     56
+     58
     ]
    }
   ]
@@ -24799,8 +24096,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C:region2"
+     "styles": []
     },
     {
      "id": "x_y",
@@ -25059,14 +24355,6 @@
     "severity": "warning",
     "range": [
      19,
-     28
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     29,
      30
     ]
    }
@@ -25687,14 +24975,6 @@
     "severity": "warning",
     "range": [
      62,
-     69
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     70,
      71
     ]
    }
@@ -25958,7 +25238,7 @@
     "severity": "warning",
     "range": [
      62,
-     71
+     73
     ]
    },
    {
@@ -25966,7 +25246,7 @@
     "severity": "warning",
     "range": [
      76,
-     85
+     90
     ]
    },
    {
@@ -25974,14 +25254,6 @@
     "severity": "warning",
     "range": [
      93,
-     100
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     101,
      102
     ]
    },
@@ -25990,14 +25262,6 @@
     "severity": "warning",
     "range": [
      168,
-     175
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     176,
      177
     ]
    }
@@ -26242,7 +25506,7 @@
      "descriptions": [],
      "classes": [],
      "styles": [],
-     "parent": "C"
+     "parent": "Comp"
     }
    ],
    "regions": [],
@@ -26378,30 +25642,6 @@
     "severity": "warning",
     "range": [
      40,
-     49
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     50,
-     53
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     54,
-     55
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     56,
      58
     ]
    }
@@ -26543,8 +25783,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "b\n    state C"
+     "styles": []
     },
     {
      "id": "1",
@@ -26651,14 +25890,6 @@
     "severity": "warning",
     "range": [
      88,
-     97
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     98,
      99
     ]
    },
@@ -26667,38 +25898,6 @@
     "severity": "warning",
     "range": [
      104,
-     113
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     114,
-     118
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     119,
-     120
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     121,
-     122
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     123,
      124
     ]
    },
@@ -26707,30 +25906,6 @@
     "severity": "warning",
     "range": [
      129,
-     138
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     139,
-     143
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     144,
-     145
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     146,
      147
     ]
    }
@@ -27224,30 +26399,6 @@
     "severity": "warning",
     "range": [
      79,
-     88
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     93,
-     94
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     95,
-     96
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     97,
      98
     ]
    }
@@ -28219,7 +27370,7 @@
     "severity": "warning",
     "range": [
      43,
-     52
+     54
     ]
    }
   ]
@@ -28465,15 +27616,7 @@
     "severity": "warning",
     "range": [
      193,
-     205
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     206,
-     209
+     213
     ]
    },
    {
@@ -28481,38 +27624,6 @@
     "severity": "warning",
     "range": [
      222,
-     234
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     235,
-     238
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     243,
-     244
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     245,
-     246
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     247,
      248
     ]
    }
@@ -28766,7 +27877,7 @@
     "severity": "warning",
     "range": [
      57,
-     66
+     68
     ]
    }
   ]
@@ -29946,30 +29057,6 @@
     "severity": "warning",
     "range": [
      73,
-     82
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     85,
-     86
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     87,
-     88
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     89,
      90
     ]
    },
@@ -29978,15 +29065,7 @@
     "severity": "warning",
     "range": [
      139,
-     151
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     152,
-     155
+     157
     ]
    }
   ]
@@ -30043,8 +29122,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "A",
@@ -31028,8 +30106,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "B",
@@ -31445,38 +30522,6 @@
     "severity": "warning",
     "range": [
      23,
-     32
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     33,
-     34
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     35,
-     36
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     37,
-     38
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     39,
      40
     ]
    }
@@ -31677,14 +30722,6 @@
     "severity": "warning",
     "range": [
      104,
-     113
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     114,
      115
     ]
    }
@@ -31727,8 +30764,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "Comp"
+     "styles": []
     },
     {
      "id": "Comp_start",
@@ -32406,38 +31442,6 @@
     "severity": "warning",
     "range": [
      32,
-     41
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     42,
-     43
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     44,
-     45
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     46,
-     47
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     48,
      49
     ]
    }
@@ -33025,46 +32029,6 @@
     "severity": "warning",
     "range": [
      81,
-     90
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     91,
-     96
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     97,
-     98
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     99,
-     100
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     101,
-     102
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     103,
      107
     ]
    }
@@ -33383,14 +32347,6 @@
     "severity": "warning",
     "range": [
      144,
-     151
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     152,
      153
     ]
    },
@@ -33399,7 +32355,7 @@
     "severity": "warning",
     "range": [
      159,
-     168
+     170
     ]
    }
   ]
@@ -34088,7 +33044,7 @@
     "severity": "warning",
     "range": [
      18,
-     27
+     29
     ]
    },
    {
@@ -34096,22 +33052,6 @@
     "severity": "warning",
     "range": [
      125,
-     134
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     137,
-     138
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     139,
      140
     ]
    }
@@ -34218,14 +33158,6 @@
     "severity": "warning",
     "range": [
      36,
-     43
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     44,
      45
     ]
    }
@@ -34561,14 +33493,6 @@
     "severity": "warning",
     "range": [
      48,
-     55
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     56,
      57
     ]
    }
@@ -34762,30 +33686,6 @@
     "severity": "warning",
     "range": [
      40,
-     49
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     50,
-     51
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     52,
-     53
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     54,
      55
     ]
    },
@@ -34941,8 +33841,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "C",
@@ -35037,7 +33936,7 @@
     "severity": "warning",
     "range": [
      123,
-     132
+     134
     ]
    }
   ]
@@ -35202,22 +34101,6 @@
     "severity": "warning",
     "range": [
      121,
-     130
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     133,
-     134
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     135,
      137
     ]
    }
@@ -35373,38 +34256,6 @@
     "severity": "warning",
     "range": [
      91,
-     100
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     101,
-     106
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     107,
-     108
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     109,
-     110
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     111,
      112
     ]
    },
@@ -35597,14 +34448,6 @@
     "severity": "warning",
     "range": [
      18,
-     27
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     28,
      32
     ]
    },
@@ -35613,30 +34456,6 @@
     "severity": "warning",
     "range": [
      153,
-     162
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     163,
-     168
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     169,
-     170
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     171,
      172
     ]
    }
@@ -35902,8 +34721,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "A",
@@ -36142,14 +34960,6 @@
     "severity": "warning",
     "range": [
      153,
-     162
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     163,
      166
     ]
    }
@@ -36724,8 +35534,7 @@
       "two words"
      ],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "é",
@@ -37346,7 +36155,7 @@
     "severity": "warning",
     "range": [
      89,
-     98
+     100
     ]
    }
   ]
@@ -38287,14 +37096,6 @@
     "severity": "warning",
     "range": [
      18,
-     25
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     26,
      27
     ]
    }
@@ -38498,8 +37299,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "D"
+     "styles": []
     },
     {
      "id": "click",
@@ -39343,23 +38143,7 @@
     "code": "STATE_NOT_DRAWN",
     "severity": "warning",
     "range": [
-     168,
-     171
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     176,
-     177
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     178,
+     156,
      179
     ]
    }
@@ -39697,14 +38481,6 @@
     "severity": "warning",
     "range": [
      67,
-     74
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     75,
      76
     ]
    }
@@ -39851,14 +38627,6 @@
     "severity": "warning",
     "range": [
      59,
-     68
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     69,
      72
     ]
    }
@@ -39939,8 +38707,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "root_start",
@@ -40576,14 +39343,6 @@
     "severity": "warning",
     "range": [
      114,
-     123
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     129,
      133
     ]
    }
@@ -40800,22 +39559,6 @@
     "severity": "warning",
     "range": [
      74,
-     83
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     84,
-     89
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     90,
      91
     ]
    }
@@ -40993,7 +39736,7 @@
     "severity": "warning",
     "range": [
      37,
-     46
+     50
     ]
    },
    {
@@ -41001,22 +39744,6 @@
     "severity": "warning",
     "range": [
      127,
-     143
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     144,
-     148
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     149,
      158
     ]
    }
@@ -41874,8 +40601,7 @@
      "kind": "composite",
      "descriptions": [],
      "classes": [],
-     "styles": [],
-     "parent": "C"
+     "styles": []
     },
     {
      "id": "B",
@@ -41999,30 +40725,6 @@
     "severity": "warning",
     "range": [
      180,
-     189
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     190,
-     195
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     196,
-     197
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     198,
      200
     ]
    }
@@ -42694,38 +41396,6 @@
     "severity": "warning",
     "range": [
      32,
-     41
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     42,
-     43
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     44,
-     45
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     46,
-     47
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     48,
      49
     ]
    },
@@ -42733,23 +41403,7 @@
     "code": "STATE_NOT_DRAWN",
     "severity": "warning",
     "range": [
-     138,
-     142
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     143,
-     145
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     146,
+     122,
      147
     ]
    }
@@ -43696,22 +42350,6 @@
     "severity": "warning",
     "range": [
      82,
-     91
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     92,
-     93
-    ]
-   },
-   {
-    "code": "STATE_NOT_DRAWN",
-    "severity": "warning",
-    "range": [
-     94,
      95
     ]
    }

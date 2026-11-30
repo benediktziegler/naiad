@@ -314,6 +314,7 @@ impl Measure<'_> {
                 markdown: false,
                 style: bits,
                 keep_words: false,
+                ..Default::default()
             },
         )
     }

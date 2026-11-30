@@ -26,12 +26,13 @@ pub enum SecurityLevel {
 const DEFAULT_SCHEMES: &[&str] = &["http", "https", "mailto"];
 
 /// v12's levels that v13 dropped: they act as the default, with a warning.
-const V12_LEVELS: [&str; 3] = ["loose", "antiscript", "sandbox"];
+const V12_LEVELS: [&str; 2] = ["antiscript", "sandbox"];
 
 /// Maps a configured `securityLevel` (upstream's `resolveSecurityLevel`) to one of the two
-/// v13 levels: unset or `"default"` is [`SecurityLevel::Default`], `"strict"` is
-/// [`SecurityLevel::Strict`], and anything else is the default with a `SECURITY_LEVEL`
-/// warning (v12's `loose`, `antiscript` and `sandbox` by name, other values as JSON).
+/// v13 levels: unset, `"default"` or `"loose"` is [`SecurityLevel::Default`] (`loose` is what
+/// turns click callbacks on upstream, D554, D634), `"strict"` is [`SecurityLevel::Strict`], and
+/// anything else is the default with a `SECURITY_LEVEL` warning (v12's `antiscript` and
+/// `sandbox` by name, other values as JSON).
 pub fn resolve_security_level(
     value: Option<&serde_json::Value>,
     warnings: &mut Vec<Diagnostic>,
@@ -39,7 +40,7 @@ pub fn resolve_security_level(
     use serde_json::Value;
     let value = match value {
         None | Some(Value::Null) => return SecurityLevel::Default,
-        Some(Value::String(s)) if s == "default" => return SecurityLevel::Default,
+        Some(Value::String(s)) if s == "default" || s == "loose" => return SecurityLevel::Default,
         Some(Value::String(s)) if s == "strict" => return SecurityLevel::Strict,
         Some(v) => v,
     };

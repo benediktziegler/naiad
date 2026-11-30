@@ -100,6 +100,86 @@ pub fn check_color(value: &str) -> Option<String> {
     (depth == 0).then(|| v.to_owned())
 }
 
+/// The words besides the named colours and `transparent` that CSS reads as a colour, or as the
+/// paint of a shape (`none`), lower case: the CSS-wide keywords, `currentColor` and the system
+/// colours of CSS Color 4, deprecated ones included.
+const COLOR_KEYWORDS: &[&str] = &[
+    "none",
+    "currentcolor",
+    "inherit",
+    "initial",
+    "unset",
+    "revert",
+    "revert-layer",
+    "accentcolor",
+    "accentcolortext",
+    "activetext",
+    "buttonborder",
+    "buttonface",
+    "buttontext",
+    "canvas",
+    "canvastext",
+    "field",
+    "fieldtext",
+    "graytext",
+    "highlight",
+    "highlighttext",
+    "linktext",
+    "mark",
+    "marktext",
+    "selecteditem",
+    "selecteditemtext",
+    "visitedtext",
+    "activeborder",
+    "activecaption",
+    "appworkspace",
+    "background",
+    "buttonhighlight",
+    "buttonshadow",
+    "captiontext",
+    "inactiveborder",
+    "inactivecaption",
+    "inactivecaptiontext",
+    "infobackground",
+    "infotext",
+    "menu",
+    "menutext",
+    "scrollbar",
+    "threeddarkshadow",
+    "threedface",
+    "threedhighlight",
+    "threedlightshadow",
+    "threedshadow",
+    "window",
+    "windowframe",
+    "windowtext",
+];
+
+/// A colour an author gives, in a style statement, the config or `themeVariables` (D690): what
+/// [`check_color`] allows, less the words and hex digits CSS does not know.
+pub fn check_css_color(value: &str) -> Option<String> {
+    let v = js_trim(value);
+    let known = COLOR_KEYWORDS.contains(&v.to_lowercase().as_str())
+        || re_func(v)
+        || crate::theme::color::parse_color(v).is_some();
+    if known { check_color(v) } else { None }
+}
+
+/// `^[a-z-]+\s*\(.*\)$`i (`.` stops at line terminators).
+fn re_func(v: &str) -> bool {
+    let name = v
+        .bytes()
+        .take_while(|c| c.is_ascii_alphabetic() || *c == b'-')
+        .count();
+    if name == 0 {
+        return false;
+    }
+    let rest = v[name..].trim_start_matches(is_space);
+    rest.starts_with('(')
+        && rest.ends_with(')')
+        && !rest.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+}
+
 /// `^\s*--(?:mermaid-|_)[\w-]`
 fn var_arg(s: &str) -> bool {
     let t = s.trim_start_matches(is_space);
@@ -325,6 +405,8 @@ const PROPERTIES: &[(&str, Check, Target)] = &[
     ("fill", Check::Color, Target::Shape),
     ("stroke", Check::Color, Target::Shape),
     ("stroke-width", Check::Length, Target::Shape),
+    ("rx", Check::Length, Target::Shape),
+    ("ry", Check::Length, Target::Shape),
     ("stroke-dasharray", Check::Dash, Target::Shape),
     ("stroke-dashoffset", Check::Length, Target::Shape),
     ("stroke-opacity", Check::Opacity, Target::Shape),
@@ -352,7 +434,7 @@ const WEIGHTS: &[&str] = &[
 fn check_value(kind: Check, v: &str) -> Option<String> {
     let lower = v.to_lowercase();
     match kind {
-        Check::Color => check_color(v),
+        Check::Color => check_css_color(v),
         Check::Length => check_length(v),
         Check::Size => {
             if FONT_SIZES.contains(&lower.as_str()) {

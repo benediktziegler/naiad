@@ -217,6 +217,7 @@ struct Parts {
     label: String,
     shape: Shape,
     indent: usize,
+    markdown: bool,
 }
 
 struct MindmapParser<'a> {
@@ -713,6 +714,7 @@ impl<'a> MindmapParser<'a> {
             node_id,
             shape: Shape::Default,
             indent,
+            markdown: false,
         };
         let range_start = self.start_of(first);
         let mut range_end = self.end_of(first);
@@ -739,6 +741,7 @@ impl<'a> MindmapParser<'a> {
         }
         let text = self.next();
         parts.label = self.raw(text);
+        parts.markdown = text > 0 && self.kind_at(text - 1) == t::MD_STRING_START;
         *end = self.end_of(text);
         if self.kind() != t::NODE_DEND {
             if self.kind() == kind::EOF {
@@ -760,6 +763,7 @@ impl<'a> MindmapParser<'a> {
             label,
             shape,
             indent,
+            markdown,
         } = parts;
         let id = node_id.unwrap_or_else(|| label.clone());
         let ast = self.ids.node(js_trim(&id));
@@ -805,6 +809,7 @@ impl<'a> MindmapParser<'a> {
             classes: Vec::new(),
             icon: None,
             section: None,
+            markdown,
         });
         self.last = Some(index);
         self.open.push(Open { index, level });

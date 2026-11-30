@@ -255,6 +255,10 @@ pub struct Builder {
     /// list ([`list`](Self::list)) bounded, so deep nesting fails in linear time.
     max_open: usize,
     overflow: usize,
+    /// The most participants and messages (`NODE_LIMIT`, `EDGE_LIMIT`), and the messages so far.
+    max_nodes: usize,
+    max_edges: usize,
+    messages: usize,
     current_box: Option<usize>,
     last_created: Option<(String, (usize, usize))>,
     last_destroyed: Option<(String, (usize, usize))>,
@@ -268,11 +272,32 @@ pub struct Builder {
 }
 
 impl Builder {
-    /// A builder that holds at most `max_open` open blocks.
-    pub fn with_max_open(max_open: usize) -> Self {
+    /// A builder that holds at most `max_open` open blocks and reports more than `max_nodes`
+    /// participants or `max_edges` messages.
+    pub fn with_caps(max_open: usize, max_nodes: usize, max_edges: usize) -> Self {
         Self {
             max_open,
+            max_nodes,
+            max_edges,
             ..Self::default()
+        }
+    }
+
+    /// Upstream's `checkLimit`: an error at the first item over the cap.
+    fn check_limit(&mut self, nodes: bool, count: usize, at: (usize, usize)) {
+        let (cap, code, what) = if nodes {
+            (self.max_nodes, "NODE_LIMIT", "participants")
+        } else {
+            (self.max_edges, "EDGE_LIMIT", "messages")
+        };
+        if count > cap && count - 1 <= cap {
+            self.error(
+                code,
+                format!(
+                    "The diagram has more than {cap} {what}, the limit. The limit is set by the page or app that renders the diagram."
+                ),
+                at,
+            );
         }
     }
 
@@ -445,6 +470,8 @@ impl Builder {
                 p.destroy_ast = Some(d.clone());
             }
             self.order.push(id.clone());
+            let size = self.order.len();
+            self.check_limit(true, size, parts.range);
         }
         if let Some(b) = self.current_box {
             self.boxes[b].participants.push(id);
@@ -535,6 +562,8 @@ impl Builder {
             self.gone.insert(e);
         }
         self.list().push(Statement::Message(m));
+        self.messages += 1;
+        self.check_limit(false, self.messages, range);
     }
 
     /// An activation on `id` (`activate`, `+`).

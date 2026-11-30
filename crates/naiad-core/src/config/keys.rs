@@ -200,6 +200,17 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("wrap", Node::Key),
         ("wrapPadding", Node::Key),
     ])),
+    ("c4beta", Node::Tree(&[
+        ("diagramPadding", Node::Key),
+        ("hideStereotypes", Node::Key),
+        ("layout", Node::Key),
+        ("look", Node::Key),
+        ("personWrappingWidth", Node::Key),
+        ("showStereotypes", Node::Key),
+        ("theme", Node::Key),
+        ("useMaxWidth", Node::Key),
+        ("useWidth", Node::Key),
+    ])),
     ("cdnBase", Node::Key),
     ("class", Node::Tree(&[
         ("arrowMarkerAbsolute", Node::Key),
@@ -282,6 +293,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
             ("bottom", Node::Key),
             ("top", Node::Key),
         ])),
+        ("subGraphTitlePosition", Node::Key),
         ("theme", Node::Key),
         ("titleTopMargin", Node::Key),
         ("useMaxWidth", Node::Key),
@@ -621,7 +633,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("useWidth", Node::Key),
     ])),
     ("theme", Node::Key),
-    ("themeCSS", Node::Key),
+    ("themeCSS", Node::Removed),
     ("themeVariables", Node::Open),
     ("timeline", Node::Tree(&[
         ("activationWidth", Node::Key),
@@ -787,6 +799,7 @@ pub(super) static KEY_NOTES: &[(&str, Note)] = &[
     ("dompurifyConfig", Note { since: Some("13.0.0"), reason: Some("v13 has no HTML sanitizer: output is safe by construction (R-SEC-1)."), replacement: Some("none"), moved_to: None }),
     ("flowchart.htmlLabels", Note { since: Some("13.0.0"), reason: Some("Labels are SVG text only; there is no HTML label mode (D5)."), replacement: Some("none; labels support a markdown subset rendered as SVG text"), moved_to: None }),
     ("htmlLabels", Note { since: Some("13.0.0"), reason: Some("Labels are SVG text only; there is no HTML label mode (D5)."), replacement: Some("none; labels support a markdown subset rendered as SVG text"), moved_to: None }),
+    ("themeCSS", Note { since: Some("13.0.0"), reason: Some("v13 output carries no author stylesheet (R-SEC-2)."), replacement: Some("`themeVariables`, or `--mermaid-*` CSS variables set by the host page"), moved_to: None }),
 ];
 
 /// Keys diagram text can never set: `INTEGRATOR_ONLY_KEYS` and the default `secure` list,

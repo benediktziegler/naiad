@@ -36,7 +36,9 @@ use serde_json::{Map, Value};
 use crate::Diagnostic;
 use crate::jsnum::{json_string_prefix, parse_number};
 use crate::preprocess::js_trim;
-use crate::svg::{check_color, check_filter, check_style, num, split_top_level, style_scope};
+use crate::svg::{
+    check_color, check_css_color, check_filter, check_style, num, split_top_level, style_scope,
+};
 use color::{
     Hsl, Rgba, adjust_channels, composite, contrast_ratio, format_color, hsl_to_rgb, invert_color,
     khroma_rgb, luminance, mix_colors, parse_color, rgb_to_hsl, shift_hsl,
@@ -345,7 +347,7 @@ fn check_value(kind: Kind, raw: &Value) -> Option<String> {
     };
     let v = js_trim(&text);
     match kind {
-        Kind::Color => check_color(v),
+        Kind::Color => check_css_color(v),
         Kind::Length => re_size(v).map(|_| v.to_owned()),
         Kind::Padding => (re_size(v).is_some() || re_padding(v).is_some()).then(|| v.to_owned()),
         Kind::Weight => {
@@ -774,7 +776,15 @@ impl Resolver {
 
     fn spec_value(&self, i: usize) -> Option<Res> {
         if let Some(text) = self.source(i) {
-            return Some(self.literal(self.defs.get(i).kind, text));
+            // A base colour that is not a CSS colour is a rule (`invert(background)`, #797).
+            let d = self.defs.get(i);
+            if d.kind == Kind::Color
+                && lookup(self.spec.base, d.name).is_some()
+                && check_color(text).is_none()
+            {
+                return Some(self.evaluate(&parse_rule(text)));
+            }
+            return Some(self.literal(d.kind, text));
         }
         self.rule(i).map(|r| self.evaluate(&parse_rule(r)))
     }
@@ -1296,9 +1306,13 @@ fn palette_source(
             continue;
         };
         let items: Option<Vec<Option<String>>> = match raw {
-            Value::Array(a) => Some(a.iter().map(|c| c.as_str().and_then(check_color)).collect()),
+            Value::Array(a) => Some(
+                a.iter()
+                    .map(|c| c.as_str().and_then(check_css_color))
+                    .collect(),
+            ),
             Value::String(s) => {
-                split_top_level(s, true).map(|l| l.iter().map(|c| check_color(c)).collect())
+                split_top_level(s, true).map(|l| l.iter().map(|c| check_css_color(c)).collect())
             }
             _ => None,
         };
@@ -1320,7 +1334,7 @@ fn palette_source(
         if n >= slot_limit(p) || raw.is_null() || raw.as_str() == Some("") {
             continue;
         }
-        match raw.as_str().and_then(check_color) {
+        match raw.as_str().and_then(check_css_color) {
             Some(c) => numbered.push((key.clone(), c)),
             None => drop(key, raw),
         }

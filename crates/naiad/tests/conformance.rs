@@ -11,7 +11,8 @@
 //! then naiad's options must fail to read.
 //!
 //! Regenerate goldens with `conformance/tools` (see its `generate.mjs`). Set `NAIAD_BLESS=1`
-//! to write naiad's output next to each failing golden as `<case>.actual.svg` for diffing.
+//! to write naiad's output next to each failing golden as `<case>.actual.svg` for diffing, and
+//! `NAIAD_DIAGRAMS=<folder>,…` to check only some folders.
 
 #![cfg(any(feature = "pie", feature = "flowchart", feature = "sequence"))]
 
@@ -36,6 +37,8 @@ fn corpus_matches_goldens() {
         "upstream renders the goldens with the id `naiad`"
     );
     let bless = std::env::var_os("NAIAD_BLESS").is_some();
+    // `NAIAD_DIAGRAMS=pie,flowchart` checks only those folders.
+    let only = std::env::var("NAIAD_DIAGRAMS").ok();
     let mut checked = 0;
     let mut failures = Vec::new();
     let mut diagrams: Vec<_> = ["corpus", "configured"]
@@ -46,7 +49,11 @@ fn corpus_matches_goldens() {
     diagrams.sort();
     for dir in diagrams {
         let diagram = dir.file_name().unwrap().to_str().unwrap().to_owned();
-        if !enabled(&diagram) {
+        if !enabled(&diagram)
+            || only
+                .as_ref()
+                .is_some_and(|o| !o.split(',').any(|d| d == diagram))
+        {
             continue;
         }
         let mut cases: Vec<_> = fs::read_dir(&dir)

@@ -2311,7 +2311,7 @@
      "sources": [],
      "sourceAstIds": [],
      "data": {
-      "text": "Fish & chips &amp; # &y;"
+      "text": "Fish & chips &amp; # #y;"
      },
      "astId": "frame:01"
     }

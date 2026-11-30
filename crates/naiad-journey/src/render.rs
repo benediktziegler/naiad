@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use naiad_core::preprocess::js_trim;
-use naiad_core::svg::{Attrs, SvgWriter, Value, check_color};
+use naiad_core::svg::{Attrs, SvgWriter, Value, check_color, check_css_color};
 use naiad_core::text::{Font, LabelBox};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
@@ -60,7 +60,7 @@ impl FixedColors {
 struct Paint {
     text: String,
     fills: BTreeMap<usize, String>,
-    section_colours: Option<Vec<String>>,
+    section_colours: Vec<Option<String>>,
     actors: BTreeMap<usize, String>,
     face: String,
     title: String,
@@ -78,10 +78,10 @@ impl Paint {
     }
 
     fn label_of(&self, band: Option<usize>) -> String {
-        match (band, &self.section_colours) {
-            (Some(b), Some(c)) if !c.is_empty() => c[b % c.len()].clone(),
-            _ => self.text.clone(),
-        }
+        let c = &self.section_colours;
+        band.filter(|_| !c.is_empty())
+            .and_then(|b| c[b % c.len()].clone())
+            .unwrap_or_else(|| self.text.clone())
     }
 
     fn actor_of(&self, slot: usize) -> String {
@@ -138,21 +138,25 @@ fn dropped(warnings: &mut Vec<Diagnostic>, key: &str, value: &Json) {
     ));
 }
 
-/// A config colour list, checked; `None` when unset. A refused entry warns and is left out.
+/// A config colour list, checked; empty when unset. A refused entry warns and is `None`, so
+/// the entries after it keep their places (D690).
 fn colour_list(
     raw: Option<&Vec<Json>>,
     key: &str,
     warnings: &mut Vec<Diagnostic>,
-) -> Option<Vec<String>> {
-    let raw = raw?;
-    let mut out = Vec::new();
-    for c in raw {
-        match c.as_str().and_then(check_color) {
-            Some(safe) => out.push(safe),
-            None => dropped(warnings, key, c),
-        }
-    }
-    Some(out)
+) -> Vec<Option<String>> {
+    let Some(raw) = raw else {
+        return Vec::new();
+    };
+    raw.iter()
+        .map(|c| {
+            let safe = c.as_str().and_then(check_css_color);
+            if safe.is_none() {
+                dropped(warnings, key, c);
+            }
+            safe
+        })
+        .collect()
 }
 
 /// The author's `actor<slot>`, when set; else the renderer uses `actorColours`.
@@ -188,9 +192,11 @@ fn paints(
     }
     let section_colours = colour_list(config.section_colours.as_ref(), "sectionColours", warnings);
     let configured = colour_list(config.actor_colours.as_ref(), "actorColours", warnings);
-    let palette = match configured {
-        Some(c) if !c.is_empty() => c,
-        _ => V12_ACTOR_COLOURS.iter().map(|c| fixed(c)).collect(),
+    let actor_colour = |slot: usize| {
+        (!configured.is_empty())
+            .then(|| configured[slot % configured.len()].clone())
+            .flatten()
+            .unwrap_or_else(|| fixed(V12_ACTOR_COLOURS[slot % V12_ACTOR_COLOURS.len()]))
     };
     let mut actors = BTreeMap::new();
     let dots = l
@@ -200,8 +206,7 @@ fn paints(
         .chain(l.tasks.iter().flat_map(|t| t.dots.iter()));
     for dot in dots {
         actors.entry(dot.slot).or_insert_with(|| {
-            author_actor(theme, dot.slot)
-                .unwrap_or_else(|| palette[dot.slot % palette.len()].clone())
+            author_actor(theme, dot.slot).unwrap_or_else(|| actor_colour(dot.slot))
         });
     }
     let mut title = text.clone();
@@ -209,7 +214,7 @@ fn paints(
         && let Some(tc) = &config.title_color
         && !js_trim(tc).is_empty()
     {
-        match check_color(tc) {
+        match check_css_color(tc) {
             Some(safe) => title = safe,
             None => dropped(warnings, "titleColor", &Json::String(tc.clone())),
         }

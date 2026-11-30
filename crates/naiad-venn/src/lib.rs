@@ -97,7 +97,9 @@ pub fn render_preprocessed(
         theme
             .variables
             .as_ref()
-            .is_some_and(|v| v.contains_key(name))
+            .and_then(|v| v.get(name))
+            .and_then(|v| v.as_str())
+            .is_some_and(|v| naiad_core::svg::check_css_color(v).is_some())
     };
     let theme = Theme::with_tables(theme, &[&tables::VENN], id, &mut diagnostics);
     let options = config.options();

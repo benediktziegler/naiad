@@ -591,7 +591,11 @@ struct Env<'a> {
 }
 
 impl Env<'_> {
-    fn text(&self, lines: Vec<String>, font: &Font) -> Text {
+    fn text(&self, written: Vec<String>, font: &Font) -> Text {
+        let lines: Vec<String> = written
+            .iter()
+            .map(|l| naiad_core::text::decode_entities(l))
+            .collect();
         let metrics = self.measurer.metrics(font);
         let mut width: f64 = 0.0;
         for line in &lines {

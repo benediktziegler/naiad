@@ -120,8 +120,11 @@ fn name_form(name: &str, directory: bool, quote: &str, top: bool) -> Option<Stri
 
 /// `node`'s name as the drawing writes it; `seen` keeps what the parser decided, by line kind
 /// and name.
+/// Entity codes are decoded first (D563), as the SVG draws them, and the form is chosen for
+/// the decoded name.
 fn written(node: &TreeNode, seen: &mut HashMap<(bool, String), String>) -> String {
-    let bare = written_name(&node.name, node.directory);
+    let name = naiad_core::text::decode_entities(&node.name);
+    let bare = written_name(&name, node.directory);
     let shown = plain(&bare);
     if shown != bare {
         return shown;
@@ -132,7 +135,7 @@ fn written(node: &TreeNode, seen: &mut HashMap<(bool, String), String>) -> Strin
     }
     let w = ["", "\"", "'"]
         .iter()
-        .find_map(|q| name_form(&node.name, node.directory, q, top))
+        .find_map(|q| name_form(&name, node.directory, q, top))
         .unwrap_or_else(|| bare.clone());
     seen.insert((top, bare), w.clone());
     w
@@ -215,7 +218,11 @@ pub fn ascii(
             };
             let tail = match &model.nodes[r.node].description {
                 None => String::new(),
-                Some(d) => format!("{}{}", " ".repeat(column - widths[i]), plain(d)),
+                Some(d) => format!(
+                    "{}{}",
+                    " ".repeat(column - widths[i]),
+                    plain(&naiad_core::text::decode_entities(d))
+                ),
             };
             let line = format!("{}{}{tail}", gutter(Some(r.node)), r.text);
             format!("{above}{}", trim_spaces(&line))

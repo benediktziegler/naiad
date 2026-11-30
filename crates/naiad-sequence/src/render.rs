@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
-use naiad_core::svg::{Attr, PathBuilder, SvgWriter, Value, check_color, check_style};
+use naiad_core::svg::{Attr, PathBuilder, SvgWriter, Value, check_css_color, check_style};
 use naiad_core::text::{Font, LabelBox};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
@@ -94,7 +94,8 @@ struct Paint {
     note: Option<(String, String, String)>,
     frame: Option<[String; 4]>,
     activation: Option<[String; 3]>,
-    rect: Option<[String; 3]>,
+    boxes: Option<[String; 2]>,
+    rect: Option<String>,
     title: Option<String>,
     shadow: Option<String>,
     border: Vec<String>,
@@ -174,13 +175,16 @@ fn paints(ctx: &RenderContext<'_>, l: &SequenceLayout) -> Paint {
             t.color("mainBkg"),
         ]
     });
-    let rect = (!l.rects.is_empty() || !l.boxes.is_empty()).then(|| {
-        [
-            t.color("actorBkg"),
-            t.color("nodeBorder"),
-            t.color("textColor"),
-        ]
-    });
+    let boxes = (!l.boxes.is_empty()).then(|| [t.color("nodeBorder"), t.color("textColor")]);
+    // Looked up only when a `rect` takes it: one with no colour, or a refused one.
+    let rect = l
+        .rects
+        .iter()
+        .any(|r| {
+            naiad_core::preprocess::js_trim(&r.color).is_empty()
+                || check_css_color(&r.color).is_none()
+        })
+        .then(|| t.color("rectBkgColor"));
     let title = l.title.as_ref().map(|_| t.color("textColor"));
     let shadow = (t.value("dropShadow") != "none").then(|| t.filter("dropShadow"));
     Paint {
@@ -191,6 +195,7 @@ fn paints(ctx: &RenderContext<'_>, l: &SequenceLayout) -> Paint {
         note,
         frame,
         activation,
+        boxes,
         rect,
         title,
         shadow,
@@ -320,7 +325,7 @@ fn author_color(sc: &mut Scene<'_>, color: &str, fallback: &str) -> String {
     if naiad_core::preprocess::js_trim(color).is_empty() {
         return fallback.into();
     }
-    if let Some(safe) = check_color(color) {
+    if let Some(safe) = check_css_color(color) {
         return safe;
     }
     sc.warnings.push(Diagnostic::warning(
@@ -335,7 +340,7 @@ fn author_color(sc: &mut Scene<'_>, color: &str, fallback: &str) -> String {
 }
 
 fn draw_boxes(sc: &mut Scene<'_>) {
-    let [_, stroke, text] = sc.paint.rect.clone().expect("boxes are painted");
+    let [stroke, text] = sc.paint.boxes.clone().expect("boxes are painted");
     sc.w.open("g", &[("class", s("boxes"))]);
     for b in &sc.layout.boxes {
         sc.w.open(
@@ -377,8 +382,9 @@ fn draw_boxes(sc: &mut Scene<'_>) {
     sc.w.close();
 }
 
+/// `rect` background blocks (v12 `drawBackgroundRect`): filled, with no stroke and no shadow.
 fn draw_rects(sc: &mut Scene<'_>) {
-    let [fill, stroke, _] = sc.paint.rect.clone().expect("rects are painted");
+    let fill = sc.paint.rect.clone().unwrap_or_else(|| "none".to_owned());
     sc.w.open("g", &[("class", s("rects"))]);
     for r in &sc.layout.rects {
         let f = author_color(sc, &r.color, &fill);
@@ -393,8 +399,6 @@ fn draw_rects(sc: &mut Scene<'_>) {
                 ("width", n(r.rect.width)),
                 ("height", n(r.rect.height)),
                 ("fill", s(f)),
-                ("stroke", s(&stroke)),
-                ("filter", opt_s(&sc.paint.shadow)),
             ],
         );
     }

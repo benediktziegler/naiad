@@ -1,0 +1,23 @@
+      ┌─────────────────┐
+      │   <<Element>>   │
+      │    html name    │
+      ├─────────────────┤
+      │ Type: x < y & z │
+      │ Doc Ref: a*b*c  │
+      └────────┬────────┘
+               ┆
+               ┆
+               ┆
+         <<satisfies>>
+               ┆
+               ┆
+               ▼
+┌────────────────────────────┐
+│      <<Requirement>>       │
+│         bold name          │
+├────────────────────────────┤
+│ ID: em id                  │
+│ Text: a strong and em text │
+│ Risk: High                 │
+│ Verification: Test         │
+└────────────────────────────┘

@@ -1,7 +1,7 @@
 //! Checks label layout against upstream on the labels in `conformance/text/labels.json`
 //! (regenerate with `node conformance/tools/text.mjs`).
 
-use naiad_core::text::{Font, LabelOptions, Style, TableMeasurer, layout_label_with};
+use naiad_core::text::{Font, LabelOptions, Markup, Style, TableMeasurer, layout_label_with};
 use serde_json::Value;
 
 fn close(a: f64, b: f64) -> bool {
@@ -32,7 +32,13 @@ fn matches_upstream() {
         };
         let max = case["max"].as_f64().unwrap_or(f64::INFINITY);
         let options = LabelOptions {
-            markdown: case["markdown"].as_bool().unwrap(),
+            markdown: false,
+            markup: match case["markup"].as_str().unwrap() {
+                "markdown" => Markup::Markdown,
+                "emphasis" => Markup::Emphasis,
+                _ => Markup::Plain,
+            },
+            no_backslash_break: !case["backslashBreak"].as_bool().unwrap(),
             style: Style(case["style"].as_u64().unwrap() as u8),
             keep_words: false,
             inline: None,

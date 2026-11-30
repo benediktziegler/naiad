@@ -27,6 +27,7 @@
       ["global\\b[ \\t]*","keyword",null,null],
       ["end\\b[ \\t]*","keyword",null,null],
       ["(?:_self|_blank|_parent|_top)\\b","constant",null,null],
+      ["(?<![^\\n])[ \\t]*%%(?!\\{)[^\\n]*(?=\\n(?:[^\\S\\n]*(?:%%[^\\n]*)?\\n)*[^\\S\\n]*agentflow-beta\\b)","comment",null,null],
       [".*direction\\s+TB[^\\n]*","keyword",null,null],
       [".*direction\\s+BT[^\\n]*","keyword",null,null],
       [".*direction\\s+RL[^\\n]*","keyword",null,null],
@@ -597,13 +598,13 @@
     "root": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
-      [".*direction\\s+TB[^\\n]*","keyword",null,null],
-      [".*direction\\s+BT[^\\n]*","keyword",null,null],
-      [".*direction\\s+RL[^\\n]*","keyword",null,null],
-      [".*direction\\s+LR[^\\n]*","keyword",null,null],
+      ["direction[ \\t]+TB\\b","keyword",null,null],
+      ["direction[ \\t]+BT\\b","keyword",null,null],
+      ["direction[ \\t]+RL\\b","keyword",null,null],
+      ["direction[ \\t]+LR\\b","keyword",null,null],
       ["title(?=\\n)","keyword",null,null],
-      ["title\\s[^#\\n;]+","keyword",null,null],
-      ["accDescription\\s[^#\\n;]+","keyword",null,null],
+      ["title\\s[^\\n;]+","keyword",null,null],
+      ["accDescription\\s[^\\n;]+","keyword",null,null],
       ["accTitle\\s*:\\s*","keyword","@acc_title",null],
       ["accDescr\\s*:\\s*","keyword","@acc_descr",null],
       ["accDescr\\s*\\{\\s*","keyword","@acc_descr_multiline",null],
@@ -674,8 +675,8 @@
       ["\\)","delimiter","@pop",null],
       [",,","delimiter",null,null],
       [",","delimiter",null,null],
-      ["[ ]*\"\"","delimiter",null,null],
-      ["[ ]*\"","string","@string",null],
+      ["[ \\t]*\"\"","delimiter",null,null],
+      ["[ \\t]*\"","string","@string",null],
       ["[ ]*\\$","variable","@string_kv",null],
       ["(?=\\n)","","@pop",null],
       ["[^,)\\n]+","string",null,null]
@@ -684,6 +685,7 @@
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
       ["\"","string","@pop",null],
+      ["(?=\\n[ \\t]*(?:Enterprise_Boundary|ComponentQueue_Ext|ContainerQueue_Ext|Container_Boundary|UpdateElementStyle|UpdateLayoutConfig|ComponentDb_Ext|ContainerDb_Ext|Deployment_Node|SystemQueue_Ext|System_Boundary|ComponentQueue|ContainerQueue|UpdateRelStyle|Component_Ext|Container_Ext|SystemDb_Ext|ComponentDb|ContainerDb|SystemQueue|Person_Ext|System_Ext|Component|Container|Rel_Right|Boundary|RelIndex|Rel_Back|Rel_Down|Rel_Left|SystemDb|Node_L|Node_R|Person|Rel_Up|System|BiRel|Rel_D|Rel_L|Rel_R|Rel_U|Node|Rel)\\()","","@pop",null],
       ["[^\"]+","string",null,null]
     ],
     "string_kv": [
@@ -699,6 +701,7 @@
     "string_kv_value": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
+      ["(?=\\n[ \\t]*(?:Enterprise_Boundary|ComponentQueue_Ext|ContainerQueue_Ext|Container_Boundary|UpdateElementStyle|UpdateLayoutConfig|ComponentDb_Ext|ContainerDb_Ext|Deployment_Node|SystemQueue_Ext|System_Boundary|ComponentQueue|ContainerQueue|UpdateRelStyle|Component_Ext|Container_Ext|SystemDb_Ext|ComponentDb|ContainerDb|SystemQueue|Person_Ext|System_Ext|Component|Container|Rel_Right|Boundary|RelIndex|Rel_Back|Rel_Down|Rel_Left|SystemDb|Node_L|Node_R|Person|Rel_Up|System|BiRel|Rel_D|Rel_L|Rel_R|Rel_U|Node|Rel)\\()","","@pop",null],
       ["[^\"]+","string",null,null],
       ["\"","string","@pop",null]
     ],
@@ -1654,7 +1657,7 @@
       [".*direction\\s+RL[^\\n]*","keyword",null,null],
       [".*direction\\s+LR[^\\n]*","keyword",null,null],
       [".*direction\\s+TD[^\\n]*","keyword",null,null],
-      ["[^\\s\"]+@(?=[^{\"])","variable",null,null],
+      ["[^\\s\"[\\](){}|]+@(?=[^{\"])","variable",null,null],
       ["[0-9]+","number",null,null],
       ["#","",null,null],
       [":::","operator",null,null],
@@ -2041,6 +2044,28 @@
       ["\\[","delimiter","@text",null],
       ["\\{","delimiter","@text",null]
     ],
+    "embed": [
+      ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
+      ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
+      ["mermaid","keyword",null,null],
+      ["\\{","delimiter",null,null],
+      ["[^}]+","annotation",null,null],
+      ["\\}","delimiter",null,null],
+      ["\"`","string","@md_string",null],
+      ["\"","string","@string",null],
+      ["\\s*~~~+\\s*","operator",null,null],
+      ["\\(-","delimiter","@ellipseText",null],
+      ["\\(\\[","delimiter","@text",null],
+      ["\\[\\[","delimiter","@text",null],
+      ["\\[\\(","delimiter","@text",null],
+      ["\\(\\(\\(","delimiter","@text",null],
+      ["\\[\\/","delimiter","@trapText",null],
+      ["\\[\\\\","delimiter","@trapText",null],
+      ["\\|","delimiter","@text",null],
+      ["\\(","delimiter","@text",null],
+      ["\\[","delimiter","@text",null],
+      ["\\{","delimiter","@text",null]
+    ],
     "frontMatterStart": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
@@ -2387,27 +2412,27 @@
     "nstr": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
-      ["[^\"]+","string",null,null],
+      ["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","string",null,null],
       ["[\"]","string","@pop",null]
     ],
     "nstr2": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
-      ["[^`\"]+","string",null,null],
+      ["(?:<\\w+\\b(?:[^<>\"`=]|=(?!\")|=\"[^<>\"`]*\")*>|[^`\"])+","string",null,null],
       ["[`][\"]","string","@pop",null]
     ],
     "shapeData": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
       ["\"","string","@shapeDataStr",null],
-      ["[^}^\"]+","annotation",null,null],
+      ["(?:<\\w+\\b(?:[^<>\"}^=]|=(?!\")|=\"[^<>\"}^]*\")*>|[^}^\"])+","annotation",null,null],
       ["\\}","annotation","@pop",null]
     ],
     "shapeDataStr": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
       ["\"","string","@pop",null],
-      ["[^\"]+","string",null,null]
+      ["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","string",null,null]
     ],
     "frontMatterStart": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
@@ -2477,13 +2502,13 @@
     "nstr": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
-      ["[^\"]+","string",null,null],
+      ["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","string",null,null],
       ["[\"]","string","@pop",null]
     ],
     "nstr2": [
       ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
       ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
-      ["[^`\"]+","string",null,null],
+      ["(?:<\\w+\\b(?:[^<>\"`=]|=(?!\")|=\"[^<>\"`]*\")*>|[^`\"])+","string",null,null],
       ["[`][\"]","string","@pop",null]
     ],
     "frontMatterStart": [
@@ -3294,6 +3319,17 @@
       ["-->","operator",null,null],
       ["--","operator",null,null],
       [":::","operator",null,null]
+    ],
+    "embed": [
+      ["^[^\\S\\n]*%%(?!\\{)[^\\n]+","comment",null,null],
+      ["[^\\S\\n]*%%\\{","annotation","@spanTrivia1",null],
+      ["mermaid","keyword",null,null],
+      ["[^\\s\\[{]+","variable",null,null],
+      ["\\[[^\\]]*\\]","string",null,null],
+      ["\\{","delimiter",null,null],
+      ["[^}]+","annotation",null,null],
+      ["\\}","delimiter",null,null],
+      ["@\\{[^}\\n]*\\}","annotation",null,null]
     ],
     "frontMatterStart": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],

@@ -308,6 +308,7 @@ pub fn layout_venn(
         model,
         &by_key,
         &solved,
+        &labels,
         scale,
         &fonts.text,
         &measure,
@@ -637,6 +638,7 @@ fn text_areas_of(
     model: &VennModel,
     by_key: &HashMap<&Vec<String>, &Drawn>,
     solved: &Solved,
+    labels: &HashMap<Vec<String>, Option<Placed>>,
     scale: f64,
     font: &Font,
     measure: &impl Fn(&str, &Font, f64) -> LabelBox,
@@ -694,8 +696,16 @@ fn text_areas_of(
         } else {
             0.0
         };
+        // A label of more than one line pushes the texts below its last line.
+        let lines_offset = labels
+            .get(key)
+            .and_then(Option::as_ref)
+            .map_or(0.0, |label| {
+                let one_line = centre.y.floor() + label.text.line_height / 2.0;
+                js_max(0.0, label.rect.y + label.rect.height - one_line)
+            });
         let start_x = centre.x - inner_width / 2.0;
-        let start_y = centre.y - inner_height / 2.0 + label_offset + few;
+        let start_y = centre.y - inner_height / 2.0 + label_offset + few + lines_offset;
         let cols = ((nodes.len() as f64).sqrt().ceil() as usize).max(1);
         let rows = nodes.len().div_ceil(cols).max(1);
         let cell_width = inner_width / cols as f64;

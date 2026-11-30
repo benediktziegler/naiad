@@ -5,8 +5,9 @@
 │ └───────────────────┘ │
 │ ┌───────────────────┐ │
 │ │ Both long         │ │
-│ │ A-VERY-LONG-TICKE │ │
-│ │ T-NUMBER-1234     │ │
+│ │ A-VERY-LONG-      │ │
+│ │ TICKET-           │ │
+│ │ NUMBER-1234       │ │
 │ │    Someone With A │ │
 │ │         Long Name │ │
 │ └───────────────────┘ │

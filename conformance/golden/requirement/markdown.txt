@@ -3,7 +3,7 @@
       │    html name    │
       ├─────────────────┤
       │ Type: x < y & z │
-      │ Doc Ref: a*b*c  │
+      │ Doc Ref: a\b\c  │
       └────────┬────────┘
                ┆
                ┆

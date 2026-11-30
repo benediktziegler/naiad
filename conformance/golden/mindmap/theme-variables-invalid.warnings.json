@@ -12,6 +12,10 @@
     "message": "themeVariables.fontSize value \"big\" is not allowed and was dropped."
   },
   {
+    "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.cScale0 value \"notacolour\" is not allowed and was dropped."
+  },
+  {
     "code": "ICON_NOT_RENDERED",
     "message": "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written."
   }

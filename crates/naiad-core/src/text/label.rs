@@ -1,5 +1,6 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`,
-// and 13.0.0-alpha.3 (inline boxes).
+// 13.0.0-alpha.3 (inline boxes) and 13.0.0-alpha.4 (markup modes, hyphen breaks, kept
+// zero-width spaces, `<script>` and `<style>` contents).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.
@@ -82,17 +83,37 @@ impl LabelBox {
     }
 }
 
+/// What a label's source may hold besides text (upstream's `LabelMarkup`, D562).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Markup {
+    /// Character references, `<br>` and the `<b>`/`<i>` HTML subset.
+    #[default]
+    Plain,
+    /// Plain, plus `**`, `*`, `__` and `_` emphasis.
+    Emphasis,
+    /// Emphasis, plus inline code, bullet items and backslash escapes.
+    Markdown,
+}
+
 /// How [`layout_label_with`] reads the text.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LabelOptions<'a> {
-    /// A markdown string: emphasis, inline code, escapes and bullets.
+    /// A markdown string: emphasis, inline code, escapes and bullets. Same as
+    /// `markup: Markup::Markdown` (upstream's deprecated `markdown`).
     pub markdown: bool,
+    /// The label's mode, when `markdown` is false.
+    pub markup: Markup,
+    /// A backslash and an `n`, written as two characters, stay text in the `Plain` and
+    /// `Emphasis` modes (upstream's `backslashBreak: false`).
+    pub no_backslash_break: bool,
     /// Style flags every run starts with.
     pub style: Style,
     /// A word wider than the line keeps a line of its own rather than being split.
     pub keep_words: bool,
     /// The render's inline spans: the label's `$$…$$` and `fa:fa-…` spans warn there.
     pub inline: Option<&'a Inline>,
+    /// `inline` finds no span and only collects the dropped tags (upstream's `tagsOnly`).
+    pub tags_only: bool,
 }
 
 /// [`layout_label_with`] with default options.
@@ -111,7 +132,10 @@ pub fn layout_label_with(
     measurer: &dyn Measurer,
     options: LabelOptions<'_>,
 ) -> LabelBox {
-    let spans = options.inline.and_then(|i| i.extract(raw, font, measurer));
+    let spans = options
+        .inline
+        .filter(|_| !options.tags_only)
+        .and_then(|i| i.extract(raw, font, measurer));
     let src = spans.as_ref().map_or(raw, |s| s.source.as_str());
     let boxes: &[Rc<InlineBox>] = spans.as_ref().map_or(&[], |s| &s.boxes);
     let base = options.style;
@@ -143,7 +167,12 @@ pub fn layout_label_with(
     if text.is_empty() {
         return boxed(vec![], vec![], vec![], false);
     }
-    let markdown = options.markdown;
+    let markup = if options.markdown {
+        Markup::Markdown
+    } else {
+        options.markup
+    };
+    let markdown = markup == Markup::Markdown;
     if spans.is_none() && !is_slow(text) && !(markdown && bullet_at(text).is_some()) {
         let width = measurer.width(text, font, base);
         if width <= max_width {
@@ -154,17 +183,25 @@ pub fn layout_label_with(
     let mut lines = Vec::new();
     let mut indents = Vec::new();
     let mut widths = Vec::new();
-    let mut tags = Tags::default();
+    let mut tags = Tags {
+        dropped: options.inline,
+        ..Tags::default()
+    };
+    // `<script>` and `<style>` lose what they hold, as in v12 (D566); `inline` drops the tags.
+    let shown = strip_element(
+        &strip_element(if markdown { src } else { text }, "script"),
+        "style",
+    );
     let sources: Vec<(String, Option<usize>)> = if markdown {
-        markdown_lines(src)
+        markdown_lines(&shown)
     } else {
-        plain_lines(text)
+        source_lines(&shown, !options.no_backslash_break)
             .into_iter()
-            .map(|l| (l.to_owned(), None))
+            .map(|l| (l, None))
             .collect()
     };
     for (source, bullet) in sources {
-        let pieces = tidy(inline(&source, base, &mut tags, markdown, boxes));
+        let pieces = tidy(inline(&source, base, &mut tags, markup, boxes));
         let mut indent = 0.0;
         let mut hang = 0.0;
         if let Some(b) = bullet {
@@ -235,6 +272,73 @@ const ZWJ: char = '\u{200d}';
 
 fn is_hint(c: char) -> bool {
     c == '\u{ad}' || c == '\u{200b}'
+}
+
+/// `text` with what each `name` element (`script` or `style`) holds removed, up to its end
+/// tag, which stays: upstream's
+/// `/(<name(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/name(?:\s[^<>]*)?\/?>)|([^]*))/gi` replaced with
+/// `$1$2`. A start tag with no end tag after it keeps the rest of the text.
+fn strip_element(text: &str, name: &str) -> String {
+    // The length of `<{slash}name(?:\s[^<>]*)?\/?>` at `i`, or 0.
+    let tag = |i: usize, slash: bool| -> usize {
+        let b = text.as_bytes();
+        let mut j = i + 1;
+        if slash {
+            if b.get(j) != Some(&b'/') {
+                return 0;
+            }
+            j += 1;
+        }
+        if b.len() < j + name.len() || !b[j..j + name.len()].eq_ignore_ascii_case(name.as_bytes()) {
+            return 0;
+        }
+        j += name.len();
+        let rest = &text[j..];
+        match rest.chars().next() {
+            Some('>') => j + 1 - i,
+            Some('/') if rest[1..].starts_with('>') => j + 2 - i,
+            Some(c) if is_space(c) => match rest.find(['<', '>']) {
+                Some(e) if rest.as_bytes()[e] == b'>' => j + e + 1 - i,
+                _ => 0,
+            },
+            _ => 0,
+        }
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    let mut i = 0;
+    while let Some(k) = text[i..].find('<') {
+        let at = i + k;
+        let len = tag(at, false);
+        if len == 0 {
+            i = at + 1;
+            continue;
+        }
+        let open_end = at + len;
+        out.push_str(&text[from..open_end]);
+        // The first end tag after the start tag, if any.
+        let mut end = None;
+        let mut j = open_end;
+        while let Some(k) = text[j..].find('<') {
+            if tag(j + k, true) > 0 {
+                end = Some(j + k);
+                break;
+            }
+            j += k + 1;
+        }
+        match end {
+            Some(e) => {
+                from = e;
+                i = e;
+            }
+            None => {
+                out.push_str(&text[open_end..]);
+                return out;
+            }
+        }
+    }
+    out.push_str(&text[from..]);
+    out
 }
 
 /// Anything that needs more than measuring once (upstream `RE_SLOW`).
@@ -335,6 +439,37 @@ fn skip_units(s: &str, units: usize) -> usize {
     s.len()
 }
 
+/// Source lines of a plain or emphasis label: [`plain_lines`], where a written `\n` breaks only
+/// with `backslash_break` (upstream's `sourceLines`).
+fn source_lines(text: &str, backslash_break: bool) -> Vec<String> {
+    if backslash_break {
+        return plain_lines(text).into_iter().map(str::to_owned).collect();
+    }
+    // `<br>` and CR, CRLF become `\n`; then split at `\n` only.
+    let b = text.as_bytes();
+    let mut joined = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut from = 0;
+    while i < b.len() {
+        let len = match b[i] {
+            b'<' => br_at(text, i),
+            b'\r' if b.get(i + 1) == Some(&b'\n') => 2,
+            b'\r' => 1,
+            _ => 0,
+        };
+        if len > 0 {
+            joined.push_str(&text[from..i]);
+            joined.push('\n');
+            i += len;
+            from = i;
+        } else {
+            i += 1;
+        }
+    }
+    joined.push_str(&text[from..]);
+    joined.split('\n').map(str::to_owned).collect()
+}
+
 /// Splits at `\n` (two characters, either case), CRLF, CR, LF and `<br>`, `<br/>`, `<br />`
 /// (any case): upstream's `/\\n|\r\n?|\n|<br\s*\/?>/i`, the line breaks of a plain label.
 pub fn plain_lines(text: &str) -> Vec<&str> {
@@ -391,9 +526,11 @@ fn br_at(text: &str, i: usize) -> usize {
 }
 
 #[derive(Default)]
-struct Tags {
+struct Tags<'a> {
     bold: u32,
     italic: u32,
+    /// Where dropped tags are noted for `HTML_DROPPED`.
+    dropped: Option<&'a Inline>,
 }
 
 struct Piece {
@@ -526,7 +663,75 @@ const NAMED_ENTITIES: &[(&str, &str)] = &[
     ("infin", "∞"),
     ("check", "✓"),
     ("hearts", "♥"),
+    // ASCII punctuation, which authors write as `#name;` to keep it away from the syntax (#396).
+    ("colon", ":"),
+    ("semi", ";"),
+    ("vert", "|"),
+    ("verbar", "|"),
+    ("lpar", "("),
+    ("rpar", ")"),
+    ("lsqb", "["),
+    ("rsqb", "]"),
+    ("lcub", "{"),
+    ("rcub", "}"),
+    ("num", "#"),
+    ("excl", "!"),
+    ("quest", "?"),
+    ("commat", "@"),
+    ("equals", "="),
+    ("plus", "+"),
+    ("comma", ","),
+    ("period", "."),
+    ("sol", "/"),
+    ("bsol", "\\"),
+    ("grave", "`"),
+    ("lowbar", "_"),
+    ("percnt", "%"),
+    ("dollar", "$"),
+    ("ast", "*"),
 ];
+
+/// `text` with every character reference decoded, for text that is drawn without
+/// [`layout_label_with`] (upstream's `decodeEntities`). A reference [`entity_at`] does not know
+/// stays as written.
+pub fn decode_entities(text: &str) -> String {
+    if !text.contains('&') {
+        return text.to_owned();
+    }
+    // `/&[#\w]+;/g`
+    let b = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut from = 0;
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] != b'&' {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 1;
+        while j < b.len() && (b[j] == b'#' || b[j].is_ascii_alphanumeric() || b[j] == b'_') {
+            j += 1;
+        }
+        if j == i + 1 || b.get(j) != Some(&b';') {
+            i += 1;
+            continue;
+        }
+        let all = &text[i..=j];
+        out.push_str(&text[from..i]);
+        match entity_at(all, 0) {
+            Some((decoded, len)) if len == all.len() => out.push_str(&decoded),
+            Some((decoded, len)) => {
+                out.push_str(&decoded);
+                out.push_str(&all[len..]);
+            }
+            None => out.push_str(all),
+        }
+        i = j + 1;
+        from = i;
+    }
+    out.push_str(&text[from..]);
+    out
+}
 
 /// Decodes the character reference at `at`: (text, length replaced).
 pub fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
@@ -570,10 +775,12 @@ pub fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
 fn inline(
     source: &str,
     base: Style,
-    tags: &mut Tags,
-    markdown: bool,
+    tags: &mut Tags<'_>,
+    markup: Markup,
     boxes: &[Rc<InlineBox>],
 ) -> Vec<Piece> {
+    let markdown = markup == Markup::Markdown;
+    let emphasis = markup != Markup::Plain;
     let mut out = Vec::new();
     let mut text = String::new();
     let mut marked = Style::NONE;
@@ -623,6 +830,8 @@ fn inline(
                 tags.bold = step(tags.bold);
             } else if ITALIC_TAGS.contains(&name.as_str()) {
                 tags.italic = step(tags.italic);
+            } else if let Some(i) = tags.dropped {
+                i.drop_tag(&name);
             }
             let next = current(tags, marked);
             restyle(&mut out, &mut text, &mut style, next);
@@ -650,7 +859,7 @@ fn inline(
                 k = chars.partition_point(|&(b, _)| b < end + 1);
                 continue;
             }
-        } else if markdown && (ch == '*' || ch == '_') {
+        } else if emphasis && (ch == '*' || ch == '_') {
             let double = char_at(k + 1) == Some(ch);
             let bit = if double { Style::BOLD } else { Style::ITALIC };
             let len = if double { 2 } else { 1 };
@@ -812,6 +1021,43 @@ fn word_pieces(text: &str) -> Vec<&str> {
 }
 
 /// Greedy word wrap: lines of pieces whose trimmed width fits `max` where possible.
+/// Whether `c` is one UTF-16 code unit that matches `\p{L}` (`letter`) or `\p{L}`/`\p{N}`.
+fn in_class(c: char, letter_only: bool) -> bool {
+    let Ok(u) = u16::try_from(c as u32) else {
+        return false;
+    };
+    let has = |t: &[(u16, u16)]| {
+        let i = t.partition_point(|&(_, end)| end < u);
+        i < t.len() && t[i].0 <= u
+    };
+    has(super::unicode::LETTERS) || (!letter_only && has(super::unicode::NUMBERS))
+}
+
+/// Splits pieces after each hyphen that is a break opportunity (UAX #14 class HY, #394): a
+/// hyphen between a letter or digit and a letter. Not before a digit, after a leading hyphen
+/// or inside a run of hyphens.
+fn hyphen_breaks(parts: Vec<&str>) -> Vec<&str> {
+    let mut out = Vec::with_capacity(parts.len());
+    for part in parts {
+        let chars: Vec<(usize, char)> = part.char_indices().collect();
+        let mut from = 0;
+        for k in 1..chars.len().saturating_sub(1) {
+            if chars[k].1 == '-'
+                && in_class(chars[k - 1].1, false)
+                && in_class(chars[k + 1].1, true)
+            {
+                let end = chars[k + 1].0;
+                out.push(&part[from..end]);
+                from = end;
+            }
+        }
+        if from < part.len() {
+            out.push(&part[from..]);
+        }
+    }
+    out
+}
+
 fn wrap(
     pieces: Vec<Piece>,
     font: &Font,
@@ -842,7 +1088,7 @@ fn wrap(
             continue;
         }
         let style = piece.style;
-        let parts = word_pieces(&piece.text);
+        let parts = hyphen_breaks(word_pieces(&piece.text));
         for p in 0..parts.len() {
             let mut part: &str = parts[p];
             let core = js_trim(part);
@@ -872,7 +1118,7 @@ fn wrap(
                 let rest: String = joined
                     .trim_end_matches(is_space)
                     .chars()
-                    .filter(|&c| !is_hint(c))
+                    .filter(|&c| c != SHY)
                     .collect();
                 let hyphened = format!("{}-", &part[..part.len() - SHY.len_utf8()]);
                 width + measure(&hyphened, style) <= max || width + measure(&rest, style) <= max
@@ -927,7 +1173,8 @@ fn split(
     chunk
 }
 
-/// Merges same-style pieces, trims the line ends, resolves break hints and measures the runs.
+/// Merges same-style pieces, trims the line ends, resolves soft hyphens and measures the runs.
+/// A zero-width space is kept (D646).
 fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer) -> Vec<Run> {
     let mut merged: Vec<Piece> = Vec::new();
     for piece in pieces {
@@ -966,7 +1213,8 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
                     inline: Some(b),
                 });
             }
-            let text: String = p.text.chars().filter(|&c| !is_hint(c)).collect();
+            // A zero-width space is kept (D646).
+            let text: String = p.text.chars().filter(|&c| c != SHY).collect();
             (!text.is_empty())
                 .then(|| Run::text(text.clone(), p.style, measurer.width(&text, font, p.style)))
         })

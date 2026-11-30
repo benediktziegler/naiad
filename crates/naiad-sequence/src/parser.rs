@@ -38,20 +38,26 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 pub struct ParseOptions {
     /// The deepest block nesting (`DEPTH_LIMIT`).
     pub max_depth: usize,
+    /// The most participants (`NODE_LIMIT`).
+    pub max_nodes: usize,
+    /// The most messages (`EDGE_LIMIT`).
+    pub max_edges: usize,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
-        Self { max_depth: 100 }
+        Self::with_limits(&naiad_core::limits::DEFAULT_LIMITS)
     }
 }
 
 impl ParseOptions {
     /// The options for a render's resource limits: upstream's plugin hands the parser the
-    /// integrator's `maxDepth` (see [`naiad_core::limits`]).
+    /// integrator's `maxDepth`, `maxNodes` and `maxEdges` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
             max_depth: limits.depth(),
+            max_nodes: limits.nodes(),
+            max_edges: limits.edges(),
         }
     }
 }
@@ -77,6 +83,13 @@ pub fn parse(
     let mut p = SequenceParser::new(&utf, pre, options);
     p.header();
     p.document();
+    // D218, D652: the front-matter title where the in-text `title` goes, when the text has none.
+    if p.db.title.as_deref().is_none_or(str::is_empty)
+        && let Some(t) = pre.front_matter.as_ref().and_then(|f| f.title.as_ref())
+        && !t.is_empty()
+    {
+        p.db.title = Some(t.clone());
+    }
     let (model, diags) = p.db.model();
     diagnostics.extend(diags.into_iter().map(|d| to_diagnostic(&utf, d)));
     (model, diagnostics)
@@ -429,7 +442,11 @@ impl<'a> SequenceParser<'a> {
         Self {
             src,
             view,
-            db: Builder::with_max_open(options.max_depth.saturating_add(1)),
+            db: Builder::with_caps(
+                options.max_depth.saturating_add(1),
+                options.max_nodes,
+                options.max_edges,
+            ),
             ids: AstIds::default(),
             tokens,
             i: 0,

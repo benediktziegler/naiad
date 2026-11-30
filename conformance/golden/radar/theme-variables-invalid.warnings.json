@@ -1,6 +1,10 @@
 [
   {
     "code": "THEME_VARIABLE_DROPPED",
+    "message": "themeVariables.radarAxisColor value \"notacolour\" is not allowed and was dropped."
+  },
+  {
+    "code": "THEME_VARIABLE_DROPPED",
     "message": "themeVariables.radarLegendFontSize value \"big\" is not allowed and was dropped."
   },
   {

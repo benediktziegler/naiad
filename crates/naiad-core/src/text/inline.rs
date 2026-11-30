@@ -105,6 +105,8 @@ struct State {
     warnings: Vec<Diagnostic>,
     /// What the icons extension noted (upstream's scratch).
     notes: IconNotes,
+    /// The HTML tags labels dropped (not bold or italic), in the order first seen (D566).
+    dropped: Vec<String>,
 }
 
 impl PartialEq for Inline {
@@ -234,6 +236,33 @@ impl Inline {
     /// The warnings given since the last call, in order.
     pub fn take(&self) -> Vec<Diagnostic> {
         std::mem::take(&mut self.state.borrow_mut().warnings)
+    }
+
+    /// Notes an HTML tag a label dropped (any but `b`, `strong`, `i` and `em`).
+    pub fn drop_tag(&self, tag: &str) {
+        let mut s = self.state.borrow_mut();
+        if !s.dropped.iter().any(|t| t == tag) {
+            s.dropped.push(tag.to_owned());
+        }
+    }
+
+    /// The render's `HTML_DROPPED` warning (upstream's `warnHtmlDropped`, D566), when labels
+    /// dropped tags.
+    pub fn html_dropped(&self) -> Option<Diagnostic> {
+        let s = self.state.borrow();
+        if s.dropped.is_empty() {
+            return None;
+        }
+        let link = if s.dropped.iter().any(|t| t == "a") {
+            " For a link, use click id \"url\"."
+        } else {
+            ""
+        };
+        Some(Diagnostic::warning(
+            "HTML_DROPPED",
+            format!("Labels do not draw <{}>.{link}", s.dropped.join(">, <")),
+            Range::default(),
+        ))
     }
 }
 

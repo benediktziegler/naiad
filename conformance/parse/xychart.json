@@ -441,7 +441,7 @@
      ]
     }
    ],
-   "title": "Unquotedwordshere",
+   "title": "Unquoted words here",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -2894,7 +2894,7 @@
      ]
     }
    ],
-   "title": "A+B=C*D#E_F.G&H-I1",
+   "title": "A + B = C * D # E _ F . G & H - I 1",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -3230,7 +3230,7 @@
     "explicit": false
    },
    "plots": [],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -4039,7 +4039,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -5649,7 +5649,7 @@
     "explicit": false
    },
    "plots": [],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -6158,7 +6158,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -7054,7 +7054,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -7354,7 +7354,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -10318,7 +10318,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -11433,7 +11433,7 @@
     }
    ],
    "orientation": "vertical",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title@2"
   },
   "diagnostics": [
@@ -11561,7 +11561,7 @@
     }
    ],
    "orientation": "horizontal",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title@2"
   },
   "diagnostics": [
@@ -11760,7 +11760,7 @@
     }
    ],
    "orientation": "vertical",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": []
@@ -12249,7 +12249,7 @@
     "explicit": false
    },
    "plots": [],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -12426,7 +12426,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title@2"
   },
   "diagnostics": [
@@ -12946,7 +12946,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -13336,7 +13336,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -13783,7 +13783,7 @@
     }
    ],
    "orientation": "horizontal",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -13916,7 +13916,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title@2"
   },
   "diagnostics": [
@@ -14716,7 +14716,7 @@
     }
    ],
    "orientation": "vertical",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -15911,7 +15911,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -17525,7 +17525,7 @@
    },
    "plots": [],
    "orientation": "vertical",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -21235,7 +21235,7 @@
     }
    ],
    "orientation": "horizontal",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -22546,7 +22546,7 @@
     }
    ],
    "orientation": "horizontal",
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
@@ -23086,7 +23086,7 @@
      ]
     }
    ],
-   "title": "Plainwords",
+   "title": "Plain words",
    "titleAst": "title"
   },
   "diagnostics": [
