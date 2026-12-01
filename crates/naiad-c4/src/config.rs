@@ -45,6 +45,12 @@ pub struct C4Config {
     /// The root config's `wrap`, which the facade copies in: relation and boundary texts wrap
     /// only when it is on too. Not part of the section.
     pub root_wrap: Option<bool>,
+    /// The `c4beta` section, which the facade copies in for a c4-beta diagram. Not part of the
+    /// section.
+    pub beta: C4BetaConfig,
+    /// The root config's `layout` when it is a string, which the facade copies in: c4-beta
+    /// warns that it ignores another engine. Not part of the section.
+    pub root_layout: Option<String>,
 }
 
 impl Serialize for C4Config {
@@ -76,6 +82,8 @@ impl<'de> Deserialize<'de> for C4Config {
                 Ok(C4Config {
                     section: out,
                     root_wrap: None,
+                    beta: C4BetaConfig::default(),
+                    root_layout: None,
                 })
             }
         }
@@ -304,6 +312,88 @@ impl C4Config {
     /// A palette key's value as given (`person_bg_color`, …).
     pub fn palette(&self, key: &str) -> Option<&Value> {
         self.get(key)
+    }
+}
+
+/// The `c4beta` config section as given (known keys only): c4-beta reads it alone for its
+/// own options, and the `c4` section for its lengths and fonts.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct C4BetaConfig {
+    /// The section's values by key.
+    pub section: Map<String, Value>,
+}
+
+impl Serialize for C4BetaConfig {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.section.serialize(s)
+    }
+}
+
+/// Reads the known keys and skips the others, so that a caller watching for ignored keys sees
+/// them.
+impl<'de> Deserialize<'de> for C4BetaConfig {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = C4BetaConfig;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("the c4beta config section")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<C4BetaConfig, A::Error> {
+                const KNOWN: [&str; 9] = [
+                    "diagramPadding",
+                    "hideStereotypes",
+                    "layout",
+                    "look",
+                    "personWrappingWidth",
+                    "showStereotypes",
+                    "theme",
+                    "useMaxWidth",
+                    "useWidth",
+                ];
+                let mut out = Map::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if KNOWN.contains(&key.as_str()) {
+                        let v = map.next_value::<Value>()?;
+                        out.insert(key, v);
+                    } else {
+                        map.next_value::<IgnoredAny>()?;
+                    }
+                }
+                Ok(C4BetaConfig { section: out })
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+impl C4BetaConfig {
+    /// Whether the SVG scales to its container.
+    pub fn use_max_width(&self) -> bool {
+        self.section.get("useMaxWidth") != Some(&Value::Bool(false))
+    }
+
+    /// The margin round the drawing: `diagramPadding` when it is a number of at least 0, else
+    /// 10.
+    pub fn diagram_padding(&self) -> f64 {
+        config_number(self.section.get("diagramPadding"))
+            .filter(|n| *n >= 0.0)
+            .unwrap_or(10.0)
+    }
+
+    /// Whether an element of `kind` shows its type line: `showStereotypes` is not `false` and
+    /// `hideStereotypes`, when it is a list, does not name the kind.
+    pub fn stereotype_shown(&self, kind: &str) -> bool {
+        let hidden = match self.section.get("hideStereotypes") {
+            Some(Value::Array(list)) => list.iter().any(|v| v.as_str() == Some(kind)),
+            _ => false,
+        };
+        self.section.get("showStereotypes") != Some(&Value::Bool(false)) && !hidden
+    }
+
+    /// The width a person's text wraps at, when `personWrappingWidth` is a number of at least 0.
+    pub fn person_wrapping_width(&self) -> Option<f64> {
+        config_number(self.section.get("personWrappingWidth")).filter(|n| *n >= 0.0)
     }
 }
 

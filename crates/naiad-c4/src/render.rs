@@ -62,14 +62,24 @@ struct Dropped {
 }
 
 /// Checks colours, collecting what it drops; reads theme colours once.
-struct Colours<'a> {
-    theme: &'a Theme,
+pub(crate) struct Colours<'a> {
+    pub theme: &'a Theme,
     dropped: Vec<Dropped>,
     read: HashMap<&'static str, String>,
 }
 
-impl Colours<'_> {
-    fn theme(&mut self, name: &'static str) -> String {
+impl<'a> Colours<'a> {
+    /// No colour read or dropped yet.
+    pub(crate) fn new(theme: &'a Theme) -> Self {
+        Colours {
+            theme,
+            dropped: Vec::new(),
+            read: HashMap::new(),
+        }
+    }
+
+    /// The theme variable `name` as paint, read once.
+    pub(crate) fn theme(&mut self, name: &'static str) -> String {
         if let Some(p) = self.read.get(name) {
             return p.clone();
         }
@@ -125,29 +135,50 @@ impl Colours<'_> {
     }
 }
 
-struct ElementPaint {
-    fill: String,
-    stroke: String,
-    text: String,
+pub(crate) struct ElementPaint {
+    pub fill: String,
+    pub stroke: String,
+    pub text: String,
 }
 
-struct BoundaryPaint {
-    fill: String,
-    stroke: String,
-    text: Option<String>,
+pub(crate) struct BoundaryPaint {
+    pub fill: String,
+    pub stroke: String,
+    pub text: Option<String>,
 }
 
-struct RelationPaint {
-    stroke: String,
-    head: String,
-    text: Option<(String, String)>,
+pub(crate) struct RelationPaint {
+    pub stroke: String,
+    pub head: String,
+    /// The text colour and the label's background.
+    pub text: Option<(String, String)>,
+    /// A c4-beta `line:` key's dash.
+    pub dash: Option<&'static str>,
 }
 
-struct Paints {
-    elements: HashMap<usize, ElementPaint>,
-    boundaries: HashMap<usize, BoundaryPaint>,
-    relations: HashMap<usize, RelationPaint>,
-    title: Option<String>,
+/// c4-beta's legend: the text colour, and each row's swatch fill and stroke.
+pub(crate) struct LegendPaint {
+    pub text: String,
+    pub rows: Vec<(String, String)>,
+}
+
+/// The paints a scene's items need, read before the root.
+pub(crate) struct Paints {
+    pub elements: HashMap<usize, ElementPaint>,
+    pub boundaries: HashMap<usize, BoundaryPaint>,
+    pub relations: HashMap<usize, RelationPaint>,
+    pub title: Option<String>,
+    pub legend: Option<LegendPaint>,
+}
+
+/// What a notation's scene is drawn as: the root's name, its sizing, its accessible texts, and
+/// a relation's `<title>`.
+pub(crate) struct View<'a> {
+    pub name: &'static str,
+    pub max_width: bool,
+    pub acc_title: &'a str,
+    pub acc_descr: &'a str,
+    pub relation_title: &'a dyn Fn(usize) -> Option<String>,
 }
 
 fn named(name: &str, owner: &str) -> String {
@@ -163,11 +194,7 @@ fn paints(
     layout: &C4Layout,
     ctx: &RenderContext<'_>,
 ) -> (Paints, Option<Diagnostic>) {
-    let mut colours = Colours {
-        theme: ctx.theme,
-        dropped: Vec::new(),
-        read: HashMap::new(),
-    };
+    let mut colours = Colours::new(ctx.theme);
     let mut boundaries = HashMap::new();
     for b in &layout.boundaries {
         let bag = &model.boundaries[b.index];
@@ -226,7 +253,15 @@ fn paints(
         };
         let head = colours.theme("textColor");
         let text = text.map(|t| (t, colours.theme("background")));
-        relations.insert(r.index, RelationPaint { stroke, head, text });
+        relations.insert(
+            r.index,
+            RelationPaint {
+                stroke,
+                head,
+                text,
+                dash: None,
+            },
+        );
     }
     let title = layout.title.as_ref().map(|_| colours.theme("c4TitleColor"));
     let warning = (!colours.dropped.is_empty()).then(|| {
@@ -251,6 +286,7 @@ fn paints(
             boundaries,
             relations,
             title,
+            legend: None,
         },
         warning,
     )
@@ -258,7 +294,7 @@ fn paints(
 
 struct Scene<'a> {
     w: SvgWriter,
-    model: &'a C4Model,
+    view: &'a View<'a>,
     paint: Paints,
     family: String,
 }
@@ -272,27 +308,72 @@ pub fn render_c4(
 ) -> String {
     let (paint, warning) = paints(model, layout, ctx);
     warnings.extend(warning);
-    let family = ctx.theme.value("fontFamily");
+    let relation_title = |index: usize| {
+        model.relations[index]
+            .field("descr")
+            .map(|d| naiad_core::preprocess::js_trim(d).to_owned())
+            .filter(|d| !d.is_empty())
+    };
+    let view = View {
+        name: "c4",
+        max_width: ctx.config.use_max_width(),
+        acc_title: naiad_core::preprocess::js_trim(&model.acc_title),
+        acc_descr: naiad_core::preprocess::js_trim(&model.acc_descr),
+        relation_title: &relation_title,
+    };
+    draw_scene(&view, layout, paint, ctx.theme, ctx.id)
+}
+
+/// Writes a c4-beta diagram as an SVG document; style colours it drops warn into `warnings`.
+pub fn render_c4_beta(
+    model: &crate::C4BetaModel,
+    layout: &C4Layout,
+    ctx: &RenderContext<'_>,
+    warnings: &mut Vec<Diagnostic>,
+) -> String {
+    let (paint, warning) = crate::beta::beta_paints(model, layout, Colours::new(ctx.theme));
+    warnings.extend(warning);
+    let view = View {
+        name: "c4beta",
+        max_width: ctx.config.beta.use_max_width(),
+        acc_title: naiad_core::preprocess::js_trim(&model.acc_title),
+        acc_descr: naiad_core::preprocess::js_trim(&model.acc_descr),
+        relation_title: &|_| None,
+    };
+    draw_scene(&view, layout, paint, ctx.theme, ctx.id)
+}
+
+/// Writes the document for a laid-out scene and the paints its items need (read before the
+/// root). Legacy C4 and c4-beta both end here.
+pub(crate) fn draw_scene(
+    view: &View<'_>,
+    layout: &C4Layout,
+    paint: Paints,
+    theme: &Theme,
+    id: &str,
+) -> String {
+    let family = theme.value("fontFamily");
     let mut scene = Scene {
         w: SvgWriter::new(),
-        model,
+        view,
         paint,
         family,
     };
     let width = layout.width.ceil().max(1.0);
     let height = layout.height.ceil().max(1.0);
-    let font = ctx.theme.font();
+    let font = theme.font();
+    let class = format!("mermaid-{}", view.name);
     open_root(
         &mut scene.w,
         &Root {
-            class: "mermaid-c4",
-            roledescription: "c4",
+            class: &class,
+            roledescription: view.name,
             view_box: [0.0, 0.0, width, height],
-            use_max_width: ctx.config.use_max_width(),
-            id: ctx.id,
-            title: naiad_core::preprocess::js_trim(&model.acc_title),
-            desc: naiad_core::preprocess::js_trim(&model.acc_descr),
-            theme: ctx.theme,
+            use_max_width: view.max_width,
+            id,
+            title: view.acc_title,
+            desc: view.acc_descr,
+            theme,
             font_family: &font,
             font_size: None,
         },
@@ -321,8 +402,36 @@ pub fn render_c4(
         }
         scene.w.close();
     }
+    draw_legend(&mut scene, layout);
     scene.w.close();
     scene.w.finish()
+}
+
+/// c4-beta's legend: `g.c4-legend` with its heading and, per row, a swatch and text.
+fn draw_legend(scene: &mut Scene<'_>, layout: &C4Layout) {
+    let (Some(legend), Some(paint)) = (&layout.legend, scene.paint.legend.take()) else {
+        return;
+    };
+    scene.w.open("g", &[("class", s("c4-legend"))]);
+    draw_text(scene, &legend.title, "c4-legend-title", &paint.text, None);
+    for (row, (fill, stroke)) in legend.rows.iter().zip(&paint.rows) {
+        let b = row.swatch;
+        scene.w.leaf(
+            "rect",
+            &[
+                ("class", s("c4-legend-swatch")),
+                ("x", n(b.x)),
+                ("y", n(b.y)),
+                ("width", n(b.width)),
+                ("height", n(b.height)),
+                ("fill", s(fill.as_str())),
+                ("stroke", s(stroke.as_str())),
+                ("stroke-width", n(BOUNDARY_STROKE)),
+            ],
+        );
+        draw_text(scene, &row.label, "c4-legend-label", &paint.text, None);
+    }
+    scene.w.close();
 }
 
 /// The font attributes of a label, beside the root's family.
@@ -379,11 +488,10 @@ fn s_ref(v: &str) -> Option<Value> {
 }
 
 fn draw_boundary(scene: &mut Scene<'_>, b: &BoundaryOut) {
-    let bag = &scene.model.boundaries[b.index];
-    let alias = bag.alias.clone();
+    let alias = b.alias.clone();
     let p = &scene.paint.boundaries[&b.index];
     let (fill, stroke, text) = (p.fill.clone(), p.stroke.clone(), p.text.clone());
-    let (cls, dash) = if bag.node_kind.is_some() {
+    let (cls, dash) = if b.node_kind {
         ("c4-boundary c4-deployment-node", None)
     } else {
         ("c4-boundary", s(BOUNDARY_DASH))
@@ -393,7 +501,7 @@ fn draw_boundary(scene: &mut Scene<'_>, b: &BoundaryOut) {
         &[
             ("class", s(cls)),
             ("data-id", s(alias.as_str())),
-            ("data-ast", s(bag.ast.as_str())),
+            ("data-ast", s(b.ast.as_str())),
         ],
     );
     scene.w.leaf(
@@ -435,21 +543,20 @@ fn element_class(kind: &str) -> String {
 }
 
 fn draw_element(scene: &mut Scene<'_>, e: &ElementOut) {
-    let bag = &scene.model.elements[e.index];
     let p = &scene.paint.elements[&e.index];
     let (fill, stroke, text) = (p.fill.clone(), p.stroke.clone(), p.text.clone());
     scene.w.open(
         "g",
         &[
-            ("class", s(element_class(&bag.kind))),
-            ("data-id", s(bag.alias.as_str())),
-            ("data-ast", s(bag.ast.as_str())),
+            ("class", s(element_class(&e.kind))),
+            ("data-id", s(e.alias.as_str())),
+            ("data-ast", s(e.ast.as_str())),
         ],
     );
     draw_shape(&mut scene.w, e, &fill, &stroke);
     scene.w.open(
         "g",
-        &[("class", s("label")), ("data-id", s(bag.alias.as_str()))],
+        &[("class", s("label")), ("data-id", s(e.alias.as_str()))],
     );
     for (label, cls) in [
         (&e.name, "c4-name"),
@@ -579,10 +686,9 @@ fn kind_of(kind: &str) -> &str {
 }
 
 fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
-    let bag = &scene.model.relations[rel.index];
     let p = &scene.paint.relations[&rel.index];
-    let (stroke, head, text) = (p.stroke.clone(), p.head.clone(), p.text.clone());
-    let data_id = format!("{}->{}", bag.from, bag.to);
+    let (stroke, head, text, dash) = (p.stroke.clone(), p.head.clone(), p.text.clone(), p.dash);
+    let data_id = format!("{}->{}", rel.from, rel.to);
     scene.w.open(
         "g",
         &[
@@ -590,23 +696,21 @@ fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
             ("data-id", s(data_id.as_str())),
         ],
     );
-    if let Some(descr) = bag.field("descr") {
-        let descr = naiad_core::preprocess::js_trim(descr);
-        if !descr.is_empty() {
-            scene.w.open("title", &[]);
-            scene.w.text(descr);
-            scene.w.close();
-        }
+    if let Some(descr) = (scene.view.relation_title)(rel.index) {
+        scene.w.open("title", &[]);
+        scene.w.text(&descr);
+        scene.w.close();
     }
     // Plain in every look, and where line hops find it.
     scene.w.plain_edge(&[
-        ("class", s(format!("c4-rel c4-rel-{}", kind_of(&bag.kind)))),
+        ("class", s(format!("c4-rel c4-rel-{}", kind_of(&rel.kind)))),
         ("data-id", s(data_id.as_str())),
-        ("data-ast", s(bag.ast.as_str())),
+        ("data-ast", s(rel.ast.as_str())),
         ("d", s(line_path(rel))),
         ("fill", s("none")),
         ("stroke", s(stroke.as_str())),
         ("stroke-width", n(RELATION_STROKE)),
+        ("stroke-dasharray", dash.and_then(s_ref)),
     ]);
     if rel.start_arrow {
         arrowhead(&mut scene.w, rel.start, &head);

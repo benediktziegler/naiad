@@ -87,7 +87,7 @@ pub struct Placed {
     pub font: C4Font,
 }
 
-fn placed(m: &Measured, x: f64, y: f64) -> Placed {
+pub(crate) fn placed(m: &Measured, x: f64, y: f64) -> Placed {
     Placed {
         x,
         y,
@@ -113,6 +113,10 @@ pub struct Rect {
 #[allow(missing_docs)]
 pub struct ElementOut {
     pub index: usize,
+    /// The element's alias (`data-id`), its AST id and its v12 kind (`external_system`).
+    pub alias: String,
+    pub ast: String,
+    pub kind: String,
     pub shape: Form,
     pub r#box: Rect,
     pub name: Option<Placed>,
@@ -125,6 +129,10 @@ pub struct ElementOut {
 #[allow(missing_docs)]
 pub struct BoundaryOut {
     pub index: usize,
+    pub alias: String,
+    pub ast: String,
+    /// A deployment node's frame is solid; every other frame is dashed.
+    pub node_kind: bool,
     pub depth: i64,
     pub r#box: Rect,
     pub label: Option<Placed>,
@@ -138,6 +146,11 @@ pub struct BoundaryOut {
 #[allow(missing_docs)]
 pub struct RelationOut {
     pub index: usize,
+    pub ast: String,
+    /// v12's relation kind (`rel`, `birel`, `rel_b`, …).
+    pub kind: String,
+    pub from: String,
+    pub to: String,
     pub route: &'static str,
     pub points: Vec<Point>,
     pub controls: Option<[Point; 2]>,
@@ -166,6 +179,10 @@ pub struct C4Layout {
     pub labels_wrap: bool,
     /// The cell size in px, on the cell profile.
     pub cell: Option<(f64, f64)>,
+    /// c4-beta's legend.
+    pub legend: Option<crate::beta::LegendOut>,
+    /// c4-beta's text output left its legend out.
+    pub legend_dropped: bool,
 }
 
 impl C4Layout {
@@ -200,9 +217,9 @@ pub struct CellUnits {
 }
 
 /// A measurer in cells read as px at `size` a cell.
-struct CellPx<'a> {
-    cells: &'a dyn Measurer,
-    size: (f64, f64),
+pub(crate) struct CellPx<'a> {
+    pub cells: &'a dyn Measurer,
+    pub size: (f64, f64),
 }
 
 impl Measurer for CellPx<'_> {
@@ -225,7 +242,7 @@ impl Measurer for CellPx<'_> {
 
 /// `config` on the cell grid: the profile's node padding added to `c4ShapePadding`, then each
 /// length raised to its least.
-fn cell_config(
+pub(crate) fn cell_config(
     config: LayoutConfig,
     units: CellUnits,
     warnings: &mut Vec<Diagnostic>,
@@ -268,7 +285,7 @@ fn cell_config(
 }
 
 /// The shapes' padding.
-fn shape_room(config: &LayoutConfig, theme: &Theme) -> Room {
+pub(crate) fn shape_room(config: &LayoutConfig, theme: &Theme) -> Room {
     let total = 2.0 * config.c4_shape_padding;
     let pad = |name: &str, base: f64| theme.padding(name, base);
     Room {
@@ -291,7 +308,7 @@ fn shape_room(config: &LayoutConfig, theme: &Theme) -> Room {
 }
 
 /// The shapes' padding totals raised so each keeps its border round its text on the grid.
-fn cell_room(room: Room, size: (f64, f64)) -> Room {
+pub(crate) fn cell_room(room: Room, size: (f64, f64)) -> Room {
     let x = 2.0 * 2.0 * size.0;
     let y = 2.0 * 1.0 * size.1;
     let least = |p: Pad2| Pad2 {
@@ -552,33 +569,45 @@ impl Ctx<'_> {
         max_width: f64,
         style: Style,
     ) -> Option<Measured> {
-        let text = text?;
-        if naiad_core::preprocess::js_trim(text).is_empty() {
-            return None;
-        }
-        let f = Font {
-            family: font.family.clone(),
-            size: font.size,
-            weight: font.weight.clamp(0.0, 1000.0) as u16,
-        };
-        let label = layout_label_with(
-            text,
-            &f,
-            max_width,
-            self.measurer,
-            LabelOptions {
-                inline: Some(self.inline),
-                markdown: false,
-                style,
-                keep_words: true,
-                ..Default::default()
-            },
-        );
-        Some(Measured {
-            text: label,
-            font: font.clone(),
-        })
+        measure_text(self.measurer, self.inline, text, font, max_width, style)
     }
+}
+
+/// `text` laid out in `font` (upstream's `textMeasure`); none when it is missing or blank.
+pub(crate) fn measure_text(
+    measurer: &dyn Measurer,
+    inline: &Inline,
+    text: Option<&str>,
+    font: &C4Font,
+    max_width: f64,
+    style: Style,
+) -> Option<Measured> {
+    let text = text?;
+    if naiad_core::preprocess::js_trim(text).is_empty() {
+        return None;
+    }
+    let f = Font {
+        family: font.family.clone(),
+        size: font.size,
+        weight: font.weight.clamp(0.0, 1000.0) as u16,
+    };
+    let label = layout_label_with(
+        text,
+        &f,
+        max_width,
+        measurer,
+        LabelOptions {
+            inline: Some(inline),
+            markdown: false,
+            style,
+            keep_words: true,
+            ..Default::default()
+        },
+    );
+    Some(Measured {
+        text: label,
+        font: font.clone(),
+    })
 }
 
 fn sized(font: &C4Font, scale: f64) -> C4Font {
@@ -1542,8 +1571,12 @@ fn assemble(
                 }
             }
             let [label, type_, descr] = out;
+            let bag = &model.boundaries[g.index as usize];
             BoundaryOut {
                 index: g.index as usize,
+                alias: bag.alias.clone(),
+                ast: bag.ast.clone(),
+                node_kind: bag.node_kind.is_some(),
                 depth: g.depth,
                 r#box: box_at(g.x, g.y, g.w, g.h),
                 label,
@@ -1566,8 +1599,12 @@ fn assemble(
                 }
             }
             let [name, type_, descr] = out;
+            let bag = &model.elements[n.index];
             ElementOut {
                 index: n.index,
+                alias: bag.alias.clone(),
+                ast: bag.ast.clone(),
+                kind: bag.kind.clone(),
                 shape: n.form,
                 r#box: box_at(n.x, n.y, n.w, n.h),
                 name,
@@ -1621,8 +1658,13 @@ fn assemble(
                 .as_ref()
                 .map(|t| placed(t, cx - t.text.width / 2.0, text_top + label_h));
             let has = label.is_some() || techn.is_some();
+            let bag = &model.relations[r.index];
             RelationOut {
                 index: r.index,
+                ast: bag.ast.clone(),
+                kind: bag.kind.clone(),
+                from: bag.from.clone(),
+                to: bag.to.clone(),
                 route: r.route.kind,
                 points: pts.clone(),
                 controls: (c.len() == 2).then(|| [c[0], c[1]]),
@@ -1667,7 +1709,6 @@ fn assemble(
         }
         None => content,
     };
-    let _ = model;
     C4Layout {
         width: content_w + 2.0 * mx,
         height: title_row + content_h + 2.0 * my,
@@ -1679,5 +1720,7 @@ fn assemble(
         careful,
         labels_wrap: config.wrap_all,
         cell,
+        legend: None,
+        legend_dropped: false,
     }
 }
