@@ -49,7 +49,7 @@ jpeg = naiad.render_image(source, "jpeg", {"raster": {"scale": 2, "quality": 85}
 data, width, height, warnings = naiad.render_image_with_warnings(source, "png")
 
 naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
-naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.3"
+naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.4"
 ```
 
 `options` takes the same keys as naiad's JSON options, which follow Mermaid's config in

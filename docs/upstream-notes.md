@@ -2,9 +2,9 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.3` (2026-11-11)
-since; what alpha.2 and alpha.3 changed is under "Mermaid 13.0.0-alpha.2" and "Mermaid
-13.0.0-alpha.3" below.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.4` (2026-11-26)
+since; what alpha.2, alpha.3 and alpha.4 changed is under "Mermaid 13.0.0-alpha.2", "Mermaid
+13.0.0-alpha.3" and "Mermaid 13.0.0-alpha.4" below.
 
 ## Pipeline
 
@@ -191,6 +191,38 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   though every case upstream rejects but five is rejected by naiad too. Each is now ported from
   v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
+
+## Mermaid 13.0.0-alpha.4
+
+Released 2026-11-26. Every package got a new version (core alpha.4, the diagram plugins
+alpha.2 to alpha.4), and of 4,693 goldens 1,215 changed besides `data-mermaid-version`, in every
+diagram type. What changed, and where naiad follows it:
+
+- **`@mermaid-js/shared`** is a new package: parser bases, shapes, `svg/document`, `svg/route`,
+  the edge-label tag, node paint, config readers and text-output helpers moved there from core
+  and the plugins. naiad keeps the same split in `naiad_core::shared` (`graph::edge_label`,
+  `document::animate_edge`, `route::{Curve, curve_routing}`, `arrowheads`), and the diagrams that
+  used their own copies (agentflow, usecase, ER, architecture, block) now call it.
+- **Theme.** New theme variables (`canvasBkg`, `canvasTextColor` and others); secondary and
+  tertiary colours are derived with relative `hsl(from …)`. The theme tables come from
+  `conformance/tools/theme.mjs` as before.
+- **Edges.** Edge labels of ER, usecase and agentflow are bordered, rounded tags; animated
+  flowchart, usecase and agentflow edges get an `<animate>` with a fixed dash array; agentflow's
+  default curve is `rounded` and an unknown curve warns.
+- **Config.** `themeCSS` is removed (noted since 13.0.0); `flowchart.subGraphTitlePosition` is
+  new. The key tree comes from `conformance/tools/config.mjs`.
+- **Layout.** The layered engine takes grid hooks (`grid: gridHooks(cell)`), which
+  `conformance/tools/engine.mjs` follows. Swimlanes break ties by UTF-16 code units instead of the
+  locale, take a lane gap (`2 × nodeSpacing` by default), place empty lanes beside their declared
+  neighbours, shift paired siblings apart by the arrowhead spacing, keep routes between two nodes
+  of one lane inside that lane (#683), and do not shortcut a jog into another edge's end box.
+  Most of the rest of the swimlane diff (#843, #726, #687) is a rewrite for speed with the same
+  output.
+- **C4** draws a new person geometry; mindmap, block, architecture and usecase changed in the
+  details the goldens show.
+- **Not ported yet:** the new `c4-beta` type (`diagram-c4/dist/beta`, header `c4-beta <kind>`,
+  config section `c4beta`) and the new wording of the parser limits (#721). Both follow in their
+  own pull requests.
 
 ## Integrator limits
 

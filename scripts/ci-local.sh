@@ -106,11 +106,11 @@ goldens() {
   step "goldens are up to date"
   cd "$root/conformance/tools"
   npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs \
-    && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs && node monarch.mjs
+    && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs && node monarch.mjs && node shapes.mjs
   cd "$root/conformance/experimental/tools"
   npm ci && npm run generate
   cd "$root"
-  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs conformance/experimental/dagre.json conformance/highlight bindings/cli/src/highlight/grammars.json"
+  local paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs conformance/experimental/dagre.json conformance/highlight bindings/cli/src/highlight/grammars.json conformance/shapes crates/naiad-core/src/text/unicode.rs"
   # shellcheck disable=SC2086
   git diff --exit-code $paths
   local untracked
