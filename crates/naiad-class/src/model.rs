@@ -171,6 +171,9 @@ pub struct ClassModel {
     pub acc_title: String,
     /// `accDescr`.
     pub acc_descr: String,
+    /// The front-matter title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Classes, in creation order.
     pub classes: Vec<ClassNode>,
     /// Relationships.
@@ -725,6 +728,7 @@ impl ClassBuilder {
                 direction: self.direction.unwrap_or_else(|| "TB".into()),
                 acc_title: self.acc_title,
                 acc_descr: self.acc_descr,
+                title: None,
                 classes: self.classes,
                 relations: self.relations,
                 namespaces: self.namespaces,

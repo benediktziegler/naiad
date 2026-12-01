@@ -73,7 +73,12 @@ pub fn parse(
     p.header();
     p.document(None, &mut items);
     let db = std::mem::take(&mut p.db);
-    let (model, notes) = db.build(items);
+    let (mut model, notes) = db.build(items);
+    model.title = pre
+        .front_matter
+        .as_ref()
+        .and_then(|f| f.title.clone())
+        .filter(|t| !t.is_empty());
     for n in notes {
         p.diags.push(Diag {
             code: n.code,
@@ -94,6 +99,22 @@ pub fn parse(
         range: utf.range(d.range.0, d.range.1),
     }));
     (model, diagnostics)
+}
+
+/// `state A B` or `state A: text`: the line draws nothing of its own, whatever else draws A.
+fn line_message(first: &str, words: &str) -> String {
+    let id = first.strip_suffix(':').unwrap_or(first);
+    let rest = js_trim(&words[id.len()..]);
+    if let Some(text) = rest.strip_prefix(':') {
+        let text = js_trim(text);
+        let text = if text.is_empty() { "text" } else { text };
+        return format!(
+            "`state {words}` is not read: `state` takes no description, so the text after `:` is not drawn (v12 ignores it too). Write `{id} : {text}`, without `state`."
+        );
+    }
+    format!(
+        "`state {words}` declares nothing: v12 reads each word after `state` as a `state X` line of its own, and those draw nothing. Write one state per line, and mention it in a transition or give it a description, e.g. `{id} : text`."
+    )
 }
 
 struct Diag {
@@ -334,7 +355,11 @@ struct StateParser<'a> {
     diags: Vec<Diag>,
     max_depth: usize,
     region_count: HashMap<String, usize>,
-    declared: Vec<(String, (usize, usize))>,
+    /// `state X` lines: the first word, the line's range and, for a line of more words, them.
+    declared: Vec<(String, (usize, usize), Option<String>)>,
+    /// The token of the last `state X` word, and where its line's first word starts.
+    last_declared: Option<usize>,
+    first_word: usize,
     clicks: Vec<(String, (usize, usize))>,
     lines: Option<LineIndex>,
     dividers: usize,
@@ -362,6 +387,8 @@ impl<'a> StateParser<'a> {
             max_depth: options.max_depth,
             region_count: HashMap::new(),
             declared: Vec::new(),
+            last_declared: None,
+            first_word: 0,
             clicks: Vec::new(),
             lines: None,
             dividers: 0,
@@ -759,7 +786,7 @@ impl<'a> StateParser<'a> {
                 // `state X` alone: jison's action returns the name, which v12 then ignores.
                 self.ids.node(&key_of(&name, scope, false));
                 let range = self.span(from);
-                self.declared.push((name, range));
+                self.declare(from, name, range);
                 items.push(Item::Noop);
                 Ok(())
             }
@@ -1104,11 +1131,37 @@ impl<'a> StateParser<'a> {
         Ok(())
     }
 
+    /// Records the `state X` word at token `j`. v12's lexer reads each word of `state A B` (or
+    /// `state A: text`) as its own `state X`; a word right after another on the same line joins
+    /// that line's record, so the line gets one warning (#362, D609).
+    fn declare(&mut self, j: usize, name: String, range: (usize, usize)) {
+        let own = self.own(j);
+        let joins = self.last_declared == Some(j.wrapping_sub(1))
+            && self
+                .declared
+                .last()
+                .is_some_and(|prev| !self.src[prev.1.1..own.0].contains(&u16::from(b'\n')));
+        if joins {
+            let words = String::from_utf16_lossy(&self.src[self.first_word..own.1]);
+            let prev = self.declared.last_mut().expect("joins a record");
+            prev.1 = (prev.1.0, own.1);
+            prev.2 = Some(words);
+        } else {
+            self.declared.push((name, range, None));
+            self.first_word = own.0;
+        }
+        self.last_declared = Some(j);
+    }
+
     /// `state X` lines that draw nothing, and `click` links that are not drawn.
     fn undrawn_notices(&mut self, model: &StateModel) {
         let drawn: std::collections::HashSet<&str> =
             model.states.iter().map(|s| s.id.as_str()).collect();
-        for (name, range) in std::mem::take(&mut self.declared) {
+        for (name, range, words) in std::mem::take(&mut self.declared) {
+            if let Some(words) = words {
+                self.warning("STATE_NOT_DRAWN", line_message(&name, &words), range);
+                continue;
+            }
             if drawn.contains(name.as_str()) {
                 continue;
             }

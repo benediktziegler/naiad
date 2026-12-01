@@ -112,6 +112,7 @@ pub fn render_preprocessed(
         id,
         security_level: theme.security_level(),
         link_schemes: theme.link_schemes(),
+        measurer,
     };
     let svg = render_state(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })

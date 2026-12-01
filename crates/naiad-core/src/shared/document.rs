@@ -101,3 +101,49 @@ pub fn titled_view_box(width: f64, height: f64, title: Option<&PlacedTitle>, pad
     let x1 = w.max(title.x + half + pad).ceil();
     [x0, y0, x1 - x0, h - y0]
 }
+
+/// A palette slot: its class id and colours.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaletteSlot {
+    /// `color-<slot>`.
+    pub id: String,
+    /// The slot's entry of `borderColorArray`.
+    pub stroke: String,
+    /// The fill: the order's entry of `bkgColorArray` (the slot's with `by_slot`).
+    pub fill: Option<String>,
+}
+
+/// The theme's palette, from which [`Palette::slot`] hands out slots.
+#[derive(Debug, Clone)]
+pub struct Palette {
+    border: Vec<String>,
+    bkg: Vec<String>,
+    by_slot: bool,
+}
+
+/// The palette slots of a theme: none when it has no palette. The fill is the order's entry of
+/// `bkgColorArray`, or the slot's with `by_slot` (v12 `genColor`); the two differ only when the
+/// arrays' lengths do.
+pub fn palette_slots(theme: &crate::theme::Theme, by_slot: bool) -> Palette {
+    Palette {
+        border: theme.palette("borderColorArray"),
+        bkg: theme.palette("bkgColorArray"),
+        by_slot,
+    }
+}
+
+impl Palette {
+    /// The slot of the `order`-th thing, or None when the theme has no palette.
+    pub fn slot(&self, order: usize) -> Option<PaletteSlot> {
+        if self.border.is_empty() {
+            return None;
+        }
+        let slot = order % self.border.len();
+        Some(PaletteSlot {
+            id: format!("color-{slot}"),
+            stroke: self.border[slot].clone(),
+            fill: (!self.bkg.is_empty())
+                .then(|| self.bkg[(if self.by_slot { slot } else { order }) % self.bkg.len()].clone()),
+        })
+    }
+}

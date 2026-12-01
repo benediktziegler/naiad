@@ -111,7 +111,11 @@ pub fn parse(
     let FlowParser { mut db, .. } = p;
     let diags = std::mem::take(&mut db.diags);
     let mut model = db.model();
-    model.title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
+    model.title = pre
+        .front_matter
+        .as_ref()
+        .and_then(|f| f.title.clone())
+        .filter(|t| !t.is_empty());
     diagnostics.extend(diags.into_iter().map(|d| to_diagnostic(&utf, d)));
     (model, diagnostics)
 }

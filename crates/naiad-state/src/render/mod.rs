@@ -5,7 +5,6 @@
 //! Writes the `<svg>` document for a laid-out state diagram: composites and regions, the
 //! transitions, their labels, then the states and notes.
 
-pub(crate) mod edges;
 
 use std::collections::HashMap;
 
@@ -22,14 +21,13 @@ use crate::layout::{
     DESC_GAP, EdgeView, GroupView, NodeView, Prepared, STATE_PAD, Shape, StateLayout,
 };
 use crate::model::{Link, StateModel};
-use edges::{Head, arrow_trim, arrowhead, draw_arrowhead, route_path};
+use naiad_core::shared::arrowheads::{End, Heads as Head, arrowheads as arrowhead, marker, marker_trim};
+use naiad_core::shared::graph::{TagPaint, edge_label};
+use naiad_core::shared::route::{Curve, route_path};
 
 // v12 `.note-edge { stroke-dasharray: 5 }` and `rect.divider { stroke-dasharray: 10,10 }`.
 const NOTE_DASH: &str = "5";
 const DIVIDER_DASH: &str = "10 10";
-// Room either side of a transition label on its background.
-const LABEL_PAD: f64 = 4.0;
-const LABEL_RADIUS: f64 = 3.0;
 // v12's state corner radius.
 const STATE_RADIUS: f64 = 5.0;
 // v12 `stateEnd`: the ring and the dot are drawn 2 wide; the dot's diameter is 5/14 of the
@@ -90,6 +88,7 @@ struct Paint {
     border: String,
     plain_border: String,
     text: String,
+    transition: String,
     line: String,
     line_outline: String,
     arrow: String,
@@ -100,31 +99,54 @@ struct Paint {
     slots: HashMap<String, Slot>,
 }
 
-/// Per-composite palette colour: on only when the theme carries a `borderColorArray`. Each
-/// composite takes the next slot in declaration order; a styled one spends its slot but is not
-/// painted; its regions share its slot.
+/// Whether a state has a class or a style, other than one whose every declaration the style
+/// check dropped (a misspelt colour, #1195). `declares` holds the classes that have
+/// declarations.
+fn is_styled(st: &crate::model::State, declares: &[&str], p: &Prepared<'_>) -> bool {
+    if st.classes.is_empty() && st.styles.is_empty() {
+        return false;
+    }
+    let given = !st.styles.is_empty() || st.classes.iter().any(|c| declares.contains(&c.as_str()));
+    let kept = p
+        .nodes
+        .iter()
+        .find(|v| v.id == st.id)
+        .map(|v| &v.style)
+        .or_else(|| p.groups.iter().find(|g| g.id == st.id).map(|g| &g.style));
+    let Some(kept) = kept.filter(|_| given) else {
+        return true;
+    };
+    !kept.shape.is_empty() || !kept.text.is_empty()
+}
+
+/// Per-composite palette colour (v12 `colorSlotFor`): on only when the theme carries a
+/// `borderColorArray`. Each composite takes the next slot in declaration order; a styled one
+/// spends its slot but is not painted; its regions share its slot.
 fn palette_slots(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> HashMap<String, Slot> {
     let mut slots = HashMap::new();
-    let border = theme.palette("borderColorArray");
-    if border.is_empty() {
-        return slots;
-    }
-    let bkg = theme.palette("bkgColorArray");
+    let palette = naiad_core::shared::document::palette_slots(theme, false);
+    let declares: Vec<&str> = model
+        .classes
+        .iter()
+        .filter(|c| !c.styles.is_empty())
+        .map(|c| c.id.as_str())
+        .collect();
     let mut next = 0;
     for st in &model.states {
         if st.kind != "composite" {
             continue;
         }
-        let order = next;
+        let Some(t) = palette.slot(next) else {
+            return slots;
+        };
         next += 1;
-        if !st.classes.is_empty() || !st.styles.is_empty() {
+        if is_styled(st, &declares, p) {
             continue;
         }
-        let slot = order % border.len();
         let tint = Slot {
-            id: format!("color-{slot}"),
-            stroke: border[slot].to_owned(),
-            fill: (!bkg.is_empty()).then(|| bkg[order % bkg.len()].to_owned()),
+            id: t.id,
+            stroke: t.stroke,
+            fill: t.fill,
         };
         if let Some((_, regions)) = p.regions.iter().find(|(c, _)| *c == st.id) {
             for r in regions {
@@ -145,7 +167,8 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
     let fill = theme.color("mainBkg");
     let border = theme.outline("nodeBorder");
     let plain_border = theme.color("nodeBorder");
-    let text = theme.color("nodeTextColor");
+    let text = theme.color("stateLabelColor");
+    let transition = theme.color("canvasLineColor");
     let line = theme.color("lineColor");
     let line_outline = theme.outline("lineColor");
     let arrow = theme.color("arrowheadColor");
@@ -154,7 +177,7 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
         title: theme.color("compositeTitleBackground"),
         body: theme.color("compositeBackground"),
         alt: theme.color("altBackground"),
-        text: theme.color("titleColor"),
+        text: theme.color("compositeTitleColor"),
         radius: theme.number("radius"),
     });
     let note = p
@@ -180,6 +203,7 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
         border,
         plain_border,
         text,
+        transition,
         line,
         line_outline,
         arrow,
@@ -203,6 +227,8 @@ pub struct RenderContext<'a> {
     pub security_level: SecurityLevel,
     /// Extra URL schemes allowed in links.
     pub link_schemes: Option<&'a [String]>,
+    /// Measures the title.
+    pub measurer: &'a dyn naiad_core::text::Measurer,
 }
 
 struct Scene<'a, 'b> {
@@ -251,7 +277,25 @@ pub fn render_state(
             .map(|r| (r.id.as_str(), r))
             .collect(),
     };
-    open_root(&mut sc, model);
+    // v12's `statediagramTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing
+    // (D652).
+    let title = naiad_core::shared::document::place_title(
+        model.title.as_deref(),
+        laid.model.width,
+        ctx.config.title_top_margin.unwrap_or(25.0),
+        &ctx.theme.value("fontFamily"),
+        18.0,
+        ctx.measurer,
+        Some(ctx.theme.inline()),
+    );
+    let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
+    let view_box = naiad_core::shared::document::titled_view_box(
+        laid.model.width,
+        laid.model.height,
+        title.as_ref(),
+        8.0,
+    );
+    open_root(&mut sc, model, view_box);
     sc.w.open("g", &[("class", Some(s("clusters")))]);
     for g in &p.groups {
         if g.region {
@@ -264,7 +308,7 @@ pub fn render_state(
     let edge_paths = Attrs::new()
         .with("class", s("edgePaths"))
         .with("fill", s("none"))
-        .with("stroke", s(sc.paint.line.clone()))
+        .with("stroke", s(sc.paint.transition.clone()))
         .with("stroke-width", s(sc.paint.stroke_width.clone()))
         .with("stroke-linecap", s("round"));
     sc.w.open("g", &edge_paths);
@@ -295,11 +339,18 @@ pub fn render_state(
         draw_node(&mut sc, view, link);
     }
     sc.w.close();
+    if let (Some(title), Some(ink)) = (title, ink) {
+        let attrs = Attrs::new()
+            .with("class", s("statediagramTitleText"))
+            .with("fill", s(ink))
+            .with("font-size", n(18.0));
+        sc.w.label(&title.label, title.x, title.y, &attrs);
+    }
     sc.w.close();
     sc.w.finish()
 }
 
-fn open_root(sc: &mut Scene<'_, '_>, model: &StateModel) {
+fn open_root(sc: &mut Scene<'_, '_>, model: &StateModel, view_box: [f64; 4]) {
     let font = sc.paint.font.clone();
     let font_size = sc.paint.font_size.clone();
     naiad_core::svg::open_root(
@@ -307,12 +358,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &StateModel) {
         &naiad_core::svg::Root {
             class: "mermaid-state statediagram",
             roledescription: "stateDiagram",
-            view_box: [
-                0.0,
-                0.0,
-                sc.laid.model.width.ceil().max(1.0),
-                sc.laid.model.height.ceil().max(1.0),
-            ],
+            view_box,
             use_max_width: sc.ctx.config.use_max_width,
             id: sc.ctx.id,
             title: js_trim(&model.acc_title),
@@ -475,9 +521,14 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         let trim = if e.note {
             0.0
         } else {
-            arrow_trim(&sc.paint.head)
+            marker_trim("arrow_point", &sc.paint.head)
         };
-        let path = route_path(&route.points, e.source == e.target, trim);
+        let curve = if e.source == e.target {
+            Curve::Rounded
+        } else {
+            Curve::Curved
+        };
+        let path = route_path(&route.points, curve, 0.0, trim);
         let attrs = Attrs::new()
             .with("d", s(path.d.clone()))
             .with("stroke-dasharray", e.note.then(|| s(NOTE_DASH)))
@@ -485,13 +536,20 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         sc.w.outline("edge", "path", &attrs);
         if !e.note {
             let paint = Attrs::new().with("fill", s(sc.paint.arrow.clone()));
+            let end = End {
+                x: path.ex,
+                y: path.ey,
+                dx: path.edx,
+                dy: path.edy,
+            };
             let head = sc.paint.head;
-            draw_arrowhead(&mut sc.w, &path, &paint, &head);
+            marker(&mut sc.w, "arrow_point", &end, &paint, &head, false);
         }
     }
     sc.w.close();
 }
 
+/// A transition's label as a tag, bordered in the transitions' line colour (D626, D627).
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let Some(at) = sc.edges.get(e.id.as_str()).and_then(|r| r.label) else {
         return;
@@ -502,24 +560,14 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let Some((fill, text)) = sc.paint.edge_label.clone() else {
         return;
     };
-    let lw = e.label.width + 2.0 * LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[
-            ("class", Some(s("edgeLabel"))),
-            ("data-id", Some(s(e.id.clone()))),
-        ],
-    );
-    let rect = Attrs::new()
-        .with("x", n(at.x - lw / 2.0))
-        .with("y", n(at.y - e.label.height / 2.0))
-        .with("width", n(lw))
-        .with("height", n(e.label.height))
-        .with("rx", n(LABEL_RADIUS))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
-    sc.w.label(&e.label, at.x, at.y, &Attrs::new().with("fill", s(text)));
-    sc.w.close();
+    let text = Attrs::new().with("fill", s(text));
+    let paint = TagPaint {
+        fill: Some(s(fill)),
+        stroke: Some(s(sc.paint.transition.clone())),
+        text: &text,
+        patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+    };
+    edge_label(&mut sc.w, &e.label, (at.x, at.y), &e.id, &paint);
 }
 
 fn node_class(view: &NodeView<'_>) -> String {

@@ -4,7 +4,6 @@
 //! Writes the `<svg>` document for a laid-out class diagram.
 
 pub(crate) mod markers;
-pub(crate) mod route;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -25,14 +24,14 @@ use crate::layout::{
 };
 use crate::model::{ClassModel, ClassNode};
 use markers::{End, Markers, marker, marker_trim};
-use route::{Curve, route_path};
+use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, place_title, titled_view_box};
+use naiad_core::shared::graph::{TagPaint, edge_label};
+use naiad_core::shared::route::{Curve, route_path};
 
 /// `.edge-pattern-dashed` (relationships written `..`).
 const DASHED: &str = "3";
 /// `.edge-pattern-dotted` (note edges).
 const DOTTED: &str = "2";
-/// Room on each side of a relationship label's background.
-const LABEL_PAD: f64 = 4.0;
 
 fn cls(names: &[String]) -> String {
     let mut out = String::new();
@@ -55,12 +54,6 @@ fn s(v: impl Into<String>) -> Value {
 
 fn n(v: f64) -> Value {
     Value::Num(v)
-}
-
-struct Slot {
-    id: String,
-    stroke: String,
-    fill: Option<String>,
 }
 
 struct BoxPaint {
@@ -96,22 +89,13 @@ struct Paint {
     text: Option<String>,
     edge_label: Option<String>,
     terminal_size: Option<String>,
-    border: Vec<String>,
-    bkg: Vec<String>,
+    palette: Palette,
 }
 
 impl Paint {
     /// Per-class palette colour, on only when the theme carries a `borderColorArray`.
-    fn slot_of(&self, order: usize) -> Option<Slot> {
-        if self.border.is_empty() {
-            return None;
-        }
-        let slot = order % self.border.len();
-        Some(Slot {
-            id: format!("color-{slot}"),
-            stroke: self.border[slot].to_owned(),
-            fill: (!self.bkg.is_empty()).then(|| self.bkg[order % self.bkg.len()].to_owned()),
-        })
+    fn slot_of(&self, order: usize) -> Option<PaletteSlot> {
+        self.palette.slot(order)
     }
 }
 
@@ -144,7 +128,8 @@ fn paints(theme: &Theme, p: &Prepared<'_>) -> Paint {
         .any(|e| e.start_label.is_some() || e.end_label.is_some());
     let text = (labelled || !p.interfaces.is_empty() || terminals).then(|| bx.text.clone());
     let terminal_size = terminals.then(|| theme.length("classTerminalFontSize"));
-    let edge_label = labelled.then(|| theme.color("mainBkg"));
+    // The theme background, as every edge label's fill (D628).
+    let edge_label = labelled.then(|| theme.color("background"));
     let font = theme.font();
     let font_size = theme.length("fontSize");
     let markers = markers::markers(theme, line.clone(), bx.fill.clone());
@@ -162,8 +147,7 @@ fn paints(theme: &Theme, p: &Prepared<'_>) -> Paint {
         text,
         edge_label,
         terminal_size,
-        border: theme.palette("borderColorArray"),
-        bkg: theme.palette("bkgColorArray"),
+        palette: palette_slots(theme, false),
     }
 }
 
@@ -179,12 +163,13 @@ pub struct RenderContext<'a> {
     pub security_level: SecurityLevel,
     /// Extra URL schemes allowed in links.
     pub link_schemes: Option<&'a [String]>,
+    /// Measures the front-matter title.
+    pub measurer: &'a dyn naiad_core::text::Measurer,
 }
 
 /// A laid-out graph with its nodes, edges and groups indexed by id (the first of an id wins,
 /// as a search of the lists finds it).
 struct Laid<'b> {
-    model: &'b LayoutModel,
     nodes: HashMap<&'b str, &'b LayoutModelNode>,
     edges: HashMap<&'b str, &'b LayoutModelEdge>,
     groups: HashMap<&'b str, &'b LayoutModelGroup>,
@@ -205,7 +190,6 @@ impl<'b> Laid<'b> {
             groups.entry(g.id.as_str()).or_insert(g);
         }
         Self {
-            model,
             nodes,
             edges,
             groups,
@@ -251,7 +235,20 @@ pub fn render_class(
         paint,
         warnings,
     };
-    open_root(&mut sc, model);
+    // v12's `classDiagramTitleText`: the root's size in `textColor`, `titleTopMargin` above the
+    // drawing (D652).
+    let title = place_title(
+        model.title.as_deref(),
+        laid.model.width,
+        ctx.config.title_top_margin.unwrap_or(25.0),
+        &ctx.theme.value("fontFamily"),
+        ctx.theme.number("fontSize"),
+        ctx.measurer,
+        Some(ctx.theme.inline()),
+    );
+    let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
+    let view_box = titled_view_box(laid.model.width, laid.model.height, title.as_ref(), 8.0);
+    open_root(&mut sc, model, view_box);
     if sc.paint.cluster.is_some() {
         draw_namespaces(&mut sc);
     }
@@ -281,11 +278,22 @@ pub fn render_class(
         draw_interface(&mut sc, view);
     }
     sc.w.close();
+    if let (Some(title), Some(ink)) = (&title, ink) {
+        sc.w.label(
+            &title.label,
+            title.x,
+            title.y,
+            &[
+                ("class", Some(s("classDiagramTitleText"))),
+                ("fill", Some(s(ink))),
+            ],
+        );
+    }
     sc.w.close();
     sc.w.finish()
 }
 
-fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel) {
+fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel, view_box: [f64; 4]) {
     let font = sc.paint.font.clone();
     let font_size = sc.paint.font_size.clone();
     naiad_core::svg::open_root(
@@ -293,12 +301,7 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &ClassModel) {
         &naiad_core::svg::Root {
             class: "mermaid-class",
             roledescription: "classDiagram",
-            view_box: [
-                0.0,
-                0.0,
-                sc.layout.model.width.ceil().max(1.0),
-                sc.layout.model.height.ceil().max(1.0),
-            ],
+            view_box,
             use_max_width: sc.ctx.config.use_max_width,
             id: sc.ctx.id,
             title: naiad_core::preprocess::js_trim(&model.acc_title),
@@ -508,27 +511,16 @@ fn draw_edge_labels(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
     let Some(at) = sc.layout.edge(&e.layout_id) else {
         return;
     };
+    // The middle label is a tag bordered in the line colour (D626, D627); the ends stay plain.
     if let (Some(label), Some(pos), Some(bg)) = (&e.label, at.label, &sc.paint.edge_label) {
-        let lw = label.width + 2.0 * LABEL_PAD;
-        sc.w.open(
-            "g",
-            &[("class", Some(s("edgeLabel"))), ("data-id", Some(s(id)))],
-        );
-        let rect = Attrs::new()
-            .with("x", n(pos.x - lw / 2.0))
-            .with("y", n(pos.y - label.height / 2.0))
-            .with("width", n(lw))
-            .with("height", n(label.height))
-            .with("rx", n(3.0))
-            .with("fill", s(bg.clone()));
-        sc.w.leaf("rect", &rect);
-        sc.w.label(
-            label,
-            pos.x,
-            pos.y,
-            &[("fill", sc.paint.text.clone().map(Value::Str))],
-        );
-        sc.w.close();
+        let text = Attrs::new().with("fill", sc.paint.text.clone().map(Value::Str));
+        let paint = TagPaint {
+            fill: Some(s(bg.clone())),
+            stroke: Some(s(sc.paint.line.clone())),
+            text: &text,
+            patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+        };
+        edge_label(&mut sc.w, label, (pos.x, pos.y), id, &paint);
     }
     let ends = [
         (&e.start_label, at.start_label),
@@ -585,6 +577,10 @@ fn draw_class(sc: &mut Scene<'_, '_>, view: &BoxView<'_>, order: usize, style: &
         .with(
             "transform",
             s(translate(b.x - b.width / 2.0, b.y - b.height / 2.0)),
+        )
+        .with(
+            "cursor",
+            node.classes.iter().any(|c| c == "clickable").then(|| s("pointer")),
         );
     sc.w.open("g", &head);
     if let Some(tip) = node.tooltip.as_deref().filter(|t| !t.is_empty()) {

@@ -16,12 +16,12 @@ use naiad_core::theme::Theme;
 use crate::config::ErConfig;
 use crate::layout::{EdgeView, EntityView, ErLayout, GroupView, Prepared};
 use crate::model::ErModel;
+use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, place_title, titled_view_box};
+use naiad_core::shared::graph::{TagPaint, edge_label};
 use edges::{BoxEnd, EndPaint, LineEnd, draw_end, fit_ends, line_end, route_path};
 
 // The dash of a non-identifying line (v12 `.edge-pattern-dashed`, every theme).
 const DASH: &str = "8,8";
-// Room left and right of an edge label inside its background.
-const LABEL_PAD: f64 = 4.0;
 const CELL_CLASSES: [&str; 4] = [
     "attribute-type",
     "attribute-name",
@@ -52,27 +52,6 @@ fn n(v: f64) -> Value {
     Value::Num(v)
 }
 
-struct Slot {
-    id: String,
-    stroke: String,
-    fill: Option<String>,
-}
-
-/// Per-entity palette colour (v12 ER `genColor`): on only when the theme carries a
-/// `borderColorArray`; the slot is the entity's declaration order modulo the palette length.
-fn slot_of(theme: &Theme, order: usize) -> Option<Slot> {
-    let border = theme.palette("borderColorArray");
-    if border.is_empty() {
-        return None;
-    }
-    let bkg = theme.palette("bkgColorArray");
-    let slot = order % border.len();
-    Some(Slot {
-        id: format!("color-{slot}"),
-        stroke: border[slot].to_owned(),
-        fill: (!bkg.is_empty()).then(|| bkg[order % bkg.len()].to_owned()),
-    })
-}
 
 struct TablePaint {
     fill: String,
@@ -81,6 +60,8 @@ struct TablePaint {
     text: String,
     row_odd: Option<String>,
     row_even: Option<String>,
+    row_odd_text: Option<String>,
+    row_even_text: Option<String>,
     shadow: Option<String>,
 }
 
@@ -99,23 +80,35 @@ struct Paint {
     ends: Option<EndPaint>,
     cluster: Option<ClusterPaint>,
     edge_label: Option<(String, String)>,
+    palette: Palette,
 }
 
 /// Every theme variable the body uses, looked up before the root is written, in upstream's
 /// order (the root `style` declares them in that order).
 fn paints(theme: &Theme, er: &Prepared<'_>) -> Paint {
+    let fill = theme.color("mainBkg");
+    let stroke = theme.outline("nodeBorder");
+    let stroke_width = theme.length("strokeWidth");
+    let text = theme.color("nodeTextColor");
+    // After `text`: the order of first use is the order of the root style's aliases. A row with
+    // a fill of its own (the classic rows) takes its own ink; one showing the entity fill keeps
+    // `text`.
     let rows = er.entities.iter().any(|e| !e.rows.is_empty());
+    let evens = er.entities.iter().any(|e| e.rows.len() > 1);
+    let own_fill = |row: &str| theme.value(row) != theme.value("mainBkg");
+    let row_odd = rows.then(|| theme.color("rowOdd"));
+    let row_even = evens.then(|| theme.color("rowEven"));
+    let row_odd_text = (rows && own_fill("rowOdd")).then(|| theme.color("erRowOddTextColor"));
+    let row_even_text = (evens && own_fill("rowEven")).then(|| theme.color("erRowEvenTextColor"));
     let table = TablePaint {
-        fill: theme.color("mainBkg"),
-        stroke: theme.outline("nodeBorder"),
-        stroke_width: theme.length("strokeWidth"),
-        text: theme.color("nodeTextColor"),
-        row_odd: rows.then(|| theme.color("rowOdd")),
-        row_even: er
-            .entities
-            .iter()
-            .any(|e| e.rows.len() > 1)
-            .then(|| theme.color("rowEven")),
+        fill,
+        stroke,
+        stroke_width,
+        text,
+        row_odd,
+        row_even,
+        row_odd_text,
+        row_even_text,
         shadow: (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow")),
     };
     let line =
@@ -155,6 +148,7 @@ fn paints(theme: &Theme, er: &Prepared<'_>) -> Paint {
         ends,
         cluster,
         edge_label,
+        palette: palette_slots(theme, false),
     }
 }
 
@@ -166,6 +160,8 @@ pub struct RenderContext<'a> {
     pub config: &'a ErConfig,
     /// The SVG element's id, which scopes the styles.
     pub id: &'a str,
+    /// Measures the front-matter title.
+    pub measurer: &'a dyn naiad_core::text::Measurer,
 }
 
 struct Scene<'a, 'b> {
@@ -246,7 +242,20 @@ pub fn render_er(model: &ErModel, laid: &ErLayout<'_>, ctx: &RenderContext<'_>) 
         edges,
         ends,
     };
-    open_root(&mut sc, model);
+    // v12's `erDiagramTitleText`: the root's size in `textColor`, `titleTopMargin` above the
+    // drawing (D652).
+    let title = place_title(
+        model.title.as_deref(),
+        laid.model.width,
+        ctx.config.title_top_margin.unwrap_or(25.0),
+        &ctx.theme.value("fontFamily"),
+        ctx.theme.number("fontSize"),
+        ctx.measurer,
+        Some(ctx.theme.inline()),
+    );
+    let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
+    let view_box = titled_view_box(laid.model.width, laid.model.height, title.as_ref(), 8.0);
+    open_root(&mut sc, model, view_box);
     if sc.paint.cluster.is_some() {
         sc.w.open("g", &[("class", Some(s("clusters")))]);
         for g in &er.groups {
@@ -275,22 +284,28 @@ pub fn render_er(model: &ErModel, laid: &ErLayout<'_>, ctx: &RenderContext<'_>) 
         draw_entity(&mut sc, view);
     }
     sc.w.close();
+    if let (Some(title), Some(ink)) = (&title, ink) {
+        sc.w.label(
+            &title.label,
+            title.x,
+            title.y,
+            &[
+                ("class", Some(s("erDiagramTitleText"))),
+                ("fill", Some(s(ink))),
+            ],
+        );
+    }
     sc.w.close();
     sc.w.finish()
 }
 
-fn open_root(sc: &mut Scene<'_, '_>, model: &ErModel) {
+fn open_root(sc: &mut Scene<'_, '_>, model: &ErModel, view_box: [f64; 4]) {
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
             class: "mermaid-er erDiagram",
             roledescription: "er",
-            view_box: [
-                0.0,
-                0.0,
-                sc.laid.model.width.ceil().max(1.0),
-                sc.laid.model.height.ceil().max(1.0),
-            ],
+            view_box,
             use_max_width: sc.ctx.config.use_max_width,
             id: sc.ctx.id,
             title: js_trim(&model.acc_title),
@@ -384,6 +399,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     sc.w.close();
 }
 
+/// A relationship's label as a tag, bordered in the relationship line's colour (D626, D627).
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let Some(at) = sc.edges.get(e.id.as_str()).and_then(|r| r.label) else {
         return;
@@ -394,30 +410,24 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let Some((fill, text)) = sc.paint.edge_label.clone() else {
         return;
     };
-    let lw = e.label.width + 2.0 * LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[
-            ("class", Some(s("edgeLabel"))),
-            ("data-id", Some(s(edge_data_id(e)))),
-        ],
-    );
-    let rect = Attrs::new()
-        .with("x", n(at.x - lw / 2.0))
-        .with("y", n(at.y - e.label.height / 2.0))
-        .with("width", n(lw))
-        .with("height", n(e.label.height))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
-    sc.w.label(&e.label, at.x, at.y, &Attrs::new().with("fill", s(text)));
-    sc.w.close();
+    let Some((line, _)) = &sc.paint.line else {
+        return;
+    };
+    let text = Attrs::new().with("fill", s(text));
+    let paint = TagPaint {
+        fill: Some(s(fill)),
+        stroke: Some(s(line.clone())),
+        text: &text,
+        patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+    };
+    edge_label(&mut sc.w, &e.label, (at.x, at.y), &edge_data_id(e), &paint);
 }
 
 fn draw_entity(sc: &mut Scene<'_, '_>, view: &EntityView<'_>) {
     let Some(b) = sc.nodes.get(view.id.as_str()).copied() else {
         return;
     };
-    let slot = slot_of(sc.ctx.theme, view.order);
+    let slot = sc.paint.palette.slot(view.order);
     let t = &sc.paint.table;
     let shape = &view.style.shape;
     let head = Attrs::new()
@@ -478,18 +488,30 @@ fn draw_entity(sc: &mut Scene<'_, '_>, view: &EntityView<'_>) {
 fn draw_rows(
     sc: &mut Scene<'_, '_>,
     view: &EntityView<'_>,
-    slot: Option<&Slot>,
+    slot: Option<&PaletteSlot>,
     left: f64,
     top: f64,
     text: &Attrs,
 ) {
     let t = &sc.paint.table;
     let pad_x = sc.laid.er.pad.0;
-    // An author's fill fills every row, in every theme.
-    let author_fill = view.style.shape.str("fill");
+    // An author's fill fills every row, in every theme, before a palette slot's.
+    let own = view
+        .style
+        .shape
+        .str("fill")
+        .map(str::to_owned)
+        .or_else(|| slot.and_then(|x| x.fill.clone()));
     for (i, row) in view.rows.iter().enumerate() {
-        // v12 counts the name row as row 0, so the first attribute row is odd.
+        // v12 counts the name row as row 0, so the first attribute row is odd. An author's or
+        // palette fill fills the row and keeps the entity's ink; otherwise the row takes the
+        // theme's fill and its cells inherit the row's ink.
         let even = (i + 1) % 2 == 0;
+        let (fill, ink) = match &own {
+            Some(f) => (Some(f.clone()), None),
+            None if even => (t.row_even.clone(), t.row_even_text.clone()),
+            None => (t.row_odd.clone(), t.row_odd_text.clone()),
+        };
         let head = Attrs::new()
             .with(
                 "class",
@@ -500,18 +522,9 @@ fn draw_rows(
                 }),
             )
             .with("data-id", s(row.attribute.name.clone()))
-            .with("data-ast", s(row.attribute.id.clone()));
+            .with("data-ast", s(row.attribute.id.clone()))
+            .with("fill", ink.map(Value::Str));
         sc.w.open("g", &head);
-        let fill = author_fill
-            .map(str::to_owned)
-            .or_else(|| slot.and_then(|x| x.fill.clone()))
-            .or_else(|| {
-                if even {
-                    t.row_even.clone()
-                } else {
-                    t.row_odd.clone()
-                }
-            });
         let rect = Attrs::new()
             .with("x", n(left))
             .with("y", n(top + row.band.at))

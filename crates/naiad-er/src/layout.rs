@@ -13,13 +13,13 @@ use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
-    LayoutSpacing, Padding, Size,
+    Size,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
-use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
-};
+use naiad_core::shared::generic_types::{LITERAL, REFERENCES, parse_generic_types};
+use naiad_core::shared::graph::{graph_spacing, group_padding, text_style};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Markup, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::{ErConfig, defaults};
@@ -43,10 +43,6 @@ pub mod end {
     pub const CIRCLE_ONE: f64 = 21.0;
     /// The furthest built-in `erZeroOrMoreCircleOffset`, which sizes the layout room.
     pub const CIRCLE_MANY_MAX: f64 = 30.0;
-}
-
-fn sideways(d: Dir) -> bool {
-    matches!(d, Dir::LR | Dir::RL)
 }
 
 fn dir_of(s: &str) -> Dir {
@@ -206,90 +202,16 @@ pub fn layout_er<'a>(
     Ok(ErLayout { model, er })
 }
 
-fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
-    let t = &style.text;
-    let weight = t.str("font-weight");
-    let bold = matches!(weight, Some("bold" | "bolder"))
-        || weight.is_some_and(|w| naiad_core::jsnum::parse_number(w) >= 600.0);
-    let mut bits = 0u8;
-    if bold {
-        bits |= Style::BOLD.0;
-    }
-    if t.str("font-style") == Some("italic") {
-        bits |= Style::ITALIC.0;
-    }
-    let size = t.str("font-size").and_then(|s| font_size_px(s, font.size));
-    let f = match size {
-        Some(s) if s > 0.0 && s < 1000.0 => Font {
-            size: s,
-            ..font.clone()
-        },
-        _ => font.clone(),
-    };
-    (f, Style(bits))
-}
-
-fn tildes(s: &str) -> usize {
-    s.matches('~').count()
-}
-
-/// v12 `parseGenericTypes`: `~T~` pairs read outside in become `<T>`; a comma splits the text
-/// unless it sits inside one pair (`Map~K, V~`).
+/// v12 `parseGenericTypes` over an attribute type: `List~T~` → `List<T>`.
 pub fn generic_type(input: &str) -> String {
-    let one = |set: &str| -> String {
-        let count = tildes(set);
-        if count <= 1 {
-            return set.to_owned();
-        }
-        let lead = !count.is_multiple_of(2) && set.starts_with('~');
-        let text = if lead { &set[1..] } else { set };
-        let mut chars: Vec<char> = text.chars().collect();
-        let find = |c: &[char]| {
-            (
-                c.iter().position(|&x| x == '~'),
-                c.iter().rposition(|&x| x == '~'),
-            )
-        };
-        let (mut first, mut last) = find(&chars);
-        while let (Some(f), Some(l)) = (first, last) {
-            if f == l {
-                break;
-            }
-            chars[f] = '<';
-            chars[l] = '>';
-            (first, last) = find(&chars);
-        }
-        let mut out = String::new();
-        if lead {
-            out.push('~');
-        }
-        out.extend(chars);
-        out
-    };
-    // `split(/(,)/)`: the parts with each comma between them.
-    let mut sets: Vec<&str> = Vec::new();
-    for (i, part) in input.split(',').enumerate() {
-        if i > 0 {
-            sets.push(",");
-        }
-        sets.push(part);
-    }
-    let mut out: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < sets.len() {
-        let mut set = sets[i].to_owned();
-        if sets[i] == "," && i > 0 && i + 1 < sets.len() {
-            let (prev, next) = (sets[i - 1], sets[i + 1]);
-            if tildes(prev) == 1 && tildes(next) == 1 {
-                set = format!("{prev},{next}");
-                i += 1;
-                out.pop();
-            }
-        }
-        out.push(one(&set));
-        i += 1;
-    }
-    out.concat()
+    parse_generic_types(input, LITERAL)
+}
+
+/// An attribute type as the label layout reads it: [`generic_type`]'s text with each generic's
+/// brackets as `&lt;` and `&gt;`, as v12's `erBox` wrote them, so `List~Data~` draws
+/// `List<Data>` whatever the generic's name.
+pub fn type_label(input: &str) -> String {
+    parse_generic_types(input, REFERENCES)
 }
 
 struct Measure<'m> {
@@ -311,9 +233,9 @@ impl Measure<'_> {
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown: false,
+                // v12 passes every ER label through `createText` with Markdown on.
+                markup: Markup::Emphasis,
                 style: bits,
-                keep_words: false,
                 ..Default::default()
             },
         )
@@ -479,11 +401,7 @@ pub fn prepare<'a>(
     for c in &model.classes {
         class_defs.insert(
             c.name.as_str(),
-            c.styles
-                .iter()
-                .chain(&c.text_styles)
-                .map(String::as_str)
-                .collect(),
+            c.styles.iter().map(String::as_str).collect(),
         );
     }
     let mut length = ConfigLengths::new("er", "ER_CONFIG_IGNORED");
@@ -654,7 +572,7 @@ fn entity_view<'a>(
         .iter()
         .map(|a| {
             [
-                m.label(&generic_type(&a.ty), &f, f64::INFINITY, bits),
+                m.label(&type_label(&a.ty), &f, f64::INFINITY, bits),
                 m.label(&a.name, &f, f64::INFINITY, bits),
                 m.label(&a.keys.join(","), &f, f64::INFINITY, bits),
                 m.label(&a.comment, &f, f64::INFINITY, bits),
@@ -753,20 +671,12 @@ fn layout_graph(
         None => fallback,
     };
     let root = dir_of(&model.direction);
-    let along_x = sideways(root);
     // In cells a relationship's two ends take END_CELLS cells each, with a line cell between
     // them, so the rank gap is at least that.
     let end_room = if units.grid.is_some() { ENDS_GAP } else { 0.0 };
     let node_spacing = size_key(units, lengths.node_spacing, defaults::NODE_SPACING);
     let rank_spacing = size_key(units, lengths.rank_spacing, defaults::RANK_SPACING);
-    let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
-        node: from_config(node_spacing, b.spacing.node, node_x, b.min_spacing.node),
-        rank: from_config(rank_spacing, b.spacing.rank, rank_x, b.min_spacing.rank).max(end_room),
-        edge: b.spacing.edge,
-    };
-    let spacing = spacing_on(along_x, !along_x);
-    let down = spacing_on(false, true);
-    let turned = down.node != spacing.node || down.rank != spacing.rank;
+    let (spacing, turned) = graph_spacing(units, root, node_spacing, rank_spacing, end_room);
     LayoutGraph {
         align: Vec::new(),
         direction: root,
@@ -791,12 +701,7 @@ fn layout_graph(
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: g.subgraph.direction.as_deref().map(dir_of),
-                    padding: Padding {
-                        top: if titled { b.title_pad } else { b.group_pad },
-                        right: b.group_pad,
-                        bottom: b.group_pad,
-                        left: b.group_pad,
-                    },
+                    padding: group_padding(units, titled, 0.0),
                     title: titled.then_some(Size {
                         width: g.label.width,
                         height: g.label.height,
@@ -827,7 +732,7 @@ fn layout_graph(
             })
             .collect(),
         spacing,
-        turned_spacing: turned.then_some(down),
+        turned_spacing: turned,
         // Text output trims the empty margin, so in cells the profile's own applies.
         diagram_padding: Some(if units.grid.is_some() {
             b.diagram_padding

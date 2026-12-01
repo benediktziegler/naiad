@@ -11,18 +11,21 @@ use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
-    LayoutNode, LayoutSpacing, Padding, Size,
+    LayoutNode, Padding, Size,
 };
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, v12_label,
+};
 use naiad_core::theme::Theme;
 
 use crate::config::{ClassConfig, Lengths};
-use crate::member::{ClassMember, member_display};
+use crate::member::{ClassMember, member_label};
 use crate::model::{
     ClassModel, ClassNode, Interface, Note, Relation, namespace_groups, parent_group,
 };
 use crate::render::markers::MARKER_ACROSS;
-use crate::render::route::{Curve, curve_kind};
+use naiad_core::shared::graph::graph_spacing;
+use naiad_core::shared::route::{Curve, curve_kind, curve_routing};
 
 /// `class.padding ?? 12`: room around each part of a class box.
 const BOX_PAD: f64 = 12.0;
@@ -205,12 +208,13 @@ pub struct ClassLayout<'a> {
     pub class: Prepared<'a>,
 }
 
-/// The name row's text: the label, then `<type>` for a generic class.
+/// The name row's text as the label layout reads it: the label, then `&lt;type&gt;` for a
+/// generic class, so `B~U~` draws `B<U>`, not `B` underlined.
 pub fn class_title(node: &ClassNode) -> String {
     if node.kind.is_empty() {
         node.label.clone()
     } else {
-        format!("{}<{}>", node.label, node.kind)
+        format!("{}&lt;{}&gt;", node.label, node.kind)
     }
 }
 
@@ -240,17 +244,36 @@ impl Measure<'_> {
         self.with(text, &self.font, max, style)
     }
 
+    /// A v12 label (`emphasis` mode).
     fn with(&self, text: &str, font: &Font, max: f64, style: Style) -> LabelBox {
+        let (shown, mode) = v12_label(text);
         layout_label_with(
-            text,
+            &shown,
             font,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown: true,
                 style,
-                keep_words: false,
+                ..mode
+            },
+        )
+    }
+
+    /// A label in the plain mode.
+    fn plain(&self, text: &str) -> LabelBox {
+        self.plain_with(text, &self.font)
+    }
+
+    /// A label in the plain mode, in `font`.
+    fn plain_with(&self, text: &str, font: &Font) -> LabelBox {
+        layout_label_with(
+            text,
+            font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.inline),
                 ..Default::default()
             },
         )
@@ -307,7 +330,7 @@ fn measure_box(
             };
             let mut at = top + lead;
             for member in list {
-                let text = member_display(member);
+                let text = member_label(member);
                 let style = classifier_style(member);
                 let label = m.label(&text, f64::INFINITY, style);
                 if !rows.is_empty() {
@@ -423,7 +446,7 @@ pub fn prepare<'a>(
         depth_of.insert(g.id.clone(), depth);
         groups.push(GroupView {
             layout_id: format!("s:{}", g.id),
-            label: m.label(&g.label, f64::INFINITY, Style::NONE),
+            label: m.plain(&g.label),
             id: g.id,
             ast: g.ast,
             parent: g.parent.map(|p| format!("s:{p}")),
@@ -488,7 +511,7 @@ pub fn prepare<'a>(
     let mut interface_ids: HashMap<&str, usize> = HashMap::new();
     let mut interfaces = Vec::new();
     for iface in &model.interfaces {
-        let text = m.label(&iface.label, f64::INFINITY, Style::NONE);
+        let text = m.plain(&iface.label);
         let parent = class_ids
             .get(iface.class_id.as_str())
             .and_then(|&i| boxes[i].parent.clone());
@@ -517,7 +540,7 @@ pub fn prepare<'a>(
     // A written `"none"` multiplicity drew nothing in v12.
     let multiplicity = |text: Option<&str>| match text {
         None | Some("" | "none") => None,
-        Some(t) => Some(m.with(t, &m.terminal, f64::INFINITY, Style::NONE)),
+        Some(t) => Some(m.plain_with(t, &m.terminal)),
     };
     for (index, rel) in model.relations.iter().enumerate() {
         let (Some(source), Some(target)) = (
@@ -552,9 +575,12 @@ pub fn prepare<'a>(
         });
     }
 
-    let curve = curve_kind(Some(config.curve.as_deref().unwrap_or("rounded")));
-    // The labels are measured: their inline span warnings, then the later lengths'.
+    // The labels are measured: their inline span warnings, the curve's, then the later lengths'.
     warnings.extend(theme.inline().take());
+    let curve = curve_kind(
+        Some(config.curve.as_deref().unwrap_or("rounded")),
+        Some(&mut |w| warnings.push(w)),
+    );
     warnings.append(&mut later);
     let graph = layout_graph(
         model,
@@ -601,25 +627,9 @@ fn layout_graph(
         Some(v) => from_px(units, v, horizontal, min),
         None => fallback,
     };
-    let along_x = direction.runs_across();
-    let spacing_on = |rank_x: bool, node_x: bool| LayoutSpacing {
-        node: from_config(
-            lengths.node_spacing,
-            b.spacing.node,
-            node_x,
-            b.min_spacing.node,
-        ),
-        rank: from_config(
-            lengths.rank_spacing,
-            b.spacing.rank,
-            rank_x,
-            b.min_spacing.rank,
-        ),
-        edge: b.spacing.edge,
-    };
-    let spacing = spacing_on(along_x, !along_x);
-    let down = spacing_on(false, true);
-    let turned = down.node != spacing.node || down.rank != spacing.rank;
+    // `class.nodeSpacing` runs across the flow and `class.rankSpacing` along it.
+    let (spacing, turned) =
+        graph_spacing(units, direction, lengths.node_spacing, lengths.rank_spacing, 0.0);
     let group_px = lengths.padding.unwrap_or(GROUP_PAD);
     let group_pad = (
         from_px(units, group_px, true, 0.0),
@@ -708,18 +718,14 @@ fn layout_graph(
             })
             .collect(),
         spacing,
-        turned_spacing: turned.then_some(down),
+        turned_spacing: turned,
         diagram_padding: Some(if units.grid.is_none() {
             from_config(lengths.diagram_padding, b.diagram_padding, true, 0.0)
         } else {
             b.diagram_padding
         }),
         routing: Some(if units.grid.is_none() {
-            match curve {
-                Curve::Linear => EdgeRouting::Straight,
-                Curve::Curved => EdgeRouting::Curved,
-                _ => EdgeRouting::Stepped,
-            }
+            curve_routing(curve)
         } else {
             EdgeRouting::Stepped
         }),

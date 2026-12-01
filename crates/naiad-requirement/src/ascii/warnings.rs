@@ -7,9 +7,10 @@ use naiad_core::svg::CheckedStyle;
 use naiad_core::text::{LabelBox, Style};
 use naiad_core::{Diagnostic, Range};
 
-use crate::layout::{Prepared, requirement_curve};
+use crate::layout::Prepared;
+use naiad_core::shared::route::curve_kind;
 use crate::model::RequirementModel;
-use crate::render::route::Curve;
+use naiad_core::shared::route::Curve;
 
 fn styled(s: &CheckedStyle) -> bool {
     !s.shape.0.is_empty() || !s.text.0.is_empty()
@@ -37,7 +38,7 @@ pub fn ascii_warnings(
         || p.relations.iter().any(|r| emphasised(&r.label));
     let curved = curve.is_some_and(|c| {
         !matches!(
-            requirement_curve(c),
+            curve_kind(Some(c), None),
             Curve::Step | Curve::StepBefore | Curve::StepAfter
         )
     });

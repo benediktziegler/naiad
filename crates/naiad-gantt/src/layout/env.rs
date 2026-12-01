@@ -147,8 +147,11 @@ pub struct Env<'a> {
     inline: &'a Inline,
 }
 
-/// `&`, `<` and a `\` before `n` escaped: task labels are plain text, as v12 drew them.
+/// `&`, `<` and a `\` before `n` escaped: task labels are plain text, as v12 drew them. Entity
+/// codes are decoded first: the parser hands `#35;` on as `&#35;`, which draws `#`, and the `<`
+/// of a `#lt;` is plain text like a typed one.
 fn literal(text: &str) -> String {
+    let text = naiad_core::text::decode_entities(text);
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -326,5 +329,6 @@ mod tests {
             vec!["a", "b", "c", "d", "e<b>"]
         );
         assert_eq!(literal("a&b<c\\n\\x"), "a&amp;b&lt;c&#92;n\\x");
+        assert_eq!(literal("&#35;&lt;b&gt;"), "#&lt;b>");
     }
 }
