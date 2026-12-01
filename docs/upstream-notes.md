@@ -220,9 +220,8 @@ diagram type. What changed, and where naiad follows it:
   output.
 - **C4** draws a new person geometry; mindmap, block, architecture and usecase changed in the
   details the goldens show.
-- **Not ported yet:** the new `c4-beta` type (`diagram-c4/dist/beta`, header `c4-beta <kind>`,
-  config section `c4beta`) and the new wording of the parser limits (#721). Both follow in their
-  own pull requests.
+- **New in alpha.4:** the `c4-beta` type (see [C4 diagrams](#c4-diagrams)) and the new wording
+  of the parser limits (#721), each ported in its own pull request.
 
 ## Integrator limits
 
@@ -949,6 +948,28 @@ the SVG renderer and text output. Its layout and router are based on Pele's C4 d
 - An error message that quotes half of a surrogate pair (an emoji where a statement starts)
   cannot be a Rust string; naiad quotes the whole character, so no parse fixture covers it.
 - naiad-only: a text drawing over 16,000,000 cells fails with an internal error.
+
+### c4-beta
+
+alpha.4 adds a second C4 notation (spec #730, `crates/naiad-c4/src/beta`, from
+`diagram-c4/dist/beta`): the header `c4-beta` and an optional kind (`context`, `container`,
+`component`, `dynamic`, `deployment`), elements `person`, `softwareSystem`, `container`,
+`component`, `group`, `deploymentNode` and `infrastructureNode` with `{ … }` bodies, arrows
+(`-->`, `<--`, `<-->`, `---`), `:::tags`, `style <kind or tag> key:value, …` (`fill`, `stroke`,
+`color`, `line`, `shape:cylinder`), `direction`, `title`, `legend off` and the accessible texts.
+The `c4` plugin draws it too (alias `c4beta`); naiad detects it as `c4beta` and reads the
+`c4beta` config section, and the `c4` section for lengths and fonts.
+
+- Layout: core's `layered` engine with stepped routes (spacing 80 and 60 px, v12's edge spacing),
+  a boundary as a group whose title is its header; headers move aside for relations that pass
+  through them. Another `layout` warns `C4BETA_LAYOUT_IGNORED` (`dagre` and `layered` are
+  silent). Text output lays out in cells on the engine's grid and drops the legend.
+- Paint: the theme's colours, then the styles of an item's kind and tags; text on a style's
+  fill switches to the theme's background or text colour below a 4.5 contrast. A refused colour
+  draws the theme's and is named in one `C4_COLOR_INVALID`.
+- The legend lists the element kinds drawn and the tag styles with a fill or stroke.
+- Conformance: the corpus and configured cases, the 904 parse fixtures, and 6,400 generated
+  diagrams (SVG, text and warnings) match upstream byte for byte.
 
 ## Kanban boards
 
