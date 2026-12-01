@@ -410,8 +410,8 @@ pub(crate) enum Item {
 }
 
 pub(crate) struct BuilderOptions {
-    pub max_edges: usize,
-    pub max_nodes: usize,
+    pub max_edges: f64,
+    pub max_nodes: f64,
     pub inherit_dir: bool,
 }
 
@@ -555,10 +555,10 @@ impl FlowBuilder {
                 if parts.label.is_none() && parts.shape.is_none() && parts.styles.is_some() {
                     self.unknown_styles.push((id.to_owned(), at));
                 }
-                if self.vertices.len() >= self.options.max_nodes {
+                if self.vertices.len() as f64 >= self.options.max_nodes {
                     if !self.nodes_hit {
                         self.nodes_hit = true;
-                        let max = self.options.max_nodes;
+                        let max = naiad_core::jsnum::to_string(self.options.max_nodes);
                         self.error(
                             "NODE_LIMIT",
                             format!("Node limit exceeded: the diagram has more than {max} nodes. The limit is set by the page or app that renders the diagram."),
@@ -764,7 +764,8 @@ impl FlowBuilder {
         }
         let max = self.options.max_edges;
         let wanted = self.edges.len() + starts.len() * ends.len();
-        if wanted > max {
+        if wanted as f64 > max {
+            let max = naiad_core::jsnum::to_string(max);
             self.edges_hit = true;
             self.error(
                 "EDGE_LIMIT",

@@ -3,12 +3,23 @@
 
 use std::time::{Duration, Instant};
 
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_treemap::{TreemapConfig, render_svg};
+use naiad_core::theme::ThemeConfig;
+use naiad_treemap::{TreemapConfig, render_preprocessed};
 use serde_json::{Value, json};
 
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
+
 fn render(src: &str, config: &TreemapConfig) -> Result<String, naiad_core::Error> {
-    render_svg(src, config, &TableMeasurer, "limits")
+    let pre = preprocess(src);
+    render_preprocessed(src, &pre, config, &unlimited(), &TableMeasurer, "limits").map(|r| r.svg)
 }
 
 fn quick(src: &str, config: &TreemapConfig) -> Result<String, naiad_core::Error> {

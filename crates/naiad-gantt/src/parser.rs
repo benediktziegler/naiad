@@ -12,6 +12,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
     AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, esc_name,
     is_space, kind, significant_tokens, skip_to, source_view, string,
@@ -105,6 +106,16 @@ pub const CALLBACK_IGNORED: &str = "CALLBACK_IGNORED";
 /// source is preprocessed here and the preprocessor's diagnostics come first. A `click … call`
 /// warns [`CALLBACK_IGNORED`].
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (GanttModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the sections and
+/// tasks together (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (GanttModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -116,7 +127,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (GanttModel, Vec<Diagnost
         }
     };
     let utf = Utf16::new(src);
-    let mut p = GanttParser::new(&utf, pre);
+    let mut p = GanttParser::new(&utf, pre, limits.max_nodes);
     p.header();
     p.document();
     diagnostics.extend(p.diags.iter().map(|(code, message, (s, e))| Diagnostic {
@@ -261,10 +272,12 @@ struct GanttParser<'a> {
     eof_seen: bool,
     /// The first token of the statement being read.
     statement_start: usize,
+    /// The integrator's cap on sections and tasks together (`maxNodes`).
+    max_nodes: f64,
 }
 
 impl<'a> GanttParser<'a> {
-    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, max_nodes: f64) -> Self {
         let src = &utf.units[..];
         let body = utf.unit(pre.body_start);
         let directives: Vec<(usize, usize)> = pre
@@ -296,6 +309,15 @@ impl<'a> GanttParser<'a> {
             header_seen: false,
             eof_seen: false,
             statement_start: 0,
+            max_nodes,
+        }
+    }
+
+    /// The cap on sections and tasks together, after each is added (#721).
+    fn check_nodes(&mut self, range: (usize, usize)) {
+        let count = self.sections.len() + self.tasks.len();
+        if let Some(m) = limit_breach(count, self.max_nodes, "sections and tasks") {
+            self.error("NODE_LIMIT", m, range);
         }
     }
 
@@ -696,6 +718,8 @@ impl<'a> GanttParser<'a> {
         let text = slice_units(&self.raw(j), 8);
         let ast = self.ids.subgraph(js_trim(&text));
         self.sections.push(Section { ast, text });
+        let range = (self.start(j), self.end(j));
+        self.check_nodes(range);
         Ok(())
     }
 
@@ -725,7 +749,8 @@ impl<'a> GanttParser<'a> {
         let data_at = self.next();
         let text = self.raw(text_at);
         let data = self.raw(data_at);
-        let range = self.bytes(self.span(text_at, data_at));
+        let span = self.span(text_at, data_at);
+        let range = self.bytes(span);
         let data_range = self.bytes(self.range(data_at));
         let Some((tags, fields)) = split_data(&data) else {
             // v12's `addTask` threw a TypeError here.
@@ -780,6 +805,7 @@ impl<'a> GanttParser<'a> {
             range,
             data_range,
         });
+        self.check_nodes(span);
         Ok(())
     }
 

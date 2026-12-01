@@ -73,8 +73,17 @@ pub fn render_svg(
 
 /// Parses with `pre`'s diagnostics first; fails on any error, and on a model past the
 /// style-copy limit (`LAYOUT_LIMIT`, before anything is measured).
-fn parsed(src: &str, pre: &Preprocessed) -> Result<(RequirementModel, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), &ParseOptions::default());
+fn parsed(
+    src: &str,
+    pre: &Preprocessed,
+    theme: &ThemeConfig,
+) -> Result<(RequirementModel, Vec<Diagnostic>), Error> {
+    let options = ParseOptions {
+        max_nodes: theme.limits.max_nodes,
+        max_edges: theme.limits.max_edges,
+        ..ParseOptions::default()
+    };
+    let (model, mut diagnostics) = parse(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
@@ -104,7 +113,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parsed(src, pre)?;
+    let (model, mut diagnostics) = parsed(src, pre, theme)?;
     let theme = Theme::with_tables(
         theme,
         &[&naiad_core::theme::tables::REQUIREMENT],
@@ -151,7 +160,7 @@ pub fn render_ascii_preprocessed(
     layout: &str,
     id: &str,
 ) -> Result<naiad_core::ascii::TextRendered, Error> {
-    let (model, mut diagnostics) = parsed(src, pre)?;
+    let (model, mut diagnostics) = parsed(src, pre, theme)?;
     diagnostics.extend(naiad_core::ascii::layout_warning(layout));
     let theme = Theme::with_tables(
         theme,

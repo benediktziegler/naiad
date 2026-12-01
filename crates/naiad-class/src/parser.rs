@@ -14,6 +14,8 @@
 
 use std::collections::HashMap;
 
+use naiad_core::jsnum;
+use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
     AstIds, KindSet, LineIndex, TokenStream, Utf16, cu, is_line_end, is_space, kind,
     significant_tokens, skip_to,
@@ -30,23 +32,26 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     src[diagram_start(src, pre)..].starts_with("classDiagram")
 }
 
+/// The deepest dotted namespace naiad reads when `maxDepth` is lower (a naiad-only cap).
+const DOTTED_DEPTH: f64 = 1_000.0;
+
 /// Parse options: the limits.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParseOptions {
     /// The most relationships (`EDGE_LIMIT`).
-    pub max_edges: usize,
+    pub max_edges: f64,
     /// The most classes (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The deepest namespace nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_edges: 5_000,
-            max_nodes: 10_000,
-            max_depth: 100,
+            max_edges: 5_000.0,
+            max_nodes: 10_000.0,
+            max_depth: 100.0,
         }
     }
 }
@@ -56,9 +61,9 @@ impl ParseOptions {
     /// integrator's `maxEdges`, `maxNodes` and `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_edges: limits.edges(),
-            max_nodes: limits.nodes(),
-            max_depth: limits.depth(),
+            max_edges: limits.max_edges,
+            max_nodes: limits.max_nodes,
+            max_depth: limits.max_depth,
         }
     }
 }
@@ -524,8 +529,8 @@ struct ClassParser<'a> {
     need_separator: bool,
     statement_count: usize,
     ended: bool,
-    /// A limit fired: stop parsing.
-    halted: bool,
+    /// `DEPTH_LIMIT` was reported for brace nesting.
+    too_deep: bool,
     options: ParseOptions,
     statement_kinds: Vec<u16>,
     doc_kinds: Vec<u16>,
@@ -570,7 +575,7 @@ impl<'a> ClassParser<'a> {
             need_separator: false,
             statement_count: 0,
             ended: false,
-            halted: false,
+            too_deep: false,
             options: options.clone(),
             statement_kinds: statement_kinds(),
             doc_kinds: doc_kinds(),
@@ -1007,22 +1012,15 @@ impl<'a> ClassParser<'a> {
     fn add_class(&mut self, name: &Name) -> bool {
         let made = self.db.add_class(&name.raw, &node_id(&name.id));
         if made {
-            self.check_nodes(name.range);
+            self.check_nodes(name.range, self.db.class_count());
         }
         made
     }
 
-    fn check_nodes(&mut self, r: (usize, usize)) {
-        if self.db.class_count() == self.options.max_nodes + 1 {
-            self.halted = true;
-            let max = self.options.max_nodes;
-            self.error(
-                "NODE_LIMIT",
-                format!(
-                    "The diagram has more than {max} classes, the limit. The limit is set by the page or app that renders the diagram."
-                ),
-                r,
-            );
+    /// `maxNodes` for one new class; `count` is the class count once it was added.
+    fn check_nodes(&mut self, r: (usize, usize), count: usize) {
+        if let Some(message) = limit_breach(count, self.options.max_nodes, "classes") {
+            self.error("NODE_LIMIT", message, r);
         }
     }
 
@@ -1129,7 +1127,7 @@ impl<'a> ClassParser<'a> {
                 .add_member(&first.raw, &text, text_range, &node_id(&first.id));
             self.sync();
             if !had {
-                self.check_nodes(first.range);
+                self.check_nodes(first.range, self.db.class_count());
             }
         }
         Ok(())
@@ -1179,23 +1177,21 @@ impl<'a> ClassParser<'a> {
             end_label,
             label,
         });
-        if !had.0 && self.db.has(&first.id) {
-            self.check_nodes(first.range);
+        // Each new class with the count it had when it was added: when the relation made both
+        // ends, the first is checked at one less. `A --> A` makes one class.
+        let made_first = !had.0 && self.db.has(&first.id);
+        let made_second = first.id != second.id && !had.1 && self.db.has(&second.id);
+        if made_first {
+            let count = self.db.class_count() - usize::from(made_second);
+            self.check_nodes(first.range, count);
         }
-        if !had.1 && self.db.has(&second.id) {
-            self.check_nodes(second.range);
+        if made_second {
+            self.check_nodes(second.range, self.db.class_count());
         }
-        if self.db.relation_count() == self.options.max_edges + 1 {
-            self.halted = true;
-            let max = self.options.max_edges;
+        let count = self.db.relation_count();
+        if let Some(message) = limit_breach(count, self.options.max_edges, "relationships") {
             let end = self.span(self.i.saturating_sub(1)).1;
-            self.error(
-                "EDGE_LIMIT",
-                format!(
-                    "The diagram has more than {max} relationships, the limit. The limit is set by the page or app that renders the diagram."
-                ),
-                (from_start, end),
-            );
+            self.error("EDGE_LIMIT", message, (from_start, end));
         }
         Ok(())
     }
@@ -1534,11 +1530,13 @@ impl<'a> ClassParser<'a> {
                     Some(o) => format!("{o}.{name}"),
                     None => name.clone(),
                 };
-                // Each dotted segment is a nesting level too (naiad's own cap: upstream only
-                // counts braces).
+                // Each dotted segment of a dotted name is a nesting level too. Upstream only
+                // counts braces (the frame check below); naiad also caps dotted nesting, at
+                // `maxDepth` or DOTTED_DEPTH if higher, as its output grows with the square of it.
                 let levels = qualified.matches('.').count() + 1;
-                if levels > self.options.max_depth {
-                    let max = self.options.max_depth;
+                let cap = self.options.max_depth.max(DOTTED_DEPTH);
+                if name.contains('.') && levels as f64 > cap {
+                    let max = jsnum::to_string(cap);
                     self.error(
                         "DEPTH_LIMIT",
                         format!(
@@ -1546,7 +1544,14 @@ impl<'a> ClassParser<'a> {
                         ),
                         opener,
                     );
-                    self.halted = true;
+                    // Its body is read in a frame of its own; the namespace is not made.
+                    self.open_frame(qualified, opener, false);
+                    return Ok(());
+                }
+                // Past the frame that broke `maxDepth` the render fails anyway: deeper
+                // namespaces are read but not made, so nesting thousands deep stays fast.
+                if self.too_deep && self.frames.len() as f64 >= self.options.max_depth + 1.0 {
+                    self.open_frame(qualified, opener, false);
                     return Ok(());
                 }
                 let ast = self.ids.subgraph(&qualified);
@@ -1568,9 +1573,27 @@ impl<'a> ClassParser<'a> {
             need_separator: false,
             leading_break: false,
         });
-        if self.frames.len() == self.options.max_depth + 1 {
-            self.halted = true;
-            let (n, max) = (self.frames.len(), self.options.max_depth);
+        // `===`: a fractional cap never matches.
+        if self.frames.len() as f64 == self.options.max_depth + 1.0 {
+            self.too_deep = true;
+            let n = self.frames.len();
+            let max = jsnum::to_string(self.options.max_depth);
+            self.error(
+                "DEPTH_LIMIT",
+                format!(
+                    "Namespaces are nested {n} deep here, over the limit of {max}. The limit is set by the page or app that renders the diagram."
+                ),
+                opener,
+            );
+        } else if !self.too_deep
+            && self.frames.len() as f64 > DOTTED_DEPTH.max(self.options.max_depth)
+        {
+            // A fractional `maxDepth` never matches above, so upstream nests on without
+            // end; naiad caps brace nesting like dotted nesting, as the output grows with
+            // the square of it.
+            self.too_deep = true;
+            let n = self.frames.len();
+            let max = jsnum::to_string(DOTTED_DEPTH.max(self.options.max_depth));
             self.error(
                 "DEPTH_LIMIT",
                 format!(
@@ -1732,10 +1755,6 @@ impl<'a> ClassParser<'a> {
 
     fn document(&mut self) {
         while self.kind() != kind::EOF {
-            // A limit fired: the diagram fails anyway, so stop doing work.
-            if self.halted {
-                return;
-            }
             let step = if !self.frames.is_empty() {
                 self.namespace_item()
             } else if self.ended {

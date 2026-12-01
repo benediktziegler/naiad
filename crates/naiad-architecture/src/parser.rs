@@ -188,6 +188,16 @@ fn first_24(s: &str) -> (String, bool) {
 /// `pre`, the source is preprocessed here and the preprocessor's diagnostics are among the
 /// ones returned, in source order with the rest.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (ArchitectureModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the groups,
+/// services and junctions, `maxEdges` the edges, `maxDepth` the group nesting (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (ArchitectureModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -215,6 +225,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (ArchitectureModel, Vec<D
         front_matter_title: pre.front_matter.as_ref().and_then(|f| f.title.clone()),
     };
     let mut model = normalise::normalise(parts, &mut found);
+    check_limits(&p.statements, &model, limits, &mut found);
     let mut diagnostics: Vec<(usize, Diagnostic)> = Vec::new();
     if own {
         diagnostics.extend(
@@ -245,6 +256,61 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (ArchitectureModel, Vec<D
     (model, diagnostics)
 }
 
+/// The integrator's limits (#721): each cap once, at the first statement over it, read from the
+/// statements in source order once the model is built, and only those the model kept (a
+/// declaration v12's checks refused counts for nothing). Depth 0 is a top-level group, service
+/// or junction; one `in` a group sits one deeper than the group.
+fn check_limits(
+    statements: &[(String, (usize, usize))],
+    model: &ArchitectureModel,
+    limits: &naiad_core::limits::Limits,
+    found: &mut Vec<Found>,
+) {
+    use naiad_core::limits::{depth_breach, limit_breach};
+    // A parent group is declared before its child (v12's check), so one pass finds every depth.
+    let mut group_depth: HashMap<&str, usize> = HashMap::new();
+    let mut depths: HashMap<&str, usize> = HashMap::new();
+    let depth_in = |group_depth: &HashMap<&str, usize>, parent: &Option<String>| match parent {
+        None => 0,
+        Some(p) => group_depth.get(p.as_str()).copied().unwrap_or(0) + 1,
+    };
+    for g in &model.groups {
+        let d = depth_in(&group_depth, &g.parent);
+        depths.insert(&g.ast_id, d);
+        group_depth.insert(&g.id, d);
+    }
+    for s in &model.services {
+        depths.insert(&s.ast_id, depth_in(&group_depth, &s.parent));
+    }
+    for j in &model.junctions {
+        depths.insert(&j.ast_id, depth_in(&group_depth, &j.parent));
+    }
+    let edges: HashSet<&str> = model.edges.iter().map(|e| e.ast_id.as_str()).collect();
+    let (mut nodes, mut links) = (0, 0);
+    let mut deep = None;
+    for (id, range) in statements {
+        if let Some(&depth) = depths.get(id.as_str()) {
+            if deep.is_none() && depth as f64 > limits.max_depth {
+                deep = Some((depth, *range));
+            }
+            nodes += 1;
+            let what = "groups, services and junctions";
+            if let Some(m) = limit_breach(nodes, limits.max_nodes, what) {
+                found.push(("NODE_LIMIT", Severity::Error, m, *range));
+            }
+        } else if edges.contains(id.as_str()) {
+            links += 1;
+            if let Some(m) = limit_breach(links, limits.max_edges, "edges") {
+                found.push(("EDGE_LIMIT", Severity::Error, m, *range));
+            }
+        }
+    }
+    if let Some((depth, range)) = deep {
+        let m = depth_breach(depth, limits.max_depth);
+        found.push(("DEPTH_LIMIT", Severity::Error, m, range));
+    }
+}
+
 /// A diagnostic in UTF-16 units: code, severity, message and range.
 pub(crate) type Found = (&'static str, Severity, String, (usize, usize));
 
@@ -267,6 +333,8 @@ struct ArchitectureParser<'a> {
     services: Vec<ServiceNode>,
     junctions: Vec<JunctionNode>,
     edges: Vec<EdgeNode>,
+    /// The declarations and edges that parsed: AST id and statement range, in source order.
+    statements: Vec<(String, (usize, usize))>,
     alignments: Vec<AlignNode>,
     /// The id the declaration being read declares, once read.
     declaring: Option<String>,
@@ -307,6 +375,7 @@ impl<'a> ArchitectureParser<'a> {
             services: Vec::new(),
             junctions: Vec::new(),
             edges: Vec::new(),
+            statements: Vec::new(),
             alignments: Vec::new(),
             declaring: None,
             statement_start: 0,
@@ -341,6 +410,11 @@ impl<'a> ArchitectureParser<'a> {
             self.tokens.start.get(j).map_or(0, |&s| s as usize),
             self.tokens.end.get(j).map_or(0, |&s| s as usize),
         )
+    }
+
+    /// Where the statement that started at `start` ends: the token before the cursor.
+    fn span(&self, start: usize) -> (usize, usize) {
+        (start, self.range(self.i - 1).1)
     }
 
     /// A token's text as v12's lexer read it (removed spans dropped, entities decoded).
@@ -791,6 +865,7 @@ impl<'a> ArchitectureParser<'a> {
 
     /// `"group" ID ARCH_ICON? ARCH_TITLE? ("in" ID)? EOL`
     fn group(&mut self) -> Rule {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.declared()?;
         let mut want: &[u16] = &AFTER_GROUP_ID;
@@ -806,8 +881,10 @@ impl<'a> ArchitectureParser<'a> {
         if parent.is_some() {
             want = &LINE_END;
         }
+        let range = self.span(start);
         self.eol(want)?;
         let ast = self.mention(format!("group:{}", name.value));
+        self.statements.push((ast.clone(), range));
         self.groups.push(GroupNode {
             ast,
             name,
@@ -820,6 +897,7 @@ impl<'a> ArchitectureParser<'a> {
 
     /// `"service" ID (STRING | ARCH_ICON)? ARCH_TITLE? ("in" ID)? EOL`
     fn service(&mut self) -> Rule {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.declared()?;
         let mut want: &[u16] = &AFTER_SERVICE_ID;
@@ -840,8 +918,10 @@ impl<'a> ArchitectureParser<'a> {
         if parent.is_some() {
             want = &LINE_END;
         }
+        let range = self.span(start);
         self.eol(want)?;
         let ast = self.mention(format!("service:{}", name.value));
+        self.statements.push((ast.clone(), range));
         self.services.push(ServiceNode {
             ast,
             name,
@@ -855,15 +935,18 @@ impl<'a> ArchitectureParser<'a> {
 
     /// `"junction" ID ("in" ID)? EOL`
     fn junction(&mut self) -> Rule {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.declared()?;
         let parent = self.parent()?;
+        let range = self.span(start);
         self.eol(if parent.is_some() {
             &LINE_END
         } else {
             &JUNCTION_PARENT
         })?;
         let ast = self.mention(format!("junction:{}", name.value));
+        self.statements.push((ast.clone(), range));
         self.junctions.push(JunctionNode { ast, name, parent });
         Ok(())
     }
@@ -910,12 +993,14 @@ impl<'a> ArchitectureParser<'a> {
         self.expect(t::COLON, &[t::COLON])?;
         let rhs_name = self.name()?;
         let rhs_group = self.accept(t::ARROW_GROUP).map(|j| self.range(j));
+        let range = self.span(lhs_name.range.0);
         self.eol(if rhs_group.is_some() {
             &LINE_END
         } else {
             &AFTER_RHS_ID
         })?;
         let ast = self.mention(format!("edge:{}->{}", lhs_name.value, rhs_name.value));
+        self.statements.push((ast.clone(), range));
         self.edges.push(EdgeNode {
             ast,
             lhs: EndNode {

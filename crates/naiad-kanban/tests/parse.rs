@@ -85,10 +85,8 @@ fn matches_upstream() {
             continue;
         }
         let src = case["src"].as_str().unwrap();
-        let options = match case["maxNodes"].as_u64() {
-            Some(n) => ParseOptions {
-                max_nodes: n as usize,
-            },
+        let options = match case["maxNodes"].as_f64() {
+            Some(n) => ParseOptions { max_nodes: n },
             None => ParseOptions::default(),
         };
         let (m, diagnostics) = parse_with(src, None, &options);

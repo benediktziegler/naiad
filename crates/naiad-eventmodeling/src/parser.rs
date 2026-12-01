@@ -26,6 +26,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use naiad_core::limits::{Limits, limit_breach};
 use naiad_core::parser_kit::{
     KindSet, LineIndex, SourceView, TokenStream, Utf16, kind, significant_tokens, skip_to, string,
 };
@@ -261,6 +262,16 @@ type Found = (&'static str, Severity, String, Span);
 /// Parses an event model. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (EventModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the frames,
+/// `maxEdges` the relations (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (EventModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -270,7 +281,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (EventModel, Vec<Diagnost
         }
     };
     let utf = Utf16::new(src);
-    let mut p = EventModelParser::new(&utf, pre);
+    let mut p = EventModelParser::new(&utf, pre, limits);
     p.statement(EventModelParser::header);
     p.document();
     let front_title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
@@ -321,10 +332,14 @@ struct EventModelParser<'a> {
     title: Option<(String, String)>,
     acc_title: Option<String>,
     acc_descr: Option<String>,
+    /// The integrator's caps on frames (`maxNodes`) and relations (`maxEdges`).
+    limits: Limits,
+    /// The relations read so far.
+    relations: usize,
 }
 
 impl<'a> EventModelParser<'a> {
-    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, limits: &Limits) -> Self {
         let src = &utf.units[..];
         let body = utf.unit(pre.body_start);
         let directives: Vec<(usize, usize)> = pre
@@ -350,6 +365,8 @@ impl<'a> EventModelParser<'a> {
             title: None,
             acc_title: None,
             acc_descr: None,
+            limits: *limits,
+            relations: 0,
         }
     }
 
@@ -687,8 +704,15 @@ impl<'a> EventModelParser<'a> {
         let name = self.qualified_name()?;
         let mut sources = Vec::new();
         while self.kind() == t::ARROW {
+            let arrow = self.range(self.i).0;
             self.i += 1;
             let source = self.expect(t::FRAME_ID, None)?;
+            self.relations += 1;
+            if let Some(m) = limit_breach(self.relations, self.limits.max_edges, "relations") {
+                let relation = (arrow, source.range.1);
+                self.diags
+                    .push(("EDGE_LIMIT", Severity::Error, m, relation));
+            }
             sources.push(Source {
                 id: String::new(),
                 frame: source,
@@ -704,6 +728,7 @@ impl<'a> EventModelParser<'a> {
         if self.kind() == t::BACKTICK || self.kind() == t::DATA_INLINE {
             data = Some(self.data(t::DATA_INLINE)?);
         }
+        let range = (keyword.range.0, self.end());
         let id = self.id(format!("frame:{}", frame.value));
         for s in &mut sources {
             let base = format!("relation:{}->{}", s.frame.value, frame.value);
@@ -732,6 +757,9 @@ impl<'a> EventModelParser<'a> {
             data_ref,
             data,
         });
+        if let Some(m) = limit_breach(self.frames.len(), self.limits.max_nodes, "frames") {
+            self.diags.push(("NODE_LIMIT", Severity::Error, m, range));
+        }
         Ok(())
     }
 

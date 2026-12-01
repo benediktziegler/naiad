@@ -113,6 +113,16 @@ const STYLES_HINT: &str = "styles are `radius: 10`, `color: #ff0000`, `stroke-co
 /// Parses a quadrant chart. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (QuadrantModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more points than `max_nodes` is a
+/// `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (QuadrantModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -125,6 +135,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (QuadrantModel, Vec<Diagn
     };
     let utf = Utf16::new(src);
     let mut p = QuadrantParser::new(&utf, pre);
+    p.max_nodes = limits.max_nodes;
     p.header();
     p.document();
     diagnostics.extend(p.diags.iter().map(|(code, message, (s, e))| Diagnostic {
@@ -230,6 +241,8 @@ struct QuadrantParser<'a> {
     diags: Vec<(&'static str, String, (usize, usize))>,
     lines: Option<LineIndex>,
     nodes: Vec<Node>,
+    max_nodes: f64,
+    points: usize,
 }
 
 impl<'a> QuadrantParser<'a> {
@@ -257,6 +270,8 @@ impl<'a> QuadrantParser<'a> {
             diags: Vec::new(),
             lines: None,
             nodes: Vec::new(),
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            points: 0,
         };
         p.pos = p.skip(0);
         p
@@ -650,6 +665,7 @@ impl<'a> QuadrantParser<'a> {
 
     /// `<text>[:::class] : [x, y] [styles]`.
     fn point(&mut self) -> Rule {
+        let first = self.pos;
         let label = self.text()?;
         self.hint = Some(POINT_HINT);
         let class_name = if self.kind() == t::CLASS_NAME {
@@ -680,6 +696,11 @@ impl<'a> QuadrantParser<'a> {
             styles,
             class_name,
         });
+        self.points += 1;
+        if let Some(m) = naiad_core::limits::limit_breach(self.points, self.max_nodes, "points") {
+            let range = self.span(first);
+            self.error("NODE_LIMIT", m, range);
+        }
         Ok(())
     }
 

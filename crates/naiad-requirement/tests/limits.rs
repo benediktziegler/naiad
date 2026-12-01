@@ -48,6 +48,7 @@ fn style_copies_stop_at_the_cap() {
         None,
         &ParseOptions {
             max_style_copies: 50,
+            ..ParseOptions::default()
         },
     );
     let message = model.style_copies.expect("past the cap");

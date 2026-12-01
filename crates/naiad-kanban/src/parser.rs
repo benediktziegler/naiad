@@ -48,15 +48,17 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 }
 
 /// What a parse may read: upstream's `ParseOptions`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ParseOptions {
     /// The most items, columns and cards together (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
-        Self { max_nodes: 10_000 }
+        Self {
+            max_nodes: 10_000.0,
+        }
     }
 }
 
@@ -65,7 +67,7 @@ impl ParseOptions {
     /// integrator's `maxNodes` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_nodes: limits.nodes(),
+            max_nodes: limits.max_nodes,
         }
     }
 }
@@ -273,7 +275,7 @@ struct KanbanParser<'a> {
     after_blank: bool,
     line_ended: bool,
     header_seen: bool,
-    max_nodes: usize,
+    max_nodes: f64,
 }
 
 impl<'a> KanbanParser<'a> {
@@ -1106,8 +1108,8 @@ impl<'a> KanbanParser<'a> {
         self.items.push(item);
         self.last = Some(index);
         let count = self.items.len();
-        if count > self.max_nodes && count - 1 <= self.max_nodes {
-            let max = self.max_nodes;
+        if (count as f64) > self.max_nodes && (count - 1) as f64 <= self.max_nodes {
+            let max = naiad_core::jsnum::to_string(self.max_nodes);
             self.error(
                 "NODE_LIMIT",
                 format!(

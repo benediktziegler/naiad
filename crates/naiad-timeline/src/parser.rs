@@ -50,6 +50,16 @@ fn is_header(k: u16) -> bool {
 /// Parses a timeline. Never fails: problems are error diagnostics. Without `pre`, the source
 /// is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TimelineModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more sections, periods and
+/// events than `max_nodes` is a `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (TimelineModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -62,6 +72,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TimelineModel, Vec<Diagn
     };
     let utf = Utf16::new(src);
     let mut p = TimelineParser::new(&utf, pre);
+    p.max_nodes = limits.max_nodes;
     p.header();
     p.document();
     diagnostics.extend(p.diags.iter().map(|(code, message, (s, e))| Diagnostic {
@@ -147,6 +158,8 @@ struct TimelineParser<'a> {
     end_reported: bool,
     header_seen: bool,
     last: Option<Last>,
+    max_nodes: f64,
+    items: usize,
 }
 
 impl<'a> TimelineParser<'a> {
@@ -173,9 +186,20 @@ impl<'a> TimelineParser<'a> {
             end_reported: false,
             header_seen: false,
             last: None,
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            items: 0,
         };
         p.pos = p.skip(0);
         p
+    }
+
+    /// The integrator's cap on sections, periods and events together, after one is added.
+    fn check_nodes(&mut self, range: (usize, usize)) {
+        self.items += 1;
+        let what = "sections, periods and events";
+        if let Some(m) = naiad_core::limits::limit_breach(self.items, self.max_nodes, what) {
+            self.error("NODE_LIMIT", m, range);
+        }
     }
 
     // ---- tokens -----------------------------------------------------------------------------
@@ -442,6 +466,8 @@ impl<'a> TimelineParser<'a> {
             section,
             events: Vec::new(),
         });
+        let range = self.range(j);
+        self.check_nodes(range);
         self.last = Some(Last::Other);
         Ok(())
     }
@@ -455,6 +481,7 @@ impl<'a> TimelineParser<'a> {
         if let Some(period) = self.model.periods.last_mut() {
             let ast = format!("ev:{p}.{}", period.events.len() + 1);
             period.events.push(Event { ast, text });
+            self.check_nodes(range);
         } else {
             // v12's DB threw a TypeError here.
             self.statement_id();
@@ -489,6 +516,8 @@ impl<'a> TimelineParser<'a> {
             ast: format!("sec:{n}"),
             text,
         });
+        let range = self.range(j);
+        self.check_nodes(range);
         self.last = Some(Last::Section(self.start(j)));
         Ok(())
     }

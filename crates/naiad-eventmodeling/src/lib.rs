@@ -25,7 +25,7 @@ pub use layout::{
 pub use model::{Data, DataBlock, Entity, EventModel, Frame, Gwt, Note, Step};
 pub use parser::{
     EVENTMODELING_DUPLICATE_FRAME, EVENTMODELING_INVALID_SOURCE, EVENTMODELING_UNKNOWN_DATA,
-    EVENTMODELING_UNKNOWN_FRAME, EVENTMODELING_UNKNOWN_SOURCE, detect, parse,
+    EVENTMODELING_UNKNOWN_FRAME, EVENTMODELING_UNKNOWN_SOURCE, detect, parse, parse_with_limits,
 };
 pub use render::render_event_model;
 pub use structure::Band;
@@ -87,7 +87,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

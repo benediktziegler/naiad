@@ -28,6 +28,7 @@
 use std::collections::{HashMap, HashSet};
 
 use naiad_core::jsnum;
+use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
     KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
     significant_tokens, skip_to, source_view, string,
@@ -129,6 +130,16 @@ fn format_expected(names: &[&str]) -> String {
 /// Parses a venn diagram. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics are sorted in.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (VennModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the sets, unions
+/// and text nodes (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (VennModel, Vec<Diagnostic>) {
     let owned;
     let utf = Utf16::new(src);
     let mut early = Vec::new();
@@ -147,7 +158,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (VennModel, Vec<Diagnosti
             &owned
         }
     };
-    let mut p = VennParser::new(&utf, pre);
+    let mut p = VennParser::new(&utf, pre, limits.max_nodes);
     p.diags = early;
     p.header();
     p.document();
@@ -250,10 +261,12 @@ struct VennParser<'a> {
     header_seen: bool,
     header_reported: bool,
     header_range: Option<(usize, usize)>,
+    /// The integrator's cap on sets, unions and text nodes (`maxNodes`).
+    max_nodes: f64,
 }
 
 impl<'a> VennParser<'a> {
-    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, max_nodes: f64) -> Self {
         let src = &utf.units[..];
         let body = utf.unit(pre.body_start);
         let directives: Vec<(usize, usize)> = pre
@@ -278,6 +291,7 @@ impl<'a> VennParser<'a> {
             styles: Vec::new(),
             known_sets: HashSet::new(),
             current_sets: None,
+            max_nodes,
             title: None,
             header_seen: false,
             header_reported: false,
@@ -764,7 +778,16 @@ impl<'a> VennParser<'a> {
             what: Some("the text node"),
             quote: Some(name.range),
         });
+        self.counted(range);
         Ok(Node::Text)
+    }
+
+    /// The integrator's cap on what the chart draws (#721): one more, at `range`.
+    fn counted(&mut self, range: (usize, usize)) {
+        let count = self.subsets.len() + self.text_nodes.len();
+        if let Some(m) = limit_breach(count, self.max_nodes, "sets, unions and text nodes") {
+            self.push("NODE_LIMIT", m, Severity::Error, range);
+        }
     }
 
     /// `STYLE ids field ( "," field )*`
@@ -850,6 +873,7 @@ impl<'a> VennParser<'a> {
             what: None,
             quote: Some(range),
         });
+        self.counted(range);
     }
 
     // ---- warnings ---------------------------------------------------------------------------

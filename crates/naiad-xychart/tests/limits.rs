@@ -8,14 +8,24 @@ use naiad_core::Error;
 use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_core::theme::ThemeConfig;
-use naiad_xychart::{XyChartConfig, render_preprocessed, render_svg};
+use naiad_xychart::{XyChartConfig, render_preprocessed};
 use serde_json::{Value, json};
 
 const QUICK: Duration = Duration::from_secs(10);
 
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
+
 fn render(src: &str, config: &XyChartConfig) -> Result<String, Error> {
     let start = Instant::now();
-    let r = render_svg(src, config, &TableMeasurer, "naiad");
+    let pre = preprocess(src);
+    let r = render_preprocessed(src, &pre, config, &unlimited(), &TableMeasurer, "naiad")
+        .map(|r| r.svg);
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r
 }

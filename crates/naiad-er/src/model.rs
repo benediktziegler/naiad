@@ -3,6 +3,7 @@
 
 //! The ER model and v12's `ErDB` as a builder for it.
 
+use naiad_core::jsnum;
 use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
@@ -161,8 +162,8 @@ pub(crate) type LimitHit = (&'static str, String, (usize, usize));
 /// v12's `ErDB`, as a builder.
 #[derive(Default)]
 pub(crate) struct ErBuilder {
-    pub max_nodes: usize,
-    pub max_edges: usize,
+    pub max_nodes: f64,
+    pub max_edges: f64,
     entities: Vec<Entity>,
     entity_index: HashMap<String, usize>,
     relationships: Vec<Relationship>,
@@ -184,7 +185,7 @@ pub(crate) struct ErBuilder {
 
 impl ErBuilder {
     /// A builder with the given entity and relationship limits.
-    pub fn new(max_nodes: usize, max_edges: usize) -> Self {
+    pub fn new(max_nodes: f64, max_edges: f64) -> Self {
         Self {
             max_nodes,
             max_edges,
@@ -200,8 +201,8 @@ impl ErBuilder {
             }
             return;
         }
-        if self.entities.len() >= self.max_nodes {
-            let m = format!("more than {} entities", self.max_nodes);
+        if (self.entities.len() + 1) as f64 > self.max_nodes {
+            let m = format!("more than {} entities", jsnum::to_string(self.max_nodes));
             self.limit("NODE_LIMIT", m, range);
             return;
         }
@@ -226,8 +227,11 @@ impl ErBuilder {
     }
 
     pub fn add_relationship(&mut self, rel: Relationship, range: (usize, usize)) {
-        if self.relationships.len() >= self.max_edges {
-            let m = format!("more than {} relationships", self.max_edges);
+        if (self.relationships.len() + 1) as f64 > self.max_edges {
+            let m = format!(
+                "more than {} relationships",
+                jsnum::to_string(self.max_edges)
+            );
             self.limit("EDGE_LIMIT", m, range);
             return;
         }
@@ -380,7 +384,10 @@ impl ErBuilder {
         self.limited = true;
         self.limits.push((
             code,
-            format!("The diagram has {what}, the limit; the rest were left out."),
+            format!(
+                "The diagram has {what}, the limit. {}",
+                naiad_core::limits::SET_BY
+            ),
             range,
         ));
     }

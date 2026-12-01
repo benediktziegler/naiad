@@ -37,11 +37,11 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParseOptions {
     /// The deepest block nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
     /// The most participants (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The most messages (`EDGE_LIMIT`).
-    pub max_edges: usize,
+    pub max_edges: f64,
 }
 
 impl Default for ParseOptions {
@@ -55,9 +55,9 @@ impl ParseOptions {
     /// integrator's `maxDepth`, `maxNodes` and `maxEdges` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_depth: limits.depth(),
-            max_nodes: limits.nodes(),
-            max_edges: limits.edges(),
+            max_depth: limits.max_depth,
+            max_nodes: limits.max_nodes,
+            max_edges: limits.max_edges,
         }
     }
 }
@@ -420,7 +420,7 @@ struct SequenceParser<'a> {
     lines: Option<LineIndex>,
     hint: Option<&'static str>,
     frames: Vec<Frame>,
-    max_depth: usize,
+    max_depth: f64,
     mentions: HashMap<String, usize>,
     pairs: HashMap<String, usize>,
     fragment_count: HashMap<&'static str, usize>,
@@ -443,7 +443,7 @@ impl<'a> SequenceParser<'a> {
             src,
             view,
             db: Builder::with_caps(
-                options.max_depth.saturating_add(1),
+                naiad_core::limits::count(options.max_depth).saturating_add(1),
                 options.max_nodes,
                 options.max_edges,
             ),
@@ -1001,11 +1001,12 @@ impl<'a> SequenceParser<'a> {
             opener,
             fragment,
         });
-        if self.frames.len() == self.max_depth + 1 {
+        // `===`: a fractional cap never matches.
+        if self.frames.len() as f64 == self.max_depth + 1.0 {
             let message = format!(
                 "Blocks are nested {} deep here, over the limit of {}. The limit is set by the page or app that renders the diagram.",
                 self.frames.len(),
-                self.max_depth
+                naiad_core::jsnum::to_string(self.max_depth)
             );
             self.db.error("DEPTH_LIMIT", message, opener);
         }

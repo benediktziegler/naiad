@@ -51,6 +51,16 @@ const TASK_DATA: &[&str] = &["`:` and a score, e.g. `Make tea: 5`"];
 /// Parses a user journey. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (JourneyModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more sections and tasks than
+/// `max_nodes` is a `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (JourneyModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -63,6 +73,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (JourneyModel, Vec<Diagno
     };
     let utf = Utf16::new(src);
     let mut p = JourneyParser::new(&utf, pre);
+    p.max_nodes = limits.max_nodes;
     p.header();
     p.document();
     diagnostics.extend(p.diags.iter().map(|(code, message, (s, e))| Diagnostic {
@@ -141,6 +152,8 @@ struct JourneyParser<'a> {
     mentions: HashMap<String, usize>,
     model: JourneyModel,
     actors: BTreeSet<Vec<u16>>,
+    max_nodes: f64,
+    items: usize,
 }
 
 impl<'a> JourneyParser<'a> {
@@ -165,6 +178,8 @@ impl<'a> JourneyParser<'a> {
             mentions: HashMap::new(),
             model: JourneyModel::default(),
             actors: BTreeSet::new(),
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            items: 0,
         };
         p.pos = p.skip(0);
         p
@@ -447,6 +462,7 @@ impl<'a> JourneyParser<'a> {
         let name = slice_units(&self.raw(j), 8);
         let ast = self.ids.subgraph(&name);
         self.model.sections.push(Section { ast, name });
+        self.counted(self.span(j, j));
         Ok(())
     }
 
@@ -488,7 +504,18 @@ impl<'a> JourneyParser<'a> {
                 .unwrap_or_default(),
             section_index: at,
         });
+        self.counted(self.span(first, j));
         Ok(())
+    }
+
+    /// One more section or task, against the node cap.
+    fn counted(&mut self, range: (usize, usize)) {
+        self.items += 1;
+        if let Some(m) =
+            naiad_core::limits::limit_breach(self.items, self.max_nodes, "sections and tasks")
+        {
+            self.error("NODE_LIMIT", m, range);
+        }
     }
 
     /// Why the task name at token `first` has no data after it.

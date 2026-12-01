@@ -8,6 +8,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use naiad_core::limits::{Limits, limit_breach};
+
 use crate::json::{Json, json_rows};
 use crate::model::{
     Actor, Boundary, ClassDef, JsonRow, JsonTable, LabelType, Note, Relationship, UseCase,
@@ -211,6 +213,7 @@ struct ElementState {
 
 struct BoundaryState {
     id: String,
+    range: Span,
     label: Label,
     classes: Vec<String>,
     styles: Vec<String>,
@@ -298,6 +301,10 @@ pub struct Builder {
     pub acc_title: String,
     pub acc_descr: String,
     reports: Vec<Report>,
+    /// The integrator's limits (`maxNodes`, `maxEdges`).
+    pub limits: Limits,
+    /// The target ranges of the notes kept, in order.
+    noted: Vec<Span>,
 }
 
 impl Builder {
@@ -491,6 +498,7 @@ impl Builder {
             };
             list.extend(styles.iter().cloned());
         }
+        self.check_limits(&elements, &boundaries);
 
         // The actors and use cases, in the order of their first mention.
         let mut element_order: Vec<usize> = (0..elements.items.len()).collect();
@@ -600,6 +608,41 @@ impl Builder {
             has_acc: false,
         };
         (model, self.reports)
+    }
+
+    /// The integrator's limits (#721), read from the resolved model (an element is one node
+    /// however often it is named, at the first place that makes it): each cap once, at the
+    /// first one over it in source order.
+    fn check_limits(
+        &mut self,
+        elements: &Ordered<ElementState>,
+        boundaries: &Ordered<BoundaryState>,
+    ) {
+        let mut nodes: Vec<Span> = elements.items.iter().map(|e| e.range).collect();
+        nodes.extend(boundaries.items.iter().map(|b| b.range));
+        nodes.extend(self.json_drafts.iter().map(|j| j.range));
+        nodes.extend(self.noted.iter().copied());
+        // Stable, as JavaScript's sort.
+        nodes.sort_by_key(|r| r.0);
+        let what = "actors, use cases, boundaries, JSON nodes and notes";
+        let max = self.limits.max_nodes;
+        for (i, &range) in nodes.iter().enumerate() {
+            if let Some(m) = limit_breach(i + 1, max, what) {
+                self.error("NODE_LIMIT", m, range);
+            }
+        }
+        // From the source's name: a draft's own range starts at its arrow.
+        let edges: Vec<Span> = self
+            .relation_drafts
+            .iter()
+            .map(|r| (r.source.range.0, r.range.1))
+            .collect();
+        let max = self.limits.max_edges;
+        for (i, &range) in edges.iter().enumerate() {
+            if let Some(m) = limit_breach(i + 1, max, "relationships") {
+                self.error("EDGE_LIMIT", m, range);
+            }
+        }
     }
 
     /// Registers the declarations in offset order: elements, boundaries, JSON, edge ids.
@@ -829,6 +872,7 @@ impl Builder {
             &draft.id,
             BoundaryState {
                 id: draft.id.clone(),
+                range: draft.range,
                 label: draft.label.clone(),
                 classes: draft.classes.clone(),
                 styles: Vec::new(),
@@ -1275,6 +1319,7 @@ impl Builder {
                 });
                 continue;
             }
+            self.noted.push(d.target_range);
             out.push(Note {
                 ast_id: d.ast_id.clone(),
                 id: format!("note-{}", out.len()),

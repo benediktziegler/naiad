@@ -227,6 +227,16 @@ pub struct ParseOptions {}
 /// Parses a C4 diagram. Never fails: problems are error diagnostics. Without `pre`, the source
 /// is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (C4Model, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the elements and
+/// boundaries, `maxEdges` the relations, `maxDepth` the boundary nesting (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (C4Model, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -242,6 +252,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (C4Model, Vec<Diagnostic>
     let _ = p.guarded(|p| p.header());
     p.body();
     p.end_checks();
+    p.check_limits(limits);
     let mut diags = std::mem::take(&mut p.b.diags);
     diags.sort_by_key(|d| d.range.0);
     let c4_type = p.c4_type.take();
@@ -280,6 +291,15 @@ struct Frame {
     current: i64,
     open: (usize, usize),
     count: usize,
+    /// How deep the statements in it sit (a frame without a boundary adds no depth).
+    depth: usize,
+}
+
+/// A statement that made an element or boundary (`node`) or a relation, for the limits.
+struct Made {
+    node: bool,
+    depth: usize,
+    range: (usize, usize),
 }
 
 /// Where a statement started, for recovery.
@@ -303,6 +323,8 @@ struct C4Parser<'a> {
     frames: Vec<Frame>,
     failed: Vec<(usize, usize)>,
     lines: Option<LineIndex>,
+    /// What the statements made, in source order.
+    made: Vec<Made>,
 }
 
 impl<'a> C4Parser<'a> {
@@ -329,6 +351,7 @@ impl<'a> C4Parser<'a> {
             frames: Vec::new(),
             failed: Vec::new(),
             lines: None,
+            made: Vec::new(),
         };
         p.pos = p.skip(0);
         p
@@ -813,11 +836,13 @@ impl<'a> C4Parser<'a> {
         match m {
             Macro::Element(kind, table) => {
                 let parent = self.current();
-                self.b.element(kind, table, &args, parent);
+                if self.b.element(kind, table, &args, parent) {
+                    self.made(true, at);
+                }
                 Ok(After::Diagram)
             }
             Macro::Boundary(mac) => {
-                self.boundary(mac, &args, at)?;
+                self.boundary(mac, &args, at, end - start)?;
                 Ok(After::Opened)
             }
             Macro::Relation(kind, index) => {
@@ -826,7 +851,9 @@ impl<'a> C4Parser<'a> {
                 } else {
                     &args[..]
                 };
-                self.b.relation(kind, args, at);
+                if self.b.relation(kind, args, at) {
+                    self.made(false, at);
+                }
                 Ok(After::Diagram)
             }
             Macro::ElementStyle => {
@@ -992,9 +1019,21 @@ impl<'a> C4Parser<'a> {
     }
 
     /// A boundary's statement and its `{`: `{` NEWLINE, or NEWLINE `{` [NEWLINE].
-    fn boundary(&mut self, mac: BoundaryMacro, args: &[Arg], at: (usize, usize)) -> Rule {
+    fn boundary(
+        &mut self,
+        mac: BoundaryMacro,
+        args: &[Arg],
+        at: (usize, usize),
+        mac_len: usize,
+    ) -> Rule {
         let parent = self.current();
-        let index = self.b.boundary(mac, args, at.1, parent) as i64;
+        let (index, first) = self.b.boundary(mac, args, at.1, parent);
+        if first {
+            // A boundary's range runs to its `}`: its macro and arguments are reported.
+            let end = args.last().map_or(at.0 + mac_len, |a| a.range.1);
+            self.made(true, (at.0, end));
+        }
+        let index = index as i64;
         if self.kind() == t::LBRACE {
             let brace = self.cur();
             self.next();
@@ -1021,7 +1060,44 @@ impl<'a> C4Parser<'a> {
         )
     }
 
+    /// The integrator's limits (#721): each cap once, at the first statement over it, counting
+    /// only the statements that made an element, a boundary or a relation (one that names an
+    /// alias again updates the one there is). Depth 0 is the top level; a statement between a
+    /// boundary's braces sits one deeper than the boundary.
+    fn check_limits(&mut self, limits: &naiad_core::limits::Limits) {
+        use naiad_core::limits::{depth_breach, limit_breach};
+        let (mut nodes, mut edges) = (0, 0);
+        let mut deep = None;
+        for m in std::mem::take(&mut self.made) {
+            if m.node {
+                if deep.is_none() && m.depth as f64 > limits.max_depth {
+                    deep = Some((m.depth, m.range));
+                }
+                nodes += 1;
+                let what = "elements and boundaries";
+                if let Some(message) = limit_breach(nodes, limits.max_nodes, what) {
+                    self.b.error("NODE_LIMIT", message, m.range);
+                }
+            } else {
+                edges += 1;
+                if let Some(message) = limit_breach(edges, limits.max_edges, "relations") {
+                    self.b.error("EDGE_LIMIT", message, m.range);
+                }
+            }
+        }
+        if let Some((depth, range)) = deep {
+            self.b
+                .error("DEPTH_LIMIT", depth_breach(depth, limits.max_depth), range);
+        }
+    }
+
+    fn made(&mut self, node: bool, range: (usize, usize)) {
+        let depth = self.frames.last().map_or(0, |f| f.depth);
+        self.made.push(Made { node, depth, range });
+    }
+
     fn open_frame(&mut self, boundary: i64, open: (usize, usize)) {
+        let depth = self.frames.last().map_or(0, |f| f.depth) + usize::from(boundary >= 0);
         let current = if boundary >= 0 {
             boundary
         } else {
@@ -1031,6 +1107,7 @@ impl<'a> C4Parser<'a> {
             current,
             open,
             count: 0,
+            depth,
         });
     }
 

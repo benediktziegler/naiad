@@ -31,7 +31,7 @@ pub use normalise::{
     ARCHITECTURE_GROUP_EDGE_UNGROUPED, ARCHITECTURE_PARENT_NOT_GROUP, ARCHITECTURE_SELF_PARENT,
     ARCHITECTURE_UNKNOWN_ID, ARCHITECTURE_UNKNOWN_PARENT,
 };
-pub use parser::{detect, parse};
+pub use parser::{detect, parse, parse_with_limits};
 pub use render::{
     ARCHITECTURE_ARROW_SHRUNK, ARCHITECTURE_EDGE_NOT_DRAWN, ICON_NOT_RENDERED, render_architecture,
 };
@@ -191,7 +191,7 @@ pub fn render_with_layout(
     engine: GraphEngine,
     layout: Option<&str>,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

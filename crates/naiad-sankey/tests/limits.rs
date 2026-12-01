@@ -108,8 +108,9 @@ fn crowded_zero_values_do_not_panic() {
 }
 
 #[test]
-fn the_parse_stops_at_a_limit() {
-    // Rows past the limit are not read: no later syntax error, and no time spent on them.
+fn the_parse_reads_on_past_a_limit() {
+    // As upstream: each cap is reported once and the rest of the text is still read (a later
+    // syntax error too), quickly.
     let mut src = String::from("sankey\n");
     for i in 0..200_000 {
         let _ = writeln!(src, "A,B{i},1");
@@ -117,7 +118,7 @@ fn the_parse_stops_at_a_limit() {
     src.push_str("not a row\n");
     let start = Instant::now();
     let e = render(&src, &SankeyConfig::default()).unwrap_err();
-    assert_eq!(codes(&e), ["EDGE_LIMIT"]);
+    assert_eq!(codes(&e), ["EDGE_LIMIT", "NODE_LIMIT", "UNEXPECTED"]);
     assert!(
         start.elapsed() < Duration::from_secs(10),
         "{:?}",

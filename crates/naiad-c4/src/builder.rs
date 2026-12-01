@@ -646,8 +646,9 @@ impl Builder {
 
     // ---- statements ---------------------------------------------------------------------
 
-    /// An element macro. Returns its AST id.
-    pub fn element(&mut self, kind: &str, table: &Table, args: &[Arg], parent: i64) {
+    /// An element macro. Returns whether the statement made the element (an alias named
+    /// again updates the one there is).
+    pub fn element(&mut self, kind: &str, table: &Table, args: &[Arg], parent: i64) -> bool {
         let written = self.alias(args.first(), "alias");
         let alias = written.clone().unwrap_or_default();
         let found = written
@@ -689,11 +690,18 @@ impl Builder {
         self.rest(item, args, table, 2, None);
         self.elements[i].kind = kind.to_owned();
         self.set_parent(item, parent);
+        first
     }
 
-    /// A boundary or deployment node. Returns its index: the parent of the statements in its
-    /// braces.
-    pub fn boundary(&mut self, mac: BoundaryMacro, args: &[Arg], end: usize, parent: i64) -> usize {
+    /// A boundary or deployment node. Returns its index (the parent of the statements in its
+    /// braces), and whether the statement made it.
+    pub fn boundary(
+        &mut self,
+        mac: BoundaryMacro,
+        args: &[Arg],
+        end: usize,
+        parent: i64,
+    ) -> (usize, bool) {
         let mut args = args.to_vec();
         if let Some(splice) = mac.splice {
             let at = 2.min(args.len());
@@ -758,13 +766,14 @@ impl Builder {
             self.boundaries[i].node_kind = Some(k.to_owned());
         }
         self.set_parent(item, parent);
-        i
+        (i, first)
     }
 
-    /// A relation; nothing when v12 dropped it (without its three first arguments).
-    pub fn relation(&mut self, kind: &str, args: &[Arg], at: (usize, usize)) {
+    /// A relation; nothing when v12 dropped it (without its three first arguments). Whether
+    /// it made one.
+    pub fn relation(&mut self, kind: &str, args: &[Arg], at: (usize, usize)) -> bool {
         if args.len() < 3 {
-            return;
+            return false;
         }
         let from_written = self.alias(args.first(), "start of the relation");
         let to_written = self.alias(args.get(1), "end of the relation");
@@ -799,6 +808,7 @@ impl Builder {
         }
         self.label(item, args.get(2), REL.set_after);
         self.rest(item, args, &REL, 3, None);
+        true
     }
 
     /// `UpdateElementStyle`: on the element with that alias, else the boundary.

@@ -17,6 +17,22 @@ fn deep_braces_stop_at_the_limit() {
 }
 
 #[test]
+fn deep_braces_stop_under_a_fractional_limit() {
+    // Upstream's `===` check never fires for 100.5; naiad stops at 1,000 levels instead.
+    let src = format!("classDiagram\n{}class A\n", "namespace N {\n".repeat(3000));
+    let options = ParseOptions {
+        max_depth: 100.5,
+        ..ParseOptions::default()
+    };
+    let start = std::time::Instant::now();
+    let (_, diagnostics) = parse(&src, None, &options);
+    let codes: Vec<_> = diagnostics.iter().map(|d| d.code.as_str()).collect();
+    assert!(codes.contains(&"DEPTH_LIMIT"), "{codes:?}");
+    // About 4 s in a debug build (1,000 namespaces are made); without the cap, minutes.
+    assert!(start.elapsed().as_secs() < 20);
+}
+
+#[test]
 fn dotted_segments_count_as_depth() {
     let name = vec!["a"; 20_000].join(".");
     let src = format!("classDiagram\n  namespace {name} {{\n    class X\n  }}\n");

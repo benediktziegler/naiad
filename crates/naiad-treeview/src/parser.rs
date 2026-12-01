@@ -132,6 +132,16 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 /// Parses a treeView. Never fails: problems are error diagnostics. When `pre` is `None` the
 /// source is preprocessed here and its diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreeViewModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the nodes,
+/// `maxDepth` their nesting (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (TreeViewModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -167,6 +177,9 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreeViewModel, Vec<Diagn
             },
         ));
     }
+    for d in check_limits(&p.nodes, limits) {
+        found.push((utf.unit(d.range.start), d));
+    }
     // In source order, as upstream sorts them (stable).
     found.sort_by_key(|f| f.0);
     diagnostics.extend(found.into_iter().map(|f| f.1));
@@ -194,6 +207,28 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreeViewModel, Vec<Diagn
         model.title = Some(front);
     }
     (model, diagnostics)
+}
+
+/// The integrator's limits (#721): the node over `maxNodes`, and the first node nested deeper
+/// than `maxDepth` (a top node is 0 deep; a node sits under the nodes before it at lower levels).
+fn check_limits(nodes: &[ParsedNode], limits: &naiad_core::limits::Limits) -> Vec<Diagnostic> {
+    use naiad_core::limits::{check_depth, check_limit};
+    let mut out: Vec<Diagnostic> = nodes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, n)| check_limit("NODE_LIMIT", i + 1, limits.max_nodes, "nodes", n.range))
+        .collect();
+    let mut stack: Vec<usize> = Vec::new();
+    let depths = nodes.iter().map(|n| {
+        while stack.last().is_some_and(|&level| n.level <= level) {
+            stack.pop();
+        }
+        let depth = stack.len();
+        stack.push(n.level);
+        (depth, n.range)
+    });
+    out.extend(check_depth(depths, limits.max_depth));
+    out
 }
 
 /// A range in UTF-16 units.

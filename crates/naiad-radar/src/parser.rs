@@ -148,6 +148,16 @@ fn first_24(s: &str) -> (String, bool) {
 /// is preprocessed here and the preprocessor's diagnostics are among the ones returned, in
 /// source order with the rest.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (RadarModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more axes and curves than
+/// `max_nodes` is a `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (RadarModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -158,6 +168,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (RadarModel, Vec<Diagnost
     };
     let utf = Utf16::new(src);
     let mut p = RadarParser::new(&utf, pre);
+    p.max_nodes = limits.max_nodes;
     p.statement(RadarParser::header);
     p.document();
     let mut found = std::mem::take(&mut p.diags);
@@ -226,6 +237,7 @@ struct RadarParser<'a> {
     title_ast: Option<String>,
     acc_title: String,
     acc_descr: String,
+    max_nodes: f64,
 }
 
 impl<'a> RadarParser<'a> {
@@ -255,6 +267,16 @@ impl<'a> RadarParser<'a> {
             title_ast: None,
             acc_title: String::new(),
             acc_descr: String::new(),
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+        }
+    }
+
+    /// One more axis or curve, against the node cap.
+    fn counted(&mut self, range: (usize, usize)) {
+        let count = self.axes.len() + self.curves.len();
+        if let Some(m) = naiad_core::limits::limit_breach(count, self.max_nodes, "axes and curves")
+        {
+            self.error("NODE_LIMIT", m, range);
         }
     }
 
@@ -664,8 +686,10 @@ impl<'a> RadarParser<'a> {
         let n = self.expect(t::ID, None)?;
         let name = self.raw(n);
         let label = self.label()?;
+        let range = (self.range(n).0, self.range(self.i - 1).1);
         let ast = self.mention(format!("axis:{name}"));
         self.axes.push(AxisNode { name, label, ast });
+        self.counted(range);
         Ok(())
     }
 
@@ -689,6 +713,7 @@ impl<'a> RadarParser<'a> {
             range,
             entries,
         });
+        self.counted(range);
         Ok(())
     }
 

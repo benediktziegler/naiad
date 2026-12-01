@@ -25,7 +25,7 @@ pub use layout::{
     BoundaryOut, C4Layout, CellUnits, ElementOut, Placed, Rect, RelationOut, layout_c4,
 };
 pub use model::{Bag, C4Model, ItemType};
-pub use parser::{ParseOptions, detect, parse};
+pub use parser::{ParseOptions, detect, parse, parse_with_limits};
 pub use render::{C4_COLOR_INVALID, RenderContext, render_c4};
 pub use shapes::{End, Form, Point};
 
@@ -78,7 +78,7 @@ fn prepare(
     theme: &ThemeConfig,
     id: &str,
 ) -> Result<(C4Model, Theme, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

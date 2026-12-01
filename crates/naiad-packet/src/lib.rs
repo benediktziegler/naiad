@@ -21,7 +21,7 @@ pub use layout::{
 };
 pub use model::{Field, PacketModel, Piece};
 pub use normalise::MAX_PACKET_ROWS;
-pub use parser::{PACKET_SEMANTIC_ERRORS, detect, parse};
+pub use parser::{PACKET_SEMANTIC_ERRORS, detect, parse, parse_with_limits};
 pub use render::render_packet;
 
 use naiad_core::ascii::{AsciiOptions, TextRendered};
@@ -82,7 +82,7 @@ fn prepare(
     theme: &ThemeConfig,
     id: &str,
 ) -> Result<(PacketModel, Theme, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), config);
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), config, &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     let drawn: usize = model
         .rows

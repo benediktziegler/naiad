@@ -19,6 +19,7 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe that
 //! upstream's language services use.
 
+use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
     AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
     source_view, string,
@@ -36,22 +37,22 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 }
 
 /// What a parse may read and how much: upstream's `ParseOptions`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ParseOptions {
     /// How nodes get their colour section.
     pub color_by: ColorBy,
     /// The most nodes (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The deepest nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
             color_by: ColorBy::Branch,
-            max_nodes: 10_000,
-            max_depth: 100,
+            max_nodes: 10_000.0,
+            max_depth: 100.0,
         }
     }
 }
@@ -61,8 +62,8 @@ impl ParseOptions {
     /// integrator's `maxNodes` and `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_nodes: limits.nodes(),
-            max_depth: limits.depth(),
+            max_nodes: limits.max_nodes,
+            max_depth: limits.max_depth,
             ..Self::default()
         }
     }
@@ -240,8 +241,8 @@ struct MindmapParser<'a> {
     after_blank: bool,
     line_ended: bool,
     header_seen: bool,
-    max_nodes: usize,
-    max_depth: usize,
+    max_nodes: f64,
+    max_depth: f64,
     too_many: bool,
     too_deep: bool,
 }
@@ -818,20 +819,15 @@ impl<'a> MindmapParser<'a> {
 
     /// The integrator's node and depth caps: each reported once, at the first breach.
     fn check_limits(&mut self, depth: usize, range: (usize, usize)) {
-        if self.nodes.len() > self.max_nodes && !self.too_many {
+        if !self.too_many
+            && let Some(message) = limit_breach(self.nodes.len(), self.max_nodes, "nodes")
+        {
             self.too_many = true;
-            let max = self.max_nodes;
-            self.error(
-                "NODE_LIMIT",
-                format!(
-                    "The diagram has more than {max} nodes, the limit. The limit is set by the page or app that renders the diagram."
-                ),
-                range,
-            );
+            self.error("NODE_LIMIT", message, range);
         }
-        if depth > self.max_depth && !self.too_deep {
+        if depth as f64 > self.max_depth && !self.too_deep {
             self.too_deep = true;
-            let max = self.max_depth;
+            let max = naiad_core::jsnum::to_string(self.max_depth);
             self.error(
                 "DEPTH_LIMIT",
                 format!(

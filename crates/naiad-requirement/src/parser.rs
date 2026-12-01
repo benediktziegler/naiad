@@ -39,12 +39,18 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 pub struct ParseOptions {
     /// The most style and class copies onto boxes before the render fails (`LAYOUT_LIMIT`).
     pub max_style_copies: usize,
+    /// The integrator's cap on requirements and elements (`maxNodes`, 10,000).
+    pub max_nodes: f64,
+    /// The integrator's cap on relationships (`maxEdges`, 5,000).
+    pub max_edges: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
             max_style_copies: MAX_STYLE_COPIES,
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            max_edges: naiad_core::limits::DEFAULT_LIMITS.max_edges,
         }
     }
 }
@@ -379,11 +385,21 @@ pub fn parse(
         }
     };
     let mut p = Parser::new(&utf, pre, options);
+    p.db.max_nodes = options.max_nodes;
+    p.db.max_edges = options.max_edges;
     p.diags = early;
     p.header();
     p.document();
     let title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
-    let builder = std::mem::replace(&mut p.db, RequirementBuilder::new(0));
+    let mut builder = std::mem::replace(&mut p.db, RequirementBuilder::new(0));
+    for (code, message, range) in std::mem::take(&mut builder.limits) {
+        p.diags.push(Diag {
+            code: code.into(),
+            message,
+            severity: Severity::Error,
+            range,
+        });
+    }
     let src16 = p.src;
     let mut lines: Option<LineIndex> = None;
     let mut line = |at: usize| lines.get_or_insert_with(|| LineIndex::new(src16)).line(at) + 1;

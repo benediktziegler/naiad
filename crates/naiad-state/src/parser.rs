@@ -31,12 +31,20 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParseOptions {
     /// The deepest composite state nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
+    /// The most states the model draws (`NODE_LIMIT`).
+    pub max_nodes: f64,
+    /// The most transitions (`EDGE_LIMIT`).
+    pub max_edges: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
-        Self { max_depth: 100 }
+        Self {
+            max_depth: 100.0,
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            max_edges: naiad_core::limits::DEFAULT_LIMITS.max_edges,
+        }
     }
 }
 
@@ -45,7 +53,9 @@ impl ParseOptions {
     /// integrator's `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_depth: limits.depth(),
+            max_depth: limits.max_depth,
+            max_nodes: limits.max_nodes,
+            max_edges: limits.max_edges,
         }
     }
 }
@@ -353,7 +363,7 @@ struct StateParser<'a> {
     db: StateBuilder,
     ids: AstIds,
     diags: Vec<Diag>,
-    max_depth: usize,
+    max_depth: f64,
     region_count: HashMap<String, usize>,
     /// `state X` lines: the first word, the line's range and, for a line of more words, them.
     declared: Vec<(String, (usize, usize), Option<String>)>,
@@ -381,7 +391,7 @@ impl<'a> StateParser<'a> {
             src,
             tokens,
             i: 0,
-            db: StateBuilder::default(),
+            db: StateBuilder::with_limits(options.max_nodes, options.max_edges),
             ids: AstIds::default(),
             diags: Vec::new(),
             max_depth: options.max_depth,
@@ -986,13 +996,13 @@ impl<'a> StateParser<'a> {
         let depth = scope.map_or(0, |s| s.depth) + 1;
         let ast = self.ids.subgraph(&name);
         let mut body = Vec::new();
-        if depth > self.max_depth {
+        if depth as f64 > self.max_depth {
             let at = self.own(open);
             self.error(
                 "DEPTH_LIMIT",
                 format!(
                     "Composite states are nested {depth} deep here, over the limit of {}. The limit is set by the page or app that renders the diagram.",
-                    self.max_depth
+                    naiad_core::jsnum::to_string(self.max_depth)
                 ),
                 at,
             );

@@ -47,19 +47,19 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 
 /// The integrator's limits on a sankey diagram: `None` checks nothing (a parse outside a
 /// render, as upstream's raw parse).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ParseOptions {
     /// Nodes past this are a `NODE_LIMIT` error (upstream's default `maxNodes`, 10,000).
-    pub max_nodes: Option<usize>,
+    pub max_nodes: Option<f64>,
     /// Links past this are an `EDGE_LIMIT` error (upstream's default `maxEdges`, 5,000).
-    pub max_edges: Option<usize>,
+    pub max_edges: Option<f64>,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_nodes: Some(10_000),
-            max_edges: Some(5_000),
+            max_nodes: Some(10_000.0),
+            max_edges: Some(5_000.0),
         }
     }
 }
@@ -69,8 +69,8 @@ impl ParseOptions {
     /// integrator's `maxNodes` and `maxEdges` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_nodes: Some(limits.nodes()),
-            max_edges: Some(limits.edges()),
+            max_nodes: Some(limits.max_nodes),
+            max_edges: Some(limits.max_edges),
         }
     }
 }
@@ -152,10 +152,8 @@ pub fn parse(
     let mut p = SankeyParser::new(&utf, pre, *options);
     p.start();
     p.rows();
-    if !p.limited {
-        p.cycles();
-        p.values();
-    }
+    p.cycles();
+    p.values();
     let mut diagnostics: Vec<(usize, Diagnostic)> = Vec::new();
     if own_diagnostics {
         diagnostics.extend(
@@ -243,8 +241,6 @@ struct SankeyParser<'a> {
     links: Vec<RawLink>,
     /// `sankey` was read; a missing one was reported once, so a later one is the header.
     header_seen: bool,
-    /// A limit fired: the parse stops after the row, as the render fails anyway.
-    limited: bool,
 }
 
 impl<'a> SankeyParser<'a> {
@@ -274,7 +270,6 @@ impl<'a> SankeyParser<'a> {
             by_name: HashMap::new(),
             links: Vec::new(),
             header_seen: false,
-            limited: false,
         }
     }
 
@@ -499,9 +494,6 @@ impl<'a> SankeyParser<'a> {
             if r.is_err() {
                 self.recover();
             }
-            if self.limited {
-                return;
-            }
         }
     }
 
@@ -636,22 +628,14 @@ impl<'a> SankeyParser<'a> {
             self.options.max_edges
         };
         let Some(cap) = cap else { return };
-        if count != cap.saturating_add(1) {
-            return;
-        }
-        self.limited = true;
         let (code, what) = if nodes {
             ("NODE_LIMIT", "nodes")
         } else {
             ("EDGE_LIMIT", "links")
         };
-        self.error(
-            code,
-            format!(
-                "The diagram has more than {cap} {what}, the limit. The limit is set by the page or app that renders the diagram."
-            ),
-            range,
-        );
+        if let Some(message) = naiad_core::limits::limit_breach(count, cap, what) {
+            self.error(code, message, range);
+        }
     }
 
     /// v12's `findOrCreateNode`: the node's index, added at its first occurrence.

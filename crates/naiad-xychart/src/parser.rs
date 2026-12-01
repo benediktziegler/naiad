@@ -15,6 +15,7 @@
 //! upstream's language services use.
 
 use naiad_core::jsnum;
+use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{KindSet, LineIndex, TokenStream, Utf16, cu, is_space, kind, string};
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -112,6 +113,16 @@ const NO_PLOT: &str = "No Plot to render, please provide a plot with some data";
 /// Parses an XY chart. Never fails: problems are error diagnostics, in source order. Without
 /// `pre`, the source is preprocessed here and the preprocessor's diagnostics are among them.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (XyChartModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the data points
+/// (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (XyChartModel, Vec<Diagnostic>) {
     let owned;
     let given = pre.is_some();
     let pre = match pre {
@@ -122,7 +133,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (XyChartModel, Vec<Diagno
         }
     };
     let utf = Utf16::new(src);
-    let mut p = XyChartParser::new(&utf, pre);
+    let mut p = XyChartParser::new(&utf, pre, limits.max_nodes);
     p.header();
     p.document();
     let front = pre.front_matter.as_ref().and_then(|f| f.title.clone());
@@ -271,10 +282,14 @@ struct XyChartParser<'a> {
     nodes: Vec<Node>,
     /// The end of the first header's span.
     header_end: Option<usize>,
+    /// The integrator's cap on data points (`maxNodes`).
+    max_nodes: f64,
+    /// The data points so far, every plot's together.
+    points: usize,
 }
 
 impl<'a> XyChartParser<'a> {
-    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, max_nodes: f64) -> Self {
         let src = &utf.units[..];
         let body = utf.unit(pre.body_start);
         let v12 = v12_text(src, body);
@@ -295,6 +310,8 @@ impl<'a> XyChartParser<'a> {
             lines: None,
             nodes: Vec::new(),
             header_end: None,
+            max_nodes,
+            points: 0,
         };
         p.pos = p.skip(0);
         p
@@ -811,11 +828,17 @@ impl<'a> XyChartParser<'a> {
 
     /// `<number> [<string>]`.
     fn point(&mut self) -> Rule<PointNode> {
+        let first = self.pos;
         let value = self.expect(KindSet::of(&[t::NUMBER_WITH_DECIMAL]), NUMBER)?;
         let mut label = None;
         if self.kind() == t::STR {
             self.closed()?;
             label = Some(self.take());
+        }
+        self.points += 1;
+        if let Some(m) = limit_breach(self.points, self.max_nodes, "data points") {
+            let range = self.span(first);
+            self.error("NODE_LIMIT", m, range);
         }
         Ok(PointNode { value, label })
     }

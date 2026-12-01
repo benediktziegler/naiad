@@ -18,6 +18,7 @@
 //! Not ported yet: the typed AST, symbols, statement spans and the completion probe that
 //! upstream's language services use.
 
+use naiad_core::limits::Limits;
 use std::collections::HashMap;
 
 use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
@@ -35,6 +36,15 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 /// Parses a pie chart. Never fails: problems are error diagnostics in the result. Without
 /// `pre`, the source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (PieModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &Limits::default())
+}
+
+/// [`parse`] under a render's limits: more sections than `max_nodes` is a `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &Limits,
+) -> (PieModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -46,6 +56,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (PieModel, Vec<Diagnostic
         }
     };
     let mut p = Parser::new(src, pre);
+    p.max_nodes = limits.max_nodes;
     p.statement(Parser::header);
     p.document();
     let title = if p.title.is_empty() {
@@ -122,6 +133,8 @@ struct Parser<'a> {
     title: String,
     acc_title: String,
     acc_descr: String,
+    max_nodes: f64,
+    slices: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -140,6 +153,8 @@ impl<'a> Parser<'a> {
             t,
             i: 0,
             diagnostics: Vec::new(),
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            slices: 0,
             mentions: HashMap::new(),
             by_label: HashMap::new(),
             sections: Vec::new(),
@@ -341,6 +356,14 @@ impl<'a> Parser<'a> {
         let value: f64 = self.raw(v).parse().unwrap_or(f64::NAN);
         let range = Range::new(self.range(s).start, self.range(v).end);
         let id = self.id(format!("slice:{}", escape_id(&label)));
+        self.slices += 1;
+        self.diagnostics.extend(naiad_core::limits::check_limit(
+            "NODE_LIMIT",
+            self.slices,
+            self.max_nodes,
+            "sections",
+            range,
+        ));
         if value < 0.0 {
             self.diagnostics.push(Diagnostic::error(
                 "PIE_NEGATIVE_VALUE",

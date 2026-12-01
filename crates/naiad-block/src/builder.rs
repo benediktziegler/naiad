@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 
 use naiad_core::Severity;
+use naiad_core::limits::limit_breach;
 use naiad_core::preprocess::js_trim;
 
 use crate::model::{Block, BlockClassDef, BlockEdge, BlockModel};
@@ -59,7 +60,8 @@ struct StyleStmt {
 }
 
 /// A breached limit: what there is too much of, and the limit.
-pub(crate) fn limit_message(what: &str, max: usize) -> String {
+pub(crate) fn limit_message(what: &str, max: f64) -> String {
+    let max = naiad_core::jsnum::to_string(max);
     let head = if what == "depth" {
         format!("Composites nest more than {max} deep")
     } else {
@@ -123,8 +125,8 @@ fn class_styles(css: &str) -> (Vec<String>, Vec<String>) {
 /// Builds the model.
 pub(crate) struct ModelBuilder {
     pub diags: Vec<Diag>,
-    max_nodes: usize,
-    max_edges: usize,
+    max_nodes: f64,
+    max_edges: f64,
     nodes: Vec<Node>,
     top: Vec<usize>,
     by_id: HashMap<String, usize>,
@@ -141,7 +143,7 @@ pub(crate) struct ModelBuilder {
 }
 
 impl ModelBuilder {
-    pub fn new(max_nodes: usize, max_edges: usize) -> Self {
+    pub fn new(max_nodes: f64, max_edges: f64) -> Self {
         Self {
             diags: Vec::new(),
             max_nodes,
@@ -339,8 +341,7 @@ impl ModelBuilder {
             None => self.top.push(i),
         }
         self.by_id.insert(m.id, i);
-        if self.nodes.len() == self.max_nodes + 1 {
-            let message = limit_message("blocks", self.max_nodes);
+        if let Some(message) = limit_breach(self.nodes.len(), self.max_nodes, "blocks") {
             self.error("NODE_LIMIT", message, range);
         }
         i
@@ -379,8 +380,7 @@ impl ModelBuilder {
             }
             .into(),
         });
-        if self.edges.len() == self.max_edges + 1 {
-            let message = limit_message("edges", self.max_edges);
+        if let Some(message) = limit_breach(self.edges.len(), self.max_edges, "edges") {
             self.error("EDGE_LIMIT", message, range);
         }
     }
