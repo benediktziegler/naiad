@@ -89,7 +89,7 @@ defmodule NaiadTest do
     assert svg =~ "ftp://example.com/a"
 
     assert {:ok, _, [%{code: "SECURITY_LEVEL"}, %{code: "URL_REFUSED"}]} =
-             Naiad.render_with_warnings(src, security_level: "loose")
+             Naiad.render_with_warnings(src, security_level: "sandbox")
   end
 
   test "rejects options nested too deep" do

@@ -83,9 +83,9 @@ pub struct Options {
     pub line_hops: Option<serde_json::Value>,
     /// Mermaid's `securityLevel`, an integrator key: `"default"` (links may use `http`,
     /// `https`, `mailto` or the `linkSchemes`, images `http`, `https` or raster data URLs) or
-    /// `"strict"` (relative links and images, and raster data URLs, only). v12's `loose`,
-    /// `antiscript` and `sandbox`, and any other value, act as the default with a
-    /// `SECURITY_LEVEL` warning. Refused URLs are dropped with `URL_REFUSED`. Diagram text
+    /// `"strict"` (relative links and images, and raster data URLs, only). `"loose"` acts
+    /// as the default; v12's `antiscript` and `sandbox`, and any other value, act as the
+    /// default with a `SECURITY_LEVEL` warning. Refused URLs are dropped with `URL_REFUSED`. Diagram text
     /// cannot set it (`CONFIG_SECURE_KEY`). `null` is unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub security_level: Option<serde_json::Value>,
@@ -2335,7 +2335,9 @@ mod tests {
         // `layered` lays it out with the layered engine; other names warn and use `compass`.
         let o = Options::from_json(r#"{"layout":"layered"}"#).unwrap();
         let layered = render_with_warnings(src, &o).unwrap();
-        assert!(layered.warnings.is_empty(), "{:?}", layered.warnings);
+        // Since alpha.4 the layered engine warns that it ignores the sides edges name.
+        let codes: Vec<_> = layered.warnings.iter().map(|w| &*w.code).collect();
+        assert_eq!(codes, ["ARCHITECTURE_PLACEMENT_IGNORED"]);
         let o = Options::from_json(r#"{"layout":"tidy"}"#).unwrap();
         let r = render_with_warnings(src, &o).unwrap();
         assert_eq!(r.warnings[0].code, "LAYOUT_UNKNOWN");
@@ -2724,7 +2726,12 @@ mod tests {
 
     #[test]
     fn theme_options_read_as_upstream_merges_them() {
-        let config = |json: &str| Options::from_json(json).unwrap().theme_config();
+        assert!(Options::default().theme_config().inline.is_some());
+        // Every render has its own inline-span state; compare the rest.
+        let config = |json: &str| ThemeConfig {
+            inline: None,
+            ..Options::from_json(json).unwrap().theme_config()
+        };
         assert_eq!(config("{}"), ThemeConfig::default());
         let c = config(r#"{"theme":5,"themeVariables":"x"}"#);
         assert_eq!(c, ThemeConfig::default());

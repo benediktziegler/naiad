@@ -96,7 +96,7 @@ for (const [entry, naiad] of [["node", node], ["web", web]]) {
       const src = 'flowchart LR\n  A --> B\n  click A "ftp://example.com/a"';
       assert.doesNotMatch(naiad.render(src), /ftp:/);
       assert.match(naiad.render(src, { linkSchemes: ["ftp"] }), /ftp:\/\/example.com\/a/);
-      const { warnings } = naiad.renderWithWarnings(src, { securityLevel: "loose" });
+      const { warnings } = naiad.renderWithWarnings(src, { securityLevel: "sandbox" });
       assert.deepEqual(warnings.map((w) => w.code), ["SECURITY_LEVEL", "URL_REFUSED"]);
     });
 

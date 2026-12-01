@@ -71,7 +71,7 @@ def test_security_options() -> None:
     src = 'flowchart LR\n  A --> B\n  click A "ftp://example.com/a"'
     assert "ftp://" not in naiad.render(src)
     assert "ftp://example.com/a" in naiad.render(src, {"linkSchemes": ["ftp"]})
-    _, warnings = naiad.render_with_warnings(src, {"securityLevel": "loose"})
+    _, warnings = naiad.render_with_warnings(src, {"securityLevel": "sandbox"})
     assert [w["code"] for w in warnings] == ["SECURITY_LEVEL", "URL_REFUSED"]
 
 
