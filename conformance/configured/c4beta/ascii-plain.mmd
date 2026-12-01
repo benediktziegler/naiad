@@ -1,0 +1,7 @@
+c4-beta container
+person a "Alice"
+softwareSystem s "Shop" {
+  container b "Billing" "" "" :::db
+}
+a --> b : "Pays"
+style db shape:cylinder

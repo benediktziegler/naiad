@@ -1,0 +1,22 @@
+     Übersicht – 日本語
+
+╭─────────────────────────╮
+│                         │
+│                         │
+│                         │
+│       Kundin Zoë        │
+│        [Person]         │
+│      Kauft ein 🛒       │
+╰────────────┬────────────╯
+             │
+             │
+       Bestellt bei
+      [HTTPS/„JSON“]
+             │
+             ▼
+╭─────────────────────────╮
+│                         │
+│       Läden & Co.       │
+│    [Software System]    │
+│    Verkauft <alles>     │
+╰─────────────────────────╯

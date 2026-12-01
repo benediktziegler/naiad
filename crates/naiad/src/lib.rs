@@ -228,6 +228,10 @@ pub struct Options {
     #[cfg(feature = "c4")]
     #[serde(deserialize_with = "null_is_default")]
     pub c4: naiad_c4::C4Config,
+    /// The `c4beta` config section (c4-beta diagrams).
+    #[cfg(feature = "c4")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub c4beta: naiad_c4::C4BetaConfig,
     /// The `architecture` config section.
     #[cfg(feature = "architecture")]
     #[serde(deserialize_with = "null_is_default")]
@@ -487,6 +491,8 @@ impl Default for Options {
             mindmap: naiad_mindmap::MindmapConfig::default(),
             #[cfg(feature = "c4")]
             c4: naiad_c4::C4Config::default(),
+            #[cfg(feature = "c4")]
+            c4beta: naiad_c4::C4BetaConfig::default(),
             #[cfg(feature = "architecture")]
             architecture: naiad_architecture::ArchitectureConfig::default(),
             #[cfg(feature = "requirement")]
@@ -627,6 +633,14 @@ fn c4_config(o: &Options) -> naiad_c4::C4Config {
     let mut config = o.c4.clone();
     config.root_wrap = match o.wrap {
         Some(serde_json::Value::Bool(b)) => Some(b),
+        _ => None,
+    };
+    config.beta = o.c4beta.clone();
+    // c4-beta names the engine it ignores as upstream's `String(layout)` does.
+    config.root_layout = match &o.layout {
+        Some(serde_json::Value::String(s)) => Some(s.clone()),
+        Some(serde_json::Value::Number(n)) => n.as_f64().map(naiad_core::jsnum::to_string),
+        Some(serde_json::Value::Bool(b)) => Some(b.to_string()),
         _ => None,
     };
     config
@@ -884,7 +898,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
             )
         }),
         #[cfg(feature = "c4")]
-        naiad_c4::ID => Some(|src, pre, o, theme| {
+        naiad_c4::ID | naiad_c4::BETA_ID => Some(|src, pre, o, theme| {
             naiad_c4::render_preprocessed(
                 src,
                 pre,
@@ -1145,7 +1159,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
             )
         }),
         #[cfg(feature = "c4")]
-        naiad_c4::ID => Some(|src, pre, o, ascii, _layout, theme| {
+        naiad_c4::ID | naiad_c4::BETA_ID => Some(|src, pre, o, ascii, _layout, theme| {
             naiad_c4::render_ascii_preprocessed(src, pre, &c4_config(o), theme, ascii, &o.id)
         }),
         #[cfg(feature = "block")]

@@ -1,0 +1,17 @@
+c4-beta component
+container spa "Single-Page Application" "Banking UI." "JavaScript and Angular"
+container api "API Application" {
+  component signin "Sign In Controller" "Allows users to sign in." "Spring MVC Rest Controller"
+  component accounts "Accounts Summary Controller" "Lists accounts." "Spring MVC Rest Controller"
+  component security "Security Component" "Provides sign in functionality." "Spring Bean"
+  component facade "Mainframe Banking System Facade" "A facade onto the mainframe." "Spring Bean"
+}
+container db "Database" "Stores users." "Oracle" :::db
+softwareSystem mainframe "Mainframe" :::external
+spa --> signin : "Makes API calls to" "JSON/HTTPS"
+spa --> accounts : "Makes API calls to" "JSON/HTTPS"
+signin --> security : "Uses"
+accounts --> facade : "Uses"
+security --> db : "Reads from and writes to" "JDBC"
+facade --> mainframe : "Uses" "XML/HTTPS"
+style db shape:cylinder

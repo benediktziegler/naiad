@@ -1,0 +1,93 @@
+           Containers of the Internet Banking System
+
+                     ╭─────────────────────────╮
+                     │                         │
+                     │                         │
+                     │                         │
+                     │        Customer         │
+                     │        [Person]         │
+                     │    A customer of the    │
+                     │          bank.          │
+                     ╰───┬──────────────────┬──╯
+                         │                  │
+                         │                  │
+                         │                  │
+                      Visits                │
+                      [HTTPS]               │
+                 ┌───────┘                  │
+┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼ Internet Banking System ┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+┆                └───────┐                  │               ┆
+┆                        │                  │               ┆
+┆                        ▼       Views account balances     ┆
+┆           ╭─────────────────────────╮     │               ┆
+┆           │                         │     │               ┆
+┆           │     Web Application     │     │               ┆
+┆           │  [Container: Java and   │     │               ┆
+┆           │       Spring MVC]       │     │               ┆
+┆           │   Delivers the static   │     │               ┆
+┆           │        content.         │     │               ┆
+┆           ╰────────────┬────────────╯     │               ┆
+┆                        │                  │               ┆
+┆                        │                  │               ┆
+┆             Delivers to the browser       │               ┆
+┆                        │                  │               ┆
+┆                        ▼                  ▼               ┆
+┆                     ╭─────────────────────────╮           ┆
+┆                     │                         │           ┆
+┆                     │       Single-Page       │           ┆
+┆                     │       Application       │           ┆
+┆                     │ [Container: JavaScript  │           ┆
+┆                     │      and Angular]       │           ┆
+┆                     │    Provides banking     │           ┆
+┆                     │     functionality.      │           ┆
+┆                     ╰────────────┬────────────╯           ┆
+┆                                  │                        ┆
+┆                                  │                        ┆
+┆                         Makes API calls to                ┆
+┆                            [JSON/HTTPS]                   ┆
+┆                                  │                        ┆
+┆                                  ▼                        ┆
+┆                     ╭─────────────────────────╮           ┆
+┆                     │                         │           ┆
+┆                     │     API Application     │           ┆
+┆                     │  [Container: Java and   │           ┆
+┆                     │       Spring MVC]       │           ┆
+┆                     │    Provides banking     │           ┆
+┆                     │   functionality via a   │           ┆
+┆                     │     JSON/HTTPS API.     │           ┆
+┆                     ╰──┬──────────────────┬───╯           ┆
+┆                        │                  │               ┆
+┆                        │                  │               ┆
+┆            Reads from and writes to       │               ┆
+┆                     [JDBC]                │               ┆
+┆                        │                  │               ┆
+┆                        ▼                  │               ┆
+┆           ╒═════════════════════════╕     │               ┆
+┆           │                         │     │               ┆
+┆           │                         │     │               ┆
+┆           │        Database         │     │               ┆
+┆           │   [Container: Oracle    │     │               ┆
+┆           │    Database Schema]     │     │               ┆
+┆           │       Stores user       │     │               ┆
+┆           │      registration       │ Makes API calls to  ┆
+┆           │      information.       │    [XML/HTTPS]      ┆
+┆           │                         │     │               ┆
+┆           ╘═════════════════════════╛     │               ┆
+┆                                           │               ┆
+┆                                           │               ┆
+┆                                           │               ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+                                            │
+                                            │
+                                            │
+                                            │
+                                            │
+                                            ▼
+                               ╭─────────────────────────╮
+                               │                         │
+                               │    Mainframe Banking    │
+                               │         System          │
+                               │    [Software System]    │
+                               │   Stores core banking   │
+                               │      information.       │
+                               ╰─────────────────────────╯

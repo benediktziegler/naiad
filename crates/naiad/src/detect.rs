@@ -1,4 +1,4 @@
-// Ported from mermaid 13.0.0-alpha.2, `dist/generated/detectors.gen.js` and the `detect`
+// Ported from mermaid 13.0.0-alpha.4, `dist/generated/detectors.gen.js` and the `detect`
 // method of `dist/registry.js`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -112,6 +112,13 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("mindmap", |b| starts(b, "mindmap")),
     v13("architecture", architecture),
     v13("agentflow", |b| starts_word(b, "agentflow-beta", false)),
+    v13("c4beta", |b| {
+        starts(b, "c4-beta")
+            && !b["c4-beta".len()..]
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    }),
     v13("c4", |b| {
         [
             "C4Context",

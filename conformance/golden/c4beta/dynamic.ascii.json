@@ -1,0 +1,10 @@
+{
+  "columns": 53,
+  "rows": 53,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no legend (its swatches key colours); dropped."
+    }
+  ]
+}

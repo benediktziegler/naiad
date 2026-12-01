@@ -1,0 +1,18 @@
+{
+  "columns": 23,
+  "rows": 25,
+  "warnings": [
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapePadding 10 leaves too little room in text output; 16 is used."
+    },
+    {
+      "code": "C4_CONFIG_IGNORED",
+      "message": "c4.c4ShapeMargin 30 leaves too little room in text output; 32 is used."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no legend (its swatches key colours); dropped."
+    }
+  ]
+}

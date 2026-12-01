@@ -1,0 +1,6 @@
+c4-beta deployment
+container a "App" "" "Go" instances "3"
+deploymentNode n "Node" instances "2" {
+  container b "Worker"
+}
+a --> b

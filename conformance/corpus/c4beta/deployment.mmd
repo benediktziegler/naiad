@@ -1,0 +1,20 @@
+c4-beta deployment
+title Live deployment
+deploymentNode phone "Customer's mobile device" "" "Apple iOS or Android" {
+  container app "Mobile App" "Banking on the go." "Xamarin"
+}
+deploymentNode dc "Big Bank plc" "" "Big Bank plc data center" {
+  deploymentNode web "bigbank-web***" "" "Ubuntu 16.04 LTS" instances "4" {
+    deploymentNode tomcat "Apache Tomcat" "" "Apache Tomcat 8.x" {
+      container webapp "Web Application" "" "Java and Spring MVC"
+    }
+  }
+  deploymentNode dbs "bigbank-db01" "" "Ubuntu 16.04 LTS" {
+    container db "Database" "" "Oracle 12c" :::db
+  }
+  infrastructureNode lb "Load balancer" "Spreads load." "nginx"
+}
+app --> lb : "Makes API calls to" "JSON/HTTPS"
+lb --> webapp : "Forwards to" "HTTPS"
+webapp --> db : "Reads from and writes to" "JDBC"
+style db shape:cylinder

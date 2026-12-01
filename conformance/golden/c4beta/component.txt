@@ -1,0 +1,60 @@
+                    ╭─────────────────────────╮
+                    │                         │
+                    │       Single-Page       │
+                    │       Application       │
+                    │ [Container: JavaScript  │
+                    │      and Angular]       │
+                    │       Banking UI.       │
+                    ╰─────┬──────────────┬────╯
+                          │              │
+                          │              │
+                          │              │
+                          │              │
+               ┌──────────┘              └──────────┐
+      Makes API calls to                   Makes API calls to
+         [JSON/HTTPS]                         [JSON/HTTPS]
+               │                                    │
+┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄ API Application ┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐
+┆              │                                    │              ┆
+┆              │                                    │              ┆
+┆              ▼                                    ▼              ┆
+┆ ╭─────────────────────────╮          ╭─────────────────────────╮ ┆
+┆ │                         │          │                         │ ┆
+┆ │   Sign In Controller    │          │    Accounts Summary     │ ┆
+┆ │ [Component: Spring MVC  │          │       Controller        │ ┆
+┆ │    Rest Controller]     │          │ [Component: Spring MVC  │ ┆
+┆ │  Allows users to sign   │          │    Rest Controller]     │ ┆
+┆ │           in.           │          │     Lists accounts.     │ ┆
+┆ ╰────────────┬────────────╯          ╰────────────┬────────────╯ ┆
+┆              │                                    │              ┆
+┆              │                                    │              ┆
+┆            Uses                                 Uses             ┆
+┆              │                                    │              ┆
+┆              ▼                                    ▼              ┆
+┆ ╭─────────────────────────╮          ╭─────────────────────────╮ ┆
+┆ │                         │          │                         │ ┆
+┆ │   Security Component    │          │    Mainframe Banking    │ ┆
+┆ │   [Component: Spring    │          │      System Facade      │ ┆
+┆ │          Bean]          │          │   [Component: Spring    │ ┆
+┆ │    Provides sign in     │          │          Bean]          │ ┆
+┆ │     functionality.      │          │    A facade onto the    │ ┆
+┆ ╰────────────┬────────────╯          │       mainframe.        │ ┆
+┆              │                       ╰────────────┬────────────╯ ┆
+┆              │                                    │              ┆
+┆              │                                    │              ┆
+┆              │                                    │              ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+   Reads from and writes to                       Uses
+            [JDBC]                             [XML/HTTPS]
+               │                                    │
+               │                                    │
+               │                                    │
+               ▼                                    ▼
+  ╒═════════════════════════╕          ╭─────────────────────────╮
+  │                         │          │                         │
+  │                         │          │        Mainframe        │
+  │        Database         │          │    [Software System]    │
+  │   [Container: Oracle]   │          ╰─────────────────────────╯
+  │      Stores users.      │
+  │                         │
+  ╘═════════════════════════╛

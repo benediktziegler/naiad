@@ -75,6 +75,11 @@ pub const KEYWORDS: &[Keyword] = &[
     k("C4Dynamic", "c4", "A C4 dynamic diagram."),
     k("C4Deployment", "c4", "A C4 deployment diagram."),
     k(
+        "c4-beta",
+        "c4beta",
+        "A C4 diagram in the newer notation: elements with bodies, arrows and styles.",
+    ),
+    k(
         "mindmap",
         "mindmap",
         "A mind map: an indented tree of ideas.",

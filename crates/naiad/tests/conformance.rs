@@ -384,7 +384,7 @@ fn enabled(diagram: &str) -> bool {
         "treemap" => cfg!(feature = "treemap"),
         "treeView" => cfg!(feature = "treeview"),
         "sankey" => cfg!(feature = "sankey"),
-        "c4" => cfg!(feature = "c4"),
+        "c4" | "c4beta" => cfg!(feature = "c4"),
         "block" => cfg!(feature = "block"),
         "architecture" => cfg!(feature = "architecture"),
         "requirement" => cfg!(feature = "requirement"),

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "C4_COLOR_INVALID",
+    "message": "Not a colour, so the theme colour is drawn instead (a colour is a CSS colour name, `currentColor`, `#` and 3, 4, 6 or 8 hex digits, or `rgb(…)`, `rgba(…)`, `hsl(…)` or `hsla(…)`): `fill:notacolour` in `style odd` at line 5, `stroke:blurple` in `style bad` at line 6."
+  }
+]
