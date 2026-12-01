@@ -1,0 +1,14 @@
+[
+  {
+    "code": "CONFIG_REMOVED_KEY",
+    "message": "Config key \"themeCSS\" was removed in 13.0.0 and has no effect. v13 output carries no author stylesheet (R-SEC-2). Replacement: `themeVariables`, or `--mermaid-*` CSS variables set by the host page."
+  },
+  {
+    "code": "CONFIG_REMOVED_KEY",
+    "message": "Config key \"htmlLabels\" was removed in 13.0.0 and has no effect. Labels are SVG text only; there is no HTML label mode (D5). Replacement: none; labels support a markdown subset rendered as SVG text."
+  },
+  {
+    "code": "CONFIG_REMOVED_KEY",
+    "message": "Config key \"themeCSS\" was removed in 13.0.0 and has no effect. v13 output carries no author stylesheet (R-SEC-2). Replacement: `themeVariables`, or `--mermaid-*` CSS variables set by the host page."
+  }
+]

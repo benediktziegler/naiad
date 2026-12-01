@@ -195,6 +195,29 @@ fn a_closed_standard_output_is_no_panic() {
 }
 
 #[test]
+fn explains_removed_theme_css() {
+    // Mermaid v13 removed `themeCSS`: the option and the source config both say so, and the
+    // stylesheet stays out of the SVG.
+    let css = ".task1 { fill: #93c5fd; }";
+    let src = format!("%%{{init: {{\"themeCSS\": \"{css}\"}}}}%%\npie\n\"a\" : 1\n");
+    let options = serde_json::json!({ "themeCSS": css }).to_string();
+    let out = naiad(&["render", "--options", &options], &src);
+    assert_eq!(out.status.code(), Some(0));
+    let stderr = text(&out.stderr);
+    assert!(
+        stderr.contains(
+            "<options>: warning[CONFIG_REMOVED_KEY]: Config key \"themeCSS\" was removed in 13.0.0"
+        ),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("<stdin>:1:1: warning[CONFIG_REMOVED_KEY]: Config key \"themeCSS\""),
+        "{stderr}"
+    );
+    assert!(!text(&out.stdout).contains("93c5fd"));
+}
+
+#[test]
 fn prints_warnings_unless_quiet() {
     let src = "%%{init: {\"bogus\": 1}}%%\npie\n\"a\" : 1\n";
     let args = ["render", "--options", r#"{"pie":{"legendPositon":"top"}}"#];

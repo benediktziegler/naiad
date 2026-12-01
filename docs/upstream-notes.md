@@ -209,7 +209,10 @@ diagram type. What changed, and where naiad follows it:
 - **Edges.** Edge labels of ER, usecase and agentflow are bordered, rounded tags; animated
   flowchart, usecase and agentflow edges get an `<animate>` with a fixed dash array; agentflow's
   default curve is `rounded` and an unknown curve warns.
-- **Config.** `themeCSS` is removed (noted since 13.0.0); `flowchart.subGraphTitlePosition` is
+- **Config.** `themeCSS` is removed (noted since 13.0.0): v13 writes no author stylesheet, so
+  the CSS never reaches the SVG, and both the source's config and the render options warn
+  `CONFIG_REMOVED_KEY` (naiad's options too, where an unknown key would say `OPTION_UNKNOWN`).
+  Colours come from `themeVariables` instead. `flowchart.subGraphTitlePosition` is
   new. The key tree comes from `conformance/tools/config.mjs`.
 - **Layout.** The layered engine takes grid hooks (`grid: gridHooks(cell)`), which
   `conformance/tools/engine.mjs` follows. Swimlanes break ties by UTF-16 code units instead of the

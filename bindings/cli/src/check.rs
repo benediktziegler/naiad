@@ -170,26 +170,22 @@ impl Checker {
             )],
         };
         // Option warnings are about the options, not this diagram: see `option_warnings`.
+        let about_options = self.options.warnings();
         found.retain(|d| {
             !d.code.starts_with("OPTION_")
+                && !about_options.contains(d)
                 && !(d.severity == Severity::Warning && self.allow.contains(&d.code))
         });
         found
     }
 
-    /// The warnings about the options themselves (unknown keys), reported once per run.
+    /// The warnings about the options themselves (unknown or removed keys), reported once per
+    /// run.
     pub fn option_warnings(&self) -> Vec<Diagnostic> {
         self.options
-            .unknown_keys()
-            .iter()
-            .filter(|_| !self.allow.contains("OPTION_UNKNOWN"))
-            .map(|key| {
-                Diagnostic::warning(
-                    "OPTION_UNKNOWN",
-                    format!("naiad does not know the option `{key}`; it was ignored."),
-                    Range::default(),
-                )
-            })
+            .warnings()
+            .into_iter()
+            .filter(|d| !self.allow.contains(&d.code))
             .collect()
     }
 

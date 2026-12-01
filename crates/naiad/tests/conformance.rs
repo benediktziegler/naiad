@@ -85,9 +85,10 @@ fn corpus_matches_goldens() {
                     continue;
                 }
                 let mut o = read.unwrap();
-                // A configured case tests a config key, so naiad must know every key.
+                // A configured case tests a config key, so naiad must know every key (or know
+                // that v13 removed it, which warns as upstream does).
                 assert!(
-                    o.unknown_keys().is_empty(),
+                    o.warnings().iter().all(|w| w.code != "OPTION_UNKNOWN"),
                     "{diagram}/{name}: naiad does not know {:?}",
                     o.unknown_keys()
                 );

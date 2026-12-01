@@ -391,6 +391,15 @@ impl Options {
     pub fn set_unknown_keys(&mut self, keys: Vec<String>) {
         self.unknown_keys = keys;
     }
+
+    /// The warnings about these options themselves, as [`render_with_warnings`] reports them:
+    /// `OPTION_UNKNOWN` for each key naiad does not know, and `CONFIG_REMOVED_KEY` (as upstream
+    /// reports it) for a key Mermaid v13 removed, such as `themeCSS`. Each has an empty range
+    /// at 0.
+    #[must_use]
+    pub fn warnings(&self) -> Vec<Diagnostic> {
+        option_warnings(self)
+    }
 }
 
 /// Mermaid's `output` integrator option.
@@ -1547,18 +1556,25 @@ fn render_literal<'a>(
     Ok((rendered, options))
 }
 
-/// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know. The problem is in the
-/// options, not the source, so the range is empty, at 0.
+/// `OPTION_UNKNOWN` for each key [`Options::from_json`] did not know, or
+/// upstream's `CONFIG_REMOVED_KEY` for a key v13 removed. The problem is in the options, not the source,
+/// so the range is empty, at 0.
 fn option_warnings(options: &Options) -> Vec<Diagnostic> {
     options
         .unknown_keys
         .iter()
         .map(|key| {
-            Diagnostic::warning(
-                "OPTION_UNKNOWN",
-                format!("naiad does not know the option `{key}`; it was ignored."),
-                Range::default(),
-            )
+            // A key v13 removed (`themeCSS`, `htmlLabels`, …) gets upstream's
+            // `CONFIG_REMOVED_KEY`, as in the source's config, rather than reading as a key
+            // naiad lacks.
+            match naiad_core::config::removed_key(key) {
+                Some((code, message)) => Diagnostic::warning(code, message, Range::default()),
+                None => Diagnostic::warning(
+                    "OPTION_UNKNOWN",
+                    format!("naiad does not know the option `{key}`; it was ignored."),
+                    Range::default(),
+                ),
+            }
         })
         .collect()
 }
@@ -1750,6 +1766,17 @@ mod tests {
         // Known keys and plain serde stay quiet.
         let o = Options::from_json(r#"{"id":"x","pie":{"legendPosition":"top"}}"#).unwrap();
         assert!(o.unknown_keys().is_empty());
+        // Keys v13 removed are explained, not unknown.
+        let o =
+            Options::from_json(r#"{"themeCSS":".a{}","flowchart":{"htmlLabels":true}}"#).unwrap();
+        let w = option_warnings(&o);
+        let codes: Vec<_> = w.iter().map(|d| d.code.as_str()).collect();
+        assert_eq!(codes, ["CONFIG_REMOVED_KEY", "CONFIG_REMOVED_KEY"]);
+        assert!(
+            w[0].message
+                .starts_with("Config key \"themeCSS\" was removed in 13.0.0 and has no effect.")
+        );
+        assert!(w[1].message.contains("\"flowchart.htmlLabels\""));
         assert!(Options::from_json("{} x").is_err());
         assert!(Options::from_json(r#"{"id":1}"#).is_err());
         // Config sections read any value, as upstream does.
