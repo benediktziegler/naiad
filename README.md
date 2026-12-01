@@ -6,7 +6,7 @@ byte-identical SVG and text output, plus PNG and JPEG images, for use from Rust 
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4, use case, agentflow and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -1531,6 +1531,29 @@ C4Container
 
 <a href="examples/c4/shop.png"><img src="examples/c4/shop.png" alt="C4 container diagram of an online shop: a shopper, a web app, an API, a database and an event queue inside a system boundary, and a payment provider highlighted in brown" width="1364"></a>
 
+#### The c4-beta notation: bodies, tags, styles and a legend
+
+```
+c4-beta container
+direction LR
+title Containers of a bank, in the c4-beta notation
+person customer "Customer" "Holds accounts at the bank."
+softwareSystem banking "Internet banking" {
+  container web "Web app" "Delivers the single-page app." "Java, Spring MVC"
+  container spa "Single-page app" "Banking in the browser." "TypeScript, React"
+  container db "Database" "Accounts and transactions." "PostgreSQL" :::store
+}
+softwareSystem mail "E-mail system" "The bank's Exchange server." :::external
+customer --> web : "Visits" "HTTPS"
+web --> spa : "Delivers"
+spa --> db : "Reads and writes" "SQL"
+mail --> customer : "Sends e-mails to" :::notice
+style store shape:cylinder, fill:#e0f2fe, stroke:#0369a1
+style notice line:dashed, stroke:#b45309, color:#b45309
+```
+
+<a href="examples/c4/beta.png"><img src="examples/c4/beta.png" alt="C4 container diagram in the c4-beta notation: a customer, three containers of an internet banking system inside its boundary with a cylinder database, an external e-mail system, a dashed brown relation and a legend of kinds and tags" width="1811"></a>
+
 ### Use case diagrams
 
 #### A library system with include, extend and a note
@@ -2488,6 +2511,7 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | railroad   | Renders, as SVG and text (`railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`); matches upstream byte for byte on the corpus, on 690 generated parse cases and on 1,500 generated diagrams (SVG and text) |
 | block      | Renders, as SVG and text (`block-beta`, `block`); matches upstream byte for byte on the corpus, on 680 generated parse cases and on 3,000 generated diagrams (SVG and text) |
 | c4         | Renders, as SVG and text (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`); matches upstream byte for byte on the corpus, on 668 generated parse cases and on 3,250 generated diagrams (SVG and text) |
+| c4beta     | Renders, as SVG and text (`c4-beta`, new in Mermaid 13.0.0-alpha.4, config section `c4beta`); matches upstream byte for byte on the corpus, on 904 generated parse cases and on 6,400 generated diagrams (SVG, text and warnings) |
 | usecase    | Renders, as SVG and text (`usecase-beta`); matches upstream byte for byte on the corpus, on 714 generated parse cases and on 3,500 generated diagrams (SVG and text); icon actors draw their frame alone with a warning |
 | agentflow  | Renders, as SVG and text (`agentflow-beta`); matches upstream byte for byte on the corpus, on 697 generated parse cases and on 2,500 generated diagrams (SVG and text) |
 | architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |

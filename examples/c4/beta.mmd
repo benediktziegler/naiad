@@ -1,0 +1,16 @@
+c4-beta container
+direction LR
+title Containers of a bank, in the c4-beta notation
+person customer "Customer" "Holds accounts at the bank."
+softwareSystem banking "Internet banking" {
+  container web "Web app" "Delivers the single-page app." "Java, Spring MVC"
+  container spa "Single-page app" "Banking in the browser." "TypeScript, React"
+  container db "Database" "Accounts and transactions." "PostgreSQL" :::store
+}
+softwareSystem mail "E-mail system" "The bank's Exchange server." :::external
+customer --> web : "Visits" "HTTPS"
+web --> spa : "Delivers"
+spa --> db : "Reads and writes" "SQL"
+mail --> customer : "Sends e-mails to" :::notice
+style store shape:cylinder, fill:#e0f2fe, stroke:#0369a1
+style notice line:dashed, stroke:#b45309, color:#b45309
