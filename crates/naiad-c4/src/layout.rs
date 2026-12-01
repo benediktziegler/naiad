@@ -959,7 +959,13 @@ fn clearest(
         crossed: 0,
     };
     let per_line = m::LINE_COVER * lw * lh;
-    let try_at = |slides: &[f64], px: f64, py: f64, away: f64, keep: &mut Keep<'_>, st: &mut Search| -> bool {
+    let try_at = |slides: &[f64],
+                  px: f64,
+                  py: f64,
+                  away: f64,
+                  keep: &mut Keep<'_>,
+                  st: &mut Search|
+     -> bool {
         for &t in slides {
             let x = r.x0 + (r.x1 - r.x0) * t + px;
             let y = r.y0 + (r.y1 - r.y0) * t + py;
@@ -1015,7 +1021,8 @@ fn clearest(
     let (ax, ay) = (given.0 - online.0, given.1 - online.1);
     let tags = keep.tags;
     let on_line = |slides: &[f64], keep: &mut Keep<'_>, st: &mut Search| {
-        ons.iter().any(|&(px, py)| try_at(slides, px, py, 0.0, keep, st))
+        ons.iter()
+            .any(|&(px, py)| try_at(slides, px, py, 0.0, keep, st))
     };
     let pass = |slides: &[f64], fine: bool, split: f64, keep: &mut Keep<'_>, st: &mut Search| {
         let finer = tags && !fine;
@@ -1332,8 +1339,10 @@ fn route_all(
     let mut blocked = Taken { boxes: Vec::new() };
     // What a label must never cover: every shape (a person's head and body) and every boundary
     // header; with tags, also every label placed before it.
-    let parts: Vec<(f64, f64, f64, f64)> =
-        shapes.iter().flat_map(|&s| label_blockers(&boxes[s])).collect();
+    let parts: Vec<(f64, f64, f64, f64)> = shapes
+        .iter()
+        .flat_map(|&s| label_blockers(&boxes[s]))
+        .collect();
     let clear = if ctx.tags { m::TAG_CLEAR } else { 0.0 };
     for &(x, y, w, h) in &parts {
         blocked.add(x - clear, y - clear, x + w + clear, y + h + clear);
@@ -1463,7 +1472,12 @@ fn extent(nodes: &[Node], groups: &[Group], order: &[usize], routed: &[Routed]) 
             i += 2;
         }
         if r.place.label.is_some() || r.place.techn.is_some() {
-            grow(r.place.cx - r.place.lw / 2.0, r.place.top, r.place.lw, r.place.lh);
+            grow(
+                r.place.cx - r.place.lw / 2.0,
+                r.place.top,
+                r.place.lw,
+                r.place.lh,
+            );
         }
     }
     if x0 == f64::INFINITY {

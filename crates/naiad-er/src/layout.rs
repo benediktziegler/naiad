@@ -12,14 +12,16 @@ use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{EngineMetrics, UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode,
-    Size,
+    Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
+    LayoutNode, Size,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::shared::generic_types::{LITERAL, REFERENCES, parse_generic_types};
 use naiad_core::shared::graph::{graph_spacing, group_padding, text_style};
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Markup, Measurer, Style, layout_label_with};
+use naiad_core::svg::{CheckedStyle, check_style};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Markup, Measurer, Style, layout_label_with,
+};
 use naiad_core::theme::Theme;
 
 use crate::config::{ErConfig, defaults};

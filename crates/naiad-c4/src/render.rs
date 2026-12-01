@@ -22,10 +22,10 @@ use crate::model::{C4_RELATION_KINDS, C4Model, is_external};
 use crate::shapes::{Cmd, End, Form, cap_ry, js_max, js_min, m, queue_rx, relation_path};
 use naiad_core::layout::units::PX_BUILDER;
 use naiad_core::shared::graph::{TagPaint, edge_label};
-use naiad_core::text::LabelBox;
 use naiad_core::shared::shapes::kit::{
     Barrel, cylinder_path, cylinder_rim, queue_path, queue_rim, segments,
 };
+use naiad_core::text::LabelBox;
 
 /// The code of the warning for colours the render drops.
 pub const C4_COLOR_INVALID: &str = "C4_COLOR_INVALID";
@@ -599,17 +599,15 @@ fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
         }
     }
     // Plain in every look, and where line hops find it.
-    scene.w.plain_edge(
-        &[
-            ("class", s(format!("c4-rel c4-rel-{}", kind_of(&bag.kind)))),
-            ("data-id", s(data_id.as_str())),
-            ("data-ast", s(bag.ast.as_str())),
-            ("d", s(line_path(rel))),
-            ("fill", s("none")),
-            ("stroke", s(stroke.as_str())),
-            ("stroke-width", n(RELATION_STROKE)),
-        ],
-    );
+    scene.w.plain_edge(&[
+        ("class", s(format!("c4-rel c4-rel-{}", kind_of(&bag.kind)))),
+        ("data-id", s(data_id.as_str())),
+        ("data-ast", s(bag.ast.as_str())),
+        ("d", s(line_path(rel))),
+        ("fill", s("none")),
+        ("stroke", s(stroke.as_str())),
+        ("stroke-width", n(RELATION_STROKE)),
+    ]);
     if rel.start_arrow {
         arrowhead(&mut scene.w, rel.start, &head);
     }

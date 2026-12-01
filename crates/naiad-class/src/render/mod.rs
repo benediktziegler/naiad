@@ -24,7 +24,9 @@ use crate::layout::{
 };
 use crate::model::{ClassModel, ClassNode};
 use markers::{End, Markers, marker, marker_trim};
-use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, place_title, titled_view_box};
+use naiad_core::shared::document::{
+    Palette, PaletteSlot, palette_slots, place_title, titled_view_box,
+};
 use naiad_core::shared::graph::{TagPaint, edge_label};
 use naiad_core::shared::route::{Curve, route_path};
 
@@ -580,7 +582,10 @@ fn draw_class(sc: &mut Scene<'_, '_>, view: &BoxView<'_>, order: usize, style: &
         )
         .with(
             "cursor",
-            node.classes.iter().any(|c| c == "clickable").then(|| s("pointer")),
+            node.classes
+                .iter()
+                .any(|c| c == "clickable")
+                .then(|| s("pointer")),
         );
     sc.w.open("g", &head);
     if let Some(tip) = node.tooltip.as_deref().filter(|t| !t.is_empty()) {

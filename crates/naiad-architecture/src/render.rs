@@ -717,8 +717,8 @@ pub fn render_architecture(
     };
     for e in &edges {
         for head in &e.heads {
-            for pair in head.chunks_exact(2) {
-                take(pair[0], pair[1]);
+            for &[x, y] in head.as_chunks::<2>().0 {
+                take(x, y);
             }
         }
         if let Some(l) = &e.label {
@@ -857,17 +857,15 @@ fn draw_edges(w: &mut SvgWriter, paint: &Paints, edges: &[EdgeScene]) {
             };
         }
         // Plain in every look, and where line hops find it.
-        w.plain_edge(
-            &[
-                ("class", s("edge")),
-                ("data-id", s(&e.ast)),
-                ("data-ast", s(&e.ast)),
-                ("d", s(&d.done())),
-                ("fill", s("none")),
-                ("stroke", s(&paint.edge)),
-                ("stroke-width", s(&paint.edge_width)),
-            ],
-        );
+        w.plain_edge(&[
+            ("class", s("edge")),
+            ("data-id", s(&e.ast)),
+            ("data-ast", s(&e.ast)),
+            ("d", s(&d.done())),
+            ("fill", s("none")),
+            ("stroke", s(&paint.edge)),
+            ("stroke-width", s(&paint.edge_width)),
+        ]);
         for head in &e.heads {
             w.leaf(
                 "polygon",

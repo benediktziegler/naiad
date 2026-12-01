@@ -257,7 +257,13 @@ struct Measure<'m> {
 }
 
 impl Measure<'_> {
-    fn measure(&self, text: &str, mode: LabelOptions<'_>, style: &CheckedStyle, max: f64) -> LabelBox {
+    fn measure(
+        &self,
+        text: &str,
+        mode: LabelOptions<'_>,
+        style: &CheckedStyle,
+        max: f64,
+    ) -> LabelBox {
         let (f, bits) = text_style(style, &self.font);
         layout_label_with(
             text,

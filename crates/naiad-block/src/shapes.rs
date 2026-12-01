@@ -264,8 +264,10 @@ pub fn keeps_size(shape: Shape) -> bool {
 fn polygon(coords: &[f64]) -> Outline {
     Outline::Polygon(
         coords
-            .chunks_exact(2)
-            .map(|c| Point { x: c[0], y: c[1] })
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&[x, y]| Point { x, y })
             .collect(),
     )
 }

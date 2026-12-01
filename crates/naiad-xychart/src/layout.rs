@@ -1382,8 +1382,7 @@ fn with_data_labels(plot: &mut PlotLayout, o: &Options, horizontal: bool, texts:
                 fit(bar.width / (n * char_w), |f| {
                     let w = f * n * char_w;
                     let center = bar.x + bar.width / 2.0;
-                    let across =
-                        center - w / 2.0 >= bar.x && center + w / 2.0 <= bar.x + bar.width;
+                    let across = center - w / 2.0 >= bar.x && center + w / 2.0 <= bar.x + bar.width;
                     across && bar.y + margin + f <= bar.y + bar.height
                 })
             };

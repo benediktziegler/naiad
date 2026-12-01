@@ -634,6 +634,7 @@ fn place_centred(text: LabelBox, x: f64, y: f64) -> Placed {
 }
 
 /// v12 `renderTextNodes`: each area's text nodes in a grid about its label point.
+#[allow(clippy::too_many_arguments)]
 fn text_areas_of(
     model: &VennModel,
     by_key: &HashMap<&Vec<String>, &Drawn>,

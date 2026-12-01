@@ -1020,8 +1020,7 @@ impl<'a> Pixels<'a> {
         let depth = self.head_h[g] + M.title_gap;
         let (lo, hi) = if low { (r.y1 - depth, r.y1) } else { (y, y + depth) };
         let mut crossings = Vec::new();
-        for run in self.runs.chunks_exact(3) {
-            let (rx, from, to) = (run[0], run[1], run[2]);
+        for &[rx, from, to] in self.runs.as_chunks::<3>().0 {
             if from < hi && to > lo && rx > x && rx < x + w {
                 crossings.push(rx);
             }

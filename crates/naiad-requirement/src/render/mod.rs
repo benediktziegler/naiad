@@ -16,7 +16,9 @@ use naiad_core::theme::Theme;
 use crate::layout::{BoxView, Prepared, RelationView, RequirementLayout, metrics as m};
 use crate::model::RequirementModel;
 use markers::{End, draw_marker};
-use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, title_at, titled_view_box};
+use naiad_core::shared::document::{
+    Palette, PaletteSlot, palette_slots, title_at, titled_view_box,
+};
 use naiad_core::shared::graph::{TagPaint, edge_label};
 use naiad_core::shared::route::{Curve, route_path};
 

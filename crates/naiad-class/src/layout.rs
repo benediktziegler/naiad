@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
-    LayoutNode, Padding, Size,
+    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup,
+    LayoutModel, LayoutNode, Padding, Size,
 };
 use naiad_core::text::{
     Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, v12_label,
@@ -628,8 +628,13 @@ fn layout_graph(
         None => fallback,
     };
     // `class.nodeSpacing` runs across the flow and `class.rankSpacing` along it.
-    let (spacing, turned) =
-        graph_spacing(units, direction, lengths.node_spacing, lengths.rank_spacing, 0.0);
+    let (spacing, turned) = graph_spacing(
+        units,
+        direction,
+        lengths.node_spacing,
+        lengths.rank_spacing,
+        0.0,
+    );
     let group_px = lengths.padding.unwrap_or(GROUP_PAD);
     let group_pad = (
         from_px(units, group_px, true, 0.0),

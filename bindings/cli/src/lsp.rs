@@ -875,9 +875,11 @@ mod tests {
 
     #[test]
     fn converts_file_uris() {
-        let uri: lsp::Uri = "file:///home/a%20b/c.md".parse().unwrap();
         #[cfg(unix)]
-        assert_eq!(uri_path(&uri), Some(PathBuf::from("/home/a b/c.md")));
+        {
+            let uri: lsp::Uri = "file:///home/a%20b/c.md".parse().unwrap();
+            assert_eq!(uri_path(&uri), Some(PathBuf::from("/home/a b/c.md")));
+        }
         let other: lsp::Uri = "untitled:Untitled-1".parse().unwrap();
         assert_eq!(uri_path(&other), None);
         let remote: lsp::Uri = "file://server/share/a.md".parse().unwrap();

@@ -8,9 +8,9 @@ use naiad_core::text::{LabelBox, Style};
 use naiad_core::{Diagnostic, Range};
 
 use crate::layout::Prepared;
-use naiad_core::shared::route::curve_kind;
 use crate::model::RequirementModel;
 use naiad_core::shared::route::Curve;
+use naiad_core::shared::route::curve_kind;
 
 fn styled(s: &CheckedStyle) -> bool {
     !s.shape.0.is_empty() || !s.text.0.is_empty()

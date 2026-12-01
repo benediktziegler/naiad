@@ -16,9 +16,11 @@ use naiad_core::theme::Theme;
 use crate::config::ErConfig;
 use crate::layout::{EdgeView, EntityView, ErLayout, GroupView, Prepared};
 use crate::model::ErModel;
-use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, place_title, titled_view_box};
-use naiad_core::shared::graph::{TagPaint, edge_label};
 use edges::{BoxEnd, EndPaint, LineEnd, draw_end, fit_ends, line_end, route_path};
+use naiad_core::shared::document::{
+    Palette, PaletteSlot, palette_slots, place_title, titled_view_box,
+};
+use naiad_core::shared::graph::{TagPaint, edge_label};
 
 // The dash of a non-identifying line (v12 `.edge-pattern-dashed`, every theme).
 const DASH: &str = "8,8";
@@ -51,7 +53,6 @@ fn s(v: impl Into<String>) -> Value {
 fn n(v: f64) -> Value {
     Value::Num(v)
 }
-
 
 struct TablePaint {
     fill: String,

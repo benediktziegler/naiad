@@ -8,28 +8,27 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use naiad_core::yaml::{YamlValue, get};
-use naiad_core::{Diagnostic, Range};
-use serde_json::Value as Json;
 use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
-    Dir, EdgeHeads, EdgeRouting, TitlePosition, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
-    Size as LSize,
+    Dir, EdgeHeads, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing,
+    Padding, Size as LSize, TitlePosition,
 };
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
     Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
+use naiad_core::yaml::{YamlValue, get};
+use naiad_core::{Diagnostic, Range};
+use serde_json::Value as Json;
 
 use super::assets::asset_size;
-use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
 use super::nesting::{Nesting, dir_of, nesting};
 use super::shapes::{Pads, canonical_shape, shape_has_label, shape_size, shape_span};
 use super::{FlowchartConfig, View, defaults};
 use crate::model::{Edge, FlowModel, LabelType, Vertex};
-
+use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
 
 /// One drawn edge.
 #[allow(missing_docs)]
@@ -703,7 +702,11 @@ fn layout_graph(
                 let titled = g.label.height > 0.0;
                 // The title's room goes with it: a title at the bottom has it below the content.
                 let low = at.is_some_and(|at| at.starts_with("bottom"));
-                let (top, bottom) = if titled { (b.title_pad, b.group_pad) } else { (b.group_pad, b.group_pad) };
+                let (top, bottom) = if titled {
+                    (b.title_pad, b.group_pad)
+                } else {
+                    (b.group_pad, b.group_pad)
+                };
                 let (top, bottom) = if low { (bottom, top) } else { (top, bottom) };
                 LayoutGroup {
                     title_position: at.and_then(TitlePosition::parse),

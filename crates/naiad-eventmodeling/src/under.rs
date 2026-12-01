@@ -133,6 +133,7 @@ fn arcs_of(relations: &[StructRelation], boxes: &[Sized], place: &[usize]) -> Ve
     arcs
 }
 
+#[allow(clippy::needless_range_loop)]
 fn channel(
     arc: &Arc,
     row: &[usize],

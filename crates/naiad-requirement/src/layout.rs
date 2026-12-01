@@ -11,14 +11,13 @@ use std::rc::Rc;
 use naiad_core::Diagnostic;
 use naiad_core::layout::units::{EngineMetrics, PX_PROFILE, UnitProfile};
 use naiad_core::layout::{
-    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutModel, LayoutNode,
-    LayoutSpacing, Size,
+    Dir, EdgeHeads, EdgeRouting, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutModel,
+    LayoutNode, LayoutSpacing, Size,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, v12_label,
-    layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, v12_label,
 };
 use naiad_core::theme::Theme;
 
@@ -522,7 +521,10 @@ pub fn prepare<'a>(
             contains: r.kind == "contains",
         });
     }
-    let curve = curve_kind(Some(curve.unwrap_or("rounded")), Some(&mut |w| warnings.push(w)));
+    let curve = curve_kind(
+        Some(curve.unwrap_or("rounded")),
+        Some(&mut |w| warnings.push(w)),
+    );
     let (graph, markers) = if cells {
         (cell_graph(model, &boxes, &relations, units), None)
     } else {

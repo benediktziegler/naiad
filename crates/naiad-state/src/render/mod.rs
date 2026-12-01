@@ -5,7 +5,6 @@
 //! Writes the `<svg>` document for a laid-out state diagram: composites and regions, the
 //! transitions, their labels, then the states and notes.
 
-
 use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
@@ -21,7 +20,9 @@ use crate::layout::{
     DESC_GAP, EdgeView, GroupView, NodeView, Prepared, STATE_PAD, Shape, StateLayout,
 };
 use crate::model::{Link, StateModel};
-use naiad_core::shared::arrowheads::{End, Heads as Head, arrowheads as arrowhead, marker, marker_trim};
+use naiad_core::shared::arrowheads::{
+    End, Heads as Head, arrowheads as arrowhead, marker, marker_trim,
+};
 use naiad_core::shared::graph::{TagPaint, edge_label};
 use naiad_core::shared::route::{Curve, route_path};
 

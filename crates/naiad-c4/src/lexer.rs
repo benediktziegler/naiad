@@ -14,8 +14,8 @@
 //! up once per line, so every scan is linear.
 
 use naiad_core::parser_kit::{
-    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, cu, first_hole,
-    is_space, is_word, kind, local_offset, starts_with,
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, cu, first_hole, is_space,
+    is_word, kind, local_offset, starts_with,
 };
 
 use crate::tokens as t;
@@ -50,7 +50,6 @@ const LBRACE: u32 = b'{' as u32;
 const RBRACE: u32 = b'}' as u32;
 const LOWER_T: u32 = b't' as u32;
 const LOWER_A: u32 = b'a' as u32;
-
 
 /// The four `direction` rules, in order.
 const DIRECTIONS: [(&str, u16); 4] = [
@@ -399,7 +398,8 @@ impl<'a> C4Lexer<'a> {
             return false;
         }
         let value = self.tabs(p + DIRECTION.len());
-        if value == p + DIRECTION.len() || word_unit(self.text.get(value + 2).copied().unwrap_or(0)) {
+        if value == p + DIRECTION.len() || word_unit(self.text.get(value + 2).copied().unwrap_or(0))
+        {
             return false;
         }
         let Some(&(_, k)) = DIRECTIONS

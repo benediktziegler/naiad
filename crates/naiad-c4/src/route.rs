@@ -852,7 +852,8 @@ fn channel(
     lanes.claim(bi, SIDES[found.end], end.at);
     // The label's stretch: the longest between two bends, or the longest of all on a path of two.
     let mut along = if n > 6 { 2 } else { 0 };
-    let length = |i: usize| (points[i + 2] - points[i]).abs() + (points[i + 3] - points[i + 1]).abs();
+    let length =
+        |i: usize| (points[i + 2] - points[i]).abs() + (points[i + 3] - points[i + 1]).abs();
     let reach = if n > 6 { 6 } else { 4 };
     let mut i = along;
     while i + reach <= n {
