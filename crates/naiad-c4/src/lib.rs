@@ -7,10 +7,12 @@
 
 mod ascii;
 mod builder;
+mod channels;
 mod config;
 mod layout;
 mod lexer;
 mod model;
+mod pairs;
 mod parser;
 mod render;
 mod route;

@@ -12,8 +12,8 @@ use crate::text::{Font, LabelBox, Style, font_size_px};
 /// An edge label's corner radius (D626).
 const TAG_RADIUS: f64 = 6.0;
 
-/// Whether a label has nothing to show: no inline box and only whitespace.
-fn blank(label: &LabelBox) -> bool {
+/// Whether a measured label shows nothing: no inline box and only whitespace.
+pub fn blank(label: &LabelBox) -> bool {
     label
         .lines
         .iter()

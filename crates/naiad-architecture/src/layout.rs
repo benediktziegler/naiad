@@ -204,6 +204,47 @@ fn title_of(icon: bool, label: Option<&LabelBox>, sizes: &Sizes) -> Option<Size>
     })
 }
 
+/// An edge between a right and a left side, with a label.
+fn level(e: &LayoutEdge) -> bool {
+    e.label.is_some()
+        && matches!(
+            (e.sides.source, e.sides.target),
+            (Some(LSide::Right), Some(LSide::Left)) | (Some(LSide::Left), Some(LSide::Right))
+        )
+}
+
+/// The graph laid out. Outside a flow engine, a level edge's label first takes no room: where
+/// every such edge then runs straight the labels sit on them; else only those that ran straight
+/// leave their room out.
+fn laid_out(engine: GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, LayoutError> {
+    let flow = matches!(engine, GraphEngine::Layered);
+    if flow || !graph.edges.iter().any(level) {
+        return naiad_core::layout::layout_with(engine, &graph);
+    }
+    let mut bare = graph.clone();
+    for e in &mut bare.edges {
+        if level(e) {
+            e.label = None;
+        }
+    }
+    let trial = naiad_core::layout::layout_with(engine, &bare)?;
+    let straight = |k: usize| {
+        trial.edges.iter().find(|t| t.id == graph.edges[k].id).is_some_and(|t| {
+            t.points.len() == 2 && (t.points[0].y - t.points[1].y).abs() < 0.5
+        })
+    };
+    if (0..graph.edges.len()).all(|k| !level(&graph.edges[k]) || straight(k)) {
+        return Ok(trial);
+    }
+    let mut some = graph.clone();
+    for (k, e) in some.edges.iter_mut().enumerate() {
+        if level(&graph.edges[k]) && straight(k) {
+            e.label = None;
+        }
+    }
+    naiad_core::layout::layout_with(engine, &some)
+}
+
 /// Measures `model` and lays it out with `engine`.
 ///
 /// # Errors
@@ -362,7 +403,7 @@ pub fn layout_architecture(
         align,
         ..LayoutGraph::default()
     };
-    let laid = naiad_core::layout::layout_with(engine, &graph)?;
+    let laid = laid_out(engine, graph)?;
     Ok(ArchitectureLayout {
         laid,
         sizes,

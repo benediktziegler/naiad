@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/layout/layout.ts`,
 // `src/layout/grid.ts` and `src/layout/cells.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The label placement is based on Pele's `src/diagrams/c4/render.ts`
@@ -20,9 +20,11 @@ use naiad_core::{Diagnostic, Range};
 
 use crate::config::{C4Config, C4Font, Fonts, LayoutConfig};
 use crate::model::{Bag, C4Model, kind_parts};
+use crate::pairs::pair_places;
 use crate::route::{Lanes, Route, Work, line_of, route};
 use crate::shapes::{
-    End, Form, Outline, Pad2, Point, Room, Sides, hit_rect, js_max, js_min, m, shape_of, shape_size,
+    End, Form, Outline, Pad2, Point, Room, Sides, hit_rect, js_max, js_min, label_blockers, m,
+    outline_form, shape_of, shape_size,
 };
 
 /// v12's type line: `[Person]`, `[Software System]`, `[Container: techn]`.
@@ -272,6 +274,7 @@ fn shape_room(config: &LayoutConfig, theme: &Theme) -> Room {
     Room {
         pad: config.c4_shape_padding,
         least: config.width,
+        figure: true,
         cylinder: Pad2 {
             x: pad("cylinderPaddingX", total),
             y: pad("cylinderPaddingY", total),
@@ -296,6 +299,8 @@ fn cell_room(room: Room, size: (f64, f64)) -> Room {
         y: js_max(p.y, y),
     };
     Room {
+        // The text output draws a person as a box: sized with a head row, not as the figure.
+        figure: false,
         cylinder: least(room.cylinder),
         queue: least(room.queue),
         subroutine: least(room.subroutine),
@@ -328,6 +333,8 @@ struct Group {
     head: f64,
     head_w: f64,
     header: [Option<Measured>; 3],
+    /// Its fill order: `TB`, `BT`, `LR` or `RL`; none for TB.
+    direction: Option<String>,
     x: f64,
     y: f64,
     w: f64,
@@ -345,6 +352,7 @@ impl Group {
             head: 0.0,
             head_w: 0.0,
             header: [None, None, None],
+            direction: None,
             x: 0.0,
             y: 0.0,
             w: 0.0,
@@ -392,6 +400,83 @@ pub fn broken_cycles(model: &C4Model) -> (Vec<i64>, Vec<usize>) {
         }
     }
     (parents, moved)
+}
+
+/// Gives each group its fill order: its own `direction`, else its parent's, the top level's
+/// the last one at the top level. `order` has parents before children.
+fn set_directions(model: &C4Model, groups: &mut [Group], order: &[usize], top: Option<&str>) {
+    for &gi in order {
+        let g = &groups[gi];
+        let own = (g.index >= 0)
+            .then(|| model.boundaries[g.index as usize].direction.clone())
+            .flatten();
+        let direction = own.or_else(|| {
+            if g.index < 0 {
+                top.map(str::to_owned)
+            } else {
+                let p = g.parent;
+                order
+                    .iter()
+                    .map(|&o| &groups[o])
+                    .find(|o| o.index == p)
+                    .and_then(|o| o.direction.clone())
+            }
+        });
+        if direction.is_some() {
+            groups[gi].direction = direction;
+        }
+    }
+}
+
+/// A group's fill order: whether its lines are columns, and whether they run backwards.
+#[derive(Clone, Copy)]
+struct Flow {
+    columns: bool,
+    reversed: bool,
+}
+
+fn flow_of(g: &Group) -> Flow {
+    let (columns, reversed) = match g.direction.as_deref() {
+        Some("BT") => (false, true),
+        Some("LR") => (true, false),
+        Some("RL") => (true, true),
+        _ => (false, false),
+    };
+    Flow { columns, reversed }
+}
+
+/// Places boxes in lines from (0, 0): left to right in rows, or top to bottom in columns; a
+/// reversed flow then mirrors the lines. Returns the width and height they take.
+fn lines_of(
+    boxes: &mut [(f64, f64, f64, f64)],
+    per_row: f64,
+    gap_x: f64,
+    gap_y: f64,
+    indent: f64,
+    flow: Flow,
+) -> (f64, f64) {
+    let (width, height) = if flow.columns {
+        let mut swapped: Vec<(f64, f64, f64, f64)> =
+            boxes.iter().map(|b| (b.1, b.0, b.3, b.2)).collect();
+        let (h, w) = rows(&mut swapped, per_row, gap_y, gap_x, indent);
+        for (b, sw) in boxes.iter_mut().zip(&swapped) {
+            b.0 = sw.1;
+            b.1 = sw.0;
+        }
+        (w, h)
+    } else {
+        rows(boxes, per_row, gap_x, gap_y, indent)
+    };
+    if flow.reversed {
+        for b in boxes.iter_mut() {
+            if flow.columns {
+                b.0 = width - b.0 - b.2;
+            } else {
+                b.1 = height - b.1 - b.3;
+            }
+        }
+    }
+    (width, height)
 }
 
 /// Places boxes left to right in rows from (0, 0); returns the width and height they take.
@@ -453,6 +538,10 @@ struct Ctx<'a> {
     /// The router's budget: the care budget, capped by the integrator's
     /// `limits.maxLayoutWork`.
     budget: f64,
+    /// The room a relation label's box adds round its text, across and down.
+    label_room: (f64, f64),
+    /// Whether relation labels are drawn as tags (the SVG), not bare text (the text output).
+    tags: bool,
 }
 
 impl Ctx<'_> {
@@ -604,20 +693,23 @@ fn place_grid(
     order: &[usize],
     s: &Spacing,
 ) {
-    let mut kids_top: HashMap<usize, f64> = HashMap::new();
+    // Where each group's elements and child boundaries start.
+    let mut offsets: HashMap<usize, [f64; 4]> = HashMap::new();
     for &gi in order.iter().rev() {
         let top = groups[gi].index < 0;
+        let flow = flow_of(&groups[gi]);
         let mut boxes: Vec<(f64, f64, f64, f64)> = groups[gi]
             .nodes
             .iter()
             .map(|&n| (nodes[n].x, nodes[n].y, nodes[n].w, nodes[n].h))
             .collect();
-        let (grid_w, grid_h) = rows(
+        let (grid_w, grid_h) = lines_of(
             &mut boxes,
             s.shape_in_row,
             s.shape_gap_x,
             s.shape_gap_y,
             s.next_line_padding_x,
+            flow,
         );
         for (k, &n) in groups[gi].nodes.iter().enumerate() {
             nodes[n].x = boxes[k].0;
@@ -628,27 +720,58 @@ fn place_grid(
             .iter()
             .map(|&k| (groups[k].x, groups[k].y, groups[k].w, groups[k].h))
             .collect();
-        let (kids_w, kids_h) = rows(
+        let (kids_w, kids_h) = lines_of(
             &mut kboxes,
             s.boundary_in_row,
             s.group_gap_x,
             s.group_gap_y,
             0.0,
+            flow,
         );
         for (k, &kid) in kids.iter().enumerate() {
             groups[kid].x = kboxes[k].0;
             groups[kid].y = kboxes[k].1;
         }
-        let between = if grid_h > 0.0 && kids_h > 0.0 {
+        let gap = if flow.columns {
+            s.group_gap_x
+        } else {
             s.group_gap_y
+        };
+        let nodes_size = if flow.columns { grid_w } else { grid_h };
+        let kids_size = if flow.columns { kids_w } else { kids_h };
+        let between = if nodes_size > 0.0 && kids_size > 0.0 {
+            gap
         } else {
             0.0
         };
-        kids_top.insert(gi, grid_h + between);
-        let content_w = js_max(grid_w, kids_w);
+        // The boundaries after the elements in TB and LR, before them in BT and RL.
+        let (after_nodes, after_kids) = (nodes_size + between, kids_size + between);
+        let (at_nodes, at_kids) = if flow.reversed {
+            (after_kids, 0.0)
+        } else {
+            (0.0, after_nodes)
+        };
+        offsets.insert(
+            gi,
+            if flow.columns {
+                [at_nodes, 0.0, at_kids, 0.0]
+            } else {
+                [0.0, at_nodes, 0.0, at_kids]
+            },
+        );
+        let content_w = if flow.columns {
+            grid_w + between + kids_w
+        } else {
+            js_max(grid_w, kids_w)
+        };
+        let content_h = if flow.columns {
+            js_max(grid_h, kids_h)
+        } else {
+            grid_h + between + kids_h
+        };
         if top {
             groups[gi].w = content_w;
-            groups[gi].h = grid_h + between + kids_h;
+            groups[gi].h = content_h;
             continue;
         }
         let b = &model.boundaries[groups[gi].index as usize];
@@ -658,22 +781,22 @@ fn place_grid(
             content_w + 2.0 * s.pad,
             g.head_w + 2.0 * m::BOUNDARY_HEAD_PAD_X,
         );
-        g.h = g.head + s.pad + grid_h + between + kids_h + s.pad;
+        g.h = g.head + s.pad + content_h + s.pad;
     }
     for &gi in order {
         let top = groups[gi].index < 0;
         let left = groups[gi].x + if top { 0.0 } else { s.pad };
         let first = groups[gi].y + if top { 0.0 } else { groups[gi].head + s.pad };
+        let [nodes_x, nodes_y, kids_x, kids_y] = offsets.get(&gi).copied().unwrap_or_default();
         for &n in &groups[gi].nodes {
-            nodes[n].x += left;
-            nodes[n].y += first;
+            nodes[n].x += left + nodes_x;
+            nodes[n].y += first + nodes_y;
         }
-        let kt = kids_top.get(&gi).copied().unwrap_or(0.0);
         let depth = groups[gi].depth;
         let kids = groups[gi].kids.clone();
         for kid in kids {
-            groups[kid].x += left;
-            groups[kid].y += first + kt;
+            groups[kid].x += left + kids_x;
+            groups[kid].y += first + kids_y;
             groups[kid].depth = depth + 1;
         }
     }
@@ -753,6 +876,8 @@ struct LabelPlace {
     techn: Option<Measured>,
     cx: f64,
     top: f64,
+    lw: f64,
+    lh: f64,
     crowded: bool,
 }
 
@@ -766,11 +891,22 @@ struct Routed {
 
 struct Keep<'a> {
     taken: &'a mut Taken,
-    blocked: &'a Taken,
+    blocked: &'a mut Taken,
     heads: &'a [f64],
     lines: &'a Lines,
     own: usize,
     work: &'a mut Work,
+    tags: bool,
+}
+
+/// A placed label, for the labels after it: one to cover least of, and with tags one never to
+/// cover, since a tag is opaque.
+fn keep_off(keep: Option<&mut Keep<'_>>, x0: f64, y0: f64, x1: f64, y1: f64) {
+    let Some(keep) = keep else { return };
+    keep.taken.add(x0, y0, x1, y1);
+    if keep.tags {
+        keep.blocked.add(x0, y0, x1, y1);
+    }
 }
 
 fn offset(v: Option<f64>) -> f64 {
@@ -797,19 +933,17 @@ fn forbidden(keep: &mut Keep<'_>, b: Sides) -> f64 {
     area
 }
 
-/// A label's box: the label and `[techn]` stacked, with the label pad across.
-fn label_size(label: Option<&Measured>, techn: Option<&Measured>) -> (f64, f64) {
-    let lw = js_max(
-        label.map_or(0.0, |l| l.text.width),
-        techn.map_or(0.0, |l| l.text.width),
-    ) + m::LABEL_PAD;
-    (
-        lw,
-        label.map_or(0.0, |l| l.text.height) + techn.map_or(0.0, |l| l.text.height),
-    )
+/// The state of the search for a label's spot.
+struct Search {
+    best: (f64, f64, f64),
+    least: f64,
+    worst: f64,
+    crossed: usize,
 }
 
-/// Where along the line, and how far off it, a `lw` × `lh` label goes.
+/// Where along the line, and how far off it, a `lw` × `lh` label goes: on the line first, then
+/// beside it, in coarse steps and, when no spot is clear, finer ones. A spot that covers
+/// `forbidden` is never taken while another does not.
 fn clearest(
     r: &Route,
     lw: f64,
@@ -818,21 +952,15 @@ fn clearest(
     online: (f64, f64),
     keep: &mut Keep<'_>,
 ) -> (f64, f64, f64, bool) {
-    let mut best = (m::SLIDE[0], given.0, given.1);
-    let mut least = f64::INFINITY;
-    let mut worst = f64::INFINITY;
-    let mut crossed = 0usize;
+    let mut st = Search {
+        best: (m::SLIDE[0], given.0, given.1),
+        least: f64::INFINITY,
+        worst: f64::INFINITY,
+        crossed: 0,
+    };
     let per_line = m::LINE_COVER * lw * lh;
-    let try_at = |px: f64,
-                  py: f64,
-                  away: f64,
-                  keep: &mut Keep<'_>,
-                  best: &mut (f64, f64, f64),
-                  least: &mut f64,
-                  worst: &mut f64,
-                  crossed: &mut usize|
-     -> bool {
-        for t in m::SLIDE {
+    let try_at = |slides: &[f64], px: f64, py: f64, away: f64, keep: &mut Keep<'_>, st: &mut Search| -> bool {
+        for &t in slides {
             let x = r.x0 + (r.x1 - r.x0) * t + px;
             let y = r.y0 + (r.y1 - r.y0) * t + py;
             let b = Sides {
@@ -842,26 +970,26 @@ fn clearest(
                 y1: y + lh / 2.0,
             };
             let bad = forbidden(keep, b);
-            if bad > *worst || (bad == *worst && bad > 0.0) {
+            if bad > st.worst || (bad == st.worst && bad > 0.0) {
                 continue;
             }
-            let lines = if bad > 0.0 {
-                0
+            let (lines, cost) = if bad > 0.0 {
+                (0, f64::INFINITY)
             } else {
-                keep.lines
-                    .through(keep.work, keep.own, b.x0, b.y0, b.x1, b.y1)
+                let lines = keep
+                    .lines
+                    .through(keep.work, keep.own, b.x0, b.y0, b.x1, b.y1);
+                let cover = keep.taken.covered(keep.work, b.x0, b.y0, b.x1, b.y1);
+                (
+                    lines,
+                    cover + (lines as f64 + away * m::BESIDE_STEP_COST) * per_line,
+                )
             };
-            let cost = if bad > 0.0 {
-                f64::INFINITY
-            } else {
-                keep.taken.covered(keep.work, b.x0, b.y0, b.x1, b.y1)
-                    + (lines as f64 + away * m::BESIDE_STEP_COST) * per_line
-            };
-            if bad < *worst || cost < *least {
-                *worst = bad;
-                *least = cost;
-                *crossed = lines;
-                *best = (t, px, py);
+            if bad < st.worst || cost < st.least {
+                st.worst = bad;
+                st.least = cost;
+                st.crossed = lines;
+                st.best = (t, px, py);
             }
             if bad == 0.0 && cost == 0.0 {
                 return true;
@@ -869,25 +997,12 @@ fn clearest(
         }
         false
     };
-    let moved = given.0 != online.0 || given.1 != online.1;
-    let firsts: Vec<(f64, f64)> = if moved {
-        vec![given, online]
-    } else {
-        vec![given]
-    };
-    for (px, py) in firsts {
-        if try_at(
-            px,
-            py,
-            0.0,
-            keep,
-            &mut best,
-            &mut least,
-            &mut worst,
-            &mut crossed,
-        ) {
-            return (best.0, best.1, best.2, worst > 0.0 || crossed > 0);
-        }
+    let mut ons = vec![given];
+    if given != online {
+        ons.push(online);
+    }
+    if keep.tags && !ons.contains(&(0.0, 0.0)) {
+        ons.push((0.0, 0.0));
     }
     let len = hypot(r.x1 - r.x0, r.y1 - r.y0);
     let (nx, ny) = if len > 0.0 {
@@ -898,28 +1013,36 @@ fn clearest(
     let half = nx.abs() * (lw / 2.0) + ny.abs() * (lh / 2.0) + m::BESIDE_GAP;
     let depth = nx.abs() * lw + ny.abs() * lh;
     let (ax, ay) = (given.0 - online.0, given.1 - online.1);
-    let mut k = 0;
-    while k < m::BESIDE_STEPS
-        && (worst > 0.0 || (k as f64) * m::BESIDE_STEP_COST * per_line < least)
-    {
-        for side in [1.0, -1.0] {
-            let d = side * (half + k as f64 * depth);
-            if try_at(
-                ax + nx * d,
-                ay + ny * d,
-                k as f64,
-                keep,
-                &mut best,
-                &mut least,
-                &mut worst,
-                &mut crossed,
-            ) {
-                return (best.0, best.1, best.2, worst > 0.0 || crossed > 0);
-            }
+    let tags = keep.tags;
+    let on_line = |slides: &[f64], keep: &mut Keep<'_>, st: &mut Search| {
+        ons.iter().any(|&(px, py)| try_at(slides, px, py, 0.0, keep, st))
+    };
+    let pass = |slides: &[f64], fine: bool, split: f64, keep: &mut Keep<'_>, st: &mut Search| {
+        let finer = tags && !fine;
+        if on_line(slides, keep, st) || (finer && on_line(&m::FINE_SLIDE, keep, st)) {
+            return true;
         }
-        k += 1;
+        let step = (m::BESIDE_STEP_COST * per_line) / split;
+        let mut k = 0.0;
+        while k < m::BESIDE_STEPS as f64 * split && (st.worst > 0.0 || k * step < st.least) {
+            for side in [1.0, -1.0] {
+                let d = side * (half + (k * depth) / split);
+                if try_at(slides, ax + nx * d, ay + ny * d, k / split, keep, st) {
+                    return true;
+                }
+            }
+            k += 1.0;
+        }
+        false
+    };
+    // Read before the first pass (when nothing is placed yet): every tag.
+    let far = tags && st.least > 0.0;
+    if !pass(&m::SLIDE, false, 1.0, keep, &mut st) && (st.worst > 0.0 || st.crossed > 0 || far) {
+        let split = if tags { m::TAG_SPLIT } else { m::FINE_SPLIT };
+        pass(&m::FINE_SLIDE, true, split, keep, &mut st);
     }
-    (best.0, best.1, best.2, worst > 0.0 || crossed > 0)
+    let (at, dx, dy) = st.best;
+    (at, dx, dy, st.worst > 0.0 || st.crossed > 0)
 }
 
 /// A relation's label and `[techn]`, measured and placed along its line.
@@ -945,16 +1068,25 @@ fn place_label(
         room,
         Style::ITALIC,
     );
-    let (lw, lh) = label_size(label.as_ref(), techn.as_ref());
-    if lh == 0.0 {
+    if label.is_none() && techn.is_none() {
         return LabelPlace {
             label: None,
             techn: None,
             cx: r.x0,
             top: r.y0,
+            lw: 0.0,
+            lh: 0.0,
             crowded: false,
         };
     }
+    let room = ctx.label_room;
+    let lw = js_max(
+        label.as_ref().map_or(0.0, |l| l.text.width),
+        techn.as_ref().map_or(0.0, |l| l.text.width),
+    ) + room.0;
+    let lh = label.as_ref().map_or(0.0, |l| l.text.height)
+        + techn.as_ref().map_or(0.0, |l| l.text.height)
+        + room.1;
     let beside = r.nx.abs() * (lw / 2.0) + r.ny.abs() * (lh / 2.0) + m::BESIDE_GAP;
     let aside = if r.lean != 0.0 {
         js_max(0.0, js_min(r.lean, beside - m::LEAN_SLACK))
@@ -971,14 +1103,14 @@ fn place_label(
     }
     let cx = r.x0 + (r.x1 - r.x0) * at + dx;
     let top = r.y0 + (r.y1 - r.y0) * at + dy - lh / 2.0;
-    if let Some(k) = keep.as_mut() {
-        k.taken.add(cx - lw / 2.0, top, cx + lw / 2.0, top + lh);
-    }
+    keep_off(keep.as_mut(), cx - lw / 2.0, top, cx + lw / 2.0, top + lh);
     LabelPlace {
         label,
         techn,
         cx,
         top,
+        lw,
+        lh,
         crowded,
     }
 }
@@ -1031,6 +1163,11 @@ pub fn layout_c4(
         config,
         fonts,
         budget: m::CARE_BUDGET.min(theme.limits().max_layout_work),
+        label_room: match units {
+            Some(_) => (m::TEXT_LABEL_PAD, 0.0),
+            None => naiad_core::layout::units::PX_BUILDER.label_patch,
+        },
+        tags: units.is_none(),
     };
     let room = match units {
         Some(u) => cell_room(shape_room(&config, theme), u.size),
@@ -1076,6 +1213,7 @@ pub fn layout_c4(
         order.extend(kids);
         k += 1;
     }
+    set_directions(model, &mut groups, &order, model.direction.as_deref());
     let spacing = Spacing {
         shape_gap_x: 2.0 * config.c4_shape_margin,
         shape_gap_y: 2.0 * config.c4_shape_margin,
@@ -1097,7 +1235,7 @@ pub fn layout_c4(
             y: node.y,
             width: node.w,
             height: node.h,
-            form: node.form,
+            form: outline_form(node.form, units.is_some()),
         });
         element_boxes
             .entry(model.elements[node.index].alias.as_str())
@@ -1175,31 +1313,37 @@ fn route_all(
     order: &[usize],
 ) -> (Vec<Routed>, bool) {
     let mut drawn: Vec<(usize, usize, usize)> = Vec::new();
-    let mut pairs: HashMap<usize, Vec<usize>> = HashMap::new();
     for (index, rel) in model.relations.iter().enumerate() {
         let (Some(a), Some(b)) = (end_of(&rel.from), end_of(&rel.to)) else {
             continue;
         };
         drawn.push((index, a, b));
-        let t = pairs.entry(a).or_default();
-        if !t.contains(&b) {
-            t.push(b);
-        }
     }
+    // A one-line tag's height and a gap either side: the step between tagged lines side by side.
+    let line = ctx.measure(Some("X"), &ctx.fonts.message, f64::INFINITY, Style::NONE);
+    let tag_step = match (&line, ctx.tags) {
+        (Some(l), true) => l.text.height + ctx.label_room.1 + 2.0 * m::BESIDE_GAP,
+        _ => 0.0,
+    };
+    let ends: Vec<(usize, usize)> = drawn.iter().map(|&(_, a, b)| (a, b)).collect();
+    let places = pair_places(&ends, boxes, tag_step);
     let mut careful = true;
     let mut taken = Taken { boxes: Vec::new() };
     let mut blocked = Taken { boxes: Vec::new() };
-    for &s in shapes {
-        let b = &boxes[s];
-        blocked.add(b.x, b.y, b.x + b.width, b.y + b.height);
+    // What a label must never cover: every shape (a person's head and body) and every boundary
+    // header; with tags, also every label placed before it.
+    let parts: Vec<(f64, f64, f64, f64)> =
+        shapes.iter().flat_map(|&s| label_blockers(&boxes[s])).collect();
+    let clear = if ctx.tags { m::TAG_CLEAR } else { 0.0 };
+    for &(x, y, w, h) in &parts {
+        blocked.add(x - clear, y - clear, x + w + clear, y + h + clear);
     }
-    for &s in shapes {
-        let b = &boxes[s];
+    for &(x, y, w, h) in &parts {
         taken.add(
-            b.x + m::LABEL_EDGE,
-            b.y + m::LABEL_EDGE,
-            b.x + b.width - m::LABEL_EDGE,
-            b.y + b.height - m::LABEL_EDGE,
+            x + m::LABEL_EDGE,
+            y + m::LABEL_EDGE,
+            x + w - m::LABEL_EDGE,
+            y + h - m::LABEL_EDGE,
         );
     }
     let mut lanes = Lanes::new(Work::new(ctx.budget));
@@ -1207,9 +1351,8 @@ fn route_all(
         lanes.frame(&boxes[f]);
     }
     let mut routes: Vec<(Route, bool, bool, Vec<f64>)> = Vec::new();
-    for &(index, a, b) in &drawn {
+    for (k, &(index, a, b)) in drawn.iter().enumerate() {
         let rel = &model.relations[index];
-        let reverse = a != b && pairs.get(&b).is_some_and(|t| t.contains(&a));
         if lanes.work.done() {
             careful = false;
         }
@@ -1218,14 +1361,13 @@ fn route_all(
         } else {
             Some(shapes)
         };
-        let r = route(
-            a,
-            b,
-            boxes,
-            if reverse { m::PAIR_SHIFT } else { 0.0 },
-            others,
-            &mut lanes,
-        );
+        let place = places.get(k).copied().unwrap_or_default();
+        let mut r = route(a, b, boxes, place.shift, place.place, others, &mut lanes);
+        // A straight line spaced a tag from the next keeps its label on it.
+        if place.spaced && r.kind == "line" {
+            r.nx = 0.0;
+            r.ny = 0.0;
+        }
         let start_arrow = rel.kind == "birel" || rel.kind == "rel_b";
         let end_arrow = rel.kind != "rel_b";
         let p = &r.points;
@@ -1269,11 +1411,12 @@ fn route_all(
         } else {
             Some(Keep {
                 taken: &mut taken,
-                blocked: &blocked,
+                blocked: &mut blocked,
                 heads: &heads,
                 lines: &lines,
                 own: k,
                 work: &mut work,
+                tags: ctx.tags,
             })
         };
         let place = place_label(ctx, model, &model.relations[index], index, &r, keep);
@@ -1320,8 +1463,7 @@ fn extent(nodes: &[Node], groups: &[Group], order: &[usize], routed: &[Routed]) 
             i += 2;
         }
         if r.place.label.is_some() || r.place.techn.is_some() {
-            let (lw, lh) = label_size(r.place.label.as_ref(), r.place.techn.as_ref());
-            grow(r.place.cx - lw / 2.0, r.place.top, lw, lh);
+            grow(r.place.cx - r.place.lw / 2.0, r.place.top, r.place.lw, r.place.lh);
         }
     }
     if x0 == f64::INFINITY {
@@ -1449,18 +1591,21 @@ fn assemble(
             let last = pts[pts.len() - 1];
             let top = r.place.top + oy;
             let cx = r.place.cx + ox;
+            let (lw, lh) = (r.place.lw, r.place.lh);
+            // The label and `[techn]` stacked in the middle of the box.
+            let label_h = r.place.label.as_ref().map_or(0.0, |l| l.text.height);
+            let text_top =
+                top + (lh - label_h - r.place.techn.as_ref().map_or(0.0, |l| l.text.height)) / 2.0;
             let label = r
                 .place
                 .label
                 .as_ref()
-                .map(|l| placed(l, cx - l.text.width / 2.0, top));
-            let techn_top = top + r.place.label.as_ref().map_or(0.0, |l| l.text.height);
+                .map(|l| placed(l, cx - l.text.width / 2.0, text_top));
             let techn = r
                 .place
                 .techn
                 .as_ref()
-                .map(|t| placed(t, cx - t.text.width / 2.0, techn_top));
-            let (lw, lh) = label_size(r.place.label.as_ref(), r.place.techn.as_ref());
+                .map(|t| placed(t, cx - t.text.width / 2.0, text_top + label_h));
             let has = label.is_some() || techn.is_some();
             RelationOut {
                 index: r.index,

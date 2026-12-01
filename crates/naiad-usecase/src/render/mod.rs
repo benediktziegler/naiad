@@ -43,7 +43,6 @@ const ICON_CENTRE_Y: f64 = -2.0;
 const ICON_RADIUS: f64 = 4.0;
 const BUSINESS_INSET: f64 = 2.0;
 const BUSINESS_STROKE: f64 = 1.0;
-const EDGE_LABEL_PAD: f64 = 2.0;
 
 fn s(v: impl Into<String>) -> Value {
     Value::Str(v.into())
@@ -658,7 +657,24 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
                 );
             }
         }
-        let attrs = attrs.spread(&e.style.shape).with("fill", s("none"));
+        let animated = match e.kind {
+            EdgeKind::Relation(r) => naiad_core::shared::document::animate_edge(
+                &mut sc.w,
+                r.animate,
+                r.animation.as_deref(),
+            ),
+            EdgeKind::Note(_) => false,
+        };
+        let mut attrs = attrs.spread(&e.style.shape);
+        if animated {
+            // The moving dashes replace the line's own pattern and an author's, as in v12.
+            attrs.set(
+                "stroke-dasharray",
+                s(naiad_core::shared::document::ANIMATED_DASH),
+            );
+            attrs.set("stroke-dashoffset", None);
+        }
+        let attrs = attrs.with("fill", s("none"));
         sc.w.outline("edge", "path", &attrs);
         let head = HeadPaint {
             line: Some(
@@ -710,6 +726,9 @@ fn draw_edge_labels(sc: &mut Scene<'_, '_>) {
     sc.w.close();
 }
 
+/// A relationship's label as the shared tag: bordered in the line's own colour (an author's
+/// stroke, else include's or extend's, else the edge line) and as large as the room the layout
+/// gave it.
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
     let Some(at) = sc.edges.get(e.id.as_str()).and_then(|r| r.label) else {
         return;
@@ -720,19 +739,20 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
     let Some((fill, text)) = sc.paint.edge_label.clone() else {
         return;
     };
-    let width = label.width + 2.0 * EDGE_LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[("class", Some(s("edgeLabel"))), ("data-id", Some(s(id)))],
-    );
-    let rect = Attrs::new()
-        .with("class", s("labelBkg"))
-        .with("x", n(at.x - width / 2.0))
-        .with("y", n(at.y - label.height / 2.0))
-        .with("width", n(width))
-        .with("height", n(label.height))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
+    let Some(edges) = &sc.paint.edges else {
+        return;
+    };
+    let kind = match e.kind {
+        EdgeKind::Relation(r) => r.kind.as_str(),
+        EdgeKind::Note(_) => "",
+    };
+    let stroke = e.style.shape.get("stroke").cloned().unwrap_or_else(|| {
+        s(match kind {
+            "include" => &edges.include,
+            "extend" => &edges.extend,
+            _ => &edges.line,
+        })
+    });
     let f = e.font.as_ref().map(|f| sc.font_of(f)).unwrap_or_default();
     let attrs = Attrs::new()
         .with("class", s("relationship-label"))
@@ -740,8 +760,18 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
         .with("fill", s(text))
         .spread(&f)
         .spread(&e.style.text);
-    sc.w.label(label, at.x, at.y, &attrs);
-    sc.w.close();
+    naiad_core::shared::graph::edge_label(
+        &mut sc.w,
+        label,
+        (at.x, at.y),
+        id,
+        &naiad_core::shared::graph::TagPaint {
+            fill: Some(s(fill)),
+            stroke: Some(stroke),
+            text: &attrs,
+            patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+        },
+    );
 }
 
 /// Draws the nodes; true when an icon actor's icon was not drawn.

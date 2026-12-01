@@ -590,6 +590,13 @@ impl AgentflowBuilder {
             .map(|&i| self.vertices[i].ast.as_str())
     }
 
+    /// Gives vertex `id` the AST id `ast`.
+    pub fn set_vertex_ast(&mut self, id: &str, ast: String) {
+        if let Some(&i) = self.vertex_at.get(id) {
+            self.vertices[i].ast = ast;
+        }
+    }
+
     pub fn is_connector(&self, id: &str) -> bool {
         self.vertex_at
             .get(id)

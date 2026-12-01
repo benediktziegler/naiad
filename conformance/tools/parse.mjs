@@ -3704,6 +3704,19 @@ const C4_CURATED = [
   'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, $label="L", $techn="T", $descr="D", $sprite="s", $tags="t", $link="l")',
   'C4Context\n  Person(a, "", "")',
   'C4Context\n  Person(a, " spaced ", "  ")',
+  'C4Context\n  direction RL\n  Boundary(b, "B") {\n    direction BT\n    Person(a, "A")\n  }\n  Boundary(c, "C") {\n    Person(d, "D")\n    direction LR\n    direction TB\n  }',
+  'C4Context\n  Boundary(b, "B") {\n    direction LR\n  }',
+  'C4Context\n  Boundary(b) {\n    direction LR\n    Person(a, "A")\n  }',
+  'C4Context\n  Person(a, "A")\n  directionLR',
+  'C4Context\n  Person(a, "direction TB")\n  direction\tLR\n  direction LRX',
+  'C4Context\n  Person(a, q\\" B")\n  System(b, a"b)',
+  'C4Context\n  Person(a, "A)\n  System(b, "B")',
+  'C4Context\n  Person(a, $label="A)\n  System(b, "B")',
+  'C4Context\n  Person(a, "A\n  more")\n  System(b, "B")',
+  'C4Context\n  Person(a,\t"A")',
+  'C4Context\n  title Has # hash\n  Person(a, "A")',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "1")\n  Rel(a, b, "2")\n  Rel(b, a, "3")\n  UpdateRelStyle(a, b, $textColor="red", $offsetX="4")\n  Rel(a, b, "4")',
+  'C4Context\n  Person(a, "A")\n  System(b, "B")\n  Rel(a, b, "1")\n  Rel(a, b, "2")\n  UpdateRelStyle(a, b, $to="a")\n  UpdateRelStyle(a, a, $lineColor="red")',
 ];
 const C4_WORDS = ['Person', 'System', 'Container', 'Component', 'Rel', 'BiRel', 'Boundary', 'Node', 'UpdateElementStyle', 'UpdateRelStyle', 'UpdateLayoutConfig', '(', ')', '{', '}', ',', '"', '"x"', 'a', 'b', '$label=', '$offsetX="3"', 'title', 'accTitle:', 'accDescr', 'direction', 'LR', '%% c', ';', ''];
 function randomC4(valid) {

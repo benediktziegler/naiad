@@ -856,8 +856,8 @@ fn draw_edges(w: &mut SvgWriter, paint: &Paints, edges: &[EdgeScene]) {
                 d.line_to(p.x, p.y)
             };
         }
-        w.leaf(
-            "path",
+        // Plain in every look, and where line hops find it.
+        w.plain_edge(
             &[
                 ("class", s("edge")),
                 ("data-id", s(&e.ast)),

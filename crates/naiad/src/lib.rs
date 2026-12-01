@@ -897,7 +897,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
         #[cfg(feature = "architecture")]
         naiad_architecture::ID => Some(|src, pre, o, theme| {
             let layout = o.layout.as_ref().and_then(serde_json::Value::as_str);
-            naiad_architecture::render_with_engine(
+            naiad_architecture::render_with_layout(
                 src,
                 pre,
                 &o.architecture,
@@ -910,6 +910,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
                     }
                     engine => engine,
                 },
+                layout,
             )
         }),
         #[cfg(feature = "block")]

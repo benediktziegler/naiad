@@ -1,0 +1,20 @@
+C4Container
+direction LR
+Person(user, "User")
+System_Ext(mail, "Mail")
+Container_Boundary(app, "App") {
+  direction RL
+  Container(web, "Web", "React")
+  Container(api, "API", "Rust")
+  ContainerDb(db, "Database", "Postgres")
+  Boundary(jobs, "Jobs") {
+    direction BT
+    Container(worker, "Worker", "Rust")
+    Container(queue, "Queue", "Redis")
+  }
+}
+Rel(user, web, "Uses")
+Rel(web, api, "Calls", "JSON")
+Rel(api, db, "Reads")
+Rel(worker, queue, "Polls")
+Rel(api, mail, "Sends")

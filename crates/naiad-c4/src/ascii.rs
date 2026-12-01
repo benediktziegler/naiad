@@ -1028,7 +1028,7 @@ fn route_line(req: &Request, field: &Field, budget: &mut Budget) -> Vec<Cell> {
 
 fn box_form(shape: Form) -> BoxOptions {
     let form = match shape {
-        Form::Person | Form::Rounded => BoxForm::Rounded,
+        Form::Person | Form::PersonBox | Form::Rounded => BoxForm::Rounded,
         Form::Cyl => BoxForm::Caps,
         Form::FrRect => BoxForm::DoubleSide,
         Form::HCyl | Form::Frame => BoxForm::Square,
