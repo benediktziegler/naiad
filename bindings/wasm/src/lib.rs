@@ -52,9 +52,9 @@ export interface Options {
   lineHops?: boolean | "arc" | "gap" | null;
   /**
    * Mermaid's `securityLevel`, an integrator key: `"default"` (links may use `http`, `https`,
-   * `mailto` or the `linkSchemes`) or `"strict"` (relative links and images only). Mermaid
-   * 12's `loose`, `antiscript` and `sandbox`, and any other value, act as the default and warn
-   * `SECURITY_LEVEL`. Refused URLs warn `URL_REFUSED`. Diagram text cannot set it.
+   * `mailto` or the `linkSchemes`) or `"strict"` (relative links and images only). `"loose"`
+   * acts as the default; Mermaid 12's `antiscript` and `sandbox`, and any other value, act as
+   * the default and warn `SECURITY_LEVEL`. Refused URLs warn `URL_REFUSED`. Diagram text cannot set it.
    */
   securityLevel?: "default" | "strict" | "loose" | "antiscript" | "sandbox" | null;
   /**

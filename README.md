@@ -2405,9 +2405,9 @@ warning (`CONFIG_SECURE_KEY`, `CONFIG_UNKNOWN_KEY`, `CONFIG_UNSAFE_VALUE`, …).
 The integrator's `securityLevel` and `linkSchemes` decide which URLs a diagram may link to,
 as in Mermaid v13. Under `"default"` links may use `http`, `https` and `mailto` (or the
 schemes `linkSchemes` lists instead, in lowercase) and images `http`, `https` or raster data
-URLs; under `"strict"` only relative links and images (and raster data URLs). Mermaid v12's
-`loose`, `antiscript` and `sandbox`, and any other value, act as `"default"` with a
-`SECURITY_LEVEL` warning. A refused URL is dropped with a `URL_REFUSED` warning. Diagram text
+URLs; under `"strict"` only relative links and images (and raster data URLs). `"loose"` acts
+as `"default"`; Mermaid v12's `antiscript` and `sandbox`, and any other value, act as
+`"default"` with a `SECURITY_LEVEL` warning. A refused URL is dropped with a `URL_REFUSED` warning. Diagram text
 cannot set either key.
 
 ```sh
