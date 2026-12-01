@@ -180,13 +180,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs && node monarch.mjs
+      - run: npm ci && npm run generate && node engine.mjs && node engine-graph.mjs && node parse.mjs && node text.mjs && node theme.mjs && node config.mjs && node ascii.mjs && node monarch.mjs && node shapes.mjs
         working-directory: conformance/tools
       - run: npm ci && npm run generate
         working-directory: conformance/experimental/tools
       - name: Regenerated fixtures match the committed ones
         run: |
-          paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs conformance/experimental/dagre.json conformance/highlight bindings/cli/src/highlight/grammars.json"
+          paths="conformance/golden conformance/engine conformance/parse conformance/text conformance/theme conformance/config crates/naiad-core/src/theme/specs.rs crates/naiad-core/src/config/keys.rs crates/naiad-core/src/ascii/tables.rs conformance/experimental/marked crates/naiad-marked/src/rules.rs crates/naiad-marked/src/html_tables.rs conformance/experimental/dagre.json conformance/highlight bindings/cli/src/highlight/grammars.json conformance/shapes crates/naiad-core/src/text/unicode.rs"
           git diff --exit-code $paths
           untracked=$(git ls-files --others --exclude-standard $paths)
           if [ -n "$untracked" ]; then echo "uncommitted fixtures:"; echo "$untracked"; exit 1; fi
