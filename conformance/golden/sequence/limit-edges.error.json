@@ -1,0 +1,9 @@
+{
+  "code": "LIMIT",
+  "diagnostics": [
+    "EDGE_LIMIT"
+  ],
+  "messages": [
+    "The diagram has more than 1 messages, the limit. The limit is set by the page or app that renders the diagram."
+  ]
+}

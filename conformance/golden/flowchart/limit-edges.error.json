@@ -2,5 +2,8 @@
   "code": "LIMIT",
   "diagnostics": [
     "EDGE_LIMIT"
+  ],
+  "messages": [
+    "Edge limit exceeded: the diagram asks for 2 edges, but the limit is 1. The limit is set by the page or app that renders the diagram."
   ]
 }
