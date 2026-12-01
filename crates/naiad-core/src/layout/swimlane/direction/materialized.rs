@@ -18,7 +18,10 @@ use super::geometry::{
     RectEntry, RouteShape, Segment, build_port_path, build_same_side_track_path,
     collect_node_rect_entries, count_bends, dedupe, is_horizontal, is_vertical, overlap_length,
     port_for_rect_side, rect_of_node, same_axis_overlap_length, same_point, same_x, same_y,
-    segment_hits_any_rect, segments, segments_strictly_cross, simplify,
+    segment_hits_any_rect, segment_overlaps_rect, segments, segments_strictly_cross, simplify,
+};
+use super::lane_containment::{
+    crossing_points_between, hops_stay_inside_band, shared_lane_band, stays_inside_band,
 };
 use super::{FixedKey, NodeMap, to_fixed_key};
 
@@ -1597,6 +1600,19 @@ pub fn shortcut_redundant_orthogonal_jogs(edges: &mut [LEdge], nodes: &[LNode], 
         }
         base.count(&[(k, cand.to_vec())]) <= base.total
     };
+    // v13 (#683): whether a route runs through `rect`, the box of its own start or end, not
+    // only touching it. A shortcut must not make a route run through either box it did not
+    // already run through (mermaid-js/mermaid#8698).
+    let enters_rect = |points: &[P], r: &Rect| {
+        segs(points)
+            .iter()
+            .any(|s| segment_overlaps_rect(s.a, s.b, r, -BUFFER))
+    };
+    let enters_another_end_box = |e: &LEdge, cur: &[P], cand: &[P]| {
+        end_rects_of(e, nodes, map)
+            .iter()
+            .any(|r| !enters_rect(cur, r) && enters_rect(cand, r))
+    };
     for _ in 0..8 {
         let base = Crossings::new(edges, &vis);
         let current = base.total;
@@ -1616,7 +1632,10 @@ pub fn shortcut_redundant_orthogonal_jogs(edges: &mut [LEdge], nodes: &[LNode], 
                     let bends = count_bends(&c, EPS);
                     let len = path_length(&c);
                     let improves = bends < cur_bends || (bends == cur_bends && len < cur_len - EPS);
-                    if !improves || !is_safe(edges, k, &c, &base) {
+                    if !improves
+                        || enters_another_end_box(&edges[k], &cur, &c)
+                        || !is_safe(edges, k, &c, &base)
+                    {
                         continue;
                     }
                     let crossings = base.count(&[(k, c.clone())]);
@@ -1705,6 +1724,27 @@ struct PairCandidate {
     length: f64,
 }
 
+/// The outer tracks candidates are built on: the diagram's, or while an edge is brought back
+/// into its lane, that lane's own.
+#[derive(Debug, Clone, Copy)]
+struct Tracks {
+    top: f64,
+    bottom: f64,
+    left: f64,
+    right: f64,
+}
+
+impl Tracks {
+    fn side(&self, s: Side) -> f64 {
+        match s {
+            Side::Top => self.top,
+            Side::Bottom => self.bottom,
+            Side::Left => self.left,
+            Side::Right => self.right,
+        }
+    }
+}
+
 /// `resolveRenderedOrthogonalCrossings`.
 pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode], map: &NodeMap) {
     const ANCHOR: f64 = 20.0;
@@ -1733,43 +1773,28 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             rect: n.3,
         })
         .collect();
-    let outside = |s: Side| match s {
-        Side::Top => {
-            real_nodes
-                .iter()
-                .fold(f64::INFINITY, |m, n| jsnum::min(m, n.3.top))
-                - ANCHOR
-        }
-        Side::Bottom => {
-            real_nodes
-                .iter()
-                .fold(f64::NEG_INFINITY, |m, n| jsnum::max(m, n.3.bottom))
-                + ANCHOR
-        }
-        Side::Left => {
-            real_nodes
-                .iter()
-                .fold(f64::INFINITY, |m, n| jsnum::min(m, n.3.left))
-                - ANCHOR
-        }
-        Side::Right => {
-            real_nodes
-                .iter()
-                .fold(f64::NEG_INFINITY, |m, n| jsnum::max(m, n.3.right))
-                + ANCHOR
-        }
+    let fold = |f: fn(&Rect) -> f64, init: f64, pick: fn(f64, f64) -> f64| {
+        real_nodes.iter().fold(init, |m, n| pick(m, f(&n.3)))
     };
-    let outward_tracks = |s: Side| -> Vec<f64> {
+    let outside_tracks = Tracks {
+        top: fold(|r| r.top, f64::INFINITY, jsnum::min) - ANCHOR,
+        bottom: fold(|r| r.bottom, f64::NEG_INFINITY, jsnum::max) + ANCHOR,
+        left: fold(|r| r.left, f64::INFINITY, jsnum::min) - ANCHOR,
+        right: fold(|r| r.right, f64::NEG_INFINITY, jsnum::max) + ANCHOR,
+    };
+    let outward_tracks = |t: &Tracks, s: Side| -> Vec<f64> {
         let o = if matches!(s, Side::Left | Side::Top) {
             -1.0
         } else {
             1.0
         };
         (0..=EXTRA_CHANNEL_COUNT)
-            .map(|c| outside(s) + o * ANCHOR * c as f64)
+            .map(|c| t.side(s) + o * ANCHOR * c as f64)
             .collect()
     };
     let vis = visible(edges);
+    // v13 (#683): the routes as they came in, for keeping same-lane edges inside their lane.
+    let routed_before: Vec<Vec<P>> = vis.iter().map(|&k| points_with(edges, k, &[])).collect();
 
     let snapshot = |edges: &[LEdge]| -> Snapshot {
         let all: Vec<Vec<Segment>> = vis
@@ -1812,7 +1837,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             c.push(s);
         }
     };
-    let candidates_for_sides = |src: P, ss: Side, dst: P, ds: Side| -> Vec<Vec<P>> {
+    let candidates_for_sides = |t: &Tracks, src: P, ss: Side, dst: P, ds: Side| -> Vec<Vec<P>> {
         let mut c: Vec<Vec<P>> = Vec::new();
         if let Some(base) = build_port_path(src, ss, dst, ds, ANCHOR, EPS) {
             push(&mut c, base);
@@ -1829,7 +1854,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 Side::Top => jsnum::min(src.y, dst.y) - ANCHOR,
                 Side::Bottom => jsnum::max(src.y, dst.y) + ANCHOR,
             };
-            for seed in [local, outside(ss)] {
+            for seed in [local, t.side(ss)] {
                 for ch in 0..=EXTRA_CHANNEL_COUNT {
                     push(
                         &mut c,
@@ -1841,8 +1866,8 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
         let sh = !ss.is_horizontal();
         let dh = !ds.is_horizontal();
         if sh && !dh {
-            for x in outward_tracks(ss) {
-                for y in outward_tracks(ds) {
+            for x in outward_tracks(t, ss) {
+                for y in outward_tracks(t, ds) {
                     push(
                         &mut c,
                         vec![src, P::new(x, src.y), P::new(x, y), P::new(dst.x, y), dst],
@@ -1850,8 +1875,8 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 }
             }
         } else if !sh && dh {
-            for y in outward_tracks(ss) {
-                for x in outward_tracks(ds) {
+            for y in outward_tracks(t, ss) {
+                for x in outward_tracks(t, ds) {
                     push(
                         &mut c,
                         vec![src, P::new(src.x, y), P::new(x, y), P::new(x, dst.y), dst],
@@ -1859,10 +1884,10 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 }
             }
         } else if sh {
-            let mut ys = outward_tracks(Side::Top);
-            ys.extend(outward_tracks(Side::Bottom));
-            for st in outward_tracks(ss) {
-                for dt in outward_tracks(ds) {
+            let mut ys = outward_tracks(t, Side::Top);
+            ys.extend(outward_tracks(t, Side::Bottom));
+            for st in outward_tracks(t, ss) {
+                for dt in outward_tracks(t, ds) {
                     for &y in &ys {
                         push(
                             &mut c,
@@ -1879,10 +1904,10 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 }
             }
         } else {
-            let mut xs = outward_tracks(Side::Left);
-            xs.extend(outward_tracks(Side::Right));
-            for st in outward_tracks(ss) {
-                for dt in outward_tracks(ds) {
+            let mut xs = outward_tracks(t, Side::Left);
+            xs.extend(outward_tracks(t, Side::Right));
+            for st in outward_tracks(t, ss) {
+                for dt in outward_tracks(t, ds) {
                     for &x in &xs {
                         push(
                             &mut c,
@@ -1912,7 +1937,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             })
             .collect()
     };
-    let terminal_preserving = |e: &LEdge| -> Vec<Vec<P>> {
+    let terminal_preserving = |t: &Tracks, e: &LEdge| -> Vec<Vec<P>> {
         let Some(dn) = info(&e.end).filter(|_| !e.end.is_empty()) else {
             return Vec::new();
         };
@@ -1924,16 +1949,16 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             return Vec::new();
         }
         let (first, dep) = (p[0], p[1]);
-        let mut xs = outward_tracks(Side::Left);
-        xs.extend(outward_tracks(Side::Right));
-        let mut ys = outward_tracks(Side::Top);
-        ys.extend(outward_tracks(Side::Bottom));
+        let mut xs = outward_tracks(t, Side::Left);
+        xs.extend(outward_tracks(t, Side::Right));
+        let mut ys = outward_tracks(t, Side::Top);
+        ys.extend(outward_tracks(t, Side::Bottom));
         let mut c = Vec::new();
         if is_vertical(first, dep, EPS) {
             for side in SIDES {
                 let dst = port_for_rect_side(dn.1, dn.2, &dn.3, side);
                 let targets = if side.is_horizontal() {
-                    outward_tracks(side)
+                    outward_tracks(t, side)
                 } else {
                     ys.clone()
                 };
@@ -1963,7 +1988,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             for side in SIDES {
                 let dst = port_for_rect_side(dn.1, dn.2, &dn.3, side);
                 let targets = if !side.is_horizontal() {
-                    outward_tracks(side)
+                    outward_tracks(t, side)
                 } else {
                     xs.clone()
                 };
@@ -1992,7 +2017,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
         }
         c
     };
-    let candidate_paths = |e: &LEdge| -> Vec<Vec<P>> {
+    let candidate_paths = |t: &Tracks, e: &LEdge| -> Vec<Vec<P>> {
         let (Some(sn), Some(dn)) = (
             info(&e.start).filter(|_| !e.start.is_empty()),
             info(&e.end).filter(|_| !e.end.is_empty()),
@@ -2004,6 +2029,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             let sp = port_for_rect_side(sn.1, sn.2, &sn.3, ss);
             for ds in SIDES {
                 c.extend(candidates_for_sides(
+                    t,
                     sp,
                     ss,
                     port_for_rect_side(dn.1, dn.2, &dn.3, ds),
@@ -2011,7 +2037,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 ));
             }
         }
-        c.extend(terminal_preserving(e));
+        c.extend(terminal_preserving(t, e));
         c
     };
 
@@ -2092,7 +2118,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                 let mut seen_keys: HashSet<Vec<FixedKey>> = HashSet::default();
                 // (path, segments, crossings, bends, length)
                 let mut cands: Vec<Scored> = Vec::new();
-                for c in candidate_paths(e) {
+                for c in candidate_paths(&outside_tracks, e) {
                     let c = simplify(dedupe(&c, EPS));
                     if hits_node(e, &c) {
                         continue;
@@ -2242,7 +2268,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
     for _ in 0..4 {
         let cur = snapshot(edges);
         if cur.count == 0 {
-            return;
+            break;
         }
         let mut best: Option<(usize, Vec<P>)> = None;
         let mut best_crossings = cur.count;
@@ -2260,7 +2286,7 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
         for &p in &cur.edges {
             let k = vis[p];
             let cur_bends = count_bends(&base_pts[p], EPS);
-            for c in candidate_paths(&edges[k]) {
+            for c in candidate_paths(&outside_tracks, &edges[k]) {
                 if hits_node(&edges[k], &c) {
                     continue;
                 }
@@ -2302,10 +2328,132 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             continue;
         }
         let Some(repl) = best_paired(edges, &cur) else {
-            return;
+            break;
         };
         for (k, p) in repl {
             edges[k].points = Some(p);
+        }
+    }
+
+    // v13 (#683): the reroutes above save crossings without asking whether a route leaves its
+    // lane. An edge whose ends share a lane, and whose route then leaves it, is put back on its
+    // best route inside the lane (mermaid-js/mermaid#8698); one with none keeps its route.
+    let lanes = LaneModel::build(nodes);
+    for p in 0..vis.len() {
+        let k = vis[p];
+        let Some(band) = shared_lane_band(&edges[k], &lanes, nodes, map) else {
+            continue;
+        };
+        if stays_inside_band(pts_of(&edges[k]), &band) {
+            continue;
+        }
+        let base_pts: Vec<Vec<P>> = vis.iter().map(|&k| points_with(edges, k, &[])).collect();
+        let base: Vec<Vec<Segment>> = base_pts.iter().map(|p| segs(p)).collect();
+        let base_shapes: Vec<RouteShape> = base_pts.iter().map(|p| RouteShape::new(p)).collect();
+        // A lane's own outer tracks run just outside the nodes it holds, inside its box.
+        let inside: Vec<&Rect> = real_nodes
+            .iter()
+            .filter(|n| stays_inside_band(&[P::new(n.1, n.2)], &band))
+            .map(|n| &n.3)
+            .collect();
+        let lane_tracks = (!inside.is_empty()).then(|| Tracks {
+            top: inside
+                .iter()
+                .fold(f64::INFINITY, |m, r| jsnum::min(m, r.top))
+                - ANCHOR,
+            bottom: inside
+                .iter()
+                .fold(f64::NEG_INFINITY, |m, r| jsnum::max(m, r.bottom))
+                + ANCHOR,
+            left: inside
+                .iter()
+                .fold(f64::INFINITY, |m, r| jsnum::min(m, r.left))
+                - ANCHOR,
+            right: inside
+                .iter()
+                .fold(f64::NEG_INFINITY, |m, r| jsnum::max(m, r.right))
+                + ANCHOR,
+        });
+        let edge = &edges[k];
+        let mut paths = candidate_paths(&outside_tracks, edge);
+        if let Some(t) = &lane_tracks {
+            paths.extend(candidate_paths(t, edge));
+        }
+        paths.push(routed_before[p].clone());
+        let others: Vec<Vec<P>> = (0..vis.len())
+            .filter(|&o| o != p)
+            .map(|o| base_pts[o].clone())
+            .collect();
+        let ends: Vec<RectEntry> = {
+            let ids = endpoint_ids(edge);
+            real.iter()
+                .filter(|r| ids.contains(&r.id.as_str()))
+                .cloned()
+                .collect()
+        };
+        let mut best: Option<(Vec<P>, (usize, usize, f64))> = None;
+        for path in paths {
+            let path = simplify(dedupe(&path, EPS));
+            if path.len() < 2
+                || !stays_inside_band(&path, &band)
+                || !hops_stay_inside_band(&path, &others, &band, edge_routing::LINE_HOP_RADIUS)
+            {
+                continue;
+            }
+            let cs = segs(&path);
+            if hits_node(edge, &path)
+                || cs
+                    .iter()
+                    .any(|sg| segment_hits_any_rect(sg.a, sg.b, &ends, &[], 2.0))
+            {
+                continue;
+            }
+            let shape = RouteShape::new(&path);
+            let conflict = (0..vis.len()).any(|o| {
+                o != p
+                    && (cs.iter().any(|a| {
+                        base[o]
+                            .iter()
+                            .any(|b| same_axis_overlap_length(a, b, 0.5) >= MIN_SHARED)
+                    }) || shape.touches(&base_shapes[o], edge_routing::ROUTE_TOUCH_TOLERANCE))
+            });
+            if conflict {
+                continue;
+            }
+            // No hop under an arrowhead: no crossing that close to an end of either route.
+            let near_tips = (0..vis.len()).filter(|&o| o != p).any(|o| {
+                let other = &base_pts[o];
+                let tips = [path.first(), path.last(), other.first(), other.last()];
+                crossing_points_between(&path, other).iter().any(|c| {
+                    tips.iter().flatten().any(|t| {
+                        (t.x - c.x).hypot(t.y - c.y) < edge_routing::TERMINAL_HOP_CLEARANCE
+                    })
+                })
+            });
+            if near_tips {
+                continue;
+            }
+            let score = (
+                (0..vis.len())
+                    .filter(|&o| o != p)
+                    .map(|o| crossings_between(&cs, &base[o]))
+                    .sum::<usize>(),
+                count_bends(&path, EPS),
+                manhattan_length(&path),
+            );
+            let better = match &best {
+                None => true,
+                Some((_, b)) => {
+                    score.0 < b.0
+                        || (score.0 == b.0 && (score.1 < b.1 || (score.1 == b.1 && score.2 < b.2)))
+                }
+            };
+            if better {
+                best = Some((path, score));
+            }
+        }
+        if let Some((path, _)) = best {
+            edges[k].points = Some(path);
         }
     }
 }

@@ -6,9 +6,9 @@
 use naiad_core::layout::compass::layout_compass;
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
-    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeHeads, EdgeRouting, EdgeSides, EndMarker, LayoutEdge,
-    LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Padding, Side,
-    Size, TitlePosition, layout, layout_tree,
+    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeHeads, EdgeRouting, EdgeSides, EndMarker,
+    LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing,
+    Padding, Side, Size, TitlePosition, layout, layout_tree,
 };
 use serde_json::Value;
 

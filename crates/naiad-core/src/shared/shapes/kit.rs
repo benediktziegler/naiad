@@ -380,9 +380,15 @@ pub fn cylinder_rim(b: &Barrel, extra: f64) -> String {
         .move_to(b.left, b.top)
         .arc_to(b.rx, b.ry, 0.0, false, false, b.right, b.top);
     if extra != 0.0 {
-        p = p
-            .move_to(b.left, b.top + extra)
-            .arc_to(b.rx, b.ry, 0.0, false, false, b.right, b.top + extra);
+        p = p.move_to(b.left, b.top + extra).arc_to(
+            b.rx,
+            b.ry,
+            0.0,
+            false,
+            false,
+            b.right,
+            b.top + extra,
+        );
     }
     p.done()
 }

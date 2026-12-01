@@ -3461,11 +3461,12 @@ fn pull_to_held(g: &G, opt: &LayeredOptions, xs: &mut [f64], efh: &[u8], eth: &[
                         pull = true;
                     }
                     ends.push(
-                        xs[w] + if down {
-                            g.efd[e] - g.etd[e]
-                        } else {
-                            g.etd[e] - g.efd[e]
-                        },
+                        xs[w]
+                            + if down {
+                                g.efd[e] - g.etd[e]
+                            } else {
+                                g.etd[e] - g.efd[e]
+                            },
                     );
                 }
                 if !pull {

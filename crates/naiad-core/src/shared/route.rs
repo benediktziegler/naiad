@@ -393,7 +393,12 @@ pub fn route_path(route: &[RoutePoint], kind: Curve, start_trim: f64, end_trim: 
 }
 
 /// [`route_path`] for a caller that hands over its own copy of the route.
-pub fn draw_route(route: Vec<RoutePoint>, kind: Curve, start_trim: f64, end_trim: f64) -> RoutePath {
+pub fn draw_route(
+    route: Vec<RoutePoint>,
+    kind: Curve,
+    start_trim: f64,
+    end_trim: f64,
+) -> RoutePath {
     let mut r = Legs::new(kind, route, start_trim, end_trim);
     let last = r.last;
     let li = last as isize;

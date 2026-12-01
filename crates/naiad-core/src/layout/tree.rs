@@ -14,9 +14,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::graph::{LayoutError, finite};
 use super::types::{
-    title_align, title_low, title_point,
     Axis, LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutModelEdge, LayoutModelGroup,
-    LayoutModelNode, Point, RoutePoint, Side,
+    LayoutModelNode, Point, RoutePoint, Side, title_align, title_low, title_point,
 };
 use crate::jsnum::{max, min};
 
@@ -740,7 +739,11 @@ pub fn layout_tree(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
                 g,
                 frame,
                 (if title_low(g) { p.bottom } else { p.top }) / 2.0,
-                if title_align(g) < 0.0 { p.left } else { p.right },
+                if title_align(g) < 0.0 {
+                    p.left
+                } else {
+                    p.right
+                },
             );
             LayoutModelGroup {
                 id: g.id.clone(),

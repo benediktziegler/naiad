@@ -211,8 +211,7 @@ fn lean_inset(cuts: [bool; 4], h: f64, side: u8, t: f64) -> f64 {
     }
     let down = 1f64.min(0f64.max(t / h + 0.5));
     let (top, bottom) = if side == 1 { (tr, br) } else { (tl, bl) };
-    (h / 4.0)
-        * ((if top { 1.0 - down } else { 0.0 }) + (if bottom { down } else { 0.0 }))
+    (h / 4.0) * ((if top { 1.0 - down } else { 0.0 }) + (if bottom { down } else { 0.0 }))
 }
 
 fn slanted_points(cuts: [bool; 4], w: f64, h: f64) -> Vec<f64> {
@@ -305,7 +304,12 @@ pub const LINED_DOCUMENT: Shape = Shape {
             wave(w, ww, hh, a);
             lines(
                 w,
-                &[-ww / 2.0 + RULE, -hh / 2.0, -ww / 2.0 + RULE, hh / 2.0 - 6.0],
+                &[
+                    -ww / 2.0 + RULE,
+                    -hh / 2.0,
+                    -ww / 2.0 + RULE,
+                    hh / 2.0 - 6.0,
+                ],
                 line,
             );
         },

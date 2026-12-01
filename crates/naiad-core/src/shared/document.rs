@@ -25,7 +25,11 @@ pub fn animate_edge(w: &mut SvgWriter, animate: bool, animation: Option<&str>) -
             .with("to", Value::Num(0.0))
             .with(
                 "dur",
-                Value::Num(if animation == Some("slow") { 50.0 } else { 20.0 }),
+                Value::Num(if animation == Some("slow") {
+                    50.0
+                } else {
+                    20.0
+                }),
             )
             .with("repeatCount", Value::from("indefinite")),
     );
@@ -142,8 +146,9 @@ impl Palette {
         Some(PaletteSlot {
             id: format!("color-{slot}"),
             stroke: self.border[slot].clone(),
-            fill: (!self.bkg.is_empty())
-                .then(|| self.bkg[(if self.by_slot { slot } else { order }) % self.bkg.len()].clone()),
+            fill: (!self.bkg.is_empty()).then(|| {
+                self.bkg[(if self.by_slot { slot } else { order }) % self.bkg.len()].clone()
+            }),
         })
     }
 }

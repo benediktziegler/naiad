@@ -65,7 +65,10 @@ pub fn parse_generic_types(input: &str, brackets: (&str, &str)) -> String {
         let joins = sets[i] == "," && i > 0 && i + 1 < sets.len();
         if joins && tildes(sets[i - 1]) == 1 && tildes(sets[i + 1]) == 1 {
             out.pop();
-            out.push(process_set(&format!("{},{}", sets[i - 1], sets[i + 1]), brackets));
+            out.push(process_set(
+                &format!("{},{}", sets[i - 1], sets[i + 1]),
+                brackets,
+            ));
             i += 1;
         } else {
             out.push(process_set(sets[i], brackets));
@@ -82,7 +85,10 @@ mod tests {
     #[test]
     fn generics() {
         assert_eq!(parse_generic_types("Map~K, V~", LITERAL), "Map<K, V>");
-        assert_eq!(parse_generic_types("List~Data~", REFERENCES), "List&lt;Data&gt;");
+        assert_eq!(
+            parse_generic_types("List~Data~", REFERENCES),
+            "List&lt;Data&gt;"
+        );
         assert_eq!(parse_generic_types("~a~b~", LITERAL), "~a<b>");
         assert_eq!(parse_generic_types("a~b~c~d~", LITERAL), "a<b<c>d>");
         assert_eq!(parse_generic_types("x~a,b~,c~d~", LITERAL), "x<a,b>,c<d>");

@@ -35,6 +35,53 @@ pub fn top_lane_horizontal_padding(lane: &LNode) -> f64 {
         .max(MIN_TOP_LANE_HORIZONTAL_PADDING)
 }
 
+const DEFAULT_GROUP_PADDING: f64 = 20.0;
+
+/// How far a nested group is drawn past the nodes it holds, beside them across the flow.
+fn nested_side_inset(group: &LNode) -> f64 {
+    match group.padding_box {
+        Some(b) => b.left.max(b.right),
+        None => group.padding.unwrap_or(DEFAULT_GROUP_PADDING) / 2.0,
+    }
+}
+
+/// The inset of `group` and the groups above it up to its lane; none if it never reaches one.
+fn inset_to_lane(group: &LNode, by_id: &HashMap<&str, &LNode>, model: &LaneModel) -> Option<f64> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut inset = 0.0;
+    let mut current = Some(group);
+    while let Some(c) = current {
+        if model.is_lane(&c.id) {
+            return Some(inset);
+        }
+        if !seen.insert(&c.id) {
+            return None;
+        }
+        inset += nested_side_inset(c);
+        current = c.parent_id.as_deref().and_then(|p| by_id.get(p).copied());
+    }
+    None
+}
+
+/// `topLaneGap`: the gap between the nodes of neighbouring lanes in TB and BT: twice the node
+/// spacing, but at least twice the reach of a lane past its nodes (the largest lane padding
+/// plus the deepest nested-group inset anywhere), so lanes touch instead of overlapping.
+pub fn top_lane_gap(nodes: &[LNode], node_spacing: f64) -> f64 {
+    let model = LaneModel::build(nodes);
+    let padding = nodes
+        .iter()
+        .filter(|n| n.is_group && model.is_lane(&n.id))
+        .map(top_lane_horizontal_padding)
+        .fold(0.0, f64::max);
+    let by_id: HashMap<&str, &LNode> = nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+    let inset = nodes
+        .iter()
+        .filter(|n| n.is_group && !model.is_lane(&n.id))
+        .map(|g| inset_to_lane(g, &by_id, &model).unwrap_or(0.0))
+        .fold(0.0, f64::max);
+    (2.0 * node_spacing).max(2.0 * (padding + inset))
+}
+
 fn assign_top_lane_title_rect(lane: &mut LNode) {
     let (Some(x), Some(y), Some(w), Some(h), Some(top_content)) = (
         lane.x,

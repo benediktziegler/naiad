@@ -20,6 +20,8 @@ pub struct CoordOptions {
     pub layer_gap: f64,
     /// The gap between siblings in a lane.
     pub node_gap: f64,
+    /// The gap between neighbouring lanes' nodes across the flow; twice `node_gap` when unset.
+    pub lane_gap: Option<f64>,
     /// The direction.
     pub direction: String,
     /// The lane order (resolved).
@@ -56,7 +58,7 @@ pub fn assign(
 ) -> Coordinates {
     let layer_gap = opts.layer_gap;
     let node_gap = opts.node_gap;
-    let lane_gap = node_gap * 2.0;
+    let lane_gap = opts.lane_gap.unwrap_or(node_gap * 2.0);
     let horizontal = opts.direction == "LR" || opts.direction == "RL";
     let mut x: HashMap<String, f64> = HashMap::new();
     let mut y: HashMap<String, f64> = HashMap::new();
