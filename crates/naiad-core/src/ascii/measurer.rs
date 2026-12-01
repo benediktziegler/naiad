@@ -84,6 +84,34 @@ pub fn graphemes(text: &str) -> Vec<Grapheme<'_>> {
 
 /// Width of one line of text in cells.
 pub fn cell_width(text: &str) -> usize {
+    // Printable ASCII and box drawing (the bulk of text output) never join into clusters
+    // (Grapheme_Cluster_Break=Other, rule GB999), so each character is its own cluster: skip
+    // the segmentation, which dominates very large drawings.
+    if text
+        .chars()
+        .all(|c| matches!(c, ' '..='~' | '\u{2500}'..='\u{257F}'))
+    {
+        static WIDTHS: std::sync::OnceLock<[u8; 0x80 + 0x80]> = std::sync::OnceLock::new();
+        let widths = WIDTHS.get_or_init(|| {
+            let mut w = [0u8; 0x100];
+            let mut buf = [0u8; 4];
+            for (i, c) in (' '..='~').chain('\u{2500}'..='\u{257F}').enumerate() {
+                w[i] = grapheme_width(c.encode_utf8(&mut buf)) as u8;
+            }
+            w
+        });
+        return text
+            .chars()
+            .map(|c| {
+                let i = if c <= '~' {
+                    c as usize - 0x20
+                } else {
+                    c as usize - 0x2500 + 0x5F
+                };
+                usize::from(widths[i])
+            })
+            .sum();
+    }
     text.graphemes(true).map(grapheme_width).sum()
 }
 
@@ -106,5 +134,24 @@ impl Measurer for CellMeasurer {
             descent: 0.0,
             line_height: 1.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_fast_path_measures_as_the_clusters_do() {
+        let simple: String = (' '..='~').chain('\u{2500}'..='\u{257F}').collect();
+        let slow = |t: &str| t.graphemes(true).map(grapheme_width).sum::<usize>();
+        assert_eq!(cell_width(&simple), slow(&simple));
+        for c in simple.chars() {
+            let t = format!("{c}{c}x");
+            assert_eq!(cell_width(&t), slow(&t), "{t:?}");
+        }
+        // Anything else takes the cluster path.
+        assert_eq!(cell_width("e\u{301}│"), 2);
+        assert_eq!(cell_width("日本"), 4);
     }
 }
