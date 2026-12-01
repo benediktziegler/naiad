@@ -2,5 +2,8 @@
   "code": "LIMIT",
   "diagnostics": [
     "DEPTH_LIMIT"
+  ],
+  "messages": [
+    "Expressions are nested 101 deep here, over the limit of 100. The limit is set by the page or app that renders the diagram."
   ]
 }

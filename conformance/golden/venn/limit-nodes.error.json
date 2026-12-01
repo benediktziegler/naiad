@@ -1,0 +1,9 @@
+{
+  "code": "LIMIT",
+  "diagnostics": [
+    "NODE_LIMIT"
+  ],
+  "messages": [
+    "The diagram has more than 2 sets, unions and text nodes, the limit. The limit is set by the page or app that renders the diagram."
+  ]
+}

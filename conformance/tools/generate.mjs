@@ -4,7 +4,8 @@
 //
 // Every `corpus/<diagram>/<case>.mmd` gets `golden/<diagram>/<case>.svg`, and
 // `<case>.warnings.json` (the render's warnings) when upstream warned, or
-// `golden/<diagram>/<case>.error.json` (the diagnostic codes) when upstream rejects it.
+// `golden/<diagram>/<case>.error.json` (the diagnostic codes, and for a breached limit their
+// messages) when upstream rejects it.
 // `configured/<diagram>/<case>.mmd` comes with `<case>.json`, config merged into the render's
 // config such as `{"flowchart": {"curve": "linear"}}`, which the Rust harness reads as
 // `naiad::Options`; its goldens go to the same `golden/<diagram>/`. The bindings' tests run
@@ -78,8 +79,12 @@ for (const diagram of [...diagrams].sort()) {
         const warnings = r.warnings.map((w) => ({ code: w.code, message: w.message }));
         if (warnings.length > 0) writeFileSync(join(out, `${name}.warnings.json`), JSON.stringify(warnings, null, 2) + '\n');
       } catch (e) {
-        const codes = (e.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => d.code);
-        writeFileSync(join(out, `${name}.error.json`), JSON.stringify({ code: e.code ?? null, diagnostics: codes }, null, 2) + '\n');
+        const errors = (e.diagnostics ?? []).filter((d) => d.severity === 'error');
+        const golden = { code: e.code ?? null, diagnostics: errors.map((d) => d.code) };
+        // A breached limit's wording is the same for every diagram type (core's checkLimit and
+        // checkDepth), so its messages are part of the golden.
+        if (e.code === 'LIMIT') golden.messages = errors.map((d) => d.message);
+        writeFileSync(join(out, `${name}.error.json`), JSON.stringify(golden, null, 2) + '\n');
       }
       count++;
       if (!ASCII.has(diagram)) continue;
