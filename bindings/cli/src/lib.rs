@@ -349,6 +349,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                     opts.raster.quality = Some(q.into());
                 }
                 let locator = LineIndex::new(&src);
+                let about_options = opts.warnings();
                 let image_format = if format == Format::Png {
                     naiad::ImageFormat::Png
                 } else {
@@ -358,7 +359,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                     Ok(r) => {
                         if !quiet {
                             for w in &r.warnings {
-                                report_warning(&name, &locator, w, error_format);
+                                report_warning(&name, &locator, w, error_format, &about_options);
                             }
                         }
                         write_bytes(output.as_deref(), &r.data)
@@ -370,6 +371,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 };
             }
             let locator = LineIndex::new(&src);
+            let about_options = opts.warnings();
             let result = if format == Format::Ascii {
                 let overrides = naiad::AsciiConfig {
                     charset: charset.map(|c| {
@@ -393,7 +395,7 @@ fn run_cli(cli: Cli) -> Result<(), u8> {
                 Ok((out, warnings)) => {
                     if !quiet {
                         for w in &warnings {
-                            report_warning(&name, &locator, w, error_format);
+                            report_warning(&name, &locator, w, error_format, &about_options);
                         }
                     }
                     write_output(output.as_deref(), &out)
@@ -536,17 +538,28 @@ fn report(name: &str, src: &LineIndex<'_>, e: &Error, format: ErrorFormat) {
     }
 }
 
-/// A warning on standard error. Warnings about the options have no place in the source, so
-/// they name `<options>` instead of a line and column. As JSON, a warning carries
+/// A warning on standard error. Warnings about the options (`about_options`, or any
+/// `OPTION_`/`RASTER_` code) have no place in the source, so they name `<options>` instead of
+/// a line and column. As JSON, a warning carries
 /// `"kind":"warning"`, which tells it apart from an error object.
-fn report_warning(name: &str, src: &LineIndex<'_>, d: &Diagnostic, format: ErrorFormat) {
+fn report_warning(
+    name: &str,
+    src: &LineIndex<'_>,
+    d: &Diagnostic,
+    format: ErrorFormat,
+    about_options: &[Diagnostic],
+) {
     match format {
         ErrorFormat::Json => {
             let mut json = serde_json::to_value(d).expect("diagnostics serialize");
             json["kind"] = "warning".into();
             eprintln!("{json}");
         }
-        ErrorFormat::Human if d.code.starts_with("OPTION_") || d.code.starts_with("RASTER_") => {
+        ErrorFormat::Human
+            if d.code.starts_with("OPTION_")
+                || d.code.starts_with("RASTER_")
+                || about_options.contains(d) =>
+        {
             eprintln!("<options>: warning[{}]: {}", d.code, d.message);
         }
         ErrorFormat::Human => eprintln!("{}", report::human(name, src, d)),

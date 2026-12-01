@@ -301,6 +301,59 @@ fn strip_look(
     }
 }
 
+/// The code and message for a removed (or moved) config key at the dotted `path`: upstream's
+/// `CONFIG_REMOVED_KEY` / `CONFIG_MOVED_KEY` text with the key's note.
+fn removed_key_warning(path: &str, moved: bool) -> (&'static str, String) {
+    let note = keys::KEY_NOTES
+        .binary_search_by(|(k, _)| k.cmp(&path))
+        .ok()
+        .map(|i| keys::KEY_NOTES[i].1);
+    let head = if moved {
+        format!(
+            "Config key \"{path}\" moved to {}.",
+            note.and_then(|n| n.moved_to).unwrap_or("another package")
+        )
+    } else {
+        format!(
+            "Config key \"{path}\" was removed in {} and has no effect.",
+            note.and_then(|n| n.since).unwrap_or("v13")
+        )
+    };
+    let mut message = vec![head];
+    if let Some(reason) = note.and_then(|n| n.reason) {
+        message.push(reason.to_owned());
+    }
+    if let Some(replacement) = note.and_then(|n| n.replacement) {
+        message.push(format!("Replacement: {replacement}."));
+    }
+    let code = if moved {
+        "CONFIG_MOVED_KEY"
+    } else {
+        "CONFIG_REMOVED_KEY"
+    };
+    (code, message.join(" "))
+}
+
+/// The `CONFIG_REMOVED_KEY` (or `CONFIG_MOVED_KEY`) warning's code and message for the dotted
+/// config `path` (such as `themeCSS` or `flowchart.htmlLabels`), when v13 removed or moved that
+/// key; `None` for any other path. Integrators that read config outside the source (the
+/// facade's options) use it to explain a removed key rather than call it unknown.
+#[must_use]
+pub fn removed_key(path: &str) -> Option<(&'static str, String)> {
+    let mut node = keys::KEY_TREE;
+    let mut parts = path.split('.').peekable();
+    while let Some(part) = parts.next() {
+        let child = node.child(part)?;
+        match (child, parts.peek()) {
+            (Node::Removed, None) => return Some(removed_key_warning(path, false)),
+            (Node::Moved, None) => return Some(removed_key_warning(path, true)),
+            (_, None) => return None,
+            (next, Some(_)) => node = next,
+        }
+    }
+    None
+}
+
 /// `check` of diagram text: copies an object, checking every key against the key tree.
 struct Checker<'a> {
     range: Range,
@@ -330,37 +383,9 @@ impl Checker<'_> {
                     format!("Unknown config key \"{at}\"; ignored."),
                 ),
                 Some(kind @ (Node::Removed | Node::Moved)) => {
-                    let note = keys::KEY_NOTES
-                        .binary_search_by(|(k, _)| k.cmp(&at.as_str()))
-                        .ok()
-                        .map(|i| keys::KEY_NOTES[i].1);
                     let moved = matches!(kind, Node::Moved);
-                    let head = if moved {
-                        format!(
-                            "Config key \"{at}\" moved to {}.",
-                            note.and_then(|n| n.moved_to).unwrap_or("another package")
-                        )
-                    } else {
-                        format!(
-                            "Config key \"{at}\" was removed in {} and has no effect.",
-                            note.and_then(|n| n.since).unwrap_or("v13")
-                        )
-                    };
-                    let mut message = vec![head];
-                    if let Some(reason) = note.and_then(|n| n.reason) {
-                        message.push(reason.to_owned());
-                    }
-                    if let Some(replacement) = note.and_then(|n| n.replacement) {
-                        message.push(format!("Replacement: {replacement}."));
-                    }
-                    self.warn(
-                        if moved {
-                            "CONFIG_MOVED_KEY"
-                        } else {
-                            "CONFIG_REMOVED_KEY"
-                        },
-                        message.join(" "),
-                    );
+                    let (code, message) = removed_key_warning(&at, moved);
+                    self.warn(code, message);
                     if moved {
                         out.insert(key.clone(), child.clone());
                     }
