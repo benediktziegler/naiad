@@ -228,11 +228,15 @@ fn laid_out(engine: GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, Layo
         }
     }
     let trial = naiad_core::layout::layout_with(engine, &bare)?;
+    let by_id: std::collections::HashMap<&str, &_> = trial
+        .edges
+        .iter()
+        .rev()
+        .map(|t| (t.id.as_str(), t))
+        .collect();
     let straight = |k: usize| {
-        trial
-            .edges
-            .iter()
-            .find(|t| t.id == graph.edges[k].id)
+        by_id
+            .get(graph.edges[k].id.as_str())
             .is_some_and(|t| t.points.len() == 2 && (t.points[0].y - t.points[1].y).abs() < 0.5)
     };
     if (0..graph.edges.len()).all(|k| !level(&graph.edges[k]) || straight(k)) {

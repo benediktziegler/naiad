@@ -150,6 +150,10 @@ struct C4Lexer<'a> {
     stack: Vec<S>,
     state: S,
     p: usize,
+    /// The last quote search: where it started and the quote (or the end) it found. No `"`
+    /// lies between the two, so a later search from inside that stretch reuses the answer;
+    /// without it, a line of unclosed strings each scans to the end of the text.
+    quote: std::cell::Cell<(usize, usize)>,
 }
 
 impl<'a> C4Lexer<'a> {
@@ -171,6 +175,7 @@ impl<'a> C4Lexer<'a> {
             stack: Vec::new(),
             state: S::Initial,
             p: start,
+            quote: std::cell::Cell::new((usize::MAX, 0)),
         };
         let (mut text, at) = lexer.v12_text(&raw, start);
         lexer.at = at;
@@ -380,6 +385,17 @@ impl<'a> C4Lexer<'a> {
     /// The first `c` at or after `q`, or the end of the text.
     fn find(&self, c: u16, q: usize) -> usize {
         self.find_opt(c, q).unwrap_or(self.n)
+    }
+
+    /// [`find`](Self::find) for `"`, reusing the last search when `q` lies within it.
+    fn find_quote(&self, q: usize) -> usize {
+        let (from, at) = self.quote.get();
+        if from <= q && q <= at {
+            return at;
+        }
+        let at = self.find(b'"' as u16, q);
+        self.quote.set((q, at));
+        at
     }
 
     /// The end of the run of `[\t ]` from `q`.
@@ -678,7 +694,7 @@ impl<'a> C4Lexer<'a> {
             self.pop(t::QUOTE_CLOSE, self.p + 1);
             return;
         }
-        let end = self.string_end(self.p, self.find(b'"' as u16, self.p));
+        let end = self.string_end(self.p, self.find_quote(self.p));
         if end > self.p {
             self.emit(t::STR, self.p, end);
         }
@@ -705,7 +721,7 @@ impl<'a> C4Lexer<'a> {
             self.pop(t::VALUE_CLOSE, self.p + 1);
             self.pop_state();
         } else {
-            let end = self.string_end(self.p, self.find(b'"' as u16, self.p));
+            let end = self.string_end(self.p, self.find_quote(self.p));
             if end > self.p {
                 self.emit(t::STR_VALUE, self.p, end);
             }
