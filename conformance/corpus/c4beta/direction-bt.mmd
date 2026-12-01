@@ -1,0 +1,9 @@
+c4-beta
+direction BT
+person a "Alice"
+softwareSystem b "Billing" {
+  container c "Core"
+  container d "Ledger"
+}
+a --> c
+c --> d : "Writes"

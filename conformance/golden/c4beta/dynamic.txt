@@ -1,0 +1,53 @@
+                      Sign in
+
+       ╭─────────────────────────╮
+       │                         │
+       │       Single-Page       │
+       │       Application       │
+       │       [Container]       │
+       ╰─────┬───────────────────╯
+             │              ▲
+             │              └┐
+             │               │
+             │               │
+             │               │
+             │               │
+ 1. Submits credentials to   │
+       [JSON/HTTPS]          │
+           ┌─┘               │
+           │ 4. Sends back an authentication token to
+  ┌┄┄┄┄┄┄┄┄┼ API Application ┼┄┄┄┄┄┄┄┄┐
+  ┆        └───────┐ ┌───────┘        ┆
+  ┆                │ │                ┆
+  ┆                ▼ │                ┆
+  ┆    ╭─────────────┴───────────╮    ┆
+  ┆    │                         │    ┆
+  ┆    │   Sign In Controller    │    ┆
+  ┆    │       [Component]       │    ┆
+  ┆    ╰────────────┬────────────╯    ┆
+  ┆                 │                 ┆
+  ┆                 │                 ┆
+  ┆   2. Calls isAuthenticated() on   ┆
+  ┆                 │                 ┆
+  ┆                 ▼                 ┆
+  ┆    ╭─────────────────────────╮    ┆
+  ┆    │                         │    ┆
+  ┆    │   Security Component    │    ┆
+  ┆    │       [Component]       │    ┆
+  ┆    ╰────────────┬────────────╯    ┆
+  ┆                 │                 ┆
+  ┆                 │                 ┆
+  ┆                 │                 ┆
+  └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘
+3. select * from users where username = ?
+                 [JDBC]
+                    │
+                    │
+                    │
+                    ▼
+       ╒═════════════════════════╕
+       │                         │
+       │        Database         │
+       │       [Container]       │
+       │                         │
+       ╘═════════════════════════╛

@@ -1,0 +1,29 @@
+               ╭─────────────────────────╮
+               │                         │
+               │                         │
+               │          Alice          │
+               │        [Person]         │
+               ╰────────────┬────────────╯
+                            │
+                            │
+                            │
+ Pays for things with       │
+ a credit card or by        │
+     other means            │
+  [HTTPS, JSON and a        │
+      few more]             │
+      ┌─────────────────────┘
+┌┄┄┄┄┄┼ A group with a long name that should wrap ┄┄┄┄┄┄┐
+┆     │        A description of the group               ┆
+┆     │               that is long                      ┆
+┆     └─────────────────────┐                           ┆
+┆                           │                           ┆
+┆                           ▼                           ┆
+┆              ╭─────────────────────────╮              ┆
+┆              │                         │              ┆
+┆              │         Billing         │              ┆
+┆              │    [Container: Java]    │              ┆
+┆              │          Bills          │              ┆
+┆              ╰─────────────────────────╯              ┆
+┆                                                       ┆
+└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘

@@ -1,0 +1,13 @@
+c4-beta container
+person a "Alice" :::external
+softwareSystem s "Shop" :::external
+container c "Cart" "" "Go" :::external
+component k "Checkout" "" "Go" :::external
+person b "Bob"
+softwareSystem t "Tills"
+container d "Drawer" "" "Rust"
+component e "Engine" "" "Rust"
+a --> s
+b --> t
+c --> d
+k --> e

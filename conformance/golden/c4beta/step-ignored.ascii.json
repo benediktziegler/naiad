@@ -1,0 +1,14 @@
+{
+  "columns": 27,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "C4BETA_STEP_IGNORED",
+      "message": "A step number counts in a `dynamic` diagram; it is not drawn: `1:` at line 4, `2:` at line 5."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no legend (its swatches key colours); dropped."
+    }
+  ]
+}

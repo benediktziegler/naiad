@@ -1,0 +1,10 @@
+c4-beta context
+title System Context of the Internet Banking System
+person customer "Personal Banking Customer" "A customer of the bank, with personal bank accounts."
+softwareSystem banking "Internet Banking System" "Allows customers to view their accounts and make payments."
+softwareSystem mail "E-mail System" "The internal Microsoft Exchange e-mail system." :::external
+softwareSystem mainframe "Mainframe Banking System" "Stores all core banking information." :::external
+customer --> banking : "Views account balances, and makes payments using"
+banking --> mail : "Sends e-mail using" "SMTP"
+banking --> mainframe : "Gets account information from, and makes payments using" "XML/HTTPS"
+mail --> customer : "Sends e-mails to"

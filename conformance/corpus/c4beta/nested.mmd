@@ -1,0 +1,14 @@
+c4-beta container
+group g1 "Region" {
+  group g2 "Zone" "Availability zone" {
+    softwareSystem s "System" {
+      container c1 "Front"
+      container c2 "Back"
+    }
+  }
+  container c3 "Cache" "" "Redis"
+}
+person p "Pat"
+p --> c1 : "Uses"
+c1 --> c2 : "Calls"
+c2 --> c3 : "Caches in"

@@ -1,0 +1,12 @@
+c4-beta deployment
+deploymentNode k8s "Kubernetes" "Cluster" "EKS" {
+  deploymentNode pod "Pod" "" "" instances "3" {
+    container api "API" "" "Node.js"
+    container sidecar "Sidecar" "" "Envoy"
+  }
+  infrastructureNode ingress "Ingress" "" "nginx"
+}
+softwareSystem ext "Partner" :::external
+ext --> ingress : "Calls" "HTTPS"
+ingress --> api : "Routes"
+api --> sidecar

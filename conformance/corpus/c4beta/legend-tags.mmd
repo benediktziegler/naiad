@@ -1,0 +1,12 @@
+c4-beta container
+person a "Alice" :::external
+softwareSystem s "Shop" {
+  container c "Cart" "" "Go" :::new
+  container d "Stock" "" "Go" :::old
+}
+a --> c :::async
+c --> d
+style new fill:#dcfce7, stroke:#16a34a
+style old stroke:#dc2626
+style async stroke:#7c3aed, line:dashed
+style unused fill:#000000

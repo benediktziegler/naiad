@@ -1,0 +1,13 @@
+c4-beta dynamic
+title Sign in
+container spa "Single-Page Application"
+container api "API Application" {
+  component signin "Sign In Controller"
+  component security "Security Component"
+}
+container db "Database" :::store
+1: spa --> signin : "Submits credentials to" "JSON/HTTPS"
+2: signin --> security : "Calls isAuthenticated() on"
+3: security --> db : "select * from users where username = ?" "JDBC"
+4 : signin --> spa : "Sends back an authentication token to"
+style store shape:cylinder

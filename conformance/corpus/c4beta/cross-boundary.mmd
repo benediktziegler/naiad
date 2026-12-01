@@ -1,0 +1,14 @@
+c4-beta container
+softwareSystem s1 "Orders" {
+  container a "Order API" "" "Go"
+  container b "Order DB" "" "Postgres" :::db
+}
+softwareSystem s2 "Payments" {
+  container c "Payment API" "" "Kotlin"
+  container d "Ledger" "" "Postgres" :::db
+}
+a --> b : "Writes"
+a --> c : "Charges" "gRPC"
+c --> d : "Books"
+c --> a : "Notifies" "Webhook"
+style db shape:cylinder

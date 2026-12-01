@@ -1,0 +1,14 @@
+{
+  "columns": 31,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "C4BETA_INSTANCES_DROPPED",
+      "message": "`instances` belongs to a deployment node; it is not drawn: `a` at line 2."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no legend (its swatches key colours); dropped."
+    }
+  ]
+}

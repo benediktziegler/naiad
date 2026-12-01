@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "C4BETA_DUPLICATE_ID"
+  ]
+}

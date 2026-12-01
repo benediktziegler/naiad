@@ -1,0 +1,17 @@
+c4-beta container
+title Containers of the Internet Banking System
+person customer "Customer" "A customer of the bank."
+softwareSystem banking "Internet Banking System" {
+  container web "Web Application" "Delivers the static content." "Java and Spring MVC"
+  container spa "Single-Page Application" "Provides banking functionality." "JavaScript and Angular"
+  container api "API Application" "Provides banking functionality via a JSON/HTTPS API." "Java and Spring MVC"
+  container db "Database" "Stores user registration information." "Oracle Database Schema" :::database
+}
+softwareSystem mainframe "Mainframe Banking System" "Stores core banking information." :::external
+customer --> web : "Visits" "HTTPS"
+customer --> spa : "Views account balances" 
+web --> spa : "Delivers to the browser"
+spa --> api : "Makes API calls to" "JSON/HTTPS"
+api --> db : "Reads from and writes to" "JDBC"
+api --> mainframe : "Makes API calls to" "XML/HTTPS"
+style database shape:cylinder

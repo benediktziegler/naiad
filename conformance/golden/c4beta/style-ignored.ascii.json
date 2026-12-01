@@ -1,0 +1,18 @@
+{
+  "columns": 27,
+  "rows": 15,
+  "warnings": [
+    {
+      "code": "C4BETA_STYLE_IGNORED",
+      "message": "These style entries are ignored (`fill`, `stroke` and `color` take a colour; `line` takes `solid`, `dashed` or `dotted`; `shape` takes `cylinder`): `width:3` at line 5, `line:wavy` at line 5, `shape:hexagon` at line 5, `font:bold` at line 5."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours ($bgColor, $fontColor, $borderColor, $textColor, $lineColor); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no legend (its swatches key colours); dropped."
+    }
+  ]
+}

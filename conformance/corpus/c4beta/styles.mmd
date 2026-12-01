@@ -1,0 +1,14 @@
+c4-beta
+person a "Alice" :::vip
+softwareSystem b "Billing" :::core
+softwareSystem c "Catalog" :::legacy
+container d "Store" "" "Postgres" :::db
+a --> b : "Pays" :::async
+b --> c : "Reads" :::sync
+b --> d : "Writes" "SQL"
+style vip fill:#fde68a, stroke:#b45309, color:#1f2937
+style core fill:rgb(30, 64, 175), color:white
+style legacy fill:hsl(0, 0%, 90%), stroke:gray
+style db shape:cylinder, fill:#ecfeff
+style async line:dashed, stroke:#7c3aed, color:#7c3aed
+style sync line:dotted

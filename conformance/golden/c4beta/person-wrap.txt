@@ -1,0 +1,29 @@
+╭─────────────────────────╮
+│                         │
+│                         │
+│                         │
+│          Alice          │
+│       Wonderland        │
+│         of the          │
+│         Looking         │
+│          Glass          │
+│        [Person]         │
+│        Follows a        │
+│          white          │
+│         rabbit          │
+│         into a          │
+│         hole in         │
+│       the ground        │
+╰────────────┬────────────╯
+             │
+             │
+             │
+             ▼
+╭─────────────────────────╮
+│                         │
+│         Billing         │
+│    [Software System]    │
+│ Follows a white rabbit  │
+│   into a hole in the    │
+│         ground          │
+╰─────────────────────────╯

@@ -41,7 +41,7 @@ if (installed !== pinned) {
 }
 
 // The diagram types naiad draws as text.
-const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'usecase', 'agentflow']);
+const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'c4beta', 'usecase', 'agentflow']);
 
 // Mermaid in Node registers every `@mermaid-js/plugin-*` package it finds in node_modules
 // (discovery); the icons extension must be on only for the cases that ask for it.

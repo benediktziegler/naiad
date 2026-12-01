@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "C4BETA_UNKNOWN_DIAGRAM_KIND"
+  ]
+}
