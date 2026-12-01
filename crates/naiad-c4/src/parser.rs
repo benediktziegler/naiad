@@ -395,6 +395,7 @@ impl<'a> C4Parser<'a> {
 
     /// The kind of the next stream token after `j` that is not a comment or directive.
     fn raw_next(&self, j: usize) -> u16 {
+        #[allow(clippy::needless_range_loop)] // the stream's length, not `kind`'s
         for i in j + 1..self.tokens.len() {
             let k = self.tokens.kind[i];
             if k != kind::COMMENT && k != kind::DIRECTIVE {
@@ -431,8 +432,7 @@ impl<'a> C4Parser<'a> {
     /// Whether only trivia, a `%%` comment among it, lies between tokens `a` and `b`.
     fn comment_between(&self, a: usize, b: usize) -> bool {
         let mut comment = false;
-        for i in a + 1..b {
-            let k = self.tokens.kind[i];
+        for &k in &self.tokens.kind[a + 1..b] {
             if k == kind::COMMENT {
                 comment = true;
             } else if k != kind::SPACE && k != kind::DIRECTIVE {

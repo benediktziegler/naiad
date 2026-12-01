@@ -4,8 +4,8 @@
 //! Flowchart's node shapes by name: the shared shapes (`naiad_core::shared::shapes`) under
 //! their v12 names and aliases.
 
-use naiad_core::shared::shapes::{Shape, basic as b, extended as e};
 pub use naiad_core::shared::shapes::{Frame, Pads, Size};
+use naiad_core::shared::shapes::{Shape, basic as b, extended as e};
 use naiad_core::svg::{Attrs, SvgWriter};
 
 use crate::names::SHAPE_GROUPS;
@@ -161,7 +161,10 @@ mod tests {
     /// Every shape against `conformance/shapes/flowchart.json` (`conformance/tools/shapes.mjs`).
     #[test]
     fn shapes_match_upstream() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/shapes/flowchart.json");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../conformance/shapes/flowchart.json"
+        );
         let fixture: Json = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let p = &fixture["pads"];
         let f = |k: &str| p[k].as_f64().unwrap();
@@ -235,7 +238,9 @@ mod tests {
                     let ours = shape_inset(shape, ww, hh, side, t, &pads);
                     let theirs = i[2].as_f64().unwrap();
                     if ours != theirs {
-                        bad.push(format!("inset {ww},{hh} side {side} at {t}: {ours} vs {theirs}"));
+                        bad.push(format!(
+                            "inset {ww},{hh} side {side} at {t}: {ours} vs {theirs}"
+                        ));
                     }
                 }
                 let mut w = SvgWriter::new();
@@ -251,7 +256,11 @@ mod tests {
                 }
             }
             if !bad.is_empty() {
-                why.push(format!("{shape} ({}): {}", bad.len(), bad[..bad.len().min(3)].join("; ")));
+                why.push(format!(
+                    "{shape} ({}): {}",
+                    bad.len(),
+                    bad[..bad.len().min(3)].join("; ")
+                ));
             }
         }
         assert!(why.is_empty(), "{} differ:\n{}", why.len(), why.join("\n"));

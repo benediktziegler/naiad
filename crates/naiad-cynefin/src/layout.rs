@@ -872,7 +872,7 @@ pub fn layout_cynefin(
         seed,
         quadrants,
         fold: fold_curve(o.width, top + bottom, seed, o.boundary_amplitude),
-        horizon: horizon,
+        horizon,
         cliff,
         confusion,
         strokes,

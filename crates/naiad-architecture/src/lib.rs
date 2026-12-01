@@ -158,7 +158,11 @@ fn placement_ignored(model: &ArchitectureModel, layout: Option<&str>) -> Option<
         also.push("`align` rows and columns");
     }
     if !also.is_empty() {
-        let lead = if parts.is_empty() { head } else { "It also".to_owned() };
+        let lead = if parts.is_empty() {
+            head
+        } else {
+            "It also".to_owned()
+        };
         parts.push(format!("{lead} ignores {}.", also.join(" and ")));
     }
     (!parts.is_empty()).then(|| {

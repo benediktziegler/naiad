@@ -192,10 +192,7 @@ fn shown(m: &ClassMember, brackets: (&str, &str)) -> String {
     use naiad_core::shared::generic_types::parse_generic_types as generics;
     let mut text = format!("{}{}", m.visibility, generics(&m.name, brackets));
     if m.kind == "method" {
-        text.push_str(&format!(
-            "({})",
-            generics(js_trim(&m.parameters), brackets)
-        ));
+        text.push_str(&format!("({})", generics(js_trim(&m.parameters), brackets)));
         if !m.return_type.is_empty() {
             text.push_str(" : ");
             text.push_str(&generics(&m.return_type, brackets));

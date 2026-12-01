@@ -180,8 +180,8 @@ pub fn shape_of(element: &Bag) -> Form {
     }
 }
 
-pub use naiad_core::shared::shapes::kit::{cap_ry, queue_rx};
 use naiad_core::shared::shapes::kit::{Xy, cylinder_size, person_head, person_neck, person_size};
+pub use naiad_core::shared::shapes::kit::{cap_ry, queue_rx};
 
 /// A person's head: its centre and radius.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -236,8 +236,18 @@ pub fn label_blockers(b: &Outline) -> Vec<(f64, f64, f64, f64)> {
     }
     let (head, body) = person_parts(b.x, b.y, b.width, b.height, true);
     vec![
-        (head.cx - head.r, head.cy - head.r, 2.0 * head.r, 2.0 * head.r),
-        (body.x0, body.y0, body.x1 - body.x0, (b.y + b.height) - body.y0),
+        (
+            head.cx - head.r,
+            head.cy - head.r,
+            2.0 * head.r,
+            2.0 * head.r,
+        ),
+        (
+            body.x0,
+            body.y0,
+            body.x1 - body.x0,
+            (b.y + b.height) - body.y0,
+        ),
     ]
 }
 
@@ -522,7 +532,10 @@ fn span_in(piece: &Piece, p: (f64, f64), n: (f64, f64)) -> Option<(f64, f64)> {
             if a == 0.0 || disc < 0.0 || disc.is_nan() {
                 return None;
             }
-            Some(((-b - disc.sqrt()) / (2.0 * a), (-b + disc.sqrt()) / (2.0 * a)))
+            Some((
+                (-b - disc.sqrt()) / (2.0 * a),
+                (-b + disc.sqrt()) / (2.0 * a),
+            ))
         }
     }
 }
@@ -546,7 +559,10 @@ fn reach(spans: &[(f64, f64)]) -> f64 {
 /// How far `p` can move along the unit vector `n` and stay inside `b`'s outline: against `n`,
 /// then along it; 0 each way when `p` is not inside.
 pub fn inside_along(b: &Outline, p: (f64, f64), n: (f64, f64)) -> (f64, f64) {
-    let spans: Vec<(f64, f64)> = pieces_of(b).iter().filter_map(|q| span_in(q, p, n)).collect();
+    let spans: Vec<(f64, f64)> = pieces_of(b)
+        .iter()
+        .filter_map(|q| span_in(q, p, n))
+        .collect();
     let back: Vec<(f64, f64)> = spans.iter().map(|&(lo, hi)| (-hi, -lo)).collect();
     (reach(&back), reach(&spans))
 }

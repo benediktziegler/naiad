@@ -354,7 +354,7 @@ impl SvgWriter {
                     }
                 }
                 Value::Points(ns) => {
-                    for (i, p) in ns.chunks_exact(2).enumerate() {
+                    for (i, p) in ns.as_chunks::<2>().0.iter().enumerate() {
                         if i > 0 {
                             s.push(' ');
                         }

@@ -845,6 +845,7 @@ impl Builder {
                 index: i,
             };
             self.rest(item, args, &REL_STYLE, 2, Some(4));
+            #[allow(clippy::needless_range_loop)] // `k` indexes the arguments too
             for k in 4..REL_STYLE.slots.len() {
                 let Some(arg) = args.get(k) else { continue };
                 let name = arg

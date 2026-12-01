@@ -229,9 +229,11 @@ fn laid_out(engine: GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, Layo
     }
     let trial = naiad_core::layout::layout_with(engine, &bare)?;
     let straight = |k: usize| {
-        trial.edges.iter().find(|t| t.id == graph.edges[k].id).is_some_and(|t| {
-            t.points.len() == 2 && (t.points[0].y - t.points[1].y).abs() < 0.5
-        })
+        trial
+            .edges
+            .iter()
+            .find(|t| t.id == graph.edges[k].id)
+            .is_some_and(|t| t.points.len() == 2 && (t.points[0].y - t.points[1].y).abs() < 0.5)
     };
     if (0..graph.edges.len()).all(|k| !level(&graph.edges[k]) || straight(k)) {
         return Ok(trial);

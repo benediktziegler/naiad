@@ -174,14 +174,7 @@ pub fn draw_image(
 /// in the frame. With the glyph the frame is borderless (its stroke is its fill) and the glyph
 /// takes `paint`: its `color`, or under `useGradient` the gradient on its `currentColor` paints.
 /// Without one the frame keeps its outline, and it warns as [`icon_missed`].
-pub fn draw_icon(
-    w: &mut SvgWriter,
-    view: &View,
-    a: &Attrs,
-    paint: &str,
-    theme: &Theme,
-    pad: f64,
-) {
+pub fn draw_icon(w: &mut SvgWriter, view: &View, a: &Attrs, paint: &str, theme: &Theme, pad: f64) {
     let v = view.vertex.expect("an icon node has a vertex");
     let size = asset(v.asset_height, ICON);
     let frame = frame_size(v, pad);
@@ -226,7 +219,10 @@ pub fn draw_icon(
         "g",
         &[(
             "transform",
-            Some(Value::Str(translate(-size / 2.0, top + (frame - size) / 2.0))),
+            Some(Value::Str(translate(
+                -size / 2.0,
+                top + (frame - size) / 2.0,
+            ))),
         )],
     );
     w.fragment(&glyph);

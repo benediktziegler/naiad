@@ -172,7 +172,14 @@ fn outline_inset(view: &View, side: u8, t: f64, pads: &Pads) -> f64 {
     if view.vertex.is_some_and(|v| v.icon.is_some()) {
         assets::icon_inset(view, side, t, pads.pad)
     } else {
-        shape_inset(&view.shape, view.w, view.h, side, t, &pads.framed(view.frame))
+        shape_inset(
+            &view.shape,
+            view.w,
+            view.h,
+            side,
+            t,
+            &pads.framed(view.frame),
+        )
     }
 }
 
@@ -302,8 +309,7 @@ fn inset(
     let dy = p.y - b.y;
     if (dy.abs() - b.height / 2.0).abs() < 0.5 {
         let side = if dy < 0.0 { 0 } else { 2 };
-        let a =
-            outline_inset(view, side, dx, pads) + (b.height - view.h) / 2.0;
+        let a = outline_inset(view, side, dx, pads) + (b.height - view.h) / 2.0;
         return RoutePoint {
             y: p.y + if side == 0 { a } else { -a },
             ..p
@@ -939,7 +945,10 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
         // The pointer cursor of a clickable node (#355, D605).
         .with(
             "cursor",
-            view.classes.iter().any(|c| c == "clickable").then(|| s("pointer")),
+            view.classes
+                .iter()
+                .any(|c| c == "clickable")
+                .then(|| s("pointer")),
         );
     sc.w.open("g", &head);
     if let Some(tip) = tip {
@@ -1005,7 +1014,14 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
             .str("stroke")
             .unwrap_or(&sc.paint.node.stroke)
             .to_owned();
-        assets::draw_icon(&mut sc.w, view, &shape_attrs, &paint, sc.ctx.theme, sc.flow.pads.pad);
+        assets::draw_icon(
+            &mut sc.w,
+            view,
+            &shape_attrs,
+            &paint,
+            sc.ctx.theme,
+            sc.flow.pads.pad,
+        );
         sc.warnings.extend(sc.ctx.theme.inline().take());
     } else {
         draw_shape(

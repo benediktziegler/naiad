@@ -171,7 +171,14 @@ fn grid_of(
     let mut down = vec![0u16; blocked.len()];
     let mut across = vec![0u16; blocked.len()];
     mark(&mut down, taken.level, &xs, &ys, |i, j| i * ny + j, work);
-    mark(&mut across, taken.upright, &ys, &xs, |j, i| i * ny + j, work);
+    mark(
+        &mut across,
+        taken.upright,
+        &ys,
+        &xs,
+        |j, i| i * ny + j,
+        work,
+    );
     Some(Grid {
         xs,
         ys,
@@ -224,7 +231,8 @@ pub fn channel_path(
     let grid = grid_of(starts, ends, blocks, taken, work)?;
     let nx = grid.xs.len();
     let ny = grid.ys.len();
-    let node = |p: &Port| lower_bound(&grid.xs, p.x, false) * ny + lower_bound(&grid.ys, p.y, false);
+    let node =
+        |p: &Port| lower_bound(&grid.xs, p.x, false) * ny + lower_bound(&grid.ys, p.y, false);
     let mut best = vec![f64::INFINITY; nx * ny * 4];
     let mut from = vec![usize::MAX; best.len()];
     let mut heap = BinaryHeap::new();
