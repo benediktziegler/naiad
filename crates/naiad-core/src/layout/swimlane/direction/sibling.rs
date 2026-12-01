@@ -7,15 +7,52 @@
 
 use std::collections::HashMap;
 
-use super::super::edge_routing::MIN_ARROWHEAD_SPACING;
+use super::super::edge_routing::{MIN_ARROWHEAD_SPACING, ROUTE_TOUCH_TOLERANCE};
 use super::super::{LEdge, LNode, P};
 use super::geometry::{
-    NodeInfo, classify_three_segment, collect_real_node_bounds, dedupe, node_pair, same_point,
-    segment_conflicts_with_any_edge, segment_hits_any_rect,
+    NodeInfo, classify_three_segment, collect_real_node_bounds, dedupe, node_pair,
+    routes_touch_at_bend, same_point, segment_conflicts_with_any_edge, segment_hits_any_rect,
 };
 
 const EPS: f64 = 1e-6;
 const LABEL_CLEARANCE_BUFFER: f64 = 3.0;
+/// The shift of a rescued line: half the port spacing.
+const SIBLING_PORT_SHIFT: f64 = 4.0;
+/// Shift for a line rescued beside another edge between the same two nodes: one of the pair
+/// ends in an arrowhead next to the other's line, so it keeps the spacing of two ends on a face.
+const PAIR_SIBLING_SHIFT: f64 = MIN_ARROWHEAD_SPACING;
+/// The shifts that clear what a rescued line can sit beside: a corner of another route, then an
+/// arrowhead on the same face.
+const CLEAR_SHIFTS: [f64; 2] = [ROUTE_TOUCH_TOLERANCE, MIN_ARROWHEAD_SPACING];
+
+/// `shiftDeltas`: the shifts to try, in order.
+fn shift_deltas(effective: f64) -> Vec<f64> {
+    let mut shifts = vec![effective];
+    for c in CLEAR_SHIFTS {
+        let s = c.max(effective);
+        if !shifts.contains(&s) {
+            shifts.push(s);
+        }
+    }
+    let mut out = vec![0.0];
+    for s in shifts {
+        out.push(s);
+        out.push(-s);
+    }
+    out
+}
+
+/// `touchesCornerOfAnotherRoute`: a corner of another edge's route lies within the visible gap
+/// of `line`.
+fn touches_corner_of_another_route(edges: &[LEdge], edge: usize, line: &[P]) -> bool {
+    edges.iter().enumerate().any(|(i, o)| {
+        i != edge
+            && !o.is_layout_only
+            && o.points.as_deref().is_some_and(|p| {
+                !p.is_empty() && routes_touch_at_bend(line, p, ROUTE_TOUCH_TOLERANCE)
+            })
+    })
+}
 
 fn sign(v: f64) -> f64 {
     if v > 0.0 {
@@ -58,7 +95,7 @@ fn crowds_face_neighbour(
         }
         if attached.iter().any(|&p| {
             sign(along(p, !x_axis) - along(centre, !x_axis)) == face_side
-                && (along(p, x_axis) - along(end, x_axis)).abs() < MIN_ARROWHEAD_SPACING
+                && (along(p, x_axis) - along(end, x_axis)).abs() < MIN_ARROWHEAD_SPACING - EPS
         }) {
             return true;
         }
@@ -86,27 +123,33 @@ pub fn straighten_collinear_sibling_detours(edges: &mut [LEdge], nodes: &[LNode]
             label_dims.insert(&n.id, (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0)));
         }
     }
-    let clearance = |edges: &[LEdge], k: usize, src: &str, dst: &str, x_axis: bool| -> f64 {
+    // The other edges joining the same two nodes as edge `k`, in either direction.
+    let pair_siblings = |edges: &[LEdge], k: usize, src: &str, dst: &str| -> Vec<usize> {
         let target = pair_key(src, dst);
+        edges
+            .iter()
+            .enumerate()
+            .filter(|&(i, o)| {
+                i != k
+                    && !o.is_layout_only
+                    && !o.start.is_empty()
+                    && !o.end.is_empty()
+                    && pair_key(&o.start, &o.end) == target
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    // The largest label half-extent along the axis among this edge and its pair siblings.
+    let clearance = |edges: &[LEdge], k: usize, siblings: &[usize], x_axis: bool| -> f64 {
         let mut max_half: f64 = 0.0;
-        let mut consider = |id: Option<&String>| {
-            let Some(d) = id.and_then(|id| label_dims.get(id.as_str())) else {
-                return;
-            };
-            let half = if x_axis { d.0 / 2.0 } else { d.1 / 2.0 };
-            if half > max_half {
-                max_half = half;
+        for &i in std::iter::once(&k).chain(siblings) {
+            if let Some(d) = edges[i]
+                .label_node_id
+                .as_ref()
+                .and_then(|id| label_dims.get(id.as_str()))
+            {
+                max_half = max_half.max(if x_axis { d.0 / 2.0 } else { d.1 / 2.0 });
             }
-        };
-        consider(edges[k].label_node_id.as_ref());
-        for (i, o) in edges.iter().enumerate() {
-            if i == k || o.is_layout_only || o.start.is_empty() || o.end.is_empty() {
-                continue;
-            }
-            if pair_key(&o.start, &o.end) != target {
-                continue;
-            }
-            consider(o.label_node_id.as_ref());
         }
         if max_half > 0.0 {
             max_half + LABEL_CLEARANCE_BUFFER
@@ -148,11 +191,16 @@ pub fn straighten_collinear_sibling_detours(edges: &mut [LEdge], nodes: &[LNode]
             continue;
         }
         let x_axis = pair.collinear_x;
-        let label_shift = clearance(edges, k, &src_id, &dst_id, x_axis);
-        let shift = if label_shift > 4.0 { label_shift } else { 4.0 };
+        let siblings = pair_siblings(edges, k, &src_id, &dst_id);
+        let label_shift = clearance(edges, k, &siblings, x_axis);
+        let shift = label_shift.max(if siblings.is_empty() {
+            SIBLING_PORT_SHIFT
+        } else {
+            PAIR_SIBLING_SHIFT
+        });
         let mut crowded: Option<Vec<P>> = None;
         let mut done = false;
-        for delta in [0.0, shift, -shift] {
+        for delta in shift_deltas(shift) {
             let (mut s, mut d) = (ts, td);
             if x_axis {
                 s.x += delta;
@@ -181,13 +229,15 @@ pub fn straighten_collinear_sibling_detours(edges: &mut [LEdge], nodes: &[LNode]
             if segment_conflicts_with_any_edge(s, d, edges, Some(k), EPS, false) {
                 continue;
             }
+            let rescued = [s, d];
             if crowds_face_neighbour(edges, k, &src_id, si, s, x_axis)
                 || crowds_face_neighbour(edges, k, &dst_id, di, d, x_axis)
+                || touches_corner_of_another_route(edges, k, &rescued)
             {
-                crowded.get_or_insert(vec![s, d]);
+                crowded.get_or_insert(rescued.to_vec());
                 continue;
             }
-            edges[k].points = Some(vec![s, d]);
+            edges[k].points = Some(rescued.to_vec());
             done = true;
             break;
         }

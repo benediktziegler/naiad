@@ -37,7 +37,13 @@ pub struct TagPaint<'a> {
 /// rounded corners, the label's size plus `paint.patch`, filled with `paint.fill` and bordered
 /// 1 px solid in `paint.stroke`, then the text. The box is an outline of role `label` (D630). A
 /// blank label draws nothing.
-pub fn edge_label(w: &mut SvgWriter, label: &LabelBox, at: (f64, f64), id: &str, paint: &TagPaint<'_>) {
+pub fn edge_label(
+    w: &mut SvgWriter,
+    label: &LabelBox,
+    at: (f64, f64),
+    id: &str,
+    paint: &TagPaint<'_>,
+) {
     if blank(label) {
         return;
     }
@@ -116,8 +122,12 @@ pub fn graph_spacing(
 ) -> (LayoutSpacing, Option<LayoutSpacing>) {
     let b = &units.builder;
     let on = |rank_x: bool, node_x: bool| {
-        let n = node_px.map_or(b.spacing.node, |v| from_px(units, v, node_x, b.min_spacing.node));
-        let r = rank_px.map_or(b.spacing.rank, |v| from_px(units, v, rank_x, b.min_spacing.rank));
+        let n = node_px.map_or(b.spacing.node, |v| {
+            from_px(units, v, node_x, b.min_spacing.node)
+        });
+        let r = rank_px.map_or(b.spacing.rank, |v| {
+            from_px(units, v, rank_x, b.min_spacing.rank)
+        });
         LayoutSpacing {
             node: n,
             rank: if min_rank > 0.0 { r.max(min_rank) } else { r },

@@ -1018,7 +1018,11 @@ impl<'a> Pixels<'a> {
         };
         // The band the title is in, from `lo` to `hi`.
         let depth = self.head_h[g] + M.title_gap;
-        let (lo, hi) = if low { (r.y1 - depth, r.y1) } else { (y, y + depth) };
+        let (lo, hi) = if low {
+            (r.y1 - depth, r.y1)
+        } else {
+            (y, y + depth)
+        };
         let mut crossings = Vec::new();
         for &[rx, from, to] in self.runs.as_chunks::<3>().0 {
             if from < hi && to > lo && rx > x && rx < x + w {

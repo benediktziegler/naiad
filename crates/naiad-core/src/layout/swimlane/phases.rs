@@ -13,7 +13,6 @@ use std::collections::{HashMap, HashSet};
 
 use crate::jsnum;
 
-use super::collate::locale_cmp;
 use super::coords;
 use super::helpers::{Coordinates, EdgeRef, GNode, Graph};
 use super::lanes::LaneModel;
@@ -47,6 +46,8 @@ fn rank(r: &Ranks, id: &str) -> i64 {
 pub struct LayoutOptions {
     /// `nodeGap`.
     pub node_gap: f64,
+    /// `laneGap`: TB and BT only.
+    pub lane_gap: Option<f64>,
     /// `layerGap`.
     pub layer_gap: f64,
     /// `ignoreCrossLaneEdges`.
@@ -107,7 +108,7 @@ fn sorted_successors(g: &Graph) -> HashMap<String, Vec<String>> {
         succs.entry(e.src.clone()).or_default().push(e.dst.clone());
     }
     for s in succs.values_mut() {
-        s.sort_by(|a, b| locale_cmp(a, b));
+        s.sort_by(|a, b| utf16_cmp(a, b));
     }
     succs
 }
@@ -119,7 +120,7 @@ fn sorted_zero_in_degree(g: &Graph, indeg: &[(String, usize)]) -> Vec<String> {
         .filter(|(_, d)| *d == 0)
         .map(|(id, _)| id.clone())
         .collect();
-    sorted.sort_by(|a, b| locale_cmp(a, b));
+    sorted.sort_by(|a, b| utf16_cmp(a, b));
     let linked: HashSet<&str> = g
         .edges
         .iter()
@@ -271,9 +272,9 @@ pub fn remove_cycles(g: &Graph) -> Graph {
         js_sort(a, |&x, &y| {
             let (ex, ey) = (&gn.edges[x], &gn.edges[y]);
             if ex.dst == ey.dst {
-                locale_cmp(&ex.id, &ey.id)
+                utf16_cmp(&ex.id, &ey.id)
             } else {
-                locale_cmp(&ex.dst, &ey.dst)
+                utf16_cmp(&ex.dst, &ey.dst)
             }
         });
     }
@@ -392,6 +393,36 @@ pub fn top_lane_order(layout: &Layout) -> Vec<String> {
     lanes.into_iter().rev().collect()
 }
 
+/// Where the empty lane `declared[index]` goes in `order`, which holds the lanes declared
+/// before it: right after the lane declared just before it, or, for the first lane, right
+/// before the first lane declared after it that `order` holds.
+fn empty_lane_slot(order: &[String], declared: &[String], index: usize) -> usize {
+    let at = |id: &String| order.iter().position(|o| o == id);
+    if index > 0 {
+        return at(&declared[index - 1]).map_or(0, |i| i + 1);
+    }
+    declared.iter().find_map(at).unwrap_or(0)
+}
+
+/// `withEmptyLanesBesideDeclaredNeighbours`: the lanes across the flow, with each lane in
+/// `empty` beside the lanes declared next to it (mermaid-js/mermaid#8754, #8772): right after
+/// the lane declared before it, or the first lane right before the next lane with nodes. The
+/// other lanes keep their order in `drawn`.
+pub fn with_empty_lanes_beside_declared_neighbours(
+    drawn: Vec<String>,
+    declared: &[String],
+    empty: &HashSet<String>,
+) -> Vec<String> {
+    let mut order: Vec<String> = drawn.into_iter().filter(|id| !empty.contains(id)).collect();
+    for (index, id) in declared.iter().enumerate() {
+        if empty.contains(id) {
+            let slot = empty_lane_slot(&order, declared, index);
+            order.insert(slot, id.clone());
+        }
+    }
+    order
+}
+
 /// `resolveTopLaneOrder`.
 pub fn resolve_top_lane_order(layout: &Layout, preferred: Option<&[String]>) -> Vec<String> {
     let source = top_lane_order(layout);
@@ -434,7 +465,7 @@ fn topo_sort_by_generation(g: &Graph) -> Option<Vec<String>> {
                 }
             }
         }
-        next.sort_by(|a, b| locale_cmp(a, b));
+        next.sort_by(|a, b| utf16_cmp(a, b));
         frontier = next;
     }
     (order.len() == g.nodes.len()).then_some(order)
@@ -704,7 +735,7 @@ fn adjust_cross_lane_sources(g: &Graph, ranks: &mut Ranks, lanes: &TopLanes) {
     js_sort(&mut by_rank, |a, b| {
         rank(ranks, a)
             .cmp(&rank(ranks, b))
-            .then_with(|| locale_cmp(a, b))
+            .then_with(|| utf16_cmp(a, b))
     });
     for v in &by_rank {
         let Some(lane_v) = lanes.of(v) else {
@@ -766,11 +797,11 @@ fn driving_tree(graph: &Graph, ranks: &Ranks, lanes: &TopLanes) -> DrivingTree {
     let g = normalize(graph);
     let (mut preds, _) = pred_succ(&g, |_| true);
     for p in preds.values_mut() {
-        p.sort_by(|a, b| locale_cmp(a, b));
+        p.sort_by(|a, b| utf16_cmp(a, b));
     }
     let topo = topo_sort(&g).unwrap_or_else(|| {
         let mut v = g.nodes.clone();
-        v.sort_by(|a, b| locale_cmp(a, b));
+        v.sort_by(|a, b| utf16_cmp(a, b));
         v
     });
     let topo_index: HashMap<String, usize> = topo
@@ -811,7 +842,7 @@ fn driving_tree(graph: &Graph, ranks: &Ranks, lanes: &TopLanes) -> DrivingTree {
                 if ia != ib {
                     return ia.cmp(&ib);
                 }
-                locale_cmp(a, b)
+                utf16_cmp(a, b)
             });
             let chosen = sorted[0].clone();
             parent.insert(node.clone(), Some(chosen.clone()));
@@ -834,7 +865,7 @@ fn driving_tree(graph: &Graph, ranks: &Ranks, lanes: &TopLanes) -> DrivingTree {
     js_sort(&mut roots, |a, b| {
         let ta = topo_index.get(a).copied().unwrap_or(0);
         let tb = topo_index.get(b).copied().unwrap_or(0);
-        ta.cmp(&tb).then_with(|| locale_cmp(a, b))
+        ta.cmp(&tb).then_with(|| utf16_cmp(a, b))
     });
     DrivingTree {
         parent,
@@ -1038,7 +1069,7 @@ fn multitree_layer_order(g: &Graph, ranks: &Ranks, lanes: &TopLanes) -> Vec<Vec<
     let by_rank_then_id = |a: &String, b: &String| {
         let (ra, rb) = (rank(ranks, a), rank(ranks, b));
         if ra == rb {
-            locale_cmp(a, b)
+            utf16_cmp(a, b)
         } else {
             ra.cmp(&rb)
         }
@@ -1092,7 +1123,7 @@ fn multitree_layer_order(g: &Graph, ranks: &Ranks, lanes: &TopLanes) -> Vec<Vec<
         }
         js_sort(&mut future, |a, b| {
             if a.1 == b.1 {
-                locale_cmp(&a.0, &b.0)
+                utf16_cmp(&a.0, &b.0)
             } else {
                 a.1.cmp(&b.1)
             }
@@ -1108,7 +1139,7 @@ fn multitree_layer_order(g: &Graph, ranks: &Ranks, lanes: &TopLanes) -> Vec<Vec<
             if ma != mb {
                 return ma.cmp(&mb);
             }
-            locale_cmp(a, b)
+            utf16_cmp(a, b)
         });
         future.into_iter().map(|f| f.0).chain(present).collect()
     };
@@ -1161,12 +1192,12 @@ fn make_proper(layers0: &[Vec<String>], ranks0: &Ranks, g0: &Graph) -> (Vec<Vec<
     js_sort(&mut sorted, |a, b| {
         if a.id == b.id {
             if a.src == b.src {
-                locale_cmp(&a.dst, &b.dst)
+                utf16_cmp(&a.dst, &b.dst)
             } else {
-                locale_cmp(&a.src, &b.src)
+                utf16_cmp(&a.src, &b.src)
             }
         } else {
-            locale_cmp(&a.id, &b.id)
+            utf16_cmp(&a.id, &b.id)
         }
     });
     let mut edges = Vec::new();
@@ -1286,7 +1317,7 @@ fn sort_by_heuristic(
             return if ia != ib {
                 ia.cmp(&ib)
             } else {
-                locale_cmp(a, b)
+                utf16_cmp(a, b)
             };
         }
         if !sa.is_finite() {
@@ -1528,9 +1559,9 @@ fn optimize_top_lane_order(layout: &Layout, g: &Graph, lanes: &TopLanes) -> Vec<
     let mut sig = weights.clone();
     js_sort(&mut sig, |x, y| {
         if x.0 == y.0 {
-            locale_cmp(&x.1, &y.1)
+            utf16_cmp(&x.1, &y.1)
         } else {
-            locale_cmp(&x.0, &y.0)
+            utf16_cmp(&x.0, &y.0)
         }
     });
     let signature = sig
@@ -1610,6 +1641,7 @@ pub fn sugiyama(
         &coords::CoordOptions {
             layer_gap: opts.layer_gap,
             node_gap: opts.node_gap,
+            lane_gap: opts.lane_gap,
             direction: opts.direction.clone(),
             lane_order: order,
         },

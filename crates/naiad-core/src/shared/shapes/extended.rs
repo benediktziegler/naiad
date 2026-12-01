@@ -12,10 +12,10 @@ use std::f64::consts::{FRAC_1_SQRT_2, PI};
 use super::Shape;
 use super::basic::{draw_cylinder, rhombus_inset, rhombus_points, wave_inset};
 use super::kit::{
-    Barrel, CORNER, Frame, Pads, Size, WAVE_DEPTH, box_size, bulge, cap_inset,
-    centred, cylinder_size, draw_circle, draw_rect, flat, grown, lines, none_paint, path,
-    person_figure, person_size, poly, polygon_inset, queue_path, queue_rim, queue_rx,
-    round_inset, round_span, sz, wave, wave_dip,
+    Barrel, CORNER, Frame, Pads, Size, WAVE_DEPTH, box_size, bulge, cap_inset, centred,
+    cylinder_size, draw_circle, draw_rect, flat, grown, lines, none_paint, path, person_figure,
+    person_size, poly, polygon_inset, queue_path, queue_rim, queue_rx, round_inset, round_span, sz,
+    wave, wave_dip,
 };
 use super::outline::{Outline, cloud_outline, outline_box, outline_points};
 use crate::jsmath;
@@ -418,7 +418,15 @@ pub const STACKED_RECT: Shape = Shape {
     ..Shape::new(
         |tw, th, p| Size {
             dx: -STACK_RECT,
-            ..grown(tw, th, p, 2.0 * STACK_RECT, 2.0 * STACK_RECT, STACK_RECT, 0.0)
+            ..grown(
+                tw,
+                th,
+                p,
+                2.0 * STACK_RECT,
+                2.0 * STACK_RECT,
+                STACK_RECT,
+                0.0,
+            )
         },
         |w, ww, hh, a, _, _| {
             let s = STACK_RECT;
@@ -831,7 +839,15 @@ pub const BUCKET: Shape = Shape {
         if side & 1 == 1 {
             return (1f64.min(0f64.max((t + h / 2.0 - 5.0) / (h - 10.0))) * h) / 6.0;
         }
-        bulge(t, if side != 0 { w / 2.0 - h / 6.0 } else { w / 2.0 }, 5.0)
+        bulge(
+            t,
+            if side != 0 {
+                w / 2.0 - h / 6.0
+            } else {
+                w / 2.0
+            },
+            5.0,
+        )
     }),
     span: Some(|w, h, s| (if s { h } else { w - h / 3.0 }) - 2.0 * CORNER),
     ..Shape::new(

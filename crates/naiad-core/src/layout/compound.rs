@@ -1145,9 +1145,7 @@ impl Compound<'_> {
                 continue;
             }
             let Built {
-                lnodes,
-                mut ledges,
-                ..
+                lnodes, mut ledges, ..
             } = self.build(q, false);
             orient(&lnodes, &mut ledges);
             let start = start_side(self.order[q].dir);
@@ -1619,7 +1617,9 @@ pub fn compound_layout(
                 stray.push(ei);
                 continue;
             }
-            order[level_of[&(a as i32)]].own.push(LevelEdge { e: ei, a, b });
+            order[level_of[&(a as i32)]]
+                .own
+                .push(LevelEdge { e: ei, a, b });
         } else {
             while nodes[a].parent != nodes[b].parent {
                 a_path.push(a);
@@ -1915,8 +1915,7 @@ pub fn compound_layout(
                     } else {
                         return None;
                     };
-                    (oi != o.ei && r.len() > k + 1 && (r[k + 1] - top).abs() < 1e-6)
-                        .then(|| r[k])
+                    (oi != o.ei && r.len() > k + 1 && (r[k + 1] - top).abs() < 1e-6).then(|| r[k])
                 })
                 .collect();
             x = free_across(member.x + o.offset, &taken, mm.port_pitch, member);

@@ -11,9 +11,9 @@ use std::collections::{HashMap, HashSet};
 use super::compound::{CEdge, CNode, cnode, compound_layout, inherit_crossed_directions};
 use super::layered::{LayeredOptions, edge_on, floor_to};
 use super::types::{
-    Axis, Dir, EdgeRouting, EndMarker, LayoutGraph, LayoutModel, LayoutModelEdge, LayoutModelGroup,
-    LayoutEdge, LayoutGroup, LayoutModelNode, LayoutSpacing, Point, RoutePoint, Side, Size,
-    title_align, title_low,
+    Axis, Dir, EdgeRouting, EndMarker, LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel,
+    LayoutModelEdge, LayoutModelGroup, LayoutModelNode, LayoutSpacing, Point, RoutePoint, Side,
+    Size, title_align, title_low,
 };
 use super::units::{EngineMetrics, PX_ENGINE};
 use crate::jsnum::{cmp, hypot, round as js_round, sort_by};
@@ -744,7 +744,9 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             label_h,
             start: e.start_label.map(|l| (l, before(graph, e, false) + gap)),
             end: e.end_label.map(|l| (l, before(graph, e, true) + gap)),
-            heads: e.heads.map_or(1, |h| u8::from(h.target) | (2 * u8::from(h.source))),
+            heads: e
+                .heads
+                .map_or(1, |h| u8::from(h.target) | (2 * u8::from(h.source))),
             route: Vec::new(),
             label_x: 0.0,
             label_y: 0.0,

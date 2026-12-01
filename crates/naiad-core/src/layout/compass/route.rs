@@ -477,7 +477,12 @@ pub fn detour(p: &[f64], blocked: impl Fn(&Rect) -> Option<Rect>) -> Option<Vec<
 }
 
 /// `p` with run `k` slid off the node box `b`, or `None` when no slide keeps it clear.
-fn slid(p: &[f64], k: usize, b: &Rect, blocked: &impl Fn(&Rect) -> Option<Rect>) -> Option<Vec<f64>> {
+fn slid(
+    p: &[f64],
+    k: usize,
+    b: &Rect,
+    blocked: &impl Fn(&Rect) -> Option<Rect>,
+) -> Option<Vec<f64>> {
     let flat = (p[2 * k + 1] - p[2 * k + 3]).abs() < 0.01;
     // The coordinate that slides: y for a flat run, x for an upright one.
     let c = usize::from(flat);

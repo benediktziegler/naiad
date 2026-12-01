@@ -10,6 +10,7 @@ pub mod detour;
 pub mod endpoint;
 pub mod geometry;
 pub mod label;
+pub mod lane_containment;
 pub mod lr_transform;
 pub mod materialized;
 pub mod nudge;

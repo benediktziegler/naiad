@@ -16,7 +16,6 @@
 //! `new Map(nodes.map(n => [n.id, n]))` does (the last node with an id wins).
 
 pub mod adapter;
-pub mod collate;
 pub mod coords;
 pub mod direction;
 pub mod end_labels;
@@ -32,7 +31,7 @@ pub mod self_loops;
 pub mod terminal_reattach;
 pub mod turned;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::LayoutError;
 use super::types::{LayoutGraph, LayoutModel, Padding};
@@ -300,6 +299,16 @@ pub mod edge_routing {
     pub const MIN_ARROWHEAD_SPACING: f64 = 12.0;
     /// Distance under which two routes read as one stroke.
     pub const ROUTE_TOUCH_TOLERANCE: f64 = ARROWHEAD_GAP + EDGE_STROKE_WIDTH;
+    /// Radius of the hop a crossing edge draws over another; `JUMP_RADIUS` in the hops step.
+    pub const LINE_HOP_RADIUS: f64 = 6.0;
+    /// Length of the arrowhead a swimlane edge ends in: v12's `pointEnd-margin` marker.
+    const SWIMLANE_ARROWHEAD_LENGTH: f64 = 10.5;
+    /// How far an edge stops short of its end for a point arrowhead: v12's `markerOffsets`.
+    const ARROW_POINT_PULL_BACK: f64 = 4.0;
+    /// Closest a crossing may come to an end of either edge: the pull-back and the arrowhead
+    /// there, the hop drawn over the crossing, and `ARROWHEAD_GAP` between them.
+    pub const TERMINAL_HOP_CLEARANCE: f64 =
+        ARROW_POINT_PULL_BACK + SWIMLANE_ARROWHEAD_LENGTH + LINE_HOP_RADIUS + ARROWHEAD_GAP;
 }
 
 /// `isDiamondShape`: every name the shape registry accepts for a diamond.
@@ -388,11 +397,13 @@ pub fn run_core(data: &mut Layout) {
     let layer_gap = data.config.rank_spacing;
     let tuning = data.config.tuning;
     let direction = data.direction.clone();
+    let columns_across = direction == "TB" || direction == "BT";
     let (ordered, coordinates, lane_order) = phases::sugiyama(
         data,
         &g,
         &phases::LayoutOptions {
             node_gap,
+            lane_gap: columns_across.then(|| helpers::top_lane_gap(&data.nodes, node_gap)),
             layer_gap,
             ignore_cross_lane_edges: tuning.ignore_cross_lane_edges.unwrap_or(true),
             optimize_ranks_by_crossings: tuning.optimize_ranks_by_crossings.unwrap_or(true),
@@ -401,7 +412,18 @@ pub fn run_core(data: &mut Layout) {
         },
     );
     helpers::write_back(data, &g, &ordered, &coordinates, node_gap, layer_gap);
-    data.lane_order = Some(phases::resolve_top_lane_order(data, lane_order.as_deref()));
+    // The phases size every lane with nodes; the adapter places the rest in this order.
+    let empty: HashSet<String> = data
+        .nodes
+        .iter()
+        .filter(|n| n.is_group && !lane_fit::is_placed(n))
+        .map(|n| n.id.clone())
+        .collect();
+    data.lane_order = Some(phases::with_empty_lanes_beside_declared_neighbours(
+        phases::resolve_top_lane_order(data, lane_order.as_deref()),
+        &phases::top_lane_order(data),
+        &empty,
+    ));
     for e in &mut data.edges {
         e.points = None;
     }
