@@ -1045,12 +1045,7 @@ pub struct TooLarge;
 
 /// Draws a layout laid out on the cell profile: `\n` line ends, no trailing spaces, the empty
 /// margin round the drawing trimmed.
-pub fn draw_c4(
-    model: &C4Model,
-    layout: &C4Layout,
-    glyphs: &Glyphs,
-    budget: i64,
-) -> Result<String, TooLarge> {
+pub fn draw_c4(layout: &C4Layout, glyphs: &Glyphs, budget: i64) -> Result<String, TooLarge> {
     let Some((sx, sy)) = layout.cell else {
         return Err(TooLarge);
     };
@@ -1094,7 +1089,7 @@ pub fn draw_c4(
         .collect();
     for (k, b) in layout.boundaries.iter().enumerate() {
         let r = frames[k];
-        draw_frame(&mut pen, r, model.boundaries[b.index].node_kind.is_none());
+        draw_frame(&mut pen, r, !b.node_kind);
         pen.frame_cells.border(r);
         let right = r.x + r.width - 1;
         let bottom = r.y + r.height - 1;
@@ -1132,13 +1127,13 @@ pub fn draw_c4(
     let mut boundary_boxes: HashMap<&str, EndBox> = HashMap::new();
     for b in &layout.boundaries {
         boundary_boxes
-            .entry(model.boundaries[b.index].alias.as_str())
+            .entry(b.alias.as_str())
             .or_insert_with(|| end_box(&b.r#box));
     }
     let mut element_boxes: HashMap<&str, EndBox> = HashMap::new();
     for e in &layout.elements {
         element_boxes
-            .entry(model.elements[e.index].alias.as_str())
+            .entry(e.alias.as_str())
             .or_insert_with(|| end_box(&e.r#box));
     }
     let box_of = |alias: &str| {
@@ -1149,8 +1144,7 @@ pub fn draw_c4(
     };
     let mut requests: Vec<(&RelationOut, Request)> = Vec::new();
     for rel in &layout.relations {
-        let bag = &model.relations[rel.index];
-        if let (Some(from), Some(to)) = (box_of(&bag.from), box_of(&bag.to))
+        if let (Some(from), Some(to)) = (box_of(&rel.from), box_of(&rel.to))
             && !rel.points.is_empty()
         {
             requests.push((rel, request_of(&pen.grid, rel, from, to)));
@@ -1272,6 +1266,55 @@ pub fn ascii_warnings(model: &C4Model, layout: &C4Layout) -> Vec<Diagnostic> {
     let mut out: Vec<Diagnostic> = (0..3).filter(|&k| found[k]).map(add).collect();
     if given(&[Some(&model.acc_title), Some(&model.acc_descr)]) {
         out.push(add(3));
+    }
+    out
+}
+
+/// c4-beta's: `style` statements whose colours or line apply to something the layout drew,
+/// the legend the layout left out, and `accTitle` and `accDescr`. A relation's description is
+/// its label, so no tooltip.
+pub fn ascii_warnings_beta(model: &crate::C4BetaModel, layout: &C4Layout) -> Vec<Diagnostic> {
+    let boundaries: Vec<&crate::BetaElement> =
+        model.elements.iter().filter(|e| e.boundary).collect();
+    let mut drawn: Vec<(Option<&str>, &[String])> = Vec::new();
+    for e in &layout.elements {
+        let el = &model.elements[e.index];
+        drawn.push((Some(el.kind), &el.tags));
+    }
+    for b in &layout.boundaries {
+        let el = boundaries[b.index];
+        drawn.push((Some(el.kind), &el.tags));
+    }
+    for r in &layout.relations {
+        drawn.push((None, &model.relations[r.index].tags));
+    }
+    let styled = model.styles.iter().any(|st| {
+        st.entries
+            .iter()
+            .any(|(k, _)| matches!(k.as_str(), "fill" | "stroke" | "color" | "line"))
+            && drawn
+                .iter()
+                .any(|(kind, tags)| *kind == Some(st.target.as_str()) || tags.contains(&st.target))
+    });
+    let add = |what: &str| {
+        Diagnostic::warning(
+            "ASCII_DROPPED",
+            format!("Text output has no {what}; dropped."),
+            Range::default(),
+        )
+    };
+    let mut out = Vec::new();
+    if styled {
+        out.push(add(WHAT[0].1));
+    }
+    if layout.legend_dropped {
+        out.push(add("legend (its swatches key colours)"));
+    }
+    if given(&[
+        Some(model.acc_title.as_str()),
+        Some(model.acc_descr.as_str()),
+    ]) {
+        out.push(add(WHAT[3].1));
     }
     out
 }

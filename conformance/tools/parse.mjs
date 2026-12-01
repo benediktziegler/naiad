@@ -43,6 +43,7 @@ const { parseRequirement } = await mod('diagram-requirement/dist/parser/index.js
 const { parseRailroad } = await mod('diagram-railroad/dist/parser/index.js');
 const { parseBlock } = await mod('diagram-block/dist/parser/index.js');
 const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
+const { parseC4Beta } = await mod('diagram-c4/dist/beta/parser.js');
 const { parseUsecase } = await mod('diagram-usecase/dist/parser/index.js');
 const { parseAgentflow } = await mod('diagram-agentflow/dist/parser/index.js');
 
@@ -4103,6 +4104,167 @@ for (const src of afSources) {
   });
 }
 
+// ---- c4-beta -----------------------------------------------------------------------------
+
+const C4B_CURATED = [
+  'c4-beta',
+  'c4-beta\n',
+  'c4-beta context',
+  'c4-beta deployment\n',
+  'c4-beta landscape',
+  'c4-beta "x"',
+  'c4-beta context extra',
+  '\n\nc4-beta\nperson a "A"',
+  '%% c\nc4-beta\nperson a "A"',
+  'c4-beta\nperson a "A" "B" "C"',
+  'c4-beta\nperson a "A" "B" "C" "D"',
+  'c4-beta\nsoftwareSystem s "S" "d" "t" instances "2" :::x :::y',
+  'c4-beta\ndeploymentNode n "N" "" "Ubuntu" instances "4" {\n  container c "C"\n}',
+  'c4-beta\ndeploymentNode n "N" instances 4',
+  'c4-beta\nperson a',
+  'c4-beta\nperson "A"',
+  'c4-beta\nperson a A',
+  'c4-beta\nactor a "A"',
+  'c4-beta\nactor',
+  'c4-beta\nfoo bar baz',
+  'c4-beta\na',
+  'c4-beta\na b',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> b\na <-- b\na <--> b\na --- b',
+  'c4-beta\nperson a "A"\nperson b "B"\na -> b',
+  'c4-beta\nperson a "A"\nperson b "B"\na ---> b',
+  'c4-beta\nperson a "A"\nperson b "B"\na ----b',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> b : "L" "T" :::t',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> b : L',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> b "L"',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> c',
+  'c4-beta\nperson a "A"\nperson b "B"\nx --> y : "L"',
+  'c4-beta dynamic\nperson a "A"\nperson b "B"\n1: a --> b\n2 : b --> a : "back"\n  3:a-->b',
+  'c4-beta\nperson a "A"\nperson b "B"\n1: a --> b',
+  'c4-beta\nperson a "A"\n1 a --> b',
+  'c4-beta\n12:',
+  'c4-beta\nperson a "A"\nperson a "B"\nperson a "C"',
+  'c4-beta\nsoftwareSystem s "S" {\n  container c "C"\n  container c "D"\n}',
+  'c4-beta\nsoftwareSystem s "S" {\n  container c "C"\n  a --> c\n}',
+  'c4-beta\nsoftwareSystem s "S" {\n  title T\n}',
+  'c4-beta\nsoftwareSystem s "S" {}',
+  'c4-beta\nsoftwareSystem s "S" { }',
+  'c4-beta\nsoftwareSystem s "S" { container c "C" }',
+  'c4-beta\nsoftwareSystem s "S" {\n  container c "C"',
+  'c4-beta\nsoftwareSystem s "S" {\n  group g "G" {\n    container c "C"\n  }',
+  'c4-beta\n}',
+  'c4-beta\n{',
+  'c4-beta\nperson a "A" {\n}\n}',
+  'c4-beta\nperson a "A" }',
+  'c4-beta\nsoftwareSystem s "S" {\n}}',
+  'c4-beta\nfoo s "S" {\n  person a "A"\n}\na --> a',
+  'c4-beta\nsoftwareSystem s "S" "x" "y" "z" {\n  person a "A"\n}\na --> a',
+  'c4-beta\ntitle Hello world\ntitle\ntitle  spaced  %% c',
+  'c4-beta\naccTitle: T\naccTitle T\naccDescr: D',
+  'c4-beta\naccDescr {\n  line one\n   line two\n}\nperson a "A"',
+  'c4-beta\naccDescr {\n  never closed\nperson a "A"',
+  'c4-beta\naccDescr\n{\nx\n}',
+  'c4-beta\ndirection LR\ndirection TB\ndirection BT\ndirection RL',
+  'c4-beta\ndirection lr',
+  'c4-beta\ndirection',
+  'c4-beta\nlegend on\nlegend off',
+  'c4-beta\nlegend maybe',
+  'c4-beta\nstyle x fill:#fff, stroke:#000000, color:red',
+  'c4-beta\nstyle x fill:rgb(1, 2, 3), stroke:hsla(1, 2%, 3%, 0.5)',
+  'c4-beta\nstyle x fill:#12',
+  'c4-beta\nstyle x fill:rgb(1, 2\nperson a "A"',
+  'c4-beta\nstyle x fill:#zzz',
+  'c4-beta\nstyle x fill:red stroke:blue',
+  'c4-beta\nstyle x fill',
+  'c4-beta\nstyle x',
+  'c4-beta\nstyle x line:dashed, shape:cylinder, line:wavy, shape:box, foo:bar',
+  'c4-beta\nstyle person fill:#abc\nstyle external fill:#def',
+  'c4-beta\nstyle x fill:"red"',
+  'c4-beta\nstyle title fill:red',
+  'c4-beta\nperson title "T"',
+  'c4-beta\nperson style "T"',
+  'c4-beta\nperson context "C"\nperson on "O"\ncontext --> on',
+  'c4-beta\nperson a-b "A"\nperson c_d "C"\na-b --> c_d',
+  'c4-beta\nperson a- "A"',
+  'c4-beta\nperson a "unclosed',
+  "c4-beta\nperson a 'single'\nperson b 'it\\'s'",
+  'c4-beta\nperson a "esc \\" quote" "back\\\\slash"',
+  'c4-beta\nperson a "trailing\\',
+  'c4-beta\nperson a "A" :::',
+  'c4-beta\nperson a "A" ::x',
+  'c4-beta\nperson a "A" :::x-y',
+  'c4-beta\nperson a "A" # x',
+  'c4-beta\nperson a "A" @@@',
+  'c4-beta\nperson a "A" %',
+  'c4-beta\nperson a "A" %% comment\n%% only comment',
+  'c4-beta\r\nperson a "A"\r\nperson b "B"\r\na --> b\r\n',
+  'c4-beta\rperson a "A"',
+  '\uFEFFc4-beta\nperson a "A"',
+  '\u00A0c4-beta\nperson a "A"',
+  'c4-beta\n\tperson\ta\t"A"',
+  'c4-beta\nperson a "Ü 😀"\nperson b "日本"\na --> b : "→"',
+  '%%{init: {"theme": "dark"}}%%\nc4-beta\nperson a "A"',
+  'c4-beta\n%%{init: {"theme": "dark"}}%%\nperson a "A"',
+  '---\ntitle: T\n---\nc4-beta\nperson a "A"',
+  'c4-beta\nperson a "A" "" "Browser"\nsoftwareSystem b "B" "" "Java"\ncontainer c "C" "" "Go" instances "2"\n1: a --> b',
+  'c4-beta\ngroup g "G"\ndeploymentNode d "D"\ninfrastructureNode i "I" "" "nginx"\ncomponent k "K"',
+  'c4-beta\ngroup g1 "1" {\n  group g2 "2" {\n    group g3 "3" {\n      person a "A"\n    }\n  }\n}',
+  'c4-beta\nperson a "A"\nperson b "B"\na --> b\na --> b\na --> b',
+  'c4-beta\nperson a "A"\na --> a : "self"',
+  'c4-beta\nperson a "A" \n  \nperson b "B"   ',
+];
+const C4B_WORDS = ['person', 'softwareSystem', 'container', 'component', 'group', 'deploymentNode', 'infrastructureNode', 'instances', '"x"', "'y'", '"', 'a', 'b', '-->', '<--', '<-->', '---', '->', ':', ':::t', '{', '}', ',', '#fff', 'rgb(1,2,3)', 'title', 'accTitle:', 'accDescr', 'direction', 'LR', 'legend', 'on', 'style', 'fill:red', '1:', '%% c', '%', '@', ''];
+function randomC4Beta(valid) {
+  const lines = pick(0.95) ? [`c4-beta${pick(0.5) ? ' ' + any(['context', 'container', 'component', 'dynamic', 'deployment']) : ''}`] : [];
+  const n = int(0, 12);
+  let depth = 0;
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  for (let i = 0; i < n; i++) {
+    const pad = ' '.repeat(2 * depth);
+    if (!valid) {
+      const w = [];
+      for (let j = int(1, 6); j > 0; j--) w.push(any(C4B_WORDS));
+      lines.push(pad + w.join(pick(0.7) ? ' ' : ''));
+      continue;
+    }
+    const k = int(0, 11);
+    const q = () => `"${any(['A', 'Web app', '', 'x y', 'Ü', 'a\\"b'])}"`;
+    const kind = any(['person', 'softwareSystem', 'container', 'component', 'group', 'deploymentNode', 'infrastructureNode']);
+    const tags = () => (pick(0.3) ? ` :::${any(['external', 't', 'db'])}` : '');
+    if (k <= 3) lines.push(`${pad}${kind} ${any(ids)} ${q()}${pick(0.5) ? ` ${q()}` : ''}${pick(0.3) ? ` ${q()}` : ''}${pick(0.1) ? ' instances "3"' : ''}${tags()}`);
+    else if (k <= 5 && depth === 0) lines.push(`${pick(0.2) ? `${int(1, 9)}: ` : ''}${any(ids)} ${any(['-->', '<--', '<-->', '---'])} ${any(ids)}${pick(0.6) ? ` : ${q()}${pick(0.4) ? ` ${q()}` : ''}` : ''}${tags()}`);
+    else if (k === 6 && depth < 3) {
+      lines.push(`${pad}${kind} b${i} ${q()} {`);
+      depth++;
+    } else if (k === 7 && depth > 0) {
+      depth--;
+      lines.push(' '.repeat(2 * depth) + '}');
+    } else if (k === 8 && depth === 0) lines.push(any(['title T', 'accTitle: x', 'accDescr: y', 'direction LR', 'legend off', `style ${any(['t', 'db', 'person'])} ${any(['fill:#abc', 'stroke:red', 'line:dashed', 'shape:cylinder', 'fill:#12', 'width:3'])}`]));
+    else lines.push(pad + '%% comment');
+  }
+  while (valid && depth > 0 && pick(0.8)) {
+    depth--;
+    lines.push(' '.repeat(2 * depth) + '}');
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const c4bCases = [];
+const c4bSources = [...C4B_CURATED];
+for (let c = 0; c < 800; c++) c4bSources.push(randomC4Beta(c % 2 === 0));
+for (const src of c4bSources) {
+  const r = parseC4Beta(src);
+  const { warnings: _w, ...model } = r.model;
+  c4bCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -4135,8 +4297,9 @@ writeFileSync(join(out, 'requirement.json'), JSON.stringify(reqCases, null, 1) +
 writeFileSync(join(out, 'railroad.json'), JSON.stringify(rrCases, null, 1) + '\n');
 writeFileSync(join(out, 'block.json'), JSON.stringify(blockCases, null, 1) + '\n');
 writeFileSync(join(out, 'c4.json'), JSON.stringify(c4Cases, null, 1) + '\n');
+writeFileSync(join(out, 'c4beta.json'), JSON.stringify(c4bCases, null, 1) + '\n');
 writeFileSync(join(out, 'usecase.json'), JSON.stringify(ucCases, null, 1) + '\n');
 writeFileSync(join(out, 'agentflow.json'), JSON.stringify(afCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${ucCases.length} usecase, ${afCases.length} agentflow and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${c4bCases.length} c4-beta, ${ucCases.length} usecase, ${afCases.length} agentflow and ${yamlCases.length} YAML cases`,
 );
