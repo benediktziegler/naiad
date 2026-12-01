@@ -2339,6 +2339,9 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
     // lane. An edge whose ends share a lane, and whose route then leaves it, is put back on its
     // best route inside the lane (mermaid-js/mermaid#8698); one with none keeps its route.
     let lanes = LaneModel::build(nodes);
+    // The routes as they stand, built once and kept current as edges are put back.
+    type Routes = (Vec<Vec<P>>, Vec<Vec<Segment>>, Vec<RouteShape>);
+    let mut snapshot: Option<Routes> = None;
     for p in 0..vis.len() {
         let k = vis[p];
         let Some(band) = shared_lane_band(&edges[k], &lanes, nodes, map) else {
@@ -2347,9 +2350,12 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
         if stays_inside_band(pts_of(&edges[k]), &band) {
             continue;
         }
-        let base_pts: Vec<Vec<P>> = vis.iter().map(|&k| points_with(edges, k, &[])).collect();
-        let base: Vec<Vec<Segment>> = base_pts.iter().map(|p| segs(p)).collect();
-        let base_shapes: Vec<RouteShape> = base_pts.iter().map(|p| RouteShape::new(p)).collect();
+        let (base_pts, base, base_shapes) = &*snapshot.get_or_insert_with(|| {
+            let pts: Vec<Vec<P>> = vis.iter().map(|&k| points_with(edges, k, &[])).collect();
+            let sg = pts.iter().map(|p| segs(p)).collect();
+            let shapes = pts.iter().map(|p| RouteShape::new(p)).collect();
+            (pts, sg, shapes)
+        });
         // A lane's own outer tracks run just outside the nodes it holds, inside its box.
         let inside: Vec<&Rect> = real_nodes
             .iter()
@@ -2454,6 +2460,11 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
         }
         if let Some((path, _)) = best {
             edges[k].points = Some(path);
+            if let Some((pts, sg, shapes)) = &mut snapshot {
+                pts[p] = points_with(edges, k, &[]);
+                sg[p] = segs(&pts[p]);
+                shapes[p] = RouteShape::new(&pts[p]);
+            }
         }
     }
 }

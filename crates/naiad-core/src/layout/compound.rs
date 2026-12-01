@@ -577,6 +577,11 @@ fn free_across(want: f64, taken: &[f64], pitch: f64, member: &CNode) -> f64 {
     for step in [pitch, -pitch] {
         let mut x = want;
         while taken.iter().any(|t| (t - x).abs() < pitch - 1e-6) {
+            // Past the member's edge and moving away it can only fail the test below: stop
+            // (upstream walks on), so many lines on one member stay linear in its width.
+            if 2.0 * (x - member.x).abs() > member.w - pitch && (x - member.x) * step > 0.0 {
+                break;
+            }
             x += step;
         }
         if 2.0 * (x - member.x).abs() <= member.w - pitch {
@@ -1563,6 +1568,7 @@ pub fn compound_layout(
     // Every group border an edge crosses costs a port. Past the budget, an edge is drawn between
     // the groups that hold its ends, at the level they share.
     let mut ports = 0usize;
+    let mut own_ports = 0usize;
     for e in edges.iter_mut() {
         let mut a = e.src;
         let mut b = e.dst;
@@ -1580,12 +1586,18 @@ pub fn compound_layout(
             b = nodes[b].parent as usize;
             crossed += 2;
         }
-        if a == b {
+        // An unlabelled edge between a group and its own member (px) takes a port in every
+        // level down to the member too: it counts against the budget, though not towards
+        // `ports`, which decides the ordering below as upstream counts it.
+        let own = a == b;
+        if own && (grid != 0.0 || e.label_w > 0.0) {
             continue;
         }
-        if ports + crossed > MAX_PORTS {
+        if ports + own_ports + crossed > MAX_PORTS {
             e.src = a;
             e.dst = b;
+        } else if own {
+            own_ports += crossed;
         } else {
             ports += crossed;
         }

@@ -840,6 +840,11 @@ fn channel(
     };
     let mut points = settle(found.points, boxes, others, ai, bi, lanes);
     let n = points.len();
+    // Two ports on one grid node give a path of one corner, which has no inner segment to
+    // put the ends on; route it another way rather than read past the path.
+    if n < 4 {
+        return None;
+    }
     let start = starts[found.start];
     let end = ends[found.end];
     (points[0], points[1]) = on_outline(a, &start, points[2], points[3]);
