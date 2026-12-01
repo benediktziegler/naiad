@@ -86,6 +86,11 @@ pub fn parse(
     p.document();
     p.sync();
     let (mut model, errors) = std::mem::take(&mut p.db).model();
+    model.title = pre
+        .front_matter
+        .as_ref()
+        .and_then(|f| f.title.clone())
+        .filter(|t| !t.is_empty());
     let mut diags = p.diags;
     diags.extend(
         errors

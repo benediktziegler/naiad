@@ -3,6 +3,7 @@
 
 pub mod arrowheads;
 pub mod document;
+pub mod generic_types;
 pub mod graph;
 pub mod route;
 pub mod shapes;

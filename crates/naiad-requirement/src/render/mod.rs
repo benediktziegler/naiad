@@ -5,20 +5,20 @@
 //! their markers, their labels, the boxes, then the front-matter title.
 
 pub(crate) mod markers;
-pub(crate) mod route;
 
 use std::collections::HashMap;
 
 use naiad_core::layout::{LayoutModelEdge, LayoutModelNode};
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value, translate};
-use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
 use crate::layout::{BoxView, Prepared, RelationView, RequirementLayout, metrics as m};
 use crate::model::RequirementModel;
 use markers::{End, draw_marker};
-use route::{Curve, route_path};
+use naiad_core::shared::document::{Palette, PaletteSlot, palette_slots, title_at, titled_view_box};
+use naiad_core::shared::graph::{TagPaint, edge_label};
+use naiad_core::shared::route::{Curve, route_path};
 
 fn cls(names: &[String]) -> String {
     let mut out = String::new();
@@ -43,12 +43,6 @@ fn n(v: f64) -> Value {
     Value::Num(v)
 }
 
-struct Slot {
-    id: String,
-    stroke: String,
-    fill: Option<String>,
-}
-
 struct BoxPaint {
     fill: String,
     stroke: String,
@@ -65,22 +59,13 @@ struct Paint {
     line: Option<(String, String)>,
     label: Option<(String, String)>,
     title: Option<String>,
-    border: Vec<String>,
-    bkg: Vec<String>,
+    palette: Palette,
 }
 
 impl Paint {
     /// Per-box palette colour: on only when the theme carries a `borderColorArray`.
-    fn slot_of(&self, n: usize) -> Option<Slot> {
-        if self.border.is_empty() {
-            return None;
-        }
-        let slot = n % self.border.len();
-        Some(Slot {
-            id: format!("color-{slot}"),
-            stroke: self.border[slot].clone(),
-            fill: (!self.bkg.is_empty()).then(|| self.bkg[n % self.bkg.len()].clone()),
-        })
+    fn slot_of(&self, n: usize) -> Option<PaletteSlot> {
+        self.palette.slot(n)
     }
 }
 
@@ -115,8 +100,7 @@ fn paints(theme: &Theme, p: &Prepared<'_>) -> Paint {
         )
     });
     let title = p.title.as_ref().map(|_| theme.color("textColor"));
-    let border = theme.palette("borderColorArray");
-    let bkg = theme.palette("bkgColorArray");
+    let palette = palette_slots(theme, false);
     Paint {
         font,
         font_size,
@@ -124,8 +108,7 @@ fn paints(theme: &Theme, p: &Prepared<'_>) -> Paint {
         line,
         label,
         title,
-        border,
-        bkg,
+        palette,
     }
 }
 
@@ -146,43 +129,6 @@ struct Scene<'a, 'b> {
     paint: Paint,
     nodes: HashMap<&'b str, &'b LayoutModelNode>,
     edges: HashMap<&'b str, &'b LayoutModelEdge>,
-}
-
-struct Frame {
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    title: Option<(f64, f64)>,
-}
-
-/// v12 writes the title centred over the drawing with its baseline `TITLE_MARGIN` above the
-/// layout's origin, then fits the viewBox to everything with 8 around it.
-fn frame_of(width: f64, height: f64, title: Option<&LabelBox>) -> Frame {
-    let w = width.max(1.0);
-    let h = height.max(1.0);
-    let Some(t) = title else {
-        return Frame {
-            x: 0.0,
-            y: 0.0,
-            width: w,
-            height: h,
-            title: None,
-        };
-    };
-    let cx = width / 2.0;
-    let top = -m::TITLE_MARGIN - t.baseline;
-    let pad = m::VIEW_BOX_PADDING;
-    let x0 = 0.0f64.min(cx - t.width / 2.0 - pad);
-    let x1 = w.max(cx + t.width / 2.0 + pad);
-    let y0 = 0.0f64.min(top - pad);
-    Frame {
-        x: x0,
-        y: y0,
-        width: x1 - x0,
-        height: h - y0,
-        title: Some((cx, top + t.height / 2.0)),
-    }
 }
 
 /// Writes the whole `<svg>` document for a laid-out requirement diagram.
@@ -211,8 +157,19 @@ pub fn render_requirement(
             .map(|r| (r.id.as_str(), r))
             .collect(),
     };
-    let frame = frame_of(laid.model.width, laid.model.height, p.title.as_ref());
-    open_root(&mut sc, model, &frame);
+    // v12 writes the title centred over the drawing with its baseline `titleTopMargin` (25)
+    // above the layout's origin, then fits the viewBox to everything with 8 around it.
+    let title = p
+        .title
+        .clone()
+        .map(|t| title_at(t, laid.model.width, m::TITLE_MARGIN));
+    let view_box = titled_view_box(
+        laid.model.width,
+        laid.model.height,
+        title.as_ref(),
+        m::VIEW_BOX_PADDING,
+    );
+    open_root(&mut sc, model, view_box);
     sc.w.open(
         "g",
         &[("class", Some(s("edgePaths"))), ("fill", Some(s("none")))],
@@ -232,27 +189,23 @@ pub fn render_requirement(
         draw_box(&mut sc, view);
     }
     sc.w.close();
-    if let (Some(t), Some((x, y))) = (&p.title, frame.title) {
+    if let Some(t) = &title {
         let attrs = Attrs::new()
             .with("class", s("requirementDiagramTitleText"))
             .with("fill", sc.paint.title.clone().map(Value::Str));
-        sc.w.label(t, x, y, &attrs);
+        sc.w.label(&t.label, t.x, t.y, &attrs);
     }
     sc.w.close();
     sc.w.finish()
 }
 
-fn open_root(sc: &mut Scene<'_, '_>, model: &RequirementModel, frame: &Frame) {
-    let x = frame.x.floor();
-    let y = frame.y.floor();
-    let width = ((frame.x + frame.width).ceil() - x).max(1.0);
-    let height = ((frame.y + frame.height).ceil() - y).max(1.0);
+fn open_root(sc: &mut Scene<'_, '_>, model: &RequirementModel, view_box: [f64; 4]) {
     naiad_core::svg::open_root(
         &mut sc.w,
         &naiad_core::svg::Root {
             class: "mermaid-requirement requirementDiagram",
             roledescription: "requirement",
-            view_box: [x, y, width, height],
+            view_box,
             use_max_width: sc.ctx.use_max_width,
             id: sc.ctx.id,
             title: js_trim(&model.acc_title),
@@ -316,6 +269,8 @@ fn draw_relation(sc: &mut Scene<'_, '_>, r: &RelationView<'_>) {
     }
 }
 
+/// A relation's label as the shared tag (D626–D628): bordered 1 px solid in the relation
+/// colour, solid on dashed lines too, and as large as the room the layout reserved.
 fn draw_relation_label(sc: &mut Scene<'_, '_>, r: &RelationView<'_>) {
     let Some(at) = sc.edges.get(r.id.as_str()).and_then(|e| e.label) else {
         return;
@@ -326,24 +281,17 @@ fn draw_relation_label(sc: &mut Scene<'_, '_>, r: &RelationView<'_>) {
     let Some((fill, text)) = sc.paint.label.clone() else {
         return;
     };
-    let lw = r.label.width + 2.0 * m::LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[
-            ("class", Some(s("edgeLabel"))),
-            ("data-id", Some(s(r.data_id.clone()))),
-        ],
-    );
-    let rect = Attrs::new()
-        .with("class", s("labelBkg"))
-        .with("x", n(at.x - lw / 2.0))
-        .with("y", n(at.y - r.label.height / 2.0))
-        .with("width", n(lw))
-        .with("height", n(r.label.height))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
-    sc.w.label(&r.label, at.x, at.y, &Attrs::new().with("fill", s(text)));
-    sc.w.close();
+    let Some((line, _)) = &sc.paint.line else {
+        return;
+    };
+    let text = Attrs::new().with("fill", s(text));
+    let paint = TagPaint {
+        fill: Some(s(fill)),
+        stroke: Some(s(line.clone())),
+        text: &text,
+        patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+    };
+    edge_label(&mut sc.w, &r.label, (at.x, at.y), &r.data_id, &paint);
 }
 
 fn draw_box(sc: &mut Scene<'_, '_>, view: &BoxView<'_>) {

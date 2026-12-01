@@ -88,7 +88,12 @@ pub fn parse(
     p.document();
     p.drain();
     let db = std::mem::take(&mut p.db);
-    let model = db.build();
+    let mut model = db.build();
+    model.title = pre
+        .front_matter
+        .as_ref()
+        .and_then(|f| f.title.clone())
+        .filter(|t| !t.is_empty());
     diagnostics.extend(p.diags.into_iter().map(|d| Diagnostic {
         code: d.code.into(),
         message: d.message,

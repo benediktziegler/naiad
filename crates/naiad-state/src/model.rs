@@ -32,6 +32,9 @@ pub struct StateModel {
     pub acc_title: String,
     /// The accessible description.
     pub acc_descr: String,
+    /// The front-matter title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// A state.
@@ -437,8 +440,25 @@ impl StateBuilder {
             links: self.links,
             acc_title: self.acc_title,
             acc_descr: self.acc_descr,
+            title: None,
         };
         (model, self.notes_out)
+    }
+
+    /// Whether the scope `scope` is the state `id` or sits inside it, by the parents filed so
+    /// far. v12 files a state under every scope that mentions it, so `Boot --> Running` written
+    /// inside `Boot` made `Boot` its own parent, and no layout survives a loop in the tree (#688).
+    /// Such a mention moves nothing: the state stays where it was. The parents therefore always
+    /// form a tree, which is also why this walk ends.
+    fn holds(&self, id: &str, scope: &str) -> bool {
+        let mut at = Some(scope);
+        while let Some(a) = at {
+            if a == id {
+                return true;
+            }
+            at = self.records.get(a).and_then(|r| r.parent.as_deref());
+        }
+        false
     }
 
     /// v12 `docTranslator`.
@@ -750,10 +770,11 @@ impl StateBuilder {
                 }
             }
         }
-        let rec = self.records.get_mut(&id).expect("inserted");
         if let Some(p) = parent
             && p.id != "root"
+            && !self.holds(&id, &p.id)
         {
+            let rec = self.records.get_mut(&id).expect("inserted");
             rec.parent = Some(p.id.clone());
         }
         if let Some(n) = &item.note {

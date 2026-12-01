@@ -25,6 +25,9 @@ pub struct ErModel {
     pub acc_title: String,
     /// The accessible description.
     pub acc_descr: String,
+    /// The front-matter title.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// Whether any `style`, `classDef` or `class` statement was read (text output warns).
     #[serde(skip)]
     pub has_style: bool,
@@ -364,6 +367,7 @@ impl ErBuilder {
             classes: self.classes,
             acc_title: self.acc_title,
             acc_descr: self.acc_descr,
+            title: None,
             has_style: self.has_style,
             has_acc: self.has_acc,
         }

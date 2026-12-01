@@ -301,7 +301,7 @@ pub fn bars_of(c: &mut Chart<'_, '_>) -> Vec<Bar> {
         };
         let rect = rect_of(c, &span);
         let label = label_of(c, &span);
-        c.bounds.rect(rect);
+        c.bounds.add(rect);
         let pivot = span.milestone.then(|| pivot_of(c, &span));
         if let Some(p) = pivot {
             turned(c, rect, p);

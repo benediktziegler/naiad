@@ -493,6 +493,12 @@ pub fn time_format(specifier: &str, t: Time) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn one_instant_has_one_tick() {
+        let t = 1_704_448_800_000.0;
+        assert_eq!(super::auto_ticks(t, t, 10.0), vec![t]);
+    }
+
     use super::*;
 
     #[test]

@@ -97,9 +97,19 @@ impl Bounds {
         self
     }
 
-    /// Takes in a rectangle.
+    /// Takes in a rectangle by its two corners (a negative size still counts).
     pub fn rect(&mut self, r: Rect) -> &mut Self {
         self.point(r.x, r.y).point(r.x + r.width, r.y + r.height)
+    }
+
+    /// Takes in a rectangle as upstream's `RectUnion.add`: its left and top, then its right and
+    /// bottom edges.
+    pub fn add(&mut self, r: Rect) -> &mut Self {
+        self.x1 = self.x1.min(r.x);
+        self.y1 = self.y1.min(r.y);
+        self.x2 = self.x2.max(r.x + r.width);
+        self.y2 = self.y2.max(r.y + r.height);
+        self
     }
 
     /// Takes in a label's box from its anchor and first baseline.
@@ -110,7 +120,7 @@ impl Bounds {
             Anchor::Middle => w / 2.0,
             Anchor::End => w,
         };
-        self.rect(Rect {
+        self.add(Rect {
             x: x - shift,
             y: y - text.baseline,
             width: w,

@@ -17,13 +17,14 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, v12_label,
     layout_label_with,
 };
 use naiad_core::theme::Theme;
 
 use crate::model::{BoxFields, Relation, ReqBox, RequirementModel};
-use crate::render::route::Curve;
+use naiad_core::shared::graph::text_style;
+use naiad_core::shared::route::{Curve, curve_kind, curve_routing};
 
 /// The requirement diagram's px metrics (upstream `REQUIREMENT_METRICS`).
 pub mod metrics {
@@ -53,10 +54,6 @@ pub mod metrics {
     pub const TITLE_MARGIN: f64 = 25.0;
     /// Around the drawing.
     pub const VIEW_BOX_PADDING: f64 = 8.0;
-    /// Room left and right of a relation label on its chip.
-    pub const LABEL_PAD: f64 = 4.0;
-    /// A font size a style sets is taken below this, in px.
-    pub const MAX_FONT_SIZE: f64 = 1000.0;
     /// A body line's value is cut to this many cells in text output.
     pub const CELL_VALUE: f64 = 40.0;
     /// Cells the `contains` mark takes across a vertical line.
@@ -127,18 +124,6 @@ fn marker_room(g: MarkerGeometry) -> EndMarker {
     EndMarker {
         length: up(a.0.max(c.0)),
         width: up(a.1.max(c.1)),
-    }
-}
-
-/// v12's curve names; any other name is an S-curve.
-pub fn requirement_curve(curve: &str) -> Curve {
-    match curve {
-        "linear" => Curve::Linear,
-        "step" => Curve::Step,
-        "stepBefore" => Curve::StepBefore,
-        "stepAfter" => Curve::StepAfter,
-        "rounded" => Curve::Rounded,
-        _ => Curve::Curved,
     }
 }
 
@@ -295,29 +280,6 @@ pub struct RequirementLayout<'a> {
     pub prepared: Prepared<'a>,
 }
 
-fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
-    let t = &style.text;
-    let weight = t.str("font-weight");
-    let bold = matches!(weight, Some("bold" | "bolder"))
-        || weight.is_some_and(|w| naiad_core::jsnum::parse_number(w) >= 600.0);
-    let mut bits = 0u8;
-    if bold {
-        bits |= Style::BOLD.0;
-    }
-    if t.str("font-style") == Some("italic") {
-        bits |= Style::ITALIC.0;
-    }
-    let size = t.str("font-size").and_then(|s| font_size_px(s, font.size));
-    let f = match size {
-        Some(s) if s > 0.0 && s < m::MAX_FONT_SIZE => Font {
-            size: s,
-            ..font.clone()
-        },
-        _ => font.clone(),
-    };
-    (f, Style(bits))
-}
-
 struct Env<'m> {
     font: Font,
     measurer: &'m dyn Measurer,
@@ -327,17 +289,16 @@ struct Env<'m> {
 
 impl Env<'_> {
     fn measure(&self, text: &str, font: &Font, bits: Style) -> LabelBox {
+        let (shown, mode) = v12_label(text);
         layout_label_with(
-            text,
+            &shown,
             font,
             f64::INFINITY,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown: true,
                 style: bits,
-                keep_words: false,
-                ..Default::default()
+                ..mode
             },
         )
     }
@@ -561,7 +522,7 @@ pub fn prepare<'a>(
             contains: r.kind == "contains",
         });
     }
-    let curve = requirement_curve(curve.unwrap_or("rounded"));
+    let curve = curve_kind(Some(curve.unwrap_or("rounded")), Some(&mut |w| warnings.push(w)));
     let (graph, markers) = if cells {
         (cell_graph(model, &boxes, &relations, units), None)
     } else {
@@ -571,12 +532,26 @@ pub fn prepare<'a>(
             Some(g),
         )
     };
+    // v12 `insertTitle` writes the title as plain text in the diagram's font: no inline boxes.
+    // Text output prints it as written, so only the px drawing reports the tags it loses.
     let title = model
         .title
         .as_deref()
         .map(js_trim)
         .filter(|t| !t.is_empty())
-        .map(|t| layout_label(t, &env.font, f64::INFINITY, measurer));
+        .map(|t| {
+            layout_label_with(
+                t,
+                &env.font,
+                f64::INFINITY,
+                measurer,
+                LabelOptions {
+                    inline: (!cells).then_some(env.inline),
+                    tags_only: true,
+                    ..LabelOptions::default()
+                },
+            )
+        });
     Prepared {
         graph,
         boxes,
@@ -653,11 +628,7 @@ fn px_graph(
         },
         turned_spacing: None,
         diagram_padding: Some(m::VIEW_BOX_PADDING),
-        routing: Some(match curve {
-            Curve::Linear => EdgeRouting::Straight,
-            Curve::Curved => EdgeRouting::Curved,
-            _ => EdgeRouting::Stepped,
-        }),
+        routing: Some(curve_routing(curve)),
         head_room: Some(room.length),
         available_width: None,
         metrics: Some(EngineMetrics {

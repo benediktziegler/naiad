@@ -379,6 +379,7 @@ fn draw_bar(s: &mut Scene<'_>, b: &Bar, i: usize) {
     });
     let attrs = [
         ("class", Some(bar_class(b).into())),
+        ("cursor", b.clickable.then(|| Value::from("pointer"))),
         ("data-id", st(&b.id)),
         ("data-ast", st(&b.ast)),
         ("x", num(b.rect.x)),
@@ -413,6 +414,7 @@ fn draw_label(s: &mut Scene<'_>, b: &Bar, i: usize) {
     };
     let attrs = [
         ("class", Some(label_class(b).into())),
+        ("cursor", b.clickable.then(|| Value::from("pointer"))),
         ("data-id", st(&b.id)),
         ("fill", st(&s.paint.labels[i])),
         ("font-size", num(size)),

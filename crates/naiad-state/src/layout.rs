@@ -257,9 +257,8 @@ struct Measure<'m> {
 }
 
 impl Measure<'_> {
-    fn label(&self, text: &str, style: &CheckedStyle, max: f64) -> LabelBox {
+    fn measure(&self, text: &str, mode: LabelOptions<'_>, style: &CheckedStyle, max: f64) -> LabelBox {
         let (f, bits) = text_style(style, &self.font);
-        // v12 gives every state, note and transition label `labelType: 'markdown'`.
         layout_label_with(
             text,
             &f,
@@ -267,12 +266,24 @@ impl Measure<'_> {
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown: true,
                 style: bits,
-                keep_words: false,
-                ..Default::default()
+                // v12's HTML labels kept a long word whole (#649).
+                keep_words: true,
+                ..mode
             },
         )
+    }
+
+    /// A v12 Markdown label (v12 gives every state, note and transition label
+    /// `labelType: 'markdown'`).
+    fn label(&self, text: &str, style: &CheckedStyle, max: f64) -> LabelBox {
+        let (text, mode) = naiad_core::text::v12_label(text);
+        self.measure(&text, mode, style, max)
+    }
+
+    /// A label in the plain mode.
+    fn plain(&self, text: &str, style: &CheckedStyle, max: f64) -> LabelBox {
+        self.measure(text, LabelOptions::default(), style, max)
     }
 
     /// The checked style of class names plus own declarations, one per distinct list.
@@ -687,9 +698,11 @@ fn measure_state<'a>(
             pseudo(&mut view, shape, w, h);
         }
         _ if s.descriptions.len() > 1 => {
-            // v12 `rectWithTitle`: the id as a title, a divider, then the description lines.
-            let label = m.label(&s.id, &view.style, m.wrap);
-            let rows = m.label(&s.descriptions.join("\n"), &view.style, m.wrap);
+            // v12 `rectWithTitle`: the first description as the title, a divider, then the
+            // other description lines (v12 stateDb `label[0]` and `label.slice(1)`). The id is
+            // not drawn.
+            let label = m.plain(&s.descriptions[0], &view.style, m.wrap);
+            let rows = m.plain(&s.descriptions[1..].join("\n"), &view.style, m.wrap);
             let wide = if label.width > rows.width {
                 label.width
             } else {

@@ -108,6 +108,7 @@ pub fn render_preprocessed(
         theme: &theme,
         config,
         id,
+        measurer,
     };
     let svg = render_er(&model, &laid, &ctx);
     Ok(Rendered { svg, warnings })

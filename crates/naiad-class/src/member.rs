@@ -180,82 +180,40 @@ pub fn read_member(line: &str) -> Option<Read> {
     (!text.is_empty()).then(|| Read::Member(attribute(text)))
 }
 
-fn tildes(s: &str) -> usize {
-    s.matches('~').count()
-}
-
-/// v12 `processSet`: the `~`s paired from both ends inwards become `<` … `>`.
-fn process_set(input: &str) -> String {
-    let count = tildes(input);
-    if count <= 1 {
-        return input.to_owned();
-    }
-    let mut text = input;
-    let mut lead = false;
-    if !count.is_multiple_of(2) && text.starts_with('~') {
-        text = &text[1..];
-        lead = true;
-    }
-    let mut chars: Vec<char> = text.chars().collect();
-    let at: Vec<usize> = chars
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| **c == '~')
-        .map(|(i, _)| i)
-        .collect();
-    let mut k = 0;
-    while k + 1 + k < at.len() {
-        chars[at[k]] = '<';
-        chars[at[at.len() - 1 - k]] = '>';
-        k += 1;
-    }
-    let body: String = chars.into_iter().collect();
-    if lead { format!("~{body}") } else { body }
-}
+pub use naiad_core::shared::generic_types::{LITERAL, REFERENCES};
 
 /// v12 `parseGenericTypes`: `List~int~` → `List<int>`, `Map~K, V~` → `Map<K, V>`.
 pub fn parse_generic_types(input: &str) -> String {
-    let mut sets: Vec<String> = Vec::new();
-    let parts: Vec<&str> = input.split(',').collect();
-    for (i, p) in parts.iter().enumerate() {
-        sets.push((*p).to_owned());
-        if i + 1 < parts.len() {
-            sets.push(",".into());
+    naiad_core::shared::generic_types::parse_generic_types(input, LITERAL)
+}
+
+/// A member's text with each generic's `~ … ~` as `brackets`.
+fn shown(m: &ClassMember, brackets: (&str, &str)) -> String {
+    use naiad_core::shared::generic_types::parse_generic_types as generics;
+    let mut text = format!("{}{}", m.visibility, generics(&m.name, brackets));
+    if m.kind == "method" {
+        text.push_str(&format!(
+            "({})",
+            generics(js_trim(&m.parameters), brackets)
+        ));
+        if !m.return_type.is_empty() {
+            text.push_str(" : ");
+            text.push_str(&generics(&m.return_type, brackets));
         }
     }
-    let mut out: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < sets.len() {
-        let mut set = sets[i].clone();
-        if set == "," && i > 0 && i + 1 < sets.len() {
-            let prev = &sets[i - 1];
-            let next = &sets[i + 1];
-            if tildes(prev) == 1 && tildes(next) == 1 {
-                set = format!("{prev},{next}");
-                i += 1;
-                out.pop();
-            }
-        }
-        out.push(process_set(&set));
-        i += 1;
-    }
-    out.concat()
+    js_trim(&text).to_owned()
+}
+
+/// A member row's text as the label layout reads it: [`member_display`]'s text with the
+/// brackets of each generic as `&lt;` and `&gt;`, so `+List~Data~ items` draws
+/// `+List<Data> items` (D619). A tag the author typed (`<br>`, `<b>`) is still read as markup.
+pub fn member_label(m: &ClassMember) -> String {
+    shown(m, REFERENCES)
 }
 
 /// The text v12's renderer drew for a member (`getDisplayDetails`).
 pub fn member_display(m: &ClassMember) -> String {
-    let mut text = format!("{}{}", m.visibility, parse_generic_types(&m.name));
-    if m.kind == "method" {
-        text.push_str(&format!(
-            "({})",
-            parse_generic_types(js_trim(&m.parameters))
-        ));
-        if !m.return_type.is_empty() {
-            text.push_str(" : ");
-            text.push_str(&parse_generic_types(&m.return_type));
-        }
-    }
-    js_trim(&text).to_owned()
+    shown(m, LITERAL)
 }
 
 #[cfg(test)]

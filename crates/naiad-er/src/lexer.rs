@@ -38,7 +38,7 @@ impl View {
 
     fn end(&self, i: usize) -> usize {
         if i == 0 {
-            return self.ends.first().map_or(0, |&e| e.saturating_sub(1)) as usize;
+            return self.start(0);
         }
         self.ends.get(i - 1).copied().unwrap_or(0) as usize
     }
@@ -121,15 +121,10 @@ pub fn er_view(src: &[u16], from: usize, directives: &[(usize, usize)]) -> View 
         push(ch, s, s + 1);
         i += 1;
     }
-    // The appended `\n`: it starts at the source's end and ends after the last base character.
-    let last_end = if bt.is_empty() {
-        at(0)
-    } else {
-        at(bt.len() - 1) + 1
-    };
+    // The appended `\n`: it starts and ends at the source's end.
     text.push(10);
     starts.push(src.len() as u32);
-    ends.push(last_end as u32);
+    ends.push(src.len() as u32);
     starts.push(src.len() as u32);
     // Comments and directives as trivia: a directive that starts a comment's line is trivia of
     // its own, and the comment starts after it.

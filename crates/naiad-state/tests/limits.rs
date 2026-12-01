@@ -35,10 +35,10 @@ fn nesting_at_the_limit_renders() {
 }
 
 #[test]
-fn a_crossed_parent_cycle_is_too_deep() {
-    // Upstream's direction lookup recurses forever here and reports a `maxDepth` limit.
+fn a_state_never_becomes_its_own_parent() {
+    // v12 filed `C` under itself here; upstream keeps the parents a tree (#688), so it draws.
     let src = "stateDiagram-v2\n  C --> D\n  state C {\n    state C {\n      A\n    }\n  }\n";
-    assert_eq!(render_codes(src), ["DEPTH_LIMIT"]);
+    assert!(render_codes(src).is_empty());
     let uncrossed = "stateDiagram-v2\n  state C {\n    state C {\n      A\n    }\n  }\n";
     assert!(render_codes(uncrossed).is_empty());
 }

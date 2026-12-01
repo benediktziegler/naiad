@@ -28,6 +28,9 @@ pub struct ErConfig {
     pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px (default 80).
     pub rank_spacing: ConfigLength,
+    /// The room between the front-matter title's baseline and the drawing, in px (25 when
+    /// unset).
+    pub title_top_margin: Option<f64>,
 }
 
 impl Default for ErConfig {
@@ -46,6 +49,7 @@ struct RawConfig {
     entity_padding: Option<Value>,
     node_spacing: Option<Value>,
     rank_spacing: Option<Value>,
+    title_top_margin: Option<Value>,
 }
 
 /// Upstream's `configDefaults` for the `er` section's px sizes.
@@ -66,6 +70,7 @@ impl From<RawConfig> for ErConfig {
             entity_padding: ConfigLength::from_value(r.entity_padding),
             node_spacing: ConfigLength::from_value(r.node_spacing),
             rank_spacing: ConfigLength::from_value(r.rank_spacing),
+            title_top_margin: r.title_top_margin.as_ref().and_then(Value::as_f64),
         }
     }
 }

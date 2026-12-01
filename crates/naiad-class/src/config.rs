@@ -30,6 +30,9 @@ pub struct ClassConfig {
     pub hide_empty_members_box: bool,
     /// Nest namespaces written `A.B` inside `A`.
     pub hierarchical_namespaces: bool,
+    /// The room between the front-matter title's baseline and the drawing, in px (25 when
+    /// unset).
+    pub title_top_margin: Option<f64>,
     /// The edge curve. Upstream reads it from the `flowchart` section (`flowchart.curve`), as
     /// v12 did; the facade copies it here when it is built with the `flowchart` feature.
     /// Unset, edges are `rounded`.
@@ -54,6 +57,7 @@ struct RawConfig {
     diagram_padding: Option<Value>,
     hide_empty_members_box: Option<Value>,
     hierarchical_namespaces: Option<Value>,
+    title_top_margin: Option<Value>,
 }
 
 /// The `class` lengths the layout uses, in px; `None` where the layout's own applies.
@@ -95,6 +99,7 @@ impl From<RawConfig> for ClassConfig {
             diagram_padding: ConfigLength::from_value(r.diagram_padding),
             hide_empty_members_box: matches!(r.hide_empty_members_box, Some(Value::Bool(true))),
             hierarchical_namespaces: !matches!(r.hierarchical_namespaces, Some(Value::Bool(false))),
+            title_top_margin: r.title_top_margin.as_ref().and_then(Value::as_f64),
             curve: None,
         }
     }

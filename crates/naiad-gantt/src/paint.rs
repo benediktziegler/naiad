@@ -48,6 +48,7 @@ const GRID: &str = "gridColor";
 const TODAY: &str = "todayLineColor";
 const VERT: &str = "vertLineColor";
 const INSIDE: &str = "taskTextColor";
+const CRIT: &str = "critTextColor";
 const OUTSIDE: &str = "taskTextOutsideColor";
 const DARK: &str = "taskTextDarkColor";
 
@@ -93,7 +94,13 @@ fn label_colour(bar: &Bar) -> &'static str {
     if outside {
         return if own { OUTSIDE } else { DARK };
     }
-    if own { INSIDE } else { TEXT }
+    // An inside label of a bar in no other state: `.critText0` on a critical bar, else
+    // `.taskText0`.
+    match (own, bar.crit) {
+        (false, _) => TEXT,
+        (true, true) => CRIT,
+        (true, false) => INSIDE,
+    }
 }
 
 /// A bar's fill and stroke.

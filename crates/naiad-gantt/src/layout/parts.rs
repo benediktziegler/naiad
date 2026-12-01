@@ -121,6 +121,7 @@ pub fn bands_of(c: &mut Chart<'_, '_>) -> Vec<Band> {
             width: c.w - env.right_padding * m::BAND_RIGHT_TRIM,
             height: c.gap,
         };
+        // Its corners, not `add`: a `rightPadding` past twice the width makes the width negative.
         c.bounds.rect(rect);
         out.push(Band {
             rect,
@@ -153,7 +154,7 @@ pub fn sections_of(c: &mut Chart<'_, '_>) -> Vec<SectionTitle> {
         let line_height = m::SECTION_LINE_EM * env.fonts.section.size;
         let pitch = (text.lines.len().max(1) - 1) as f64 * line_height;
         let top = y - pitch / 2.0 - text.line_height / 2.0;
-        c.bounds.rect(Rect {
+        c.bounds.add(Rect {
             x: m::SECTION_X,
             y: top,
             width: text.width,
@@ -219,6 +220,8 @@ pub fn excludes_of(
     let y = env.grid_line_start_padding;
     let height = c.h - env.top_padding - env.grid_line_start_padding;
     let cost = day_cost(&model.date_format);
+    let plot_left = env.left_padding;
+    let plot_right = env.left_padding + c.plot_width;
     let mut out = Vec::new();
     let mut run: Option<(Time, Time)> = None;
     let mut d = start;
@@ -230,14 +233,20 @@ pub fn excludes_of(
             let from = time::set_hours(a, 0.0, 0.0, 0.0, 0.0);
             let to = time::set_hours(b, 23.0, 59.0, 59.0, 999.0);
             let x = |t: Time| c.scale(t) + env.left_padding;
-            let r = Rect {
-                x: x(from),
-                y,
-                width: x(to) - x(from),
-                height,
-            };
-            c.bounds.rect(r);
-            out.push(r);
+            // Clamped to the plot: v12 draws a run that starts before the first task outside
+            // its viewBox, where it is clipped; growing the bounds to it would shift the chart.
+            let left = x(from).max(plot_left);
+            let right = x(to).min(plot_right);
+            if right > left {
+                let r = Rect {
+                    x: left,
+                    y,
+                    width: right - left,
+                    height,
+                };
+                c.bounds.add(r);
+                out.push(r);
+            }
         }
         d = dates::add_days(d, 1.0);
     }
@@ -252,9 +261,9 @@ fn ticks_of(
     weekday: &str,
 ) -> (Vec<Time>, Option<(String, f64)>) {
     let auto = || {
-        if start == end {
-            Vec::new()
-        } else if start > end {
+        // d3 gives a one-instant domain a 1 ms step, so its one tick is the instant, and a
+        // reversed domain its ticks in reverse.
+        if start > end {
             let mut t = axis::auto_ticks(end, start, m::TICK_COUNT);
             t.reverse();
             t
@@ -346,7 +355,7 @@ fn ticks_for(c: &Chart<'_, '_>, warnings: &mut Vec<Diagnostic>) -> Vec<Tick> {
 fn axis_bounds(c: &mut Chart<'_, '_>, axis: &Axis, metrics: VerticalMetrics) {
     for t in &axis.ticks {
         c.bounds.point(t.x, axis.y1).point(t.x, axis.y2);
-        c.bounds.rect(Rect {
+        c.bounds.add(Rect {
             x: t.x - t.width / 2.0,
             y: axis.label_y - metrics.ascent,
             width: t.width,
