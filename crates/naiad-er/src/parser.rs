@@ -30,19 +30,19 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParseOptions {
     /// The most entities (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The most relationships (`EDGE_LIMIT`).
-    pub max_edges: usize,
+    pub max_edges: f64,
     /// The deepest subgraph nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_nodes: 10_000,
-            max_edges: 5_000,
-            max_depth: 100,
+            max_nodes: 10_000.0,
+            max_edges: 5_000.0,
+            max_depth: 100.0,
         }
     }
 }
@@ -52,9 +52,9 @@ impl ParseOptions {
     /// integrator's `maxEdges`, `maxNodes` and `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_edges: limits.edges(),
-            max_nodes: limits.nodes(),
-            max_depth: limits.depth(),
+            max_edges: limits.max_edges,
+            max_nodes: limits.max_nodes,
+            max_depth: limits.max_depth,
         }
     }
 }
@@ -297,7 +297,7 @@ struct ErParser<'a> {
     ids: AstIds,
     diags: Vec<Diag>,
     has_errors: bool,
-    max_depth: usize,
+    max_depth: f64,
     frames: Vec<Frame>,
     /// The `{` of the attribute block being read.
     block: Option<(usize, usize)>,
@@ -1007,9 +1007,9 @@ impl<'a> ErParser<'a> {
             start: keyword.range.0,
             items: Vec::new(),
         });
-        if self.frames.len() > self.max_depth {
+        if self.frames.len() as f64 > self.max_depth {
             let n = self.frames.len();
-            let max = self.max_depth;
+            let max = naiad_core::jsnum::to_string(self.max_depth);
             self.error(
                 "DEPTH_LIMIT",
                 format!("Subgraphs are nested {n} deep here, over the limit of {max}. The limit is set by the page or app that renders the diagram."),

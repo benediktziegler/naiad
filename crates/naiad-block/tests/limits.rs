@@ -49,7 +49,7 @@ fn error_codes(r: Result<String, Error>) -> Vec<String> {
 
 #[test]
 fn too_many_blocks() {
-    let max = ParseOptions::default().max_nodes;
+    let max = ParseOptions::default().max_nodes as usize;
     let mut src = String::from("block-beta\ncolumns 50\n");
     for i in 0..=max {
         let _ = writeln!(src, "n{i}");
@@ -59,7 +59,7 @@ fn too_many_blocks() {
 
 #[test]
 fn too_many_edges() {
-    let max = ParseOptions::default().max_edges;
+    let max = ParseOptions::default().max_edges as usize;
     let mut src = String::from("block-beta\na b\n");
     for _ in 0..=max {
         src.push_str("a --> b\n");
@@ -76,7 +76,7 @@ fn deep_nesting_fails() {
         src.push_str(&"end\n".repeat(depth));
         src
     };
-    let max = ParseOptions::default().max_depth;
+    let max = ParseOptions::default().max_depth as usize;
     assert_eq!(error_codes(svg(&nest(max + 1))), ["DEPTH_LIMIT"]);
     // Past the block limit too, and nested far deeper than the stack would allow.
     assert_eq!(

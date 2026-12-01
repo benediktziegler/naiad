@@ -325,6 +325,16 @@ struct Tail {
 /// Parses a use case diagram. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics are among them.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (UsecaseModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the actors, use
+/// cases, boundaries, JSON nodes and notes, `maxEdges` the relationships (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (UsecaseModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -359,6 +369,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (UsecaseModel, Vec<Diagno
         has_style: false,
         has_acc: false,
     };
+    p.b.limits = *limits;
     p.statement(|p| p.header());
     p.document();
     let title = pre.front_matter.as_ref().and_then(|f| f.title.clone());

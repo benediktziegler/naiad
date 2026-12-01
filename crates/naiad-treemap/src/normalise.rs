@@ -33,6 +33,8 @@ pub(crate) struct Row {
     pub value_text: String,
     pub value_range: (usize, usize),
     pub class_selector: Option<String>,
+    /// The name to the value, or to the class when there is one.
+    pub range: (usize, usize),
 }
 
 /// A `classDef` as the parser read it.

@@ -56,13 +56,13 @@ const EMPTY_ENDS: [u16; 6] = [
 #[derive(Debug, Clone, Copy)]
 pub struct ParseOptions {
     /// Expressions nested deeper than this fail with `DEPTH_LIMIT`.
-    pub max_depth: usize,
+    pub max_depth: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_depth: MAX_DEPTH,
+            max_depth: MAX_DEPTH as f64,
         }
     }
 }
@@ -72,7 +72,7 @@ impl ParseOptions {
     /// integrator's `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_depth: limits.depth(),
+            max_depth: limits.max_depth,
         }
     }
 }
@@ -464,7 +464,9 @@ struct Parser<'a> {
     rules: Vec<Rule>,
     /// Rules per name so far: the count and the first one's line.
     named: Vec<(String, usize, usize)>,
+    /// `maxDepth` rounded down, and as given (for the message).
     max_depth: usize,
+    max_depth_given: f64,
     nest: usize,
     title: String,
     acc_title: String,
@@ -496,7 +498,8 @@ impl<'a> Parser<'a> {
             lines: None,
             rules: Vec::new(),
             named: Vec::new(),
-            max_depth: options.max_depth,
+            max_depth: naiad_core::limits::count(options.max_depth),
+            max_depth_given: options.max_depth,
             nest: 0,
             title: String::new(),
             acc_title: String::new(),
@@ -580,7 +583,8 @@ impl<'a> Parser<'a> {
     fn too_deep<T>(&mut self, d: &Draft) -> R<T> {
         let message = format!(
             "Expressions are nested {} deep here, over the limit of {}. The limit is set by the page or app that renders the diagram.",
-            d.height, self.max_depth
+            d.height,
+            naiad_core::jsnum::to_string(self.max_depth_given)
         );
         self.error("DEPTH_LIMIT", message, d.range);
         Err(Stop)

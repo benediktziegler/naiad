@@ -3,12 +3,23 @@
 
 use std::time::{Duration, Instant};
 
+use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
-use naiad_radar::{RadarConfig, render_svg};
+use naiad_core::theme::ThemeConfig;
+use naiad_radar::{RadarConfig, render_preprocessed};
 use serde_json::{Value, json};
 
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
+
 fn render(src: &str, config: &RadarConfig) -> Result<String, naiad_core::Error> {
-    render_svg(src, config, &TableMeasurer, "limits")
+    let pre = preprocess(src);
+    render_preprocessed(src, &pre, config, &unlimited(), &TableMeasurer, "limits").map(|r| r.svg)
 }
 
 #[test]
@@ -58,7 +69,8 @@ fn many_curves_of_named_values_stay_linear() {
         src.push_str(&format!("  curve c{c}{{a{}: 1}}\n", c % 7));
     }
     let start = Instant::now();
-    let (_, diagnostics) = naiad_radar::parse(&src, None);
+    let (_, diagnostics) =
+        naiad_radar::parse_with_limits(&src, None, &naiad_core::limits::Limits::NONE);
     assert_eq!(diagnostics.len(), n);
     assert!(
         diagnostics[0]

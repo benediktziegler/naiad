@@ -23,6 +23,7 @@ pub use layout::{
 pub use model::{Datum, Orientation, Plot, PlotKind, XAxis, XyChartModel, YAxis};
 pub use parser::{
     XYCHART_NO_PLOT, XYCHART_PLOT_BEFORE_AXIS, XYCHART_UNCLOSED_DESCRIPTION, detect, parse,
+    parse_with_limits,
 };
 pub use render::render_xy_chart;
 
@@ -83,7 +84,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

@@ -25,6 +25,7 @@
 
 use std::collections::HashMap;
 
+use naiad_core::limits::{Limits, depth_breach, limit_breach};
 use naiad_core::parser_kit::{
     LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, local_offset,
     significant_tokens, source_view, string,
@@ -110,6 +111,16 @@ fn excerpt(text: &str) -> String {
 /// preprocessed here and the preprocessor's diagnostics are among the ones returned, in source
 /// order with the rest.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreemapModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the sections and
+/// leaves, `maxDepth` their nesting (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (TreemapModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -123,6 +134,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreemapModel, Vec<Diagno
     p.statement(TreemapParser::header);
     p.document();
     let mut found = std::mem::take(&mut p.diags);
+    check_limits(&p.rows, limits, &mut found);
     let parts = Parts {
         rows: std::mem::take(&mut p.rows),
         class_defs: std::mem::take(&mut p.class_defs),
@@ -155,6 +167,30 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (TreemapModel, Vec<Diagno
     // The model's diagnostics are found after the parse: keep the list in source order.
     diagnostics.sort_by_key(|(s, _)| *s);
     (model, diagnostics.into_iter().map(|(_, d)| d).collect())
+}
+
+/// The integrator's limits (#721): the row over `maxNodes`, and the first row nested deeper than
+/// `maxDepth` (a top row is 0 deep; a row sits under the sections indented less than it).
+fn check_limits(rows: &[Row], limits: &Limits, found: &mut Vec<Found>) {
+    for (i, row) in rows.iter().enumerate() {
+        if let Some(m) = limit_breach(i + 1, limits.max_nodes, "sections and leaves") {
+            found.push(("NODE_LIMIT", Severity::Error, m, row.range));
+        }
+    }
+    let mut stack: Vec<usize> = Vec::new();
+    for row in rows {
+        while stack.last().is_some_and(|&indent| indent >= row.indent) {
+            stack.pop();
+        }
+        if stack.len() as f64 > limits.max_depth {
+            let m = depth_breach(stack.len(), limits.max_depth);
+            found.push(("DEPTH_LIMIT", Severity::Error, m, row.range));
+            break;
+        }
+        if !row.leaf {
+            stack.push(row.indent);
+        }
+    }
 }
 
 /// A diagnostic in UTF-16 units: code, severity, message and range.
@@ -747,6 +783,7 @@ impl<'a> TreemapParser<'a> {
             value_text: String::new(),
             value_range: (0, 0),
             class_selector: None,
+            range: name_range,
         };
         if leaf {
             self.i = j + 1;
@@ -758,11 +795,13 @@ impl<'a> TreemapParser<'a> {
             row.value_text = self.raw(v);
             row.value_range = self.range(v);
             row.value = Some(number_value(&row.value_text));
+            row.range.1 = row.value_range.1;
         }
         if self.kind() == t::STYLE_SEPARATOR {
             self.i += 1;
             let c = self.expect(t::ID, None)?;
             row.class_selector = Some(self.raw(c));
+            row.range.1 = self.range(c).1;
         }
         self.rows.push(row);
         Ok(())

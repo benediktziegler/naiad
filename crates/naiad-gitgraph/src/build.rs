@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/parser/build.ts`.
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.4, `src/parser/build.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The model builder: v12's `GitGraphState` (its DB), whose checks are diagnostics.
@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use naiad_core::Severity;
+use naiad_core::limits::limit_breach;
 
 use crate::model::{Branch, Commit, CommitType};
 use crate::parser::Found;
@@ -22,6 +23,8 @@ pub struct Spanned {
 
 /// What a `commit` statement gives the builder.
 pub struct CommitInput {
+    /// The statement keyword, where the `maxNodes` check points without an id.
+    pub keyword: (usize, usize),
     pub id: Option<Spanned>,
     pub message: String,
     pub kind: Option<CommitType>,
@@ -31,6 +34,8 @@ pub struct CommitInput {
 
 /// What a `merge` statement gives the builder.
 pub struct MergeInput {
+    /// The statement keyword, where the `maxNodes` check points without an id.
+    pub keyword: (usize, usize),
     pub branch: Spanned,
     pub id: Option<Spanned>,
     pub kind: Option<CommitType>,
@@ -40,6 +45,8 @@ pub struct MergeInput {
 
 /// What a `cherry-pick` statement gives the builder.
 pub struct PickInput {
+    /// The statement keyword, where the `maxNodes` check points without an id.
+    pub keyword: (usize, usize),
     pub id: Option<Spanned>,
     pub parent: Option<Spanned>,
     /// `None` without any `tag:` (v12's empty array became `undefined`).
@@ -65,10 +72,19 @@ pub struct GitBuilder {
     head: Option<usize>,
     pub current: String,
     seq: usize,
+    /// The integrator's cap on commits and branches (`maxNodes`).
+    max_nodes: f64,
+    /// Commits and branches so far, the main branch included.
+    items: usize,
 }
 
 impl GitBuilder {
-    pub fn new(main_branch: String, main_order: f64, written: HashSet<String>) -> Self {
+    pub fn new(
+        main_branch: String,
+        main_order: f64,
+        written: HashSet<String>,
+        max_nodes: f64,
+    ) -> Self {
         let mut heads = HashMap::new();
         heads.insert(main_branch.clone(), None);
         Self {
@@ -81,6 +97,8 @@ impl GitBuilder {
             heads,
             head: None,
             seq: 0,
+            max_nodes,
+            items: 1,
         }
     }
 
@@ -104,7 +122,7 @@ impl GitBuilder {
         self.by_id.get(id).map(|&i| &self.commits[i])
     }
 
-    fn add(&mut self, commit: Commit) {
+    fn add(&mut self, commit: Commit, at: (usize, usize), out: &mut Vec<Found>) {
         let id = commit.id.clone();
         let index = match self.by_id.get(&id) {
             Some(&i) => {
@@ -119,6 +137,15 @@ impl GitBuilder {
         };
         self.head = Some(index);
         self.heads.insert(self.current.clone(), Some(id));
+        self.check_nodes(at, out);
+    }
+
+    /// The integrator's cap, after a commit or a branch is added (#721).
+    fn check_nodes(&mut self, at: (usize, usize), out: &mut Vec<Found>) {
+        self.items += 1;
+        if let Some(m) = limit_breach(self.items, self.max_nodes, "commits and branches") {
+            out.push(("NODE_LIMIT", Severity::Error, m, at));
+        }
     }
 
     fn head_of(&self, branch: &str) -> Option<&Commit> {
@@ -140,6 +167,10 @@ impl GitBuilder {
             .map(|i| i.value.clone())
             .filter(|v| !v.is_empty());
         let id = given.clone().unwrap_or_else(|| self.next_id());
+        let at = match (&input.id, &given) {
+            (Some(spanned), Some(_)) => spanned.range,
+            _ => input.keyword,
+        };
         if let (Some(spanned), Some(g)) = (&input.id, &given)
             && self.by_id.contains_key(&id)
         {
@@ -166,7 +197,7 @@ impl GitBuilder {
             ast: input.ast,
         };
         self.seq += 1;
-        self.add(commit);
+        self.add(commit, at, out);
     }
 
     /// v12 `branch`: create it at the current head and check it out.
@@ -186,6 +217,7 @@ impl GitBuilder {
         }
         self.heads.insert(name.value.clone(), self.head_id());
         self.branches.push((name.value.clone(), order, Some(ast)));
+        self.check_nodes(name.range, out);
         self.switch_to(name.value);
     }
 
@@ -324,6 +356,10 @@ impl GitBuilder {
             Some(h) => vec![h, other_head.unwrap_or_default()],
             None => Vec::new(),
         };
+        let at = match (&input.id, &custom_id) {
+            (Some(spanned), Some(_)) => spanned.range,
+            _ => input.keyword,
+        };
         let commit = Commit {
             id: custom_id.clone().unwrap_or_else(|| self.next_id()),
             custom_id: custom_id.is_some(),
@@ -337,7 +373,7 @@ impl GitBuilder {
             ast: input.ast,
         };
         self.seq += 1;
-        self.add(commit);
+        self.add(commit, at, out);
     }
 
     /// v12 `cherryPick`: its five reachable checks in v12's order, then the new commit.
@@ -377,7 +413,7 @@ impl GitBuilder {
             ast: input.ast,
         };
         self.seq += 1;
-        self.add(commit);
+        self.add(commit, input.keyword, out);
     }
 
     /// The commit a cherry-pick copies, or `None` after reporting the check that failed.
@@ -466,16 +502,6 @@ impl GitBuilder {
             return None;
         }
         Some(source.clone())
-    }
-
-    /// The number of commits made so far.
-    /// The branches made so far, the main branch included.
-    pub fn branch_count(&self) -> usize {
-        self.branches.len()
-    }
-
-    pub fn len(&self) -> usize {
-        self.commits.len()
     }
 
     /// The commits by `seq` (v12 `getCommitsArray`).

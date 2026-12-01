@@ -43,22 +43,22 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 }
 
 /// What a parse may read: upstream's `ParseOptions`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ParseOptions {
     /// The most blocks (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The most edges (`EDGE_LIMIT`).
-    pub max_edges: usize,
+    pub max_edges: f64,
     /// The deepest nesting of composites (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
 }
 
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_nodes: 10_000,
-            max_edges: 5_000,
-            max_depth: 100,
+            max_nodes: 10_000.0,
+            max_edges: 5_000.0,
+            max_depth: 100.0,
         }
     }
 }
@@ -68,9 +68,9 @@ impl ParseOptions {
     /// integrator's `maxNodes`, `maxEdges` and `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_nodes: limits.nodes(),
-            max_edges: limits.edges(),
-            max_depth: limits.depth(),
+            max_nodes: limits.max_nodes,
+            max_edges: limits.max_edges,
+            max_depth: limits.max_depth,
         }
     }
 }
@@ -355,7 +355,7 @@ struct BlockParser<'a> {
     b: ModelBuilder,
     frames: Vec<Frame>,
     mentions: HashMap<String, usize>,
-    max_depth: usize,
+    max_depth: f64,
     depth_reported: bool,
     saw_eof: bool,
     lines: Option<LineIndex>,
@@ -1066,7 +1066,7 @@ impl<'a> BlockParser<'a> {
     fn open(&mut self, frame: Frame) {
         let opener = frame.opener;
         self.frames.push(frame);
-        if self.frames.len() - 1 > self.max_depth && !self.depth_reported {
+        if (self.frames.len() - 1) as f64 > self.max_depth && !self.depth_reported {
             self.depth_reported = true;
             let message = limit_message("depth", self.max_depth);
             let at = opener.unwrap_or_else(|| self.cur());

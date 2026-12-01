@@ -163,6 +163,24 @@ fn corpus_matches_goldens() {
                         if !ok {
                             failures.push(format!("{label}: expected limit {want:?}, got {got:?}"));
                         }
+                        // The limit messages, where upstream gave a diagnostic for each.
+                        if ok
+                            && !want.is_empty()
+                            && let Some(messages) = expected["messages"].as_array()
+                        {
+                            let got: Vec<&str> = diagnostics
+                                .iter()
+                                .filter(|d| d.severity == naiad::Severity::Error)
+                                .map(|d| d.message.as_str())
+                                .collect();
+                            let want: Vec<&str> =
+                                messages.iter().map(|m| m.as_str().unwrap()).collect();
+                            if got != want {
+                                failures.push(format!(
+                                    "{label}: expected limit messages {want:?}, got {got:?}"
+                                ));
+                            }
+                        }
                     }
                     // Mermaid 13 has no renderer for an experimental type this build draws:
                     // it renders, or fails to parse as Mermaid 12 does (its detectors are

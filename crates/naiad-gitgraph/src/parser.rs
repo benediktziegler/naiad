@@ -23,8 +23,7 @@
 //! statement with a syntax error changes nothing.
 //!
 //! Not ported: the typed AST, symbols, statement spans and the completion probe that
-//! upstream's language services use (the AST ids are kept). naiad stops building commits at
-//! [`MAX_COMMITS`] (`NODE_LIMIT`, a naiad-only limit).
+//! upstream's language services use (the AST ids are kept).
 
 use std::collections::{HashMap, HashSet};
 
@@ -41,10 +40,6 @@ use crate::lexer::lex;
 use crate::model::{CommitType, Direction, GitGraphModel};
 use crate::tokens as t;
 
-/// The most commits naiad builds (a naiad-only limit: upstream has none). Past it, a
-/// `NODE_LIMIT` error.
-pub const MAX_COMMITS: usize = 10_000;
-
 /// Whether `src` is a git graph, as v12's detector saw the text (`/^\s*gitGraph/`,
 /// case-sensitive): `gitGraphx` is detected too, and then rejected by the parser.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
@@ -58,8 +53,8 @@ pub struct ParseOptions {
     pub main_branch_name: String,
     /// `mainBranchOrder` (0).
     pub main_branch_order: f64,
-    /// The most commits ([`MAX_COMMITS`]).
-    pub max_commits: usize,
+    /// The integrator's cap on commits and branches together (`maxNodes`, 10,000).
+    pub max_nodes: f64,
 }
 
 impl Default for ParseOptions {
@@ -67,7 +62,7 @@ impl Default for ParseOptions {
         Self {
             main_branch_name: "main".into(),
             main_branch_order: 0.0,
-            max_commits: MAX_COMMITS,
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
         }
     }
 }
@@ -273,9 +268,6 @@ struct GitParser<'a> {
     diags: Vec<Found>,
     lines: Option<LineIndex>,
     git: GitBuilder,
-    max_commits: usize,
-    /// Whether `NODE_LIMIT` fired.
-    limited: bool,
     /// `@n` mentions per id base (`c:A`, `b:dev`).
     mentions: HashMap<String, usize>,
     /// `#k` ordinals per id base (`c`, `m:dev`, `cp:A`, `co:dev`).
@@ -310,9 +302,8 @@ impl<'a> GitParser<'a> {
                 options.main_branch_name.clone(),
                 options.main_branch_order,
                 written,
+                options.max_nodes,
             ),
-            max_commits: options.max_commits,
-            limited: false,
             mentions: HashMap::new(),
             ordinals: HashMap::new(),
             direction: Direction::LR,
@@ -373,28 +364,6 @@ impl<'a> GitParser<'a> {
         let n = self.ordinals.entry(base.clone()).or_insert(0);
         *n += 1;
         format!("{base}#{n}")
-    }
-
-    /// Whether the builder may make another commit or branch; reports `NODE_LIMIT` once when
-    /// not. Commits and branches count together.
-    fn room(&mut self, at: (usize, usize)) -> bool {
-        if self.git.len() + self.git.branch_count() - 1 < self.max_commits {
-            return true;
-        }
-        if !self.limited {
-            self.limited = true;
-            let max = self.max_commits;
-            self.diags.push((
-                "NODE_LIMIT",
-                Severity::Error,
-                format!(
-                    "The git graph has more than {max} commits and branches, the limit. The \
-                     limit is set by the page or app that renders the diagram."
-                ),
-                at,
-            ));
-        }
-        false
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
@@ -744,10 +713,8 @@ impl<'a> GitParser<'a> {
             Some(i) => self.mention(format!("c:{}", esc(&i.value))),
             None => self.ordinal("c".into()),
         };
-        if !self.room(keyword) {
-            return Ok(());
-        }
         let input = CommitInput {
+            keyword,
             id,
             message: message.map(|m| m.value).unwrap_or_default(),
             kind: commit_type,
@@ -760,7 +727,6 @@ impl<'a> GitParser<'a> {
 
     /// `Branch: "branch" (REFERENCE | STRING) ("order:" INT)? EOL`
     fn branch(&mut self) -> Rule {
-        let keyword = self.range(self.i);
         self.i += 1;
         let name = self.name("branch")?;
         let mut order = None;
@@ -772,9 +738,6 @@ impl<'a> GitParser<'a> {
         let options: &[u16] = if order.is_none() { &[t::ORDER] } else { &[] };
         self.eol(t::BRANCH, options)?;
         let ast = self.mention(format!("b:{}", esc(&name.value)));
-        if !self.room(keyword) {
-            return Ok(());
-        }
         self.git
             .branch(name, order.unwrap_or(0.0), ast, &mut self.diags);
         Ok(())
@@ -807,10 +770,8 @@ impl<'a> GitParser<'a> {
         }
         self.eol(t::MERGE, &MERGE_OPTIONS)?;
         let ast = self.ordinal(format!("m:{}", esc(&branch.value)));
-        if !self.room(keyword) {
-            return Ok(());
-        }
         let input = MergeInput {
+            keyword,
             branch,
             id,
             kind: commit_type,
@@ -864,10 +825,8 @@ impl<'a> GitParser<'a> {
         self.eol(t::CHERRY_PICK, &PICK_OPTIONS)?;
         let source = id.as_ref().map_or("", |i| i.value.as_str());
         let ast = self.ordinal(format!("cp:{}", esc(source)));
-        if !self.room(keyword) {
-            return Ok(());
-        }
         let input = PickInput {
+            keyword,
             id,
             parent,
             tags: (!tags.is_empty()).then_some(tags),

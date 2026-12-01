@@ -19,17 +19,18 @@ fn config(json: serde_json::Value) -> PacketConfig {
     serde_json::from_value(json).unwrap()
 }
 
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
+
 fn render(src: &str, config: &PacketConfig) -> Result<naiad_core::Rendered, Error> {
     let start = Instant::now();
     let pre = preprocess(src);
-    let r = render_preprocessed(
-        src,
-        &pre,
-        config,
-        &ThemeConfig::default(),
-        &TableMeasurer,
-        "naiad",
-    );
+    let r = render_preprocessed(src, &pre, config, &unlimited(), &TableMeasurer, "naiad");
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r
 }
@@ -38,14 +39,7 @@ fn ascii(src: &str, config: &PacketConfig) -> Result<String, Error> {
     let start = Instant::now();
     let pre = preprocess(src);
     let options = ascii_options(&AsciiConfig::default(), &AsciiConfig::default());
-    let r = render_ascii_preprocessed(
-        src,
-        &pre,
-        config,
-        &ThemeConfig::default(),
-        &options,
-        "naiad",
-    );
+    let r = render_ascii_preprocessed(src, &pre, config, &unlimited(), &options, "naiad");
     assert!(start.elapsed() < QUICK, "took {:?}", start.elapsed());
     r.map(|t| t.text)
 }

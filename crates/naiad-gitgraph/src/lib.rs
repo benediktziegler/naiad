@@ -25,7 +25,7 @@ pub use layout::{
     layout_git_graph,
 };
 pub use model::{Branch, Commit, CommitType, Direction, GitGraphModel};
-pub use parser::{MAX_COMMITS, ParseOptions, detect, parse};
+pub use parser::{ParseOptions, detect, parse};
 pub use render::render_git_graph;
 
 use naiad_core::preprocess::Preprocessed;
@@ -85,7 +85,11 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre), &config.parse_options());
+    let options = ParseOptions {
+        max_nodes: theme.limits.max_nodes,
+        ..config.parse_options()
+    };
+    let (model, mut diagnostics) = parse(src, Some(pre), &options);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

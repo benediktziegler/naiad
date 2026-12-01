@@ -24,6 +24,7 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe that
 //! upstream's language services use.
 
+use naiad_core::limits::{depth_breach, limit_breach};
 use naiad_core::parser_kit::{
     KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
     source_view, string,
@@ -94,6 +95,16 @@ fn quote(text: &str) -> String {
 /// the source is preprocessed here and the preprocessor's diagnostics are among the
 /// diagnostics, in source order.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (IshikawaModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the causes,
+/// `maxDepth` their nesting (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (IshikawaModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let own = pre.is_none();
@@ -106,10 +117,18 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (IshikawaModel, Vec<Diagn
         }
     };
     let utf = Utf16::new(src);
-    let mut p = IshikawaParser::new(&utf, pre);
+    let mut p = IshikawaParser::new(&utf, pre, limits.max_nodes);
     p.start();
     p.document();
     p.warnings(&utf, pre, own);
+    if let Some((depth, range)) = p.depths.iter().find(|&&(d, _)| d as f64 > limits.max_depth) {
+        p.diags.push(Diag {
+            code: "DEPTH_LIMIT".into(),
+            message: depth_breach(*depth, limits.max_depth),
+            severity: Severity::Error,
+            range: *range,
+        });
+    }
     diagnostics.extend(p.diags.iter().map(|d| Diagnostic {
         code: d.code.clone(),
         message: d.message.clone(),
@@ -176,10 +195,14 @@ struct IshikawaParser<'a> {
     baseline: Option<i64>,
     /// Causes indented less than the baseline.
     clamped: Vec<usize>,
+    /// Each cause's tree depth (the effect and the open causes above it) and range.
+    depths: Vec<(usize, (usize, usize))>,
+    /// The integrator's cap on causes (`maxNodes`).
+    max_nodes: f64,
 }
 
 impl<'a> IshikawaParser<'a> {
-    fn new(utf: &'a Utf16, pre: &Preprocessed) -> Self {
+    fn new(utf: &'a Utf16, pre: &Preprocessed, max_nodes: f64) -> Self {
         let src = &utf.units[..];
         let body = utf.unit(pre.body_start);
         let directives: Vec<(usize, usize)> = pre
@@ -203,6 +226,8 @@ impl<'a> IshikawaParser<'a> {
             stack: Vec::new(),
             baseline: None,
             clamped: Vec::new(),
+            depths: Vec::new(),
+            max_nodes,
         };
         p.pos = p.skip(0);
         p
@@ -491,6 +516,15 @@ impl<'a> IshikawaParser<'a> {
             causes: Vec::new(),
         });
         self.ranges.push(range);
+        self.depths.push((self.stack.len(), range));
+        if let Some(message) = limit_breach(self.depths.len(), self.max_nodes, "causes") {
+            self.diags.push(Diag {
+                code: "NODE_LIMIT".into(),
+                message,
+                severity: Severity::Error,
+                range,
+            });
+        }
         match parent {
             Some(c) => self.causes[c].causes.push(index),
             None => self.roots.push(index),

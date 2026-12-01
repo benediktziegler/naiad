@@ -21,7 +21,7 @@ fn deep_nesting_fails_in_linear_time() {
     let src = nested(20_000);
     let started = Instant::now();
     let options = ParseOptions {
-        max_edges: usize::MAX,
+        max_edges: f64::INFINITY,
         ..ParseOptions::default()
     };
     let (_, diagnostics) = parse(&src, None, &options);
@@ -35,8 +35,8 @@ fn deep_nesting_fails_in_linear_time() {
 #[test]
 fn too_many_participants_or_messages_fail() {
     let options = ParseOptions {
-        max_nodes: 2,
-        max_edges: 1,
+        max_nodes: 2.0,
+        max_edges: 1.0,
         ..ParseOptions::default()
     };
     let (_, diagnostics) = parse(

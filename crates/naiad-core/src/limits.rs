@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/limits/index.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.4, `src/limits/index.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Resource limits (upstream's R-SEC-5). The integrator sets them, in the render options'
@@ -87,6 +87,54 @@ pub fn utf16_len(s: &str) -> usize {
     } else {
         s.chars().map(char::len_utf16).sum()
     }
+}
+
+/// What every breached-limit message ends with (upstream's `SET_BY`).
+pub const SET_BY: &str = "The limit is set by the page or app that renders the diagram.";
+
+/// A parser's node or edge cap (upstream's `checkLimit`, #721): call it after each item is
+/// added, with `count` those so far; it gives the error once, at the first item over `max`
+/// (a fractional cap included). `code` is `NODE_LIMIT` or `EDGE_LIMIT`, and `what` names what
+/// the limit counts in that diagram type ("sections").
+pub fn check_limit(
+    code: &str,
+    count: usize,
+    max: f64,
+    what: &str,
+    range: Range,
+) -> Option<Diagnostic> {
+    limit_breach(count, max, what).map(|m| Diagnostic::error(code, m, range))
+}
+
+/// [`check_limit`]'s message alone, for parsers that keep their own diagnostic records.
+pub fn limit_breach(count: usize, max: f64, what: &str) -> Option<String> {
+    let n = count as f64;
+    (n > max && n - 1.0 <= max).then(|| {
+        format!(
+            "The diagram has more than {} {what}, the limit. {SET_BY}",
+            jsnum::to_string(max)
+        )
+    })
+}
+
+/// [`check_depth`]'s message for a row `depth` deep.
+pub fn depth_breach(depth: usize, max: f64) -> String {
+    format!(
+        "The diagram is nested {depth} deep here, over the limit of {}. {SET_BY}",
+        jsnum::to_string(max)
+    )
+}
+
+/// A parser's nesting cap (upstream's `checkDepth`, #721), once the tree is built: the
+/// `DEPTH_LIMIT` error at the first of `rows` (depth and range, in source order) deeper than
+/// `max`. Each diagram type says what depth 0 is.
+pub fn check_depth(rows: impl IntoIterator<Item = (usize, Range)>, max: f64) -> Option<Diagnostic> {
+    let (depth, range) = rows.into_iter().find(|&(d, _)| d as f64 > max)?;
+    Some(Diagnostic::error(
+        "DEPTH_LIMIT",
+        depth_breach(depth, max),
+        range,
+    ))
 }
 
 impl Limits {

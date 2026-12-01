@@ -1,6 +1,5 @@
-//! naiad's own limits and robustness: upstream has no commit limit, so these inputs have no
-//! upstream output. Each must fail with a diagnostic or render, quickly, and no config value
-//! panics.
+//! Limits and robustness at scale: the default `maxNodes` cap, and the largest graphs it lets
+//! through. Each must fail with a diagnostic or render, quickly, and no config value panics.
 
 use std::time::{Duration, Instant};
 
@@ -8,8 +7,11 @@ use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_core::theme::ThemeConfig;
 use naiad_core::{Error, Severity};
-use naiad_gitgraph::{GitGraphConfig, MAX_COMMITS, render_preprocessed, render_svg};
+use naiad_gitgraph::{GitGraphConfig, render_preprocessed, render_svg};
 use serde_json::{Value, json};
+
+/// The default `maxNodes` (commits and branches together).
+const MAX_COMMITS: usize = naiad_core::limits::DEFAULT_LIMITS.max_nodes as usize;
 
 const QUICK: Duration = Duration::from_secs(10);
 

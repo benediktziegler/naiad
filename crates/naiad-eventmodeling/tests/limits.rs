@@ -6,11 +6,28 @@ use naiad_core::Error;
 use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_core::theme::ThemeConfig;
-use naiad_eventmodeling::{EventModelingConfig, parse, render_preprocessed, render_svg};
+use naiad_eventmodeling::{EventModelingConfig, parse, render_preprocessed};
+
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
 
 fn quick(src: &str) -> Result<String, Error> {
     let start = Instant::now();
-    let r = render_svg(src, &EventModelingConfig::default(), &TableMeasurer, "em");
+    let pre = preprocess(src);
+    let r = render_preprocessed(
+        src,
+        &pre,
+        &EventModelingConfig::default(),
+        &unlimited(),
+        &TableMeasurer,
+        "em",
+    )
+    .map(|r| r.svg);
     assert!(start.elapsed() < Duration::from_secs(20), "slow");
     r
 }

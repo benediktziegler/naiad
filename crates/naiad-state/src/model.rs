@@ -331,6 +331,10 @@ pub(crate) struct StateBuilder {
     transitions: Vec<Transition>,
     notes: Vec<Note>,
     edge_count: usize,
+    /// States made so far that the model draws, for the `maxNodes` cap.
+    states: usize,
+    max_nodes: f64,
+    max_edges: f64,
     empty_region_warned: bool,
     pub acc_title: String,
     pub acc_descr: String,
@@ -338,6 +342,14 @@ pub(crate) struct StateBuilder {
 }
 
 impl StateBuilder {
+    pub(crate) fn with_limits(max_nodes: f64, max_edges: f64) -> Self {
+        Self {
+            max_nodes,
+            max_edges,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn set_acc_title(&mut self, text: &str) {
         self.acc_title = text
             .trim_start_matches(naiad_core::preprocess::is_space)
@@ -364,6 +376,25 @@ impl StateBuilder {
             }
         }
         self.acc_descr = out;
+    }
+
+    /// Core's `checkLimit`, as a build error.
+    fn limit(
+        &mut self,
+        code: &'static str,
+        count: usize,
+        max: f64,
+        what: &str,
+        range: (usize, usize),
+    ) {
+        if let Some(message) = naiad_core::limits::limit_breach(count, max, what) {
+            self.notes_out.push(BuildNote {
+                error: true,
+                code,
+                message,
+                range,
+            });
+        }
     }
 
     fn warn(&mut self, code: &'static str, message: String, range: (usize, usize)) {
@@ -699,6 +730,9 @@ impl StateBuilder {
                         label: description.clone().unwrap_or_default(),
                     });
                     self.edge_count += 1;
+                    let range = (state1.range.0, state2.range.1);
+                    let (count, max) = (self.transitions.len(), self.max_edges);
+                    self.limit("EDGE_LIMIT", count, max, "transitions", range);
                 }
                 _ => {}
             }
@@ -707,6 +741,7 @@ impl StateBuilder {
 
     fn node(&mut self, item: &StateItem, parent: Option<&StateItem>) {
         let id = item.id.clone();
+        let mut drawn = false;
         if !self.records.contains_key(&id) {
             let mut shape = Some(RECT.to_owned());
             match item.start {
@@ -739,6 +774,7 @@ impl StateBuilder {
                 },
             );
             if !id.is_empty() && id != "</join></fork>" && id != "</choice>" {
+                drawn = true;
                 self.order.push(id.clone());
             }
         }
@@ -769,6 +805,12 @@ impl StateBuilder {
                     rec.ast.clone_from(&item.ast);
                 }
             }
+        }
+        // One check per state the model draws (D608); a region is not a state.
+        if drawn && !self.records[&id].region {
+            self.states += 1;
+            let (count, max) = (self.states, self.max_nodes);
+            self.limit("NODE_LIMIT", count, max, "states", item.range);
         }
         if let Some(p) = parent
             && p.id != "root"

@@ -234,6 +234,7 @@ impl Populate<'_> {
                 name,
                 visibility,
                 evolution,
+                ..
             } = s
             {
                 let (x, y) = self.at(
@@ -261,6 +262,7 @@ impl Populate<'_> {
                 label,
                 strategy,
                 inertia,
+                ..
             } = s
             {
                 let (x, y) = self.at(

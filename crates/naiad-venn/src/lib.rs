@@ -26,7 +26,7 @@ pub use layout::{
 pub use model::{Properties, Style, Subset, TextNode, VennModel};
 pub use parser::{
     VENN_DUPLICATE, VENN_EMPTY, VENN_INVALID_SIZE, VENN_UNION_ONE_SET, VENN_UNKNOWN_SET,
-    VENN_UNKNOWN_TARGET, detect, parse,
+    VENN_UNKNOWN_TARGET, detect, parse, parse_with_limits,
 };
 pub use render::render_venn;
 
@@ -88,7 +88,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

@@ -27,7 +27,7 @@ pub use layout::{
 pub use model::{TreeNode, TreeViewModel, highlighted};
 pub use parser::{
     TREEVIEW_ANNOTATION_NEXT_LINE, TREEVIEW_NAME_READ_AS_TITLE, TREEVIEW_NODES_ON_ONE_LINE,
-    TREEVIEW_TRAILING_BLANK, detect, parse,
+    TREEVIEW_TRAILING_BLANK, detect, parse, parse_with_limits,
 };
 pub use render::{ICON_NOT_RENDERED, render_tree_view};
 
@@ -82,7 +82,7 @@ fn prepare(
     theme: &ThemeConfig,
     id: &str,
 ) -> Result<(TreeViewModel, Theme, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

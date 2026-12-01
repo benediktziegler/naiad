@@ -24,7 +24,7 @@ pub use normalise::{
     RADAR_CURVE_SKIPPED, RADAR_EMPTY_RANGE, RADAR_MISSING_ENTRY, RADAR_NO_AXES,
     RADAR_TICKS_CLAMPED, RADAR_UNKNOWN_AXIS,
 };
-pub use parser::{detect, parse};
+pub use parser::{detect, parse, parse_with_limits};
 pub use render::render_radar;
 
 use naiad_core::preprocess::Preprocessed;
@@ -88,7 +88,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });

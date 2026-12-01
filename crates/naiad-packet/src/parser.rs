@@ -145,6 +145,16 @@ pub fn parse(
     pre: Option<&Preprocessed>,
     config: &PacketConfig,
 ) -> (PacketModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, config, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more fields than `max_nodes` is a `NODE_LIMIT` error.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    config: &PacketConfig,
+    limits: &naiad_core::limits::Limits,
+) -> (PacketModel, Vec<Diagnostic>) {
     let owned;
     let mut diagnostics = Vec::new();
     let pre = match pre {
@@ -157,6 +167,7 @@ pub fn parse(
     };
     let utf = Utf16::new(src);
     let mut p = PacketParser::new(&utf, pre, config);
+    p.max_nodes = limits.max_nodes;
     p.statement(PacketParser::header);
     p.document();
     diagnostics.extend(
@@ -214,6 +225,8 @@ struct PacketParser<'a> {
     acc_title: String,
     acc_descr: String,
     has_acc: bool,
+    max_nodes: f64,
+    field_count: usize,
 }
 
 impl<'a> PacketParser<'a> {
@@ -255,6 +268,8 @@ impl<'a> PacketParser<'a> {
             acc_title: String::new(),
             acc_descr: String::new(),
             has_acc: false,
+            max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
+            field_count: 0,
         }
     }
 
@@ -571,6 +586,12 @@ impl<'a> PacketParser<'a> {
                 },
                 range,
             );
+        }
+        self.field_count += 1;
+        if let Some(m) =
+            naiad_core::limits::limit_breach(self.field_count, self.max_nodes, "fields")
+        {
+            self.error("NODE_LIMIT", m, range);
         }
         self.eol()
     }

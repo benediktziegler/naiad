@@ -382,6 +382,7 @@ pub(crate) struct Stage {
 /// A pipeline's component.
 #[derive(Debug, Clone)]
 pub(crate) struct Child {
+    pub range: Span,
     pub name: Name,
     pub evolution: Num,
     pub label: Option<(f64, f64)>,
@@ -400,11 +401,13 @@ pub(crate) enum Statement {
         stages: Vec<Stage>,
     },
     Anchor {
+        range: Span,
         name: Name,
         visibility: Num,
         evolution: Num,
     },
     Component {
+        range: Span,
         name: Name,
         visibility: Num,
         evolution: Num,
@@ -480,6 +483,16 @@ pub(crate) type Found = (&'static str, Severity, String, Span);
 /// is preprocessed here and the preprocessor's diagnostics are among the ones returned, in
 /// source order with the rest.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (WardleyModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: `maxNodes` caps the anchors and
+/// components, `maxEdges` the links (#721).
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (WardleyModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -493,6 +506,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (WardleyModel, Vec<Diagno
     p.statement(WardleyParser::header);
     p.document();
     let mut found = std::mem::take(&mut p.diags);
+    check_limits(&p.children, limits, &mut found);
     let parsed = Parsed {
         statements: std::mem::take(&mut p.children),
         orphans: std::mem::take(&mut p.orphans),
@@ -530,6 +544,50 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (WardleyModel, Vec<Diagno
         .map(|(_, d)| d.code.clone())
         .collect();
     (model, diagnostics.into_iter().map(|(_, d)| d).collect())
+}
+
+/// The integrator's limits (#721): each cap reported once, at the first statement over it, read
+/// from the parsed statements in source order.
+fn check_limits(
+    statements: &[Statement],
+    limits: &naiad_core::limits::Limits,
+    out: &mut Vec<Found>,
+) {
+    let (mut nodes, mut links) = (0, 0);
+    let mut add = |code: &'static str, count: &mut usize, max: f64, what: &str, range: Span| {
+        *count += 1;
+        if let Some(m) = naiad_core::limits::limit_breach(*count, max, what) {
+            out.push((code, Severity::Error, m, range));
+        }
+    };
+    for s in statements {
+        match s {
+            Statement::Anchor { range, .. } | Statement::Component { range, .. } => {
+                add(
+                    "NODE_LIMIT",
+                    &mut nodes,
+                    limits.max_nodes,
+                    "anchors and components",
+                    *range,
+                );
+            }
+            Statement::Pipeline { children, .. } => {
+                for c in children {
+                    add(
+                        "NODE_LIMIT",
+                        &mut nodes,
+                        limits.max_nodes,
+                        "anchors and components",
+                        c.range,
+                    );
+                }
+            }
+            Statement::Link { range, .. } => {
+                add("EDGE_LIMIT", &mut links, limits.max_edges, "links", *range);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Recorded after a diagnostic; the statement loop recovers.
@@ -1112,13 +1170,16 @@ impl<'a> WardleyParser<'a> {
 
     /// `Anchor: "anchor" Name "[" WN "," WN "]" EOL`
     fn anchor(&mut self) -> Rule {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.name()?;
         let (visibility, evolution) = self.coordinates()?;
+        let range = (start, self.end());
         let hint = (self.kind() == t::LABEL).then_some("an anchor has no `label`");
         self.eol(&LINE_END, hint)?;
         self.id(ast_name("node", &name.value));
         self.children.push(Statement::Anchor {
+            range,
             name,
             visibility,
             evolution,
@@ -1142,6 +1203,7 @@ impl<'a> WardleyParser<'a> {
     /// Component: `component` Name, coordinates, then label, strategy and inertia, each
     /// optional.
     fn component(&mut self) -> Rule {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.name()?;
         let (visibility, evolution) = self.coordinates()?;
@@ -1175,9 +1237,11 @@ impl<'a> WardleyParser<'a> {
         } else {
             &AFTER_COORDINATES
         };
+        let range = (start, self.end());
         self.eol(next, None)?;
         self.id(ast_name("node", &name.value));
         self.children.push(Statement::Component {
+            range,
             name,
             visibility,
             evolution,
@@ -1361,6 +1425,7 @@ impl<'a> WardleyParser<'a> {
 
     /// `PipelineComponent: "component" Name "[" WARDLEY_NUMBER "]" Label? EOL`
     fn pipeline_component(&mut self, parent: Option<&Name>) -> Rule<Child> {
+        let start = self.range(self.i).0;
         self.i += 1;
         let name = self.name()?;
         self.expect(t::LBRACKET, None)?;
@@ -1371,6 +1436,7 @@ impl<'a> WardleyParser<'a> {
         } else {
             None
         };
+        let range = (start, self.end());
         if self.kind() != kind::EOF {
             self.expect(kind::NEWLINE, None)?;
         }
@@ -1378,6 +1444,7 @@ impl<'a> WardleyParser<'a> {
             self.id(ast_name("node", &child_id(&parent.value, &name.value)));
         }
         Ok(Child {
+            range,
             name,
             evolution,
             label,

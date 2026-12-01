@@ -194,6 +194,16 @@ fn esc(name: &str) -> String {
 /// source is preprocessed here and the preprocessor's diagnostics are among the ones returned,
 /// in source order with the rest.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (CynefinModel, Vec<Diagnostic>) {
+    parse_with_limits(src, pre, &naiad_core::limits::Limits::default())
+}
+
+/// [`parse`] under a render's limits: more items than `max_nodes` is a `NODE_LIMIT` error,
+/// more transitions than `max_edges` an `EDGE_LIMIT` one.
+pub fn parse_with_limits(
+    src: &str,
+    pre: Option<&Preprocessed>,
+    limits: &naiad_core::limits::Limits,
+) -> (CynefinModel, Vec<Diagnostic>) {
     let owned;
     let (pre, own) = match pre {
         Some(p) => (p, false),
@@ -204,6 +214,7 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (CynefinModel, Vec<Diagno
     };
     let utf = Utf16::new(src);
     let mut p = CynefinParser::new(&utf, pre);
+    p.limits = *limits;
     p.statement(CynefinParser::header);
     p.document();
     p.warn_duplicates();
@@ -306,6 +317,9 @@ struct CynefinParser<'a> {
     title: String,
     acc_title: String,
     acc_descr: String,
+    limits: naiad_core::limits::Limits,
+    item_count: usize,
+    transition_count: usize,
 }
 
 impl<'a> CynefinParser<'a> {
@@ -331,6 +345,9 @@ impl<'a> CynefinParser<'a> {
             order: Vec::new(),
             transitions: Vec::new(),
             self_loops: Vec::new(),
+            limits: naiad_core::limits::Limits::default(),
+            item_count: 0,
+            transition_count: 0,
             open: None,
             title: String::new(),
             acc_title: String::new(),
@@ -683,6 +700,13 @@ impl<'a> CynefinParser<'a> {
             let name = self.blocks[b].name.as_str();
             let ast = self.mention(format!("i:{name}/{}", esc(&label)), '@');
             self.blocks[b].items.push(Item { label, ast });
+            self.item_count += 1;
+            if let Some(m) =
+                naiad_core::limits::limit_breach(self.item_count, self.limits.max_nodes, "items")
+            {
+                let range = self.range(j);
+                self.diags.push(("NODE_LIMIT", Severity::Error, m, range));
+            }
         }
     }
 
@@ -706,6 +730,14 @@ impl<'a> CynefinParser<'a> {
             label = Some(label_value(&self.raw(l)));
         }
         let ast = self.mention(format!("t:{}>{}", from.as_str(), to.as_str()), '#');
+        self.transition_count += 1;
+        if let Some(m) = naiad_core::limits::limit_breach(
+            self.transition_count,
+            self.limits.max_edges,
+            "transitions",
+        ) {
+            self.diags.push(("EDGE_LIMIT", Severity::Error, m, range));
+        }
         if from == to {
             self.self_loops.push(SelfLoop { name: from, range });
         } else {

@@ -49,11 +49,11 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParseOptions {
     /// The most edges (`EDGE_LIMIT`).
-    pub max_edges: usize,
+    pub max_edges: f64,
     /// The most nodes (`NODE_LIMIT`).
-    pub max_nodes: usize,
+    pub max_nodes: f64,
     /// The deepest flow nesting (`DEPTH_LIMIT`).
-    pub max_depth: usize,
+    pub max_depth: f64,
     /// `flowchart.inheritDir`: flows without a direction take the diagram's.
     pub inherit_dir: bool,
     /// `maxTextSize`: past it, v12 lexed the text without its comments.
@@ -63,9 +63,9 @@ pub struct ParseOptions {
 impl Default for ParseOptions {
     fn default() -> Self {
         Self {
-            max_edges: 5_000,
-            max_nodes: 10_000,
-            max_depth: 100,
+            max_edges: 5_000.0,
+            max_nodes: 10_000.0,
+            max_depth: 100.0,
             inherit_dir: false,
             max_text_size: DEFAULT_MAX_TEXT_SIZE,
         }
@@ -77,9 +77,9 @@ impl ParseOptions {
     /// integrator's `maxEdges`, `maxNodes` and `maxDepth` (see [`naiad_core::limits`]).
     pub fn with_limits(limits: &naiad_core::limits::Limits) -> Self {
         Self {
-            max_edges: limits.edges(),
-            max_nodes: limits.nodes(),
-            max_depth: limits.depth(),
+            max_edges: limits.max_edges,
+            max_nodes: limits.max_nodes,
+            max_depth: limits.max_depth,
             ..Self::default()
         }
     }
@@ -455,7 +455,7 @@ struct Parser<'a> {
     last_restart: Option<usize>,
     restarts: usize,
     frames: Vec<Frame>,
-    max_depth: usize,
+    max_depth: f64,
     list: Vec<Item>,
     collect: bool,
 }
@@ -1701,9 +1701,10 @@ impl<'a> Parser<'a> {
             opener: at,
         });
         self.collect = true;
-        if self.frames.len() == self.max_depth + 1 {
+        // `===`: a fractional cap never matches.
+        if self.frames.len() as f64 == self.max_depth + 1.0 {
             let depth = self.frames.len();
-            let max = self.max_depth;
+            let max = naiad_core::jsnum::to_string(self.max_depth);
             self.error(
                 "DEPTH_LIMIT",
                 format!("Flows are nested {depth} deep here, over the limit of {max}. The limit is set by the page or app that renders the diagram."),

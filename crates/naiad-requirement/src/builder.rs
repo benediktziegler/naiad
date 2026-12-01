@@ -7,6 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use naiad_core::limits::limit_breach;
+
 use crate::model::{BoxFields, Relation, ReqBox, RequirementClass, RequirementModel};
 
 /// Styling lost to v12's order: a `style`, `class` or `:::` that names a box before it is
@@ -154,6 +156,11 @@ pub struct RequirementBuilder {
     order: Vec<(String, Span)>,
     duplicates: Vec<Duplicate>,
     shared: Vec<Shared>,
+    /// The integrator's caps on boxes (`maxNodes`) and relationships (`maxEdges`).
+    pub max_nodes: f64,
+    pub max_edges: f64,
+    /// The `NODE_LIMIT` and `EDGE_LIMIT` errors, as they were found.
+    pub limits: Vec<(&'static str, String, Span)>,
 }
 
 impl RequirementBuilder {
@@ -182,6 +189,9 @@ impl RequirementBuilder {
             order: Vec::new(),
             duplicates: Vec::new(),
             shared: Vec::new(),
+            max_nodes: f64::INFINITY,
+            max_edges: f64::INFINITY,
+            limits: Vec::new(),
         }
     }
 
@@ -235,6 +245,11 @@ impl RequirementBuilder {
         let r = BoxRef(element, index);
         self.ranges.insert(r, at.range);
         self.boxes += 1;
+        // One check per box made; a repeated definition makes none.
+        let what = "requirements and elements";
+        if let Some(m) = limit_breach(self.boxes, self.max_nodes, what) {
+            self.limits.push(("NODE_LIMIT", m, at.range));
+        }
         self.order.push((name.to_owned(), at.range));
         self.first_of.entry(name.to_owned()).or_insert(at.range);
         self.has(r, "default");
@@ -242,12 +257,17 @@ impl RequirementBuilder {
 
     /// v12 `addRelationship`: kept whatever its ends name.
     pub fn add_relationship(&mut self, kind: &str, src: &str, dst: &str, at: At) {
+        let range = at.range;
         self.relations.push(PendingRelation {
             kind: kind.to_owned(),
             src: src.to_owned(),
             dst: dst.to_owned(),
             at,
         });
+        let count = self.relations.len();
+        if let Some(m) = limit_breach(count, self.max_edges, "relationships") {
+            self.limits.push(("EDGE_LIMIT", m, range));
+        }
     }
 
     fn get(&mut self, r: BoxRef) -> &mut ReqBox {

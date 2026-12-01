@@ -5,12 +5,22 @@ use naiad_core::ascii::AsciiOptions;
 use naiad_core::preprocess::preprocess;
 use naiad_core::text::TableMeasurer;
 use naiad_core::theme::ThemeConfig;
-use naiad_ishikawa::{IshikawaConfig, parse, render_ascii_preprocessed, render_preprocessed};
+use naiad_ishikawa::{
+    IshikawaConfig, parse_with_limits, render_ascii_preprocessed, render_preprocessed,
+};
 use std::time::Instant;
+
+/// No integrator limits: these inputs test naiad's own speed and caps.
+fn unlimited() -> ThemeConfig {
+    ThemeConfig {
+        limits: naiad_core::limits::Limits::NONE,
+        ..ThemeConfig::default()
+    }
+}
 
 fn render(src: &str) -> (String, String) {
     let pre = preprocess(src);
-    let theme = ThemeConfig::default();
+    let theme = unlimited();
     let svg = render_preprocessed(
         src,
         &pre,
@@ -36,7 +46,7 @@ fn deep_chains_do_not_recurse() {
         src.push_str("c\n");
     }
     let started = Instant::now();
-    let (model, diagnostics) = parse(&src, None);
+    let (model, diagnostics) = parse_with_limits(&src, None, &naiad_core::limits::Limits::NONE);
     assert!(diagnostics.is_empty(), "{diagnostics:?}");
     assert_eq!(model.causes.len(), 3_000);
     assert_eq!(model.causes[2_999].level, 3_000);

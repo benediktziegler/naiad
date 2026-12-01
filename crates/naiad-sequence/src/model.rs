@@ -256,8 +256,8 @@ pub struct Builder {
     max_open: usize,
     overflow: usize,
     /// The most participants and messages (`NODE_LIMIT`, `EDGE_LIMIT`), and the messages so far.
-    max_nodes: usize,
-    max_edges: usize,
+    max_nodes: f64,
+    max_edges: f64,
     messages: usize,
     current_box: Option<usize>,
     last_created: Option<(String, (usize, usize))>,
@@ -274,7 +274,7 @@ pub struct Builder {
 impl Builder {
     /// A builder that holds at most `max_open` open blocks and reports more than `max_nodes`
     /// participants or `max_edges` messages.
-    pub fn with_caps(max_open: usize, max_nodes: usize, max_edges: usize) -> Self {
+    pub fn with_caps(max_open: usize, max_nodes: f64, max_edges: f64) -> Self {
         Self {
             max_open,
             max_nodes,
@@ -290,14 +290,8 @@ impl Builder {
         } else {
             (self.max_edges, "EDGE_LIMIT", "messages")
         };
-        if count > cap && count - 1 <= cap {
-            self.error(
-                code,
-                format!(
-                    "The diagram has more than {cap} {what}, the limit. The limit is set by the page or app that renders the diagram."
-                ),
-                at,
-            );
+        if let Some(message) = naiad_core::limits::limit_breach(count, cap, what) {
+            self.error(code, message, at);
         }
     }
 

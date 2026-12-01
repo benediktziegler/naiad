@@ -30,6 +30,7 @@ pub use model::{Class, Node, TreemapModel};
 pub use normalise::TREEMAP_INVALID_VALUE;
 pub use parser::{
     TREEMAP_CLASSDEF_NEXT_LINE, TREEMAP_ROWS_ON_ONE_LINE, TREEMAP_TRAILING_BLANK, detect, parse,
+    parse_with_limits,
 };
 pub use render::render_treemap;
 
@@ -91,7 +92,7 @@ pub fn render_preprocessed(
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
