@@ -21,13 +21,13 @@ fn without_blank_lines(text: &str) -> String {
     let mut i = 0;
     while i < text.len() {
         let rest = &text[i..];
-        if rest.starts_with('\n') {
+        if let Some(after) = rest.strip_prefix('\n') {
             // The whitespace run after the newline, then its last newline.
-            let run = rest[1..]
+            let run = after
                 .char_indices()
                 .find(|&(_, c)| !is_space(c))
-                .map_or(rest.len() - 1, |(k, _)| k);
-            if let Some(last) = rest[1..1 + run].rfind('\n') {
+                .map_or(after.len(), |(k, _)| k);
+            if let Some(last) = after[..run].rfind('\n') {
                 out.push('\n');
                 i += 1 + last + 1;
                 continue;

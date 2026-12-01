@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/layout/route.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/layout/route.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Upstream ports it from Pele's `src/diagrams/c4/route.ts` (https://github.com/obsidianmd/pele),
 // Copyright (c) 2026 kepano. MIT License.
@@ -13,7 +13,8 @@ use std::collections::HashMap;
 
 use naiad_core::jsnum::hypot;
 
-use crate::shapes::{Outline, hit, hit_rect, js_max, js_min, m, sides_of, sign};
+use crate::channels::{Port, Taken, channel_path};
+use crate::shapes::{Outline, hit, hit_rect, inside_along, js_max, js_min, m, sides_of, sign};
 
 /// Whether a polyline (x, y pairs) crosses the rectangle.
 pub fn crosses(points: &[f64], b: &Outline) -> bool {
@@ -63,64 +64,78 @@ fn min1(t: f64) -> f64 {
     js_min(t, 1.0)
 }
 
-/// The straight line from a to b: x, y of its start, then of its end.
-fn connect(a: &Outline, b: &Outline, shift: f64) -> [f64; 4] {
-    let ax = cx(a);
-    let ay = cy(a);
-    let bx = cx(b);
-    let by = cy(b);
-    let down = contains(a, b);
-    if down || contains(b, a) {
-        let (outer, inner) = if down { (a, b) } else { (b, a) };
-        let ix = cx(inner);
-        let iy = cy(inner);
-        let left = inner.x - outer.x;
-        let right = outer.x + outer.width - inner.x - inner.width;
-        let top = inner.y - outer.y;
-        let bottom = outer.y + outer.height - inner.y - inner.height;
-        let least = js_min(js_min(left, right), js_min(top, bottom));
-        let mut ox = ix;
-        let mut oy = if least == bottom {
-            outer.y + outer.height
+fn len_or_one(dx: f64, dy: f64) -> f64 {
+    let l = hypot(dx, dy);
+    if l == 0.0 || l.is_nan() { 1.0 } else { l }
+}
+
+/// Where on the outer box's nearest side a short line to the inner box starts.
+fn nearest_side(outer: &Outline, inner: &Outline) -> (f64, f64) {
+    let left = inner.x - outer.x;
+    let right = outer.x + outer.width - inner.x - inner.width;
+    let top = inner.y - outer.y;
+    let bottom = outer.y + outer.height - inner.y - inner.height;
+    let least = js_min(js_min(left, right), js_min(top, bottom));
+    if least == left || least == right {
+        let x = if least == left {
+            outer.x
         } else {
-            outer.y
+            outer.x + outer.width
         };
-        if least == left || least == right {
-            ox = if least == left {
-                outer.x
-            } else {
-                outer.x + outer.width
-            };
-            oy = iy;
-        }
-        let t = min1(hit(inner, (ox, oy), (ix, iy)));
-        let mx = ox + (ix - ox) * t;
-        let my = oy + (iy - oy) * t;
-        return if down {
-            [ox, oy, mx, my]
-        } else {
-            [mx, my, ox, oy]
-        };
+        return (x, cy(inner));
     }
-    let mut px = ax;
-    let mut py = ay;
-    let mut qx = bx;
-    let mut qy = by;
+    let y = if least == bottom {
+        outer.y + outer.height
+    } else {
+        outer.y
+    };
+    (cx(inner), y)
+}
+
+/// The unit normal of a line, to the left of its way in the drawing; a point reads as level.
+fn unit_normal([px, py, qx, qy]: [f64; 4]) -> (f64, f64) {
+    let len = len_or_one(qx - px, qy - py);
+    (-(qy - py) / len, (qx - px) / len)
+}
+
+/// One box holds the other: a short line from the nearest side of the outer box, moved along
+/// that side by `shift` (the outer box is `a` when `down`).
+fn nested_line(outer: &Outline, inner: &Outline, down: bool, shift: f64) -> [f64; 4] {
+    let (ox, oy) = nearest_side(outer, inner);
+    let n = unit_normal([ox, oy, cx(inner), cy(inner)]);
+    let sh = if down { shift } else { -shift };
+    let (sx, sy) = (ox + n.0 * sh, oy + n.1 * sh);
+    let (ix, iy) = (cx(inner) + n.0 * sh, cy(inner) + n.1 * sh);
+    let t = min1(hit(inner, (sx, sy), (ix, iy)));
+    let mx = sx + (ix - sx) * t;
+    let my = sy + (iy - sy) * t;
+    if down {
+        [sx, sy, mx, my]
+    } else {
+        [mx, my, sx, sy]
+    }
+}
+
+/// The line between the middles of a and b before any shift. Shapes that share a column or a
+/// row are joined by an upright or level line through the shared span.
+fn base_line(a: &Outline, b: &Outline) -> [f64; 4] {
     let x0 = js_max(a.x, b.x);
     let x1 = js_min(a.x + a.width, b.x + b.width);
     let y0 = js_max(a.y, b.y);
     let y1 = js_min(a.y + a.height, b.y + b.height);
     if x0 < x1 {
-        px = (x0 + x1) / 2.0;
-        qx = px;
-    } else if y0 < y1 {
-        py = (y0 + y1) / 2.0;
-        qy = py;
+        return [(x0 + x1) / 2.0, cy(a), (x0 + x1) / 2.0, cy(b)];
     }
-    let len = {
-        let l = hypot(qx - px, qy - py);
-        if l == 0.0 || l.is_nan() { 1.0 } else { l }
-    };
+    if y0 < y1 {
+        return [cx(a), (y0 + y1) / 2.0, cx(b), (y0 + y1) / 2.0];
+    }
+    [cx(a), cy(a), cx(b), cy(b)]
+}
+
+/// The straight line from a to b, shifted sideways by `shift` while it still meets both.
+fn apart_line(a: &Outline, b: &Outline, shift: f64) -> [f64; 4] {
+    let [mut px, mut py, mut qx, mut qy] = base_line(a, b);
+    let len = len_or_one(qx - px, qy - py);
     let nx = (-(qy - py) / len) * shift;
     let ny = ((qx - px) / len) * shift;
     let mut ta = hit(a, (qx + nx, qy + ny), (px + nx, py + ny));
@@ -131,10 +146,7 @@ fn connect(a: &Outline, b: &Outline, shift: f64) -> [f64; 4] {
         qx += nx;
         qy += ny;
     } else {
-        px = ax;
-        py = ay;
-        qx = bx;
-        qy = by;
+        [px, py, qx, qy] = [cx(a), cy(a), cx(b), cy(b)];
         ta = min1(hit(a, (qx, qy), (px, py)));
         tb = min1(hit(b, (px, py), (qx, qy)));
     }
@@ -144,6 +156,39 @@ fn connect(a: &Outline, b: &Outline, shift: f64) -> [f64; 4] {
         px + (qx - px) * tb,
         py + (qy - py) * tb,
     ]
+}
+
+/// The straight line from a to b: x, y of its start, then of its end.
+fn connect(a: &Outline, b: &Outline, shift: f64) -> [f64; 4] {
+    let down = contains(a, b);
+    if down || contains(b, a) {
+        return if down {
+            nested_line(a, b, true, shift)
+        } else {
+            nested_line(b, a, false, shift)
+        };
+    }
+    apart_line(a, b, shift)
+}
+
+/// How far the straight line between a and b can move to either side and still meet both
+/// outlines, less `PORT_INSET`: the room the relations between them share.
+pub fn pair_room(a: &Outline, b: &Outline) -> f64 {
+    let down = contains(a, b);
+    if down || contains(b, a) {
+        let (outer, inner) = if down { (a, b) } else { (b, a) };
+        let middle = (cx(inner), cy(inner));
+        let (ox, oy) = nearest_side(outer, inner);
+        let n = unit_normal([ox, oy, middle.0, middle.1]);
+        let (u, v) = inside_along(inner, middle, n);
+        return js_max(0.0, js_min(u, v) - m::PORT_INSET);
+    }
+    let line = base_line(a, b);
+    let n = unit_normal(line);
+    let (u, v) = inside_along(a, (line[0], line[1]), n);
+    let (w, x) = inside_along(b, (line[2], line[3]), n);
+    let reach = js_min(js_min(u, v), js_min(w, x));
+    js_max(0.0, reach - m::PORT_INSET)
 }
 
 /// The sides of a box a line leaves or reaches.
@@ -179,8 +224,8 @@ impl Work {
 /// What the routes drawn so far take up.
 pub struct Lanes {
     pub work: Work,
-    upright: Vec<f64>,
-    level: Vec<f64>,
+    pub(crate) upright: Vec<f64>,
+    pub(crate) level: Vec<f64>,
     frames: [Vec<f64>; 2],
     taken: HashMap<usize, Vec<(Side, f64)>>,
 }
@@ -552,22 +597,40 @@ fn elbow(
     Some(bent(points, 2, 0.0, 0.0, room))
 }
 
-/// A self-loop on the right side of `a`, its ends on the outline.
-fn self_loop(a: &Outline) -> Route {
-    let spread = js_max(
-        0.0,
-        js_min(a.height / 2.0 - m::LOOP_SPREAD_INSET, m::LOOP_SPREAD),
-    );
+/// A self-loop's place among the loops on its shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoopPlace {
+    pub nth: usize,
+    pub count: usize,
+}
+
+const ONE_LOOP: LoopPlace = LoopPlace { nth: 0, count: 1 };
+
+/// Where on `a`'s right side its self-loops end: the middle, and how far from it either way.
+fn loop_stretch(a: &Outline, count: usize) -> (f64, f64) {
+    if count == 1 {
+        return (cy(a), js_max(0.0, a.height / 2.0 - m::LOOP_SPREAD_INSET));
+    }
+    let at = (a.x + a.width - m::SHAPE_RADIUS, cy(a));
+    let (up, down) = inside_along(a, at, (0.0, 1.0));
+    (
+        cy(a) + (down - up) / 2.0,
+        js_max(0.0, (up + down) / 2.0 - m::LOOP_SPREAD_INSET),
+    )
+}
+
+/// A self-loop on the right side of `a`, its ends on the outline; several share the side.
+fn self_loop(a: &Outline, place: LoopPlace) -> Route {
+    let LoopPlace { nth, count } = place;
+    let (middle, half) = loop_stretch(a, count);
+    let spread = js_min(half / (2.0 * count as f64 - 1.0), m::LOOP_SPREAD);
     let x = a.x + a.width;
-    let y = cy(a);
+    let y = middle + (4.0 * nth as f64 - 2.0 * (count as f64 - 1.0)) * spread;
     let far = x + m::LOOP;
     let end_at = |yy: f64| far + (cx(a) - far) * min1(hit(a, (far, yy), (cx(a), yy)));
     let sx = end_at(y - spread);
     let ex = end_at(y + spread);
-    let len = {
-        let l = hypot(m::LOOP, spread);
-        if l == 0.0 || l.is_nan() { 1.0 } else { l }
-    };
+    let len = len_or_one(m::LOOP, spread);
     let ux = m::LOOP / len;
     let uy = spread / len;
     Route {
@@ -589,52 +652,66 @@ fn self_loop(a: &Outline) -> Route {
     }
 }
 
-/// Routes a relation from box `a` to box `b`. `shift` moves the line sideways when another runs
-/// the opposite way. `others` are the shapes to steer clear of; none skips that check.
+/// Routes a relation from box `a` to box `b`. `shift` moves the line sideways, off the others
+/// between the same two shapes. `place` places a self-loop among the others on its shape.
+/// `others` are the shapes to steer clear of; none skips that check.
 pub fn route(
     ai: usize,
     bi: usize,
     boxes: &[Outline],
     shift: f64,
+    place: Option<LoopPlace>,
     others: Option<&[usize]>,
     lanes: &mut Lanes,
 ) -> Route {
     let a = &boxes[ai];
     let b = &boxes[bi];
     if ai == bi {
-        return self_loop(a);
+        return self_loop(a, place.unwrap_or(ONE_LOOP));
     }
-    let [sx, sy, ex, ey] = connect(a, b, shift);
-    let upright = sx == ex;
-    let level = sy == ey;
+    let line = connect(a, b, shift);
+    if let Some(others) = others
+        && let Some(r) = around(ai, bi, boxes, others, lanes, line)
+    {
+        return r;
+    }
+    straight(line, shift, lanes)
+}
+
+/// The way round the shapes in the way of the straight line from a to b: a detour for an
+/// upright or level line, else an elbow, else a path through the channels between the shapes.
+fn around(
+    ai: usize,
+    bi: usize,
+    boxes: &[Outline],
+    others: &[usize],
+    lanes: &mut Lanes,
+    line: [f64; 4],
+) -> Option<Route> {
+    let [sx, sy, ex, ey] = line;
+    let a = &boxes[ai];
+    let b = &boxes[bi];
     let in_the_way = |o: usize| {
         o != ai && o != bi && hit_rect(&sides_of(&boxes[o]), (sx, sy), (ex - sx, ey - sy)) <= 1.0
     };
-    if let Some(others) = others {
-        lanes.work.charge(others.len() as f64);
+    lanes.work.charge(others.len() as f64);
+    if contains(a, b) || contains(b, a) || !others.iter().any(|&o| in_the_way(o)) {
+        return None;
     }
-    let blocked = others.is_some_and(|others| {
-        !contains(a, b) && !contains(b, a) && others.iter().any(|&o| in_the_way(o))
-    });
-    if let Some(others) = others {
-        if blocked
-            && !upright
-            && !level
-            && let Some(around) = elbow(ai, bi, boxes, others, lanes)
-        {
-            return around;
-        }
-        if blocked && (upright || level) {
-            return detour(ai, bi, boxes, others, lanes, upright, [sx, sy, ex, ey]);
-        }
+    let upright = sx == ex;
+    if upright || sy == ey {
+        return Some(detour(ai, bi, boxes, others, lanes, upright, line));
     }
-    let len = {
-        let l = hypot(ex - sx, ey - sy);
-        if l == 0.0 || l.is_nan() { 1.0 } else { l }
-    };
+    elbow(ai, bi, boxes, others, lanes).or_else(|| channel(ai, bi, boxes, others, lanes))
+}
+
+/// The straight line as a route, its label pushed to the side of `shift`.
+fn straight(line: [f64; 4], shift: f64, lanes: &mut Lanes) -> Route {
+    let [sx, sy, ex, ey] = line;
+    let len = len_or_one(ex - sx, ey - sy);
     let dx = (ex - sx) / len;
     let dy = (ey - sy) / len;
-    if upright || level {
+    if sx == ex || sy == ey {
         lanes.take(&[sx, sy, ex, ey]);
     }
     Route {
@@ -649,8 +726,8 @@ pub fn route(
         y0: sy,
         x1: ex,
         y1: ey,
-        nx: if shift != 0.0 { -dy } else { 0.0 },
-        ny: if shift != 0.0 { dx } else { 0.0 },
+        nx: sign(shift) * -dy,
+        ny: sign(shift) * dx,
         lean: 0.0,
         room: if dx.abs() > dy.abs() {
             m::NARROW
@@ -658,6 +735,138 @@ pub fn route(
             m::WIDE
         },
     }
+}
+
+/// Where on `side` of `box` a line towards `to` would leave: a quarter of the way from the
+/// middle.
+fn port_toward(lanes: &Lanes, boxes: &[Outline], bi: usize, side: Side, to: &Outline) -> Port {
+    let o = &boxes[bi];
+    let sideways = side == Side::Left || side == Side::Right;
+    let want = if sideways {
+        cy(o) + (sign(cy(to) - cy(o)) * o.height) / 4.0
+    } else {
+        cx(o) + (sign(cx(to) - cx(o)) * o.width) / 4.0
+    };
+    let at = ports_on(lanes, boxes, bi, side, want)[0];
+    let (x, y, dx, dy) = match side {
+        Side::Left => (o.x, at, -1.0, 0.0),
+        Side::Right => (o.x + o.width, at, 1.0, 0.0),
+        Side::Top => (at, o.y, 0.0, -1.0),
+        Side::Bottom => (at, o.y + o.height, 0.0, 1.0),
+    };
+    Port { x, y, dx, dy, at }
+}
+
+/// Each stretch of a path but its first and last moved off the lanes other routes took, a lane
+/// step at a time either way while the path stays clear of the shapes.
+fn settle(
+    path: Vec<f64>,
+    boxes: &[Outline],
+    others: &[usize],
+    ai: usize,
+    bi: usize,
+    lanes: &mut Lanes,
+) -> Vec<f64> {
+    let mut points = path;
+    let mut i = 2;
+    while i + 4 < points.len() {
+        let upright = points[i] == points[i + 2];
+        let c = if upright { 0 } else { 1 };
+        let at = points[i + c];
+        let (s0, s1) = (points[i + 1 - c], points[i + 3 - c]);
+        if !lanes.free(upright, at, s0, s1) {
+            for k in 1..=2 * m::LANE_TRIES {
+                let sg = if k & 1 == 1 { 1.0 } else { -1.0 };
+                let moved = at + sg * (k as f64 / 2.0).ceil() * m::LANE_STEP;
+                let mut tried = points.clone();
+                tried[i + c] = moved;
+                tried[i + 2 + c] = moved;
+                if clear_of(&tried, boxes, others, ai, bi, &mut lanes.work)
+                    && lanes.free(upright, moved, s0, s1)
+                {
+                    points = tried;
+                    break;
+                }
+            }
+        }
+        i += 2;
+    }
+    points
+}
+
+/// The end of the stretch from (px, py) into `box` along `port`'s line, on the box's outline.
+fn on_outline(o: &Outline, port: &Port, px: f64, py: f64) -> (f64, f64) {
+    let qx = if port.dx != 0.0 { cx(o) } else { px };
+    let qy = if port.dx != 0.0 { py } else { cy(o) };
+    let t = min1(hit(o, (px, py), (qx, qy)));
+    (px + (qx - px) * t, py + (qy - py) * t)
+}
+
+/// A path from a to b through the channels between the shapes, for a diagonal line that no
+/// elbow clears. None when no path is clear, or once the budget is spent.
+fn channel(
+    ai: usize,
+    bi: usize,
+    boxes: &[Outline],
+    others: &[usize],
+    lanes: &mut Lanes,
+) -> Option<Route> {
+    const SIDES: [Side; 4] = [Side::Left, Side::Right, Side::Top, Side::Bottom];
+    let a = &boxes[ai];
+    let b = &boxes[bi];
+    let starts: Vec<Port> = SIDES
+        .iter()
+        .map(|&side| port_toward(lanes, boxes, ai, side, b))
+        .collect();
+    let ends: Vec<Port> = SIDES
+        .iter()
+        .map(|&side| port_toward(lanes, boxes, bi, side, a))
+        .collect();
+    let mut blocks: Vec<&Outline> = others.iter().map(|&o| &boxes[o]).collect();
+    for e in [ai, bi] {
+        if !others.contains(&e) {
+            blocks.push(&boxes[e]);
+        }
+    }
+    let found = {
+        let Lanes {
+            work,
+            upright,
+            level,
+            ..
+        } = lanes;
+        let taken = Taken { upright, level };
+        channel_path(&starts, &ends, &blocks, &taken, work)?
+    };
+    let mut points = settle(found.points, boxes, others, ai, bi, lanes);
+    let n = points.len();
+    let start = starts[found.start];
+    let end = ends[found.end];
+    (points[0], points[1]) = on_outline(a, &start, points[2], points[3]);
+    (points[n - 2], points[n - 1]) = on_outline(b, &end, points[n - 4], points[n - 3]);
+    if !clear_of(&points, boxes, others, ai, bi, &mut lanes.work) {
+        return None;
+    }
+    lanes.take(&points);
+    lanes.claim(ai, SIDES[found.start], start.at);
+    lanes.claim(bi, SIDES[found.end], end.at);
+    // The label's stretch: the longest between two bends, or the longest of all on a path of two.
+    let mut along = if n > 6 { 2 } else { 0 };
+    let length = |i: usize| (points[i + 2] - points[i]).abs() + (points[i + 3] - points[i + 1]).abs();
+    let reach = if n > 6 { 6 } else { 4 };
+    let mut i = along;
+    while i + reach <= n {
+        if length(i) > length(along) {
+            along = i;
+        }
+        i += 2;
+    }
+    let room = if points[along] == points[along + 2] {
+        m::NARROW
+    } else {
+        m::WIDE
+    };
+    Some(bent(points, along, 0.0, 0.0, room))
 }
 
 /// The side of a box a detour leaves from.

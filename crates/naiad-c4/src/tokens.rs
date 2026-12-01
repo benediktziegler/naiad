@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! C4 token kinds. They mirror the terminals of v12's `c4Diagram.jison`; a run of line breaks is

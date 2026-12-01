@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/layout/shapes.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/layout/shapes.ts`,
 // `src/layout/metrics.ts` and `src/layout/path.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The outlines and path are based on Pele's `src/diagrams/c4/route.ts`
@@ -31,10 +31,6 @@ pub mod m {
     pub const PERSON_HEAD_RADIUS: f64 = 13.0;
     pub const PERSON_HEAD_CENTRE: f64 = 14.0;
     pub const FRAME_INSET: f64 = 8.0;
-    pub const CAP_MAX: f64 = 12.0;
-    pub const CAP_MIN: f64 = 6.0;
-    pub const CAP_DIVISOR: f64 = 14.0;
-    pub const QUEUE_DIVISOR: f64 = 4.0;
     pub const LOOP: f64 = 28.0;
     pub const LOOP_LABEL_GAP: f64 = 4.0;
     pub const LOOP_ROOM: f64 = 64.0;
@@ -46,7 +42,10 @@ pub mod m {
     pub const LEAN: f64 = 30.0;
     pub const NARROW: f64 = 88.0;
     pub const WIDE: f64 = 160.0;
-    pub const LABEL_PAD: f64 = 8.0;
+    /// Text output: the room across a relation label's text (one cell).
+    pub const TEXT_LABEL_PAD: f64 = 8.0;
+    /// How far a tag keeps from a shape (SVG output).
+    pub const TAG_CLEAR: f64 = 6.0;
     pub const NEAR: f64 = 6.0;
     pub const FRAME_NEAR: f64 = 3.0;
     pub const PORT_STEP: f64 = 12.0;
@@ -56,11 +55,19 @@ pub mod m {
     pub const ARROW: f64 = 10.0;
     pub const MAX_OFFSET: f64 = 2000.0;
     pub const SLIDE: [f64; 7] = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
+    /// The same, half as far apart, for a label the steps of `SLIDE` found no clear spot for.
+    pub const FINE_SLIDE: [f64; 13] = [
+        0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65, 0.3, 0.7, 0.25, 0.75, 0.2, 0.8,
+    ];
     pub const BESIDE_GAP: f64 = 2.0;
     pub const LEAN_SLACK: f64 = 14.0;
     pub const BESIDE_STEPS: usize = 8;
     pub const LINE_COVER: f64 = 0.5;
     pub const BESIDE_STEP_COST: f64 = 0.5;
+    /// Steps beside the line per label depth in the finer search.
+    pub const FINE_SPLIT: f64 = 2.0;
+    /// The same for a tag (SVG output).
+    pub const TAG_SPLIT: f64 = 4.0;
     pub const CARE_BUDGET: f64 = 2_000_000.0;
     pub const LANE_TRIES: usize = 4;
     pub const PORT_CANDIDATES: usize = 4;
@@ -69,13 +76,19 @@ pub mod m {
     pub const LANE_SPLIT: f64 = 4.0;
     pub const ELBOW_CROSSING_COST: f64 = 1e6;
     pub const DETOUR_CROSSING_COST: f64 = 8.0;
+    /// What a bend costs a path through the channels between shapes, against its length.
+    pub const CHANNEL_BEND: f64 = 100.0;
+    /// What crossing a line already routed costs that path.
+    pub const CHANNEL_CROSSING: f64 = 50.0;
 }
 
 /// A shape an element is drawn as, or a boundary's frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    /// A person: a rounded box under a round head.
+    /// A person: a body under a round head, drawn as the shared figure.
     Person,
+    /// A person as a box with a head row (the text output's cell layout).
+    PersonBox,
     /// A rounded box.
     Rounded,
     /// A cylinder (database).
@@ -93,6 +106,7 @@ impl Form {
     pub fn name(self) -> &'static str {
         match self {
             Form::Person => "person",
+            Form::PersonBox => "person-box",
             Form::Rounded => "rounded",
             Form::Cyl => "cyl",
             Form::HCyl => "h-cyl",
@@ -166,14 +180,75 @@ pub fn shape_of(element: &Bag) -> Form {
     }
 }
 
-/// The cylinder's cap radius for a width.
-pub fn cap_ry(w: f64) -> f64 {
-    m::CAP_MAX.min(m::CAP_MIN.max(w / m::CAP_DIVISOR))
+pub use naiad_core::shared::shapes::kit::{cap_ry, queue_rx};
+use naiad_core::shared::shapes::kit::{Xy, cylinder_size, person_head, person_neck, person_size};
+
+/// A person's head: its centre and radius.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Head {
+    pub cx: f64,
+    pub cy: f64,
+    pub r: f64,
 }
 
-/// The queue's cap radius for a height.
-pub fn queue_rx(h: f64) -> f64 {
-    m::CAP_MAX.min(h / m::QUEUE_DIVISOR)
+/// The person's head and body in `b`. As a figure (the SVG): the shared person figure's head,
+/// its radius from the width, at the top and overlapping the body. As a box (`figure` false,
+/// the text output's cell layout): a head of radius 13 in a 26 px row.
+pub fn person_parts(x: f64, y: f64, w: f64, h: f64, figure: bool) -> (Head, Sides) {
+    if !figure {
+        return (
+            Head {
+                cx: x + w / 2.0,
+                cy: y + m::PERSON_HEAD_CENTRE,
+                r: m::PERSON_HEAD_RADIUS,
+            },
+            Sides {
+                x0: x,
+                y0: y + m::PERSON_HEAD,
+                x1: x + w,
+                y1: y + h,
+            },
+        );
+    }
+    let r = person_head(w);
+    let top = person_neck(r);
+    (
+        Head {
+            cx: x + w / 2.0,
+            cy: y + r,
+            r,
+        },
+        Sides {
+            x0: x,
+            y0: y + top,
+            x1: x + w,
+            y1: y + h,
+        },
+    )
+}
+
+/// What of a shape a relation label must not cover, as (x, y, width, height): its box, or for a
+/// person drawn as a figure its head's square and its body, so that a label may sit in the
+/// empty corners beside the head.
+pub fn label_blockers(b: &Outline) -> Vec<(f64, f64, f64, f64)> {
+    if b.form != Form::Person {
+        return vec![(b.x, b.y, b.width, b.height)];
+    }
+    let (head, body) = person_parts(b.x, b.y, b.width, b.height, true);
+    vec![
+        (head.cx - head.r, head.cy - head.r, 2.0 * head.r, 2.0 * head.r),
+        (body.x0, body.y0, body.x1 - body.x0, (b.y + b.height) - body.y0),
+    ]
+}
+
+/// The outline form of an element drawn as `shape`: on the cell profile (`cell`) a person is
+/// sized as a box with a head row, so its outline is `person-box`.
+pub fn outline_form(shape: Form, cell: bool) -> Form {
+    if cell && shape == Form::Person {
+        Form::PersonBox
+    } else {
+        shape
+    }
 }
 
 /// Padding totals across and down.
@@ -188,6 +263,8 @@ pub struct Pad2 {
 pub struct Room {
     pub pad: f64,
     pub least: f64,
+    /// A person is drawn as the figure (the SVG), not as a box with a head row (text output).
+    pub figure: bool,
     pub cylinder: Pad2,
     pub queue: Pad2,
     pub subroutine: Pad2,
@@ -206,20 +283,33 @@ pub fn shape_size(shape: Form, tw: f64, th: f64, room: &Room) -> Size {
     let w = room.least.max(tw + 2.0 * room.pad);
     let h = th + 2.0 * room.pad;
     match shape {
-        Form::Person => Size {
+        Form::Person | Form::PersonBox if !room.figure || shape == Form::PersonBox => Size {
             w,
             h: h + m::PERSON_HEAD,
             dx: 0.0,
             dy: m::PERSON_HEAD / 2.0,
         },
-        Form::Cyl => {
-            let cw = room.least.max(tw + room.cylinder.x);
-            let ry = cap_ry(cw);
+        Form::Person | Form::PersonBox => {
+            // The text is centred on the part of the body the head does not cover.
+            let (ph, dy) = person_size(w, h);
             Size {
-                w: cw,
-                h: th + room.cylinder.y + 3.0 * ry,
+                w,
+                h: ph,
                 dx: 0.0,
-                dy: ry / 2.0,
+                dy,
+            }
+        }
+        Form::Cyl => {
+            let pad = Xy {
+                x: room.cylinder.x,
+                y: room.cylinder.y,
+            };
+            let c = cylinder_size(tw, th, pad, 0.0, room.least);
+            Size {
+                w: c.w,
+                h: c.h,
+                dx: 0.0,
+                dy: c.dy,
             }
         }
         Form::HCyl => {
@@ -292,21 +382,17 @@ fn pieces_of(b: &Outline) -> Vec<Piece> {
     let (x, y, w, h) = (b.x, b.y, b.width, b.height);
     let mut out = Vec::with_capacity(7);
     match b.form {
-        Form::Person => {
+        Form::Person | Form::PersonBox => {
+            let (head, body) = person_parts(x, y, w, h, b.form == Form::Person);
             rounded_pieces(
-                x,
-                y + m::PERSON_HEAD,
-                w,
-                h - m::PERSON_HEAD,
+                body.x0,
+                body.y0,
+                body.x1 - body.x0,
+                (y + h) - body.y0,
                 m::SHAPE_RADIUS,
                 &mut out,
             );
-            out.push(ellipse(
-                x + w / 2.0,
-                y + m::PERSON_HEAD_CENTRE,
-                m::PERSON_HEAD_RADIUS,
-                m::PERSON_HEAD_RADIUS,
-            ));
+            out.push(ellipse(head.cx, head.cy, head.r, head.r));
         }
         Form::Cyl => {
             let ry = cap_ry(w);
@@ -405,6 +491,64 @@ pub fn hit(b: &Outline, p: (f64, f64), q: (f64, f64)) -> f64 {
         }
     }
     t
+}
+
+/// Where along one axis `at + s·d` lies between lo and hi: every s, none, or an interval of s.
+fn axis_span(lo: f64, hi: f64, at: f64, d: f64) -> Option<(f64, f64)> {
+    if d == 0.0 {
+        return (at >= lo && at <= hi).then_some((f64::NEG_INFINITY, f64::INFINITY));
+    }
+    let u = (lo - at) / d;
+    let v = (hi - at) / d;
+    Some((js_min(u, v), js_max(u, v)))
+}
+
+/// The s for which `p + s·n` is inside `piece`, as an interval; none when the line misses it.
+fn span_in(piece: &Piece, p: (f64, f64), n: (f64, f64)) -> Option<(f64, f64)> {
+    match *piece {
+        Piece::Rect(r) => {
+            let x = axis_span(r.x0, r.x1, p.0, n.0)?;
+            let y = axis_span(r.y0, r.y1, p.1, n.1)?;
+            let lo = js_max(x.0, y.0);
+            let hi = js_min(x.1, y.1);
+            (lo <= hi).then_some((lo, hi))
+        }
+        Piece::Ellipse { cx, cy, rx, ry } => {
+            let (ux, uy) = (n.0 / rx, n.1 / ry);
+            let (vx, vy) = ((p.0 - cx) / rx, (p.1 - cy) / ry);
+            let a = ux * ux + uy * uy;
+            let b = 2.0 * (ux * vx + uy * vy);
+            let disc = b * b - 4.0 * a * (vx * vx + vy * vy - 1.0);
+            if a == 0.0 || disc < 0.0 || disc.is_nan() {
+                return None;
+            }
+            Some(((-b - disc.sqrt()) / (2.0 * a), (-b + disc.sqrt()) / (2.0 * a)))
+        }
+    }
+}
+
+/// How far up from 0 the intervals cover without a gap; 0 when none holds 0.
+fn reach(spans: &[(f64, f64)]) -> f64 {
+    let mut far = 0.0;
+    let mut grown = true;
+    while grown {
+        grown = false;
+        for &(lo, hi) in spans {
+            if lo <= far && hi > far {
+                far = hi;
+                grown = true;
+            }
+        }
+    }
+    far
+}
+
+/// How far `p` can move along the unit vector `n` and stay inside `b`'s outline: against `n`,
+/// then along it; 0 each way when `p` is not inside.
+pub fn inside_along(b: &Outline, p: (f64, f64), n: (f64, f64)) -> (f64, f64) {
+    let spans: Vec<(f64, f64)> = pieces_of(b).iter().filter_map(|q| span_in(q, p, n)).collect();
+    let back: Vec<(f64, f64)> = spans.iter().map(|&(lo, hi)| (-hi, -lo)).collect();
+    (reach(&back), reach(&spans))
 }
 
 /// A point.

@@ -13,9 +13,7 @@ use std::collections::HashMap;
 
 use naiad_core::jsnum::{self, hypot};
 use naiad_core::svg::check_style;
-use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
-};
+use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::model::{Block, BlockEdge, BlockModel};
@@ -24,6 +22,11 @@ use crate::shapes::{
     leaf_outline, leaf_size, outline_extent, pads_of,
 };
 
+/// The CSS weight block text is measured and drawn at.
+pub const NORMAL_WEIGHT: u16 = 400;
+/// The most grid cells laid out (a naiad-only limit: spaces repeat a cell up to 100,000
+/// times).
+pub const MAX_GRID_CELLS: usize = 1_000_000;
 /// The corner radius of a round block.
 const ROUND_RADIUS: f64 = 5.0;
 /// The room around the drawing.
@@ -33,13 +36,6 @@ const LOOP_ANGLE: f64 = 30.0;
 const LOOP_REACH: f64 = 24.0;
 /// The most times a block with children is sized.
 const MAX_SIZINGS: usize = 16;
-/// A font size at or above this is not used.
-const MAX_FONT_SIZE: f64 = 1000.0;
-/// The CSS weight block text is measured and drawn at.
-pub const NORMAL_WEIGHT: u16 = 400;
-/// The most grid cells laid out (a naiad-only limit: spaces repeat a cell up to 100,000
-/// times).
-pub const MAX_GRID_CELLS: usize = 1_000_000;
 
 /// A rectangle.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -191,29 +187,10 @@ impl<'a> Fonts<'a> {
         if let Some(hit) = self.cache.get(&key) {
             return hit.clone();
         }
-        let t = check_style(&decls, &mut Vec::new()).text;
-        let weight = t.str("font-weight").unwrap_or("");
-        let bold = weight == "bold"
-            || weight == "bolder"
-            || (t.str("font-weight").is_some() && jsnum::parse_number(weight) >= 600.0);
-        let mut bits = Style::default();
-        if bold {
-            bits = bits | Style::BOLD;
-        }
-        if t.str("font-style") == Some("italic") {
-            bits = bits | Style::ITALIC;
-        }
-        let size = t
-            .str("font-size")
-            .and_then(|s| font_size_px(s, self.base.size));
-        let font = match size {
-            Some(s) if s > 0.0 && s < MAX_FONT_SIZE => Font {
-                size: s,
-                ..self.base.clone()
-            },
-            _ => self.base.clone(),
-        };
-        let hit = (font, bits);
+        let hit = naiad_core::shared::graph::text_style(
+            &check_style(&decls, &mut Vec::new()),
+            &self.base,
+        );
         self.cache.insert(key, hit.clone());
         hit
     }
@@ -840,11 +817,18 @@ fn edges_of(
             }
             (false, vec![s, middle, t], middle)
         };
-        let label = (!e.label.is_empty()).then(|| {
+        // The text plus the px profile's `labelPatch`, as the tag is drawn; a blank label draws
+        // no tag and takes no room.
+        let label = if e.label.is_empty() {
+            None
+        } else {
             let text = measure_label(&e.label);
-            let rect = rect_at(middle.x, middle.y, text.width, text.height);
-            PlacedLabel { text, rect }
-        });
+            (!naiad_core::shared::graph::blank(&text)).then(|| {
+                let (px, py) = naiad_core::layout::units::PX_BUILDER.label_patch;
+                let rect = rect_at(middle.x, middle.y, text.width + px, text.height + py);
+                PlacedLabel { text, rect }
+            })
+        };
         out.push(PlacedEdge {
             edge: k,
             is_loop,

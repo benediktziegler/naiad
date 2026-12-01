@@ -15,7 +15,6 @@ use naiad_core::jsnum::hypot;
 use naiad_core::svg::{
     Attrs, CheckedStyle, PathBuilder, Root, SvgWriter, Value, check_style, open_root, translate,
 };
-use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
 use crate::layout::{BlockLayout, Placed, PlacedEdge, PlacedLabel};
@@ -24,8 +23,6 @@ use crate::shapes::{FRAME_INSET, Outline, Point, Shape};
 
 const THICK_EDGE: f64 = 3.5;
 const DOTTED_EDGE: &str = "2";
-const EDGE_LABEL_PAD: f64 = 4.0;
-const EDGE_LABEL_RADIUS: f64 = 3.0;
 
 fn s(v: impl Into<String>) -> Option<Value> {
     Some(Value::Str(v.into()))
@@ -71,7 +68,51 @@ struct Slot {
     fill: Option<String>,
 }
 
+/// The composites' paint without a palette: the cluster colours, faded.
+struct CompositePaint {
+    fill: String,
+    fill_opacity: f64,
+    stroke: String,
+    stroke_opacity: Option<f64>,
+}
+
+/// A composite's `clusterBkg` opacity and `clusterBorder` opacity (v12 `fade(…, 0.5)` and
+/// `fade(…, 0.2)`).
+const COMPOSITE_FILL_OPACITY: f64 = 0.5;
+const COMPOSITE_STROKE_OPACITY: f64 = 0.2;
+
+/// Whether `model` has a composite, without recursion (composites nest thousands deep).
+fn has_composite(model: &BlockModel) -> bool {
+    let mut stack: Vec<&Block> = model.blocks.iter().collect();
+    while let Some(b) = stack.pop() {
+        if b.is_composite() {
+            return true;
+        }
+        stack.extend(b.children.iter());
+    }
+    false
+}
+
+/// The composites' paint where the theme has no composite palette and turns
+/// `blockCompositeClusterPaint` on (the classic family); off, a composite keeps the leaves'
+/// paint.
+fn composite_paint(theme: &Theme, model: &BlockModel) -> Option<CompositePaint> {
+    if theme.value("blockCompositeClusterPaint") != "true" {
+        return None;
+    }
+    if !theme.palette("borderColorArray").is_empty() || !has_composite(model) {
+        return None;
+    }
+    Some(CompositePaint {
+        fill: theme.color("clusterBkg"),
+        fill_opacity: COMPOSITE_FILL_OPACITY,
+        stroke: theme.outline("clusterBorder"),
+        stroke_opacity: (!theme.gradient()).then_some(COMPOSITE_STROKE_OPACITY),
+    })
+}
+
 struct Paint<'a> {
+    composite: Option<CompositePaint>,
     font: String,
     font_size: String,
     node: NodePaint,
@@ -159,7 +200,9 @@ fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
     for c in &model.class_defs {
         class_defs.entry(&c.id).or_insert(&c.styles);
     }
+    let composite = composite_paint(theme, model);
     Paint {
+        composite,
         font,
         font_size,
         node,
@@ -292,22 +335,34 @@ fn draw_node(
             ("transform", s(translate(b.centre.x, b.centre.y))),
         ],
     );
+    // A composite's palette slot, else (without one) the cluster paint, else the leaves'. The
+    // author's `style` and `classDef` win over all of them; an author's fill or stroke is opaque.
+    let frame = if block.is_composite() && slot.is_none() {
+        paint.composite.as_ref()
+    } else {
+        None
+    };
+    let fill = slot
+        .as_ref()
+        .and_then(|sl| sl.fill.clone())
+        .or_else(|| frame.map(|f| f.fill.clone()))
+        .unwrap_or_else(|| paint.node.fill.clone());
+    let stroke = slot
+        .as_ref()
+        .map(|sl| sl.stroke.clone())
+        .or_else(|| frame.map(|f| f.stroke.clone()))
+        .unwrap_or_else(|| paint.node.stroke.clone());
+    let fill_opacity = frame
+        .filter(|_| style.shape.get("fill").is_none())
+        .map(|f| f.fill_opacity);
+    let stroke_opacity = frame
+        .filter(|_| style.shape.get("stroke").is_none())
+        .and_then(|f| f.stroke_opacity);
     let mut outline_attrs = Attrs::new()
-        .with(
-            "fill",
-            Value::Str(
-                slot.as_ref()
-                    .and_then(|sl| sl.fill.clone())
-                    .unwrap_or_else(|| paint.node.fill.clone()),
-            ),
-        )
-        .with(
-            "stroke",
-            Value::Str(
-                slot.as_ref()
-                    .map_or_else(|| paint.node.stroke.clone(), |sl| sl.stroke.clone()),
-            ),
-        )
+        .with("fill", Value::Str(fill))
+        .with("fill-opacity", fill_opacity.map(Value::Num))
+        .with("stroke", Value::Str(stroke))
+        .with("stroke-opacity", stroke_opacity.map(Value::Num))
         .with("stroke-width", Value::Str(paint.node.stroke_width.clone()))
         .with("filter", paint.node.shadow.clone().map(Value::Str));
     outline_attrs.extend(&style.shape);
@@ -651,54 +706,47 @@ fn draw_edge(w: &mut SvgWriter, paint: &Paint<'_>, e: &PlacedEdge, edge: &BlockE
     } else {
         Value::Str(p.width.clone())
     };
-    w.leaf(
-        "path",
-        &[
-            (
-                "class",
-                s(format!(
-                    "edge-thickness-{} edge-pattern-{} flowchart-link",
-                    edge.thickness, edge.pattern
-                )),
-            ),
-            ("data-id", s(&edge.id)),
-            ("data-ast", s(&edge.ast)),
-            ("d", s(d)),
-            ("fill", s("none")),
-            ("stroke", s(&p.line)),
-            ("stroke-width", Some(width)),
-            (
-                "stroke-dasharray",
-                dotted.then(|| Value::Str(DOTTED_EDGE.into())),
-            ),
-            ("stroke-linecap", s(if dotted { "butt" } else { "round" })),
-        ],
-    );
+    // Plain in every look, and where line hops find it.
+    w.plain_edge(&[
+        (
+            "class",
+            s(format!(
+                "edge-thickness-{} edge-pattern-{} flowchart-link",
+                edge.thickness, edge.pattern
+            )),
+        ),
+        ("data-id", s(&edge.id)),
+        ("data-ast", s(&edge.ast)),
+        ("d", s(d)),
+        ("fill", s("none")),
+        ("stroke", s(&p.line)),
+        ("stroke-width", Some(width)),
+        (
+            "stroke-dasharray",
+            dotted.then(|| Value::Str(DOTTED_EDGE.into())),
+        ),
+        ("stroke-linecap", s(if dotted { "butt" } else { "round" })),
+    ]);
     marker(w, &edge.arrow_type_start, start, &p.arrow, &p.heads);
     marker(w, &edge.arrow_type_end, end, &p.arrow, &p.heads);
 }
 
 fn draw_edge_label(w: &mut SvgWriter, paint: &Paint<'_>, edge: &BlockEdge, label: &PlacedLabel) {
+    // The shared tag, centred in the room the layout gave it; block has no edge style, so the
+    // border takes the line colour every edge is drawn in.
     let p = &paint.edge;
     let r = label.rect;
-    w.open("g", &[("class", s("edgeLabel")), ("data-id", s(&edge.id))]);
-    w.leaf(
-        "rect",
-        &[
-            ("x", n(r.x - EDGE_LABEL_PAD)),
-            ("y", n(r.y)),
-            ("width", n(r.width + 2.0 * EDGE_LABEL_PAD)),
-            ("height", n(r.height)),
-            ("rx", n(EDGE_LABEL_RADIUS)),
-            ("fill", s(&p.label_fill)),
-        ],
+    let text = naiad_core::svg::Attrs::new().with("fill", Value::Str(p.label_text.clone()));
+    naiad_core::shared::graph::edge_label(
+        w,
+        &label.text,
+        (r.x + r.width / 2.0, r.y + r.height / 2.0),
+        &edge.id,
+        &naiad_core::shared::graph::TagPaint {
+            fill: Some(Value::Str(p.label_fill.clone())),
+            stroke: Some(Value::Str(p.line.clone())),
+            text: &text,
+            patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+        },
     );
-    let text: &LabelBox = &label.text;
-    w.label(
-        text,
-        r.x + r.width / 2.0,
-        r.y + r.height / 2.0,
-        &[("fill", s(&p.label_text))],
-    );
-    w.close();
 }

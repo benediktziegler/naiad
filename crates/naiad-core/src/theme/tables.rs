@@ -1020,6 +1020,38 @@ pub static AGENTFLOW: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-block` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static BLOCK: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "blockCompositeClusterPaint", alias: "bcp", kind: Kind::Flag },
+    ],
+    section: None,
+    nested: &[],
+    light: &[],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("blockCompositeClusterPaint", "true")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("blockCompositeClusterPaint", "false")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -1050,6 +1082,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "c4" => &C4,
         "usecase" => &USECASE,
         "agentflow" => &AGENTFLOW,
+        "block" => &BLOCK,
         _ => return None,
     })
 }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! C4 lexer: a state machine mirroring the start conditions and rule order of v12's
@@ -14,7 +14,7 @@
 //! up once per line, so every scan is linear.
 
 use naiad_core::parser_kit::{
-    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, cu, first_hole, index_of,
+    HoleKind, QUOTE, SourceOffsets, SourceView, TokenStream, TokenWriter, cu, first_hole,
     is_space, is_word, kind, local_offset, starts_with,
 };
 
@@ -42,7 +42,6 @@ const DOLLAR: u32 = b'$' as u32;
 const COLON: u32 = b':' as u32;
 const COMMA: u32 = b',' as u32;
 const EQUALS: u32 = b'=' as u32;
-const HASH: u32 = b'#' as u32;
 const SEMI: u32 = b';' as u32;
 const PERCENT: u32 = b'%' as u32;
 const LPAREN: u32 = b'(' as u32;
@@ -52,8 +51,6 @@ const RBRACE: u32 = b'}' as u32;
 const LOWER_T: u32 = b't' as u32;
 const LOWER_A: u32 = b'a' as u32;
 
-/// What a regex `.` does not match, once CRs are LFs.
-const DOT_ENDS: [u16; 3] = [10, 0x2028, 0x2029];
 
 /// The four `direction` rules, in order.
 const DIRECTIONS: [(&str, u16); 4] = [
@@ -154,16 +151,6 @@ struct C4Lexer<'a> {
     stack: Vec<S>,
     state: S,
     p: usize,
-    /// The next line end a regex `.` stops at, per kind (`-2`: not looked up, `-1`: none).
-    next_end: [isize; 3],
-    /// The next `direction` at or after the last lookup (`-2`: not looked up, `-1`: none).
-    next_direction: isize,
-    /// The line end the `direction` matches are for (`-1`: none yet).
-    direction_line: isize,
-    /// Per `direction` rule: the last start on that line where it matches, or `-1`.
-    direction_at: [isize; 4],
-    /// Per `direction` rule: where that match ends.
-    direction_end: [usize; 4],
 }
 
 impl<'a> C4Lexer<'a> {
@@ -185,11 +172,6 @@ impl<'a> C4Lexer<'a> {
             stack: Vec::new(),
             state: S::Initial,
             p: start,
-            next_end: [-2; 3],
-            next_direction: -2,
-            direction_line: -1,
-            direction_at: [-1; 4],
-            direction_end: [0; 4],
         };
         let (mut text, at) = lexer.v12_text(&raw, start);
         lexer.at = at;
@@ -371,24 +353,6 @@ impl<'a> C4Lexer<'a> {
 
     // --- scans ------------------------------------------------------------------------------
 
-    /// The first line end a regex `.` stops at, at or after `q`, else the end. Each kind's next
-    /// one is kept; `q` never decreases between calls.
-    fn dot_end(&mut self, q: usize) -> usize {
-        let mut min = self.n;
-        #[allow(clippy::needless_range_loop)]
-        for k in 0..DOT_ENDS.len() {
-            let mut e = self.next_end[k];
-            if e != -1 && e < q as isize {
-                e = self.find_opt(DOT_ENDS[k], q).map_or(-1, |x| x as isize);
-                self.next_end[k] = e;
-            }
-            if e != -1 && (e as usize) < min {
-                min = e as usize;
-            }
-        }
-        min
-    }
-
     /// The end of the run of `\s` from `q`.
     fn blanks(&self, q: usize) -> usize {
         let mut j = q;
@@ -419,46 +383,75 @@ impl<'a> C4Lexer<'a> {
         self.find_opt(c, q).unwrap_or(self.n)
     }
 
-    /// Which `direction` rule matches at `p`, as its index into [`DIRECTIONS`].
-    fn direction(&mut self, p: usize) -> Option<usize> {
-        let line = self.dot_end(p);
-        if line as isize != self.direction_line {
-            self.directions_on(p, line);
+    /// The end of the run of `[\t ]` from `q`.
+    fn tabs(&self, q: usize) -> usize {
+        let mut j = q;
+        while j < self.n && (self.ch(j) == SPACE || self.ch(j) == u32::from(b'\t')) {
+            j += 1;
         }
-        (0..DIRECTIONS.len()).find(|&k| self.direction_at[k] >= p as isize)
+        j
     }
 
-    /// Finds the `direction` matches of the line `[from, line)`.
-    fn directions_on(&mut self, from: usize, line: usize) {
-        self.direction_line = line as isize;
-        self.direction_at = [-1; 4];
-        let mut s = self.next_direction;
-        if s != -1 && s < from as isize {
-            s = index_of(&self.text, DIRECTION, from).map_or(-1, |x| x as isize);
+    /// `direction[ \t]+(TB|BT|RL|LR)\b` at `p` (its first unit `c`): emits the token and says
+    /// so. Only a token that starts with the word is one, so a label that holds it stays text.
+    fn direction_token(&mut self, c: u32, p: usize) -> bool {
+        if c != u32::from(b'd') || !starts_with(&self.text, p, DIRECTION) {
+            return false;
         }
-        while s != -1 && (s as usize) < line {
-            let su = s as usize;
-            let b = self.blanks(su + DIRECTION.len());
-            if b > su + DIRECTION.len() {
-                for (k, (two, _)) in DIRECTIONS.iter().enumerate() {
-                    if !starts_with(&self.text, b, two) {
-                        continue;
-                    }
-                    self.direction_at[k] = s;
-                    self.direction_end[k] = self.find(LF, b + 2);
-                }
+        let value = self.tabs(p + DIRECTION.len());
+        if value == p + DIRECTION.len() || word_unit(self.text.get(value + 2).copied().unwrap_or(0)) {
+            return false;
+        }
+        let Some(&(_, k)) = DIRECTIONS
+            .iter()
+            .find(|(name, _)| starts_with(&self.text, value, name))
+        else {
+            return false;
+        };
+        self.emit(k, p, value + 2);
+        true
+    }
+
+    /// The end of the text a quoted value takes, `[^"]*` from `q` (`end`, the next quote or the
+    /// end of the text), unless a line in it starts a statement: that is where an unclosed
+    /// string stops, at the line break before it.
+    fn string_end(&self, q: usize, end: usize) -> usize {
+        let mut l = self.find_opt(LF, q);
+        while let Some(at) = l {
+            if at >= end {
+                break;
             }
-            s = index_of(&self.text, DIRECTION, su + 1).map_or(-1, |x| x as isize);
+            if self.starts_macro(at + 1) {
+                return at;
+            }
+            l = self.find_opt(LF, at + 1);
         }
-        self.next_direction = s;
+        end
     }
 
-    /// The end of `[^#\n;]+` from `q`.
+    /// Whether a macro's name and its `(` follow the blanks at `q`.
+    fn starts_macro(&self, q: usize) -> bool {
+        let s = self.tabs(q);
+        let mut e = s;
+        while e <= s + t::KEYWORD_MAX && e < self.n && is_word(self.ch(e)) {
+            e += 1;
+        }
+        let word: String = self.text[s..e].iter().map(|&u| u as u8 as char).collect();
+        t::keyword(&word).is_some_and(|k| !t::is_header(k)) && self.ch(e) == LPAREN
+    }
+
+    /// A line break ended the arguments: the macro stays open, for the parser to report.
+    fn leave_arguments(&mut self) {
+        self.stack.clear();
+        self.state = S::Initial;
+    }
+
+    /// The end of `[^\n;]+` from `q`.
     fn title_text(&self, q: usize) -> usize {
         let mut j = q;
         while j < self.n {
             let c = self.ch(j);
-            if c == HASH || c == u32::from(LF) || c == SEMI {
+            if c == u32::from(LF) || c == SEMI {
                 break;
             }
             j += 1;
@@ -494,9 +487,8 @@ impl<'a> C4Lexer<'a> {
 
     fn initial(&mut self, c: u32) {
         let p = self.p;
-        if let Some(d) = self.direction(p) {
-            let end = self.direction_end[d];
-            self.emit(DIRECTIONS[d].1, p, end);
+        // `direction[ \t]+(TB|BT|RL|LR)\b`, before every other rule.
+        if self.direction_token(c, p) {
             return;
         }
         if (c == LOWER_T || c == LOWER_A) && self.title(p) {
@@ -620,8 +612,7 @@ impl<'a> C4Lexer<'a> {
             return;
         }
         self.emit(kind::ERROR, p, p);
-        self.stack.clear();
-        self.state = S::Initial;
+        self.leave_arguments();
     }
 
     /// `)` in a macro state or the arguments: jison pops two states.
@@ -644,23 +635,23 @@ impl<'a> C4Lexer<'a> {
             }
             return;
         }
-        let e = self.spaces(p);
-        let d = self.ch(e);
-        if d == DQUOTE {
-            if self.ch(e + 1) == DQUOTE {
-                self.emit(t::ATTRIBUTE_EMPTY, p, e + 2);
+        // `[ \t]*""`, `[ \t]*"`, `[ ]*\$`.
+        let q = self.tabs(p);
+        if self.ch(q) == DQUOTE {
+            if self.ch(q + 1) == DQUOTE {
+                self.emit(t::ATTRIBUTE_EMPTY, p, q + 2);
             } else {
-                self.begin(t::QUOTE_OPEN, e + 1, S::String);
+                self.begin(t::QUOTE_OPEN, q + 1, S::String);
             }
             return;
         }
-        if d == DOLLAR {
+        let e = self.spaces(p);
+        if self.ch(e) == DOLLAR {
             self.begin(t::KEY_START, e + 1, S::StringKv);
             return;
         }
         if c == u32::from(LF) {
-            self.stack.clear();
-            self.state = S::Initial;
+            self.leave_arguments();
             return;
         }
         let e = self.unquoted(p);
@@ -680,13 +671,19 @@ impl<'a> C4Lexer<'a> {
         j
     }
 
-    /// `"` closes; `[^"]*` is the text, line breaks included.
+    /// `"` closes; `[^"]*` is the text, line breaks included, up to the line break before a
+    /// line that starts a statement; the arguments end there, open.
     fn string(&mut self, c: u32) {
         if c == DQUOTE {
             self.pop(t::QUOTE_CLOSE, self.p + 1);
-        } else {
-            let e = self.find(b'"' as u16, self.p);
-            self.emit(t::STR, self.p, e);
+            return;
+        }
+        let end = self.string_end(self.p, self.find(b'"' as u16, self.p));
+        if end > self.p {
+            self.emit(t::STR, self.p, end);
+        }
+        if self.ch(end) == u32::from(LF) {
+            self.leave_arguments();
         }
     }
 
@@ -708,8 +705,13 @@ impl<'a> C4Lexer<'a> {
             self.pop(t::VALUE_CLOSE, self.p + 1);
             self.pop_state();
         } else {
-            let e = self.find(b'"' as u16, self.p);
-            self.emit(t::STR_VALUE, self.p, e);
+            let end = self.string_end(self.p, self.find(b'"' as u16, self.p));
+            if end > self.p {
+                self.emit(t::STR_VALUE, self.p, end);
+            }
+            if self.ch(end) == u32::from(LF) {
+                self.leave_arguments();
+            }
         }
     }
 

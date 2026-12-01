@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -506,6 +506,9 @@ impl<'a> C4Parser<'a> {
         if is_space(ch) {
             return Some(BLANK_BEFORE_PAREN_HINT);
         }
+        if self.slice(s, s + 9) == "direction" {
+            return Some("write `direction TB`, `BT`, `LR` or `RL`, alone on a line");
+        }
         None
     }
 
@@ -614,9 +617,6 @@ impl<'a> C4Parser<'a> {
             }
             return Ok(());
         }
-        if DIRECTIONS.has(k) {
-            return self.direction();
-        }
         self.fail(HEADER, None)
     }
 
@@ -680,6 +680,9 @@ impl<'a> C4Parser<'a> {
             self.next();
             return Ok(After::Diagram);
         }
+        if DIRECTIONS.has(k) {
+            return self.direction();
+        }
         if let Some(f) = self.frames.last_mut() {
             f.count += 1;
         }
@@ -698,9 +701,6 @@ impl<'a> C4Parser<'a> {
         }
         if let Some(m) = macro_of(k) {
             return self.macro_(m);
-        }
-        if DIRECTIONS.has(k) {
-            self.direction()?;
         }
         if t::is_header(k) {
             return self.fail(
@@ -727,16 +727,23 @@ impl<'a> C4Parser<'a> {
         self.fail(STATEMENT, hint)
     }
 
-    /// A `direction` line is a diagnostic.
-    fn direction(&mut self) -> Rule {
-        let r = self.cur();
-        self.b.error(
-            "C4_DIRECTION",
-            "C4 has no `direction` statement: elements are laid out in statement order. A line holding `direction TB`, `BT`, `RL` or `LR` is read as one, even inside a label; reword it."
-                .into(),
-            r,
-        );
-        Err(Stop)
+    /// `direction TB|BT|RL|LR`: the fill order of the boundary whose braces hold it, else of
+    /// the top level. It is no statement of the boundary (a boundary still needs an element, a
+    /// relation or a style). A boundary that failed to parse takes none.
+    fn direction(&mut self) -> Rule<After> {
+        let k = self.kind();
+        let dir = match k {
+            t::DIRECTION_BT => "BT",
+            t::DIRECTION_RL => "RL",
+            t::DIRECTION_LR => "LR",
+            _ => "TB",
+        };
+        let frame = self.frames.last().map(|f| f.current);
+        if frame.is_none_or(|b| b >= 0) {
+            self.b.direction(frame.unwrap_or(-1), dir);
+        }
+        self.next();
+        Ok(After::Diagram)
     }
 
     /// `title`, `accDescription`, `accTitle:`, `accDescr:` or `accDescr { … }`.
@@ -883,11 +890,21 @@ impl<'a> C4Parser<'a> {
             }
             if k == t::STR {
                 let r = self.cur();
-                out.push(Arg {
+                let arg = Arg {
                     name: None,
                     value: js_trim(&self.text(self.pos)).to_owned(),
                     range: self.trimmed(r),
-                });
+                };
+                // A `"` in an unquoted argument, which C4 text does not escape.
+                if arg.value.contains('"') {
+                    let line = self.line_of(arg.range.0);
+                    self.b.warning(
+                        "C4_QUOTE_IN_ARGUMENT",
+                        format!("The argument at line {line} holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."),
+                        arg.range,
+                    );
+                }
+                out.push(arg);
                 self.next();
             } else if k == t::ATTRIBUTE_EMPTY {
                 let r = self.cur();

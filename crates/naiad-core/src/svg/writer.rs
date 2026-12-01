@@ -446,6 +446,12 @@ impl SvgWriter {
         self.leaf(tag, attrs);
     }
 
+    /// Writes an edge line drawn plain in every look (upstream's `plainEdge`): a `<path>` that,
+    /// with line hops on, is one of the lines that hop.
+    pub fn plain_edge(&mut self, attrs: &[Attr]) {
+        self.outline("edge", "path", attrs);
+    }
+
     /// Writes escaped text into the open element.
     pub fn text(&mut self, content: &str) {
         // Flushing writes the pending `>`, which escaped text that is empty must not.

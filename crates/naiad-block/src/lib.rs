@@ -32,7 +32,7 @@ pub use shapes::{Outline, Point, Shape};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
-use naiad_core::theme::{Theme, ThemeConfig};
+use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Diagnostic, Error, Range, Rendered, Severity};
 
 /// The diagram id, upstream's plugin id.
@@ -84,7 +84,7 @@ fn prepare(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    let theme = Theme::with_tables(theme, &[], id, &mut diagnostics);
+    let theme = Theme::with_tables(theme, &[&tables::BLOCK], id, &mut diagnostics);
     Ok((model, theme, diagnostics))
 }
 
@@ -153,5 +153,51 @@ pub fn render_ascii_preprocessed(
         message: "the drawing is too large to draw as text".into(),
     })?;
     warnings.extend(more);
+    if let Some(inline) = theme.inline.as_deref() {
+        note_dropped_tags(&model, inline);
+    }
     Ok(naiad_core::ascii::TextRendered::new(text, warnings))
+}
+
+/// Notes the HTML tags the text labels drop, in the order the text grid reads the labels
+/// (upstream's `textLabel(label, inline)`): the blocks, then the edges.
+fn note_dropped_tags(model: &BlockModel, inline: &naiad_core::text::Inline) {
+    let note = |raw: &str| {
+        if raw.is_empty() {
+            return;
+        }
+        let font = naiad_core::text::Font {
+            family: String::new(),
+            size: 1.0,
+            weight: 400,
+        };
+        let options = naiad_core::text::LabelOptions {
+            inline: Some(inline),
+            tags_only: true,
+            ..Default::default()
+        };
+        naiad_core::text::layout_label_with(
+            raw,
+            &font,
+            f64::INFINITY,
+            &naiad_core::ascii::CellMeasurer,
+            options,
+        );
+    };
+    fn label(b: &model::Block) -> &str {
+        if b.kind == "space" { "" } else { &b.label }
+    }
+    for b in &model.blocks {
+        note(label(b));
+    }
+    let mut stack: Vec<&model::Block> = model.blocks.iter().rev().collect();
+    while let Some(b) = stack.pop() {
+        for c in &b.children {
+            note(label(c));
+        }
+        stack.extend(b.children.iter().rev());
+    }
+    for e in &model.edges {
+        note(&e.label);
+    }
 }

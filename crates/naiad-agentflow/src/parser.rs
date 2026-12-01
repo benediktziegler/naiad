@@ -443,6 +443,9 @@ struct Parser<'a> {
     directive_at: HashMap<usize, usize>,
     db: AgentflowBuilder,
     ids: AstIds,
+    /// Vertices a `style` line made, by name, with that line's AST id, until a node mention
+    /// names them.
+    styled_only: Vec<(String, String)>,
     tokens: TokenStream,
     i: usize,
     lines: Option<LineIndex>,
@@ -481,6 +484,7 @@ impl<'a> Parser<'a> {
                 inherit_dir: options.inherit_dir,
             }),
             ids: AstIds::default(),
+            styled_only: Vec::new(),
             tokens,
             i: 0,
             lines: None,
@@ -1043,6 +1047,7 @@ impl<'a> Parser<'a> {
 
     fn vertex(&mut self) -> Rule<NodeRef> {
         let (name, name_range) = self.id_string()?;
+        self.styled_only.retain(|(n, _)| *n != name);
         let mention = self.ids.node(&name);
         let shape_from = self.i;
         let mut parts = self.shape()?;
@@ -1518,6 +1523,7 @@ impl<'a> Parser<'a> {
                 self.expect(t::SPACE, &[])?;
                 let styles = self.styles_opt()?;
                 let ast = self.node_ast(&id);
+                let known = self.db.vertex_ast(&id).is_some();
                 self.db.add_vertex(
                     &id,
                     &ast,
@@ -1527,6 +1533,11 @@ impl<'a> Parser<'a> {
                         ..Parts::default()
                     },
                 );
+                let stmt = self.ids.statement("style");
+                if !known && self.db.vertex_ast(&id).is_some() {
+                    self.styled_only.retain(|(n, _)| *n != id);
+                    self.styled_only.push((id, stmt));
+                }
                 self.separator()?;
                 Ok(Stmt::Nothing)
             }
@@ -1819,6 +1830,11 @@ impl<'a> Parser<'a> {
                 );
             }
             self.close_frame(frame);
+        }
+        // A vertex only a `style` line made takes that line's AST id, so its `data-ast` is in the
+        // AST.
+        for (name, ast) in std::mem::take(&mut self.styled_only) {
+            self.db.set_vertex_ast(&name, ast);
         }
     }
 

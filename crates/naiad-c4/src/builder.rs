@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/parser/build.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/build.ts` and
 // `src/parser/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -264,7 +264,9 @@ pub struct Builder {
     relation_at: Vec<(usize, usize)>,
     element_index: HashMap<String, usize>,
     boundary_index: HashMap<String, usize>,
-    relation_index: HashMap<String, HashMap<String, usize>>,
+    /// The relations between each pair of ends, by statement order (a pair can have several).
+    relation_index: HashMap<String, HashMap<String, Vec<usize>>>,
+    top_direction: Option<String>,
     held: Vec<i64>,
 }
 
@@ -304,6 +306,7 @@ impl Builder {
             element_index: HashMap::new(),
             boundary_index: HashMap::new(),
             relation_index: HashMap::new(),
+            top_direction: None,
             held: Vec::new(),
         }
     }
@@ -528,21 +531,25 @@ impl Builder {
         self.bag(item).parent = parent;
     }
 
-    /// A relation's ends, re-indexed: a later statement with them merges into it.
+    /// The relations between `from` and `to` written so far, in statement order.
+    fn between(&mut self, from: &str, to: &str) -> &mut Vec<usize> {
+        self.relation_index
+            .entry(from.to_owned())
+            .or_default()
+            .entry(to.to_owned())
+            .or_default()
+    }
+
+    /// A relation's ends, re-indexed: it is found by the new pair from now on.
     fn relation_ends(&mut self, i: usize, from: String, to: String) {
         let (rf, rt) = (self.relations[i].from.clone(), self.relations[i].to.clone());
-        if let Some(ends) = self.relation_index.get_mut(&rf)
-            && ends.get(&rt) == Some(&i)
-        {
-            ends.remove(&rt);
+        let old = self.between(&rf, &rt);
+        if let Some(was) = old.iter().position(|&o| o == i) {
+            old.remove(was);
         }
-        let next = self.relation_index.entry(from.clone()).or_default();
-        match next.get(&to) {
-            Some(&other) if other <= i => {}
-            _ => {
-                next.insert(to.clone(), i);
-            }
-        }
+        let next = self.between(&from, &to);
+        let at = next.iter().position(|&o| o > i).unwrap_or(next.len());
+        next.insert(at, i);
         self.relations[i].from = from;
         self.relations[i].to = to;
     }
@@ -764,46 +771,26 @@ impl Builder {
         let from = from_written.clone().unwrap_or_default();
         let to = to_written.clone().unwrap_or_default();
         let known = from_written.is_some() && to_written.is_some();
-        let found = if known {
-            self.relation_index
-                .get(&from)
-                .and_then(|m| m.get(&to))
-                .copied()
-        } else {
-            None
+        // Each statement is a relation of its own.
+        let i = self.relations.len();
+        let ast = self.next_id(format!("rel:{}->{}", esc(&from), esc(&to)));
+        let mut bag = Bag {
+            ast,
+            kind: kind.to_owned(),
+            from: from.clone(),
+            to: to.clone(),
+            ..Bag::default()
         };
-        let first = found.is_none();
-        let i = match found {
-            Some(i) => i,
-            None => {
-                let i = self.relations.len();
-                let mut bag = Bag {
-                    kind: kind.to_owned(),
-                    from: from.clone(),
-                    to: to.clone(),
-                    ..Bag::default()
-                };
-                bag.set_field("label", String::new());
-                self.relations.push(bag);
-                self.relation_at.push(at);
-                if known {
-                    self.relation_index
-                        .entry(from.clone())
-                        .or_default()
-                        .insert(to.clone(), i);
-                }
-                i
-            }
-        };
+        bag.set_field("label", String::new());
+        self.relations.push(bag);
+        self.relation_at.push(at);
+        if known {
+            self.between(&from, &to).push(i);
+        }
         let item = Item {
             ty: ItemType::Relation,
             index: i,
         };
-        let ast = self.next_id(format!("rel:{}->{}", esc(&from), esc(&to)));
-        if first {
-            self.relations[i].ast = ast;
-        }
-        self.relations[i].kind = kind.to_owned();
         if from_written.is_none() {
             self.named(item, &args[0], REL.set_after);
         }
@@ -844,30 +831,32 @@ impl Builder {
         if from.name.is_some() || to.name.is_some() {
             return;
         }
-        let Some(i) = self
+        // Every relation between the pair written so far, listed before any is styled: a
+        // `$from` or `$to` among the arguments moves each out of that list.
+        let list = self
             .relation_index
             .get(&from.value)
             .and_then(|m| m.get(&to.value))
-            .copied()
-        else {
-            return;
-        };
-        let item = Item {
-            ty: ItemType::Relation,
-            index: i,
-        };
-        self.rest(item, args, &REL_STYLE, 2, Some(4));
-        for k in 4..REL_STYLE.slots.len() {
-            let Some(arg) = args.get(k) else { continue };
-            let name = arg
-                .name
-                .clone()
-                .unwrap_or_else(|| REL_STYLE.slots[k].name.to_owned());
-            if OFFSETS.contains(&name.as_str()) {
-                self.offset(item, &name, &arg.value, arg.range);
-            } else {
-                let v = int_string(parse_int(&arg.value));
-                self.set(item, &name, &v, arg.range, NO_NAMES);
+            .cloned()
+            .unwrap_or_default();
+        for i in list {
+            let item = Item {
+                ty: ItemType::Relation,
+                index: i,
+            };
+            self.rest(item, args, &REL_STYLE, 2, Some(4));
+            for k in 4..REL_STYLE.slots.len() {
+                let Some(arg) = args.get(k) else { continue };
+                let name = arg
+                    .name
+                    .clone()
+                    .unwrap_or_else(|| REL_STYLE.slots[k].name.to_owned());
+                if OFFSETS.contains(&name.as_str()) {
+                    self.offset(item, &name, &arg.value, arg.range);
+                } else {
+                    let v = int_string(parse_int(&arg.value));
+                    self.set(item, &name, &v, arg.range, NO_NAMES);
+                }
             }
         }
     }
@@ -911,7 +900,19 @@ impl Builder {
         }
     }
 
-    /// The model's items and row counts.
+    /// A `direction` statement: boundary `index`'s (-1: the top level's).
+    pub fn direction(&mut self, index: i64, direction: &str) {
+        if index == -1 {
+            self.top_direction = Some(direction.to_owned());
+        } else if let Some(b) = usize::try_from(index)
+            .ok()
+            .and_then(|i| self.boundaries.get_mut(i))
+        {
+            b.direction = Some(direction.to_owned());
+        }
+    }
+
+    /// The model's items, row counts and top-level direction.
     pub fn model(self) -> C4Model {
         C4Model {
             elements: self.elements,
@@ -919,6 +920,7 @@ impl Builder {
             relations: self.relations,
             shape_in_row: self.shape_in_row,
             boundary_in_row: self.boundary_in_row,
+            direction: self.top_direction,
             ..C4Model::default()
         }
     }

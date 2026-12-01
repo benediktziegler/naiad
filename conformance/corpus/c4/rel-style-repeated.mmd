@@ -1,0 +1,11 @@
+C4Context
+Person(a, "A")
+System(b, "B")
+Rel(a, b, "first", "HTTP")
+Rel(b, a, "back")
+Rel(a, b, "third")
+Rel(a, a, "self one")
+Rel(a, a, "self two")
+Rel(a, a, "self three")
+UpdateRelStyle(a, b, $textColor="red", $lineColor="blue", $offsetY="-10")
+UpdateElementStyle(a, , , "green")

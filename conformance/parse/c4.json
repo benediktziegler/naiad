@@ -2213,6 +2213,506 @@
   "diagnostics": []
  },
  {
+  "src": "C4Context\n  direction RL\n  Boundary(b, \"B\") {\n    direction BT\n    Person(a, \"A\")\n  }\n  Boundary(c, \"C\") {\n    Person(d, \"D\")\n    direction LR\n    direction TB\n  }",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": 0,
+     "extra": [],
+     "descr": ""
+    },
+    {
+     "ast": "element:d",
+     "alias": "d",
+     "kind": "person",
+     "label": "D",
+     "parent": 1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [
+    {
+     "ast": "boundary:b",
+     "alias": "b",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "type": "system",
+     "direction": "BT"
+    },
+    {
+     "ast": "boundary:c",
+     "alias": "c",
+     "label": "C",
+     "parent": -1,
+     "extra": [],
+     "type": "system",
+     "direction": "TB"
+    }
+   ],
+   "relations": [],
+   "direction": "RL",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  Boundary(b, \"B\") {\n    direction LR\n  }",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [],
+   "boundaries": [
+    {
+     "ast": "boundary:b",
+     "alias": "b",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "type": "system",
+     "direction": "LR"
+    }
+   ],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Empty boundary: a boundary holds at least one element, relation or style.",
+    "range": [
+     50,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Boundary(b) {\n    direction LR\n    Person(a, \"A\")\n  }",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": 0,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [
+    {
+     "ast": "boundary:b",
+     "alias": "b",
+     "label": "",
+     "parent": -1,
+     "extra": [],
+     "type": "system",
+     "direction": "LR"
+    }
+   ],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  Person(a, \"A\")\n  directionLR",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
+    "range": [
+     29,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Person(a, \"direction TB\")\n  direction\tLR\n  direction LRX",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "direction TB",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "direction": "LR",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected an element such as `Person(alias, \"Label\")`, a relation such as `Rel(from, to, \"Label\")`, a boundary such as `Boundary(alias, \"Label\") {` or a `title`, `accTitle:` or `accDescr` line, got `d`; write `direction TB`, `BT`, `LR` or `RL`, alone on a line.",
+    "range": [
+     55,
+     56
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Person(a, q\\\" B\")\n  System(b, a\"b)",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "q\\\" B\"",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    },
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "a\"b",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "C4_QUOTE_IN_ARGUMENT",
+    "severity": "warning",
+    "message": "The argument at line 2 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
+    "range": [
+     22,
+     28
+    ]
+   },
+   {
+    "code": "C4_QUOTE_IN_ARGUMENT",
+    "severity": "warning",
+    "message": "The argument at line 3 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
+    "range": [
+     42,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Person(a, \"A)\n  System(b, \"B\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_STRING",
+    "severity": "error",
+    "message": "Unclosed string: the one at line 2 has no closing `\"`. Add `\"` after it.",
+    "range": [
+     21,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Person(a, $label=\"A)\n  System(b, \"B\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": [
+   {
+    "code": "UNCLOSED_STRING",
+    "severity": "error",
+    "message": "Unclosed named argument: the one at line 2 has no closing `\"`. Add `\"` after it.",
+    "range": [
+     21,
+     23
+    ]
+   }
+  ]
+ },
+ {
+  "src": "C4Context\n  Person(a, \"A\n  more\")\n  System(b, \"B\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A\n  more",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    },
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  Person(a,\t\"A\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  title Has # hash\n  Person(a, \"A\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [],
+   "title": "Has # hash",
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  Person(a, \"A\")\n  System(b, \"B\")\n  Rel(a, b, \"1\")\n  Rel(a, b, \"2\")\n  Rel(b, a, \"3\")\n  UpdateRelStyle(a, b, $textColor=\"red\", $offsetX=\"4\")\n  Rel(a, b, \"4\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    },
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [
+    {
+     "ast": "rel:a->b",
+     "kind": "rel",
+     "from": "a",
+     "to": "b",
+     "label": "1",
+     "extra": [],
+     "techn": "",
+     "descr": "",
+     "textColor": "red",
+     "offsetX": 4
+    },
+    {
+     "ast": "rel:a->b@2",
+     "kind": "rel",
+     "from": "a",
+     "to": "b",
+     "label": "2",
+     "extra": [],
+     "techn": "",
+     "descr": "",
+     "textColor": "red",
+     "offsetX": 4
+    },
+    {
+     "ast": "rel:b->a",
+     "kind": "rel",
+     "from": "b",
+     "to": "a",
+     "label": "3",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    },
+    {
+     "ast": "rel:a->b@3",
+     "kind": "rel",
+     "from": "a",
+     "to": "b",
+     "label": "4",
+     "extra": [],
+     "techn": "",
+     "descr": ""
+    }
+   ],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "C4Context\n  Person(a, \"A\")\n  System(b, \"B\")\n  Rel(a, b, \"1\")\n  Rel(a, b, \"2\")\n  UpdateRelStyle(a, b, $to=\"a\")\n  UpdateRelStyle(a, a, $lineColor=\"red\")",
+  "model": {
+   "c4Type": "C4Context",
+   "elements": [
+    {
+     "ast": "element:a",
+     "alias": "a",
+     "kind": "person",
+     "label": "A",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    },
+    {
+     "ast": "element:b",
+     "alias": "b",
+     "kind": "system",
+     "label": "B",
+     "parent": -1,
+     "extra": [],
+     "descr": ""
+    }
+   ],
+   "boundaries": [],
+   "relations": [
+    {
+     "ast": "rel:a->b",
+     "kind": "rel",
+     "from": "a",
+     "to": "a",
+     "label": "1",
+     "extra": [],
+     "techn": "",
+     "descr": "",
+     "lineColor": "red"
+    },
+    {
+     "ast": "rel:a->b@2",
+     "kind": "rel",
+     "from": "a",
+     "to": "a",
+     "label": "2",
+     "extra": [],
+     "techn": "",
+     "descr": "",
+     "lineColor": "red"
+    }
+   ],
+   "accTitle": "",
+   "accDescr": ""
+  },
+  "diagnostics": []
+ },
+ {
   "src": "C4Context\r\n  %% comment\r\n  Node_L(b1, \"A\") {\r\n    SystemDb(b, \"Ü\", \"Ü\")\r\n    BiRel(d, c, \"\", \"Ü\")\r\n  }",
   "model": {
    "c4Type": "C4Context",

@@ -40,13 +40,17 @@ use naiad_core::layout::GraphEngine;
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig, tables};
-use naiad_core::{Error, Rendered, Severity};
+use naiad_core::{Diagnostic, Error, Rendered, Severity};
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "architecture";
 
 /// `architecture.iconSize` or `architecture.padding` is not a number from 0 up to 10000.
 pub const ARCHITECTURE_CONFIG_IGNORED: &str = "ARCHITECTURE_CONFIG_IGNORED";
+
+/// `layout` names `layered` or `dagre`, which do not honour the sides edges name, `{group}` on
+/// an edge end or `align`.
+pub const ARCHITECTURE_PLACEMENT_IGNORED: &str = "ARCHITECTURE_PLACEMENT_IGNORED";
 
 /// The engine a `layout` name lays an architecture diagram out with: the layered engine for
 /// `layered` and `dagre`, the swimlane engine for `swimlane` (with the default tuning), else
@@ -127,6 +131,62 @@ pub fn render_with_engine(
     id: &str,
     engine: GraphEngine,
 ) -> Result<Rendered, Error> {
+    render_with_layout(src, pre, config, theme, measurer, id, engine, None)
+}
+
+/// The `layered` and `dagre` layouts, which rank services down the flow.
+fn flow_engine(layout: Option<&str>) -> bool {
+    matches!(layout, Some("layered" | "dagre"))
+}
+
+/// What a flow engine leaves out of the graph's placement, as one
+/// [`ARCHITECTURE_PLACEMENT_IGNORED`] warning; none for another engine.
+fn placement_ignored(model: &ArchitectureModel, layout: Option<&str>) -> Option<Diagnostic> {
+    let name = layout.filter(|l| flow_engine(Some(l)))?;
+    let head = format!("Layout \"{name}\"");
+    let mut parts = Vec::new();
+    if !model.edges.is_empty() {
+        parts.push(format!(
+            "{head} does not place services on the sides their edges name (L, R, T, B); the sides only set where lines attach."
+        ));
+    }
+    let mut also = Vec::new();
+    if model.edges.iter().any(|e| e.lhs_group || e.rhs_group) {
+        also.push("`{group}` on an edge end (the line meets the service, not the group border)");
+    }
+    if !model.alignments.is_empty() {
+        also.push("`align` rows and columns");
+    }
+    if !also.is_empty() {
+        let lead = if parts.is_empty() { head } else { "It also".to_owned() };
+        parts.push(format!("{lead} ignores {}.", also.join(" and ")));
+    }
+    (!parts.is_empty()).then(|| {
+        Diagnostic::warning(
+            ARCHITECTURE_PLACEMENT_IGNORED,
+            parts.join(" "),
+            naiad_core::Range::default(),
+        )
+    })
+}
+
+/// [`render_with_engine`], naming the `layout` the engine came from, for the warning on what a
+/// flow engine (`layered`, `dagre`) leaves out.
+///
+/// # Errors
+///
+/// As [`render_preprocessed`].
+#[allow(clippy::too_many_arguments)]
+pub fn render_with_layout(
+    src: &str,
+    pre: &Preprocessed,
+    config: &ArchitectureConfig,
+    theme: &ThemeConfig,
+    measurer: &dyn Measurer,
+    id: &str,
+    engine: GraphEngine,
+    layout: Option<&str>,
+) -> Result<Rendered, Error> {
     let (model, mut diagnostics) = parse(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
@@ -134,6 +194,7 @@ pub fn render_with_engine(
     }
     let (icon_size, padding) = config.lengths(&mut diagnostics);
     let theme = Theme::with_tables(theme, &[&tables::ARCHITECTURE], id, &mut diagnostics);
+    diagnostics.extend(placement_ignored(&model, layout));
     let laid =
         layout_architecture(&model, icon_size, padding, engine, &theme, measurer).map_err(|e| {
             Error::Internal {

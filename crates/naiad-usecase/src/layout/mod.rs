@@ -523,6 +523,8 @@ struct Measure<'m> {
     class_defs: HashMap<&'m str, &'m [String]>,
     styles: HashMap<String, Rc<CheckedStyle>>,
     warned: HashSet<String>,
+    /// v12's HTML labels kept a long word whole; in cells it is split to fit its box.
+    keep_words: bool,
 }
 
 impl<'m> Measure<'m> {
@@ -590,7 +592,7 @@ impl<'m> Measure<'m> {
                 inline: Some(self.inline),
                 markdown,
                 style: if italic { Style::ITALIC } else { Style::NONE },
-                keep_words: false,
+                keep_words: self.keep_words,
                 ..Default::default()
             },
         )
@@ -901,11 +903,14 @@ fn relation_view<'a>(
     } else {
         LabelType::Text
     };
-    let label = text.map(|t| {
-        parts
-            .measure
-            .label(&t, &font, parts.sizing.edge_wrap, &style, kind)
-    });
+    // A label of only whitespace draws no tag, so it takes no room either.
+    let label = text
+        .map(|t| {
+            parts
+                .measure
+                .label(&t, &font, parts.sizing.edge_wrap, &style, kind)
+        })
+        .filter(|l| !naiad_core::shared::graph::blank(l));
     EdgeView {
         id: r.ast_id.clone(),
         kind: EdgeKind::Relation(r),
@@ -1097,6 +1102,7 @@ pub fn prepare<'a>(
                 .collect(),
             styles: HashMap::new(),
             warned: HashSet::new(),
+            keep_words: cells.is_none(),
         },
         sizing,
     };

@@ -7,7 +7,6 @@
 //! as `g.node.default.af-kind-<kind>`, a collapsed flow as a `g.node` card, and the
 //! front-matter title as `text.agentflowTitleText`.
 
-pub mod edges;
 mod shapes;
 
 use std::collections::HashMap;
@@ -23,7 +22,8 @@ use crate::config::AgentflowConfig;
 use crate::layout::shapes::metrics;
 use crate::layout::{AgentflowLayout, EdgeView, GroupView, Prepared, View};
 use crate::model::AgentflowModel;
-use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
+use naiad_core::shared::arrowheads::{End, Heads, arrowheads, marker, marker_trim};
+use naiad_core::shared::route::{Curve, route_path};
 use shapes::{draw_card_trim, draw_shape, uses_plain};
 
 /// v12's frame stroke width.
@@ -31,9 +31,6 @@ const FRAME_WIDTH: f64 = 0.75;
 /// v12's `.agentflowTitleText`: 18 px.
 const TITLE_SIZE: f64 = 18.0;
 const DOTTED: &str = "2";
-/// An edge label's background: padding either side, corner radius.
-const LABEL_PAD: f64 = 4.0;
-const LABEL_RADIUS: f64 = 3.0;
 
 fn cls(names: &[String]) -> String {
     let mut out = String::new();
@@ -497,7 +494,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     }
     let edge = e.edge;
     let curve = if e.source == e.target {
-        edges::Curve::Rounded
+        Curve::Rounded
     } else {
         e.curve
     };
@@ -509,19 +506,35 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         marker_trim(e.end, &heads),
     );
     let dotted = edge.stroke == "dotted";
-    let attrs = Attrs::new()
+    let animated = animated(edge);
+    if animated {
+        // The `<animate>` needs an element to move that holds the line and its heads.
+        sc.w.open("g", &[]);
+        naiad_core::shared::document::animate_edge(
+            &mut sc.w,
+            edge.animate == Some(true),
+            edge.animation.as_deref(),
+        );
+    }
+    let mut attrs = Attrs::new()
         .with("class", s(edge_class(edge)))
         .with("data-id", s(edge.id.clone()))
         .with("data-ast", s(edge.ast.clone()))
         .with("d", s(path.d.clone()))
         .with("stroke-dasharray", dotted.then(|| s(DOTTED)))
         // v12 drew dotted edges with butt caps; animated edges keep round ones.
-        .with(
-            "stroke-linecap",
-            (dotted && !animated(edge)).then(|| s("butt")),
-        )
-        .spread(&e.style.shape)
-        .with("fill", s("none"));
+        .with("stroke-linecap", (dotted && !animated).then(|| s("butt")))
+        .spread(&e.style.shape);
+    if animated {
+        // The moving dashes replace the edge's own pattern and any `linkStyle` one, as in v12.
+        // The offset is inherited from the group, so the line sets none.
+        attrs.set(
+            "stroke-dasharray",
+            s(naiad_core::shared::document::ANIMATED_DASH),
+        );
+        attrs.set("stroke-dashoffset", None);
+    }
+    let attrs = attrs.with("fill", s("none"));
     sc.w.outline("edge", "path", &attrs);
     // The head fades with its line: opacity, and stroke-opacity as the head's fill-opacity.
     let head_paint = Attrs::new()
@@ -545,6 +558,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         },
         &head_paint,
         &heads,
+        true,
     );
     marker(
         &mut sc.w,
@@ -557,7 +571,11 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         },
         &head_paint,
         &heads,
+        true,
     );
+    if animated {
+        sc.w.close();
+    }
 }
 
 fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
@@ -568,25 +586,25 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         return;
     }
     let (fill, text) = sc.paint.edge_label.clone().unwrap_or_default();
-    let lw = e.label.width + 2.0 * LABEL_PAD;
-    sc.w.open(
-        "g",
-        &[
-            ("class", Some(s("edgeLabel"))),
-            ("data-id", Some(s(e.edge.id.clone()))),
-        ],
-    );
-    let rect = Attrs::new()
-        .with("x", n(at.x - lw / 2.0))
-        .with("y", n(at.y - e.label.height / 2.0))
-        .with("width", n(lw))
-        .with("height", n(e.label.height))
-        .with("rx", n(LABEL_RADIUS))
-        .with("fill", s(fill));
-    sc.w.leaf("rect", &rect);
+    let stroke = e
+        .style
+        .shape
+        .get("stroke")
+        .cloned()
+        .unwrap_or_else(|| s(sc.paint.node.line.clone()));
     let label = Attrs::new().with("fill", s(text)).spread(&e.style.text);
-    sc.w.label(&e.label, at.x, at.y, &label);
-    sc.w.close();
+    naiad_core::shared::graph::edge_label(
+        &mut sc.w,
+        &e.label,
+        (at.x, at.y),
+        &e.edge.id,
+        &naiad_core::shared::graph::TagPaint {
+            fill: Some(s(fill)),
+            stroke: Some(stroke),
+            text: &label,
+            patch: naiad_core::layout::units::PX_BUILDER.label_patch,
+        },
+    );
 }
 
 /// A vertex (`g.node.default.af-kind-<kind>`) or a collapsed flow's card (`g.node`).

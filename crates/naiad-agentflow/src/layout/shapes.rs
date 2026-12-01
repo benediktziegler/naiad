@@ -18,6 +18,8 @@ pub mod metrics {
     pub const LEAN_GROW: f64 = 0.5;
     pub const ROUND_SPAN: f64 = 0.6;
     pub const HEX_SPAN: f64 = 0.5;
+    /// How much of a slanted side ends spread along.
+    pub const SLANT_SPAN: f64 = 0.75;
     pub const CORNER: f64 = 12.0;
     pub const FLOW_RADIUS: f64 = 10.0;
     pub const CARD_PAD: f64 = 8.0;
@@ -145,15 +147,16 @@ pub fn shape_size(shape: &str, tw: f64, th: f64, g: &Pads) -> Size {
 /// How much of a side edges may spread along.
 pub fn shape_span(shape: &str, w: f64, h: f64, sideways: bool) -> f64 {
     let s = match shape {
+        // Its slanted sides spread ends too, an eighth of the side kept clear at each corner.
         "lean-r" => {
             if sideways {
-                0.0
+                h * m::SLANT_SPAN
             } else {
                 w - 2.0 * m::LEAN_CUT * h - 2.0 * m::CORNER
             }
         }
         "diam" => (if sideways { h } else { w }) * m::ROUND_SPAN,
-        "lin-doc" => 0.0,
+        // Ends spread as on a box; one on the bottom lands on the wave.
         "hex" => {
             if sideways {
                 h * m::HEX_SPAN

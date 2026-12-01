@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/model.ts` and `src/parser/slots.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/model.ts` and `src/parser/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The C4 model: elements, boundaries and relations as v12's DB kept them, each a bag of named
@@ -26,6 +26,8 @@ pub struct Bag {
     pub to: String,
     /// A deployment node's kind (`node`, `nodeL`, `nodeR`).
     pub node_kind: Option<String>,
+    /// A boundary's last `direction` in its braces; none when it inherits its parent's.
+    pub direction: Option<String>,
     /// A relation's `offsetX`.
     pub offset_x: Option<f64>,
     /// A relation's `offsetY`.
@@ -86,6 +88,9 @@ impl Bag {
         if let Some(n) = &self.node_kind {
             m.insert("nodeKind".into(), n.clone().into());
         }
+        if let Some(d) = &self.direction {
+            m.insert("direction".into(), d.clone().into());
+        }
         for (k, v) in [("offsetX", self.offset_x), ("offsetY", self.offset_y)] {
             if let Some(v) = v {
                 m.insert(k.into(), num(v));
@@ -140,6 +145,8 @@ pub struct C4Model {
     pub boundary_in_row: Option<f64>,
     /// The title (in the text, else the front matter's).
     pub title: Option<String>,
+    /// The last top-level `direction`; none when there is none (TB).
+    pub direction: Option<String>,
     /// The accessible title.
     pub acc_title: String,
     /// The accessible description.
@@ -175,6 +182,9 @@ impl C4Model {
         }
         if let Some(t) = &self.title {
             m.insert("title".into(), t.clone().into());
+        }
+        if let Some(d) = &self.direction {
+            m.insert("direction".into(), d.clone().into());
         }
         m.insert("accTitle".into(), self.acc_title.clone().into());
         m.insert("accDescr".into(), self.acc_descr.clone().into());

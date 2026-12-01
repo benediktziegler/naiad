@@ -24,7 +24,7 @@ use naiad_core::theme::Theme;
 use super::shapes::{Pads, Xy, shape_size, shape_span};
 use crate::config::{AgentflowConfig, Lengths, defaults};
 use crate::model::{AgentflowModel, Edge, Flow, LabelType, Vertex};
-use crate::render::edges::{Curve, curve_kind};
+use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
 
 /// The smallest `hexagonSlant` drawn.
 const MIN_SLANT: f64 = 1.0;
@@ -180,7 +180,7 @@ impl Measure<'_> {
                 inline: Some(self.inline),
                 markdown,
                 style: bits,
-                keep_words: false,
+                keep_words: !self.cells,
                 ..Default::default()
             },
         )
@@ -304,10 +304,26 @@ pub fn prepare<'a>(
         styles: HashMap::new(),
         class_defs,
     };
-    let curve = curve_kind(model.default_interpolate.as_deref().or(config.curve_name()));
+    let mut curves = CurveReporter::new();
+    // With neither set, flowchart's default curve, as flowchart, class and requirement draw.
+    let curve = curves.curve(Some(
+        model
+            .default_interpolate
+            .as_deref()
+            .or(config.curve_name())
+            .unwrap_or("rounded"),
+    ));
+    warnings.append(&mut curves.warnings);
     let root_dir = layout_dir(Some(&model.direction)).unwrap_or(Dir::TB);
     let (groups, nodes, flow_dir) = node_views(model, root_dir, &mut m, warnings);
-    let edges = edge_views(model, &groups, &nodes, &mut m, curve, warnings);
+    let edges = edge_views(
+        model,
+        &groups,
+        &nodes,
+        &mut m,
+        (curve, &mut curves),
+        warnings,
+    );
     // The labels' inline spans warn before the title margins are read.
     warnings.extend(m.inline.take());
     let top = r.margin.get(
@@ -565,7 +581,7 @@ fn edge_views<'a>(
     groups: &[GroupView<'a>],
     nodes: &[View<'a>],
     m: &mut Measure<'_>,
-    curve: Curve,
+    (curve, curves): (Curve, &mut CurveReporter),
     warnings: &mut Vec<Diagnostic>,
 ) -> Vec<EdgeView<'a>> {
     let mut into: HashMap<&str, &str> = HashMap::new();
@@ -624,7 +640,11 @@ fn edge_views<'a>(
             start,
             end,
             curve: match &e.interpolate {
-                Some(i) => curve_kind(Some(i)),
+                Some(i) => {
+                    let kind = curves.curve(Some(i));
+                    warnings.append(&mut curves.warnings);
+                    kind
+                }
                 None => curve,
             },
         });
@@ -756,11 +776,7 @@ fn layout_graph(
         turned_spacing: turned.then_some(down),
         diagram_padding: Some(diagram_padding),
         routing: Some(if units.grid.is_none() {
-            match curve {
-                Curve::Linear => EdgeRouting::Straight,
-                Curve::Curved => EdgeRouting::Curved,
-                _ => EdgeRouting::Stepped,
-            }
+            curve_routing(curve)
         } else {
             EdgeRouting::Stepped
         }),

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/relations.ts`,
 // `src/render/text.ts` and `src/render/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -9,7 +9,8 @@
 use std::collections::HashMap;
 
 use naiad_core::svg::{
-    Attr, PathBuilder, Root, SvgWriter, Value, check_color, check_style, open_root,
+    Attr, Attrs, PathBuilder, Root, SvgWriter, Value, check_color, check_css_color, check_style,
+    open_root,
 };
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
@@ -18,7 +19,13 @@ use serde_json::Value as Json;
 use crate::config::{C4Config, default_color};
 use crate::layout::{BoundaryOut, C4Layout, ElementOut, Placed, RelationOut};
 use crate::model::{C4_RELATION_KINDS, C4Model, is_external};
-use crate::shapes::{Cmd, End, Form, cap_ry, js_min, m, queue_rx, relation_path};
+use crate::shapes::{Cmd, End, Form, cap_ry, js_max, js_min, m, queue_rx, relation_path};
+use naiad_core::layout::units::PX_BUILDER;
+use naiad_core::shared::graph::{TagPaint, edge_label};
+use naiad_core::text::LabelBox;
+use naiad_core::shared::shapes::kit::{
+    Barrel, cylinder_path, cylinder_rim, queue_path, queue_rim, segments,
+};
 
 /// The code of the warning for colours the render drops.
 pub const C4_COLOR_INVALID: &str = "C4_COLOR_INVALID";
@@ -71,24 +78,37 @@ impl Colours<'_> {
         p
     }
 
-    fn checked_str(&mut self, value: Option<&str>, where_: String) -> Option<String> {
-        let value = value?;
-        let c = check_color(value);
-        if c.is_none() {
+    /// Notes a dropped value once per place.
+    fn drop(&mut self, where_: String, value: String, config: bool) {
+        if !self
+            .dropped
+            .iter()
+            .any(|d| d.where_ == where_ && d.value == value)
+        {
             self.dropped.push(Dropped {
                 where_,
-                value: naiad_core::jsnum::json_string(value),
-                config: false,
+                value,
+                config,
             });
+        }
+    }
+
+    /// `value` if the colour check allows it. An empty value is not given: v12 reads an empty
+    /// positional slot as "the default", so it draws the default with no warning.
+    fn checked_str(&mut self, value: Option<&str>, where_: String) -> Option<String> {
+        let value = value.filter(|v| !v.is_empty())?;
+        let c = check_css_color(value);
+        if c.is_none() {
+            self.drop(where_, naiad_core::jsnum::json_string(value), false);
         }
         c
     }
 
     fn checked_json(&mut self, value: Option<&Json>, where_: String) -> Option<String> {
         // A `null` key is unset: the config merge drops it.
-        let value = value.filter(|v| !v.is_null())?;
+        let value = value.filter(|v| !v.is_null() && v.as_str() != Some(""))?;
         let c = match value {
-            Json::String(v) => check_color(v),
+            Json::String(v) => check_css_color(v),
             _ => None,
         };
         if c.is_none() {
@@ -99,11 +119,7 @@ impl Colours<'_> {
                     .map_or_else(|| x.to_string(), naiad_core::jsnum::to_string),
                 other => serde_json::to_string(other).unwrap_or_default(),
             };
-            self.dropped.push(Dropped {
-                where_,
-                value: text,
-                config: true,
-            });
+            self.drop(where_, text, true);
         }
         c
     }
@@ -487,66 +503,51 @@ fn draw_shape(w: &mut SvgWriter, e: &ElementOut, fill: &str, stroke: &str) {
             ]),
         ),
         Form::Person => {
-            let head = m::PERSON_HEAD;
+            let (head, body) = crate::shapes::person_parts(x, y, ww, hh, true);
             w.outline(
                 "node",
                 "rect",
                 &outline(&[
-                    ("x", n(x)),
-                    ("y", n(y + head)),
+                    ("x", n(body.x0)),
+                    ("y", n(body.y0)),
                     ("width", n(ww)),
-                    ("height", n(hh - head)),
+                    ("height", n(body.y1 - body.y0)),
                     ("rx", n(m::SHAPE_RADIUS)),
                 ]),
             );
             w.outline(
                 "node",
                 "circle",
-                &outline(&[
-                    ("cx", n(x + ww / 2.0)),
-                    ("cy", n(y + m::PERSON_HEAD_CENTRE)),
-                    ("r", n(m::PERSON_HEAD_RADIUS)),
-                ]),
+                &outline(&[("cx", n(head.cx)), ("cy", n(head.cy)), ("r", n(head.r))]),
             );
         }
         Form::Cyl => {
             let rx = ww / 2.0;
             let ry = js_min(cap_ry(ww), hh / 2.0);
-            let top = y + ry;
-            let bottom = y + hh - ry;
-            let d = PathBuilder::new()
-                .move_to(x, top)
-                .arc_to(rx, ry, 0.0, false, true, x + ww, top)
-                .line_to(x + ww, bottom)
-                .arc_to(rx, ry, 0.0, false, true, x, bottom)
-                .close()
-                .done();
-            w.outline("node", "path", &outline(&[("d", s(d))]));
-            let rim = PathBuilder::new()
-                .move_to(x, top)
-                .arc_to(rx, ry, 0.0, false, false, x + ww, top)
-                .done();
-            w.outline("divider", "path", &inner(rim));
+            let b = Barrel {
+                left: x,
+                right: x + ww,
+                top: y + ry,
+                bottom: y + hh - ry,
+                rx,
+                ry,
+            };
+            w.outline("node", "path", &outline(&[("d", s(cylinder_path(&b)))]));
+            w.outline("divider", "path", &inner(cylinder_rim(&b, 0.0)));
         }
         Form::HCyl => {
             let ry = hh / 2.0;
             let rx = js_min(queue_rx(hh), ww / 2.0);
-            let l = x + rx;
-            let r = x + ww - rx;
-            let d = PathBuilder::new()
-                .move_to(l, y)
-                .line_to(r, y)
-                .arc_to(rx, ry, 0.0, false, true, r, y + hh)
-                .line_to(l, y + hh)
-                .arc_to(rx, ry, 0.0, false, true, l, y)
-                .close()
-                .done();
-            w.outline("node", "path", &outline(&[("d", s(d))]));
-            let rim = PathBuilder::new()
-                .move_to(r, y)
-                .arc_to(rx, ry, 0.0, false, false, r, y + hh)
-                .done();
-            w.outline("divider", "path", &inner(rim));
+            let b = Barrel {
+                left: x + rx,
+                right: x + ww - rx,
+                top: y,
+                bottom: y + hh,
+                rx,
+                ry,
+            };
+            w.outline("node", "path", &outline(&[("d", s(queue_path(&b)))]));
+            w.outline("divider", "path", &inner(queue_rim(&b)));
         }
         Form::FrRect => {
             w.outline(
@@ -561,15 +562,10 @@ fn draw_shape(w: &mut SvgWriter, e: &ElementOut, fill: &str, stroke: &str) {
             );
             let left = x + m::FRAME_INSET;
             let right = x + ww - m::FRAME_INSET;
-            let d = PathBuilder::new()
-                .move_to(left, y)
-                .line_to(left, y + hh)
-                .move_to(right, y)
-                .line_to(right, y + hh)
-                .done();
+            let d = segments(&[left, y, left, y + hh, right, y, right, y + hh]);
             w.outline("divider", "path", &inner(d));
         }
-        Form::Frame => {}
+        Form::Frame | Form::PersonBox => {}
     }
 }
 
@@ -602,15 +598,15 @@ fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
             scene.w.close();
         }
     }
-    scene.w.leaf(
-        "path",
+    // Plain in every look, and where line hops find it.
+    scene.w.plain_edge(
         &[
             ("class", s(format!("c4-rel c4-rel-{}", kind_of(&bag.kind)))),
             ("data-id", s(data_id.as_str())),
             ("data-ast", s(bag.ast.as_str())),
             ("d", s(line_path(rel))),
             ("fill", s("none")),
-            ("stroke", s(stroke)),
+            ("stroke", s(stroke.as_str())),
             ("stroke-width", n(RELATION_STROKE)),
         ],
     );
@@ -620,29 +616,62 @@ fn draw_relation(scene: &mut Scene<'_>, rel: &RelationOut) {
     if rel.end_arrow {
         arrowhead(&mut scene.w, rel.end, &head);
     }
-    if let Some((fill, bkg)) = text {
-        if let Some(b) = rel.label_box {
-            scene.w.leaf(
-                "rect",
-                &[
-                    ("class", s("c4-rel-label-box")),
-                    ("x", n(b.x)),
-                    ("y", n(b.y)),
-                    ("width", n(b.width)),
-                    ("height", n(b.height)),
-                    ("fill", s(bkg)),
-                    ("stroke", s("none")),
-                ],
-            );
+    let lines: Vec<&Placed> = [&rel.label, &rel.techn]
+        .into_iter()
+        .filter_map(Option::as_ref)
+        .collect();
+    if let (Some((fill, bkg)), Some(b), Some(first)) = (text, rel.label_box, lines.first()) {
+        let mut attrs = Attrs::new().with("fill", Value::Str(fill));
+        for (name, v) in font_attrs(scene, first) {
+            if let Some(v) = v {
+                attrs = attrs.with(name, v);
+            }
         }
-        if let Some(l) = &rel.label {
-            draw_text(scene, l, "c4-rel-label", &fill, Some(&data_id));
-        }
-        if let Some(l) = &rel.techn {
-            draw_text(scene, l, "c4-rel-techn", &fill, Some(&data_id));
-        }
+        edge_label(
+            &mut scene.w,
+            &stacked(&lines),
+            (b.x + b.width / 2.0, b.y + b.height / 2.0),
+            &data_id,
+            &TagPaint {
+                fill: Some(Value::Str(bkg)),
+                stroke: Some(Value::Str(stroke)),
+                text: &attrs,
+                patch: PX_BUILDER.label_patch,
+            },
+        );
     }
     scene.w.close();
+}
+
+/// The label and `[techn]` as one block, each line centred as when they were drawn apart.
+fn stacked(parts: &[&Placed]) -> LabelBox {
+    let first = &parts[0].text;
+    let mut baselines = Vec::new();
+    let mut top = 0.0;
+    let mut lines = Vec::new();
+    for p in parts {
+        let t = &p.text;
+        for i in 0..t.lines.len() {
+            baselines.push(top + t.baseline_of(i));
+        }
+        top += t.height;
+        lines.extend(t.lines.iter().cloned());
+    }
+    let grown = parts.iter().any(|p| p.text.baselines.is_some());
+    LabelBox {
+        lines,
+        indents: Vec::new(),
+        widths: Vec::new(),
+        width: parts
+            .iter()
+            .map(|p| p.text.width)
+            .fold(f64::NEG_INFINITY, js_max),
+        height: top,
+        line_height: first.line_height,
+        baseline: first.baseline,
+        left: false,
+        baselines: grown.then_some(baselines),
+    }
 }
 
 /// The line, from outline to outline, stopped under the arrowheads at its ends.
