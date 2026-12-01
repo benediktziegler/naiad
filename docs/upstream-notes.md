@@ -243,9 +243,22 @@ diagram type. What changed, and where naiad follows it:
   the same message for both ("The rendered SVG is …").
 - Thrown `LimitError`s carry no diagnostics, so their goldens are `{"code": "LIMIT",
   "diagnostics": []}`; parser limits are diagnostics (`EDGE_LIMIT`, …).
-- Plugins hand the limits to their parsers: flowchart, class, ER and agentflow (edges, nodes,
-  depth), block (the same), state, sequence and railroad (depth), mindmap (nodes, depth),
-  kanban (nodes), sankey (nodes, edges). `maxLayoutWork` is read by gantt's schedule (`Steps`,
+- Plugins hand the limits to their parsers (alpha.4, #721): every diagram type caps its nodes,
+  most their edges, and the nested ones their depth. Most use core's `checkLimit` ("The diagram
+  has more than N <what>, the limit. …", once, at the first item over the cap: `count > max
+  && count - 1 <= max`) and `checkDepth` (the first row deeper than the cap, once the tree is
+  built); flowchart, agentflow and swimlane keep their own wording ("Node limit exceeded: …",
+  checked before a node is made, `size < max`) and the depth checks of flowchart, agentflow,
+  class and sequence are `frames.length === maxDepth + 1`, so a fractional `maxDepth` never
+  fires there. What each type counts (the `<what>` of the message) and where it reports is in
+  each parser's `check_limits` or `limit_breach` call; a cross-check of 9,895 renders of the
+  corpus under small and fractional caps matched upstream's diagnostics exactly (2026-12-01).
+  The parsers keep going after a breach (upstream reports every cap it breaks), except that
+  naiad stops making class namespaces past the one that broke `maxDepth` and caps both a
+  dotted namespace name and brace nesting at `max(maxDepth, 1000)` levels (naiad-only: the
+  output grows with the square of the depth, and upstream's `===` check never fires for a
+  fractional `maxDepth`). gitGraph's former naiad-only cap of 10,000 commits is now `maxNodes`
+  ("commits and branches"). `maxLayoutWork` is read by gantt's schedule (`Steps`,
   a `LIMIT` error) and by C4's SVG router and text router, where it only caps the routing
   budget (`min(budget, maxLayoutWork)`; past it lines go straight). Requirement's style-copy
   cap reports `maxLayoutWork` but is fixed. Core's layout engines count nothing.
@@ -257,9 +270,9 @@ diagram type. What changed, and where naiad follows it:
 - Agentflow also reads the root `maxTextSize` itself: past it the text is lexed without its
   comments (v12's `cleaned` text), so `{"maxTextSize": 10, "limits": {"maxSourceLength":
   100000}}` changes how a label with a `%%` line reads.
-- Count limits compare the number itself (`count > max`, `count >= max` or `count === max +
-  1`, depending on the parser), so a fractional limit can differ by one between parsers; naiad
-  rounds it down.
+- Count limits compare the number itself, as upstream does, and messages print it as
+  JavaScript does (`2.5`); only internal bounds (railroad's recursion guard, sequence's open
+  blocks) round it down.
 
 ## Compass layout
 
