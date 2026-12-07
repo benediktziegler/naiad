@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/env.ts`, `src/layout/metrics.ts`, `src/layout/columns.ts`,
 // `src/layout/geometry.ts`, `src/layout/rows.ts` and `src/layout/bounds.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -7,7 +7,6 @@
 //! model grew them. The same code lays out in px for SVG and in text cells for the text
 //! renderer (`sequence_metrics` with the cell profile).
 
-use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -15,7 +14,7 @@ use std::rc::Rc;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::svg::check_style;
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with, read_label,
 };
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
@@ -76,6 +75,8 @@ pub struct Metrics {
     pub number_radius: f64,
     pub number_baseline: f64,
     pub number_font_sizes: [f64; 3],
+    /// The room a message label keeps above its sequence number's circle (#1337, D723).
+    pub number_label_gap: f64,
     pub number_shift: f64,
     pub number_self_shift: f64,
     pub number_central_shift: f64,
@@ -205,6 +206,7 @@ pub fn sequence_metrics(units: &UnitProfile, cfg: &SequenceConfig, theme: &Theme
         number_radius: 0.0,
         number_baseline: 0.0,
         number_font_sizes: [1.0, 1.0, 1.0],
+        number_label_gap: 0.0,
         number_shift: 0.0,
         number_self_shift: 0.0,
         number_central_shift: 0.0,
@@ -277,6 +279,7 @@ fn sequence_metrics_px(cfg: &SequenceConfig, theme: &Theme) -> Metrics {
         number_radius: 12.0,
         number_baseline: 4.0,
         number_font_sizes: [12.0, 9.0, 7.0],
+        number_label_gap: 2.0,
         number_shift: 6.0,
         number_self_shift: 10.0,
         number_central_shift: 5.0,
@@ -532,6 +535,8 @@ struct Env<'a> {
     index: HashMap<&'a str, usize>,
     measurer: &'a dyn Measurer,
     inline: &'a Inline,
+    /// The render's `markdownAlwaysOn`.
+    markdown_always_on: bool,
     /// `SEQUENCE_MATH` was given in this round.
     math_shown: Cell<bool>,
     columns: Vec<Column<'a>>,
@@ -541,14 +546,39 @@ struct Env<'a> {
 
 impl<'a> Env<'a> {
     fn measure(&self, text: &str, font: &Font, max: f64) -> LabelBox {
+        self.measure_with(text, font, max, false, None)
+    }
+
+    /// The label handler (#1368): markdown only in a quoted markdown string, or in every label
+    /// with `markdownAlwaysOn`; a written `\n` breaks the line, as `<br>` does. A plain label
+    /// with an emphasis pair gives the render its one `MARKDOWN_NOT_READ`. `frame` puts the
+    /// read text in its frame (a sequence number, a fragment title's brackets).
+    fn measure_with(
+        &self,
+        text: &str,
+        font: &Font,
+        max: f64,
+        keep_words: bool,
+        frame: Option<&dyn Fn(&str) -> String>,
+    ) -> LabelBox {
+        let source = read_label(text, false, self.markdown_always_on, self.inline);
+        let framed;
+        let read = match frame {
+            Some(f) => {
+                framed = f(&source.text);
+                framed.as_str()
+            }
+            None => source.text.as_str(),
+        };
         let label = layout_label_with(
-            text,
+            read,
             font,
             if max > 0.0 { max } else { 1.0 },
             self.measurer,
-            // A label breaks at `<br>` only: a written `\n` is text (#763, D564).
             LabelOptions {
                 inline: Some(self.inline),
+                markup: source.markup,
+                keep_words,
                 ..LabelOptions::default()
             },
         );
@@ -566,17 +596,30 @@ impl<'a> Env<'a> {
         label
     }
 
-    /// A message's text; in cells its sequence number goes in front, as `1. text`.
-    fn message_text<'s>(&self, s: &'s MessageStmt) -> Cow<'s, str> {
-        let n = if self.m.cells {
+    /// A message's sequence number, which in cells goes in front of its read text, as
+    /// `1. text` (upstream's `messageFrame`).
+    fn message_number(&self, s: &MessageStmt) -> Option<f64> {
+        if self.m.cells {
             self.numbers.get(&s.ast).copied()
         } else {
             None
-        };
-        match n {
-            None => Cow::Borrowed(&s.text),
-            Some(n) if s.text.is_empty() => Cow::Owned(format!("{}.", jsnum::to_string(n))),
-            Some(n) => Cow::Owned(format!("{}. {}", jsnum::to_string(n), s.text)),
+        }
+    }
+
+    /// A message's label measured with its number in front, as [`Env::message_number`].
+    fn measure_message(&self, s: &MessageStmt, font: &Font, max: f64, keep: bool) -> LabelBox {
+        match self.message_number(s) {
+            None => self.measure_with(&s.text, font, max, keep, None),
+            Some(n) => {
+                let frame = |text: &str| {
+                    if text.is_empty() {
+                        format!("{}.", jsnum::to_string(n))
+                    } else {
+                        format!("{}. {text}", jsnum::to_string(n))
+                    }
+                };
+                self.measure_with(&s.text, font, max, keep, Some(&frame))
+            }
         }
     }
 
@@ -976,22 +1019,14 @@ fn note_gaps<'a>(env: &Env<'a>, note: &NoteStmt, w: f64) -> Vec<(Option<&'a str>
 }
 
 fn gaps_widened<'a>(env: &Env<'a>, s: &Statement) -> Vec<(Option<&'a str>, f64)> {
-    let (from, to, wrap, font, text) = match s {
-        Statement::Message(m) => (
-            m.from.as_str(),
-            m.to.as_str(),
-            m.wrap,
-            &env.fonts.message,
-            env.message_text(m),
-        ),
+    let (from, to, wrap) = match s {
+        Statement::Message(m) => (m.from.as_str(), m.to.as_str(), m.wrap),
         Statement::Note(n) => {
             let from = n.participants[0].as_str();
             (
                 from,
                 n.participants.get(1).map_or(from, String::as_str),
                 n.wrap,
-                &env.fonts.note,
-                Cow::Borrowed(n.text.as_str()),
             )
         }
         _ => return vec![],
@@ -1006,7 +1041,13 @@ fn gaps_widened<'a>(env: &Env<'a>, s: &Statement) -> Vec<(Option<&'a str>, f64)>
     } else {
         f64::INFINITY
     };
-    let w = env.measure(&text, font, max).width + 2.0 * m.wrap_padding;
+    let w = match s {
+        Statement::Message(msg) => env.measure_message(msg, &env.fonts.message, max, false),
+        Statement::Note(n) => env.measure(&n.text, &env.fonts.note, max),
+        _ => return vec![],
+    }
+    .width
+        + 2.0 * m.wrap_padding;
     if let Statement::Note(n) = s {
         return note_gaps(env, n, w);
     }
@@ -1193,6 +1234,8 @@ struct MessageGeom {
     from_bounds: f64,
     to_bounds: f64,
     label: LabelBox,
+    /// A px label wrapped inside its span whose whole words may reach past it (D724).
+    inside: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1226,8 +1269,25 @@ fn bar_x(env: &Env<'_>, c: usize, depth: usize) -> f64 {
     env.center(c) + env.m.half((depth as f64 - 1.0) * env.m.activation_width)
 }
 
+/// The widest border-free label width inside `[lo, hi]` clear of every box border in
+/// `between` (cells only, #1427): each border and end lifeline keeps a cell clear on both
+/// sides.
+fn clear_room(lo: f64, hi: f64, startx: f64, stopx: f64, between: &[f64]) -> f64 {
+    let left = (lo + 2.0).max(startx.min(stopx));
+    let right = (hi - 1.0).min(startx.max(stopx));
+    let mut cur = left;
+    let mut room: f64 = 0.0;
+    for &b in between {
+        room = room.max((b - 1.0).min(right) - cur);
+        cur = left.max(b + 2.0);
+    }
+    room.max(right - cur)
+}
+
 struct XPass<'e, 'a> {
     env: &'e Env<'a>,
+    /// Box border columns (cells only), which wrapped message labels keep clear of (#1427).
+    borders: &'e [f64],
     g: Geometry,
     open: HashMap<String, Vec<Bar>>,
     stack: Vec<String>,
@@ -1376,17 +1436,15 @@ impl XPass<'_, '_> {
         }
         let span = (startx - stopx).abs();
         let wrap = s.wrap.unwrap_or(env.auto_wrap) && !s.text.is_empty();
-        // In cells a wrapped label stays inside the span, a space clear of each lifeline: written
-        // over a lifeline it would erase it. A self message's label sits right of its lifeline.
-        let inside = m.cells && s.from != s.to;
-        let max = if !wrap {
-            f64::INFINITY
-        } else if inside {
-            (span - 2.0 * m.wrap_padding).max(1.0)
-        } else {
-            (span + 2.0 * m.wrap_padding).max(m.wrap_width)
-        };
-        let label = env.measure(&env.message_text(s), &env.fonts.message, max);
+        // A wrapped label between neighbouring columns stays inside the span, `wrapPadding`
+        // clear of each lifeline (#1239, D724: v12 wraps at `span + 2·wrapPadding` and runs over
+        // both). In cells every wrapped label does: written over a lifeline it would erase it. A
+        // self message's label sits right of its lifeline; one across several columns keeps v12's
+        // rule. In px a word wider than that room stays whole, so activation bars that eat the
+        // span cannot break the label into a glyph per line; it then reaches past the room (D724).
+        let inside = s.from != s.to && (m.cells || self.neighbours(from, to));
+        let (max, keep) = self.message_wrap(from, to, (startx, stopx), wrap, inside);
+        let label = env.measure_message(s, &env.fonts.message, max, keep);
         let all = [from_left, from_right, to_left, to_right];
         let own = if wrap {
             0.0
@@ -1400,7 +1458,53 @@ impl XPass<'_, '_> {
             from_bounds: all.iter().copied().fold(f64::INFINITY, f64::min),
             to_bounds: all.iter().copied().fold(f64::NEG_INFINITY, f64::max),
             label,
+            inside: keep && !m.cells,
         }
+    }
+
+    /// Whether no shown column stands between columns `a` and `b`.
+    fn neighbours(&self, a: usize, b: usize) -> bool {
+        let env = self.env;
+        let (i, j) = (a.min(b), a.max(b));
+        !(i + 1..j).any(|k| env.columns.get(k).is_some_and(|c| c.visible))
+    }
+
+    /// Wrap width and whole-word mode for a message label, respecting box borders in cells
+    /// (#1427).
+    fn message_wrap(
+        &self,
+        from: usize,
+        to: usize,
+        (startx, stopx): (f64, f64),
+        wrap: bool,
+        inside: bool,
+    ) -> (f64, bool) {
+        let env = self.env;
+        let m = &env.m;
+        if !wrap {
+            return (f64::INFINITY, false);
+        }
+        if m.cells && inside && !self.borders.is_empty() {
+            let (a, b) = (env.center(from), env.center(to));
+            let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+            let mut between: Vec<f64> = self
+                .borders
+                .iter()
+                .copied()
+                .filter(|&c| c > lo && c < hi)
+                .collect();
+            between.sort_by(f64::total_cmp);
+            if !between.is_empty() {
+                return (clear_room(lo, hi, startx, stopx, &between).max(1.0), true);
+            }
+        }
+        let span = (startx - stopx).abs();
+        let max = if inside {
+            (span - 2.0 * m.wrap_padding).max(1.0)
+        } else {
+            (span + 2.0 * m.wrap_padding).max(m.wrap_width)
+        };
+        (max, inside && !m.cells)
     }
 
     fn note(&mut self, s: &NoteStmt) {
@@ -1544,7 +1648,13 @@ fn clear_of(borders: &[f64], x: f64, w: f64, span: (f64, f64), keep: &[f64]) -> 
     if borders.is_empty() || clear(x) {
         return x;
     }
-    let reach = span.1 - span.0 + w + borders.len() as f64 * w;
+    let blocked = borders.iter().chain(keep).copied();
+    let lo = blocked.clone().fold(f64::INFINITY, f64::min);
+    let hi = blocked.fold(f64::NEG_INFINITY, f64::max);
+    let reach = (span.1 - x)
+        .max(x - span.0)
+        .max(x - (lo - w - 1.0))
+        .max(hi + 2.0 - x);
     let sorted = |cols: &mut dyn Iterator<Item = f64>| {
         let mut v: Vec<f64> = cols.filter(|c| !c.is_nan()).collect();
         v.sort_by(f64::total_cmp);
@@ -1631,15 +1741,124 @@ fn nearest_clear(
 }
 
 impl Rows<'_, '_> {
-    /// The lifeline columns of a message's two ends, which its label keeps off (cells only).
+    /// The lifeline columns a message's label keeps off (cells only): its two ends, and every
+    /// lifeline outside its span so a label moved clear of a box border never lands on one
+    /// (#1427).
     fn lifelines_of(&self, s: &MessageStmt) -> Vec<f64> {
         if !self.env.m.cells {
             return Vec::new();
         }
-        [&s.from, &s.to]
-            .into_iter()
-            .filter_map(|id| self.env.col(id).map(|c| self.env.center(c)))
+        let (Some(a), Some(b)) = (self.env.col(&s.from), self.env.col(&s.to)) else {
+            return Vec::new();
+        };
+        let (ax, bx) = (self.env.center(a), self.env.center(b));
+        let (lo, hi) = if ax <= bx { (ax, bx) } else { (bx, ax) };
+        (0..self.env.columns.len())
+            .filter(|&c| self.env.columns[c].visible)
+            .map(|c| self.env.center(c))
+            .filter(|&x| x <= lo || x >= hi)
             .collect()
+    }
+
+    /// v12's room between a message's text rows and its line: none for a square self message.
+    fn line_gap(&self, is_self: bool) -> f64 {
+        if !is_self || !self.env.right_angles {
+            self.env.m.box_margin.y
+        } else {
+            0.0
+        }
+    }
+
+    /// The top of a message label (#1237, D723). v12 drew the text's middle 1 em plus half the
+    /// wrap padding below `starty + messageLead`, over a line placed from rows it measured in
+    /// Arial: its last baseline sits 1 em of the message font plus `lineGap`, less the lead and
+    /// half the wrap padding, above the line, whatever the font and the number of lines. The
+    /// label never reaches below its line, which would strike it through. In cells the label
+    /// keeps the rows right above its line.
+    fn message_label_y(&self, label: &LabelBox, is_self: bool, starty: f64, line_y: f64) -> f64 {
+        let m = &self.env.m;
+        if m.cells {
+            return starty + m.message_lead;
+        }
+        let n = label.lines.len();
+        let last = label
+            .baselines
+            .as_ref()
+            .and_then(|b| b.get(n.wrapping_sub(1)).copied())
+            .unwrap_or((n as f64 - 1.0) * label.line_height + label.baseline);
+        let rise = self.env.fonts.message.size + self.line_gap(is_self)
+            - m.message_lead
+            - m.half(m.wrap_padding);
+        (line_y - rise - last).min(line_y - label.height)
+    }
+
+    /// A message's label, placed across its span and above its line.
+    fn message_label(
+        &self,
+        s: &MessageStmt,
+        g: &MessageGeom,
+        starty: f64,
+        line_y: f64,
+        number_x: Option<f64>,
+    ) -> Placed {
+        let m = &self.env.m;
+        let label = &g.label;
+        let is_self = s.from == s.to;
+        let span = (g.startx.min(g.stopx), g.startx.max(g.stopx));
+        // In cells a label centred on the lifeline would cut it: it starts right of it.
+        let x = if is_self && m.cells {
+            g.startx + m.lifeline_half
+        } else {
+            clear_of(
+                &self.borders,
+                self.label_x(g, span),
+                label.width,
+                span,
+                &self.lifelines_of(s),
+            )
+        };
+        let y = self.message_label_y(label, is_self, starty, line_y);
+        let y = match number_x {
+            None => y,
+            Some(cx) => self.clear_of_number(label, x, y, cx, line_y),
+        };
+        placed(label, x, y)
+    }
+
+    /// A message label's x at `messageAlign`. A label wrapped inside its span (D724) that a
+    /// whole word makes wider than the room inside the padding keeps on its line where the line
+    /// holds it, and is centred on the line where it does not.
+    fn label_x(&self, g: &MessageGeom, span: (f64, f64)) -> f64 {
+        let m = &self.env.m;
+        let w = g.label.width;
+        let x = self.env.align_x(
+            self.env.cfg.message_align.as_deref(),
+            span,
+            w,
+            m.wrap_padding,
+        );
+        if !g.inside {
+            return x;
+        }
+        let (lo, hi) = span;
+        if w > hi - lo {
+            lo + m.half(hi - lo - w)
+        } else {
+            x.max(lo).min(hi - w)
+        }
+    }
+
+    /// The label's y, moved up to `numberLabelGap` above the message's sequence number, a circle
+    /// on its line (#1337, D723). Only a label over the circle moves: a self message's, centred
+    /// on its lifeline, and one that a narrow span brings to the line's numbered end.
+    fn clear_of_number(&self, label: &LabelBox, x: f64, y: f64, cx: f64, line_y: f64) -> f64 {
+        let m = &self.env.m;
+        let r = m.number_radius + m.number_label_gap;
+        let dx = (x - cx).max(cx - (x + label.width)).max(0.0);
+        if dx >= r {
+            return y;
+        }
+        y.min(line_y - (r * r - dx * dx).sqrt() - label.height)
     }
 
     /// In cells a box side inside a note is drawn through it, so the note's text keeps a cell
@@ -1783,12 +2002,7 @@ impl Rows<'_, '_> {
         } else {
             g.label.line_height
         };
-        let gap = if !is_self || !self.env.right_angles {
-            m.box_margin.y
-        } else {
-            0.0
-        };
-        let above = m.message_lead_lines * first + text_h + gap;
+        let above = m.message_lead_lines * first + text_h + self.line_gap(is_self);
         if above < reserve {
             self.b.bump(reserve - above);
         }
@@ -1931,33 +2145,20 @@ impl Rows<'_, '_> {
         let m = self.env.m.clone();
         let number = self.env.numbers.get(&s.ast).copied();
         let is_self = s.from == s.to;
-        let reserve = self
+        let box_half = self
             .box_at(s)
             .map_or(0.0, |c| m.half(self.env.columns[c].height));
-        let (starty, line_y) = self.bound_message(&g, is_self, reserve);
+        let badge = number.map(|n| (n, self.number_x(s, &g)));
+        // A label lifted clear of the number stays inside its row (only a small font needs more).
+        let lifted = if badge.is_some() && !g.label.lines.is_empty() {
+            m.number_radius + m.number_label_gap + g.label.height
+        } else {
+            0.0
+        };
+        let (starty, line_y) = self.bound_message(&g, is_self, box_half.max(lifted));
         self.lifecycle(s, &mut g, starty, line_y);
-        let span = (g.startx.min(g.stopx), g.startx.max(g.stopx));
-        let label = (!g.label.lines.is_empty()).then(|| {
-            // In cells a label centred on the lifeline would cut it: it starts right of it.
-            let x = if is_self && m.cells {
-                g.startx + m.lifeline_half
-            } else {
-                let at = self.env.align_x(
-                    self.env.cfg.message_align.as_deref(),
-                    span,
-                    g.label.width,
-                    m.wrap_padding,
-                );
-                clear_of(
-                    &self.borders,
-                    at,
-                    g.label.width,
-                    span,
-                    &self.lifelines_of(s),
-                )
-            };
-            placed(&g.label, x, starty + m.message_lead)
-        });
+        let label = (!g.label.lines.is_empty())
+            .then(|| self.message_label(s, &g, starty, line_y, badge.map(|b| b.1)));
         let layout = MessageLayout {
             ast: s.ast.clone(),
             from: s.from.clone(),
@@ -1967,7 +2168,7 @@ impl Rows<'_, '_> {
             start_x: g.startx,
             stop_x: g.stopx,
             self_loop: is_self.then(|| self.self_loop(&g, line_y)),
-            number: number.map(|n| (n, self.number_x(s, &g))),
+            number: badge,
             central: s.central,
             label,
         };
@@ -2089,10 +2290,13 @@ impl Rows<'_, '_> {
         }) {
             return None;
         }
-        Some(
-            self.env
-                .measure(&format!("[{label}]"), &self.env.fonts.message, max),
-        )
+        Some(self.env.measure_with(
+            label,
+            &self.env.fonts.message,
+            max,
+            false,
+            Some(&|text: &str| format!("[{text}]")),
+        ))
     }
 
     fn fragment(&mut self, ast: &str, fragment: &'static str, sections: &[crate::model::Section]) {
@@ -2127,12 +2331,13 @@ impl Rows<'_, '_> {
             .label_box_width
             .max(kind.width + 2.0 * m.box_text_margin.x);
         let tab_h = m.label_box_height.max(kind.height) + m.label_box_extra;
+        // The frame is wide enough for its title right of the tab and for each section label,
+        // with room for its sides in cells. The title clears the tab as drawn, which grows past
+        // `labelBoxWidth` for a long keyword (D734, #1361). Cells write the keyword on the
+        // border, not in a tab beside the title, and keep `labelBoxWidth`.
         let slack = m.frame_label_slack;
-        let mut min_width = tab_w.max(
-            title
-                .as_ref()
-                .map_or(0.0, |t| t.width + m.label_box_width + slack),
-        );
+        let beside = if m.cells { m.label_box_width } else { tab_w };
+        let mut min_width = tab_w.max(title.as_ref().map_or(0.0, |t| t.width + beside + slack));
         for (_, _, t) in &secs {
             min_width = min_width.max(t.as_ref().map_or(0.0, |t| t.width + slack));
         }
@@ -2153,21 +2358,33 @@ impl Rows<'_, '_> {
             bottom = bottom.max(t.as_ref().map_or(0.0, |t| text_y(*y) + t.height));
         }
         let r = self.close_frame(min_width, bottom);
+        // The title and section labels, moved clear of box borders in cells; the frame (and any
+        // frame around it) grows to hold a label that had to leave it (#1427).
         let title = title.map(|t| {
-            let x = r.x + m.half(m.label_box_width) + m.half(r.width) - m.half(t.width);
-            placed(&t, self.in_frame(r, x, t.width), text_y(r.y))
+            let x = r.x + m.half(beside) + m.half(r.width) - m.half(t.width);
+            placed(
+                &t,
+                self.in_frame(r, x, t.width),
+                self.frame_label_y(&t, r.y, text_y),
+            )
         });
-        let sections = secs
+        let sections: Vec<SectionLayout> = secs
             .into_iter()
             .map(|(ast, y, t)| SectionLayout {
                 ast,
                 y,
                 label: t.map(|t| {
                     let x = self.in_frame(r, r.x + m.half(r.width - t.width), t.width);
-                    placed(&t, x, text_y(y))
+                    placed(&t, x, self.frame_label_y(&t, y, text_y))
                 }),
             })
             .collect();
+        let r = self.grow_frame_for_labels(
+            r,
+            title
+                .iter()
+                .chain(sections.iter().filter_map(|sec| sec.label.as_ref())),
+        );
         self.fragments[index] = Some(FragmentLayout {
             ast: ast.into(),
             kind: fragment,
@@ -2185,6 +2402,55 @@ impl Rows<'_, '_> {
             title,
             sections,
         });
+    }
+
+    /// Grows `r` (and enclosing frames) across to contain any label moved outside it in cells
+    /// (#1427).
+    fn grow_frame_for_labels<'p>(
+        &mut self,
+        r: Rect,
+        labels: impl Iterator<Item = &'p Placed>,
+    ) -> Rect {
+        if !self.env.m.cells || self.borders.is_empty() {
+            return r;
+        }
+        let mut sx = r.x;
+        let mut ex = r.x + r.width;
+        for l in labels {
+            if l.x < r.x + 1.0 {
+                sx = sx.min(l.x - 2.0);
+            }
+            if l.x + l.width > r.x + r.width {
+                ex = ex.max(l.x + l.width + 1.0);
+            }
+        }
+        if sx == r.x && ex == r.x + r.width {
+            return r;
+        }
+        self.b.insert(sx, r.y, ex, r.y + r.height);
+        Rect {
+            x: sx,
+            width: ex - sx,
+            ..r
+        }
+    }
+
+    /// The top of a frame title or section label hung from the line at `y` (#1238, D723). v12
+    /// drew the first baseline `boxMargin + boxTextMargin` and half a `boxTextMargin` below that
+    /// line, whatever the font. The label never rises above its line, and never sinks below
+    /// `text_y`, which the frame is sized to hold. Cells keep the label at `text_y`.
+    fn frame_label_y(&self, label: &LabelBox, y: f64, text_y: impl Fn(f64) -> f64) -> f64 {
+        let m = &self.env.m;
+        let top = text_y(y);
+        if m.cells {
+            return top;
+        }
+        let first = label
+            .baselines
+            .as_ref()
+            .and_then(|b| b.first().copied())
+            .unwrap_or(label.baseline);
+        top.min(y.max(top + m.half(m.box_text_margin.y) - first))
     }
 
     fn rect(&mut self, ast: &str, color: &str, statements: &[Statement]) {
@@ -2487,9 +2753,59 @@ pub fn layout_sequence(
 /// How many times the label room is checked and the columns placed again (cells only).
 const LABEL_ROUNDS: usize = 2;
 
+/// The number of border-free cells strictly between `lo` and `hi` in the gap widened by
+/// `before`'s margin, accounting for box borders inside `(lo, hi)` (#1427).
+fn clear_gap_cells(
+    lo: f64,
+    hi: f64,
+    before: &str,
+    right: &str,
+    at: &dyn Fn(&str) -> Option<f64>,
+    layout: &SequenceLayout,
+) -> f64 {
+    let between: Vec<f64> = layout
+        .boxes
+        .iter()
+        .flat_map(|b| [b.rect.x, b.rect.x + b.rect.width - 1.0])
+        .filter(|&c| c > lo && c < hi)
+        .collect();
+    if between.is_empty() {
+        return hi - lo - 1.0;
+    }
+    let x_before = at(before).unwrap_or(lo);
+    // The last box listing a participant is its box (upstream's map, set box by box).
+    let box_of = |id: &str| {
+        layout
+            .boxes
+            .iter()
+            .rev()
+            .find(|b| b.participants.iter().any(|p| p == id))
+    };
+    let (box_before, box_right) = (box_of(before), box_of(right));
+    let same = |a: Option<&BoxLayout>, b: Option<&BoxLayout>| match (a, b) {
+        (Some(a), Some(b)) => std::ptr::eq(a, b),
+        (None, None) => true,
+        _ => false,
+    };
+    let gap_lo = match box_before {
+        Some(bb) if !same(box_before, box_right) => bb.rect.x + bb.rect.width - 1.0,
+        _ => between
+            .iter()
+            .copied()
+            .filter(|&c| c < x_before)
+            .fold(lo, f64::max),
+    };
+    let gap_hi = match box_right {
+        Some(br) if !same(box_right, box_before) => br.rect.x,
+        _ => hi,
+    };
+    gap_hi - gap_lo - 1.0
+}
+
 /// The cells to add after a column so that each message label between two participants fits
-/// between their lifelines with a space on each side: the gap just left of the message's
-/// right-hand end takes the shortfall (cells only). In participant order, so the rounds are
+/// between their lifelines (and clear of any box borders between them, #1427) with a space on
+/// each side: the gap just left of the message's right-hand end takes the shortfall (cells
+/// only). In participant order, so the rounds are
 /// deterministic.
 fn label_room(layout: &SequenceLayout) -> Vec<(String, f64)> {
     let mut out: Vec<(String, f64)> = Vec::new();
@@ -2521,13 +2837,12 @@ fn label_room(layout: &SequenceLayout) -> Vec<(String, f64)> {
             .position(|o| *o == right.as_str())
             .and_then(|i| i.checked_sub(1))
             .map(|i| order[i]);
-        // The cells strictly between the lifelines hold the label, a space on each side and, as
-        // a centred label sits a cell off the middle of an arrow that stops short, one more
-        // each side.
-        let short = label.width + 2.0 * 2.0 - (hi - lo - 1.0);
-        if let Some(before) = before
-            && short > 0.0
-        {
+        let Some(before) = before else { continue };
+        // The cells strictly between the lifelines (or box borders) hold the label, a space on
+        // each side and, as a centred label sits a cell off the middle of an arrow that stops
+        // short, one more each side.
+        let short = label.width + 2.0 * 2.0 - clear_gap_cells(lo, hi, before, right, &at, layout);
+        if short > 0.0 {
             match out.iter_mut().find(|(id, _)| id == before) {
                 Some((_, d)) => *d = d.max(short),
                 None => out.push((before.to_owned(), short)),
@@ -2611,6 +2926,7 @@ fn layout_once(
             .collect(),
         measurer,
         inline: theme.inline(),
+        markdown_always_on: theme.markdown_always_on(),
         math_shown: Cell::new(false),
         columns: Vec::new(),
         warnings: RefCell::new(ws),
@@ -2644,16 +2960,6 @@ fn layout_once(
     let boxes = place_columns(&mut env, &sizes, &mut b, grow);
     let row_height = env.columns.first().map_or(m.height, |c| c.height);
     b.bump(row_height);
-    let geometry = {
-        let mut pass = XPass {
-            env: &env,
-            g: Geometry::default(),
-            open: HashMap::new(),
-            stack: Vec::new(),
-        };
-        pass.visit(&model.statements);
-        pass.g
-    };
     // The columns of the box borders, which labels keep clear of in cells.
     let pad = 2.0 * m.box_margin.x;
     let borders: Vec<f64> = if m.cells {
@@ -2663,6 +2969,17 @@ fn layout_once(
             .collect()
     } else {
         Vec::new()
+    };
+    let geometry = {
+        let mut pass = XPass {
+            env: &env,
+            borders: &borders,
+            g: Geometry::default(),
+            open: HashMap::new(),
+            stack: Vec::new(),
+        };
+        pass.visit(&model.statements);
+        pass.g
     };
     let mut created_by = HashMap::new();
     let mut destroyed_by = HashMap::new();

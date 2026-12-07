@@ -19,7 +19,7 @@ pub use label::{LabelBox, LabelOptions, Markup, Run, RunAttrs, layout_label, lay
 pub use label::{decode_entities, entity_at, plain_lines};
 pub use label_source::{
     LabelSource, MARKDOWN_NOT_READ, MARKDOWN_NOT_READ_MESSAGE, label_source, markdown_outside,
-    without_end_breaks,
+    read_label, without_end_breaks,
 };
 pub use measurer::{Font, Measurer, SMALLER, Style, TableMeasurer, VerticalMetrics};
 pub use v12_label::v12_label;

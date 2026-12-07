@@ -1614,15 +1614,7 @@ impl Theme {
     /// [`label_source`](crate::text::label_source) under the render's `markdownAlwaysOn`,
     /// giving the render one `MARKDOWN_NOT_READ` when it is plain and holds an emphasis pair.
     pub fn read_label(&self, label: &str, markdown: bool) -> crate::text::LabelSource {
-        let source = crate::text::label_source(label, markdown, self.markdown_always_on);
-        if crate::text::markdown_outside(&source) {
-            self.inline.warn(Diagnostic::warning(
-                crate::text::MARKDOWN_NOT_READ,
-                crate::text::MARKDOWN_NOT_READ_MESSAGE,
-                crate::Range::default(),
-            ));
-        }
-        source
+        crate::text::read_label(label, markdown, self.markdown_always_on, &self.inline)
     }
 
     /// The render's resource limits ([`ThemeConfig::limits`]).

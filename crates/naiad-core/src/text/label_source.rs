@@ -235,6 +235,26 @@ pub fn markdown_outside(source: &LabelSource) -> bool {
     source.markup == Markup::Plain && has_pair(&source.text)
 }
 
+/// Upstream's `readLabel` (`text/markdown-warning.ts`): [`label_source`] of `label`, giving the
+/// render one `MARKDOWN_NOT_READ` through `inline` when it is plain and holds an emphasis pair.
+/// Call it for every label, in place of [`label_source`].
+pub fn read_label(
+    label: &str,
+    markdown: bool,
+    markdown_always_on: bool,
+    inline: &super::Inline,
+) -> LabelSource {
+    let source = label_source(label, markdown, markdown_always_on);
+    if markdown_outside(&source) {
+        inline.warn(crate::Diagnostic::warning(
+            MARKDOWN_NOT_READ,
+            MARKDOWN_NOT_READ_MESSAGE,
+            crate::Range::default(),
+        ));
+    }
+    source
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
