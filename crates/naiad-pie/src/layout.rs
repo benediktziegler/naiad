@@ -1,11 +1,10 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/layout/layout.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0-beta.5, `src/layout/layout.ts` and
 // `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The pie layout: v12's fixed 450 px canvas, the slices, the percentages, the legend and the
 //! title, all in px.
 //!
-//! Not ported yet: markdown strings (a label in backticks is laid out as markdown upstream).
 
 use naiad_core::jsnum;
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
@@ -199,12 +198,29 @@ pub fn layout(
         section: font(theme.number("pieSectionTextSize")),
         legend: font(theme.number("pieLegendTextSize")),
     };
-    let options = LabelOptions {
-        inline: Some(theme.inline()),
-        ..LabelOptions::default()
+    // Title and legend go through core's label handler and label layout (D225, #1368),
+    // unwrapped as v12 drew them; the handler also warns about markdown drawn as written. A
+    // slice the parser marked as a markdown string holds its backticks, without its quotes.
+    // `suffix` is plain text.
+    let measure = |text: &str, f: &Font, suffix: &str, markdown: bool| {
+        let written = if markdown {
+            text.get(1..text.len().saturating_sub(1)).unwrap_or("")
+        } else {
+            text
+        };
+        let source = theme.read_label(written, markdown);
+        layout_label_with(
+            &(source.text + suffix),
+            f,
+            f64::INFINITY,
+            measurer,
+            LabelOptions {
+                inline: Some(theme.inline()),
+                markup: source.markup,
+                ..LabelOptions::default()
+            },
+        )
     };
-    let measure =
-        |text: &str, f: &Font| layout_label_with(text, f, f64::INFINITY, measurer, options);
     let outer_stroke_width = theme.number("pieOuterStrokeWidth");
     let stroke_width = theme.number("pieStrokeWidth");
     let o = options_of(config);
@@ -213,16 +229,19 @@ pub fn layout(
     let legend_text: Vec<LabelBox> = sections
         .iter()
         .map(|s| {
-            let text = if model.show_data {
-                format!("{} [{}]", s.label, jsnum::to_string(s.value))
+            let suffix = if model.show_data {
+                format!(" [{}]", jsnum::to_string(s.value))
             } else {
-                s.label.clone()
+                String::new()
             };
-            measure(&text, &fonts.legend)
+            measure(&s.label, &fonts.legend, &suffix, s.markdown)
         })
         .collect();
     let longest = legend_text.iter().map(|t| t.width).fold(0.0, f64::max);
-    let title = model.title.as_deref().map(|t| measure(t, &fonts.title));
+    let title = model
+        .title
+        .as_deref()
+        .map(|t| measure(t, &fonts.title, "", false));
     let pitches: Vec<f64> = legend_text
         .iter()
         .map(|t| m::ROW + extra_lines(t))
@@ -255,6 +274,8 @@ pub fn layout(
             let text = measure(
                 &format!("{}%", jsnum::to_fixed0(share(s.value))),
                 &fonts.section,
+                "",
+                false,
             );
             let x = anchor.0 - text.width / 2.0;
             SliceLayout {

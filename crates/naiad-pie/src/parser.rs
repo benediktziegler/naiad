@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-pie 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/convert.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -352,7 +352,9 @@ impl<'a> Parser<'a> {
             Some("write a section as `\"label\" : value`, e.g. `\"Dogs\" : 42`"),
         )?;
         let v = self.expect(Kind::Number, None)?;
-        let label = label_value(self.raw(s));
+        let raw = self.raw(s);
+        let label = label_value(raw);
+        let markdown = is_markdown_string(raw);
         let value: f64 = self.raw(v).parse().unwrap_or(f64::NAN);
         let range = Range::new(self.range(s).start, self.range(v).end);
         let id = self.id(format!("slice:{}", escape_id(&label)));
@@ -393,6 +395,7 @@ impl<'a> Parser<'a> {
             self.by_label.insert(label.clone(), value);
             self.sections.push(Section {
                 label,
+                markdown,
                 value,
                 ast_id: id,
             });
@@ -441,6 +444,17 @@ fn escape_id(name: &str) -> String {
         }
     }
     out
+}
+
+/// Whether a slice's STRING is a quoted markdown string: `/^(["'])`[^`]*`\1$/`.
+fn is_markdown_string(image: &str) -> bool {
+    let b = image.as_bytes();
+    b.len() >= 4
+        && matches!(b[0], b'"' | b'\'')
+        && b[b.len() - 1] == b[0]
+        && b[1] == b'`'
+        && b[b.len() - 2] == b'`'
+        && !image[2..image.len() - 2].contains('`')
 }
 
 /// A slice label: the string without its quotes, `\x` unescaped (Langium's converter).
