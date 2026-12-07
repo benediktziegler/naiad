@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-kanban 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-kanban 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/extent.ts` and `src/layout/adapter.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,7 +6,10 @@
 //! geometry. It lays out in px for SVG, or in text cells with lengths of its own.
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::theme::Theme;
+
+use naiad_core::preprocess::js_trim;
 
 use crate::config::{KanbanConfig, MIN_WRAP, WRAP_INSET};
 use crate::model::{KanbanModel, PriorityKind, is_bar_priority};
@@ -22,6 +25,7 @@ struct Lengths {
     wrap_inset: f64,
     min_wrap: f64,
     label_inset: f64,
+    icon_gap: f64,
     card_pad_y: f64,
     stack_end: f64,
     stack_min: f64,
@@ -34,7 +38,7 @@ struct Lengths {
 
 /// v12's px lengths (`KANBAN_METRICS`).
 const PX: Lengths = Lengths {
-    title_inset: 0.0,
+    title_inset: 20.0,
     column_gap: 5.0,
     title_row: 25.0,
     card_inset: 15.0,
@@ -42,6 +46,7 @@ const PX: Lengths = Lengths {
     wrap_inset: WRAP_INSET,
     min_wrap: MIN_WRAP,
     label_inset: 10.0,
+    icon_gap: 6.0,
     card_pad_y: 10.0,
     stack_end: 30.0,
     stack_min: 50.0,
@@ -62,6 +67,7 @@ const CELLS: Lengths = Lengths {
     wrap_inset: 8.0,
     min_wrap: 1.0,
     label_inset: 2.0,
+    icon_gap: 0.0,
     card_pad_y: 1.0,
     stack_end: 2.0,
     stack_min: 3.0,
@@ -94,6 +100,9 @@ const STACKED_META_ROW: MetaRow = MetaRow {
     grow: 1.0,
     lift: 0.0,
 };
+
+/// A one-line title, measured for the room a one-line title leaves in the title row.
+const TITLE_PROBE: &str = "M";
 
 /// v12 places every column's top at `−COLUMN_TOP × W`.
 const COLUMN_TOP: f64 = 1.5;
@@ -134,6 +143,15 @@ pub struct Placed {
     pub text: LabelBox,
 }
 
+/// A laid-out icon: its square slot and the reference written for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct IconLayout {
+    /// The slot.
+    pub rect: Rect,
+    /// The icon as written.
+    pub reference: String,
+}
+
 /// A laid-out column.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColumnLayout {
@@ -145,6 +163,8 @@ pub struct ColumnLayout {
     pub rect: Rect,
     /// Its title.
     pub title: Option<Placed>,
+    /// Its icon.
+    pub icon: Option<IconLayout>,
 }
 
 /// A card's priority bar: a vertical line.
@@ -181,6 +201,8 @@ pub struct CardLayout {
     pub assignee: Option<Placed>,
     /// Its priority bar.
     pub bar: Option<Bar>,
+    /// Its icon.
+    pub icon: Option<IconLayout>,
 }
 
 /// A laid-out board.
@@ -229,25 +251,156 @@ struct Env<'a> {
     font: Font,
     cells: bool,
     measurer: &'a dyn Measurer,
-    inline: &'a Inline,
+    theme: &'a Theme,
+    /// Whether icons are drawn (not in cells).
+    draw_icons: bool,
+    /// A one-line icon's side.
+    icon_size: f64,
+    /// The least title width an icon beside it leaves room for.
+    icon_min_title: f64,
+    /// What a one-line title leaves of the title row.
+    title_room: f64,
 }
 
 impl Env<'_> {
-    fn measure(&self, text: Option<&str>, wrap: f64) -> Option<LabelBox> {
+    fn measure(&self, text: Option<&str>, wrap: f64, markdown: bool) -> Option<LabelBox> {
+        let source = self.theme.read_label(text?, markdown);
         let label = layout_label_with(
-            text?,
+            &source.text,
             &self.font,
             wrap,
             self.measurer,
             LabelOptions {
-                inline: Some(self.inline),
-                markdown: true,
-                keep_words: !self.cells,
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
                 ..LabelOptions::default()
             },
         );
         (!label.lines.is_empty()).then_some(label)
     }
+}
+
+/// An item's icon slot as measured.
+#[derive(Debug, Clone)]
+struct IconSlot {
+    size: f64,
+    reference: String,
+    /// Whether the icon sits beside the title rather than above it.
+    beside: bool,
+}
+
+/// An item's title and icon, measured together.
+#[derive(Debug, Clone, Default)]
+struct Header {
+    title: Option<LabelBox>,
+    icon: Option<IconSlot>,
+    height: f64,
+}
+
+/// What a header is measured from.
+struct HeaderSource<'m> {
+    title: &'m str,
+    markdown: bool,
+    icon: Option<&'m str>,
+}
+
+/// Where a header is placed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Align {
+    Left,
+    Centre,
+}
+
+/// Measures an item's title together with its icon slot. When `room` holds a one-line square
+/// icon, `iconGap` and at least one probe character of title, the icon sits beside the title and
+/// the title wraps in the remaining width; in a very narrow box it stacks above the title and
+/// shrinks to fit `room` so neither overflows.
+fn measure_header(env: &Env<'_>, source: &HeaderSource<'_>, room: f64) -> Header {
+    let Some(icon) = source.icon.filter(|_| env.draw_icons) else {
+        let title = env.measure(Some(source.title), room, source.markdown);
+        let height = height_of(title.as_ref());
+        return Header {
+            title,
+            icon: None,
+            height,
+        };
+    };
+    let gap = env.lengths.icon_gap;
+    let slot = env.icon_size + gap;
+    let beside = room >= slot + env.icon_min_title;
+    let size = if beside {
+        env.icon_size
+    } else {
+        jsnum::min(env.icon_size, room)
+    };
+    let title = env.measure(
+        Some(source.title),
+        if beside { room - slot } else { room },
+        source.markdown,
+    );
+    let height = match &title {
+        Some(t) if beside => jsnum::max(t.height, size),
+        Some(t) => size + gap + t.height,
+        None => size,
+    };
+    Header {
+        title,
+        icon: Some(IconSlot {
+            size,
+            reference: icon.to_owned(),
+            beside,
+        }),
+        height,
+    }
+}
+
+/// Places a measured header left-aligned at `anchor` or centred on `anchor`, starting at `y`.
+fn place_header(
+    header: Header,
+    anchor: f64,
+    y: f64,
+    gap: f64,
+    align: Align,
+) -> (Option<Placed>, Option<IconLayout>) {
+    let start = |width: f64| {
+        if align == Align::Centre {
+            anchor - width / 2.0
+        } else {
+            anchor
+        }
+    };
+    let Some(icon) = header.icon else {
+        return (
+            header.title.map(|t| {
+                let x = start(t.width);
+                placed(t, x, y)
+            }),
+            None,
+        );
+    };
+    let slot = |x: f64, y: f64| IconLayout {
+        rect: Rect {
+            x,
+            y,
+            width: icon.size,
+            height: icon.size,
+        },
+        reference: icon.reference.clone(),
+    };
+    let Some(title) = header.title else {
+        return (None, Some(slot(start(icon.size), y)));
+    };
+    if icon.beside {
+        let icon_x = start(icon.size + gap + title.width);
+        let title_x = icon_x + icon.size + gap;
+        return (Some(placed(title, title_x, y)), Some(slot(icon_x, y)));
+    }
+    let title_x = start(title.width);
+    let icon_x = start(icon.size);
+    (
+        Some(placed(title, title_x, y + icon.size + gap)),
+        Some(slot(icon_x, y)),
+    )
 }
 
 fn height_of(label: Option<&LabelBox>) -> f64 {
@@ -270,6 +423,8 @@ fn placed(text: LabelBox, x: f64, y: f64) -> Placed {
 struct CardInput<'m> {
     item: usize,
     title: &'m str,
+    markdown: bool,
+    icon: Option<&'m str>,
     ticket: Option<&'m str>,
     assigned: Option<&'m str>,
     priority: Option<&'m str>,
@@ -285,7 +440,7 @@ pub fn layout_kanban(
     font: Font,
     measurer: &dyn Measurer,
     cells: bool,
-    inline: &Inline,
+    theme: &Theme,
 ) -> (KanbanLayout, Vec<(String, String)>) {
     let (asked, padding_px, ignored) = config.lengths();
     let mut warnings: Vec<(String, String)> =
@@ -321,7 +476,7 @@ pub fn layout_kanban(
         }
         section_width = least;
     }
-    let env = Env {
+    let mut env = Env {
         lengths,
         meta,
         section_width,
@@ -329,8 +484,23 @@ pub fn layout_kanban(
         font,
         cells,
         measurer,
-        inline,
+        theme,
+        draw_icons: !cells,
+        icon_size: 0.0,
+        icon_min_title: lengths.min_wrap,
+        title_room: 0.0,
     };
+    // A one-line title: the icon's square slot, the least title width beside it, and the room a
+    // one-line title leaves in the title row.
+    let probe = env.measure(
+        Some(TITLE_PROBE),
+        section_width - lengths.title_inset,
+        false,
+    );
+    let line = height_of(probe.as_ref());
+    env.icon_size = line;
+    env.icon_min_title = probe.map_or(lengths.min_wrap, |p| p.width);
+    env.title_room = jsnum::max(0.0, lengths.title_row - line);
     (lay_out(&env, model), warnings)
 }
 
@@ -351,6 +521,8 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
                     Some(CardInput {
                         item: k,
                         title: &card.label,
+                        markdown: card.markdown,
+                        icon: card.icon.as_deref().map(js_trim).filter(|i| !i.is_empty()),
                         ticket: card.ticket.as_deref(),
                         assigned: card.assigned.as_deref(),
                         priority: card
@@ -363,18 +535,29 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
             (c.item, cards)
         })
         .collect();
-    // Titles first: the tallest sets the row every column shares.
-    let titles: Vec<Option<LabelBox>> = columns_in
+    // Headers first: the tallest sets the row every column shares.
+    let headers: Vec<Header> = columns_in
         .iter()
-        .map(|(item, _)| env.measure(Some(&model.items[*item].label), w - l.title_inset))
+        .map(|(item, _)| {
+            let c = &model.items[*item];
+            measure_header(
+                env,
+                &HeaderSource {
+                    title: &c.label,
+                    markdown: c.markdown,
+                    icon: c.icon.as_deref().map(js_trim).filter(|i| !i.is_empty()),
+                },
+                w - l.title_inset,
+            )
+        })
         .collect();
-    let title_row = titles
+    let title_row = headers
         .iter()
-        .map(|t| height_of(t.as_ref()))
+        .map(|h| h.height + env.title_room)
         .fold(l.title_row, jsnum::max);
     let mut columns = Vec::with_capacity(columns_in.len());
     let mut cards = Vec::new();
-    for (k, ((item, sources), title)) in columns_in.iter().zip(titles).enumerate() {
+    for (k, ((item, sources), header)) in columns_in.iter().zip(headers).enumerate() {
         // v12 centres column k (from 1) at `W·k + 5(k − 1)`.
         let left = w / 2.0 + k as f64 * (w + l.column_gap);
         let centre = left + w / 2.0;
@@ -386,6 +569,7 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
             cards.push(laid);
         }
         let height = jsnum::max(y - stack_top + l.stack_end, l.stack_min) + title_row - l.title_row;
+        let (title, icon) = place_header(header, centre, top, l.icon_gap, Align::Centre);
         columns.push(ColumnLayout {
             item: *item,
             ordinal: k + 1,
@@ -395,10 +579,8 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
                 width: w,
                 height,
             },
-            title: title.map(|t| {
-                let x = centre - t.width / 2.0;
-                placed(t, x, top)
-            }),
+            title,
+            icon,
         });
     }
     let mut laid = KanbanLayout {
@@ -427,9 +609,17 @@ fn card_of(
 ) -> CardLayout {
     let l = env.lengths;
     let wrap = env.section_width - l.wrap_inset;
-    let title = env.measure(Some(source.title), wrap);
-    let ticket = env.measure(source.ticket, wrap);
-    let assignee = env.measure(source.assigned, wrap);
+    let header = measure_header(
+        env,
+        &HeaderSource {
+            title: source.title,
+            markdown: source.markdown,
+            icon: source.icon,
+        },
+        wrap,
+    );
+    let ticket = env.measure(source.ticket, wrap, false);
+    let assignee = env.measure(source.assigned, wrap, false);
     let width = env.section_width - l.card_inset;
     let left = centre - width / 2.0;
     let stacked = match (&ticket, &assignee) {
@@ -442,9 +632,9 @@ fn card_of(
     } else {
         jsnum::max(height_of(ticket.as_ref()), height_of(assignee.as_ref()))
     };
-    let height = height_of(title.as_ref()) + 2.0 * l.card_pad_y + meta_row * meta.grow;
+    let height = header.height + 2.0 * l.card_pad_y + meta_row * meta.grow;
     let title_top = top + l.card_pad_y - meta_row * meta.lift;
-    let meta_top = title_top + height_of(title.as_ref());
+    let meta_top = title_top + header.height;
     let bar = source.priority.filter(|p| is_bar_priority(p)).map(|p| Bar {
         x: left + l.bar_inset_x,
         y1: top + l.bar_inset_y,
@@ -453,6 +643,13 @@ fn card_of(
         priority: p.to_owned(),
     });
     let ticket_height = height_of(ticket.as_ref());
+    let (title, icon) = place_header(
+        header,
+        left + l.label_inset,
+        title_top,
+        l.icon_gap,
+        Align::Left,
+    );
     CardLayout {
         item: source.item,
         column,
@@ -463,7 +660,8 @@ fn card_of(
             width,
             height,
         },
-        title: title.map(|t| placed(t, left + l.label_inset, title_top)),
+        title,
+        icon,
         ticket: ticket.map(|t| placed(t, left + l.label_inset, meta_top)),
         assignee: assignee.map(|a| {
             let x = left + width - l.label_inset - a.width;
@@ -487,11 +685,17 @@ fn drawn_rects(layout: &KanbanLayout) -> Vec<Rect> {
         if let Some(t) = &c.title {
             out.push(t.rect);
         }
+        if let Some(i) = &c.icon {
+            out.push(i.rect);
+        }
     }
     for c in &layout.cards {
         out.push(c.rect.inflate(half));
         for label in [&c.title, &c.ticket, &c.assignee].into_iter().flatten() {
             out.push(label.rect);
+        }
+        if let Some(i) = &c.icon {
+            out.push(i.rect);
         }
         if let Some(b) = &c.bar {
             out.push(Rect {
