@@ -1071,17 +1071,17 @@ fn read_options(options: Option<JsValue>) -> Result<naiad::Options, JsValue> {
         match options.filter(|o| !o.is_null() && !o.is_undefined()) {
             None => naiad::Options::default(),
             // Straight from the JS value, so `Infinity` and `NaN` reach the config as numbers
-            // (JSON has neither). That reads only known keys, so the unknown ones come from a
-            // JSON copy.
+            // (JSON has neither). That reads only known keys, so the unknown ones, and a
+            // section's `markdownAlwaysOn`, come from a JSON copy.
             Some(options) => {
-                let unknown = serde_wasm_bindgen::from_value::<serde_json::Value>(options.clone())
-                    .ok()
-                    .and_then(|json| naiad::Options::from_json_value(json).ok())
-                    .map(|o| o.unknown_keys().to_vec())
-                    .unwrap_or_default();
+                let json_copy =
+                    serde_wasm_bindgen::from_value::<serde_json::Value>(options.clone())
+                        .ok()
+                        .and_then(|json| naiad::Options::from_json_value(json).ok())
+                        .unwrap_or_default();
                 naiad::Options::from_deserializer(serde_wasm_bindgen::Deserializer::from(options))
                     .map(|mut o| {
-                        o.set_unknown_keys(unknown);
+                        o.adopt_json_copy(json_copy);
                         o
                     })
                     .map_err(|e| {

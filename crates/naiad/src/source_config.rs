@@ -93,6 +93,15 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             _ => Object::new(),
         }
     };
+    // A section's `markdownAlwaysOn` (kept aside by `Options`) joins its section.
+    for (section, value) in &options.section_markdown {
+        let mut object = match site.get(section) {
+            Some(Value::Object(o)) => o.clone(),
+            _ => Object::new(),
+        };
+        object.insert("markdownAlwaysOn".into(), value.clone());
+        site.insert(section.clone(), Value::Object(object));
+    }
     // Mermaid's snapshot of `initialize()`: a root `fontFamily` also sets
     // `themeVariables.fontFamily` when that is not there, before diagram text merges in.
     if let Some(Value::String(family)) = site.get("fontFamily").cloned() {
@@ -132,14 +141,24 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let layers = [&text, &site, &plugin, &defaults];
 
     let options = if sources.is_empty() && sections.len() == 1 {
-        // A section's `theme` lands on the top level.
-        scoped
-            .filter(|theme| options.theme.as_ref() != Some(*theme))
-            .map(|theme| {
-                let mut resolved = options.clone();
+        // A section's `theme` and `markdownAlwaysOn` land on the top level.
+        let markdown = options
+            .section_markdown
+            .iter()
+            .find(|(s, v)| s == id && v.is_boolean())
+            .map(|(_, v)| v)
+            .filter(|v| options.markdown_always_on.as_ref() != Some(*v));
+        let theme = scoped.filter(|theme| options.theme.as_ref() != Some(*theme));
+        (theme.is_some() || markdown.is_some()).then(|| {
+            let mut resolved = options.clone();
+            if let Some(theme) = theme {
                 resolved.theme = Some(theme.clone());
-                resolved
-            })
+            }
+            if let Some(markdown) = markdown {
+                resolved.markdown_always_on = Some(markdown.clone());
+            }
+            resolved
+        })
     } else {
         let mut merged = site.clone();
         merge(&mut merged, &text);
