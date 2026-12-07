@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/parser/model.ts` and
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/parser/model.ts` and
 // `src/parser/regions.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -49,6 +49,10 @@ pub struct State {
     pub kind: String,
     /// Its description lines (none when it is labelled with its id).
     pub descriptions: Vec<String>,
+    /// The indexes of the description lines written as markdown strings (#1368), which keep
+    /// their backticks here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub markdown: Option<Vec<usize>>,
     /// Its CSS classes.
     pub classes: Vec<String>,
     /// Its own style declarations.
@@ -176,6 +180,8 @@ pub(crate) struct StateItem {
     pub start: Option<bool>,
     pub tail: Option<(String, usize)>,
     pub region: Option<usize>,
+    /// Its description was written as a markdown string, `"`…`"` (#1368).
+    pub markdown: bool,
 }
 
 impl StateItem {
@@ -197,6 +203,7 @@ impl StateItem {
             start: None,
             tail: None,
             region: None,
+            markdown: false,
         }
     }
 
@@ -294,6 +301,8 @@ struct Record {
     styles: Vec<String>,
     parent: Option<String>,
     dir: Option<String>,
+    /// The indexes among `description` of the lines written as markdown strings.
+    markdown: Option<Vec<usize>>,
 }
 
 const START: &str = "[*]";
@@ -458,6 +467,7 @@ impl StateBuilder {
                 styles: n.styles.clone(),
                 parent: n.parent.clone(),
                 dir: if n.is_group { n.dir.clone() } else { None },
+                markdown: n.markdown.clone(),
             });
         }
         let doc = top.doc.take().unwrap_or_default();
@@ -771,6 +781,7 @@ impl StateBuilder {
                     styles,
                     parent: None,
                     dir: None,
+                    markdown: None,
                 },
             );
             if !id.is_empty() && id != "</join></fork>" && id != "</choice>" {
@@ -779,7 +790,7 @@ impl StateBuilder {
             }
         }
         let rec = self.records.get_mut(&id).expect("inserted");
-        describe(rec, item.description.as_ref());
+        describe(rec, item.description.as_ref(), item.markdown);
         if !rec.is_group
             && let Some(doc) = &item.doc
         {
@@ -836,9 +847,25 @@ impl StateBuilder {
     }
 }
 
+/// Before a mention adds its description to `rec`: when that description was written as a
+/// markdown string, the index its first line takes among `rec`'s descriptions, as [`describe`]
+/// merges them (a description equal to the id is replaced).
+fn mark(rec: &mut Record, markdown: bool) {
+    if !markdown {
+        return;
+    }
+    let at = match &rec.description {
+        Desc::List(l) => l.len(),
+        Desc::Str(s) if !s.is_empty() && *s != rec.id => 1,
+        Desc::Str(_) => 0,
+    };
+    rec.markdown.get_or_insert_with(Vec::new).push(at);
+}
+
 /// The description of one mention, as `dataFetcher` adds it to the node.
-fn describe(rec: &mut Record, d: Option<&Desc>) {
+fn describe(rec: &mut Record, d: Option<&Desc>, markdown: bool) {
     if let Some(d) = d.filter(|d| d.truthy()) {
+        mark(rec, markdown);
         let flat = d.lines();
         match std::mem::replace(&mut rec.description, Desc::Str(String::new())) {
             Desc::List(mut l) => {

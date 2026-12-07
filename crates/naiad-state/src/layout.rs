@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -16,15 +16,19 @@ use naiad_core::layout::{
     LayoutModelGroup, LayoutNode, LayoutSpacing, Padding, Size,
 };
 use naiad_core::preprocess::js_trim;
+use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
     Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    read_label,
 };
 use naiad_core::theme::Theme;
 
 use crate::config::StateConfig;
 use crate::model::{Note, State, StateModel, Transition};
 
+/// The curve a state transition is drawn with when neither `state.curve` nor `curve` is set.
+pub const STATE_CURVE: Curve = Curve::Curved;
 /// Room around a state's label, across and down.
 pub const STATE_PAD: (f64, f64) = (8.0, 8.0);
 /// Between a described state's title and its description lines.
@@ -155,6 +159,8 @@ pub struct Divider {
 pub struct Prepared<'a> {
     /// The graph handed to the engine.
     pub graph: LayoutGraph,
+    /// The curve transitions are drawn with (`state.curve`, `curve`, else [`STATE_CURVE`]).
+    pub curve: Curve,
     /// States and notes, in model order.
     pub nodes: Vec<NodeView<'a>>,
     /// Composites and regions, outermost first.
@@ -206,12 +212,29 @@ pub fn layout_state<'a>(
     }
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)
         .map_err(StateLayoutError::Layout)?;
+    if prepared.graph.grid.is_none() {
+        seat_titles(&prepared, &mut laid.groups, PX_PROFILE.builder.title_pad);
+    }
     let dividers = stretch_regions(&prepared, &mut laid.groups);
     Ok(StateLayout {
         model: laid,
         dividers,
         state: prepared,
     })
+}
+
+/// Seats each composite's title `titlePad / 2` below its frame's top. The engine centres the
+/// title in the room above the content, which also holds the gap below the title strip (D732,
+/// the group padding), so it would sit low in its strip. On the grid the title stays on the
+/// border row.
+fn seat_titles(prepared: &Prepared<'_>, groups: &mut [LayoutModelGroup], title_pad: f64) {
+    for g in &prepared.graph.groups {
+        let Some(title) = g.title else { continue };
+        let Some(laid) = groups.iter_mut().find(|l| l.id == g.id) else {
+            continue;
+        };
+        laid.title.y = laid.y - laid.height / 2.0 + title_pad / 2.0 + title.height / 2.0;
+    }
 }
 
 fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
@@ -237,12 +260,34 @@ fn text_style(style: &CheckedStyle, font: &Font) -> (Font, Style) {
     (f, Style(bits))
 }
 
-/// The text a state is labelled with: its one description, else its id.
-fn label_text(s: &State) -> &str {
-    if s.descriptions.len() == 1 {
-        &s.descriptions[0]
+/// Description `i` of `s`, and whether it was written as `state "`…`" as X` (#1368).
+fn description(s: &State, i: usize) -> (&str, bool) {
+    (
+        s.descriptions.get(i).map_or("", String::as_str),
+        s.markdown.as_ref().is_some_and(|m| m.contains(&i)),
+    )
+}
+
+/// The rows of a state with several descriptions, every one after the first, as one label: a
+/// markdown string when it is one line written as one.
+fn rows_text(s: &State) -> (std::borrow::Cow<'_, str>, bool) {
+    if s.descriptions.len() == 2 {
+        let (text, md) = description(s, 1);
+        (std::borrow::Cow::Borrowed(text), md)
     } else {
-        &s.id
+        (
+            std::borrow::Cow::Owned(s.descriptions[1..].join("\n")),
+            false,
+        )
+    }
+}
+
+/// The text a state is labelled with: its one description, else its id.
+fn label_text(s: &State) -> (&str, bool) {
+    if s.descriptions.len() == 1 {
+        description(s, 0)
+    } else {
+        (&s.id, false)
     }
 }
 
@@ -252,44 +297,49 @@ struct Measure<'m> {
     min_width: f64,
     measurer: &'m dyn Measurer,
     inline: &'m Inline,
+    markdown_always_on: bool,
+    cells: bool,
     class_defs: HashMap<&'m str, &'m [String]>,
     styles: HashMap<String, Rc<CheckedStyle>>,
 }
 
 impl Measure<'_> {
-    fn measure(
-        &self,
-        text: &str,
-        mode: LabelOptions<'_>,
-        style: &CheckedStyle,
-        max: f64,
-    ) -> LabelBox {
+    /// A label read by core's label handler (#1368): markdown only in a markdown string (a
+    /// marked one still holds its backticks, which the handler takes without) or with
+    /// `markdownAlwaysOn`; a plain label with an emphasis pair warns `MARKDOWN_NOT_READ`.
+    fn label_md(&self, text: &str, markdown: bool, style: &CheckedStyle, max: f64) -> LabelBox {
+        let trimmed;
+        let label = if markdown {
+            trimmed = js_trim(text);
+            let mut chars = trimmed.chars();
+            chars.next();
+            chars.next_back();
+            chars.as_str()
+        } else {
+            text
+        };
+        let source = read_label(label, markdown, self.markdown_always_on, self.inline);
         let (f, bits) = text_style(style, &self.font);
         layout_label_with(
-            text,
+            &source.text,
             &f,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
+                markup: source.markup,
                 style: bits,
-                // v12's HTML labels kept a long word whole (#649).
-                keep_words: true,
-                ..mode
+                // v12's HTML labels kept a long word whole (#649); in cells it is split to fit
+                // its box.
+                keep_words: !self.cells,
+                ..LabelOptions::default()
             },
         )
     }
 
-    /// A v12 Markdown label (v12 gives every state, note and transition label
-    /// `labelType: 'markdown'`).
+    /// A plain label (no markdown string).
     fn label(&self, text: &str, style: &CheckedStyle, max: f64) -> LabelBox {
-        let (text, mode) = naiad_core::text::v12_label(text);
-        self.measure(&text, mode, style, max)
-    }
-
-    /// A label in the plain mode.
-    fn plain(&self, text: &str, style: &CheckedStyle, max: f64) -> LabelBox {
-        self.measure(text, LabelOptions::default(), style, max)
+        self.label_md(text, false, style, max)
     }
 
     /// The checked style of class names plus own declarations, one per distinct list.
@@ -543,6 +593,8 @@ pub fn prepare<'a>(
         min_width: from_px(&units, min_width, true, 0.0),
         measurer,
         inline: theme.inline(),
+        markdown_always_on: theme.markdown_always_on(),
+        cells: units.grid.is_some(),
         class_defs,
         styles: HashMap::new(),
     };
@@ -554,7 +606,8 @@ pub fn prepare<'a>(
     for s in &model.states {
         let style = m.style_of(&s.classes, &s.styles, warnings);
         if s.kind == "composite" {
-            let label = m.label(label_text(s), &style, f64::INFINITY);
+            let (text, md) = label_text(s);
+            let label = m.label_md(text, md, &style, f64::INFINITY);
             let parent = sc.parent_of(&s.id);
             let depth = sc.depth_of(&s.id);
             let flow = sc.flow_of(Some(&s.id));
@@ -640,6 +693,9 @@ pub fn prepare<'a>(
         });
     }
     warnings.extend(theme.inline().take());
+    let mut curves = CurveResolver::new(theme.curve(), STATE_CURVE);
+    let curve = curves.curve(&[config.curve.as_deref()]);
+    warnings.append(&mut curves.reporter.warnings);
     let node_spacing = length.get("nodeSpacing", &config.node_spacing, None, warnings);
     let rank_spacing = length.get("rankSpacing", &config.rank_spacing, None, warnings);
     let graph = layout_graph(
@@ -649,10 +705,11 @@ pub fn prepare<'a>(
         &edges,
         &sc,
         &units,
-        (node_spacing, rank_spacing),
+        (node_spacing, rank_spacing, curve),
     );
     Prepared {
         graph,
+        curve,
         nodes,
         groups,
         edges,
@@ -707,8 +764,12 @@ fn measure_state<'a>(
             // v12 `rectWithTitle`: the first description as the title, a divider, then the
             // other description lines (v12 stateDb `label[0]` and `label.slice(1)`). The id is
             // not drawn.
-            let label = m.plain(&s.descriptions[0], &view.style, m.wrap);
-            let rows = m.plain(&s.descriptions[1..].join("\n"), &view.style, m.wrap);
+            // Both break only at a written `\n`, as v12's `createLabel` (infinite width) did
+            // (D731).
+            let (title, md) = description(s, 0);
+            let label = m.label_md(title, md, &view.style, f64::INFINITY);
+            let (more, md) = rows_text(s);
+            let rows = m.label_md(&more, md, &view.style, f64::INFINITY);
             let wide = if label.width > rows.width {
                 label.width
             } else {
@@ -721,7 +782,8 @@ fn measure_state<'a>(
             view.rows = Some(rows);
         }
         _ => {
-            let label = m.label(label_text(s), &view.style, m.wrap);
+            let (text, md) = label_text(s);
+            let label = m.label_md(text, md, &view.style, m.wrap);
             view.w = label.width.max(m.min_width) + 2.0 * STATE_PAD.0;
             view.h = label.height + 2.0 * STATE_PAD.1;
             view.label = label;
@@ -737,7 +799,7 @@ fn layout_graph(
     edges: &[EdgeView<'_>],
     sc: &Scopes<'_>,
     units: &UnitProfile,
-    (node_spacing, rank_spacing): (Option<f64>, Option<f64>),
+    (node_spacing, rank_spacing, curve): (Option<f64>, Option<f64>, Curve),
 ) -> LayoutGraph {
     let b = &units.builder;
     let from_config = |value: Option<f64>, fallback: f64, horizontal: bool, min: f64| match value {
@@ -792,8 +854,19 @@ fn layout_graph(
             .iter()
             .map(|g| {
                 let titled = g.label.height > 0.0;
-                let top = if titled { b.title_pad } else { b.group_pad };
-                let padding = if !g.region && has_regions(&g.id) && !mixed.contains(g.id.as_str()) {
+                let split = !g.region && has_regions(&g.id) && !mixed.contains(g.id.as_str());
+                // The title strip (D732): half of `titlePad` above the title, a quarter of it
+                // between the title and the strip line, then `groupPad` to the first child.
+                // Regions start at the strip line and bring their own `groupPad`. On the grid
+                // the title is on the border row and no strip is drawn.
+                let half = b.title_pad / 2.0;
+                let strip = if units.grid.is_some() {
+                    b.title_pad
+                } else {
+                    half + half / 2.0 + if split { 0.0 } else { b.group_pad }
+                };
+                let top = if titled { strip } else { b.group_pad };
+                let padding = if split {
                     Padding {
                         top,
                         right: 0.0,
@@ -841,7 +914,7 @@ fn layout_graph(
         turned_spacing: turned.then_some(down),
         diagram_padding: Some(b.diagram_padding),
         routing: Some(if units.grid.is_none() {
-            EdgeRouting::Curved
+            curve_routing(curve)
         } else {
             EdgeRouting::Stepped
         }),

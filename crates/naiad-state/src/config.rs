@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2: the `state` config keys that
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.5: the `state` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -29,6 +29,10 @@ pub struct StateConfig {
     pub rank_spacing: ConfigLength,
     /// How far above the drawing a title sits, in px. State diagrams do not read it.
     pub title_top_margin: Option<f64>,
+    /// The transition curve (`curved`, `linear`, `step`, …); unset, the root `curve` and then
+    /// `curved` apply (D733). A value that is not a string is drawn as an unknown name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<String>,
 }
 
 impl Default for StateConfig {
@@ -47,6 +51,7 @@ struct RawConfig {
     node_spacing: Option<Value>,
     rank_spacing: Option<Value>,
     title_top_margin: Option<Value>,
+    curve: Option<Value>,
 }
 
 /// Mermaid 12's reading of `titleTopMargin`: a number or a string read with `parseFloat`, kept
@@ -69,6 +74,11 @@ impl From<RawConfig> for StateConfig {
             node_spacing: ConfigLength::from_value(r.node_spacing),
             rank_spacing: ConfigLength::from_value(r.rank_spacing),
             title_top_margin: number(r.title_top_margin),
+            curve: match r.curve {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s),
+                Some(_) => Some(String::new()),
+            },
         }
     }
 }
