@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-usecase 13.0.0-beta.5, `src/layout/prepare.ts`,
 // `src/layout/layout.ts`, `src/layout/sizing.ts`, `src/layout/metrics.ts`,
 // `src/ascii/sizing.ts` and `src/labels.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -19,11 +19,16 @@ use naiad_core::layout::{
     Padding, Size,
 };
 use naiad_core::preprocess::js_trim;
+use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
 use naiad_core::svg::{CheckedStyle, Value, check_style};
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    Font, LabelBox, LabelOptions, LabelSource, Markup, Measurer, Style, font_size_px,
+    layout_label_with,
 };
 use naiad_core::theme::Theme;
+
+/// The curve a relationship or note line is drawn with when neither curve key is set.
+const USECASE_CURVE: Curve = Curve::Curved;
 use naiad_core::{Diagnostic, Range, jsnum};
 
 use crate::config::{ConfigFont, LayoutConfig, MAX_LENGTH, NORMAL, UsecaseConfig, font_weight};
@@ -482,6 +487,8 @@ pub struct Prepared<'a> {
     pub edges: Vec<EdgeView<'a>>,
     /// The config as read.
     pub config: LayoutConfig,
+    /// The curve relationship and note lines are drawn with.
+    pub curve: Curve,
     /// The front-matter title.
     pub title: Option<LabelBox>,
 }
@@ -502,8 +509,9 @@ pub struct UsecaseLayout<'a> {
     pub prepared: Prepared<'a>,
 }
 
-/// A plain label as text: `&`, `<` and `>` escaped, which the label layout decodes back.
-fn escape_plain(text: &str) -> String {
+/// A text drawn as written: a stereotype, an include or extend label, a JSON table's id or
+/// cell, the title. `&`, `<` and `>` are escaped, which the label layout decodes back, as text.
+fn as_written(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -519,7 +527,7 @@ fn value_text(v: &Value) -> String {
 
 struct Measure<'m> {
     measurer: &'m dyn Measurer,
-    inline: &'m Inline,
+    theme: &'m Theme,
     class_defs: HashMap<&'m str, &'m [String]>,
     styles: HashMap<String, Rc<CheckedStyle>>,
     warned: HashSet<String>,
@@ -574,23 +582,26 @@ impl<'m> Measure<'m> {
         font: &Font,
         max: f64,
         style: &CheckedStyle,
-        kind: LabelType,
+        kind: Option<LabelType>,
     ) -> LabelBox {
-        let markdown = kind == LabelType::Markdown;
-        let raw = if markdown {
-            text.to_owned()
-        } else {
-            escape_plain(text)
+        // A label is read by core's label handler, with the parser's mark for a markdown string
+        // (and the render's markdown warning); any other text is drawn as written.
+        let source = match kind {
+            Some(kind) => self.theme.read_label(text, kind == LabelType::Markdown),
+            None => LabelSource {
+                text: as_written(text),
+                markup: Markup::Plain,
+            },
         };
         let italic = style.text.str("font-style") == Some("italic");
         layout_label_with(
-            &raw,
+            &source.text,
             font,
             max,
             self.measurer,
             LabelOptions {
-                inline: Some(self.inline),
-                markdown,
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
                 style: if italic { Style::ITALIC } else { Style::NONE },
                 keep_words: self.keep_words,
                 ..Default::default()
@@ -616,7 +627,7 @@ impl<'m> Measure<'m> {
             return s.clone();
         }
         // The labels measured so far warn first.
-        warnings.extend(self.inline.take());
+        warnings.extend(self.theme.inline().take());
         let style = Rc::new(check_style(&decls, warnings));
         self.styles.insert(key, style.clone());
         style
@@ -657,7 +668,7 @@ impl Parts<'_> {
                 font,
                 self.sizing.wrap,
                 style,
-                LabelType::Text,
+                None,
             )
         })
     }
@@ -679,7 +690,7 @@ fn actor_view<'a>(
         &font,
         parts.sizing.wrap,
         &style,
-        actor.label_type,
+        Some(actor.label_type),
     );
     let stereotype = parts.stereotype(actor.stereotype.as_deref(), &font, &style);
     let glyph_top = a.pad;
@@ -723,7 +734,7 @@ fn use_case_view<'a>(
     let font = parts.measure.font(&parts.fonts.usecase, &style, warnings);
     let label = parts
         .measure
-        .label(&u.label, &font, s.wrap, &style, u.label_type);
+        .label(&u.label, &font, s.wrap, &style, Some(u.label_type));
     let stereotype = parts.stereotype(u.stereotype.as_deref(), &font, &style);
     let oval = u.shape == "ellipse";
     let business = oval && u.business;
@@ -773,7 +784,7 @@ fn note_view<'a>(
     let font = parts.measure.font(&parts.fonts.base, &style, warnings);
     let label = parts
         .measure
-        .label(&note.label, &font, s.wrap, &style, note.label_type);
+        .label(&note.label, &font, s.wrap, &style, Some(note.label_type));
     let pad = s.note_pad;
     NodeView {
         id: note.ast_id.clone(),
@@ -802,15 +813,15 @@ fn json_view<'a>(
         .style_of(&table.classes, &table.styles, warnings);
     let font = parts.measure.font(&parts.fonts.base, &style, warnings);
     let m = &parts.measure;
-    let title = m.label(&table.id, &font, f64::INFINITY, &style, LabelType::Text);
+    let title = m.label(&table.id, &font, f64::INFINITY, &style, None);
     let cells: Vec<(&JsonRow, LabelBox, LabelBox)> = table
         .rows
         .iter()
         .map(|row| {
             (
                 row,
-                m.label(&row.key, &font, s.cell_wrap, &style, LabelType::Text),
-                m.label(&row.value, &font, s.cell_wrap, &style, LabelType::Text),
+                m.label(&row.key, &font, s.cell_wrap, &style, None),
+                m.label(&row.value, &font, s.cell_wrap, &style, None),
             )
         })
         .collect();
@@ -872,7 +883,7 @@ fn boundary_view<'a>(
         &font,
         parts.sizing.title_wrap,
         &style,
-        b.label_type,
+        Some(b.label_type),
     );
     let tab = (b.kind == "package" && parts.sizing.tabs).then(|| Size {
         width: px::TAB_MIN.max(label.width + px::TAB_WIDTH_PAD),
@@ -898,11 +909,8 @@ fn relation_view<'a>(
     let text = relation_text(r, parts.sizing.quotes);
     let style = parts.measure.style_of(&r.classes, &r.styles, warnings);
     let font = parts.measure.font(&parts.fonts.edge, &style, warnings);
-    let kind = if r.kind == "association" {
-        r.label_type.unwrap_or(LabelType::Text)
-    } else {
-        LabelType::Text
-    };
+    // Include and extend labels are drawn as written whatever the model says.
+    let kind = (r.kind == "association").then(|| r.label_type.unwrap_or(LabelType::Text));
     // A label of only whitespace draws no tag, so it takes no room either.
     let label = text
         .map(|t| {
@@ -941,6 +949,7 @@ fn layout_graph(
     edges: &[EdgeView<'_>],
     config: &LayoutConfig,
     sizing: &Sizing,
+    curve: Curve,
 ) -> LayoutGraph {
     let b = sizing.units.builder;
     let direction = dir_of(direction);
@@ -1020,7 +1029,12 @@ fn layout_graph(
         },
         turned_spacing: None,
         diagram_padding: Some(config.diagram_padding),
-        routing: None,
+        // On the grid every edge is routed at right angles whatever it asks.
+        routing: Some(if sizing.cells {
+            naiad_core::layout::EdgeRouting::Stepped
+        } else {
+            curve_routing(curve)
+        }),
         head_room: Some(b.head_room),
         available_width: None,
         metrics: Some(sizing.units.engine),
@@ -1071,7 +1085,15 @@ pub fn prepare<'a>(
     cells: Option<(UnitProfile, bool)>,
     warnings: &mut Vec<Diagnostic>,
 ) -> Prepared<'a> {
+    let own_curve = match &config.curve {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(s)) => Some(s.clone()),
+        Some(_) => Some(String::new()),
+    };
     let config = config.layout_config(warnings);
+    let mut curves = CurveResolver::new(theme.curve(), USECASE_CURVE);
+    let curve = curves.curve(&[own_curve.as_deref()]);
+    warnings.append(&mut curves.reporter.warnings);
     let family = theme.value("fontFamily");
     let base = Font {
         family: family.clone(),
@@ -1094,7 +1116,7 @@ pub fn prepare<'a>(
         },
         measure: Measure {
             measurer,
-            inline: theme.inline(),
+            theme,
             class_defs: model
                 .class_defs
                 .iter()
@@ -1177,6 +1199,7 @@ pub fn prepare<'a>(
         &edges,
         &config,
         &parts.sizing,
+        curve,
     );
     let text = model
         .title
@@ -1184,11 +1207,7 @@ pub fn prepare<'a>(
         .map(js_trim)
         .filter(|t| !t.is_empty());
     let plain = parts.measure.style_of(&[], &[], warnings);
-    let title = text.map(|t| {
-        parts
-            .measure
-            .label(t, &base, f64::INFINITY, &plain, LabelType::Text)
-    });
+    let title = text.map(|t| parts.measure.label(t, &base, f64::INFINITY, &plain, None));
     Prepared {
         graph,
         nodes,
@@ -1196,6 +1215,7 @@ pub fn prepare<'a>(
         boundaries,
         edges,
         config,
+        curve,
         title,
     }
 }
