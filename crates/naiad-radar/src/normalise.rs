@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/normalise.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0-beta.5, `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! From the parser's nodes to the [`RadarModel`], as v12's DB resolved them, with upstream's
@@ -31,7 +31,7 @@ type Span = (usize, usize);
 /// An `axis` item.
 pub(crate) struct AxisNode {
     pub name: String,
-    pub label: Option<String>,
+    pub label: Option<(String, bool)>,
     pub ast: String,
 }
 
@@ -47,7 +47,7 @@ pub(crate) struct EntryNode {
 /// A `curve` item.
 pub(crate) struct CurveNode {
     pub name: String,
-    pub label: Option<String>,
+    pub label: Option<(String, bool)>,
     pub ast: String,
     pub range: Span,
     pub entries: Vec<EntryNode>,
@@ -108,7 +108,11 @@ pub(crate) fn normalise(parts: Parts<'_>, found: &mut Vec<Found>) -> RadarModel 
         .iter()
         .map(|a| Axis {
             name: a.name.clone(),
-            label: a.label.clone().unwrap_or_else(|| a.name.clone()),
+            label: a
+                .label
+                .as_ref()
+                .map_or_else(|| a.name.clone(), |l| l.0.clone()),
+            markdown: a.label.as_ref().is_some_and(|l| l.1),
             ast: a.ast.clone(),
         })
         .collect();
@@ -174,7 +178,11 @@ fn resolve_curve<'a>(
     };
     let curve = |entries: Vec<Entry>| Curve {
         name: c.name.clone(),
-        label: c.label.clone().unwrap_or_else(|| c.name.clone()),
+        label: c
+            .label
+            .as_ref()
+            .map_or_else(|| c.name.clone(), |l| l.0.clone()),
+        markdown: c.label.as_ref().is_some_and(|l| l.1),
         entries,
         ast: c.ast.clone(),
     };

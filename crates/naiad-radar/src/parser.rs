@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-radar 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -35,7 +35,9 @@ use naiad_core::parser_kit::{
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
-use crate::convert::{acc_descr_value, acc_title_value, label_value, title_value};
+use crate::convert::{
+    acc_descr_value, acc_title_value, is_markdown_string, label_value, title_value,
+};
 use crate::lexer::lex;
 use crate::model::RadarModel;
 use crate::normalise::{self, AxisNode, CurveNode, EntryNode, OptionNode, OptionValue, Parts};
@@ -670,15 +672,16 @@ impl<'a> RadarParser<'a> {
         }
     }
 
-    /// `("[" STRING "]")?`: the label, if any.
-    fn label(&mut self) -> Rule<Option<String>> {
+    /// `("[" STRING "]")?`: the label and its markdown-string mark, if any.
+    fn label(&mut self) -> Rule<Option<(String, bool)>> {
         if self.kind() != t::LBRACKET {
             return Ok(None);
         }
         self.i += 1;
         let s = self.expect(t::STRING, None)?;
         self.expect(t::RBRACKET, None)?;
-        Ok(Some(label_value(&self.raw(s))))
+        let raw = self.raw(s);
+        Ok(Some((label_value(&raw), is_markdown_string(&raw))))
     }
 
     /// `Axis: ID ("[" STRING "]")?`

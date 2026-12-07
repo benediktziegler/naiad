@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The radar chart model: axes, curves and options, resolved as v12's DB resolved them.
@@ -13,6 +13,8 @@ pub struct Axis {
     pub name: String,
     /// Its label: the one in `["…"]`, else the name.
     pub label: String,
+    /// Its label is a quoted markdown string (it keeps its backticks).
+    pub markdown: bool,
     /// Its AST id: `axis:A`, then `axis:A@2`, … for a repeat.
     pub ast: String,
 }
@@ -33,6 +35,8 @@ pub struct Curve {
     pub name: String,
     /// Its label: the one in `["…"]`, else the name.
     pub label: String,
+    /// Its label is a quoted markdown string (it keeps its backticks).
+    pub markdown: bool,
     /// Its values: as written, or one per axis for named entries.
     pub entries: Vec<Entry>,
     /// Its AST id: `curve:c`, then `curve:c@2`, …
