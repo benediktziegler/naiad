@@ -75,6 +75,17 @@ pub struct Options {
     /// `%%{wrap}%%` sets it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrap: Option<serde_json::Value>,
+    /// Mermaid's root `curve`: the edge curve of flowcharts, class, state, requirement, use
+    /// case, agentflow and event modeling diagrams where neither an edge nor the diagram's own
+    /// `curve` key sets one (`rounded`, `linear`, `step`, `basis`, …). An unknown name draws
+    /// `rounded` with a `CURVE_UNKNOWN` warning.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<serde_json::Value>,
+    /// Mermaid's root `markdownAlwaysOn` (default `false`): `true` reads every label as a
+    /// markdown string, quoted or not. A diagram's section may set it too, which beats the
+    /// root's. A value that is not a boolean is ignored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub markdown_always_on: Option<serde_json::Value>,
     /// Mermaid's root `lineHops` (default `false`): where two edge lines of a flowchart,
     /// class, state, ER diagram or mindmap cross on straight runs, the one that gives way
     /// draws a small arc (`true` or `"arc"`) or a break (`"gap"`). Read as JavaScript reads
@@ -357,6 +368,12 @@ impl Options {
             link_schemes: self.link_schemes.clone(),
             text_output: false,
             no_css_variables: self.output.css_variables == Some(serde_json::Value::Bool(false)),
+            markdown_always_on: self.markdown_always_on == Some(serde_json::Value::Bool(true)),
+            curve: self
+                .curve
+                .as_ref()
+                .and_then(|c| c.as_str())
+                .map(str::to_owned),
             // Always the facade's, so that it can warn of the tags labels dropped.
             inline: Some(std::rc::Rc::new(self.icon_packs.clone().map_or_else(
                 || naiad_core::text::Inline::new(false),
@@ -449,6 +466,8 @@ impl Default for Options {
             font_family: None,
             layout: None,
             wrap: None,
+            curve: None,
+            markdown_always_on: None,
             line_hops: None,
             security_level: None,
             link_schemes: None,
@@ -674,7 +693,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
             naiad_flowchart::render_preprocessed(
                 src,
                 pre,
-                &o.flowchart,
+                &flowchart_config(o),
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1098,7 +1117,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
             naiad_flowchart::render_ascii_preprocessed(
                 src,
                 pre,
-                &o.flowchart,
+                &flowchart_config(o),
                 theme,
                 ascii,
                 layout,
@@ -1228,8 +1247,27 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
+    hint_packages(&mut warnings);
     rendered.warnings = warnings;
     Ok(rendered)
+}
+
+/// Upstream's `hint` (mermaid `errors.ts`, D700): a warning about a package core never names
+/// ends with it while no registered plugin declares the key that package owns. naiad has no
+/// HTML labels plugin, so a removed `htmlLabels` key names
+/// `@mermaid-js/plugin-html-labels`. (`LOOK_REMOVED` names its package where core writes it.)
+fn hint_packages(warnings: &mut [Diagnostic]) {
+    for w in warnings {
+        if w.code == "CONFIG_REMOVED_KEY"
+            && w.message
+                .strip_prefix("Config key \"")
+                .and_then(|m| m.split_once('"'))
+                .is_some_and(|(path, _)| path.ends_with("htmlLabels"))
+        {
+            w.message
+                .push_str(" For HTML labels, register @mermaid-js/plugin-html-labels.");
+        }
+    }
 }
 
 /// The icons extension's `postRender`, when the render has icon packs: label icons take
@@ -1258,6 +1296,20 @@ fn limit_error(check: Result<(), Diagnostic>) -> Result<(), Error> {
     check.map_err(|d| Error::Parse {
         diagnostics: vec![d],
     })
+}
+
+/// The `flowchart` section with the `swimlane` section's `curve`, which a `swimlane-beta`
+/// diagram reads first (D761).
+#[cfg(feature = "flowchart")]
+fn flowchart_config(o: &Options) -> std::borrow::Cow<'_, naiad_flowchart::FlowchartConfig> {
+    match o.swimlane.curve.as_ref().and_then(|c| c.as_str()) {
+        Some(curve) => {
+            let mut config = o.flowchart.clone();
+            config.swimlane_curve = Some(curve.to_owned());
+            std::borrow::Cow::Owned(config)
+        }
+        None => std::borrow::Cow::Borrowed(&o.flowchart),
+    }
 }
 
 /// Sets the graph layout engine `resolved` names on `theme`: `swimlane` takes its tuning from
@@ -1393,6 +1445,7 @@ pub fn render_ascii_with_overrides(
             Range::default(),
         ));
     }
+    hint_packages(&mut warnings);
     rendered.warnings = warnings;
     Ok(rendered)
 }

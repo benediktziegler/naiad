@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.4, `src/render/shapes.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Flowchart's node shapes by name: the shared shapes (`naiad_core::shared::shapes`) under
@@ -126,8 +126,35 @@ pub fn shape_span(shape: &str, w: f64, h: f64, s: bool) -> f64 {
 
 /// How far inside the layout box the outline is on `side` (0 top, 1 right, 2 bottom, 3 left)
 /// at `t` along that side from its middle.
+///
+/// Within the span the layout spreads ends along (`layered` keeps them there), the shape's own
+/// inset, which may stop an end short of a notch on purpose (bang). Beyond it, where a layout
+/// like TALA puts ends, the exact distance to the outline the shape gives (D785); a shape
+/// without one keeps its own inset.
 pub fn shape_inset(shape: &str, w: f64, h: f64, side: u8, t: f64, p: &Pads) -> f64 {
-    def(shape).inset_at(w, h, side, t, p)
+    let d = def(shape);
+    let own = d.inset_at(w, h, side, t, p);
+    let half = naiad_core::jsnum::max(0.0, d.span.map_or(0.0, |f| f(w, h, side & 1 == 1))) / 2.0;
+    if t.abs() <= half {
+        return own;
+    }
+    shape_outline(shape, w, h, p).map_or(own, |polygons| {
+        naiad_core::shared::shapes::kit::outline_inset(&polygons, w, h, side, t)
+    })
+}
+
+/// The drawn outline as closed polygons, where the shape gives it (`outline`, or `points`).
+pub fn shape_outline(shape: &str, w: f64, h: f64, p: &Pads) -> Option<Vec<Vec<f64>>> {
+    let d = def(shape);
+    if let Some(outline) = d.outline {
+        return Some(outline(w, h, p));
+    }
+    d.points.map(|points| vec![points(w, h, p)])
+}
+
+/// Whether the shape is a symbol of a fixed size, never drawn larger than measured (D785).
+pub fn is_symbol(shape: &str) -> bool {
+    find(shape).is_some_and(|d| d.symbol)
 }
 
 /// Draws `shape` centred on the origin in a `ww` × `hh` box. `a` paints the outline, `line`

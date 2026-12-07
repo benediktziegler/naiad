@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/shapes/kit.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/kit.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The pieces the shapes are built from: the theme's paddings, sizers, insets and drawers.
@@ -131,27 +131,41 @@ pub fn flat_across(cut: f64, w: f64, h: f64, s: bool) -> f64 {
     (if s { h } else { w - 2.0 * cut }) - 2.0 * CORNER
 }
 
+/// Min and max coordinate along axis `u` (0 = x, 1 = y) across `polygons`.
+fn axis_extent<'a>(polygons: impl IntoIterator<Item = &'a [f64]>, u: usize) -> (f64, f64) {
+    let mut lo = f64::INFINITY;
+    let mut hi = f64::NEG_INFINITY;
+    for c in polygons {
+        let mut i = u;
+        while i < c.len() {
+            lo = lo.min(c[i]);
+            hi = hi.max(c[i]);
+            i += 2;
+        }
+    }
+    (lo, hi)
+}
+
 /// How far a polygon's outline (`c`, flat coordinates) is inside its box on `side` at `t`: where
 /// a line in from the side at `t` first meets it, `t` held within the polygon.
 pub fn polygon_inset(c: &[f64], w: f64, h: f64, side: u8, t: f64) -> f64 {
+    let (lo, hi) = axis_extent([c], usize::from(side & 1));
+    polygon_hit(c, w, h, side, hi.min(lo.max(t)), true)
+}
+
+/// Where a line in from `side` at `t` first meets one closed polygon `c`, as a distance from
+/// the box's side; infinite when the line misses it (`t` beyond its extent along the side).
+/// `flat_side` includes edges running along `t` (`a == b`).
+fn polygon_hit(c: &[f64], w: f64, h: f64, side: u8, t: f64, flat_side: bool) -> f64 {
     // `u` indexes the coordinate along the side, `u ^ 1` the one across it.
     let u = usize::from(side & 1);
     let far = if side == 1 || side == 2 { 1.0 } else { -1.0 };
-    let mut lo = f64::INFINITY;
-    let mut hi = f64::NEG_INFINITY;
-    let mut i = u;
-    while i < c.len() {
-        lo = lo.min(c[i]);
-        hi = hi.max(c[i]);
-        i += 2;
-    }
-    let at = hi.min(lo.max(t));
     let mut best = f64::INFINITY;
     let mut i = 0;
     while i < c.len() {
         let j = (i + 2) % c.len();
         let (a, b) = (c[i + u], c[j + u]);
-        if (a - at) * (b - at) > 0.0 {
+        if (a - t) * (b - t) > 0.0 || (a == b && !flat_side) {
             i += 2;
             continue;
         }
@@ -159,10 +173,92 @@ pub fn polygon_inset(c: &[f64], w: f64, h: f64, side: u8, t: f64) -> f64 {
         let v = if a == b {
             far * (far * av).max(far * bv)
         } else {
-            av + ((at - a) / (b - a)) * (bv - av)
+            av + ((t - a) / (b - a)) * (bv - av)
         };
         best = best.min((if u == 1 { w } else { h }) / 2.0 - far * v);
         i += 2;
+    }
+    best
+}
+
+/// How far the drawn outline (`polygons`, as [`Shape::outline`](super::Shape::outline)) is
+/// inside its box on `side` at `t`, for an end anywhere along the side: the nearest polygon the
+/// line in from the side meets. Where it meets none (beyond the outline's ends along the side),
+/// the nearest point of the outline's extent is taken, as [`polygon_inset`] holds `t` within
+/// the polygon.
+pub fn outline_inset(polygons: &[Vec<f64>], w: f64, h: f64, side: u8, t: f64) -> f64 {
+    let (lo, hi) = axis_extent(polygons.iter().map(Vec::as_slice), usize::from(side & 1));
+    // Just inside the extent, so a line along a flat end of the outline still meets its corner.
+    let at = (hi - 1e-9).min((lo + 1e-9).max(t));
+    polygons.iter().fold(f64::INFINITY, |best, c| {
+        best.min(polygon_hit(c, w, h, side, at, false))
+    })
+}
+
+/// An ellipse about (`cx`, `cy`) as a closed polygon of `n` corners, for an outline.
+pub fn ellipse_polygon(cx: f64, cy: f64, rx: f64, ry: f64, n: usize) -> Vec<f64> {
+    let mut out = Vec::with_capacity(2 * n);
+    for i in 0..n {
+        let a = (2.0 * std::f64::consts::PI * i as f64) / n as f64;
+        out.push(cx + rx * crate::jsmath::cos(a));
+        out.push(cy + ry * crate::jsmath::sin(a));
+    }
+    out
+}
+
+/// A rectangle with corners of radius `r`, as a closed polygon, for an outline.
+pub fn rounded_rect_polygon(x: f64, y: f64, w: f64, h: f64, r: f64) -> Vec<f64> {
+    use std::f64::consts::PI;
+    let k = r.min(w / 2.0).min(h / 2.0);
+    let corners = [
+        (x + w - k, y + k, -PI / 2.0),
+        (x + w - k, y + h - k, 0.0),
+        (x + k, y + h - k, PI / 2.0),
+        (x + k, y + k, PI),
+    ];
+    let mut out = Vec::with_capacity(72);
+    for (cx, cy, a0) in corners {
+        for i in 0..=8 {
+            let a = a0 + (f64::from(i) * PI) / 16.0;
+            out.push(cx + k * crate::jsmath::cos(a));
+            out.push(cy + k * crate::jsmath::sin(a));
+        }
+    }
+    out
+}
+
+/// A circle as wide as the box, about its centre: the outline of the round symbols.
+pub fn circle_outline(w: f64, _h: f64, _p: &Pads) -> Vec<Vec<f64>> {
+    vec![ellipse_polygon(0.0, 0.0, w / 2.0, w / 2.0, 64)]
+}
+
+/// The fraction of the way from `p` (about the node's centre, as a layout box's side) to the
+/// centre at which the line first meets the outline `polygons` (flat coordinates about the
+/// centre); 1 when it meets none (a shape that draws nothing: the end meets the centre).
+pub fn toward_centre(p: (f64, f64), polygons: &[Vec<f64>]) -> f64 {
+    let mut best: f64 = 1.0;
+    for c in polygons {
+        if c.len() < 2 {
+            continue;
+        }
+        // Each side runs from corner `j` to the next one, `i`.
+        let mut j = c.len() - 2;
+        let mut i = 0;
+        while i < c.len() {
+            // p + s (-p) = a + u (b - a), for s and u in [0, 1].
+            let (ex, ey) = (c[i] - c[j], c[i + 1] - c[j + 1]);
+            let (ax, ay) = (c[j] - p.0, c[j + 1] - p.1);
+            let den = ey * -p.0 + ex * p.1;
+            if den != 0.0 {
+                let s = (ax * ey - ay * ex) / den;
+                let u = (ay * p.0 - ax * p.1) / den;
+                if (0.0..=1.0).contains(&s) && (0.0..=1.0).contains(&u) {
+                    best = best.min(s);
+                }
+            }
+            j = i;
+            i += 2;
+        }
     }
     best
 }

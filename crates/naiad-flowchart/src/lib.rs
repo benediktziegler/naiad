@@ -86,7 +86,12 @@ pub fn render_preprocessed(
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
-    let theme = Theme::new(theme, id, &mut diagnostics);
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::FLOWCHART],
+        id,
+        &mut diagnostics,
+    );
     let mut warnings = diagnostics.clone();
     let laid = layout_flowchart(&model, config, &theme, measurer, &mut warnings).map_err(|e| {
         diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
@@ -134,7 +139,12 @@ pub fn render_ascii_preprocessed(
         return Err(Error::Parse { diagnostics });
     }
     diagnostics.extend(naiad_core::ascii::layout_warning(layout));
-    let theme = Theme::new(theme, id, &mut diagnostics);
+    let theme = Theme::with_tables(
+        theme,
+        &[&naiad_core::theme::tables::FLOWCHART],
+        id,
+        &mut diagnostics,
+    );
     let mut warnings = diagnostics;
     let title = pre.front_matter.as_ref().and_then(|f| f.title.as_deref());
     let text = ascii::ascii(&model, config, &theme, ascii, title, &mut warnings)

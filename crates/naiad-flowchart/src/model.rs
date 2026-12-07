@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/model.ts`, which
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/parser/model.ts`, which
 // upstream ported from Pele's `src/diagrams/flowchart/db.ts` @ 3a2f075 and checked against
 // v12.2's `flowDb.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -80,6 +80,22 @@ pub struct Vertex {
     pub asset_width: Option<f64>,
     /// `@{ h }`.
     pub asset_height: Option<f64>,
+    /// Its shape data, merged over every `@{ … }` (upstream's `metadata`).
+    #[serde(serialize_with = "naiad_core::yaml::serialize_map")]
+    pub metadata: Option<YamlMap>,
+}
+
+/// Upstream's `readPin` (`@mermaid-js/shared/layout/pin`): a node's shape data pins it when
+/// both `x` and `y` are integers of at most 1e9 either way (D784, as D2 checks `top` and
+/// `left`). Only a layout like TALA reads pins, so the built-in engines only report a value that
+/// is no pin, a half pin included.
+fn pin_problem(doc: &YamlMap) -> Option<&'static str> {
+    let integer = |v: Option<&YamlValue>| matches!(v, Some(YamlValue::Number(n)) if n.fract() == 0.0 && n.abs() <= 1e9);
+    let (x, y) = (get(doc, "x"), get(doc, "y"));
+    if x.is_none() && y.is_none() || integer(x) && integer(y) {
+        return None;
+    }
+    Some("x and y must both be integers from -1e9 to 1e9")
 }
 
 impl Vertex {
@@ -223,6 +239,9 @@ pub struct FlowModel {
     pub default_interpolate: Option<String>,
     /// `linkStyle default` declarations.
     pub default_style: Option<Vec<String>>,
+    /// A `swimlane-beta` diagram.
+    #[serde(skip)]
+    pub swimlane: bool,
 }
 
 /// A diagnostic with a UTF-16 range, mapped to bytes when the parse ends.
@@ -580,6 +599,7 @@ impl FlowBuilder {
             }
         };
         let mut errors = Vec::new();
+        let pin_problem = doc.as_ref().and_then(pin_problem);
         {
             let vertex = &mut self.vertices[vi];
             if let Some(label) = &parts.label {
@@ -599,6 +619,13 @@ impl FlowBuilder {
                 }
             }
             let Some(doc) = doc else { return };
+            let meta = vertex.metadata.get_or_insert_with(Vec::new);
+            for (k, v) in &doc {
+                match meta.iter_mut().find(|(mk, _)| mk == k) {
+                    Some(slot) => slot.1 = v.clone(),
+                    None => meta.push((k.clone(), v.clone())),
+                }
+            }
             if let Some(shape) = get(&doc, "shape").filter(|s| s.truthy()) {
                 match shape {
                     YamlValue::String(s) if *s != s.to_lowercase() || s.contains('_') => errors
@@ -617,12 +644,24 @@ impl FlowBuilder {
                 _ => None,
             };
             let blank_label = doc_label.is_none_or(|l| js_trim(l).is_empty());
+            // A label is text unless it is a markdown string or has a `labelType` (#1368,
+            // #1432): `shapeDataLabel`.
             if let Some(label) = get(&doc, "label").filter(|v| v.truthy()) {
-                vertex.text = label.to_js_string();
-                vertex.label_type = Some(match get(&doc, "labelType") {
-                    Some(YamlValue::String(s)) => LabelType::of(Some(s)),
-                    _ => LabelType::Markdown,
-                });
+                let text = label.to_js_string();
+                let (text, kind) = match get(&doc, "labelType") {
+                    None => match js_trim(&text)
+                        .strip_prefix('`')
+                        .and_then(|t| t.strip_suffix('`'))
+                        .filter(|t| !t.contains('`'))
+                    {
+                        Some(md) => (md.to_owned(), LabelType::Markdown),
+                        None => (text, LabelType::Text),
+                    },
+                    Some(YamlValue::String(s)) => (text, LabelType::of(Some(s))),
+                    Some(_) => (text, LabelType::Markdown),
+                };
+                vertex.text = text;
+                vertex.label_type = Some(kind);
             }
             if let Some(icon) = get(&doc, "icon").filter(|v| v.truthy()) {
                 vertex.icon = Some(icon.to_js_string());
@@ -660,6 +699,14 @@ impl FlowBuilder {
         }
         for message in errors {
             self.error("UNKNOWN_SHAPE", message, at);
+        }
+        if let Some(problem) = pin_problem {
+            let id = self.vertices[vi].id.clone();
+            self.warn(
+                "PIN_INVALID",
+                format!("Node \"{id}\": {problem}; this block does not pin it."),
+                at,
+            );
         }
     }
 
@@ -1138,6 +1185,7 @@ impl FlowBuilder {
             title: None,
             default_interpolate: self.default_interpolate,
             default_style: self.default_style,
+            swimlane: false,
         }
     }
 }

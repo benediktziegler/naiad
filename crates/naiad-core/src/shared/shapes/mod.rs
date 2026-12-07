@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/shapes/`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The node shapes flowchart, block, agentflow and C4 share: each one's size from its label,
@@ -22,6 +22,8 @@ pub type SpanFn = fn(f64, f64, bool) -> f64;
 pub type InsetFn = fn(f64, f64, u8, f64, &Pads) -> f64;
 /// A polygon's points for a `w` × `h` box, as flat coordinates.
 pub type PointsFn = fn(f64, f64, &Pads) -> Vec<f64>;
+/// The drawn outline of a `w` × `h` box as closed polygons of flat coordinates.
+pub type OutlineFn = fn(f64, f64, &Pads) -> Vec<Vec<f64>>;
 /// Draws the shape centred on the origin in a `w` × `h` box: `a` paints the outline, `line`
 /// the inner lines.
 pub type DrawFn = fn(&mut SvgWriter, f64, f64, &Attrs, &Attrs, &Pads);
@@ -37,6 +39,11 @@ pub struct Shape {
     pub inset: Option<InsetFn>,
     /// A polygon's points.
     pub points: Option<PointsFn>,
+    /// Its drawn outline, where it is no polygon of `points`: how far an end anywhere along a
+    /// side stops short of the box (D785).
+    pub outline: Option<OutlineFn>,
+    /// A symbol of a fixed size, never drawn larger than measured (D785).
+    pub symbol: bool,
     /// Its drawer.
     pub draw: DrawFn,
     /// Drawn without a label.
@@ -57,6 +64,8 @@ impl Shape {
             span: None,
             inset: None,
             points: None,
+            outline: None,
+            symbol: false,
             draw,
             no_label: false,
             bare: false,

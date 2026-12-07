@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/prepare.ts`, which upstream bases on
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/prepare.ts`, which upstream bases on
 // Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -28,7 +28,7 @@ use super::nesting::{Nesting, dir_of, nesting};
 use super::shapes::{Pads, canonical_shape, shape_has_label, shape_size, shape_span};
 use super::{FlowchartConfig, View, defaults};
 use crate::model::{Edge, FlowModel, LabelType, Vertex};
-use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
+use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
 
 /// One drawn edge.
 #[allow(missing_docs)]
@@ -145,32 +145,38 @@ struct Measure<'m> {
     cells: bool,
     units: UnitProfile,
     measurer: &'m dyn Measurer,
+    theme: &'m Theme,
     inline: &'m naiad_core::text::Inline,
     styles: HashMap<String, Rc<CheckedStyle>>,
     class_defs: HashMap<String, Vec<String>>,
-    /// The curve names reported unknown so far: each is reported once.
-    curves: CurveReporter,
+    /// The render's curve resolver: unknown names are reported once.
+    curves: CurveResolver,
 }
 
 impl Measure<'_> {
-    /// The curve kind for a curve name, warning once for each unknown name.
-    fn curve_of(&mut self, curve: Option<&str>, warnings: &mut Vec<Diagnostic>) -> Curve {
-        let kind = self.curves.curve(curve);
-        warnings.append(&mut self.curves.warnings);
+    /// The curve kind for the first curve name set in `own`, else the root `curve`, else
+    /// `rounded`, warning once for each unknown name.
+    fn curve_of(&mut self, own: &[Option<&str>], warnings: &mut Vec<Diagnostic>) -> Curve {
+        let kind = self.curves.curve(own);
+        warnings.append(&mut self.curves.reporter.warnings);
         kind
     }
 
+    /// A label read by core's label handler (#1368), which also warns of markdown outside a
+    /// markdown string. v12's HTML labels kept a long word whole (D852, #1547); in cells it is
+    /// split to fit its box.
     fn label(&self, text: &str, markdown: bool, f: &Font, max: f64, bits: Style) -> LabelBox {
+        let source = self.theme.read_label(text, markdown);
         layout_label_with(
-            text,
+            &source.text,
             f,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown,
+                markup: source.markup,
                 style: bits,
-                keep_words: false,
+                keep_words: !self.cells,
                 ..Default::default()
             },
         )
@@ -270,10 +276,11 @@ pub fn prepare<'a>(
         cells: units.grid.is_some(),
         units,
         measurer,
+        theme,
         inline: theme.inline(),
         styles: HashMap::new(),
         class_defs,
-        curves: CurveReporter::new(),
+        curves: CurveResolver::new(theme.curve(), super::FLOWCHART_CURVE),
     };
     let root_dir = dir_of(Some(&model.direction)).unwrap_or(Dir::TB);
     let nest = nesting(model, root_dir);
@@ -514,11 +521,14 @@ fn edge_views<'a>(
             edge_wrap,
             bits,
         );
+        // The edge's own curve, then the diagram's: a swimlane-beta's `swimlane.curve`, then
+        // `flowchart.curve` (D761), then the global `curve`.
         let curve = m.curve_of(
-            e.interpolate
-                .as_deref()
-                .or(model.default_interpolate.as_deref())
-                .or(config.curve.as_deref()),
+            &[
+                e.interpolate.as_deref(),
+                model.default_interpolate.as_deref(),
+                super::config_curve(model, config),
+            ],
             warnings,
         );
         out.push(EdgeView {
@@ -610,7 +620,7 @@ fn layout_graph(
     units: &UnitProfile,
     config: &FlowchartConfig,
     length: &mut ConfigLengths,
-    curves: &mut CurveReporter,
+    curves: &mut CurveResolver,
     warnings: &mut Vec<Diagnostic>,
 ) -> LayoutGraph {
     let b = &units.builder;
@@ -649,13 +659,11 @@ fn layout_graph(
     let spacing = spacing_on(along_x, !along_x);
     let down = spacing_on(false, true);
     let turned = down.node != spacing.node || down.rank != spacing.rank;
-    let curve = curves.curve(
-        model
-            .default_interpolate
-            .as_deref()
-            .or(config.curve.as_deref()),
-    );
-    warnings.append(&mut curves.warnings);
+    let curve = curves.curve(&[
+        model.default_interpolate.as_deref(),
+        super::config_curve(model, config),
+    ]);
+    warnings.append(&mut curves.reporter.warnings);
     let fallback = if units.grid.is_none() {
         config_title_position(config.sub_graph_title_position.as_ref(), warnings)
     } else {

@@ -218,6 +218,9 @@ pub struct SwimlaneSection {
     pub look: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<serde_json::Value>,
+    /// A `swimlane-beta` diagram's edge curve, which beats `flowchart.curve` (D761).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<serde_json::Value>,
 }
 
 impl SwimlaneSection {
