@@ -1214,7 +1214,7 @@ fn build_model(
         Some((text, ast)) => (Some(text), Some(ast)),
         None => (front_title, None),
     };
-    let model = XyChartModel {
+    let mut model = XyChartModel {
         orientation,
         title,
         title_ast,
@@ -1223,6 +1223,46 @@ fn build_model(
         x_axis,
         y_axis,
         plots: b.plots,
+        markdown_strings: Vec::new(),
     };
+    // The in-text title alone: the front-matter one is never read as markdown.
+    let in_text_title = model.title_ast.is_some();
+    model.markdown_strings = markdown_strings(&model, in_text_title);
     (model, warning)
+}
+
+/// Whether a text was written as a quoted markdown string: backticks at both ends, none within.
+/// Only a quoted text can hold a backtick, so the test needs no quote mark.
+fn is_markdown_string(t: &str) -> bool {
+    let b = t.as_bytes();
+    b.len() >= 2 && b[0] == b'`' && b[b.len() - 1] == b'`' && !t[1..t.len() - 1].contains('`')
+}
+
+/// The model's texts written as a quoted markdown string, each once: the in-text `title`, the
+/// axis titles, the categories, the plot names and the point labels.
+fn markdown_strings(model: &XyChartModel, in_text_title: bool) -> Vec<String> {
+    let mut texts: Vec<&str> = Vec::new();
+    texts.push(if in_text_title {
+        model.title.as_deref().unwrap_or("")
+    } else {
+        ""
+    });
+    texts.push(model.x_axis.title());
+    texts.push(&model.y_axis.title);
+    if let XAxis::Band { categories, .. } = &model.x_axis {
+        texts.extend(categories.iter().map(String::as_str));
+    }
+    for p in &model.plots {
+        texts.push(&p.name);
+        if let Some(labels) = &p.point_labels {
+            texts.extend(labels.iter().map(String::as_str));
+        }
+    }
+    let mut out: Vec<String> = Vec::new();
+    for t in texts {
+        if is_markdown_string(t) && !out.iter().any(|s| s == t) {
+            out.push(t.to_owned());
+        }
+    }
+    out
 }

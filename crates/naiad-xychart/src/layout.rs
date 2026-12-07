@@ -13,10 +13,16 @@
 use std::collections::HashMap;
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, LabelSource, Markup, Measurer, Style, layout_label_with,
+};
 use naiad_core::v12::d3::ticks as d3_ticks;
 use naiad_core::{Diagnostic, Range};
 
+use crate::clear::{
+    BarLabelInput, CollisionIndex, LineObstacle, PendingLabel, bars_grid, default_point_label,
+    line_obstacles, place_bar_data_label, resolve_point_labels,
+};
 use crate::config::{AxisOptions, Options};
 use crate::model::{Orientation, PlotKind, XAxis, XyChartModel};
 
@@ -28,7 +34,7 @@ pub const XYCHART_MISSING_VALUE: &str = "XYCHART_MISSING_VALUE";
 pub const XYCHART_LABEL_TOO_SMALL: &str = "XYCHART_LABEL_TOO_SMALL";
 
 /// v12's fixed lengths and ratios.
-mod metrics {
+pub(crate) mod metrics {
     pub const BAR_PADDING: f64 = 0.05;
     pub const MAX_OUTER_PADDING: f64 = 0.2;
     pub const BAR_TO_TICK: f64 = 0.7;
@@ -42,6 +48,14 @@ mod metrics {
     pub const DATA_LABEL_MARGIN: f64 = 10.0;
     pub const DATA_LABEL_START: f64 = 0.7;
     pub const DATA_LABEL_STEP: f64 = 1.0;
+    pub const DATA_LABEL_MIN_SIZE: f64 = 8.0;
+    pub const LABEL_CLEARANCE: f64 = 4.0;
+    pub const LABEL_NUDGE_STEP: f64 = 4.0;
+    pub const LABEL_MAX_NUDGE_STEPS: f64 = 32.0;
+    pub const LABEL_GRID_MIN_CELL: f64 = 24.0;
+    pub const LABEL_GRID_CELL_CAP: usize = 16;
+    pub const LABEL_GRID_MAX_SPAN: i64 = 32;
+    pub const POINT_LABEL_STEP: f64 = 12.0;
     pub const TICK_COUNT: f64 = 10.0;
     pub const INITIAL_AXIS_LENGTH: f64 = 10.0;
     pub const VALUE_LIMIT: f64 = 1e300;
@@ -167,6 +181,10 @@ pub struct XyText {
     /// Core label layout's lines, for labels (absent for plain text: tick numbers, data
     /// labels).
     pub label: Option<LabelBox>,
+    /// Set on a bar data label when collision avoidance moved it to the opposite side of its
+    /// bar from the plot's default (`data_labels_outside`), so the renderer picks the matching
+    /// ink (D749).
+    pub outside: Option<bool>,
 }
 
 /// Where an axis is.
@@ -243,6 +261,9 @@ pub enum PlotLayout {
         bars: Vec<Bar>,
         /// `showDataLabel`'s values.
         data_labels: Vec<XyText>,
+        /// `showDataLabelOutsideBar`: the labels sit on the canvas beside their bars, so the
+        /// renderer draws them in `xyChartDataLabelOutsideColor` (D749).
+        data_labels_outside: bool,
     },
     /// A line.
     Line {
@@ -303,20 +324,40 @@ pub struct XyChartLayout {
 
 /// A measured text.
 #[derive(Debug, Clone)]
-struct Measured {
-    text: String,
-    size: f64,
-    width: f64,
-    height: f64,
-    line_height: f64,
-    baseline: f64,
-    label: Option<LabelBox>,
+pub(crate) struct Measured {
+    pub(crate) text: String,
+    pub(crate) size: f64,
+    pub(crate) width: f64,
+    pub(crate) height: f64,
+    pub(crate) line_height: f64,
+    pub(crate) baseline: f64,
+    pub(crate) label: Option<LabelBox>,
 }
 
 struct Texts<'a> {
     measurer: &'a dyn Measurer,
     inline: &'a Inline,
     family: String,
+    /// `markdownAlwaysOn`, for the label handler.
+    markdown_always_on: bool,
+    /// The texts the parser marked as quoted markdown strings.
+    marked: std::collections::HashSet<String>,
+}
+
+/// Whether a text is a number as v12's categories and labels hold one: a value, never markdown
+/// (`1.` is no list item). Upstream's `/^[-+]?(?:\d+\.?\d*|\.\d+)$/`.
+fn is_number(text: &str) -> bool {
+    let t = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let (before, after) = match t.split_once('.') {
+        Some((a, b)) => (a, Some(b)),
+        None => (t, None),
+    };
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    if before.is_empty() {
+        // `.5`: digits after the point alone.
+        return after.is_some_and(|a| !a.is_empty() && digits(a));
+    }
+    digits(before) && after.is_none_or(digits)
 }
 
 impl Texts<'_> {
@@ -328,14 +369,34 @@ impl Texts<'_> {
         }
     }
 
+    /// The label source of `text`: a text the parser marked is markdown without its backticks;
+    /// any other is read by the label handler; a number is plain in every mode.
+    fn source(&self, text: &str) -> LabelSource {
+        if is_number(text) {
+            return LabelSource {
+                text: text.to_owned(),
+                markup: Markup::Plain,
+            };
+        }
+        let markdown = self.marked.contains(text);
+        let read = if markdown {
+            &text[1..text.len() - 1]
+        } else {
+            text
+        };
+        naiad_core::text::read_label(read, markdown, self.markdown_always_on, self.inline)
+    }
+
     fn label(&self, text: &str, size: f64) -> Measured {
+        let src = self.source(text);
         let label = layout_label_with(
-            text,
+            &src.text,
             &self.font(size),
             f64::INFINITY,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
+                markup: src.markup,
                 ..LabelOptions::default()
             },
         );
@@ -376,7 +437,13 @@ impl Texts<'_> {
 }
 
 /// `m` placed at `at` as v12 placed a `TextElem`.
-fn place(m: &Measured, at: Point, anchor: Anchor, baseline: Baseline, rotation: f64) -> XyText {
+pub(crate) fn place(
+    m: &Measured,
+    at: Point,
+    anchor: Anchor,
+    baseline: Baseline,
+    rotation: f64,
+) -> XyText {
     let mut y = at.y;
     match baseline {
         Baseline::Middle => y -= m.height / 2.0,
@@ -398,6 +465,7 @@ fn place(m: &Measured, at: Point, anchor: Anchor, baseline: Baseline, rotation: 
             height: m.height,
         },
         label: m.label.clone(),
+        outside: None,
     }
 }
 
@@ -1187,6 +1255,11 @@ fn allot_space(
 
 // ---- plots ---------------------------------------------------------------------------------
 
+/// Whether a linear axis domain spans zero, so bars grow from zero (D857, #1374).
+fn spans_zero(domain: (f64, f64)) -> bool {
+    jsnum::min(domain.0, domain.1) < 0.0 && jsnum::max(domain.0, domain.1) >= 0.0
+}
+
 /// The span `[start, start + size]` cut to `[lo, hi]`, as `(start, size)`: as given when it is
 /// inside.
 fn within(start: f64, size: f64, lo: f64, hi: f64) -> (f64, f64) {
@@ -1205,11 +1278,23 @@ fn bar_plot(
     x_axis: &Axis,
     y_axis: &Axis,
     horizontal: bool,
+    from_zero: bool,
     missing: &mut bool,
 ) -> PlotLayout {
     let size = jsnum::min(x_axis.padding * 2.0, x_axis.tick_distance()) * (1.0 - BAR_PADDING);
     let right = b.x + b.width;
     let bottom = b.y + b.height;
+    // A domain spanning zero grows the bars from the zero line, either way (D857, #1374).
+    let axis_edge = if horizontal { b.x } else { bottom };
+    let base = if from_zero {
+        clamp(
+            y_axis.scale(V::N(0.0)),
+            if horizontal { b.x } else { b.y },
+            if horizontal { right } else { bottom },
+        )
+    } else {
+        axis_edge
+    };
     let mut bars = Vec::new();
     for d in &plot.data {
         let Some(y) = d.y else {
@@ -1222,9 +1307,9 @@ fn bar_plot(
             let end = clamp(y_axis.scale(V::N(value)), b.x, right);
             let (y, height) = within(lo, size, b.y, bottom);
             Rect {
-                x: b.x,
+                x: jsnum::min(base, end),
                 y,
-                width: end - b.x,
+                width: (end - base).abs(),
                 height,
             }
         } else {
@@ -1232,9 +1317,9 @@ fn bar_plot(
             let (x, width) = within(lo, size, b.x, right);
             Rect {
                 x,
-                y: end,
+                y: jsnum::min(base, end),
                 width,
-                height: bottom - end,
+                height: (base - end).abs(),
             }
         };
         bars.push(Bar { rect, value });
@@ -1244,10 +1329,19 @@ fn bar_plot(
         ast: plot.ast.clone(),
         bars,
         data_labels: Vec::new(),
+        data_labels_outside: false,
     }
 }
 
-/// v12 `LinePlot`: d3 `line()` through the points, and the point labels.
+/// A line plot before its point labels are placed: the plot, its segments as obstacles and the
+/// labels waiting for a place.
+struct BuiltLine {
+    plot: PlotLayout,
+    obstacles: Vec<LineObstacle>,
+    pending: Vec<PendingLabel>,
+}
+
+/// v12 `LinePlot`: d3 `line()` through the points, and the point labels to place.
 fn line_plot(
     plot: &crate::model::Plot,
     x_axis: &Axis,
@@ -1255,7 +1349,7 @@ fn line_plot(
     horizontal: bool,
     texts: &Texts<'_>,
     missing: &mut bool,
-) -> PlotLayout {
+) -> BuiltLine {
     let all: Vec<Option<(usize, Point)>> = plot
         .data
         .iter()
@@ -1283,8 +1377,8 @@ fn line_plot(
             ))
         })
         .collect();
-    let mut point_labels = Vec::new();
-    for &(datum, p) in all.iter().flatten() {
+    let mut pending = Vec::new();
+    for &(datum, point) in all.iter().flatten() {
         let Some(text) = plot
             .point_labels
             .as_ref()
@@ -1293,39 +1387,24 @@ fn line_plot(
         else {
             continue;
         };
-        let m = texts.label(text, POINT_LABEL_FONT_SIZE);
-        point_labels.push(if horizontal {
-            place(
-                &m,
-                Point {
-                    x: p.x + POINT_LABEL_OFFSET,
-                    y: p.y,
-                },
-                Anchor::Start,
-                Baseline::Middle,
-                0.0,
-            )
-        } else {
-            place(
-                &m,
-                Point {
-                    x: p.x,
-                    y: p.y - POINT_LABEL_OFFSET,
-                },
-                Anchor::Middle,
-                Baseline::Middle,
-                0.0,
-            )
+        pending.push(PendingLabel {
+            point,
+            measured: texts.label(text, POINT_LABEL_FONT_SIZE),
         });
     }
-    let path = line_path(&all.iter().map(|p| p.map(|(_, p)| p)).collect::<Vec<_>>());
-    PlotLayout::Line {
-        index: plot.index,
-        ast: plot.ast.clone(),
-        points: all.into_iter().flatten().map(|(_, p)| p).collect(),
-        path,
-        stroke_width: LINE_STROKE_WIDTH,
-        point_labels,
+    let points: Vec<Option<Point>> = all.iter().map(|p| p.map(|(_, p)| p)).collect();
+    let path = line_path(&points);
+    BuiltLine {
+        plot: PlotLayout::Line {
+            index: plot.index,
+            ast: plot.ast.clone(),
+            points: all.into_iter().flatten().map(|(_, p)| p).collect(),
+            path,
+            stroke_width: LINE_STROKE_WIDTH,
+            point_labels: Vec::new(),
+        },
+        obstacles: line_obstacles(&points, LINE_STROKE_WIDTH),
+        pending,
     }
 }
 
@@ -1352,94 +1431,270 @@ fn fit(start: f64, fits: impl Fn(f64) -> bool) -> f64 {
     f
 }
 
-/// v12's data labels, each bar plot with its own values: every bar with an area may get one;
-/// each tries font sizes down from a start until its text fits by the 0.7 character-width
-/// approximation. A bar whose fitted size is under 1 px gets none; the others all take the
-/// smallest of their sizes. None when no bar has room.
-fn with_data_labels(plot: &mut PlotLayout, o: &Options, horizontal: bool, texts: &Texts<'_>) {
-    let PlotLayout::Bar {
-        bars, data_labels, ..
-    } = plot
-    else {
-        return;
-    };
+/// One bar that has room for its data label.
+struct Fitted {
+    bar: Rect,
+    text: String,
+    size: f64,
+    cross_size: f64,
+}
+
+/// The bars of one plot that have room for their data label, each with its fitted size.
+fn fitted_labels(bars: &[Bar], horizontal: bool) -> Vec<Fitted> {
     let char_w = DATA_LABEL_CHAR_WIDTH;
     let margin = DATA_LABEL_MARGIN;
-    // A bar whose fitted size is under 1 px gets no label; the others all take the smallest of
-    // their sizes (D611, #537).
-    let items: Vec<(Rect, String, f64)> = bars
-        .iter()
+    bars.iter()
         .filter(|b| b.rect.width > 0.0 && b.rect.height > 0.0)
         .map(|b| {
             let bar = b.rect;
             let text = jsnum::to_string(b.value);
             let n = text.encode_utf16().count() as f64;
-            let fitted = if horizontal {
-                fit(bar.height * DATA_LABEL_START, |f| {
-                    f * n * char_w <= bar.width - margin
-                })
+            let cross_start = if horizontal {
+                bar.height * DATA_LABEL_START
             } else {
-                fit(bar.width / (n * char_w), |f| {
+                bar.width / (n * char_w)
+            };
+            let fitted = if horizontal {
+                fit(cross_start, |f| f * n * char_w <= bar.width - margin)
+            } else {
+                fit(cross_start, |f| {
                     let w = f * n * char_w;
                     let center = bar.x + bar.width / 2.0;
                     let across = center - w / 2.0 >= bar.x && center + w / 2.0 <= bar.x + bar.width;
                     across && bar.y + margin + f <= bar.y + bar.height
                 })
             };
-            (bar, text, fitted.floor())
-        })
-        .filter(|item| item.2 > 0.0)
-        .collect();
-    if items.is_empty() {
-        return;
-    }
-    let size = items
-        .iter()
-        .fold(f64::INFINITY, |min, item| jsnum::min(min, item.2));
-    let outside = o.show_data_label_outside_bar;
-    *data_labels = items
-        .iter()
-        .map(|(bar, text, _)| {
-            let m = texts.plain(text, size);
-            if horizontal {
-                let x = if outside {
-                    bar.x + bar.width + margin
-                } else {
-                    bar.x + bar.width - margin
-                };
-                place(
-                    &m,
-                    Point {
-                        x,
-                        y: bar.y + bar.height / 2.0,
-                    },
-                    if outside { Anchor::Start } else { Anchor::End },
-                    Baseline::Middle,
-                    0.0,
-                )
-            } else {
-                let at = Point {
-                    x: bar.x + bar.width / 2.0,
-                    y: if outside {
-                        bar.y - margin
-                    } else {
-                        bar.y + margin
-                    },
-                };
-                place(
-                    &m,
-                    at,
-                    Anchor::Middle,
-                    if outside {
-                        Baseline::Alphabetic
-                    } else {
-                        Baseline::Hanging
-                    },
-                    0.0,
-                )
+            Fitted {
+                bar,
+                text,
+                size: fitted.floor(),
+                cross_size: cross_start.floor(),
             }
         })
+        .filter(|item| item.size > 0.0)
+        .collect()
+}
+
+/// What the plots of one chart are built with.
+struct PlotsEnv<'a> {
+    plot: Rect,
+    options: &'a Options,
+    horizontal: bool,
+    from_zero: bool,
+    y_inverted: bool,
+    texts: &'a Texts<'a>,
+}
+
+/// Builds the bar and line plots, then attaches the bar data labels and the line point labels
+/// (D748, D857).
+fn build_plots(
+    plots: &[crate::model::Plot],
+    env: &PlotsEnv<'_>,
+    x_axis: &Axis,
+    y_axis: &Axis,
+    missing: &mut bool,
+) -> Vec<PlotLayout> {
+    let mut lines: Vec<LineObstacle> = Vec::new();
+    let mut pending_points: HashMap<usize, Vec<PendingLabel>> = HashMap::new();
+    let mut initial_point_boxes: Vec<Rect> = Vec::new();
+    let mut raw: Vec<PlotLayout> = Vec::new();
+    for (index, p) in plots.iter().enumerate() {
+        match p.kind {
+            PlotKind::Bar => raw.push(bar_plot(
+                p,
+                env.plot,
+                x_axis,
+                y_axis,
+                env.horizontal,
+                env.from_zero,
+                missing,
+            )),
+            PlotKind::Line => {
+                let built = line_plot(p, x_axis, y_axis, env.horizontal, env.texts, missing);
+                lines.extend(built.obstacles);
+                if !built.pending.is_empty() {
+                    for pl in &built.pending {
+                        initial_point_boxes
+                            .push(default_point_label(pl.point, &pl.measured, env.horizontal).bbox);
+                    }
+                    pending_points.insert(index, built.pending);
+                }
+                raw.push(built.plot);
+            }
+        }
+    }
+    if env.options.show_data_label {
+        with_data_labels(&mut raw, env, &lines, &initial_point_boxes);
+    }
+    if !pending_points.is_empty() {
+        with_point_labels(&mut raw, env, &lines, &initial_point_boxes, &pending_points);
+    }
+    raw
+}
+
+/// Attaches the line point labels: v12's defaults alone, or resolved against the bar data
+/// labels when there are any.
+fn with_point_labels(
+    plots: &mut [PlotLayout],
+    env: &PlotsEnv<'_>,
+    lines: &[LineObstacle],
+    initial_point_boxes: &[Rect],
+    pending_points: &HashMap<usize, Vec<PendingLabel>>,
+) {
+    let bar_label_boxes: Vec<Rect> = plots
+        .iter()
+        .flat_map(|p| match p {
+            PlotLayout::Bar { data_labels, .. } => {
+                data_labels.iter().map(|t| t.bbox).collect::<Vec<_>>()
+            }
+            PlotLayout::Line { .. } => Vec::new(),
+        })
         .collect();
+    if bar_label_boxes.is_empty() {
+        for (i, p) in plots.iter_mut().enumerate() {
+            let (Some(pending), PlotLayout::Line { point_labels, .. }) =
+                (pending_points.get(&i), p)
+            else {
+                continue;
+            };
+            *point_labels = pending
+                .iter()
+                .map(|pl| default_point_label(pl.point, &pl.measured, env.horizontal))
+                .collect();
+        }
+        return;
+    }
+    let mut index = CollisionIndex::new(
+        env.plot,
+        env.horizontal,
+        lines,
+        bar_label_boxes.len() + initial_point_boxes.len(),
+    );
+    for box_ in &bar_label_boxes {
+        index.add_box(*box_);
+    }
+    let canvas = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: env.options.width,
+        height: env.options.height,
+    };
+    for (i, p) in plots.iter_mut().enumerate() {
+        let (Some(pending), PlotLayout::Line { point_labels, .. }) = (pending_points.get(&i), p)
+        else {
+            continue;
+        };
+        *point_labels = resolve_point_labels(pending, env.horizontal, env.plot, canvas, &mut index);
+    }
+}
+
+/// v12's data labels, every bar plot of the chart at one font size (D611, D748): every bar with
+/// an area may get one; each tries font sizes down from a start until its text fits by the 0.7
+/// character-width approximation. A bar whose fitted size is under 1 px gets none. Collision
+/// avoidance then places each label clear of the lines and of the labels placed before it.
+fn with_data_labels(
+    plots: &mut [PlotLayout],
+    env: &PlotsEnv<'_>,
+    lines: &[LineObstacle],
+    initial_point_boxes: &[Rect],
+) {
+    let fitted: Vec<Vec<Fitted>> = plots
+        .iter()
+        .map(|p| match p {
+            PlotLayout::Bar { bars, .. } => fitted_labels(bars, env.horizontal),
+            PlotLayout::Line { .. } => Vec::new(),
+        })
+        .collect();
+    let total: usize = fitted.iter().map(Vec::len).sum();
+    if total == 0 {
+        return;
+    }
+    // A label that is a stub of its bar does not hold the others down (D748).
+    let stub =
+        |item: &Fitted| item.size < DATA_LABEL_MIN_SIZE && item.cross_size >= DATA_LABEL_MIN_SIZE;
+    let non_stubs = fitted.iter().flatten().filter(|i| !stub(i)).count() > 0;
+    let raw = fitted
+        .iter()
+        .flatten()
+        .filter(|i| !non_stubs || !stub(i))
+        .fold(f64::INFINITY, |min, item| jsnum::min(min, item.size));
+    let cap = jsnum::max(1.0, env.options.y_axis.label_font_size.floor());
+    let size = jsnum::min(raw, cap);
+    let prefer_outside = env.options.show_data_label_outside_bar;
+    let mut index = CollisionIndex::new(
+        env.plot,
+        env.horizontal,
+        lines,
+        total + initial_point_boxes.len(),
+    );
+    for box_ in initial_point_boxes {
+        index.add_box(*box_);
+    }
+    // The bars of the plots drawn after this one: a label may hide behind one.
+    let later: Vec<Vec<Bar>> = {
+        let mut out: Vec<Vec<Bar>> = Vec::with_capacity(plots.len());
+        let mut tail: Vec<Bar> = Vec::new();
+        for p in plots.iter().rev() {
+            out.push(tail.clone());
+            if let PlotLayout::Bar { bars, .. } = p {
+                let mut next = bars.clone();
+                next.extend(tail.iter().copied());
+                tail = next;
+            }
+        }
+        out.reverse();
+        out
+    };
+    for (i, p) in plots.iter_mut().enumerate() {
+        let items = &fitted[i];
+        let PlotLayout::Bar {
+            bars,
+            data_labels,
+            data_labels_outside,
+            ..
+        } = p
+        else {
+            continue;
+        };
+        if items.is_empty() {
+            continue;
+        }
+        let later_bars =
+            (!later[i].is_empty()).then(|| bars_grid(&later[i], env.plot, env.horizontal));
+        let values: HashMap<usize, f64> =
+            bars.iter().enumerate().map(|(n, b)| (n, b.value)).collect();
+        let value_of = |bar: Rect| {
+            bars.iter()
+                .position(|b| b.rect == bar)
+                .and_then(|n| values.get(&n).copied())
+                .unwrap_or(0.0)
+        };
+        *data_labels = items
+            .iter()
+            .map(|item| {
+                let value = value_of(item.bar);
+                let placed = place_bar_data_label(&BarLabelInput {
+                    measured: env.texts.plain(&item.text, size),
+                    bar: item.bar,
+                    horizontal: env.horizontal,
+                    tip_reversed: env.from_zero
+                        && if env.y_inverted {
+                            value > 0.0
+                        } else {
+                            value < 0.0
+                        },
+                    prefer_outside,
+                    force_outside: !prefer_outside && item.size < size,
+                    plot: env.plot,
+                    index: &index,
+                    later_bars: later_bars.as_ref(),
+                });
+                index.add_box(placed.bbox);
+                placed
+            })
+            .collect();
+        *data_labels_outside = prefer_outside;
+    }
 }
 
 // ---- the chart -----------------------------------------------------------------------------
@@ -1452,6 +1707,7 @@ pub fn layout_xy_chart(
     family: &str,
     measurer: &dyn Measurer,
     inline: &Inline,
+    markdown_always_on: bool,
     warnings: &mut Vec<Diagnostic>,
 ) -> XyChartLayout {
     let mut warn = |code: &str, message: &str| {
@@ -1464,6 +1720,8 @@ pub fn layout_xy_chart(
         measurer,
         inline,
         family: family.to_owned(),
+        markdown_always_on,
+        marked: model.markdown_strings.iter().cloned().collect(),
     };
     let horizontal = model.orientation.unwrap_or(o.chart_orientation) == Orientation::Horizontal;
     // The axes' data: v12's DB values, ranges held finite.
@@ -1531,33 +1789,39 @@ pub fn layout_xy_chart(
         x_axis.pad_for_bars();
     }
     let mut missing = false;
-    let mut plots: Vec<PlotLayout> = model
-        .plots
-        .iter()
-        .map(|p| match p.kind {
-            PlotKind::Bar => bar_plot(p, plot, &x_axis, &y_axis, horizontal, &mut missing),
-            PlotKind::Line => line_plot(p, &x_axis, &y_axis, horizontal, &texts, &mut missing),
-        })
-        .collect();
+    let y_domain = (
+        finite_value(model.y_axis.min),
+        finite_value(model.y_axis.max),
+    );
+    let env = PlotsEnv {
+        plot,
+        options: o,
+        horizontal,
+        from_zero: spans_zero(y_domain),
+        y_inverted: y_domain.0 > y_domain.1,
+        texts: &texts,
+    };
+    let plots = build_plots(&model.plots, &env, &x_axis, &y_axis, &mut missing);
     if missing {
         warn(
             XYCHART_MISSING_VALUE,
             "A plot has fewer values than categories: those points are not drawn",
         );
     }
-    if o.show_data_label {
-        for p in &mut plots {
-            with_data_labels(p, o, horizontal, &texts);
-        }
-        let too_small = plots.iter().any(|p| {
-            matches!(p, PlotLayout::Bar { bars, data_labels, .. } if data_labels.is_empty() && !bars.is_empty())
-        });
-        if too_small {
-            warn(
-                XYCHART_LABEL_TOO_SMALL,
-                "No bar has room for a data label: none are drawn",
-            );
-        }
+    let bar_plots: Vec<&PlotLayout> = plots
+        .iter()
+        .filter(|p| matches!(p, PlotLayout::Bar { bars, .. } if !bars.is_empty()))
+        .collect();
+    if o.show_data_label
+        && !bar_plots.is_empty()
+        && bar_plots
+            .iter()
+            .all(|p| matches!(p, PlotLayout::Bar { data_labels, .. } if data_labels.is_empty()))
+    {
+        warn(
+            XYCHART_LABEL_TOO_SMALL,
+            "No bar has room for a data label: none are drawn",
+        );
     }
     let mut layout = XyChartLayout {
         use_max_width: o.use_max_width,
