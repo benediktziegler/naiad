@@ -294,6 +294,10 @@ pub struct Options {
     /// Keys [`Options::from_json`] did not know, as dotted paths (`pie.legendPositon`).
     #[serde(skip)]
     unknown_keys: Vec<String>,
+    /// A section's `markdownAlwaysOn` (`flowchart.markdownAlwaysOn`), which beats the root's:
+    /// the section structs have no field for it, so it is kept here by section name.
+    #[serde(skip)]
+    section_markdown: Vec<(String, serde_json::Value)>,
 }
 
 impl Options {
@@ -306,8 +310,12 @@ impl Options {
     /// When `json` is not valid JSON or a known key has a value of the wrong type.
     pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
         let mut de = serde_json::Deserializer::from_str(json);
-        let options = Self::from_deserializer(&mut de)?;
+        let mut options = Self::from_deserializer(&mut de)?;
         de.end()?;
+        if json.contains("markdownAlwaysOn") {
+            let value: serde_json::Value = serde_json::from_str(json)?;
+            options.keep_section_markdown(&value);
+        }
         Ok(options)
     }
 
@@ -317,7 +325,9 @@ impl Options {
     ///
     /// When a known key has a value of the wrong type.
     pub fn from_json_value(value: serde_json::Value) -> Result<Self, serde_json::Error> {
-        Self::from_deserializer(value)
+        let mut options = Self::from_deserializer(&value)?;
+        options.keep_section_markdown(&value);
+        Ok(options)
     }
 
     /// Reads options from any serde deserializer (a `JsValue`, an Erlang term, …), noting
@@ -331,6 +341,36 @@ impl Options {
         let mut options: Self = serde_ignored::deserialize(de, |path| unknown.push(dotted(&path)))?;
         options.unknown_keys = unknown;
         Ok(options)
+    }
+
+    /// Keeps a section's `markdownAlwaysOn` from `value` (the options as JSON), which no
+    /// section struct has a field for, and drops it from the unknown keys.
+    fn keep_section_markdown(&mut self, value: &serde_json::Value) {
+        self.section_markdown = value
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(section, v)| {
+                let v = v.as_object()?.get("markdownAlwaysOn")?;
+                naiad_core::config::section_has_key(section, "markdownAlwaysOn")
+                    .then(|| (section.clone(), v.clone()))
+            })
+            .collect();
+        let kept = &self.section_markdown;
+        self.unknown_keys.retain(|key| {
+            !key.split_once('.').is_some_and(|(section, rest)| {
+                rest == "markdownAlwaysOn" && kept.iter().any(|(s, _)| s == section)
+            })
+        });
+    }
+
+    /// Takes from `json_copy` (these options read from a JSON copy, as the bindings make one
+    /// for a value JSON cannot carry whole) what only JSON shows: the unknown keys and a
+    /// section's `markdownAlwaysOn`.
+    #[doc(hidden)]
+    pub fn adopt_json_copy(&mut self, json_copy: Options) {
+        self.unknown_keys = json_copy.unknown_keys;
+        self.section_markdown = json_copy.section_markdown;
     }
 
     /// The theme options of a render: `theme`, and `themeVariables` with the root
@@ -544,6 +584,7 @@ impl Default for Options {
             #[cfg(feature = "agentflow")]
             agentflow: naiad_agentflow::AgentflowSection::default(),
             unknown_keys: Vec::new(),
+            section_markdown: Vec::new(),
         }
     }
 }
@@ -1815,7 +1856,10 @@ mod tests {
         // A render reports them word for word as `Options::warnings` does, hint included once.
         let r = render_with_warnings("pie\n\"a\" : 1", &o).unwrap();
         assert_eq!(r.warnings, o.warnings());
-        assert!(w[1].message.ends_with("register @mermaid-js/plugin-html-labels."));
+        assert!(
+            w[1].message
+                .ends_with("register @mermaid-js/plugin-html-labels.")
+        );
         assert_eq!(w[1].message.matches("plugin-html-labels").count(), 1);
         assert!(Options::from_json("{} x").is_err());
         assert!(Options::from_json(r#"{"id":1}"#).is_err());

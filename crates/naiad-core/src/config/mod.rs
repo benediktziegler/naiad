@@ -591,6 +591,14 @@ pub fn resolve_appearance(config: &mut Object, section: Option<&str>, layers: &[
     resolve_appearance_in(config, section.as_slice(), layers);
 }
 
+/// Whether upstream's config schema has `key` in the section `section` (`flowchart`,
+/// `markdownAlwaysOn`).
+pub fn section_has_key(section: &str, key: &str) -> bool {
+    keys::KEY_TREE
+        .child(section)
+        .is_some_and(|tree| tree.child(key).is_some())
+}
+
 /// The keys [`resolve_appearance_in`] resolves for `sections`: `theme` and `layout`, or for a
 /// chain of sections every key all their schemas have (`theme`, `layout`, `useMaxWidth`, …).
 pub fn appearance_keys(sections: &[&str]) -> Vec<&'static str> {
