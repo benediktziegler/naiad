@@ -56,6 +56,9 @@ fn model(m: &FlowModel) -> Value {
             opt(&mut o, "constraint", &v.constraint);
             opt(&mut o, "assetWidth", &v.asset_width);
             opt(&mut o, "assetHeight", &v.asset_height);
+            if let Some(meta) = &v.metadata {
+                o.insert("metadata".into(), yaml(&YamlValue::Map(meta.clone())));
+            }
             Value::Object(o)
         })
         .collect();

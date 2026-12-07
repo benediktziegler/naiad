@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/svg/route.ts`, which upstream bases on
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/svg/route.ts`, which upstream bases on
 // Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -111,6 +111,42 @@ impl CurveReporter {
             self.warnings.push(w);
         }
         kind
+    }
+}
+
+/// The curve resolver for one render (D733): called with a type's own curve names, strongest
+/// first (a per-edge curve, then `<type>.curve`, …), it draws the first that is set, else
+/// `global` (the top-level `curve` key), else `fallback`, the type's default. A name goes
+/// through a [`CurveReporter`]: an unknown one is drawn with [`DEFAULT_CURVE`] and warns
+/// `CURVE_UNKNOWN` once per render (D602, D681).
+#[derive(Debug)]
+pub struct CurveResolver {
+    global: Option<String>,
+    fallback: Curve,
+    /// The names reported so far, and the warnings to hand on.
+    pub reporter: CurveReporter,
+}
+
+impl CurveResolver {
+    /// A resolver drawing `global` (the root `curve`), else `fallback`, where a type sets none.
+    pub fn new(global: Option<&str>, fallback: Curve) -> Self {
+        Self {
+            global: global.map(str::to_owned),
+            fallback,
+            reporter: CurveReporter::new(),
+        }
+    }
+
+    /// The curve of the first of `own` that is set, else the global one, else the fallback.
+    pub fn curve(&mut self, own: &[Option<&str>]) -> Curve {
+        let name = own.iter().find_map(|c| *c).or(self.global.as_deref());
+        match name {
+            None => self.fallback,
+            Some(name) => {
+                let name = name.to_owned();
+                self.reporter.curve(Some(&name))
+            }
+        }
     }
 }
 
@@ -476,11 +512,6 @@ impl Pen {
         let ii = i as isize;
         let x = r.x(ii);
         let y = r.y(ii);
-        // A step curve turns at the point itself: a right angle, radius 0.
-        if kind.stepped() {
-            self.line_to(x, y);
-            return;
-        }
         let mut before = if r.turns(ii - 1) {
             r.length(ii) / 2.0
         } else {
@@ -494,6 +525,12 @@ impl Pen {
         if kind == Curve::Rounded {
             before = RADIUS.min(before).min(after);
             after = before;
+        }
+        // A step curve turns at the point itself, as does a rounded corner of radius 0: a right
+        // angle.
+        if kind.stepped() || before == 0.0 || before.is_nan() {
+            self.line_to(x, y);
+            return;
         }
         r.unit(ii - 1, ii, r.axis(i));
         let (ux, uy) = (r.ux, r.uy);

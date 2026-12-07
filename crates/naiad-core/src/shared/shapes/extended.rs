@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/shapes/extended.ts`, which upstream
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/extended.ts`, which upstream
 // ported from Pele's `src/svg/shapes.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -13,9 +13,9 @@ use super::Shape;
 use super::basic::{draw_cylinder, rhombus_inset, rhombus_points, wave_inset};
 use super::kit::{
     Barrel, CORNER, Frame, Pads, Size, WAVE_DEPTH, box_size, bulge, cap_inset, centred,
-    cylinder_size, draw_circle, draw_rect, flat, grown, lines, none_paint, path, person_figure,
-    person_size, poly, polygon_inset, queue_path, queue_rim, queue_rx, round_inset, round_span, sz,
-    wave, wave_dip,
+    circle_outline, cylinder_size, draw_circle, draw_rect, ellipse_polygon, flat, grown, lines,
+    none_paint, path, person_figure, person_size, poly, polygon_inset, queue_path, queue_rim,
+    queue_rx, round_inset, round_span, rounded_rect_polygon, sz, wave, wave_dip,
 };
 use super::outline::{Outline, cloud_outline, outline_box, outline_points};
 use crate::jsmath;
@@ -161,6 +161,8 @@ pub const TEXT: Shape = Shape {
 
 /// `sm-circ`.
 pub const SMALL_CIRCLE: Shape = Shape {
+    symbol: true,
+    outline: Some(circle_outline),
     no_label: true,
     size: |_, _, _| sz(14.0, 14.0, 0.0),
     draw: |w, ww, _, a, _, _| draw_circle(w, ww / 2.0, a, "node", None, None),
@@ -169,6 +171,8 @@ pub const SMALL_CIRCLE: Shape = Shape {
 
 /// `f-circ`: the outline's stroke, filled with the line colour.
 pub const FILLED_CIRCLE: Shape = Shape {
+    symbol: true,
+    outline: Some(circle_outline),
     no_label: true,
     plain: true,
     size: |_, _, _| sz(14.0, 14.0, 0.0),
@@ -185,6 +189,8 @@ pub const FILLED_CIRCLE: Shape = Shape {
 
 /// `fr-circ`.
 pub const FRAMED_CIRCLE: Shape = Shape {
+    symbol: true,
+    outline: Some(circle_outline),
     no_label: true,
     plain: true,
     size: |_, _, _| sz(18.0, 18.0, 0.0),
@@ -203,6 +209,19 @@ fn narrow(w: f64, h: f64, s: bool) -> f64 {
 
 /// `fork`: v12 forkJoin, 70 × 10, filled plain and stroked like the outline.
 pub const FORK: Shape = Shape {
+    symbol: true,
+    outline: Some(|w, h, _| {
+        vec![vec![
+            -w / 2.0,
+            -h / 2.0,
+            w / 2.0,
+            -h / 2.0,
+            w / 2.0,
+            h / 2.0,
+            -w / 2.0,
+            h / 2.0,
+        ]]
+    }),
     no_label: true,
     plain: true,
     span: Some(narrow),
@@ -234,6 +253,8 @@ fn hourglass_points(w: f64, h: f64, _: &Pads) -> Vec<f64> {
 
 /// `hourglass`.
 pub const HOURGLASS: Shape = Shape {
+    symbol: true,
+    points: Some(hourglass_points),
     no_label: true,
     inset: Some(|w, h, side, t, p| polygon_inset(&hourglass_points(w, h, p), w, h, side, t)),
     span: Some(narrow),
@@ -262,6 +283,8 @@ fn bolt_points(w: f64, h: f64, _: &Pads) -> Vec<f64> {
 
 /// `bolt`.
 pub const BOLT: Shape = Shape {
+    symbol: true,
+    points: Some(bolt_points),
     no_label: true,
     inset: Some(|w, h, side, t, p| polygon_inset(&bolt_points(w, h, p), w, h, side, t)),
     span: Some(round_span),
@@ -273,6 +296,8 @@ pub const BOLT: Shape = Shape {
 
 /// `cross-circ`.
 pub const CROSSED_CIRCLE: Shape = Shape {
+    symbol: true,
+    outline: Some(circle_outline),
     no_label: true,
     size: |_, _, _| sz(44.0, 44.0, 0.0),
     draw: |w, ww, _, a, line, _| {
@@ -285,6 +310,7 @@ pub const CROSSED_CIRCLE: Shape = Shape {
 
 /// v12's `choice` (state diagrams): a small diamond without a label.
 pub const CHOICE: Shape = Shape {
+    symbol: true,
     no_label: true,
     inset: Some(rhombus_inset),
     span: Some(round_span),
@@ -297,6 +323,7 @@ pub const CHOICE: Shape = Shape {
 
 /// v12's `anchor`: a point edges can meet, drawn as nothing.
 pub const ANCHOR: Shape = Shape {
+    symbol: true,
     no_label: true,
     bare: true,
     ..Shape::blank(|_, _, _| sz(2.0, 2.0, 0.0))
@@ -944,6 +971,14 @@ pub const BROWSER: Shape = Shape {
 
 /// `person`: a head over a body in c4model.com's proportions (#683).
 pub const PERSON: Shape = Shape {
+    // The head and the body, for an end beside the head or below the body's corners.
+    outline: Some(|w, h, _| {
+        let (r, body_top) = person_figure(w, h);
+        vec![
+            ellipse_polygon(0.0, -h / 2.0 + r, r, r, 64),
+            rounded_rect_polygon(-w / 2.0, body_top, w, h / 2.0 - body_top, CORNER),
+        ]
+    }),
     // Ends on top spread over the head, ends on the sides along the body and into its top
     // corners.
     inset: Some(|w, h, side, t, _| {
@@ -1005,6 +1040,7 @@ fn bang_points(w: f64, h: f64) -> Vec<f64> {
 /// `bang`: ends stop on the polygon through the spikes' tips, so an arrowhead never reaches
 /// into a notch.
 pub const BANG: Shape = Shape {
+    outline: Some(|w, h, _| vec![bang_points(w, h)]),
     inset: Some(|w, h, side, t, _| {
         let tips: Vec<f64> = bang_points(w, h)
             .into_iter()
@@ -1042,6 +1078,10 @@ fn cloud_frame(w: f64, h: f64, p: &Pads) -> Frame {
 /// the node is the box they cover, the label at the frame's centre (as mindmap's cloud). Edge
 /// ends stop on the arcs, each in 16 straight pieces.
 pub const CLOUD: Shape = Shape {
+    outline: Some(|w, h, p| {
+        let (o, _, _, dx, dy) = placed_cloud(cloud_frame(w, h, p));
+        vec![outline_points(&o, 64, dx, dy)]
+    }),
     inset: Some(|w, h, side, t, p| {
         let (o, _, _, dx, dy) = placed_cloud(cloud_frame(w, h, p));
         polygon_inset(&outline_points(&o, 16, dx, dy), w, h, side, t)

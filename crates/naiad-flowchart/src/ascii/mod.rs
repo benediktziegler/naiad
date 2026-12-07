@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/ascii.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The flowchart's text output: laid out with the cell measurer and the cell profile, which
@@ -46,7 +46,9 @@ pub fn ascii(
         model,
         &flow.flow,
         glyphs,
-        config.curve.as_deref(),
+        // The curve config sets (D733, D761): a swimlane-beta's `swimlane.curve`, then
+        // `flowchart.curve`, else `curve`.
+        crate::render::config_curve(model, config).or(theme.curve()),
     ));
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "edges"));

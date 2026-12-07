@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/theme/theme.ts` (a render's theme),
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/theme/theme.ts` (a render's theme),
 // `src/theme/registry.ts` (theme names), `src/theme/vocabulary.ts` (palettes) and
 // `src/theme/diagram.ts` (theme families); the theme specs themselves are generated from
 // `src/theme/spec.ts` and `src/theme/specs/*.ts`, the diagrams' theme tables from each
@@ -1524,6 +1524,11 @@ pub struct ThemeConfig {
     /// fonts, filters and gradient stops are written as their values rather than as
     /// `var(--_alias)`, and the root declares no aliases and `auto` writes no style sheet.
     pub no_css_variables: bool,
+    /// The resolved root `markdownAlwaysOn` (D799): every label is read as a markdown string.
+    pub markdown_always_on: bool,
+    /// The root `curve` (D733): the edge curve of the graph diagrams where neither an edge nor
+    /// the diagram's section sets one.
+    pub curve: Option<String>,
     /// The render's inline spans, when the caller keeps them (to run the icons extension's
     /// [`post_render`](crate::icons::post_render) after the draw): the theme reads and warns
     /// through these. `None`: the theme makes its own from `text_output`.
@@ -1558,6 +1563,8 @@ pub struct Theme {
     limits: crate::limits::Limits,
     security_level: crate::svg::SecurityLevel,
     link_schemes: Option<Vec<String>>,
+    markdown_always_on: bool,
+    curve: Option<String>,
     defs: Rc<Defs>,
     inline: std::rc::Rc<crate::text::Inline>,
 }
@@ -1591,6 +1598,31 @@ impl Theme {
     /// The graph layout engine the render's `layout` picks.
     pub fn engine(&self) -> crate::layout::GraphEngine {
         self.engine
+    }
+
+    /// The root `curve` ([`ThemeConfig::curve`]).
+    pub fn curve(&self) -> Option<&str> {
+        self.curve.as_deref()
+    }
+
+    /// The resolved `markdownAlwaysOn` ([`ThemeConfig::markdown_always_on`]).
+    pub fn markdown_always_on(&self) -> bool {
+        self.markdown_always_on
+    }
+
+    /// Upstream's `readLabel` (`text/markdown-warning.ts`): `label` read with
+    /// [`label_source`](crate::text::label_source) under the render's `markdownAlwaysOn`,
+    /// giving the render one `MARKDOWN_NOT_READ` when it is plain and holds an emphasis pair.
+    pub fn read_label(&self, label: &str, markdown: bool) -> crate::text::LabelSource {
+        let source = crate::text::label_source(label, markdown, self.markdown_always_on);
+        if crate::text::markdown_outside(&source) {
+            self.inline.warn(Diagnostic::warning(
+                crate::text::MARKDOWN_NOT_READ,
+                crate::text::MARKDOWN_NOT_READ_MESSAGE,
+                crate::Range::default(),
+            ));
+        }
+        source
     }
 
     /// The render's resource limits ([`ThemeConfig::limits`]).
@@ -1685,6 +1717,8 @@ impl Theme {
             limits: config.limits,
             security_level,
             link_schemes: config.link_schemes.clone(),
+            markdown_always_on: config.markdown_always_on,
+            curve: config.curve.clone(),
             defs,
             inline: config
                 .inline

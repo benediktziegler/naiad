@@ -466,7 +466,7 @@ fn warn_for(inline: &Inline) {
                 ""
             },
             if glyphs {
-                "icons outside labels get no glyph"
+                "icons outside labels get the diagram's fallback"
             } else {
                 ""
             },

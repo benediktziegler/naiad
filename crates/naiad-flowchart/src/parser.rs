@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`. The descent follows Pele's port of v12's `flow.jison`
 // (`src/diagrams/flowchart/parser.ts` @ 3a2f075).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -111,6 +111,13 @@ pub fn parse(
     let FlowParser { mut db, .. } = p;
     let diags = std::mem::take(&mut db.diags);
     let mut model = db.model();
+    // `detectFlowchart`: v12's `\b` after `swimlane-beta`.
+    let start = naiad_core::preprocess::diagram_start(src, pre);
+    model.swimlane = src[start..].starts_with("swimlane-beta")
+        && !src[start + 13..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
     model.title = pre
         .front_matter
         .as_ref()

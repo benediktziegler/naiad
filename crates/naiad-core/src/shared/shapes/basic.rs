@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/shapes/basic.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/basic.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The shapes more than one diagram draws: v12's bracket shapes and a few more.
@@ -29,11 +29,17 @@ pub const ROUNDED: Shape = Shape {
 
 /// v12 `stadium` (`([ ])`).
 pub const STADIUM: Shape = Shape {
-    inset: Some(|_, h, side, t, _| {
+    // Top and bottom: flat between the caps, then round with them (an end a layout puts on a
+    // cap, as TALA can, D785).
+    inset: Some(|w, h, side, t, _| {
         if side & 1 == 1 {
             bulge(t, h / 2.0, h / 2.0)
         } else {
-            0.0
+            bulge(
+                crate::jsnum::max(0.0, t.abs() - (w - h) / 2.0),
+                h / 2.0,
+                h / 2.0,
+            )
         }
     }),
     span: Some(|w, h, s| if s { h * 0.6 } else { w - h }),

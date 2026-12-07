@@ -67,7 +67,11 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     let scoped = section_theme(options, id);
     let mut site = if sources.is_empty() && sections.len() == 1 {
         let mut site = Object::new();
-        for (key, value) in [("theme", &options.theme), ("layout", &options.layout)] {
+        for (key, value) in [
+            ("theme", &options.theme),
+            ("layout", &options.layout),
+            ("markdownAlwaysOn", &options.markdown_always_on),
+        ] {
             if let Some(value) = value {
                 site.insert(key.into(), value.clone());
             }

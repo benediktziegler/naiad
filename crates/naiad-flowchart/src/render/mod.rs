@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/render.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -30,7 +30,9 @@ use crate::model::{FlowModel, Vertex};
 use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
 use prepare::prepare;
 pub use prepare::{EdgeView, Prepared};
-use shapes::{Pads, draw_shape, shape_filled, shape_inset, uses_plain};
+use shapes::{
+    Pads, draw_shape, is_symbol, shape_filled, shape_inset, shape_outline, shape_size, uses_plain,
+};
 
 /// The `flowchart` config section, read as upstream reads it. Lengths are numbers or numeric
 /// strings (`"12"`) from 0 up to 10000; any other length draws with the default and warns
@@ -51,6 +53,10 @@ pub struct FlowchartConfig {
     pub rank_spacing: ConfigLength,
     /// The default edge curve (`rounded`, `linear`, `basis`, `step`, …).
     pub curve: Option<String>,
+    /// A `swimlane-beta` diagram's `swimlane.curve`, which beats `curve` there (D761); the
+    /// caller sets it from the `swimlane` section.
+    #[serde(skip)]
+    pub swimlane_curve: Option<String>,
     /// Node padding the theme's paddings are multiples of, in px.
     pub padding: ConfigLength,
     /// Where node labels wrap, in px.
@@ -133,6 +139,7 @@ impl From<RawConfig> for FlowchartConfig {
                 // Any other value draws curved, as an unknown name does.
                 Some(_) => Some(String::new()),
             },
+            swimlane_curve: None,
             padding: ConfigLength::from_value(raw.padding),
             wrapping_width: ConfigLength::from_value(raw.wrapping_width),
             min_node_width: ConfigLength::from_value(raw.min_node_width),
@@ -153,7 +160,9 @@ impl Default for FlowchartConfig {
             diagram_padding: ConfigLength::Unset,
             node_spacing: ConfigLength::Unset,
             rank_spacing: ConfigLength::Unset,
-            curve: Some("rounded".into()),
+            // No schema default: unset, the root `curve` and then `rounded` apply (D733).
+            curve: None,
+            swimlane_curve: None,
             padding: ConfigLength::Unset,
             wrapping_width: ConfigLength::Unset,
             min_node_width: ConfigLength::Unset,
@@ -167,19 +176,108 @@ impl Default for FlowchartConfig {
     }
 }
 
+/// The curve a flowchart edge is drawn with when no edge, section or global key sets one.
+pub const FLOWCHART_CURVE: naiad_core::shared::route::Curve =
+    naiad_core::shared::route::Curve::Rounded;
+
+/// The curve the diagram's own config key sets, `None` when none does (D761). A `swimlane-beta`
+/// diagram's `swimlane.curve` wins whenever it is set; only when it is unset does
+/// `flowchart.curve` apply. A flowchart drawn with `layout: swimlane` reads only
+/// `flowchart.curve`.
+pub fn config_curve<'c>(model: &FlowModel, config: &'c FlowchartConfig) -> Option<&'c str> {
+    model
+        .swimlane
+        .then_some(config.swimlane_curve.as_deref())
+        .flatten()
+        .or(config.curve.as_deref())
+}
+
 // From the node's box to the outline drawn in it; an icon's frame is not in the table.
-fn outline_inset(view: &View, side: u8, t: f64, pads: &Pads) -> f64 {
+fn outline_inset(view: &View, drawn: &Drawn, side: u8, t: f64, pads: &Pads) -> f64 {
     if view.vertex.is_some_and(|v| v.icon.is_some()) {
         assets::icon_inset(view, side, t, pads.pad)
     } else {
         shape_inset(
             &view.shape,
-            view.w,
-            view.h,
+            drawn.w,
+            drawn.h,
             side,
             t,
-            &pads.framed(view.frame),
+            &pads.framed(drawn.frame),
         )
+    }
+}
+
+/// The size and frame a node's shape is drawn at in its layout box (`drawnView`).
+#[derive(Debug, Clone, Copy)]
+struct Drawn {
+    w: f64,
+    h: f64,
+    frame: Option<shapes::Frame>,
+}
+
+/// The frame of a framed shape (the cloud) whose drawing covers `w` × `h`: the cloud bulges
+/// out of its frame by amounts that follow the frame's width, so a frame scaled with the box
+/// would leave the drawing short of the box. A few steps of the shape's own size bring it
+/// there.
+fn grown_frame(view: &View<'_>, w: f64, h: f64, pads: &Pads) -> Option<shapes::Frame> {
+    let frame = view.frame?;
+    let mut tw = frame.w - pads.pad;
+    let mut th = frame.h - pads.pad;
+    let mut size = shape_size(&view.shape, tw, th, pads);
+    let mut i = 0;
+    while i < 8 && ((size.w - w).abs() > 0.01 || (size.h - h).abs() > 0.01) {
+        tw *= w / size.w;
+        th = naiad_core::jsnum::max(0.0, th + (h - size.h));
+        size = shape_size(&view.shape, tw, th, pads);
+        i += 1;
+    }
+    Some(size.frame.unwrap_or(frame))
+}
+
+/// The node as it is drawn in its layout box: at the box's size where the layout grew the box
+/// past the measured size (TALA grows a node whose sides are too short for its ports, and ends
+/// the routes on the box it grew, D785), else as measured. An image, an icon and a block keep
+/// their measured picture, and so does a fixed-size symbol; a cloud's frame grows to fill its
+/// box.
+fn drawn_view(view: &View<'_>, b: Option<&LayoutModelNode>, pads: &Pads) -> Drawn {
+    let measured = Drawn {
+        w: view.w,
+        h: view.h,
+        frame: view.frame,
+    };
+    let Some(b) = b else { return measured };
+    if view.group
+        || view
+            .vertex
+            .is_some_and(|v| v.img.is_some() || v.icon.is_some())
+    {
+        return measured;
+    }
+    // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box.
+    if (b.width <= view.w && b.height <= view.h) || is_symbol(&view.shape) {
+        return measured;
+    }
+    let w = naiad_core::jsnum::max(view.w, b.width);
+    let h = naiad_core::jsnum::max(view.h, b.height);
+    Drawn {
+        w,
+        h,
+        frame: grown_frame(view, w, h, pads),
+    }
+}
+
+/// An end at a fixed-size symbol in a box the layout grew (D785): the side of the box can be
+/// far from the symbol, so the end goes straight from there to the symbol's outline.
+fn symbol_end(p: RoutePoint, view: &View<'_>, b: &LayoutModelNode, pads: &Pads) -> RoutePoint {
+    let polygons =
+        shape_outline(&view.shape, view.w, view.h, &pads.framed(view.frame)).unwrap_or_default();
+    let local = (p.x - b.x, p.y - b.y);
+    let s = naiad_core::shared::shapes::kit::toward_centre(local, &polygons);
+    RoutePoint {
+        x: p.x - s * local.0,
+        y: p.y - s * local.1,
+        ..p
     }
 }
 
@@ -305,11 +403,15 @@ fn inset(
     if view.group {
         return p;
     }
+    if (b.width > view.w + 1.0 || b.height > view.h + 1.0) && is_symbol(&view.shape) {
+        return symbol_end(p, view, b, pads);
+    }
+    let drawn = drawn_view(view, Some(b), pads);
     let dx = p.x - b.x;
     let dy = p.y - b.y;
     if (dy.abs() - b.height / 2.0).abs() < 0.5 {
         let side = if dy < 0.0 { 0 } else { 2 };
-        let a = outline_inset(view, side, dx, pads) + (b.height - view.h) / 2.0;
+        let a = outline_inset(view, &drawn, side, dx, pads) + (b.height - drawn.h) / 2.0;
         return RoutePoint {
             y: p.y + if side == 0 { a } else { -a },
             ..p
@@ -317,7 +419,7 @@ fn inset(
     }
     if (dx.abs() - b.width / 2.0).abs() < 0.5 {
         let side = if dx < 0.0 { 3 } else { 1 };
-        let a = outline_inset(view, side, dy, pads) + (b.width - view.w) / 2.0;
+        let a = outline_inset(view, &drawn, side, dy, pads) + (b.width - drawn.w) / 2.0;
         return RoutePoint {
             x: p.x + if side == 3 { a } else { -a },
             ..p
@@ -412,11 +514,12 @@ fn paints(theme: &Theme, flow: &Prepared<'_>, lanes: bool) -> Paint {
     let lane_stroke = lanes.then(|| theme.color("clusterBorder"));
     let border = theme.palette("borderColorArray");
     let bkg = theme.palette("bkgColorArray");
-    let edge_label = flow
-        .edges
-        .iter()
-        .any(|e| e.label.width > 0.0)
-        .then(|| (theme.color("edgeLabelBackground"), theme.color("textColor")));
+    let edge_label = flow.edges.iter().any(|e| e.label.width > 0.0).then(|| {
+        (
+            theme.color("flowchartEdgeLabelBackground"),
+            theme.color("flowchartEdgeLabelColor"),
+        )
+    });
     Paint {
         heads,
         node,
@@ -635,8 +738,8 @@ fn draw_clusters(sc: &mut Scene<'_, '_>) {
     sc.w.close();
 }
 
-/// A lane as v12's swimlane cluster: `rect.swimlane-body` (unfilled), `rect.swimlane-title`
-/// (filled `clusterBkg`), both stroked `clusterBorder`, then the label, centred in the band and
+/// A lane as v12's swimlane cluster: `rect.swimlane-body` and `rect.swimlane-title`, both
+/// filled `clusterBkg` (D768) and stroked `clusterBorder`, then the label, centred in the band and
 /// turned −90° when the band is on the left. `view` is `None` for a lane the engine made.
 fn draw_lane(
     sc: &mut Scene<'_, '_>,
@@ -684,7 +787,7 @@ fn draw_lane(
         }
         a
     };
-    let body = paint_of(parts.body, "swimlane-body", "none".into());
+    let body = paint_of(parts.body, "swimlane-body", cluster.fill.clone());
     let title = paint_of(parts.title, "swimlane-title", cluster.fill.clone());
     sc.w.outline("group", "rect", &body);
     sc.w.outline("group", "rect", &title);
@@ -1024,14 +1127,15 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
         );
         sc.warnings.extend(sc.ctx.theme.inline().take());
     } else {
+        let drawn = drawn_view(view, Some(b), &sc.flow.pads);
         draw_shape(
             &view.shape,
             &mut sc.w,
-            view.w,
-            view.h,
+            drawn.w,
+            drawn.h,
             &shape_attrs,
             &line_attrs,
-            &sc.flow.pads.framed(view.frame),
+            &sc.flow.pads.framed(drawn.frame),
         );
     }
     let fill = view.style.shape.str("fill");

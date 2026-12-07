@@ -1087,6 +1087,22 @@ pub static BLOCK: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-flowchart` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static FLOWCHART: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "flowchartEdgeLabelBackground", alias: "feb", kind: Kind::Color },
+        Def { name: "flowchartEdgeLabelColor", alias: "fel", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("flowchartEdgeLabelBackground", "edgeLabelBackground"), ("flowchartEdgeLabelColor", "contrast(flowchartEdgeLabelBackground, textColor, contrast(flowchartEdgeLabelBackground, #000000, #ffffff))")],
+    dark: &[],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -1118,6 +1134,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "usecase" => &USECASE,
         "agentflow" => &AGENTFLOW,
         "block" => &BLOCK,
+        "flowchart" => &FLOWCHART,
         _ => return None,
     })
 }

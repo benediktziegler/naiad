@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/svg/graph.ts` and `src/layout/graph.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/svg/graph.ts` and `src/layout/graph.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Drawing glue the graph diagrams share: the edge label as a tag, the text style a label is
@@ -20,6 +20,25 @@ pub fn blank(label: &LabelBox) -> bool {
         .all(|line| line.iter().all(|r| !r.is_box() && r.text.trim().is_empty()))
 }
 
+/// How far the text's ink centre sits below its line boxes' centre, as a share of the ascent
+/// (#1319): measured in Chromium, 0.088 of the ascent for trebuchet ms, 0.103 for arial.
+const INK_DROP: f64 = 0.1;
+
+/// How far above the box's centre the label's line boxes go so that its ink is centred (#1319,
+/// D716): `INK_DROP` of the ascent, the same for every line. A label with an inline box keeps
+/// its line boxes centred.
+fn ink_lift(label: &LabelBox) -> f64 {
+    if label
+        .lines
+        .iter()
+        .any(|line| line.iter().any(|r| r.is_box()))
+    {
+        0.0
+    } else {
+        label.baseline * INK_DROP
+    }
+}
+
 /// The paint of an edge label's tag.
 #[derive(Debug, Clone)]
 pub struct TagPaint<'a> {
@@ -35,8 +54,8 @@ pub struct TagPaint<'a> {
 
 /// An edge label as a tag centred on `at` (D626): a `g.edgeLabel` (`data-id`) holding a box with
 /// rounded corners, the label's size plus `paint.patch`, filled with `paint.fill` and bordered
-/// 1 px solid in `paint.stroke`, then the text. The box is an outline of role `label` (D630). A
-/// blank label draws nothing.
+/// 1 px solid in `paint.stroke`, then the text with its ink centred in the box (`ink_lift`). The
+/// box is an outline of role `label` (D630). A blank label draws nothing.
 pub fn edge_label(
     w: &mut SvgWriter,
     label: &LabelBox,
@@ -68,7 +87,7 @@ pub fn edge_label(
             .with("stroke", paint.stroke.clone())
             .with("stroke-width", Value::Num(1.0)),
     );
-    w.label(label, at.0, at.1, paint.text);
+    w.label(label, at.0, at.1 - ink_lift(label), paint.text);
     w.close();
 }
 
