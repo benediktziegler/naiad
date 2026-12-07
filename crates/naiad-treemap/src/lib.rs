@@ -105,6 +105,8 @@ pub fn render_preprocessed(
             .map(|p| Diagnostic::warning(TREEMAP_CONFIG_INVALID, p, Range::default())),
     );
     let laid = layout_treemap(&model, &options, &theme, measurer);
+    // The labels' warnings (#1368), before the render's.
+    diagnostics.extend(theme.inline().take());
     let use_max_width = config.use_max_width();
     if let Some(bad) = laid.first_non_finite(use_max_width) {
         return Err(naiad_core::svg::non_finite_error(bad));

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/parser/normalise.ts`.
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The model of a parse, resolved as v12's DB did: rows placed in the tree by their indents
@@ -33,6 +33,8 @@ pub(crate) struct Row {
     pub value_text: String,
     pub value_range: (usize, usize),
     pub class_selector: Option<String>,
+    /// The name is a markdown string.
+    pub markdown: bool,
     /// The name to the value, or to the class when there is one.
     pub range: (usize, usize),
 }
@@ -116,6 +118,7 @@ fn build_tree(rows: &[Row], found: &mut Vec<Found>) -> Vec<Node> {
             ast_id,
             value: if row.leaf { row.value } else { None },
             class_selector: row.class_selector.clone(),
+            markdown: row.markdown,
         };
         let parent_index = parent.map(|p| p.0);
         flat.push((parent_index, node));
@@ -139,6 +142,7 @@ fn build_tree(rows: &[Row], found: &mut Vec<Found>) -> Vec<Node> {
                     ast_id: String::new(),
                     value: None,
                     class_selector: None,
+                    markdown: false,
                 },
             ),
         );

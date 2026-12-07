@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/model.ts` and
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/model.ts` and
 // `src/parser/ast.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -23,6 +23,8 @@ pub struct Node {
     pub value: Option<f64>,
     /// The class after `:::`.
     pub class_selector: Option<String>,
+    /// The name is a markdown string (`"`…`"`), its backticks kept (#1368).
+    pub markdown: bool,
 }
 
 impl Drop for Node {

@@ -190,6 +190,8 @@ fn draw_entity(canvas: &mut Canvas, glyphs: &Glyphs, view: &EntityView<'_>, r: C
 
 /// Draws a cell layout. `routes` are the repaired routes in cell indices (corners only).
 /// Returns the text: `\n` line ends, no trailing spaces, the empty margin trimmed.
+// Upstream passes these as one options object.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_er(
     er: &Prepared<'_>,
     layout: &LayoutModel,

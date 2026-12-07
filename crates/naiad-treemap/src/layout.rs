@@ -1,16 +1,25 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/text.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The treemap layout in px: v12's canvas tiled by [`crate::tiles`], each section's header
 //! label and value, each leaf's label fitted as v12 fitted it, the title, and the bounds of
 //! everything drawn.
+//!
+//! Labels follow the label rule (#1368): read by core's handler, so tags draw, a written `\n`
+//! breaks the line and a markdown string is markdown, as every label is under
+//! `markdownAlwaysOn`. A label that reads as one line of text in one style is measured,
+//! truncated and drawn as one string, as before (D405); any other is laid out by core's label
+//! layout and fitted as one block of lines and runs.
 
 use std::collections::HashMap;
 
 use naiad_core::jsnum;
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, Measurer, Style, font_size_px};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, LabelSource, Markup, Measurer, Run, Style, font_size_px,
+    layout_label_with,
+};
 use naiad_core::theme::Theme;
 
 use crate::config::TreemapOptions;
@@ -219,6 +228,9 @@ pub struct Placed {
     pub baseline: Baseline,
     /// Its box.
     pub rect: Rect,
+    /// A label of several lines or styled runs (#1368), drawn by core's label writer centred
+    /// on `rect`; `text` then holds its lines' text, one per line.
+    pub block: Option<LabelBox>,
 }
 
 /// A section: a row with rows under it.
@@ -473,6 +485,8 @@ impl Bounds {
 /// What every part of the layout reads.
 struct Frame<'a> {
     measurer: &'a dyn Measurer,
+    /// Reads the labels (the label rule and its warnings).
+    theme: &'a Theme,
     family: String,
     options: &'a TreemapOptions,
     format: ValueFormat,
@@ -526,6 +540,228 @@ fn placed(
         anchor,
         baseline,
         rect,
+        block: None,
+    }
+}
+
+/// A label read by the label rule: its source, and its text when it reads as one line of text
+/// in one style.
+struct Read {
+    source: LabelSource,
+    line: Option<String>,
+}
+
+/// The style flags every run of a label in `font` starts from.
+fn base_style(font: &Font) -> Style {
+    if font.weight >= m::BOLD_WEIGHT {
+        Style::BOLD
+    } else {
+        Style::NONE
+    }
+}
+
+/// Reads a label through core's handler, which warns once per render about markdown in a
+/// plain label (`MARKDOWN_NOT_READ`): `written` as the model holds it, `markdown` when the
+/// parser marked it as a markdown string (its backticks are still on it). Under
+/// `markdownAlwaysOn` every label is markdown, so none takes the one-line path.
+fn read_treemap_label(
+    written: &str,
+    markdown: bool,
+    theme: &Theme,
+    font: &Font,
+    measurer: &dyn Measurer,
+) -> Read {
+    let text = if markdown {
+        let mut chars = written.chars();
+        chars.next();
+        chars.next_back();
+        chars.as_str()
+    } else {
+        written
+    };
+    let mut read = Read {
+        source: theme.read_label(text, markdown),
+        line: None,
+    };
+    if read.source.markup != Markup::Plain {
+        return read;
+    }
+    let decoded = plain_text(written);
+    let lines = block_of(&read, font, measurer, theme).lines;
+    let one = match lines.as_slice() {
+        [] => js_trim(&decoded).is_empty(),
+        [only] if only.len() == 1 => {
+            only[0].style == base_style(font) && only[0].text == js_trim(&decoded)
+        }
+        _ => false,
+    };
+    if one && !lines.iter().any(|l| l.iter().any(Run::is_box)) {
+        read.line = Some(decoded);
+    }
+    read
+}
+
+/// A label's lines and runs in `font`, broken only where it is written to break.
+fn block_of(read: &Read, font: &Font, measurer: &dyn Measurer, theme: &Theme) -> LabelBox {
+    layout_label_with(
+        &read.source.text,
+        font,
+        f64::INFINITY,
+        measurer,
+        LabelOptions {
+            markup: read.source.markup,
+            style: base_style(font),
+            inline: Some(theme.inline()),
+            ..LabelOptions::default()
+        },
+    )
+}
+
+/// `runs` cut as [`truncate`] cuts a string: the longest start (in code points, across runs)
+/// that fits `space` with `...` after it, the dots in the style of the character before them;
+/// else `...` alone; else none. `more` says lines follow that are cut off, so the dots are
+/// added even when the whole line fits.
+fn cut_runs(
+    runs: &[Run],
+    font: &Font,
+    measurer: &dyn Measurer,
+    space: f64,
+    more: bool,
+) -> Option<Vec<Run>> {
+    let chars: Vec<(char, usize)> = runs
+        .iter()
+        .enumerate()
+        .flat_map(|(r, run)| run.text.chars().map(move |c| (c, r)))
+        .collect();
+    let cut = |n: usize| -> Vec<Run> {
+        let mut out: Vec<Run> = Vec::new();
+        for i in 0..n {
+            let (c, r) = chars[i];
+            match out.last_mut() {
+                Some(last) if chars[i - 1].1 == r => last.text.push(c),
+                _ => out.push(Run {
+                    text: c.to_string(),
+                    ..runs[r].clone()
+                }),
+            }
+        }
+        match out.last_mut() {
+            Some(end) => end.text.push_str(ELLIPSIS),
+            None => out.push(match runs.first() {
+                Some(first) => Run {
+                    text: ELLIPSIS.to_owned(),
+                    ..first.clone()
+                },
+                None => Run::text(ELLIPSIS, Style::NONE, 0.0),
+            }),
+        }
+        for run in &mut out {
+            run.width = measurer.width(&run.text, font, run.style);
+        }
+        out
+    };
+    let width = |line: &[Run]| line.iter().map(|r| r.width).sum::<f64>();
+    let mut lo: i64 = 0;
+    let mut hi: i64 = if more {
+        chars.len() as i64
+    } else {
+        chars.len() as i64 - 1
+    };
+    while lo < hi {
+        let mid = (lo + hi + 1) >> 1;
+        if width(&cut(mid as usize)) <= space {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    let line = cut(lo as usize);
+    (lo > 0 || width(&line) <= space).then_some(line)
+}
+
+/// A laid-out label truncated to `space` (#1368): each line wider than `space` is cut as
+/// [`cut_runs`] cuts it. Under `one_line` (a section header, one line high) only the first
+/// line is kept, with `...` after it when more lines followed. None when a line keeps nothing.
+fn truncate_block(
+    label: &LabelBox,
+    font: &Font,
+    measurer: &dyn Measurer,
+    space: f64,
+    one_line: bool,
+) -> Option<LabelBox> {
+    let kept = if one_line {
+        &label.lines[..label.lines.len().min(1)]
+    } else {
+        &label.lines[..]
+    };
+    let more = kept.len() < label.lines.len();
+    if !more && label.width <= space {
+        return Some(label.clone());
+    }
+    let mut lines = Vec::new();
+    let mut widths = Vec::new();
+    for (i, runs) in kept.iter().enumerate() {
+        let last = more && i == kept.len() - 1;
+        let fits = !last && label.widths[i] <= space;
+        let line = if fits {
+            runs.clone()
+        } else {
+            cut_runs(runs, font, measurer, space, last)?
+        };
+        widths.push(if fits {
+            label.widths[i]
+        } else {
+            line.iter().map(|r| r.width).sum()
+        });
+        lines.push(line);
+    }
+    Some(LabelBox {
+        indents: vec![0.0; lines.len()],
+        width: widths.iter().copied().fold(0.0, jsnum::max),
+        height: lines.len() as f64 * label.line_height,
+        lines,
+        widths,
+        line_height: label.line_height,
+        baseline: label.baseline,
+        left: false,
+        baselines: None,
+    })
+}
+
+/// A laid-out label (#1368) placed as [`placed`] places a line, its block's middle on `y`; a
+/// `start`-anchored one is drawn left-aligned.
+fn placed_block(
+    mut label: LabelBox,
+    font: Font,
+    x: f64,
+    y: f64,
+    anchor: Anchor,
+    baseline: Baseline,
+) -> Placed {
+    let rect = Rect {
+        x: x - anchor.shift() * label.width,
+        y: y - label.height / 2.0,
+        width: label.width,
+        height: label.height,
+    };
+    let text = label
+        .lines
+        .iter()
+        .map(|line| line.iter().map(|r| r.text.as_str()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if anchor == Anchor::Start {
+        label.left = true;
+    }
+    Placed {
+        text,
+        font,
+        x,
+        y,
+        anchor,
+        baseline,
+        rect,
+        block: Some(label),
     }
 }
 
@@ -556,14 +792,34 @@ pub fn layout_treemap<'m>(
     } else {
         m::FALLBACK_HEIGHT
     };
-    let band = if model.title.is_some() {
-        m::TITLE_BAND
-    } else {
-        0.0
+    let family = theme.value("fontFamily");
+    let title_font = Font {
+        family: family.clone(),
+        size: theme.number("treemapTitleFontSize"),
+        weight: m::NORMAL_WEIGHT,
+    };
+    // The title read by the label rule (#1368), its block when it is not one line of text in
+    // one style, and the title band: none without a title, wider by the extra lines of a title
+    // of several lines.
+    let head = model.title.as_deref().filter(|t| !t.is_empty()).map(|t| {
+        let read = read_treemap_label(t, false, theme, &title_font, measurer);
+        let block = read
+            .line
+            .is_none()
+            .then(|| block_of(&read, &title_font, measurer, theme));
+        (read, block)
+    });
+    let band = match &head {
+        None => 0.0,
+        Some((_, None)) => m::TITLE_BAND,
+        Some((_, Some(b))) => {
+            m::TITLE_BAND + jsnum::max(0.0, b.lines.len() as f64 - 1.0) * b.line_height
+        }
     };
     let frame = Frame {
         measurer,
-        family: theme.value("fontFamily"),
+        theme,
+        family,
         options,
         format: ValueFormat::new(&options.value_format),
         model,
@@ -617,16 +873,24 @@ pub fn layout_treemap<'m>(
             });
         }
     }
-    let title = model.title.as_deref().map(|t| {
-        placed(
-            plain_text(t),
-            frame.font(theme.number("treemapTitleFontSize"), m::NORMAL_WEIGHT),
+    let title = head.map(|(read, block)| match block {
+        Some(block) => placed_block(
+            block,
+            title_font,
+            width / 2.0,
+            band / 2.0,
+            Anchor::Middle,
+            Baseline::Middle,
+        ),
+        None => placed(
+            read.line.unwrap_or_default(),
+            title_font,
             measurer,
             width / 2.0,
             band / 2.0,
             Anchor::Middle,
             Baseline::Middle,
-        )
+        ),
     });
     let mut bounds = Bounds::new();
     for s in &sections {
@@ -689,25 +953,14 @@ fn section_of<'m>(
     } else {
         rect.width - m::SECTION_LABEL_X - m::SECTION_LABEL_RIGHT_PAD
     };
-    let text = truncate(
-        frame.measurer,
-        &plain_text(&node.name),
-        &label_font,
+    let label = section_label(
+        node,
+        frame,
+        label_font,
         jsnum::max(m::SECTION_LABEL_MIN_WIDTH, space),
-    );
-    let label = (!text.is_empty())
-        .then(|| {
-            placed(
-                text,
-                label_font,
-                frame.measurer,
-                rect.x + m::SECTION_LABEL_X,
-                header_y,
-                Anchor::Start,
-                Baseline::Middle,
-            )
-        })
-        .filter(|p| rect.contains(&p.rect));
+        (rect.x + m::SECTION_LABEL_X, header_y),
+    )
+    .filter(|p| rect.contains(&p.rect));
     let value_text = show_value
         .then(|| {
             placed(
@@ -736,6 +989,104 @@ fn section_of<'m>(
         label_color,
         label,
         value_text,
+    }
+}
+
+/// A section's header label truncated to `space`, or none when nothing of it is left. A label
+/// of several lines or styled runs (#1368) keeps its first line, as the header is one line
+/// high, with `...` after it when lines were cut off.
+fn section_label(
+    node: &Node,
+    frame: &Frame<'_>,
+    font: Font,
+    space: f64,
+    (x, y): (f64, f64),
+) -> Option<Placed> {
+    let measurer = frame.measurer;
+    let read = read_treemap_label(&node.name, node.markdown, frame.theme, &font, measurer);
+    if let Some(line) = &read.line {
+        let text = truncate(measurer, line, &font, space);
+        return (!text.is_empty())
+            .then(|| placed(text, font, measurer, x, y, Anchor::Start, Baseline::Middle));
+    }
+    let block = block_of(&read, &font, measurer, frame.theme);
+    let block = truncate_block(&block, &font, measurer, space, true)?;
+    (!block.lines.is_empty())
+        .then(|| placed_block(block, font, x, y, Anchor::Start, Baseline::Middle))
+}
+
+/// A leaf label's measure and placement at a size: one line of text, or a block of lines and
+/// runs laid out once per size.
+struct LeafShape<'a> {
+    read: Read,
+    measurer: &'a dyn Measurer,
+    theme: &'a Theme,
+    start: Font,
+    blocks: std::cell::RefCell<HashMap<u64, LabelBox>>,
+}
+
+impl LeafShape<'_> {
+    fn font(&self, size: f64) -> Font {
+        Font {
+            size,
+            ..self.start.clone()
+        }
+    }
+
+    fn block(&self, size: f64) -> LabelBox {
+        self.blocks
+            .borrow_mut()
+            .entry(size.to_bits())
+            .or_insert_with(|| block_of(&self.read, &self.font(size), self.measurer, self.theme))
+            .clone()
+    }
+
+    fn width(&self, size: f64) -> f64 {
+        match &self.read.line {
+            Some(line) => text_width(self.measurer, line, &self.font(size)),
+            None => self.block(size).width,
+        }
+    }
+
+    fn height(&self, size: f64) -> f64 {
+        match &self.read.line {
+            Some(_) => size,
+            None => self.block(size).height,
+        }
+    }
+
+    /// Placed at `(x, y)`, middle-anchored, truncated to `space` when given; none when nothing
+    /// of it is left.
+    fn place(&self, size: f64, (x, y): (f64, f64), space: Option<f64>) -> Option<Placed> {
+        let font = self.font(size);
+        match &self.read.line {
+            Some(line) => {
+                let text = match space {
+                    None => line.clone(),
+                    Some(space) => truncate(self.measurer, line, &font, space),
+                };
+                (space.is_none() || !text.is_empty()).then(|| {
+                    placed(
+                        text,
+                        font,
+                        self.measurer,
+                        x,
+                        y,
+                        Anchor::Middle,
+                        Baseline::Middle,
+                    )
+                })
+            }
+            None => {
+                let block = self.block(size);
+                let block = match space {
+                    None => block,
+                    Some(space) => truncate_block(&block, &font, self.measurer, space, false)?,
+                };
+                (!block.lines.is_empty())
+                    .then(|| placed_block(block, font, x, y, Anchor::Middle, Baseline::Middle))
+            }
+        }
     }
 }
 
@@ -793,7 +1144,13 @@ fn fit_leaf(
         size,
         ..start.clone()
     };
-    let name = plain_text(&node.name);
+    let shape = LeafShape {
+        read: read_treemap_label(&node.name, node.markdown, frame.theme, &start, measurer),
+        measurer,
+        theme: frame.theme,
+        start: start.clone(),
+        blocks: std::cell::RefCell::new(HashMap::new()),
+    };
     let value_size = |size: f64| {
         jsnum::max(
             fit.min_value_size,
@@ -808,45 +1165,41 @@ fn fit_leaf(
     }
     // 1. Shrink to the width.
     let size = shrink(first, fit.min_label_size, |s| {
-        text_width(measurer, &name, &font(s)) <= available_width
+        shape.width(s) <= available_width
     });
     // 2. Shrink until the label, the gap and the value fit the height.
     let size = shrink(size, fit.min_label_size, |s| {
-        s + fit.gap + value_size(s) <= available_height
+        shape.height(s) + fit.gap + value_size(s) <= available_height
     });
     // 3. Hide what still does not fit; a complex treemap kept a too-wide label.
     if size < fit.min_label_size {
         return (None, None);
     }
-    let mut text = name;
-    if complex {
+    let cx = rect.x + rect.width / 2.0;
+    let cy = rect.y + rect.height / 2.0;
+    let label = if complex {
         if available_height < fit.min_label_size {
             return (None, None);
         }
-        text = truncate(measurer, &text, &font(size), available_width);
-        if text.is_empty() {
-            return (None, None);
+        match shape.place(size, (cx, cy), Some(available_width)) {
+            // A block of lines taller than the leaf is hidden, as one line is in a simple
+            // treemap.
+            Some(l) if !(l.block.is_some() && l.rect.height > available_height) => l,
+            _ => return (None, None),
         }
-    } else if text_width(measurer, &text, &font(size)) > available_width || available_height < size
-    {
+    } else if shape.width(size) > available_width || available_height < shape.height(size) {
         return (None, None);
-    }
-    let cx = rect.x + rect.width / 2.0;
-    let cy = rect.y + rect.height / 2.0;
-    let label = placed(
-        text,
-        font(size),
-        measurer,
-        cx,
-        cy,
-        Anchor::Middle,
-        Baseline::Middle,
-    );
+    } else {
+        match shape.place(size, (cx, cy), None) {
+            Some(l) => l,
+            None => return (None, None),
+        }
+    };
     if !frame.shows(t.value) {
         return (Some(label), None);
     }
     let value_font = font(value_size(size));
-    let top = rect.height / 2.0 + size / 2.0 + fit.gap;
+    let top = rect.height / 2.0 + shape.height(size) / 2.0 + fit.gap;
     let value_font_size = value_font.size;
     let value_text = placed(
         frame.format.format(t.value),

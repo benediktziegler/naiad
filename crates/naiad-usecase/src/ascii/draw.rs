@@ -412,6 +412,8 @@ fn overhang(
 }
 
 /// Draws a cell layout. `routes` are the repaired routes in cell indices.
+// Upstream passes these as one options object.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_usecase(
     prepared: &Prepared<'_>,
     layout: &LayoutModel,

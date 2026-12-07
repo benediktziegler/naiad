@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -34,8 +34,8 @@ use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
 use crate::convert::{
-    acc_descr_value, acc_title_value, class_def_parts, decode_entities, name_value, number_value,
-    split_styles, title_value,
+    acc_descr_value, acc_title_value, class_def_parts, decode_entities, markdown_name, name_value,
+    number_value, split_styles, title_value,
 };
 use crate::lexer::lex;
 use crate::model::TreemapModel;
@@ -768,7 +768,8 @@ impl<'a> TreemapParser<'a> {
         let s = self.i;
         self.i += 1;
         let name_range = self.range(s);
-        let name = name_value(&self.raw(s));
+        let image = self.raw(s);
+        let name = name_value(&image);
         let mut j = self.i;
         if self.kind_at(j as isize) == t::INDENTATION {
             j += 1;
@@ -783,6 +784,7 @@ impl<'a> TreemapParser<'a> {
             value_text: String::new(),
             value_range: (0, 0),
             class_selector: None,
+            markdown: markdown_name(&image),
             range: name_range,
         };
         if leaf {
