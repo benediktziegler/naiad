@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/layout/env.ts`.
+// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/layout/env.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! What the layout reads from the config and the theme, and how it measures labels.
@@ -145,11 +145,12 @@ pub struct Env<'a> {
     pub fonts: Fonts,
     measurer: &'a dyn Measurer,
     inline: &'a Inline,
+    theme: &'a Theme,
 }
 
-/// `&`, `<` and a `\` before `n` escaped: task labels are plain text, as v12 drew them. Entity
-/// codes are decoded first: the parser hands `#35;` on as `&#35;`, which draws `#`, and the `<`
-/// of a `#lt;` is plain text like a typed one.
+/// `&`, `<` and a `\` before `n` escaped: an axis label is no label, so it is shown as written,
+/// as v12 drew it. Entity codes are decoded first: the parser hands `#35;` on as `&#35;`, which
+/// draws `#`, and the `<` of a `#lt;` is plain text like a typed one.
 fn literal(text: &str) -> String {
     let text = naiad_core::text::decode_entities(text);
     let mut out = String::with_capacity(text.len());
@@ -165,33 +166,28 @@ fn literal(text: &str) -> String {
     out
 }
 
-/// v12 `common.lineBreakRegex` (`<br>`, `<br/>`, `</br>`, any case): the pieces between.
-fn split_breaks(text: &str) -> Vec<&str> {
+/// The pieces between every `</br>` (any case), which v12 broke a section name at and core's
+/// label layout reads as a closing tag.
+fn split_close_breaks(text: &str) -> Vec<&str> {
     let b = text.as_bytes();
     let mut out = Vec::new();
     let mut from = 0;
     let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'<' {
-            let mut j = i + 1;
-            if b.get(j) == Some(&b'/') {
+    while i + 3 < b.len() {
+        if b[i] == b'<' && b[i + 1] == b'/' && b[i + 2].eq_ignore_ascii_case(&b'b') {
+            let mut j = i + 3;
+            if j < b.len() && b[j].eq_ignore_ascii_case(&b'r') {
                 j += 1;
-            }
-            if b.len() >= j + 2 && b[j..j + 2].eq_ignore_ascii_case(b"br") {
-                j += 2;
-                let rest = &text[j..];
-                let blank = rest.len()
-                    - rest
-                        .trim_start_matches(|c: char| naiad_core::preprocess::is_space(c))
-                        .len();
-                j += blank;
-                if b.get(j) == Some(&b'/') {
+                while j < b.len() && (b[j] == b' ' || b[j] == b'\t') {
                     j += 1;
                 }
-                if b.get(j) == Some(&b'>') {
+                if j < b.len() && b[j] == b'/' {
+                    j += 1;
+                }
+                if j < b.len() && b[j] == b'>' {
                     out.push(&text[from..i]);
-                    from = j + 1;
                     i = j + 1;
+                    from = i;
                     continue;
                 }
             }
@@ -280,6 +276,7 @@ impl<'a> Env<'a> {
             fonts,
             measurer,
             inline: theme.inline(),
+            theme,
         }
     }
 
@@ -302,19 +299,37 @@ impl<'a> Env<'a> {
         )
     }
 
-    /// A label shown as written.
+    /// The title, a section name or a task label (a `vert` marker's included), read through the
+    /// label handler (D803, amending D263): the common tags draw, `<br>` and a written `\n`
+    /// break the line, a quoted markdown string (`"`…`"`) is markdown, and all else is plain
+    /// text; with `markdownAlwaysOn` every label is markdown. The parser keeps a label's quotes,
+    /// so the handler finds the markdown string itself.
     pub fn label(&self, text: &str, font: &Font, style: Style) -> LabelBox {
-        self.measure(&literal(text), font, style)
+        let source = self.theme.read_label(text, false);
+        layout_label_with(
+            &source.text,
+            font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.inline),
+                style,
+                markup: source.markup,
+                ..LabelOptions::default()
+            },
+        )
     }
 
-    /// A section title: v12 broke it at `<br>`, and showed the rest as written.
+    /// A section name: v12 broke it on `common.lineBreakRegex`, which takes `</br>` too, where
+    /// core's label layout reads `</br>` as a closing tag. The v12 break is kept.
     pub fn section_label(&self, text: &str) -> LabelBox {
-        let joined = split_breaks(text)
-            .into_iter()
-            .map(literal)
-            .collect::<Vec<_>>()
-            .join("<br>");
-        self.measure(&joined, &self.fonts.section, Style::NONE)
+        let joined = split_close_breaks(text).join("<br>");
+        self.label(&joined, &self.fonts.section, Style::NONE)
+    }
+
+    /// An axis tick label: its text comes from the axis format, so it is measured as written.
+    pub fn tick_label(&self, text: &str) -> LabelBox {
+        self.measure(&literal(text), &self.fonts.tick, Style::NONE)
     }
 }
 
@@ -325,8 +340,8 @@ mod tests {
     #[test]
     fn splits_at_v12_breaks() {
         assert_eq!(
-            split_breaks("a<br>b</BR >c<br/>d<br  />e<b>"),
-            vec!["a", "b", "c", "d", "e<b>"]
+            split_close_breaks("a</br>b<br>c</BR >d"),
+            vec!["a", "b<br>c", "d"]
         );
         assert_eq!(literal("a&b<c\\n\\x"), "a&amp;b&lt;c&#92;n\\x");
         assert_eq!(literal("&#35;&lt;b&gt;"), "#&lt;b>");
