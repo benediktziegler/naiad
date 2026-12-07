@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-ishikawa 13.0.0-alpha.1, `src/ascii.ts` and
+// Ported from @mermaid-js/diagram-ishikawa 13.0.0-beta.5, `src/ascii.ts` and
 // `src/ascii/outline.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -11,7 +11,10 @@ use naiad_core::ascii::{
     arm_of, cell_width, draw_box, draw_text, glyph_for,
 };
 use naiad_core::preprocess::is_space;
-use naiad_core::text::{Font, Inline, LabelOptions, Style, layout_label_with};
+use naiad_core::text::{Font, LabelOptions, Style, layout_label_with};
+use naiad_core::theme::Theme;
+
+use crate::label_source::ishikawa_label_source;
 use naiad_core::{Diagnostic, Range};
 
 use crate::model::IshikawaModel;
@@ -29,20 +32,22 @@ fn tree(glyphs: &Glyphs) -> [&'static str; 3] {
 }
 
 /// A label as one line of plain text, and whether it had bold or italic text.
-fn plain(text: &str, ascii: bool, inline: &Inline) -> (String, bool) {
+fn plain(text: &str, ascii: bool, theme: &Theme) -> (String, bool) {
     // The cell measurer ignores the font.
     let font = Font {
         family: String::new(),
         size: 1.0,
         weight: 400,
     };
+    let source = ishikawa_label_source(text, theme);
     let label = layout_label_with(
-        text,
+        &source.text,
         &font,
         f64::INFINITY,
         &CellMeasurer,
         LabelOptions {
-            inline: Some(inline),
+            inline: Some(theme.inline()),
+            markup: source.markup,
             ..LabelOptions::default()
         },
     );
@@ -78,7 +83,7 @@ fn trim_end(s: &str) -> &str {
 pub fn ascii(
     model: &IshikawaModel,
     options: &AsciiOptions,
-    inline: &Inline,
+    theme: &Theme,
 ) -> (String, Vec<Diagnostic>) {
     let title = plain_title(model.title.as_deref());
     let Some(effect) = &model.effect else {
@@ -87,7 +92,7 @@ pub fn ascii(
     let glyphs = options.glyphs();
     let ascii = glyphs.name == Charset::Ascii;
     let mut dropped = false;
-    let (head, e) = plain(&effect.text, ascii, inline);
+    let (head, e) = plain(&effect.text, ascii, theme);
     dropped |= e;
     let mut canvas = Canvas::new();
     let width = cell_width(&head) + 2 * TRUNK;
@@ -113,7 +118,7 @@ pub fn ascii(
     // `prefixes[d]`: what comes before a depth-`d` cause's connector.
     let mut prefixes: Vec<String> = vec![String::new(), " ".repeat(TRUNK)];
     model.each_cause(&model.roots, |cause, depth, last| {
-        let (text, e) = plain(&cause.text, ascii, inline);
+        let (text, e) = plain(&cause.text, ascii, theme);
         dropped |= e;
         let prefix = prefixes[depth].clone();
         let line = format!("{prefix}{}{text}", if last { last_tee } else { tee });

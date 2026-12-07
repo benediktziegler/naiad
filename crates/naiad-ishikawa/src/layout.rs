@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-ishikawa 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-ishikawa 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/side.ts` and `src/layout/geometry.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -8,7 +8,10 @@
 
 use naiad_core::jsmath;
 use naiad_core::jsnum::{self, hypot};
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::theme::Theme;
+
+use crate::label_source::ishikawa_label_source;
 
 use crate::model::{IshikawaModel, upper};
 
@@ -301,7 +304,7 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
 
 struct Env<'a> {
     measurer: &'a dyn Measurer,
-    inline: &'a Inline,
+    theme: &'a Theme,
     head: Font,
     label: Font,
     cos: f64,
@@ -309,15 +312,18 @@ struct Env<'a> {
 }
 
 impl Env<'_> {
-    /// v12's word wrap never split a word: keep one wider than the width whole.
+    /// A label read by the label rule (#1368). v12's word wrap never split a word: keep one
+    /// wider than the width whole.
     fn measure(&self, text: &str, font: &Font, max_width: f64) -> LabelBox {
+        let source = ishikawa_label_source(text, self.theme);
         layout_label_with(
-            text,
+            &source.text,
             font,
             max_width,
             self.measurer,
             LabelOptions {
-                inline: Some(self.inline),
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
                 keep_words: true,
                 ..LabelOptions::default()
             },
@@ -326,19 +332,19 @@ impl Env<'_> {
 }
 
 /// Lays out `model` with the theme's font family and size and the config's padding; labels
-/// give their inline span warnings to `inline`.
+/// give their inline span and markdown warnings to the theme's inline spans.
 pub fn layout_ishikawa(
     model: &IshikawaModel,
     family: &str,
     font_size: f64,
     padding: f64,
     measurer: &dyn Measurer,
-    inline: &Inline,
+    theme: &Theme,
 ) -> IshikawaLayout {
     let angle = m::ANGLE_DEGREES * std::f64::consts::PI / 180.0;
     let env = Env {
         measurer,
-        inline,
+        theme,
         head: Font {
             family: family.to_owned(),
             size: m::HEAD_FONT_SIZE,
