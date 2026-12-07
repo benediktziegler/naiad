@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -7,7 +7,7 @@
 //! `arch.langium` and `common.langium`):
 //!
 //! ```text
-//! Architecture: NEWLINE* "architecture-beta" (NEWLINE | TitleAndAccessibilities | Statement)*
+//! Architecture: NEWLINE* ("architecture" | "architecture-beta") (NEWLINE | TitleAndAccessibilities | Statement)*
 //! Group:     "group" ID ARCH_ICON? ARCH_TITLE? ("in" ID)? EOL
 //! Service:   "service" ID (STRING | ARCH_ICON)? ARCH_TITLE? ("in" ID)? EOL
 //! Junction:  "junction" ID ("in" ID)? EOL
@@ -34,7 +34,8 @@ use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
 use crate::convert::{
-    acc_descr_value, acc_title_value, icon_value, label_value, string_value, title_value,
+    acc_descr_value, acc_title_value, icon_value, is_markdown_string, label_value, string_value,
+    title_value,
 };
 use crate::lexer::lex;
 use crate::model::{AlignDirection, ArchitectureModel, Side};
@@ -48,7 +49,8 @@ const HEADER: &str = "architecture";
 /// Whether `src` is an architecture diagram, as v12's detector saw the text
 /// (`/^\s*architecture/`, case-sensitive, no boundary): after the front matter, with
 /// directives cut out of the header (`archi%%{init: {}}%%tecture-beta` is detected). A bare
-/// `architecture` or `architecture-betax` is detected too, and then rejected by the parser.
+/// `architecture` is detected and parsed (D812); an invalid header such as
+/// `architecture-betax` is detected too and then rejected by the parser, as in v12.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     let mut at = diagram_start(src, pre).min(src.len());
     let mut text = String::new();
@@ -98,7 +100,7 @@ const DOC_NAMES: [u16; 10] = [
     kind::NEWLINE,
     kind::EOF,
 ];
-const HEAD: [u16; 2] = [t::ARCHITECTURE_BETA, kind::NEWLINE];
+const HEAD: [u16; 3] = [t::ARCHITECTURE, t::ARCHITECTURE_BETA, kind::NEWLINE];
 const LINE_END: [u16; 2] = [kind::NEWLINE, kind::EOF];
 const AFTER_GROUP_ID: [u16; 5] = [t::ICON, t::LABEL, t::IN, kind::NEWLINE, kind::EOF];
 const AFTER_SERVICE_ID: [u16; 6] = [
@@ -118,7 +120,8 @@ const AFTER_RHS_ID: [u16; 3] = [t::ARROW_GROUP, kind::NEWLINE, kind::EOF];
 const AFTER_MEMBER: [u16; 3] = [t::ID, kind::NEWLINE, kind::EOF];
 const JUNCTION_PARENT: [u16; 3] = [t::IN, kind::NEWLINE, kind::EOF];
 /// Word keywords: none of them can be an id (a longer word can).
-const KEYWORD_KINDS: [u16; 8] = [
+const KEYWORD_KINDS: [u16; 9] = [
+    t::ARCHITECTURE,
     t::ARCHITECTURE_BETA,
     t::JUNCTION,
     t::SERVICE,
@@ -133,7 +136,10 @@ type Table = [(&'static str, &'static [u16])];
 
 /// Human names for what the parser expects.
 const EXPECTED: &Table = &[
-    ("`architecture-beta`", &[t::ARCHITECTURE_BETA]),
+    (
+        "`architecture` or `architecture-beta`",
+        &[t::ARCHITECTURE, t::ARCHITECTURE_BETA],
+    ),
     ("`service`, `group`, `junction` or `align`", &KEYWORD_STARTS),
     ("an edge such as `a:R -- L:b`", &[EDGE]),
     ("`title`, `accTitle:` or `accDescr`", &TEXT),
@@ -641,8 +647,10 @@ impl<'a> ArchitectureParser<'a> {
     /// Why the current token does not fit, when there is something to say.
     fn explain(&self, want: &[u16]) -> Option<String> {
         let k = self.kind();
-        if k == t::ARCHITECTURE_BETA {
-            return Some("a diagram has one `architecture-beta`, at its start".into());
+        if k == t::ARCHITECTURE || k == t::ARCHITECTURE_BETA {
+            return Some(
+                "a diagram has one `architecture` (or `architecture-beta`), at its start".into(),
+            );
         }
         if want == DOC {
             return if k == t::DIRECTION {
@@ -785,14 +793,14 @@ impl<'a> ArchitectureParser<'a> {
 
     // ---- rules ------------------------------------------------------------------------------
 
-    /// `NEWLINE* "architecture-beta"`
+    /// `NEWLINE* ("architecture" | "architecture-beta")` (D812).
     fn header(&mut self) -> Rule {
         while self.accept(kind::NEWLINE).is_some() {}
         let _ = HEAD;
-        if self.kind() != t::ARCHITECTURE_BETA {
+        if self.kind() != t::ARCHITECTURE && self.kind() != t::ARCHITECTURE_BETA {
             return self.fail(
-                &[t::ARCHITECTURE_BETA],
-                Some("an architecture diagram starts with `architecture-beta`"),
+                &[t::ARCHITECTURE, t::ARCHITECTURE_BETA],
+                Some("an architecture diagram starts with `architecture` or `architecture-beta`"),
             );
         }
         self.i += 1;
@@ -855,6 +863,17 @@ impl<'a> ArchitectureParser<'a> {
         self.accept(k).map(|j| convert(&self.raw(j)))
     }
 
+    /// [`Self::optional`] for a label or text icon: marked when written as a markdown string.
+    fn marked(&mut self, k: u16, convert: fn(&str) -> String) -> (Option<String>, bool) {
+        match self.accept(k) {
+            Some(j) => {
+                let raw = self.raw(j);
+                (Some(convert(&raw)), is_markdown_string(&raw))
+            }
+            None => (None, false),
+        }
+    }
+
     /// `("in" ID)?`
     fn parent(&mut self) -> Rule<Option<Name>> {
         if self.accept(t::IN).is_none() {
@@ -873,7 +892,7 @@ impl<'a> ArchitectureParser<'a> {
         if icon.is_some() {
             want = &AFTER_ICON;
         }
-        let label = self.optional(t::LABEL, label_value);
+        let (label, label_markdown) = self.marked(t::LABEL, label_value);
         if label.is_some() {
             want = &AFTER_LABEL;
         }
@@ -890,6 +909,7 @@ impl<'a> ArchitectureParser<'a> {
             name,
             icon,
             label,
+            label_markdown,
             parent,
         });
         Ok(())
@@ -901,7 +921,7 @@ impl<'a> ArchitectureParser<'a> {
         self.i += 1;
         let name = self.declared()?;
         let mut want: &[u16] = &AFTER_SERVICE_ID;
-        let icon_text = self.optional(t::STRING, string_value);
+        let (icon_text, icon_text_markdown) = self.marked(t::STRING, string_value);
         let icon = if icon_text.is_some() {
             None
         } else {
@@ -910,7 +930,7 @@ impl<'a> ArchitectureParser<'a> {
         if icon_text.is_some() || icon.is_some() {
             want = &AFTER_ICON;
         }
-        let label = self.optional(t::LABEL, label_value);
+        let (label, label_markdown) = self.marked(t::LABEL, label_value);
         if label.is_some() {
             want = &AFTER_LABEL;
         }
@@ -927,7 +947,9 @@ impl<'a> ArchitectureParser<'a> {
             name,
             icon,
             icon_text,
+            icon_text_markdown,
             label,
+            label_markdown,
             parent,
         });
         Ok(())
@@ -972,6 +994,7 @@ impl<'a> ArchitectureParser<'a> {
         let lhs_side = self.side(&[t::DIRECTION])?;
         let lhs_into = self.accept(t::ARROW_INTO).is_some();
         let mut label = None;
+        let mut label_markdown = false;
         if self.accept(t::DASH_DASH).is_none() {
             let dash_want: &[u16] = if lhs_into {
                 &[t::DASH_DASH, t::DASH]
@@ -980,7 +1003,9 @@ impl<'a> ArchitectureParser<'a> {
             };
             self.expect(t::DASH, dash_want)?;
             let j = self.expect(t::LABEL, &[t::LABEL])?;
-            label = Some(label_value(&self.raw(j)));
+            let raw = self.raw(j);
+            label = Some(label_value(&raw));
+            label_markdown = is_markdown_string(&raw);
             self.expect(t::DASH, &[t::DASH])?;
         }
         let rhs_into = self.accept(t::ARROW_INTO).is_some();
@@ -1016,6 +1041,7 @@ impl<'a> ArchitectureParser<'a> {
                 group: rhs_group,
             },
             label,
+            label_markdown,
         });
         Ok(())
     }

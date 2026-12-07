@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/edges.ts`, `src/render/assets.ts` and `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -19,7 +19,9 @@ use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use crate::builtins::{ART_SIZE, BUILTIN_PACK, WHITE, builtin, draw_builtin};
-use crate::layout::{ArchitectureLayout, METRICS, NodeKind, NodeView, Sizes};
+use crate::layout::{
+    ArchitectureLayout, METRICS, NodeKind, NodeView, Sizes, read_architecture_label,
+};
 use crate::model::{ArchitectureModel, Edge, Side};
 use naiad_core::icons::Glyph;
 
@@ -288,6 +290,7 @@ struct Ctx<'a> {
     measurer: &'a dyn Measurer,
     sizes: &'a Sizes,
     inline: &'a Inline,
+    theme: &'a Theme,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -332,14 +335,16 @@ fn place_label(
     let axis = axis_of(lhs, rhs);
     let wrap = wrap_width(axis, dx, dy);
     let title = edge.title.as_deref().unwrap_or("");
+    // Read by core's label handler (#1368), as every other architecture label.
+    let source = read_architecture_label(title, edge.title_markdown, ctx.theme);
     let label = layout_label_with(
-        title,
+        &source.text,
         ctx.font,
         if wrap > 0.0 { wrap } else { f64::INFINITY },
         ctx.measurer,
         LabelOptions {
             inline: Some(ctx.inline),
-            markdown: true,
+            markup: source.markup,
             ..LabelOptions::default()
         },
     );
@@ -507,19 +512,22 @@ fn draw_icon(w: &mut SvgWriter, inline: &Inline, name: &str, size: f64, at: P) -
 /// A text icon's text: laid out as a label wrapped to the square less v12's 1 px margin, cut
 /// to the lines that fit and to the width, the last kept line ending in an ellipsis where
 /// anything was cut. `None` when not one line fits.
-fn fit_text_icon(text: &str, ctx: &Ctx<'_>) -> Option<LabelBox> {
+fn fit_text_icon(text: &str, markdown: bool, ctx: &Ctx<'_>) -> Option<LabelBox> {
     let sizes = ctx.sizes;
     let room = sizes.icon_size - 2.0 * sizes.icon_text_margin;
     if room.is_nan() || room <= 0.0 {
         return None;
     }
+    // Read by core's label handler (#1368), as every other architecture label.
+    let source = read_architecture_label(text, markdown, ctx.theme);
     let label = layout_label_with(
-        text,
+        &source.text,
         ctx.font,
         room,
         ctx.measurer,
         LabelOptions {
             inline: Some(ctx.inline),
+            markup: source.markup,
             ..LabelOptions::default()
         },
     );
@@ -659,6 +667,7 @@ pub fn render_architecture(
         measurer,
         sizes,
         inline: theme.inline(),
+        theme,
     };
     let nodes: HashMap<&str, &LayoutModelNode> = layout
         .laid
@@ -984,8 +993,8 @@ fn draw_service(
         if draw_icon(w, ctx.inline, icon, size, corner) {
             unresolved.push(icon.clone());
         }
-    } else if let Some(text) = &service.icon_text {
-        let fitted = fit_text_icon(text, ctx);
+    } else if let Some(text) = service.icon_text.as_deref().filter(|t| !t.is_empty()) {
+        let fitted = fit_text_icon(text, service.icon_text_markdown, ctx);
         draw_art(w, "blank", size, corner);
         if let Some(label) = fitted {
             w.label(

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Architecture token kinds. They mirror the terminals and keywords of v12's Langium
@@ -52,10 +52,15 @@ pub const YAML: u16 = F + 19;
 pub const ICON: u16 = F + 20;
 /// `[` a quoted string, or a run with no bracket or line break, `]` (ARCH_TITLE).
 pub const LABEL: u16 = F + 21;
+/// The `architecture` header keyword (D812). No boundary, but a longer ID wins over it.
+pub const ARCHITECTURE: u16 = F + 22;
 
-/// The word keywords, in Chevrotain's order; each gives way to an ID that matches longer.
-pub const KEYWORDS: [(&str, u16); 8] = [
+/// The word keywords, in longest-first order (`architecture-beta` before `architecture`); each
+/// gives way to an ID that matches longer (`architectures`, `architecture-betax`, `services`,
+/// `rows`, `inx`), never to one of equal length.
+pub const KEYWORDS: [(&str, u16); 9] = [
     ("architecture-beta", ARCHITECTURE_BETA),
+    ("architecture", ARCHITECTURE),
     ("junction", JUNCTION),
     ("service", SERVICE),
     ("column", COLUMN),

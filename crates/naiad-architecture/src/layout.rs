@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/layout/metrics.ts`,
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/layout/metrics.ts`,
 // `src/layout/prepare.ts` and `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -22,7 +22,9 @@ use naiad_core::layout::{
     LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing, Padding, Side as LSide, Size,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, LabelSource, Measurer, layout_label_with, read_label,
+};
 use naiad_core::theme::Theme;
 
 use crate::model::{AlignDirection, ArchitectureModel, Side};
@@ -84,6 +86,9 @@ pub struct Sizes {
     pub label_width: f64,
     /// Where a service's side ends meet it, down from its top.
     pub anchor_y: f64,
+    /// The gap between a service's icon and its label (v12 hung the label from the theme's
+    /// font, D762).
+    pub label_gap: f64,
     /// Where a service's label hangs from, in the service's frame.
     pub label_at: (f64, f64),
     /// A group's icon size.
@@ -100,16 +105,19 @@ pub struct Sizes {
     pub icon_text_margin: f64,
 }
 
-/// `architectureSizes`.
-pub fn sizes(icon_size: f64, padding: f64) -> Sizes {
+/// `architectureSizes`: the lengths v12 drew with for labels of `font_size` px whose lines are
+/// `line_height` px, an `iconSize` and a `padding` (px).
+pub fn sizes(font_size: f64, line_height: f64, icon_size: f64, padding: f64) -> Sizes {
     let m = &METRICS;
+    let label_gap = font_size - line_height / 2.0;
     Sizes {
+        label_gap,
         icon_size,
         padding,
         arrow: icon_size / m.arrow_divisor,
         label_width: icon_size * m.label_width_ratio,
         anchor_y: icon_size / 2.0,
-        label_at: (icon_size / 2.0, icon_size),
+        label_at: (icon_size / 2.0, icon_size + label_gap),
         group_icon: padding * m.group_icon_ratio,
         group_label_gap: m.group_label_gap,
         group_dash: m.group_dash,
@@ -117,6 +125,19 @@ pub fn sizes(icon_size: f64, padding: f64) -> Sizes {
         service_corner: naiad_core::jsnum::min(m.service_corner, icon_size / 2.0),
         icon_text_margin: m.icon_text_margin,
     }
+}
+
+/// A label or text icon as the model holds it, read by core's label handler (#1368,
+/// `label.ts`). The model holds a markdown string as v12's DB held it, in its backticks
+/// without the quotes, and the parser marks it: the backticks are taken off here. Bare
+/// backticks are not marked, so they are drawn as written.
+pub fn read_architecture_label(text: &str, markdown: bool, theme: &Theme) -> LabelSource {
+    let text = if markdown {
+        text.get(1..text.len().saturating_sub(1)).unwrap_or("")
+    } else {
+        text
+    };
+    read_label(text, markdown, theme.markdown_always_on(), theme.inline())
 }
 
 /// Whether a node is a service or a junction.
@@ -217,8 +238,12 @@ fn level(e: &LayoutEdge) -> bool {
 /// every such edge then runs straight the labels sit on them; else only those that ran straight
 /// leave their room out.
 fn laid_out(engine: GraphEngine, graph: LayoutGraph) -> Result<LayoutModel, LayoutError> {
-    let flow = matches!(engine, GraphEngine::Layered);
-    if flow || !graph.edges.iter().any(level) {
+    // `layered` reads no side: the lines are drawn again from theirs on its model (D503, D718).
+    if matches!(engine, GraphEngine::Layered) {
+        let model = naiad_core::layout::layout_with(engine, &graph)?;
+        return Ok(naiad_core::layout::sides::honour_sides(&graph, model));
+    }
+    if !graph.edges.iter().any(level) {
         return naiad_core::layout::layout_with(engine, &graph);
     }
     let mut bare = graph.clone();
@@ -264,27 +289,35 @@ pub fn layout_architecture(
     theme: &Theme,
     measurer: &dyn Measurer,
 ) -> Result<ArchitectureLayout, LayoutError> {
-    let sizes = sizes(icon_size, padding);
     // v12 drew every label in the global font (`architecture.fontSize` is ignored).
     let font = Font {
         family: theme.value("fontFamily"),
         size: theme.number("fontSize"),
         weight: METRICS.font_weight,
     };
-    // v12's `createText` reads markdown in every label.
-    let measure = |text: Option<&String>, max_width: f64| -> Option<LabelBox> {
+    let sizes = sizes(
+        font.size,
+        measurer.metrics(&font).line_height,
+        icon_size,
+        padding,
+    );
+    // Read by core's label handler (#1368): a markdown string as markdown, any other label
+    // plain unless `markdownAlwaysOn` is set (a break with v12, whose `createText` read markdown
+    // in every label).
+    let measure = |text: Option<&String>, markdown: bool, max_width: f64| -> Option<LabelBox> {
         let text = text?;
         if js_trim(text).is_empty() {
             return None;
         }
+        let source = read_architecture_label(text, markdown, theme);
         Some(layout_label_with(
-            text,
+            &source.text,
             &font,
             max_width,
             measurer,
             LabelOptions {
                 inline: Some(theme.inline()),
-                markdown: true,
+                markup: source.markup,
                 ..LabelOptions::default()
             },
         ))
@@ -292,9 +325,9 @@ pub fn layout_architecture(
     let mut nodes = Vec::new();
     let mut layout_nodes = Vec::new();
     for (index, s) in model.services.iter().enumerate() {
-        let label = measure(s.title.as_ref(), sizes.label_width);
+        let label = measure(s.title.as_ref(), s.title_markdown, sizes.label_width);
         let width = naiad_core::jsnum::max(icon_size, label.as_ref().map_or(0.0, |l| l.width));
-        let height = icon_size + label.as_ref().map_or(0.0, |l| l.height);
+        let height = icon_size + label.as_ref().map_or(0.0, |l| sizes.label_gap + l.height);
         nodes.push(NodeView {
             id: s.id.clone(),
             kind: NodeKind::Service,
@@ -329,7 +362,7 @@ pub fn layout_architecture(
     let mut groups = Vec::new();
     let mut layout_groups = Vec::new();
     for (index, g) in model.groups.iter().enumerate() {
-        let label = measure(g.title.as_ref(), f64::INFINITY);
+        let label = measure(g.title.as_ref(), g.title_markdown, f64::INFINITY);
         let title = title_of(g.icon.is_some(), label.as_ref(), &sizes);
         groups.push(GroupView {
             id: g.id.clone(),
@@ -353,7 +386,7 @@ pub fn layout_architecture(
     let mut edges = Vec::new();
     let mut layout_edges = Vec::new();
     for (index, e) in model.edges.iter().enumerate() {
-        let label = measure(e.title.as_ref(), f64::INFINITY);
+        let label = measure(e.title.as_ref(), e.title_markdown, f64::INFINITY);
         layout_edges.push(LayoutEdge {
             id: e.ast_id.clone(),
             source: e.lhs_id.clone(),

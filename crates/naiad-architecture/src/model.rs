@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The parsed architecture diagram: v12's DB contents, in its insertion order.
@@ -53,6 +53,8 @@ pub struct Group {
     pub icon: Option<String>,
     /// The label, if any.
     pub title: Option<String>,
+    /// The label was written as a markdown string, `"`…`"` (#1368).
+    pub title_markdown: bool,
     /// The parent group, when the parent checks passed.
     pub parent: Option<String>,
     /// The statement's AST id (`group:<id>`).
@@ -68,8 +70,12 @@ pub struct Service {
     pub icon: Option<String>,
     /// The text icon, if any.
     pub icon_text: Option<String>,
+    /// The text icon was written as a markdown string.
+    pub icon_text_markdown: bool,
     /// The label, if any.
     pub title: Option<String>,
+    /// The label was written as a markdown string.
+    pub title_markdown: bool,
     /// The group, when the parent checks passed.
     pub parent: Option<String>,
     /// The statement's AST id (`service:<id>`).
@@ -108,6 +114,8 @@ pub struct Edge {
     pub rhs_group: bool,
     /// The label, if any.
     pub title: Option<String>,
+    /// The label was written as a markdown string.
+    pub title_markdown: bool,
     /// The statement's AST id (`edge:<a>-><b>`, then `@2`, …).
     pub ast_id: String,
 }
