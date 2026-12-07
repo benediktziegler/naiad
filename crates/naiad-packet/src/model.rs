@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The packet model: the fields, split into rows.
@@ -19,6 +19,9 @@ pub struct Field {
     pub label: String,
     /// Its id in upstream's AST (`field:0-15`, `field:0-15@2`, …).
     pub ast_id: String,
+    /// Whether the label is a quoted markdown string (`"`…`"`), its backticks kept.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// The part of a field in one row.

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -105,31 +105,42 @@ pub fn render_packet(
 fn draw_piece(w: &mut SvgWriter, model: &PacketModel, paint: &Paints, p: &PieceLayout) {
     let field = &model.fields[p.field];
     let r = p.rect;
-    w.leaf(
-        "rect",
-        &[
-            ("class", s("packetBlock")),
-            (
-                "data-id",
-                Some(Value::Str(format!(
-                    "{}-{}",
-                    jsnum::to_string(field.start),
-                    jsnum::to_string(field.end)
-                ))),
-            ),
-            (
-                "data-ast",
-                p.first.then(|| Value::Str(field.ast_id.clone())),
-            ),
-            ("x", n(r.x)),
-            ("y", n(r.y)),
-            ("width", n(r.width)),
-            ("height", n(r.height)),
-            ("fill", s(&paint.block_fill)),
-            ("stroke", s(&paint.block_stroke)),
-        ],
-    );
-    // The label's colour is the root's; its size is its own (a shrunk label's).
+    let rect = [
+        ("class", s("packetBlock")),
+        (
+            "data-id",
+            Some(Value::Str(format!(
+                "{}-{}",
+                jsnum::to_string(field.start),
+                jsnum::to_string(field.end)
+            ))),
+        ),
+        (
+            "data-ast",
+            p.first.then(|| Value::Str(field.ast_id.clone())),
+        ),
+        ("x", n(r.x)),
+        ("y", n(r.y)),
+        ("width", n(r.width)),
+        ("height", n(r.height)),
+        ("fill", s(&paint.block_fill)),
+        ("stroke", s(&paint.block_stroke)),
+    ];
+    let full_text = p.label.full_text.as_deref();
+    if let Some(full) = full_text {
+        // A truncated label's full text lives in the block's `<title>` (D810); fitting blocks
+        // stay leaves.
+        w.open("rect", &rect);
+        w.open("title", &[]);
+        w.text(full);
+        w.close();
+        w.close();
+    } else {
+        w.leaf("rect", &rect);
+    }
+    // The label's colour is the root's; its size is its own (a shrunk label's, D343).
+    // Truncated labels pass pointer events through to the block rect so hovering the text
+    // reveals `<title>`.
     let (cx, cy) = p.label.centre();
     w.label(
         &p.label.text,
@@ -138,6 +149,10 @@ fn draw_piece(w: &mut SvgWriter, model: &PacketModel, paint: &Paints, p: &PieceL
         &[
             ("class", s("packetLabel")),
             ("font-size", n(p.label.font.size)),
+            (
+                "pointer-events",
+                full_text.map(|_| Value::Str("none".into())),
+            ),
         ],
     );
     // The bit numbers' size is the root's.

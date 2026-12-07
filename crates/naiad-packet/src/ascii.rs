@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/ascii.ts`, `src/ascii/draw.ts`
+// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/ascii.ts`, `src/ascii/draw.ts`
 // and `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -12,10 +12,12 @@ use naiad_core::ascii::{
     draw_box, draw_text, graphemes,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Style, layout_label_with};
+use naiad_core::text::{Font, LabelBox, LabelOptions, LabelSource, Style, layout_label_with};
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::PacketOptions;
+use crate::label_source::{field_source, title_source};
 use crate::model::{PacketModel, Piece};
 
 /// Columns a bit takes; a piece of `n` bits is `COLUMNS * n + 1` wide, borders included.
@@ -109,7 +111,7 @@ pub fn ascii(
     model: &PacketModel,
     options: &PacketOptions,
     ascii: &AsciiOptions,
-    inline: &Inline,
+    theme: &Theme,
 ) -> Result<(String, Vec<Diagnostic>), TooLarge> {
     let glyphs = ascii.glyphs();
     let show_bits = options.show_bits;
@@ -126,14 +128,28 @@ pub fn ascii(
         size: 1.0,
         weight: 400,
     };
-    let label_options = LabelOptions {
-        inline: Some(inline),
-        ..LabelOptions::default()
+    let measure = |source: LabelSource| {
+        layout_label_with(
+            &source.text,
+            &font,
+            f64::INFINITY,
+            &CellMeasurer,
+            LabelOptions {
+                inline: Some(theme.inline()),
+                markup: source.markup,
+                ..LabelOptions::default()
+            },
+        )
     };
-    let measure =
-        |text: &str| layout_label_with(text, &font, f64::INFINITY, &CellMeasurer, label_options);
-    let labels: Vec<LabelBox> = model.fields.iter().map(|f| measure(&f.label)).collect();
-    let title = model.title.as_deref().map(measure);
+    let labels: Vec<LabelBox> = model
+        .fields
+        .iter()
+        .map(|f| measure(field_source(f, theme)))
+        .collect();
+    let title = model
+        .title
+        .as_deref()
+        .map(|t| measure(title_source(t, theme)));
     let emphasis = labels.iter().any(emphasised) || title.as_ref().is_some_and(emphasised);
     // A label is one line in text: its lines join with a space.
     let label_text: Vec<String> = labels

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,7 +31,9 @@ use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
 use crate::config::PacketConfig;
-use crate::convert::{acc_descr_value, acc_title_value, label_value, title_value};
+use crate::convert::{
+    acc_descr_value, acc_title_value, is_markdown_string, label_value, title_value,
+};
 use crate::lexer::lex;
 use crate::model::{Field, PacketModel};
 use crate::normalise::{MAX_PACKET_ROWS, RowSplitter};
@@ -568,7 +570,9 @@ impl<'a> PacketParser<'a> {
         let (start, end, failed) = self.resolve(&written, restart);
         self.expect(t::COLON, Some(FIELD_FORM))?;
         let s = self.expect(t::STRING, None)?;
-        let label = label_value(&self.raw(s));
+        let image = self.raw(s);
+        let label = label_value(&image);
+        let markdown = is_markdown_string(&image);
         let range = (written.range.0, self.range(s).1);
         let ast_id = self.id(format!(
             "field:{}-{}",
@@ -583,6 +587,7 @@ impl<'a> PacketParser<'a> {
                     bits: end - start + 1.0,
                     label,
                     ast_id,
+                    markdown,
                 },
                 range,
             );

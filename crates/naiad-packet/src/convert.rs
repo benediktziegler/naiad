@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-alpha.1, `src/parser/convert.ts`.
+// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/parser/convert.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Value conversion as v12 ran it: Langium's default string converter for field labels, and
@@ -6,6 +6,17 @@
 
 use naiad_core::parser_kit::{is_line_end, is_space};
 use naiad_core::preprocess::js_trim;
+
+/// Whether a field's STRING is a quoted markdown string: `/^(["'])`[^`]*`\1$/`.
+pub fn is_markdown_string(image: &str) -> bool {
+    let b = image.as_bytes();
+    b.len() >= 4
+        && matches!(b[0], b'"' | b'\'')
+        && b[b.len() - 1] == b[0]
+        && b[1] == b'`'
+        && b[b.len() - 2] == b'`'
+        && !image[2..image.len() - 2].contains('`')
+}
 
 /// A field label: a `"…"` or `'…'` string without its quotes, with `\x` unescaped (`\n` is a
 /// line feed, `\q` is `q`; Langium's `convertEscapeCharacter`). Not trimmed.
