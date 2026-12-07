@@ -700,6 +700,7 @@ fn layout_graph(
         edges: edges
             .iter()
             .map(|e| LayoutEdge {
+                ports: Default::default(),
                 // The engine takes a marker at the target alone as given; others say where
                 // theirs are (D682): a label sits midway along the line the markers leave.
                 heads: (e.start_marker != "none" || e.end_marker == "none").then_some(EdgeHeads {

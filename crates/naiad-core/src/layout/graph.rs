@@ -207,9 +207,9 @@ impl SideCount {
 // has room for grows, and the layout runs again with the grown boxes.
 fn grown(graph: &LayoutGraph, dir: Dir, tight: bool) -> LayoutModel {
     let grid = grid_of(graph);
-    let mut model = run(graph, dir, tight);
+    let mut model = run(graph, dir, tight, None);
     if grid == 0.0 {
-        return end_labels(graph, model, grid);
+        return end_labels(graph, super::ports::clear_titles(graph, model), grid);
     }
     let mm = graph.metrics.unwrap_or(PX_ENGINE);
     let pitch = grid.max(edge_on(mm.port_pitch, grid));
@@ -298,7 +298,7 @@ fn grown(graph: &LayoutGraph, dir: Dir, tight: bool) -> LayoutModel {
             groups,
             ..current
         };
-        model = run(&current, dir, tight);
+        model = run(&current, dir, tight, None);
     }
     place_titles(&current, &mut model, grid);
     end_labels(&current, model, grid)
@@ -591,20 +591,36 @@ fn room_for_members(cnodes: &mut [CNode], ends: &[(usize, usize)], grid: f64) {
 }
 
 // A self-loop sits beside its node, across the flow; the room laid out for the node grows to
-// hold it. `round` keeps the box's own size and puts the room round it.
-fn reserve_loop(c: &mut CNode, below: bool, label: f64, round: bool, mm: &EngineMetrics) {
-    let room = 2.0
-        * (mm.loop_
-            + if label > 0.0 {
-                label + mm.loop_gap
-            } else {
-                0.0
-            });
-    match (below, round) {
-        (true, true) => c.loop_h += room,
-        (true, false) => c.h += room,
-        (false, true) => c.loop_w += room,
-        (false, false) => c.w += room,
+// hold it. `round` keeps the box's own size and puts the room round it (`loop_w/h`), on both
+// sides: groups always (a composite state's loop among them), so the loop stays inside their
+// parent, and every node on the grid, so ports and edges from its group see the box itself. Any
+// other node grows on the side `self_loop` draws the loop on, the far one when `far` (D692), and
+// the middle of its room moves that way (`bias_x/y`).
+fn reserve_loop(
+    c: &mut CNode,
+    below: bool,
+    label: f64,
+    round: bool,
+    far: bool,
+    mm: &EngineMetrics,
+) {
+    let room = mm.loop_
+        + if label > 0.0 {
+            label + mm.loop_gap
+        } else {
+            0.0
+        };
+    let shift = (if far { -room } else { room }) / 2.0;
+    if below && round {
+        c.loop_h += 2.0 * room;
+    } else if round {
+        c.loop_w += 2.0 * room;
+    } else if below {
+        c.h += room;
+        c.bias_y += shift;
+    } else {
+        c.w += room;
+        c.bias_x += shift;
     }
 }
 
@@ -630,7 +646,15 @@ fn title_band(g: &LayoutGroup, c: &mut CNode, pad_top: f64, pad_bottom: f64, cel
     if c.title_low { pad_bottom } else { pad_top }
 }
 
-fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
+// `again`: the sides of the facing ports (D794) when a layout put one on the wrong side, and how
+// many more times the graph may be laid out again for that (D841, 4 at first). Off the grid, edge
+// ports widen the nodes they are held past, and the drawing grows for routes past its margin.
+fn run(
+    graph: &LayoutGraph,
+    root_dir: Dir,
+    tight: bool,
+    again: Option<(Vec<(usize, Side)>, u32)>,
+) -> LayoutModel {
     let mm = graph.metrics.unwrap_or(PX_ENGINE);
     let grid = grid_of(graph);
     let scaled = |v: f64, scale: f64| scale_on(v, scale, grid);
@@ -688,16 +712,41 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
         room_for_members(&mut cnodes, &ends, grid);
     }
     inherit_crossed_directions(&mut cnodes, &ends);
-    let sideways = |cnodes: &[CNode], i: usize| {
-        let mut dir = None;
-        let mut seen = HashSet::new();
-        let mut p = cnodes[i].parent;
-        while p >= 0 && dir.is_none() && !seen.contains(&p) {
-            seen.insert(p);
-            dir = cnodes[p as usize].dir;
-            p = cnodes[p as usize].parent;
-        }
-        dir.unwrap_or(root_dir).runs_across()
+    // The direction of the nearest group around each node that names one.
+    let dirs: Vec<Dir> = (0..cnodes.len())
+        .map(|i| {
+            let mut dir = None;
+            let mut seen = HashSet::new();
+            let mut p = cnodes[i].parent;
+            while p >= 0 && dir.is_none() && !seen.contains(&p) {
+                seen.insert(p);
+                dir = cnodes[p as usize].dir;
+                p = cnodes[p as usize].parent;
+            }
+            dir.unwrap_or(root_dir)
+        })
+        .collect();
+    let sideways = |_: &[CNode], i: usize| dirs[i].runs_across();
+    // A node grows for the ports held past it.
+    let plans = if grid != 0.0 {
+        None
+    } else {
+        let mut widen = |i: usize, room: f64| {
+            let (c, n) = (&mut cnodes[i], &graph.nodes[i]);
+            if dirs[i].runs_across() {
+                c.h = crate::jsnum::max(c.h, n.height + 2.0 * room);
+            } else {
+                c.w = crate::jsnum::max(c.w, n.width + 2.0 * room);
+            }
+        };
+        super::ports::plan_ports(
+            graph,
+            &ends,
+            &dirs,
+            &mm,
+            &mut widen,
+            again.as_ref().map(|(sides, _)| &sides[..]),
+        )
     };
     for (i, n) in graph.nodes.iter().enumerate() {
         let across = if sideways(&cnodes, i) {
@@ -727,15 +776,19 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
         if src == dst {
             loop_count[src] += 1;
             let below = sideways(&cnodes, src);
+            // `self_loop` puts every other loop on the far side (D618).
+            let far = loop_count[src] & 1 == 0;
             reserve_loop(
                 &mut cnodes[src],
                 below,
                 if below { label_h } else { label_w },
                 src >= node_count || grid > 0.0,
+                far,
                 &mm,
             );
             loop_side[src] = if below { 2 } else { 1 };
         }
+        let plan = plans.as_ref().map(|plans| plans[k]);
         cedges.push(CEdge {
             src,
             dst,
@@ -747,6 +800,8 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             heads: e
                 .heads
                 .map_or(1, |h| u8::from(h.target) | (2 * u8::from(h.source))),
+            src_dx: plan.and_then(|p| p[0]).map(|p| p.dx),
+            dst_dx: plan.and_then(|p| p[1]).map(|p| p.dx),
             route: Vec::new(),
             label_x: 0.0,
             label_y: 0.0,
@@ -883,7 +938,7 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             x: ce.label_x + pad,
             y: ce.label_y + pad,
         });
-        edges.push(LayoutModelEdge {
+        let mut model = LayoutModelEdge {
             id: e.id.clone(),
             points: if grid != 0.0 {
                 onto_cells(points, source, target, grid)
@@ -894,9 +949,21 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
             start_label: None,
             end_label: None,
             ports: (source, target),
-        });
+        };
+        if let Some(plan) = plans.as_ref().map(|plans| &plans[k])
+            && (plan[0].is_some() || plan[1].is_some())
+        {
+            let rect = |r: Rect| super::ports::Rect {
+                x: r.x,
+                y: r.y,
+                width: r.width,
+                height: r.height,
+            };
+            super::ports::port_ends(&mut model, plan, [rect(bx(src)), rect(bx(dst))], &mm);
+        }
+        edges.push(model);
     }
-    let laid = LayoutModel {
+    let mut laid = LayoutModel {
         width: total.0 + 2.0 * margin,
         height: total.1 + 2.0 * margin,
         nodes,
@@ -904,12 +971,28 @@ fn run(graph: &LayoutGraph, root_dir: Dir, tight: bool) -> LayoutModel {
         groups,
         direction: root_dir,
     };
-    // Sides are hints: only the ends' routes move.
-    if grid != 0.0 {
-        laid
-    } else {
-        super::sides::honour_sides(graph, laid, &mm, &index, margin)
+    if let Some(plans) = &plans {
+        let tries = again.as_ref().map_or(4, |(_, tries)| *tries);
+        let boxes = |i: usize| {
+            let r = bx(i);
+            super::ports::Rect {
+                x: r.x,
+                y: r.y,
+                width: r.width,
+                height: r.height,
+            }
+        };
+        if tries > 0
+            && let Some(sides) = super::ports::misfits(graph, plans, &ends, &dirs, &boxes)
+        {
+            return run(graph, root_dir, tight, Some((sides, tries - 1)));
+        }
+        let drawn = super::ports::route_points(&laid);
+        super::ports::grow(&mut laid, &drawn, margin);
     }
+    // Named sides are not read here: `honour_sides` draws them on the model, called by the
+    // diagram that names them, and places the end labels again (D718).
+    laid
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1047,7 +1130,7 @@ fn before(graph: &LayoutGraph, e: &LayoutEdge, head: bool) -> f64 {
         )
 }
 
-fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutModel {
+pub(crate) fn end_labels(graph: &LayoutGraph, mut model: LayoutModel, grid: f64) -> LayoutModel {
     if !graph
         .edges
         .iter()

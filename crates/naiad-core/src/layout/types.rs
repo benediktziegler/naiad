@@ -191,6 +191,11 @@ pub struct LayoutEdge {
     /// Ends that meet the border of the group their node sits in rather than the node
     /// (architecture's `{group}`). Only `compass` reads it.
     pub border: EdgeBorder,
+    /// Where each end meets its node, at a point on a side (D794): a JSON row's port. `layered`
+    /// reads it off the grid: it orders the children of a node by where their ports lie, and each
+    /// route leaves square to its port's side. For the same end it wins over `sides`. An end on a
+    /// group, a self-loop and the grid ignore it, and so do the other engines.
+    pub ports: EdgePorts,
     /// The ends that carry an arrowhead, which shortens the line there; `None`: only the target
     /// does. A label sits midway along the line that shows (D682): on an edge with a head at one
     /// end it moves toward the other end, and with heads at both ends or none it stays midway.
@@ -211,6 +216,26 @@ pub struct EdgeHeads {
 pub struct EdgeSides {
     pub source: Option<Side>,
     pub target: Option<Side>,
+}
+
+/// The ports an edge's ends name, if any (`LayoutEdge::ports`).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[allow(missing_docs)]
+pub struct EdgePorts {
+    pub source: Option<EdgePort>,
+    pub target: Option<EdgePort>,
+}
+
+/// Where an end meets its box (D794).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EdgePort {
+    /// Where the end meets the box, measured from the box's top (on `left` and `right`) or its
+    /// left (on `top` and `bottom`).
+    pub offset: f64,
+    /// The side the end uses; `None` is `'facing'`, which lets the engine pick after placement:
+    /// `right` when the other end's box centre lies at or right of this box's centre, `left`
+    /// otherwise, and `right` when all of a box's facing ports at that end reach one node.
+    pub side: Option<Side>,
 }
 
 /// Which of an edge's ends meet their node's group border.

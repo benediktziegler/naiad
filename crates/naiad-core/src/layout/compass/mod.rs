@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/compass/compass.ts` and
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/compass/compass.ts` and
 // `src/layout/compass/index.ts`, whose pixel pass follows Pele
 // (https://github.com/obsidianmd/pele, `src/diagrams/architecture/layout.ts`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -19,7 +19,10 @@ use std::collections::{HashMap, HashSet};
 
 use self::grid::{BOTTOM, DX, DY, GridEdge, GridHint, GridInput, GridResult, LEFT, RIGHT, TOP};
 use self::metrics::METRICS as M;
-use self::route::{Port, Rect, Space, clear_spot, detour, hits, route, simplify, to_route};
+use self::route::{
+    Port, Rect, Space, alongside, clear_spot, cleared, fold_jog, hits, is_clear, route, simplify,
+    to_route,
+};
 use super::graph::finite;
 use super::types::{title_align, title_low};
 use super::{
@@ -27,6 +30,16 @@ use super::{
     LayoutModelGroup, LayoutModelNode, Point, RoutePoint, Side, Size,
 };
 use crate::jsnum;
+
+/// `r` half a pixel bigger each way, so a run with no width or height can meet another.
+fn wider(r: &Rect) -> Rect {
+    Rect {
+        x0: r.x0 - 0.5,
+        y0: r.y0 - 0.5,
+        x1: r.x1 + 0.5,
+        y1: r.y1 + 0.5,
+    }
+}
 
 /// How many spots an end label tries before it takes the last.
 const END_LABEL_TRIES: usize = 64;
@@ -324,6 +337,8 @@ struct Pixels<'a> {
     clutter: Space,
     lines: Space,
     runs: Vec<f64>,
+    // Each edge's route points so far, by edge index.
+    paths: Vec<Vec<f64>>,
 }
 
 impl<'a> Pixels<'a> {
@@ -450,6 +465,7 @@ impl<'a> Pixels<'a> {
             clutter: Space::new(1.0),
             lines: Space::new(1.0),
             runs: Vec::new(),
+            paths: Vec::new(),
         }
     }
 
@@ -814,20 +830,97 @@ impl<'a> Pixels<'a> {
         }
     }
 
-    /// Records an edge's runs (owned by it) and its markers, for end labels to keep clear of.
-    /// Edge `k`'s route from `s` to `e`, simplified, with each run between two bends that would
-    /// cross a node other than the edge's ends moved off it (#767).
+    /// Edge `k`'s route from `s` to `e`, simplified. A route with two or more bends has each run
+    /// that would cross a node other than the edge's ends moved off it (#767, D720). Then a route
+    /// that crosses such a node or runs along an edge routed before it is moved apart, when the
+    /// moved route is clear of both (D721): one with at most one bend keeps v12's look otherwise
+    /// (D507), and a straight one is only ever offset, so it stays straight.
     fn route_points(&self, k: usize, s: &Port, e: &Port) -> Vec<f64> {
         let (a, b) = (self.end_a[k] as i64, self.end_b[k] as i64);
+        // What blocks a run: a node other than the edge's ends; and that, or a run of an edge
+        // routed before it that runs along it, unless that edge shares exactly one end with this
+        // one (a bundle from that port). Ends as drawn: a route folded off a port (D721) no
+        // longer leaves it, so a later edge from that port that ran along it would merge into it
+        // unseen.
+        let at = |i: i64, p: &Port| {
+            let q = &self.paths[i as usize];
+            let n = q.len();
+            (q[0] == p.x && q[1] == p.y) || (q[n - 2] == p.x && q[n - 1] == p.y)
+        };
+        let on_node = |r: &Rect| self.node_space.hit_by(r, |i| i == a || i == b);
+        let on_edge = |r: &Rect| {
+            self.lines.hit_with(&wider(r), |i, run| {
+                at(i, s) != at(i, e) || !alongside(run, r)
+            })
+        };
+        let either = |r: &Rect| on_node(r).or_else(|| on_edge(r));
         let routed = simplify(&route(s, e));
-        // Simplified again only when it moved: a second pass folds a loop's out-and-back run.
-        match detour(&routed, |r| self.node_space.hit_by(r, |i| i == a || i == b)) {
-            Some(moved) => simplify(&moved),
-            None => routed,
+        let kept = if routed.len() >= 8 {
+            cleared(&routed, &on_node, true).unwrap_or_else(|| routed.clone())
+        } else {
+            routed.clone()
+        };
+        if is_clear(&kept, &either) {
+            return kept;
+        }
+        let Some(apart) = cleared(&kept, &either, false) else {
+            return kept;
+        };
+        let out = self.folded(k, apart, [s, e], &either);
+        if routed.len() > 4 || out.len() == 4 {
+            out
+        } else {
+            kept
         }
     }
 
+    /// `p` with each end of edge `k` moved along its side to take the detour's first jog where
+    /// the jog lands on that side (D721), so the route leaves the side straight from there: an
+    /// offset rather than a detour. `p` when that is not clear, and for ends on like sides, which
+    /// a fold could join.
+    fn folded(
+        &self,
+        k: usize,
+        p: Vec<f64>,
+        [s, e]: [&Port; 2],
+        blocked: &dyn Fn(&Rect) -> Option<Rect>,
+    ) -> Vec<f64> {
+        if s.dx == e.dx && s.dy == e.dy {
+            return p;
+        }
+        let mut q = p.clone();
+        let border = self.graph.edges[k].border;
+        fold_jog(&mut q, &self.face(self.end_a[k], s, border.source), false);
+        fold_jog(&mut q, &self.face(self.end_b[k], e, border.target), true);
+        let out = simplify(&q);
+        if is_clear(&out, blocked) { out } else { p }
+    }
+
+    /// Port `p` of `end`, bounded to where an end may fold along it: a group's whole border, but
+    /// on a node only the square about where its ends meet (`anchor_y` above and below the anchor
+    /// line, as wide, D501). A service's box holds its label below the icon, and an end on the
+    /// label or in the air beside the icon would meet nothing.
+    fn face(&self, end: usize, p: &Port, border: bool) -> Port {
+        if end >= self.n || border {
+            return *p;
+        }
+        let a = self.anchor[end];
+        let mid = (p.x0 + p.x1) / 2.0;
+        Port {
+            x0: jsnum::max(p.x0, mid - a),
+            x1: jsnum::min(p.x1, mid + a),
+            y1: jsnum::min(p.y1, p.y0 + 2.0 * a),
+            ..*p
+        }
+    }
+
+    /// Records an edge's runs (owned by it) and its markers, for end labels and later routes to
+    /// keep clear of.
     fn add_lines(&mut self, k: usize, points: &[f64]) {
+        if self.paths.len() <= k {
+            self.paths.resize(k + 1, Vec::new());
+        }
+        self.paths[k] = points.to_vec();
         let mut i = 0;
         while i + 3 < points.len() {
             let (x0, x1) = sorted(points[i], points[i + 2]);
