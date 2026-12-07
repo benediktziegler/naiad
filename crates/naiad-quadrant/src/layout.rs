@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/layout/layout.ts`.
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-beta.5, `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Quadrant layout: v12's `QuadrantBuilder` placement of the square, its quadrants, borders,
@@ -12,6 +12,8 @@ use naiad_core::{Diagnostic, Range};
 use crate::config::Resolved;
 use crate::model::{Axis, QuadrantModel, Text};
 
+/// Fraction of its allocated span an axis or quadrant label may fill before wrapping (D809).
+const WRAP_RATIO: f64 = 0.9;
 /// A text anchor: where a label is drawn and how.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Anchor {
@@ -29,6 +31,8 @@ pub struct Anchor {
     pub hanging: bool,
     /// Rotation in degrees.
     pub rotation: f64,
+    /// The width it wraps at (D809); none for no wrapping.
+    pub wrap_width: Option<f64>,
 }
 
 /// One quadrant.
@@ -255,6 +259,7 @@ pub fn layout_quadrant(
                     start: false,
                     hanging: has_points,
                     rotation: 0.0,
+                    wrap_width: Some(half_w * WRAP_RATIO),
                 },
             }
         })
@@ -318,6 +323,7 @@ pub fn layout_quadrant(
                     start: !middle,
                     hanging: true,
                     rotation: 0.0,
+                    wrap_width: Some(if middle { half_w } else { s.width } * WRAP_RATIO),
                 },
             });
         }
@@ -350,6 +356,7 @@ pub fn layout_quadrant(
                     start: !middle,
                     hanging: true,
                     rotation: -90.0,
+                    wrap_width: Some(if middle { half_h } else { s.height } * WRAP_RATIO),
                 },
             });
         }
@@ -399,6 +406,7 @@ pub fn layout_quadrant(
                 start: false,
                 hanging: true,
                 rotation: 0.0,
+                wrap_width: None,
             },
         });
     }
@@ -417,6 +425,7 @@ pub fn layout_quadrant(
                 start: false,
                 hanging: true,
                 rotation: 0.0,
+                wrap_width: None,
             },
         )
     });
