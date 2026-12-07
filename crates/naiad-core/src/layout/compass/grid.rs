@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/compass/grid.ts`, which ports Pele
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/compass/grid.ts`, which ports Pele
 // (https://github.com/obsidianmd/pele, `src/diagrams/architecture/layout.ts`, `placeOnGrid`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -6,7 +6,10 @@
 //! Grid placement for `compass`: every node takes a cell, an edge `a:R -- L:b` puts `b` in the
 //! cell to the right of `a`, and a group is a solid rectangle of cells. Each container (every
 //! group, innermost first, then the diagram) is laid out on its own, and a finished group is
-//! placed in its parent as one block. Integer arithmetic only.
+//! placed in its parent as one block. Integer arithmetic only. Two additions to Pele's steps
+//! (D720): a node a later placed link wants on another side moves there when every link into it
+//! still holds, and two members of a group that one outside node reaches through two sides are
+//! linked to each other the way those sides ask.
 
 use std::collections::HashMap;
 
@@ -118,6 +121,8 @@ struct Placer {
     large: Vec<usize>,
     reach: HashMap<i64, HashMap<i64, i64>>,
     first: usize,
+    // Links below this index are `align` hints, which are kept as written.
+    hints: usize,
     ax: i64,
     ay: i64,
 }
@@ -157,6 +162,7 @@ impl Placer {
             large: Vec::new(),
             reach: HashMap::new(),
             first: 0,
+            hints: 0,
             ax: 0,
             ay: 0,
         };
@@ -185,10 +191,8 @@ impl Placer {
         p
     }
 
-    fn add_link(&mut self, a: usize, b: usize, sa: usize, sb: usize, lists: Lists) {
-        if a == b {
-            return;
-        }
+    /// The innermost container holding `a` and `b`, and the two of its children they are in.
+    fn meet(&self, a: usize, b: usize) -> (usize, usize, usize) {
         let n = self.n;
         let (mut ia, mut ib) = (a, b);
         let (mut ca, mut cb) = (self.parent[a], self.parent[b]);
@@ -201,6 +205,23 @@ impl Placer {
                 cb = self.parent[ib];
             }
         }
+        (ia, ib, ca)
+    }
+
+    /// Whether item `i` is inside container `c`.
+    fn inside(&self, i: usize, c: usize) -> bool {
+        let mut p = self.parent[i];
+        while p != c && p != self.root {
+            p = self.parent[self.n + p];
+        }
+        p == c
+    }
+
+    fn add_link(&mut self, a: usize, b: usize, sa: usize, sb: usize, lists: Lists) {
+        if a == b {
+            return;
+        }
+        let (ia, ib, _) = self.meet(a, b);
         let k = self.link_a.len();
         self.link_a.push(a);
         self.link_b.push(b);
@@ -371,7 +392,109 @@ impl Placer {
             bx += dx * far;
             by += dy * far;
         }
-        self.put(to, bx, by);
+        let (px, py) = if k < self.hints {
+            (bx, by)
+        } else {
+            self.settle(to, from, k, bx, by)
+        };
+        self.put(to, px, py);
+    }
+
+    /// Where `to` goes when link `k` puts it at (`bx`, `by`) and other placed links into it ask
+    /// for another side of their far end (D720): moved by what they ask, then on that way to free
+    /// cells. It stays at (`bx`, `by`) when they already hold, or when no such place keeps every
+    /// link. A second link from `from` itself is drawn as a route of its own and does not move it.
+    fn settle(&mut self, to: usize, from: usize, k: usize, bx: i64, by: i64) -> (i64, i64) {
+        let Some((nx, ny)) = self.asked(to, from, k, bx, by) else {
+            return (bx, by);
+        };
+        let sx = if ny == 0 { nx.signum() } else { 0 };
+        let sy = ny.signum();
+        let far = self.slide(bx + nx, by + ny, self.w[to], self.h[to], sx, sy);
+        let cx = bx + nx + sx * far;
+        let cy = by + ny + sy * far;
+        let links = self.edge_links[to].clone();
+        let fails = links.iter().any(|&j| {
+            self.need(j, to, cx, cy, if j == k { None } else { Some(from) })
+                .is_some()
+        });
+        if fails { (bx, by) } else { (cx, cy) }
+    }
+
+    /// The move the placed links into `to` other than `k` ask for when it is put at (`bx`, `by`):
+    /// the furthest each way. `None` when none asks, or when two ask for opposite ways.
+    fn asked(&mut self, to: usize, from: usize, k: usize, bx: i64, by: i64) -> Option<(i64, i64)> {
+        let mut nx = 0;
+        let mut ny = 0;
+        let links = self.edge_links[to].clone();
+        for j in links {
+            let need = if j == k {
+                None
+            } else {
+                self.need(j, to, bx, by, Some(from))
+            };
+            let Some(need) = need else { continue };
+            if need.0 * nx < 0 || need.1 * ny < 0 {
+                return None;
+            }
+            nx = further(need.0, nx);
+            ny = further(need.1, ny);
+        }
+        if nx == 0 && ny == 0 {
+            None
+        } else {
+            Some((nx, ny))
+        }
+    }
+
+    /// How far `to`, put at (`px`, `py`), must move for link `j` to hold: its end beyond the side
+    /// the far end names, and the far end beyond its own side. `None` when it holds, when the far
+    /// end is not placed yet or is `skip`, and for like sides, which never hold.
+    fn need(
+        &mut self,
+        j: usize,
+        to: usize,
+        px: i64,
+        py: i64,
+        skip: Option<usize>,
+    ) -> Option<(i64, i64)> {
+        let to_is_b = self.item_b[j] == to;
+        let other = if to_is_b {
+            self.item_a[j]
+        } else {
+            self.item_b[j]
+        };
+        let so = if to_is_b {
+            self.side_a[j]
+        } else {
+            self.side_b[j]
+        };
+        let st = if to_is_b {
+            self.side_b[j]
+        } else {
+            self.side_a[j]
+        };
+        if other == to || Some(other) == skip || !self.placed[other] || so == st {
+            return None;
+        }
+        self.anchor(
+            if to_is_b {
+                self.link_a[j]
+            } else {
+                self.link_b[j]
+            },
+            other,
+        );
+        let o = (self.x[other] + self.ax, self.y[other] + self.ay);
+        self.anchor(
+            if to_is_b {
+                self.link_b[j]
+            } else {
+                self.link_a[j]
+            },
+            to,
+        );
+        shortfall(o, (px + self.ax, py + self.ay), so, st)
     }
 
     /// Where a node reached through facing sides goes: in line with the middle of the placed
@@ -594,6 +717,104 @@ impl Placer {
     }
 }
 
+/// The cell offset `follow` gives the end with side `sq` from the end with side `sp`: a step out
+/// of `sp`, and for a bend a step back from `sq`. None for like sides, which loop.
+fn offset(sp: usize, sq: usize) -> Option<(i64, i64)> {
+    if sp == sq {
+        return None;
+    }
+    if DX[sp] + DX[sq] == 0 && DY[sp] + DY[sq] == 0 {
+        return Some((DX[sp], DY[sp]));
+    }
+    Some((DX[sp] - DX[sq], DY[sp] - DY[sq]))
+}
+
+/// `a` or `b`, whichever is further from 0; `b` on a tie.
+fn further(a: i64, b: i64) -> i64 {
+    if a.abs() > b.abs() { a } else { b }
+}
+
+/// How far point `t` must move to lie at least one cell out of side `so` from point `o`, and one
+/// cell back out of side `st` from itself; `None` when it already does.
+fn shortfall(o: (i64, i64), t: (i64, i64), so: usize, st: usize) -> Option<(i64, i64)> {
+    let (ox, oy) = o;
+    let (tx, ty) = t;
+    let mut mx = 0;
+    let mut my = 0;
+    for (ux, uy) in [(DX[so], DY[so]), (-DX[st], -DY[st])] {
+        if ux != 0 && (tx - ox) * ux < 1 {
+            mx = ox + ux - tx;
+        }
+        if uy != 0 && (ty - oy) * uy < 1 {
+            my = oy + uy - ty;
+        }
+    }
+    if mx == 0 && my == 0 {
+        None
+    } else {
+        Some((mx, my))
+    }
+}
+
+/// The sides of a link that moves one cell `dx`, `dy` (signs): out across when it moves across,
+/// else up or down; in from above or below when it moves up or down, else across. A diagonal is
+/// a bend, as `follow` reads one.
+fn step_sides(dx: i64, dy: i64) -> (usize, usize) {
+    let sa = if dx != 0 {
+        if dx > 0 { RIGHT } else { LEFT }
+    } else if dy > 0 {
+        BOTTOM
+    } else {
+        TOP
+    };
+    let sb = if dy != 0 {
+        if dy > 0 { TOP } else { BOTTOM }
+    } else if dx > 0 {
+        LEFT
+    } else {
+        RIGHT
+    };
+    (sa, sb)
+}
+
+/// A group is placed whole, so of several links from one item outside it to items inside it,
+/// only the first one followed used to decide where its members sit (D326's known gap). Two ends
+/// that one outside item reaches through two sides are now linked to each other, in the places
+/// those sides ask for, after every edge, so the block is built the way both sides can hold
+/// (D720).
+fn add_twins(placer: &mut Placer, edges: &[GridEdge]) {
+    // By outside item: the last end reached from it, and that end's offset from it.
+    let mut last: HashMap<usize, (usize, i64, i64)> = HashMap::new();
+    for e in edges {
+        add_twin(placer, &mut last, e.a, e.sa, e.b, e.sb);
+        add_twin(placer, &mut last, e.b, e.sb, e.a, e.sa);
+    }
+}
+
+/// `add_twins` for one end of an edge: `end`, reached from `o` through sides `so` and `se`.
+fn add_twin(
+    placer: &mut Placer,
+    last: &mut HashMap<usize, (usize, i64, i64)>,
+    o: usize,
+    so: usize,
+    end: usize,
+    se: usize,
+) {
+    let Some(off) = offset(so, se) else { return };
+    let prev = last.insert(o, (end, off.0, off.1));
+    let Some(prev) = prev else { return };
+    if prev.0 == end || placer.inside(o, placer.meet(prev.0, end).2) {
+        return;
+    }
+    let dx = (off.0 - prev.1).signum();
+    let dy = (off.1 - prev.2).signum();
+    if dx == 0 && dy == 0 {
+        return;
+    }
+    let (sa, sb) = step_sides(dx, dy);
+    placer.add_link(prev.0, end, sa, sb, Lists::Edge);
+}
+
 /// Places the nodes and groups on the grid (Pele's `placeOnGrid`).
 pub fn place_on_grid(input: &GridInput) -> GridResult {
     let mut placer = Placer::new(input);
@@ -605,6 +826,7 @@ pub fn place_on_grid(input: &GridInput) -> GridResult {
         };
         placer.add_link(hint.a, hint.b, sa, sb, Lists::Hint);
     }
+    placer.hints = placer.link_a.len();
     // An edge between two like sides says least about where its ends go, so those come last.
     for like_sides in [false, true] {
         for edge in input.edges {
@@ -614,6 +836,7 @@ pub fn place_on_grid(input: &GridInput) -> GridResult {
             placer.add_link(edge.a, edge.b, edge.sa, edge.sb, Lists::Edge);
         }
     }
+    add_twins(&mut placer, input.edges);
     for c in (0..placer.g).rev() {
         placer.layout(c);
     }

@@ -67,6 +67,9 @@ pub struct LNode {
     pub key: f64,
     /// The part of its top and bottom sides that edge ends may spread along (0: they meet the middle).
     pub span: f64,
+    /// How far the middle of the room laid out for the node lies right of the node's own middle:
+    /// the room reaches `w / 2 - bias` left of `x` and `w / 2 + bias` right of it.
+    pub bias: f64,
     /// Output: the middle, across the flow.
     pub x: f64,
     /// Output: the middle, along the flow.
@@ -104,6 +107,9 @@ pub struct LEdge {
     /// The ends with an arrowhead: 1 the head, 2 the tail, 3 both, 0 none. A label sits midway
     /// along the line that shows (D682): toward the end without one, or midway for both or none.
     pub heads: u8,
+    /// The edge ends on a port (D794): its pieces keep half a track from other pieces, and take a
+    /// track wherever they are not straight.
+    pub port: bool,
     /// Output: the edge runs against the flow.
     pub reversed: bool,
     /// Output: the route, as x, y pairs from tail to head.
@@ -124,6 +130,7 @@ pub fn lnode(w: f64, h: f64, kind: Kind) -> LNode {
         hint: f64::NAN,
         key: f64::NAN,
         span: 0.0,
+        bias: 0.0,
         x: 0.0,
         y: 0.0,
         rank: 0,
@@ -145,6 +152,7 @@ pub fn ledge(tail: usize, head: usize, minlen: f64, label_w: f64, label_h: f64) 
         tail_end: 0.0,
         head_end: 0.0,
         heads: 1,
+        port: false,
         reversed: false,
         points: Vec::new(),
         label_x: 0.0,
@@ -154,9 +162,18 @@ pub fn ledge(tail: usize, head: usize, minlen: f64, label_w: f64, label_h: f64) 
 
 /// Every input `layered` reads from `nodes` and `edges`. Equal inputs and options give equal layouts.
 pub fn layout_inputs(nodes: &[LNode], edges: &[LEdge]) -> Vec<f64> {
-    let mut inputs = Vec::with_capacity(nodes.len() * 7 + edges.len() * 12);
+    let mut inputs = Vec::with_capacity(nodes.len() * 8 + edges.len() * 13);
     for n in nodes {
-        inputs.extend([n.w, n.h, n.kind as u8 as f64, n.pin, n.hint, n.key, n.span]);
+        inputs.extend([
+            n.w,
+            n.h,
+            n.kind as u8 as f64,
+            n.pin,
+            n.hint,
+            n.key,
+            n.span,
+            n.bias,
+        ]);
     }
     let b = |v: bool| if v { 1.0 } else { 0.0 };
     for e in edges {
@@ -173,6 +190,7 @@ pub fn layout_inputs(nodes: &[LNode], edges: &[LEdge]) -> Vec<f64> {
             e.tail_end,
             e.head_end,
             f64::from(e.heads),
+            b(e.port),
         ]);
     }
     inputs
@@ -378,6 +396,10 @@ struct G {
     real: usize,
     max_rank: usize,
     w: Vec<f64>,
+    /// How far each node's room reaches left of its middle (its bias taken off half its width).
+    left: Vec<f64>,
+    /// How far each node's room reaches right of its middle.
+    right: Vec<f64>,
     kind: Vec<Kind>,
     rank: Vec<usize>,
     ef: Vec<usize>,
@@ -407,6 +429,8 @@ struct Pieces {
     track: Vec<i64>,
     levels: Vec<i64>,
     wide: Vec<u8>,
+    /// Whether the piece belongs to an edge with a port.
+    port: Vec<bool>,
 }
 
 /// Lays out one flat graph. Writes `rank`, `x` and `y` of every node, and `reversed`,
@@ -427,7 +451,7 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
     if real == 1 && m == 0 && nodes[0].kind == Kind::Node {
         let node = &mut nodes[0];
         node.rank = 0;
-        node.x = node.w / 2.0;
+        node.x = node.w / 2.0 - node.bias;
         node.y = node.h / 2.0;
         return plain(node.w, node.h);
     }
@@ -768,11 +792,14 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         }
     };
     set_positions(&order, &mut pos);
+    let (left, right) = reach_of(nodes, &w, real, n);
     let mut g = G {
         n,
         real,
         max_rank,
         w,
+        left,
+        right,
         kind,
         rank: rnk,
         ef,
@@ -886,7 +913,8 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         past_labels(&g, &mut xs, &first_dummy, &span, opt.edge_sep, &mut on_line);
     }
     let G {
-        w,
+        left,
+        right,
         kind,
         rank: rnk,
         ef,
@@ -927,6 +955,7 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
             if twin {
                 continue;
             }
+            let port = edges[ei].port;
             let fs = first_seg[ei];
             let mut x = xs[ef[fs]] + efd[fs];
             let mut rank = rnk[ef[fs]];
@@ -938,6 +967,7 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
                 pieces.to.push(xs[d]);
                 pieces.rank.push(rank);
                 pieces.lower.push(d as i64);
+                pieces.port.push(port);
                 x = xs[d];
                 rank = rnk[d];
             }
@@ -946,6 +976,7 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
             pieces.to.push(xs[et[ls]] + etd[ls]);
             pieces.rank.push(rank);
             pieces.lower.push(-1);
+            pieces.port.push(port);
         }
         piece_start[m] = pieces.from.len();
     }
@@ -1139,15 +1170,15 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
             track_at(r, count, on_track)
         }
     };
+    // How far the rooms of the nodes reach each way.
     let mut min_x = f64::INFINITY;
     let mut max_x = f64::NEG_INFINITY;
     for i in 0..n {
-        let half = w[i] / 2.0;
-        if xs[i] - half < min_x {
-            min_x = xs[i] - half;
+        if xs[i] - left[i] < min_x {
+            min_x = xs[i] - left[i];
         }
-        if xs[i] + half > max_x {
-            max_x = xs[i] + half;
+        if xs[i] + right[i] > max_x {
+            max_x = xs[i] + right[i];
         }
     }
     if grid != 0.0 {
@@ -1488,15 +1519,22 @@ fn spread_on_grid(at: &mut [f64], fixed: &[bool], lo: f64, hi: f64, pitch: f64, 
     }
 }
 
-/// Reverses the edges that close a cycle, found by depth-first search in declaration order.
+/// Reverses the edges that close a cycle, found by depth-first search (#1215, D717). The search
+/// starts from the sources, in the order their first edge was written, then from the nodes not yet
+/// reached, in declaration order: a node declared before the edge into it no longer becomes the
+/// top of its cycle, and a cycle with no source is oriented from its node declared first, as
+/// before. An acyclic graph has no edge to reverse, so the order of the roots does not change it.
 pub fn orient(nodes: &[LNode], edges: &mut [LEdge]) {
     let n = nodes.len();
     let m = edges.len();
     let mut start = vec![0usize; n + 1];
+    // Set for a node with an incoming edge: not a source.
+    let mut fed = vec![false; n];
     for e in edges.iter_mut() {
         e.reversed = nodes[e.head].kind == Kind::StartPort || nodes[e.tail].kind == Kind::EndPort;
         if !e.reversed {
             start[e.tail + 1] += 1;
+            fed[e.head] = true;
         }
     }
     for i in 0..n {
@@ -1512,12 +1550,13 @@ pub fn orient(nodes: &[LNode], edges: &mut [LEdge]) {
             }
         }
     }
-    let _ = m;
     let mut state = vec![0u8; n];
     let mut cursor = start[..n].to_vec();
     let mut stack = Vec::new();
-    for root in 0..n {
-        if state[root] != 0 {
+    // The sources first, in the order of their first edge, then every node not yet reached.
+    for k in 0..m + n {
+        let root = if k < m { edges[k].tail } else { k - m };
+        if state[root] != 0 || (k < m && fed[root]) {
             continue;
         }
         stack.push(root);
@@ -1884,6 +1923,8 @@ fn align_labels(
         kind,
         rank: rnk,
         w,
+        left,
+        right,
         ef,
         et,
         efd,
@@ -1918,21 +1959,22 @@ fn align_labels(
             },
         )
     };
-    // The room the neighbours in its rank leave a label or bend.
+    // The room the neighbours in its rank leave a label or bend. A label or bend has no bias of its
+    // own; a neighbour's room reaches towards it.
     let room = |xs: &[f64], v: usize| -> (f64, f64) {
         let s = layer_start[rnk[v]];
         let i = s + pos[v] as usize;
-        let clear = |other: usize| {
-            w[other] / 2.0 + w[v] / 2.0 + gap_between(kind[other], kind[v], opt.node_sep, sep)
+        let clear = |other: usize, reach: f64| {
+            reach + w[v] / 2.0 + gap_between(kind[other], kind[v], opt.node_sep, sep)
         };
         (
             if i > s {
-                xs[order[i - 1]] + clear(order[i - 1])
+                xs[order[i - 1]] + clear(order[i - 1], right[order[i - 1]])
             } else {
                 f64::NEG_INFINITY
             },
             if i + 1 < layer_start[rnk[v] + 1] {
-                xs[order[i + 1]] - clear(order[i + 1])
+                xs[order[i + 1]] - clear(order[i + 1], left[order[i + 1]])
             } else {
                 f64::INFINITY
             },
@@ -2283,7 +2325,9 @@ fn snap(g: &G, xs: &mut [f64], empty: Option<&[u8]>, opt: &LayeredOptions) {
             cmp(off(xs, x).abs() - off(xs, y).abs()).then(x.cmp(&y))
         });
     }
-    let gap = |v: usize| half_room(g, opt, v);
+    // The room between `v` and its neighbour `w` on `side` (-1 left, 1 right).
+    let gap =
+        |v: usize, w: usize, side: i32| half_room(g, opt, v, side) + half_room(g, opt, w, -side);
     // Whether every node of a block can move by `shift` and keep its room from those beside it.
     let free = |xs: &[f64], block: &[usize], members: &[Vec<usize>], id: usize, shift: f64| {
         for &v in &members[id] {
@@ -2292,13 +2336,13 @@ fn snap(g: &G, xs: &mut [f64], empty: Option<&[u8]>, opt: &LayeredOptions) {
             let i = s + pos[v] as usize;
             if i > s
                 && block[order[i - 1]] != id
-                && xs[v] + shift - xs[order[i - 1]] < gap(v) + gap(order[i - 1]) - 0.01
+                && xs[v] + shift - xs[order[i - 1]] < gap(v, order[i - 1], -1) - 0.01
             {
                 return false;
             }
             if i + 1 < end
                 && block[order[i + 1]] != id
-                && xs[order[i + 1]] - xs[v] - shift < gap(v) + gap(order[i + 1]) - 0.01
+                && xs[order[i + 1]] - xs[v] - shift < gap(v, order[i + 1], 1) - 0.01
             {
                 return false;
             }
@@ -2367,13 +2411,20 @@ fn assign_tracks(
     tall: &mut [f64],
     mm: &EngineMetrics,
 ) {
+    // How near pieces of an edge with a port (D794) may come to another piece, across the flow,
+    // and still count as apart: half a track pitch, where other pieces need only not overlap. Pairs
+    // that far apart are compared too.
+    let half = mm.track_pitch / 2.0;
     let total = pieces.from.len();
     let mut by_rank: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut slot: HashMap<usize, usize> = HashMap::new();
     for k in 0..total {
         pieces.track.push(-1);
         pieces.levels.push(0);
-        if (pieces.from[k] - pieces.to[k]).abs() < IN_LINE {
+        // A piece of an edge with a port (D794) runs straight only when it is: one less than
+        // `IN_LINE` across gets a track too, so that its route stays square (#1541).
+        let straight = if pieces.port[k] { 1e-9 } else { IN_LINE };
+        if (pieces.from[k] - pieces.to[k]).abs() < straight {
             continue;
         }
         match slot.get(&pieces.rank[k]) {
@@ -2393,26 +2444,38 @@ fn assign_tracks(
         track,
         levels,
         wide,
+        port,
         ..
     } = pieces;
-    let (from, to, wide): (&[f64], &[f64], &[u8]) = (from, to, wide);
+    let (from, to, wide, port): (&[f64], &[f64], &[u8], &[bool]) = (from, to, wide, port);
     // Where each piece begins and ends across the flow.
     let lo_: Vec<f64> = (0..total).map(|k| from[k].min(to[k])).collect();
     let hi_: Vec<f64> = (0..total).map(|k| from[k].max(to[k])).collect();
     let (lo_, hi_) = (&lo_[..], &hi_[..]);
-    let within = |x: f64, k: usize| (x >= lo_[k] - IN_LINE && x <= hi_[k] + IN_LINE) as i32;
+    // Whether `x`, an end of piece `o`, lies within piece `k`.
+    let within = |x: f64, k: usize, o: usize| {
+        let d = if port[k] || port[o] { half } else { IN_LINE };
+        (x >= lo_[k] - d && x <= hi_[k] + d) as i32
+    };
     let mates =
         |a: usize, b: usize| (from[a] - from[b]).abs() < IN_LINE || (to[a] - to[b]).abs() < IN_LINE;
-    let overlap = |a: usize, b: usize| lo_[a] < hi_[b] - IN_LINE && lo_[b] < hi_[a] - IN_LINE;
+    let overlap = |a: usize, b: usize| {
+        let d = if port[a] || port[b] { half } else { -IN_LINE };
+        lo_[a] < hi_[b] + d && lo_[b] < hi_[a] + d
+    };
     // Whether a and b need tracks of their own.
     let clash = |a: usize, b: usize| overlap(a, b) && !mates(a, b);
     // Whether one of a and b could cross the other, depending on which is above.
     let meet = |a: usize, b: usize| {
         overlap(a, b)
-            || within(to[a], b) + within(from[b], a) + within(to[b], a) + within(from[a], b) > 0
+            || within(to[a], b, a)
+                + within(from[b], a, b)
+                + within(to[b], a, b)
+                + within(from[a], b, a)
+                > 0
     };
     // How often a and b cross with a on the higher track.
-    let crossings = |a: usize, b: usize| within(to[a], b) + within(from[b], a);
+    let crossings = |a: usize, b: usize| within(to[a], b, a) + within(from[b], a, b);
     // Returns pairs of list indices, smaller first. Omitted pairs cannot meet or clash.
     let near_pairs = |list: &[usize]| -> Vec<usize> {
         let mut by_lo: Vec<usize> = (0..list.len()).collect();
@@ -2420,7 +2483,7 @@ fn assign_tracks(
         let mut pairs = Vec::new();
         for x in 0..by_lo.len() {
             let i = by_lo[x];
-            let reach = hi_[list[i]] + 4.0 * IN_LINE;
+            let reach = hi_[list[i]] + (4.0 * IN_LINE).max(half);
             let mut y = x + 1;
             while y < by_lo.len() && lo_[list[by_lo[y]]] <= reach {
                 let j = by_lo[y];
@@ -3428,7 +3491,7 @@ fn pull_to_held(g: &G, opt: &LayeredOptions, xs: &mut [f64], efh: &[u8], eth: &[
         return;
     }
     let mut pulled = vec![0u8; g.n];
-    let gap = |i: usize| half_room(g, opt, g.order[i - 1]) + half_room(g, opt, g.order[i]);
+    let gap = |i: usize| half_room(g, opt, g.order[i - 1], 1) + half_room(g, opt, g.order[i], -1);
     for bit in [1u8, 2] {
         let down = bit > 1;
         // The side the pull comes from, and the one a node must have no edges on to be pulled.
@@ -3497,13 +3560,30 @@ fn pull_to_held(g: &G, opt: &LayeredOptions, xs: &mut [f64], efh: &[u8], eth: &[
     }
 }
 
-fn half_room(g: &G, opt: &LayeredOptions, v: usize) -> f64 {
-    g.w[v] / 2.0
-        + (if g.kind[v] == Kind::Node {
-            opt.node_sep
-        } else {
-            opt.edge_sep
-        }) / 2.0
+// How far each node's room reaches left and right of its middle (`G.left`, `right`), from its
+// width `w` and, for the first `real`, its bias.
+fn reach_of(nodes: &[LNode], w: &[f64], real: usize, n: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut left = vec![0.0; n];
+    let mut right = vec![0.0; n];
+    for i in 0..n {
+        let half = w[i] / 2.0;
+        let bias = if i < real { nodes[i].bias } else { 0.0 };
+        left[i] = half - bias;
+        right[i] = half + bias;
+    }
+    (left, right)
+}
+
+// The room a node, bend or port takes across the flow from its middle towards `side` (-1 left, 1
+// right), with its share of the gap beside it. A port on a group's border is a point that an
+// edge passes through, and needs no more than a bend.
+fn half_room(g: &G, opt: &LayeredOptions, v: usize, side: i32) -> f64 {
+    let sep = if g.kind[v] == Kind::Node {
+        opt.node_sep
+    } else {
+        opt.edge_sep
+    };
+    (if side < 0 { g.left[v] } else { g.right[v] }) + sep / 2.0
 }
 
 // Brandes-Köpf horizontal coordinate assignment: four aligned layouts, balanced.
@@ -3511,7 +3591,9 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
     let n = g.n;
     let max_rank = g.max_rank;
     let segments = g.ef.len();
-    let gap: Vec<f64> = (0..n).map(|i| half_room(g, opt, i)).collect();
+    // The room each node takes towards its left and right neighbour.
+    let gap_l: Vec<f64> = (0..n).map(|i| half_room(g, opt, i, -1)).collect();
+    let gap_r: Vec<f64> = (0..n).map(|i| half_room(g, opt, i, 1)).collect();
     // Neighbours in left-to-right order, so the medians can be read off directly.
     let mut key = vec![0i32; segments];
     for e in 0..segments {
@@ -3532,7 +3614,6 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
     }
     let G {
         kind,
-        w,
         ef,
         et,
         efd,
@@ -3662,7 +3743,7 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
             for i in s + 1..end {
                 let a = if right { order[i] } else { order[i - 1] };
                 let b = if right { order[i - 1] } else { order[i] };
-                let sep = gap[a] + gap[b];
+                let sep = gap_r[order[i - 1]] + gap_l[order[i]];
                 e_from[block_edges] = root[a];
                 e_to[block_edges] = root[b];
                 e_w[block_edges] = if right {
@@ -3737,16 +3818,16 @@ fn position(g: &mut G, opt: &LayeredOptions) -> Vec<f64> {
     let mut mins = [0.0; 4];
     let mut maxs = [0.0; 4];
     for k in 0..4 {
+        // How far the rooms of this placement reach each way.
         let mut lo = f64::INFINITY;
         let mut hi = f64::NEG_INFINITY;
-        let xs = &results[k];
+        let placed = &results[k];
         for i in 0..n {
-            let half = w[i] / 2.0;
-            if xs[i] - half < lo {
-                lo = xs[i] - half;
+            if placed[i] - g.left[i] < lo {
+                lo = placed[i] - g.left[i];
             }
-            if xs[i] + half > hi {
-                hi = xs[i] + half;
+            if placed[i] + g.right[i] > hi {
+                hi = placed[i] + g.right[i];
             }
         }
         mins[k] = lo;

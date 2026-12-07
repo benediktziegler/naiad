@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/compass/route.ts`.
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/compass/route.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `compass`'s orthogonal routes between two ports, the bucketed rect index labels are placed
@@ -103,7 +103,13 @@ impl Space {
 
     /// The first-added rect `r` overlaps, other than those whose owner `skips` says to skip.
     pub fn hit_by(&self, r: &Rect, skips: impl Fn(i64) -> bool) -> Option<Rect> {
-        let ok = |k: usize| !skips(self.owners[k]) && hits(&self.rects[k], r);
+        self.hit_with(r, |o, _| skips(o))
+    }
+
+    /// The first-added rect `r` overlaps, other than those that `skips` says to skip, given the
+    /// owner and the rect.
+    pub fn hit_with(&self, r: &Rect, skips: impl Fn(i64, &Rect) -> bool) -> Option<Rect> {
+        let ok = |k: usize| hits(&self.rects[k], r) && !skips(self.owners[k], &self.rects[k]);
         let mut best: Option<usize> = None;
         let mut consider = |k: usize| {
             if best.is_none_or(|b| k < b) && ok(k) {
@@ -453,61 +459,216 @@ fn run_way(p: &[f64], k: usize) -> f64 {
     }
 }
 
-/// `p` (simplified route points) with each inner run that `blocked` says crosses a node slid
-/// across its direction until it is clear: half a cell gap past the node, or a stub past it, on
-/// the nearer side first (#767). The runs on either side stretch with it; a slide is kept only
-/// when they stay clear and keep their direction. A route with fewer than two bends is returned
-/// as it is (D507 keeps v12's look for those), and so is a run no slide clears. `None` when
-/// nothing moved.
-pub fn detour(p: &[f64], blocked: impl Fn(&Rect) -> Option<Rect>) -> Option<Vec<f64>> {
-    let n = p.len() / 2;
-    if n < 4 {
-        return None;
-    }
-    let mut out: Option<Vec<f64>> = None;
-    for k in 1..=n - 3 {
-        let cur = out.as_deref().unwrap_or(p);
-        if let Some(b) = blocked(&run_box(cur, k))
-            && let Some(q) = slid(cur, k, &b, &blocked)
-        {
-            out = Some(q);
-        }
-    }
-    out
+/// Whether run `j` of `q` still goes the way it went in `p`; a run of no length may go any way.
+fn kept(p: &[f64], q: &[f64], j: usize) -> bool {
+    run_way(p, j) == 0.0 || run_way(q, j) == run_way(p, j)
 }
 
-/// `p` with run `k` slid off the node box `b`, or `None` when no slide keeps it clear.
+fn sign(v: f64) -> f64 {
+    if v > 0.0 {
+        1.0
+    } else if v < 0.0 {
+        -1.0
+    } else {
+        v
+    }
+}
+
+/// `p` with an elbow a stub out of each port whose run is longer than that: the point twice, so
+/// the rest of an end run can slide like an inner run while the stub stays on the port.
+fn elbows(p: &[f64]) -> Vec<f64> {
+    let stub = M.stub;
+    let mut q = p.to_vec();
+    let len = q.len();
+    for (i, j) in [(len - 2, len - 4), (0, 2)] {
+        let ux = sign(q[j] - q[i]);
+        let uy = sign(q[j + 1] - q[i + 1]);
+        // `<= stub` is false for NaN, so a NaN run gains an elbow as upstream's does.
+        if (q[j] - q[i]).abs() + (q[j + 1] - q[i + 1]).abs() <= stub {
+            continue;
+        }
+        let x = q[i] + ux * stub;
+        let y = q[i + 1] + uy * stub;
+        let at = i.max(j);
+        q.splice(at..at, [x, y, x, y]);
+    }
+    q
+}
+
+/// `p` (simplified route points) with each run that `blocked` says crosses a node slid across
+/// its direction until it is clear: half a cell gap past the node, or a stub past it, on the
+/// nearer side first. An end run slides from a stub out of its port, where the route gains an
+/// elbow. The runs on either side stretch with it and keep their direction; one that the slide
+/// puts on a node slides too (D720), and the slide is kept only when all three are clear. `None`
+/// for a route no run of which is blocked, and for a route no slide clears. `fixes` as in `slid`.
+fn detour(p: &[f64], blocked: &dyn Fn(&Rect) -> Option<Rect>, fixes: &[bool]) -> Option<Vec<f64>> {
+    if is_clear(p, blocked) {
+        return None;
+    }
+    let mut out = elbows(p);
+    let mut moved = false;
+    let mut k = 1;
+    while (k as i64) <= (out.len() / 2) as i64 - 3 {
+        if let Some(b) = blocked(&run_box(&out, k))
+            && let Some(q) = slid(&out, k, &b, blocked, fixes)
+        {
+            out = q;
+            moved = true;
+        }
+        k += 1;
+    }
+    moved.then_some(out)
+}
+
+/// Whether no run of `p` is blocked.
+pub fn is_clear(p: &[f64], blocked: &dyn Fn(&Rect) -> Option<Rect>) -> bool {
+    let runs = (p.len() / 2).saturating_sub(1);
+    (0..runs).all(|k| blocked(&run_box(p, k)).is_none())
+}
+
+/// `p` (simplified) detoured past what `blocked` reports and simplified again, or `None` when
+/// nothing moved (upstream returns `p` itself). When `partial` (D720), a detour may leave a run
+/// blocked. Otherwise (D721) it may not, and a slide that clears its neighbours as they are is
+/// taken before a nearer one that has to slide a neighbour too.
+pub fn cleared(
+    p: &[f64],
+    blocked: &dyn Fn(&Rect) -> Option<Rect>,
+    partial: bool,
+) -> Option<Vec<f64>> {
+    let fixes: &[bool] = if partial { &[true] } else { &[false, true] };
+    let moved = detour(p, blocked, fixes)?;
+    // Simplified again: a second pass folds a loop's out-and-back run.
+    let q = simplify(&moved);
+    (partial || is_clear(&q, blocked)).then_some(q)
+}
+
+/// Whether run boxes `a` and `b` lie on one line and run together along it for longer than a
+/// corner, a stub: two edges that leave one port both start with its stub. A crossing is not.
+pub fn alongside(a: &Rect, b: &Rect) -> bool {
+    let flat = a.y1 - a.y0 < 0.5 && b.y1 - b.y0 < 0.5 && (a.y0 - b.y0).abs() < 0.5;
+    let upright = a.x1 - a.x0 < 0.5 && b.x1 - b.x0 < 0.5 && (a.x0 - b.x0).abs() < 0.5;
+    if flat {
+        return jsnum::min(a.x1, b.x1) - jsnum::max(a.x0, b.x0) > M.stub;
+    }
+    upright && jsnum::min(a.y1, b.y1) - jsnum::max(a.y0, b.y0) > M.stub
+}
+
+/// Folds the jog next to `port` (the first point of `p`, or the last when `last`) into the port,
+/// in place: when the route leaves the port by a stub and then jogs across to a place on the
+/// port's own side, the end moves there and leaves straight (D721). The jog must land strictly
+/// inside `port`'s box, which for an end on a node is only the part its ends may meet.
+pub fn fold_jog(p: &mut [f64], port: &Port, last: bool) {
+    if p.len() < 6 {
+        return;
+    }
+    let i = if last { p.len() as i64 - 2 } else { 0 };
+    let d: i64 = if last { -2 } else { 2 };
+    // The coordinate along the side (y for a left or right side), and the one along the normal.
+    let c: i64 = if port.dx != 0.0 { 1 } else { 0 };
+    let at = |o: i64| (i + o) as usize;
+    let v = p[at(2 * d + c)];
+    let stub_out = (p[at(d + c)] - p[at(c)]).abs() < 0.01;
+    let jog_across = (p[at(2 * d + 1 - c)] - p[at(d + 1 - c)]).abs() < 0.01;
+    let (lo, hi) = if c == 1 {
+        (port.y0, port.y1)
+    } else {
+        (port.x0, port.x1)
+    };
+    // `v <= lo || v >= hi` is false for NaN, so a NaN jog folds as upstream's does.
+    if !stub_out || !jog_across || v <= lo || v >= hi {
+        return;
+    }
+    p[at(c)] = v;
+    p[at(d + c)] = v;
+}
+
+/// `p` with run `k` slid off the box `b`, or `None` when no slide keeps it clear. Each entry of
+/// `fixes` is a pass over the slides, nearest first: in a pass that is true, a neighbouring inner
+/// run that the slide puts on a node is slid off it in turn.
 fn slid(
     p: &[f64],
     k: usize,
     b: &Rect,
-    blocked: &impl Fn(&Rect) -> Option<Rect>,
+    blocked: &dyn Fn(&Rect) -> Option<Rect>,
+    fixes: &[bool],
 ) -> Option<Vec<f64>> {
     let flat = (p[2 * k + 1] - p[2 * k + 3]).abs() < 0.01;
-    // The coordinate that slides: y for a flat run, x for an upright one.
-    let c = usize::from(flat);
-    let at = p[2 * k + c];
-    let (lo, hi) = if flat { (b.y0, b.y1) } else { (b.x0, b.x1) };
-    let mut tries = [hi + M.gap / 2.0, lo - M.gap / 2.0, hi + M.stub, lo - M.stub];
+    let at = p[2 * k + usize::from(flat)];
+    let past = |r: &Rect, dir: f64, room: f64| {
+        let (lo, hi) = if flat { (r.y0, r.y1) } else { (r.x0, r.x1) };
+        if dir > 0.0 { hi + room } else { lo - room }
+    };
+    // Past the node's far or near side, by half a gap or by a stub: the nearest first.
+    let mut tries = [
+        (1.0, M.gap / 2.0),
+        (-1.0, M.gap / 2.0),
+        (1.0, M.stub),
+        (-1.0, M.stub),
+    ];
     // Stable, as JavaScript's sort.
     tries.sort_by(|u, v| {
-        ((u - at).abs() - (v - at).abs())
+        ((past(b, u.0, u.1) - at).abs() - (past(b, v.0, v.1) - at).abs())
             .partial_cmp(&0.0)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    for v in tries {
-        let mut q = p.to_vec();
-        q[2 * k + c] = v;
-        q[2 * k + 2 + c] = v;
-        let clear = [k - 1, k, k + 1]
-            .iter()
-            .all(|&j| blocked(&run_box(&q, j)).is_none());
-        let kept = [k - 1, k + 1]
-            .iter()
-            .all(|&j| run_way(&q, j) == run_way(p, j));
-        if clear && kept {
-            return Some(q);
+    for &fix in fixes {
+        for (dir, room) in tries {
+            if let Some(q) = slide_run(p, k, b, blocked, &|r| past(r, dir, room), fix) {
+                return Some(q);
+            }
         }
     }
     None
+}
+
+/// `p` with run `k` slid to `to(b)`, and on past each box it then lands on, the same way, until
+/// it lands on none; `None` when that turns a run beside it around or leaves any of the three
+/// blocked. When `fix`, a neighbour the slide puts on a node is slid off it first.
+fn slide_run(
+    p: &[f64],
+    k: usize,
+    b: &Rect,
+    blocked: &dyn Fn(&Rect) -> Option<Rect>,
+    to: &dyn Fn(&Rect) -> f64,
+    fix: bool,
+) -> Option<Vec<f64>> {
+    // The coordinate that slides: y for a flat run, x for an upright one.
+    let c = usize::from((p[2 * k + 1] - p[2 * k + 3]).abs() < 0.01);
+    let mut q = p.to_vec();
+    let mut hit = Some(*b);
+    while let Some(h) = hit {
+        let v = to(&h);
+        q[2 * k + c] = v;
+        q[2 * k + 2 + c] = v;
+        hit = blocked(&run_box(&q, k));
+    }
+    if !kept(p, &q, k - 1) || !kept(p, &q, k + 1) {
+        return None;
+    }
+    if fix {
+        q = slid_neighbours(q, k, blocked);
+    }
+    [k - 1, k, k + 1]
+        .iter()
+        .all(|&j| blocked(&run_box(&q, j)).is_none())
+        .then_some(q)
+}
+
+/// `p` with each inner run beside run `k` that lies on a node slid off it, where one slide can.
+fn slid_neighbours(p: Vec<f64>, k: usize, blocked: &dyn Fn(&Rect) -> Option<Rect>) -> Vec<f64> {
+    let last = p.len() / 2 - 2;
+    let mut q = p;
+    for j in [k - 1, k + 1] {
+        let on = if j > 0 && j < last {
+            blocked(&run_box(&q, j))
+        } else {
+            None
+        };
+        if let Some(on) = on
+            && let Some(moved) = slid(&q, j, &on, blocked, &[false])
+        {
+            q = moved;
+        }
+    }
+    q
 }

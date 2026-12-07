@@ -1,14 +1,17 @@
 //! Checks the graph-level layout engines against upstream bit for bit, on the random graphs in
 //! `conformance/engine/graph.json` (`layered`), `conformance/engine/sides.json` (`layered` with
-//! named sides), `conformance/engine/compass.json` (`compass`) and `conformance/engine/tree.json`
-//! (`tree`); regenerate them with `node conformance/tools/engine-graph.mjs`.
+//! named sides drawn by `honour_sides`), `conformance/engine/ports.json` (`layered` with edge
+//! ports, then `honour_sides`), `conformance/engine/compass.json` (`compass`) and
+//! `conformance/engine/tree.json` (`tree`); regenerate them with
+//! `node conformance/tools/engine-graph.mjs`.
 
 use naiad_core::layout::compass::layout_compass;
+use naiad_core::layout::sides::honour_sides;
 use naiad_core::layout::units::CELL_ENGINE;
 use naiad_core::layout::{
-    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeHeads, EdgeRouting, EdgeSides, EndMarker,
-    LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode, LayoutSpacing,
-    Padding, Side, Size, TitlePosition, layout, layout_tree,
+    AlignAxis, AlignHint, Axis, Dir, EdgeBorder, EdgeHeads, EdgePort, EdgePorts, EdgeRouting,
+    EdgeSides, EndMarker, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
+    LayoutNode, LayoutSpacing, Padding, Side, Size, TitlePosition, layout, layout_tree,
 };
 use serde_json::Value;
 
@@ -96,6 +99,10 @@ fn graph(g: &Value) -> LayoutGraph {
                         source: e["border"]["source"] == true,
                         target: e["border"]["target"] == true,
                     },
+                    ports: EdgePorts {
+                        source: port(&e["ports"]["source"]),
+                        target: port(&e["ports"]["target"]),
+                    },
                     id: string(&e["id"]).unwrap(),
                     source: string(&e["source"]).unwrap(),
                     target: string(&e["target"]).unwrap(),
@@ -152,6 +159,13 @@ fn side(s: &str) -> Side {
         "bottom" => Side::Bottom,
         _ => Side::Left,
     }
+}
+
+fn port(v: &Value) -> Option<EdgePort> {
+    v.as_object().map(|_| EdgePort {
+        offset: f(&v["offset"]),
+        side: v["side"].as_str().filter(|s| *s != "facing").map(side),
+    })
 }
 
 fn point(v: &Value) -> Option<(f64, f64)> {
@@ -285,9 +299,18 @@ fn compass_matches_upstream() {
     check("compass", layout_compass);
 }
 
+fn layered_then_sides(graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
+    layout(graph).map(|model| honour_sides(graph, model))
+}
+
 #[test]
 fn layered_honours_sides_as_upstream() {
-    check("sides", layout);
+    check("sides", layered_then_sides);
+}
+
+#[test]
+fn layered_holds_ports_as_upstream() {
+    check("ports", layered_then_sides);
 }
 
 #[test]

@@ -84,9 +84,18 @@ pub struct CNode {
     /// Room round a box for its self-loops.
     pub loop_w: f64,
     pub loop_h: f64,
+    /// How far the middle of the room laid out for it lies right of (below) its own middle, where
+    /// a self-loop grows it on one side only.
+    pub bias_x: f64,
+    pub bias_y: f64,
     /// Output: the middle.
     pub x: f64,
     pub y: f64,
+}
+
+// A node's bias across the flow of a level that runs down (`vertical`) or across.
+fn bias_across(node: &CNode, vertical: bool) -> f64 {
+    if vertical { node.bias_x } else { node.bias_y }
 }
 
 /// A node with upstream's defaults (`cnode`).
@@ -107,6 +116,8 @@ pub fn cnode(w: f64, h: f64, parent: i32) -> CNode {
         span: 0.0,
         loop_w: 0.0,
         loop_h: 0.0,
+        bias_x: 0.0,
+        bias_y: 0.0,
         x: 0.0,
         y: 0.0,
     }
@@ -127,6 +138,9 @@ pub struct CEdge {
     pub end: Option<(Size, f64)>,
     /// The ends with an arrowhead, as `LEdge::heads` (D682).
     pub heads: u8,
+    /// Where its ends with a port are held across the flow (D794): `srcDx`, `dstDx`.
+    pub src_dx: Option<f64>,
+    pub dst_dx: Option<f64>,
     /// Output: the route, as (x, y, axis) triples; axis 0 runs along y, 1 along x.
     pub route: Vec<f64>,
     pub label_x: f64,
@@ -900,11 +914,14 @@ impl Compound<'_> {
             let sw = node.w + node.loop_w;
             let sh = node.h + node.loop_h;
             let mut ln = if sized {
-                lnode(
+                // The room laid out for the node, and the bias of its middle.
+                let mut ln = lnode(
                     if vertical { sw } else { sh },
                     if vertical { sh } else { sw },
                     Kind::Node,
-                )
+                );
+                ln.bias = bias_across(node, vertical);
+                ln
             } else {
                 lnode(0.0, 0.0, Kind::Node)
             };
@@ -931,10 +948,19 @@ impl Compound<'_> {
                 edge.label_w = if vertical { e.label_w } else { e.label_h };
                 edge.label_h = if vertical { e.label_h } else { e.label_w };
                 edge.heads = e.heads;
-                edge.tail_dx = self.offset(le.a, le.e, true, sized, vertical);
-                edge.head_dx = self.offset(le.b, le.e, false, sized, vertical);
-                edge.tail_fixed = self.held(le.a, le.e, true);
-                edge.head_fixed = self.held(le.b, le.e, false);
+                let tail = if le.a == e.src { e.src_dx } else { None };
+                let head = if le.b == e.dst { e.dst_dx } else { None };
+                edge.tail_dx = match tail {
+                    Some(dx) => dx,
+                    None => self.offset(le.a, le.e, true, sized, vertical),
+                };
+                edge.head_dx = match head {
+                    Some(dx) => dx,
+                    None => self.offset(le.b, le.e, false, sized, vertical),
+                };
+                edge.tail_fixed = tail.is_some() || self.held(le.a, le.e, true);
+                edge.port = tail.is_some() || head.is_some();
+                edge.head_fixed = head.is_some() || self.held(le.b, le.e, false);
                 if le.a == e.src {
                     edge.tail_end = self.end_room(e.start, vertical);
                 }
@@ -976,15 +1002,32 @@ impl Compound<'_> {
                 } else {
                     ledge(d, self.local[port.inner], 1.0, 0.0, 0.0)
                 };
+                // An end with a port (D794) on the item, held where its plan puts it.
+                let (item, dx) = if port.out {
+                    (e.src, e.src_dx)
+                } else {
+                    (e.dst, e.dst_dx)
+                };
+                let held = if sized && port.inner == item {
+                    dx
+                } else {
+                    None
+                };
                 if port.out {
-                    edge.tail_dx = self.offset(port.inner, port.e, true, sized, vertical);
-                    edge.tail_fixed = self.held(port.inner, port.e, true);
+                    edge.tail_dx = match held {
+                        Some(dx) => dx,
+                        None => self.offset(port.inner, port.e, true, sized, vertical),
+                    };
+                    edge.tail_fixed = held.is_some() || self.held(port.inner, port.e, true);
                     if sized && port.inner == e.src {
                         edge.tail_end = self.end_room(e.start, vertical);
                     }
                 } else {
-                    edge.head_dx = self.offset(port.inner, port.e, false, sized, vertical);
-                    edge.head_fixed = self.held(port.inner, port.e, false);
+                    edge.head_dx = match held {
+                        Some(dx) => dx,
+                        None => self.offset(port.inner, port.e, false, sized, vertical),
+                    };
+                    edge.head_fixed = held.is_some() || self.held(port.inner, port.e, false);
                     if sized && port.inner == e.dst {
                         edge.head_end = self.end_room(e.end, vertical);
                     }
@@ -1716,11 +1759,13 @@ pub fn compound_layout(
                 parent[group[i] as usize] = if p >= 0 { group[p as usize] } else { -1 };
             } else {
                 leaf[i] = lnodes.len() as i64;
-                lnodes.push(lnode(
+                let mut ln = lnode(
                     if vertical { nodes[i].w } else { nodes[i].h },
                     if vertical { nodes[i].h } else { nodes[i].w },
                     Kind::Node,
-                ));
+                );
+                ln.bias = bias_across(&nodes[i], vertical);
+                lnodes.push(ln);
                 of.push(if p >= 0 { group[p as usize] } else { -1 });
             }
         }

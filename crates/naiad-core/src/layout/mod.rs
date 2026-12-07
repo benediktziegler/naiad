@@ -12,7 +12,8 @@ pub mod compound;
 pub mod graph;
 #[allow(clippy::needless_range_loop)]
 pub mod layered;
-mod sides;
+pub mod ports;
+pub mod sides;
 /// The `swimlane` engine.
 pub mod swimlane;
 #[allow(clippy::needless_range_loop)]
