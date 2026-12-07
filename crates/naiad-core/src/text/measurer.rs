@@ -10,7 +10,8 @@ use std::sync::OnceLock;
 use super::fonts::{family_name, family_names};
 use super::metrics::{FACES, Face};
 
-/// Style flags for a text run, as a bit set. Italic and underline do not change table widths.
+/// Style flags for a text run, as a bit set. Italic, underline and strike-through do not
+/// change table widths.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash)]
 pub struct Style(pub u8);
 
@@ -29,6 +30,8 @@ impl Style {
     pub const SUP: Style = Style(16);
     /// Underline.
     pub const UNDERLINE: Style = Style(32);
+    /// Strike-through.
+    pub const STRIKE: Style = Style(64);
 
     /// Whether every flag of `other` is set.
     pub const fn has(self, other: Style) -> bool {

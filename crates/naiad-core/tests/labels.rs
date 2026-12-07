@@ -1,7 +1,11 @@
-//! Checks label layout against upstream on the labels in `conformance/text/labels.json`
-//! (regenerate with `node conformance/tools/text.mjs`).
+//! Checks label layout against upstream on the labels in `conformance/text/labels.json`, and
+//! how labels are read on `conformance/text/sources.json` (regenerate both with
+//! `node conformance/tools/text.mjs`).
 
-use naiad_core::text::{Font, LabelOptions, Markup, Style, TableMeasurer, layout_label_with};
+use naiad_core::text::{
+    Font, LabelOptions, Markup, Style, TableMeasurer, label_source, layout_label_with,
+    markdown_outside,
+};
 use serde_json::Value;
 
 fn close(a: f64, b: f64) -> bool {
@@ -38,7 +42,6 @@ fn matches_upstream() {
                 "emphasis" => Markup::Emphasis,
                 _ => Markup::Plain,
             },
-            no_backslash_break: !case["backslashBreak"].as_bool().unwrap(),
             style: Style(case["style"].as_u64().unwrap() as u8),
             keep_words: false,
             inline: None,
@@ -46,16 +49,25 @@ fn matches_upstream() {
         };
         let b = layout_label_with(text, &font, max, &TableMeasurer, options);
         let want = &case["box"];
-        let lines: Vec<Vec<(String, u8, f64)>> = b
+        type Line = Vec<(String, u8, f64, Option<f64>, Option<f64>)>;
+        let lines: Vec<Line> = b
             .lines
             .iter()
             .map(|l| {
                 l.iter()
-                    .map(|r| (r.text.clone(), r.style.0, r.width))
+                    .map(|r| {
+                        (
+                            r.text.clone(),
+                            r.style.0,
+                            r.width,
+                            r.attrs.font_size,
+                            r.attrs.dy,
+                        )
+                    })
                     .collect()
             })
             .collect();
-        let want_lines: Vec<Vec<(String, u8, f64)>> = want["lines"]
+        let want_lines: Vec<Line> = want["lines"]
             .as_array()
             .unwrap()
             .iter()
@@ -68,6 +80,8 @@ fn matches_upstream() {
                             r[0].as_str().unwrap().to_owned(),
                             r[1].as_u64().unwrap() as u8,
                             r[2].as_f64().unwrap(),
+                            r[3].as_f64(),
+                            r[4].as_f64(),
                         )
                     })
                     .collect()
@@ -83,9 +97,17 @@ fn matches_upstream() {
         let same_lines = lines.len() == want_lines.len()
             && lines.iter().zip(&want_lines).all(|(a, b)| {
                 a.len() == b.len()
-                    && a.iter()
-                        .zip(b)
-                        .all(|(x, y)| x.0 == y.0 && x.1 == y.1 && close(x.2, y.2))
+                    && a.iter().zip(b).all(|(x, y)| {
+                        let opt = |a: Option<f64>, b: Option<f64>| match (a, b) {
+                            (Some(a), Some(b)) => close(a, b),
+                            (a, b) => a == b,
+                        };
+                        x.0 == y.0
+                            && x.1 == y.1
+                            && close(x.2, y.2)
+                            && opt(x.3, y.3)
+                            && opt(x.4, y.4)
+                    })
             });
         let same_nums = |a: &[f64], b: &[f64]| {
             a.len() == b.len() && a.iter().zip(b).all(|(x, y)| close(*x, *y))
@@ -109,5 +131,46 @@ fn matches_upstream() {
         failures.len(),
         cases.len(),
         failures[..failures.len().min(8)].join("\n")
+    );
+}
+
+#[test]
+fn reads_labels_as_upstream() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../conformance/text/sources.json"
+    );
+    let cases: Vec<Value> =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("json");
+    let mut failures = Vec::new();
+    for (c, case) in cases.iter().enumerate() {
+        let label = case["label"].as_str().unwrap();
+        let s = label_source(
+            label,
+            case["markdown"].as_bool().unwrap(),
+            case["alwaysOn"].as_bool().unwrap(),
+        );
+        let markup = if s.markup == Markup::Markdown {
+            "markdown"
+        } else {
+            "plain"
+        };
+        let outside = markdown_outside(&s);
+        if s.text != case["text"].as_str().unwrap()
+            || markup != case["markup"].as_str().unwrap()
+            || outside != case["outside"].as_bool().unwrap()
+        {
+            failures.push(format!(
+                "case {c} {label:?}: {:?} {markup} {outside} vs {} {} {}",
+                s.text, case["text"], case["markup"], case["outside"]
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} of {} differ:\n{}",
+        failures.len(),
+        cases.len(),
+        failures.join("\n")
     );
 }

@@ -400,18 +400,35 @@ impl Checker<'_> {
         out
     }
 
+    /// v12 `sanitizeDirective`: blanks diagram-text `themeVariables` outside its character
+    /// set. A colour function warns `THEME_VARIABLE_DROPPED` instead of falling back silently.
+    fn sanitize_theme_variables(&mut self, out: &mut Object) {
+        for (name, v) in out.iter_mut() {
+            let Value::String(s) = v else { continue };
+            if theme_variable_value(s) {
+                continue;
+            }
+            if is_color_function(s) {
+                let units: Vec<u16> = s.encode_utf16().take(60).collect();
+                let shown = String::from_utf16_lossy(&units);
+                self.warn(
+                    "THEME_VARIABLE_DROPPED",
+                    format!(
+                        "themeVariables.{name} value {} is not allowed and was dropped.",
+                        serde_json::to_string(&shown).unwrap_or_default()
+                    ),
+                );
+            }
+            s.clear();
+        }
+    }
+
     fn value(&mut self, value: &Value, node: Node, path: &str, key: &str) -> Option<Value> {
         match value {
             Value::Object(obj) => {
                 let mut out = self.object(obj, node, path);
-                if key == "themeVariables" {
-                    for v in out.values_mut() {
-                        if let Value::String(s) = v
-                            && !theme_variable_value(s)
-                        {
-                            s.clear();
-                        }
-                    }
+                if path == "themeVariables" {
+                    self.sanitize_theme_variables(&mut out);
                 }
                 Some(Value::Object(out))
             }
@@ -456,6 +473,58 @@ fn theme_variable_value(s: &str) -> bool {
                     b' ' | b'"' | b'#' | b'%' | b'(' | b')' | b',' | b'.' | b';'
                 )
         })
+}
+
+/// Whether `value` is a CSS colour function (or a comma-separated palette holding one) with
+/// balanced parentheses, no `;` or `:` declaration syntax and no trailing tokens.
+fn is_color_function(value: &str) -> bool {
+    if value.contains([';', ':']) || !has_color_function(value) {
+        return false;
+    }
+    let mut d: i64 = 0;
+    let mut closed = false;
+    for ch in value.chars() {
+        d = match ch {
+            '(' if closed => -1,
+            '(' => d + 1,
+            ')' => d - 1,
+            _ if d == 0 && closed && ch != ',' && ch > ' ' => -1,
+            _ => d,
+        };
+        if d < 0 {
+            return false;
+        }
+        closed = d == 0 && (ch == ')' || (closed && ch != ','));
+    }
+    d == 0
+}
+
+/// `/(?:^|,)\s*(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color(?:-mix)?|light-dark)\(/i`.
+fn has_color_function(value: &str) -> bool {
+    const NAMES: [&str; 12] = [
+        "rgb",
+        "rgba",
+        "hsl",
+        "hsla",
+        "hwb",
+        "lab",
+        "lch",
+        "oklab",
+        "oklch",
+        "color",
+        "color-mix",
+        "light-dark",
+    ];
+    let starts = std::iter::once(0).chain(value.match_indices(',').map(|(i, _)| i + 1));
+    starts.into_iter().any(|at| {
+        let rest = value[at..].trim_start_matches(crate::preprocess::is_space);
+        NAMES.iter().any(|n| {
+            rest.len() > n.len()
+                && rest.is_char_boundary(n.len())
+                && rest[..n.len()].eq_ignore_ascii_case(n)
+                && rest[n.len()..].starts_with('(')
+        })
+    })
 }
 
 /// v12 `sanitizeCss`.
@@ -531,20 +600,34 @@ pub fn appearance_keys(sections: &[&str]) -> Vec<&'static str> {
     let Some(Node::Tree(first)) = keys::KEY_TREE.child(sections[0]) else {
         return Vec::new();
     };
+    // Not `curve`: `swimlane.curve` is a diagram-specific key, so the diagram reads each
+    // section's own value and orders them itself.
     first
         .iter()
         .map(|(k, _)| *k)
         .filter(|k| {
-            sections.iter().all(|s| {
-                keys::KEY_TREE
-                    .child(s)
-                    .is_some_and(|t| t.child(k).is_some())
-            })
+            *k != "curve"
+                && sections.iter().all(|s| {
+                    keys::KEY_TREE
+                        .child(s)
+                        .is_some_and(|t| t.child(k).is_some())
+                })
         })
         .collect()
 }
 
-const APPEARANCE_KEYS: [&str; 2] = ["theme", "layout"];
+/// The keys a diagram section may set over the top-level one (v12's `theme` and `layout`, and
+/// `markdownAlwaysOn`), each resolved onto the top level from the first value of its type.
+const APPEARANCE_KEYS: [&str; 3] = ["theme", "layout", "markdownAlwaysOn"];
+
+/// Whether `v` has the type an appearance key must have to count (`APPEARANCE`).
+fn appearance_type(key: &str, v: &Value) -> bool {
+    if key == "markdownAlwaysOn" {
+        v.is_boolean()
+    } else {
+        v.is_string()
+    }
+}
 
 /// [`resolve_appearance`] for a chain of `sections`, highest first (D534): every key of
 /// [`appearance_keys`] is read from the sections of each layer in turn (and, for `theme` and
@@ -568,7 +651,13 @@ pub fn resolve_appearance_in(config: &mut Object, sections: &[&str], layers: &[&
                     .collect::<Vec<_>>()
             })
             .flatten()
-            .find(|v| if top { v.is_string() } else { !v.is_null() });
+            .find(|v| {
+                if top {
+                    appearance_type(key, v)
+                } else {
+                    !v.is_null()
+                }
+            });
         let Some(value) = value else { continue };
         if top {
             js_insert(config, key.into(), value.clone());

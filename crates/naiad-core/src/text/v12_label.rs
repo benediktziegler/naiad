@@ -182,7 +182,6 @@ pub fn v12_label(text: &str) -> (String, LabelOptions<'static>) {
             } else {
                 Markup::Emphasis
             },
-            no_backslash_break: true,
             ..LabelOptions::default()
         },
     )

@@ -104,8 +104,15 @@ fn is_fence(src: &str, start: usize, end: usize, indent: &str) -> bool {
 /// Preprocess one diagram source. Linear in its length; never fails.
 pub fn preprocess(src: &str) -> Preprocessed {
     let mut diagnostics = Vec::new();
-    let (body_start, front_matter) = scan_front_matter(src, &mut diagnostics);
-    let directives = scan_directives(src, body_start, &mut diagnostics);
+    let (body_start, fence_start, front_matter) = scan_front_matter(src, &mut diagnostics);
+    // Directives above the fence still apply; the YAML between the fences is never read for
+    // them. Only whole directive lines are (regex `^\s*%%\{.*` over the lines above the
+    // fence): a `%%{` in a `%%` comment line is comment text. Each line is cut off at its end.
+    let mut directives = Vec::new();
+    for (at, end) in directive_lines(&src[..fence_start]) {
+        scan_directives(&src[..end], at, &mut diagnostics, &mut directives);
+    }
+    scan_directives(src, body_start, &mut diagnostics, &mut directives);
     Preprocessed {
         body_start,
         front_matter,
@@ -114,24 +121,84 @@ pub fn preprocess(src: &str) -> Preprocessed {
     }
 }
 
-fn scan_front_matter(src: &str, diagnostics: &mut Vec<Diagnostic>) -> (usize, Option<FrontMatter>) {
-    // The opening fence is on the first non-blank line.
-    let mut line_start = 0;
-    loop {
-        let first = hspace(src, line_start);
-        let nl = newline_at(src, first);
-        if nl == 0 {
+/// A line terminator as regex `.` and multiline `^` see it.
+fn is_line_terminator(c: char) -> bool {
+    matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+}
+
+/// The matches of `/^\s*%%\{.*/gm` in `src`, as (start, end) offsets, in order.
+fn directive_lines(src: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut p = 0;
+    while p < src.len() {
+        // `p` is a line start. `\s*` may run over blank lines; every line start inside that
+        // run fails or matches as `p` does, at the same `%%{`, so the run is tried once.
+        let q = spaces(src, p);
+        let from = if src[q..].starts_with("%%{") {
+            let end = src[q..]
+                .find(is_line_terminator)
+                .map_or(src.len(), |k| q + k);
+            out.push((p, end));
+            end
+        } else {
+            q
+        };
+        // On to the line start after `from`.
+        let Some(k) = src[from..].find(is_line_terminator) else {
             break;
+        };
+        let c = src[from + k..].chars().next().map_or(1, char::len_utf8);
+        p = from + k + c;
+    }
+    out
+}
+
+/// When the line at `start` is blank, a `%%` comment, or one directive closed on the same line
+/// with nothing after it, the offset of the next line. A line that ends the source is never
+/// skipped: no fence can follow it.
+fn skippable_line(src: &str, start: usize) -> Option<usize> {
+    let first = hspace(src, start);
+    let end = line_end(src, first);
+    if end >= src.len() {
+        return None;
+    }
+    if end > first {
+        if !src[first..].starts_with("%%") {
+            return None;
         }
-        line_start = first + nl;
+        if src.as_bytes().get(first + 2) == Some(&b'{') {
+            let close = src[first + 3..].find("}%%").map(|k| first + 3 + k)?;
+            if close >= end || hspace(src, close + 3) != end {
+                return None;
+            }
+        }
+    }
+    Some(end + newline_at(src, end))
+}
+
+/// The front matter: where the body starts, where the opening fence's line starts (0 without
+/// one), and the block read.
+fn scan_front_matter(
+    src: &str,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> (usize, usize, Option<FrontMatter>) {
+    // The opening fence is on the first line that is not blank, a `%%` comment or a whole
+    // `%%{…}%%` directive.
+    let mut line_start = 0;
+    while let Some(next) = skippable_line(src, line_start) {
+        line_start = next;
     }
     let dash = hspace(src, line_start);
     let open_end = line_end(src, dash);
     let indent = &src[line_start..dash];
     if !is_fence(src, line_start, open_end, indent) {
-        return (0, None);
+        return (0, 0, None);
     }
+    let opener = Range::new(dash, dash + 3);
     let yaml_start = open_end + newline_at(src, open_end);
+    // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
+    // without reading the block; remember the first such line in case no fence has the indent.
+    let mut unindented = None;
     let mut at = yaml_start;
     while at < src.len() {
         let end = line_end(src, at);
@@ -151,12 +218,25 @@ fn scan_front_matter(src: &str, diagnostics: &mut Vec<Diagnostic>) -> (usize, Op
                 indent,
                 diagnostics,
             );
-            return (body_start, Some(fm));
+            return (body_start, line_start, Some(fm));
+        }
+        if unindented.is_none() && !indent.is_empty() && is_fence(src, at, end, "") {
+            unindented = Some(at);
         }
         if end >= src.len() {
             break;
         }
         at = end + newline_at(src, end);
+    }
+    if let Some(u) = unindented {
+        // The block is skipped whole: no YAML and no directive in it is read.
+        diagnostics.push(Diagnostic::warning(
+            "FRONT_MATTER_IGNORED",
+            "The front matter was not read: its closing `---` needs the indent of the opening one.",
+            opener,
+        ));
+        let end = line_end(src, u);
+        return (end + newline_at(src, end), line_start, None);
     }
     let more = if indent.is_empty() {
         ""
@@ -168,7 +248,7 @@ fn scan_front_matter(src: &str, diagnostics: &mut Vec<Diagnostic>) -> (usize, Op
         format!("The front matter is never closed. Add a line with {more}`---` after it."),
         Range::new(src.len(), src.len()),
     ));
-    (src.len(), None)
+    (src.len(), line_start, None)
 }
 
 /// Reads the front matter's YAML: its diagnostics, `title` and `config`.
@@ -264,107 +344,105 @@ fn is_word(c: u8) -> bool {
     c.is_ascii_alphanumeric() || c == b'_'
 }
 
-fn scan_directives(src: &str, from: usize, diagnostics: &mut Vec<Diagnostic>) -> Vec<Directive> {
-    let b = src.as_bytes();
+/// Finds and reads every directive in `src` from `from` on, adding each to `out`.
+fn scan_directives(
+    src: &str,
+    from: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+    out: &mut Vec<Directive>,
+) {
     let find = |pat: &str, at: usize| src.get(at..).and_then(|s| s.find(pat)).map(|i| at + i);
-    let mut out = Vec::new();
     // Each search result is kept while later openers are still before it, and once a search
-    // for `}%%` fails no later opener can close either: the scan stays linear.
-    let mut closable = true;
-    let mut close = 0;
-    let mut eol = 0;
+    // for `}%%` fails (`close` is `None`) no later opener can close either: the scan stays
+    // linear.
+    let mut close = Some(0);
     let mut at = find("%%{", from);
     while let Some(open) = at {
-        if closable && close < open + 3 {
-            match find("}%%", open + 3) {
-                Some(c) => close = c,
-                None => closable = false,
-            }
+        if let Some(c) = close
+            && c < open + 3
+        {
+            close = find("}%%", open + 3);
         }
-        if !closable && eol < open {
-            eol = line_end(src, open);
+        let directive = read_directive(src, open, close, diagnostics);
+        let next = directive.as_ref().map_or(open + 3, |d| d.range.end);
+        if let Some(d) = directive {
+            out.push(d);
         }
-        // An unclosed directive ends at the end of its line; its name must be inside it.
-        let content_end = if closable { close } else { eol };
-        let mut i = open + 3;
-        while i < content_end && is_json_space(b[i]) {
-            i += 1;
-        }
-        let name_start = i;
-        while i < content_end && is_word(b[i]) {
-            i += 1;
-        }
-        if name_start == i {
-            at = find("%%{", open + 3);
-            continue;
-        }
-        if closable {
-            out.push(read_directive(
-                src,
-                open,
-                (name_start, i),
-                close,
-                true,
-                diagnostics,
-            ));
-            at = find("%%{", close + 3);
-        } else {
-            diagnostics.push(Diagnostic::error(
-                "UNCLOSED_DIRECTIVE",
-                "This directive is never closed. Add `}%%` after it.",
-                Range::new(open, open + 3),
-            ));
-            out.push(read_directive(
-                src,
-                open,
-                (name_start, i),
-                content_end,
-                false,
-                diagnostics,
-            ));
-            at = find("%%{", content_end);
-        }
+        at = find("%%{", next);
     }
-    out
 }
 
-/// Reads the directive at `open` whose name is `name` and whose content ends at
-/// `content_end` (the `}%%` when `closed`).
+/// The offset after the white space (regex `\s*`) at `i`.
+fn spaces(src: &str, i: usize) -> usize {
+    src[i..]
+        .char_indices()
+        .find(|(_, c)| !is_space(*c))
+        .map_or(src.len(), |(k, _)| i + k)
+}
+
+/// The offset after the word characters (regex `\w*`) at `i`.
+fn word_end(src: &str, mut i: usize) -> usize {
+    while src.as_bytes().get(i).is_some_and(|&c| is_word(c)) {
+        i += 1;
+    }
+    i
+}
+
+/// Reads the directive opened at `open`, if it has a name: v12's `directiveRegex` needs a word
+/// after `%%{` and blanks, and anything else stays text.
+///
+/// `close` is the offset of the directive's `}%%`, or `None` when nothing closes it. Then it
+/// ends where v12's regex ended it: after the word that follows the name, or else at a line or
+/// paragraph separator (U+2028, U+2029) or the end of the text, and in both cases after the
+/// white space behind that.
 fn read_directive(
     src: &str,
     open: usize,
-    name: (usize, usize),
-    content_end: usize,
-    closed: bool,
+    close: Option<usize>,
     diagnostics: &mut Vec<Diagnostic>,
-) -> Directive {
+) -> Option<Directive> {
     let b = src.as_bytes();
-    let end = if closed { content_end + 3 } else { content_end };
+    let name_start = spaces(src, open + 3);
+    let name_end = word_end(src, name_start);
+    if name_end == name_start {
+        return None;
+    }
+    let mut a = spaces(src, name_end);
+    if b.get(a) == Some(&b':') {
+        a = spaces(src, a + 1);
+    }
+    let (mut z, end) = match close {
+        Some(c) => (c, c + 3),
+        None => {
+            diagnostics.push(Diagnostic::warning(
+                "UNCLOSED_DIRECTIVE",
+                "This directive is never closed, so it takes the text after it. Add `}%%`.",
+                Range::new(open, open + 3),
+            ));
+            let mut z = word_end(src, a);
+            if z == a {
+                z = src[a..]
+                    .find(['\u{2028}', '\u{2029}'])
+                    .map_or(src.len(), |k| a + k);
+            }
+            (z, spaces(src, z))
+        }
+    };
     let mut directive = Directive {
-        name: src[name.0..name.1].to_owned(),
+        name: src[name_start..name_end].to_owned(),
         range: Range::new(open, end),
         args: None,
     };
-    let mut a = name.1;
-    while a < content_end && is_json_space(b[a]) {
-        a += 1;
+    while z > a && src[..z].chars().next_back().is_some_and(is_space) {
+        z -= src[..z].chars().next_back().map_or(1, char::len_utf8);
     }
-    if a < content_end && b[a] == b':' {
-        a += 1;
+    if z <= a {
+        return Some(directive);
     }
-    while a < content_end && is_json_space(b[a]) {
-        a += 1;
-    }
-    let mut z = content_end;
-    while z > a && is_json_space(b[z - 1]) {
-        z -= 1;
-    }
-    if z <= a || !closed {
-        return directive;
-    }
-    if b[a..z].iter().all(|&c| is_word(c)) {
+    // A bare word is a string. Past the trimmed argument comes a blank or `}%%`, never a word.
+    if word_end(src, a) == z {
         directive.args = Some(Value::String(src[a..z].to_owned()));
-        return directive;
+        return Some(directive);
     }
     let reader = JsonReader {
         src,
@@ -387,14 +465,17 @@ fn read_directive(
         }
         Err(e) => {
             diagnostics.append(&mut unsafe_keys);
-            let to = src[e.at..]
-                .chars()
-                .next()
-                .map_or(e.at, |c| e.at + c.len_utf8());
-            diagnostics.push(Diagnostic::warning(e.code, e.message, Range::new(e.at, to)));
+            // An unclosed directive has its warning already, and what it took is rarely JSON.
+            if close.is_some() {
+                let to = src[e.at..]
+                    .chars()
+                    .next()
+                    .map_or(e.at, |c| e.at + c.len_utf8());
+                diagnostics.push(Diagnostic::warning(e.code, e.message, Range::new(e.at, to)));
+            }
         }
     }
-    directive
+    Some(directive)
 }
 
 /// Maximum nesting of arrays and objects in a directive argument.

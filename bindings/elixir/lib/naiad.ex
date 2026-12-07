@@ -62,8 +62,8 @@ defmodule Naiad do
   error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, `"NODE_LIMIT"`, `"DEPTH_LIMIT"`,
   `"OUTPUT_LIMIT"` or `"LAYOUT_LIMIT"`.
 
-  `:security_level` (`"default"` or `"strict"`, which allows only relative links and images;
-  other values warn `"SECURITY_LEVEL"` and act as the default) and `:link_schemes` (the
+  `:security_level` (`"strict"`, the default, or `"stricter"`, which allows only relative
+  links and images; other values warn `"SECURITY_LEVEL"` and act as `"strict"`) and `:link_schemes` (the
   lowercase schemes links may use instead of `http`, `https` and `mailto`) decide which links
   are kept; refused ones warn `"URL_REFUSED"`. `output: %{css_variables: false}` writes theme
   colours, lengths, fonts and filters as values instead of CSS variables, as Mermaid does.

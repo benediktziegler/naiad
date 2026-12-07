@@ -156,13 +156,194 @@ const COLOR_KEYWORDS: &[&str] = &[
 ];
 
 /// A colour an author gives, in a style statement, the config or `themeVariables` (D690): what
-/// [`check_color`] allows, less the words and hex digits CSS does not know.
+/// [`check_color`] allows, less the words and hex digits CSS does not know. A colour
+/// function's arguments are read too (D737).
 pub fn check_css_color(value: &str) -> Option<String> {
-    let v = js_trim(value);
+    // check_color first: its length and depth limits bound the recursion through args_known.
+    let v = check_color(value)?;
     let known = COLOR_KEYWORDS.contains(&v.to_lowercase().as_str())
-        || re_func(v)
-        || crate::theme::color::parse_color(v).is_some();
-    if known { check_color(v) } else { None }
+        || crate::theme::color::parse_color(&v).is_some()
+        || (re_func(&v) && args_known(&v));
+    known.then_some(v)
+}
+
+/// `s` without the ASCII-case-insensitive `prefix`, if it starts with it.
+fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    let head = s.get(..prefix.len())?;
+    head.eq_ignore_ascii_case(prefix)
+        .then(|| &s[prefix.len()..])
+}
+
+/// `RE_CHANNEL_FUNC`: a channel function, or `color()` with a CSS colour space, and its
+/// channels (up to the final `)`).
+fn channel_func(v: &str) -> Option<&str> {
+    let body = v.strip_suffix(')')?;
+    for f in [
+        "rgba(", "rgb(", "hsla(", "hsl(", "hwb(", "lab(", "lch(", "oklab(", "oklch(",
+    ] {
+        if let Some(rest) = strip_prefix_ci(body, f) {
+            return Some(rest);
+        }
+    }
+    let rest = strip_prefix_ci(body, "color(")?.trim_start_matches(is_space);
+    // Longest names first, so that `srgb` does not stop short of `srgb-linear`.
+    const SPACES: [&str; 9] = [
+        "srgb-linear",
+        "srgb",
+        "display-p3",
+        "a98-rgb",
+        "prophoto-rgb",
+        "rec2020",
+        "xyz-d50",
+        "xyz-d65",
+        "xyz",
+    ];
+    SPACES.iter().find_map(|sp| {
+        let after = strip_prefix_ci(rest, sp)?;
+        let c = after.chars().next()?;
+        is_space(c).then(|| &after[c.len_utf8()..])
+    })
+}
+
+/// `RE_CHANNEL`: a number, percentage or angle, or `none`.
+fn is_channel(p: &str) -> bool {
+    if p.eq_ignore_ascii_case("none") {
+        return true;
+    }
+    let l = p.to_ascii_lowercase();
+    let body = l.strip_prefix(['+', '-']).unwrap_or(&l);
+    let body = ["%", "deg", "grad", "rad", "turn"]
+        .iter()
+        .find_map(|u| body.strip_suffix(u))
+        .unwrap_or(body);
+    is_number(body, false)
+}
+
+/// `(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})`, with an optional `%` when `pct`
+/// (`RE_NUMBER`).
+fn is_number(s: &str, pct: bool) -> bool {
+    let s = if pct {
+        s.strip_suffix('%').unwrap_or(s)
+    } else {
+        s
+    };
+    let digits = |d: &str| (1..=10).contains(&d.len()) && d.bytes().all(|c| c.is_ascii_digit());
+    match s.split_once('.') {
+        Some(("", f)) => digits(f),
+        Some((i, f)) => digits(i) && digits(f),
+        None => digits(s),
+    }
+}
+
+/// `s.split(/\s*[,/]\s*|\s+/)`.
+fn split_channels(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    let mut i = 0;
+    while i < s.len() {
+        let ws = s[i..]
+            .char_indices()
+            .find(|(_, c)| !is_space(*c))
+            .map_or(s.len(), |(k, _)| i + k);
+        let sep_end = if matches!(s.as_bytes().get(ws), Some(b',' | b'/')) {
+            let after = ws + 1;
+            Some(
+                s[after..]
+                    .char_indices()
+                    .find(|(_, c)| !is_space(*c))
+                    .map_or(s.len(), |(k, _)| after + k),
+            )
+        } else if ws > i {
+            Some(ws)
+        } else {
+            None
+        };
+        match sep_end {
+            Some(e) => {
+                out.push(&s[from..i]);
+                from = e;
+                i = e;
+            }
+            None => i += s[i..].chars().next().map_or(1, char::len_utf8),
+        }
+    }
+    out.push(&s[from..]);
+    out
+}
+
+/// `RE_TWO_COLOURS`: `color-mix(in <space> [<word> hue],` or `light-dark(`, and the two
+/// colours (up to the final `)`).
+fn two_colours(v: &str) -> Option<&str> {
+    let body = v.strip_suffix(')')?;
+    if let Some(rest) = strip_prefix_ci(body, "light-dark(") {
+        return Some(rest);
+    }
+    let rest = strip_prefix_ci(body, "color-mix(")?.trim_start_matches(is_space);
+    let rest = strip_prefix_ci(rest, "in")?;
+    let after_in = rest.trim_start_matches(is_space);
+    if after_in.len() == rest.len() {
+        return None;
+    }
+    let space_len = after_in
+        .bytes()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == b'-')
+        .count();
+    if space_len == 0 {
+        return None;
+    }
+    let rest = &after_in[space_len..];
+    // `(?:\s+[a-z]+\s+hue)?\s*,`
+    let comma = |r: &str| {
+        r.trim_start_matches(is_space)
+            .strip_prefix(',')
+            .map(str::to_owned)
+    };
+    if let Some(c) = comma(rest) {
+        return Some(&body[body.len() - c.len()..]);
+    }
+    let w = rest.trim_start_matches(is_space);
+    if w.len() == rest.len() {
+        return None;
+    }
+    let word = w.bytes().take_while(u8::is_ascii_alphabetic).count();
+    if word == 0 {
+        return None;
+    }
+    let h = w[word..].trim_start_matches(is_space);
+    if h.len() == w[word..].len() {
+        return None;
+    }
+    let after = strip_prefix_ci(h, "hue")?;
+    comma(after).map(|c| &body[body.len() - c.len()..])
+}
+
+/// One colour [`check_css_color`] keeps, after or before at most one percentage if `pct`.
+fn mix_arg(arg: &str, pct: bool) -> bool {
+    let words = split_top_level(arg, false).unwrap_or_default();
+    let colours: Vec<&String> = words
+        .iter()
+        .filter(|w| !(pct && w.ends_with('%') && is_number(w, true)))
+        .collect();
+    colours.len() == 1 && words.len() < 3 && check_css_color(colours[0]).is_some()
+}
+
+/// False for a colour function whose arguments are not what CSS takes (D737). A channel
+/// function or `color()` takes 3 or 4 numbers, percentages, angles or `none`; relative colours,
+/// `var()`, `calc()` and exponents are refused too. `color-mix()` and `light-dark()` take two
+/// colours. `var()` keeps `check_color`'s check; any other function is refused.
+fn args_known(v: &str) -> bool {
+    if let Some(channels) = channel_func(v) {
+        let parts = split_channels(js_trim(channels));
+        return parts.len() > 2 && parts.len() < 5 && parts.iter().all(|p| is_channel(p));
+    }
+    if let Some(args) = two_colours(v).and_then(|m| split_top_level(m, true)) {
+        let pct = v
+            .as_bytes()
+            .first()
+            .is_some_and(|c| c.eq_ignore_ascii_case(&b'c'));
+        return args.len() == 2 && args.iter().all(|a| mix_arg(a, pct));
+    }
+    strip_prefix_ci(v, "var(").is_some()
 }
 
 /// `^[a-z-]+\s*\(.*\)$`i (`.` stops at line terminators).
@@ -510,6 +691,50 @@ pub fn style_property(name: &str) -> Option<&'static str> {
 /// Checks Mermaid style declarations (`["fill:#f9f", "stroke-width:4px"]`). Unknown properties
 /// and unsafe values are dropped with a warning. Later declarations win.
 pub fn check_style(declarations: &[String], warnings: &mut Vec<Diagnostic>) -> CheckedStyle {
+    check_style_joined(&join_style(declarations), warnings)
+}
+
+/// Whether `s` has a `(` that no `)` after it closes.
+fn open_paren(s: &str) -> bool {
+    let mut depth = 0usize;
+    for c in s.chars() {
+        if c == '(' {
+            depth += 1;
+        } else if c == ')' && depth > 0 {
+            depth -= 1;
+        }
+    }
+    depth > 0
+}
+
+/// `^\s*font-family\s*:`, case-insensitive.
+fn is_font_family(s: &str) -> bool {
+    strip_prefix_ci(s.trim_start_matches(is_space), "font-family")
+        .is_some_and(|r| r.trim_start_matches(is_space).starts_with(':'))
+}
+
+/// The parsers split a statement on every comma, as v12 did. This joins a piece with no `:`
+/// back onto the one before it when that one has an open parenthesis (`rgb(255, 200, 200)`) or
+/// is a `font-family` list (D706). A piece with a `:` always starts a declaration. Give it one
+/// statement's pieces.
+pub fn join_style(declarations: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::with_capacity(declarations.len());
+    for piece in declarations {
+        if let Some(prev) = out.last_mut()
+            && !piece.contains(':')
+            && !js_trim(piece).is_empty()
+            && (open_paren(prev) || is_font_family(prev))
+        {
+            *prev = format!("{}, {}", prev.trim_end_matches(is_space), js_trim(piece));
+        } else {
+            out.push(piece.clone());
+        }
+    }
+    out
+}
+
+/// [`check_style`] of declarations [`join_style`] has joined already.
+pub fn check_style_joined(declarations: &[String], warnings: &mut Vec<Diagnostic>) -> CheckedStyle {
     let mut out = CheckedStyle::default();
     for decl in declarations {
         let at = decl.find(':');
@@ -618,6 +843,64 @@ fn to_base36(mut n: u32) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reads_colour_function_arguments() {
+        // Upstream's `checkCssColor` on each (13.0.0-beta.5).
+        let cases: [(&str, Option<&str>); 24] = [
+            ("rgb(1,2,3)", Some("rgb(1,2,3)")),
+            ("rgb(1 2 3 / 50%)", Some("rgb(1 2 3 / 50%)")),
+            ("rgb(1,2)", None),
+            ("rgb(from red r g b)", None),
+            ("RGBA(1, 2, 3, .5)", Some("RGBA(1, 2, 3, .5)")),
+            ("color(srgb 1 0 0)", Some("color(srgb 1 0 0)")),
+            (
+                "color(srgb-linear 1 0 0 / 1)",
+                Some("color(srgb-linear 1 0 0 / 1)"),
+            ),
+            ("color(foo 1 0 0)", None),
+            (
+                "color-mix(in srgb, red 50%, blue)",
+                Some("color-mix(in srgb, red 50%, blue)"),
+            ),
+            (
+                "color-mix(in oklch longer hue, red, blue)",
+                Some("color-mix(in oklch longer hue, red, blue)"),
+            ),
+            ("color-mix(in srgb, red, blue, green)", None),
+            ("light-dark(red, blue)", Some("light-dark(red, blue)")),
+            ("light-dark(red 50%, blue)", None),
+            ("var(--x)", None),
+            ("calc(1px)", None),
+            ("hsl(120deg 50% 50%)", Some("hsl(120deg 50% 50%)")),
+            ("rgb(1e2,2,3)", None),
+            ("rgb(none 2 3)", Some("rgb(none 2 3)")),
+            ("  red  ", Some("red")),
+            ("#abc", Some("#abc")),
+            ("notacolor", None),
+            ("rgb(1,,2,3)", None),
+            ("color(xyz 1 1 1)", Some("color(xyz 1 1 1)")),
+            (
+                "color-mix(in srgb , red 10% , blue 20%)",
+                Some("color-mix(in srgb , red 10% , blue 20%)"),
+            ),
+        ];
+        for (v, want) in cases {
+            assert_eq!(check_css_color(v).as_deref(), want, "{v}");
+        }
+    }
+
+    #[test]
+    fn joins_style_pieces() {
+        let pieces: Vec<String> = ["fill:rgb(255", " 200", " 200)", "font-family:a", "b", "x:1"]
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect();
+        assert_eq!(
+            join_style(&pieces),
+            ["fill:rgb(255, 200, 200)", "font-family:a, b", "x:1"]
+        );
+    }
+
     use super::*;
 
     #[test]

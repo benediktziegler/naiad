@@ -141,7 +141,7 @@ fn security_options_apply() {
     let out = naiad(&["render"], src);
     assert!(text(&out.stdout).contains("https://example.com"));
     let out = naiad(
-        &["render", "--options", r#"{"securityLevel":"strict"}"#],
+        &["render", "--options", r#"{"securityLevel":"stricter"}"#],
         src,
     );
     assert!(out.status.success());

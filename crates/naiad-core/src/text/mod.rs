@@ -8,14 +8,18 @@
 mod fonts;
 pub mod inline;
 mod label;
+mod label_source;
 mod measurer;
 mod metrics;
-mod unicode;
 mod v12_label;
 
 pub use fonts::{DEFAULT_FONT_FAMILY, family_names, font_size_px};
 pub use inline::{Inline, InlineBox};
-pub use label::{LabelBox, LabelOptions, Markup, Run, layout_label, layout_label_with};
+pub use label::{LabelBox, LabelOptions, Markup, Run, RunAttrs, layout_label, layout_label_with};
 pub use label::{decode_entities, entity_at, plain_lines};
+pub use label_source::{
+    LabelSource, MARKDOWN_NOT_READ, MARKDOWN_NOT_READ_MESSAGE, label_source, markdown_outside,
+    without_end_breaks,
+};
 pub use measurer::{Font, Measurer, SMALLER, Style, TableMeasurer, VerticalMetrics};
 pub use v12_label::v12_label;
