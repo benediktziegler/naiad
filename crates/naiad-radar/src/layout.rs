@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-radar 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/curve.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -10,7 +10,6 @@ use std::f64::consts::PI;
 
 use naiad_core::jsmath;
 use naiad_core::jsnum;
-use naiad_core::preprocess::js_trim;
 use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
 use naiad_core::theme::Theme;
 
@@ -21,6 +20,8 @@ use crate::model::{Graticule, RadarModel, largest_entry};
 const LABEL_PAD: f64 = 4.0;
 const ANCHOR_THRESHOLD: f64 = 0.01;
 const LEGEND_ROW: f64 = 20.0;
+/// The room between a moved title and the axis label it would meet.
+const TITLE_LABEL_GAP: f64 = 4.0;
 const LEGEND_TEXT_GAP: f64 = 4.0;
 const LEGEND_FACTOR: f64 = 3.0 / 4.0;
 /// v12 writes `radarCurve-0` … `radarCurve-11`: a curve takes slot `index mod 12`.
@@ -306,18 +307,31 @@ fn place_at(text: LabelBox, at: Point, anchor: Anchor, baseline: Baseline) -> Pl
     }
 }
 
-/// The source of a markdown string, `/^("?)`([^]*)`\1$/` on the trimmed text.
-fn markdown_string(text: &str) -> Option<&str> {
-    let t = js_trim(text);
-    let inner = |s: &'_ str| -> Option<(usize, usize)> {
-        (s.len() >= 2 && s.starts_with('`') && s.ends_with('`')).then(|| (1, s.len() - 1))
-    };
-    if let Some(q) = t.strip_prefix('"').and_then(|r| r.strip_suffix('"'))
-        && let Some((a, b)) = inner(q)
-    {
-        return Some(&q[a..b]);
+/// The title (`:41-45`): middle-anchored on the centre at the canvas top, `hanging`. When its
+/// box meets an axis label, it moves up to `TITLE_LABEL_GAP` above that label's top, again
+/// until it meets none (D739); with no overlap it is where v12 put it.
+fn title_of(text: LabelBox, center: Point, spokes: &[Spoke]) -> Placed {
+    let mut title = place_at(
+        text,
+        Point {
+            x: center.x,
+            y: 0.0,
+        },
+        Anchor::Middle,
+        Baseline::Hanging,
+    );
+    // Each move puts the title above the label it met, so it meets that one no more.
+    for _ in 0..=spokes.len() {
+        let Some(hit) = spokes.iter().find(|s| meets(&title.rect, &s.label.rect)) else {
+            break;
+        };
+        title.rect.y = hit.label.rect.y - TITLE_LABEL_GAP - title.rect.height;
     }
-    inner(t).map(|(a, b)| &t[a..b])
+    title
+}
+
+fn meets(a: &Rect, b: &Rect) -> bool {
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
 /// The union of what is drawn.
@@ -379,45 +393,47 @@ pub fn layout_radar(
         curve: theme.number("radarCurveStrokeWidth"),
         graticule: theme.number("radarGraticuleStrokeWidth"),
     };
-    let measure = |text: &str, f: &Font| match markdown_string(text) {
-        Some(md) => layout_label_with(
-            md,
+    // Every label through core's label handler (#1368, #1394), which also warns about markdown
+    // that is drawn as written. A label the parser marked as a markdown string holds its
+    // backticks, without its quotes; the text between them is the markdown.
+    let measure = |text: &str, f: &Font, markdown: bool| {
+        let written = if markdown {
+            &text[1..text.len() - 1]
+        } else {
+            text
+        };
+        let source = theme.read_label(written, markdown);
+        layout_label_with(
+            &source.text,
             f,
             f64::INFINITY,
             measurer,
             LabelOptions {
                 inline: Some(theme.inline()),
-                markdown: true,
+                markup: source.markup,
                 ..LabelOptions::default()
             },
-        ),
-        None => layout_label_with(
-            text,
-            f,
-            f64::INFINITY,
-            measurer,
-            LabelOptions {
-                inline: Some(theme.inline()),
-                ..LabelOptions::default()
-            },
-        ),
+        )
     };
     // Measure first: axis labels, legend rows, the title.
     let axis_text: Vec<LabelBox> = model
         .axes
         .iter()
-        .map(|a| measure(&a.label, &fonts.axis))
+        .map(|a| measure(&a.label, &fonts.axis, a.markdown))
         .collect();
     let legend_text: Vec<LabelBox> = if model.options.show_legend {
         model
             .curves
             .iter()
-            .map(|c| measure(&c.label, &fonts.legend))
+            .map(|c| measure(&c.label, &fonts.legend, c.markdown))
             .collect()
     } else {
         Vec::new()
     };
-    let title_text = model.title.as_deref().map(|t| measure(t, &fonts.title));
+    let title_text = model
+        .title
+        .as_deref()
+        .map(|t| measure(t, &fonts.title, false));
 
     let n = model.axes.len();
     let center = Point {
@@ -533,17 +549,7 @@ pub fn layout_radar(
             row
         })
         .collect();
-    let title = title_text.map(|t| {
-        place_at(
-            t,
-            Point {
-                x: center.x,
-                y: 0.0,
-            },
-            Anchor::Middle,
-            Baseline::Hanging,
-        )
-    });
+    let title = title_text.map(|t| title_of(t, center, &spokes));
 
     let mut b = Bounds {
         x0: f64::INFINITY,
