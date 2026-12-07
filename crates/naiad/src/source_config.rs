@@ -172,7 +172,10 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         options,
         warnings,
         layout_warnings: match own {
-            Some(own) => layout_warning(layout, own).into_iter().collect(),
+            Some(own) => layout_warning(layout, own)
+                .into_iter()
+                .chain(lanes_not_drawn(layout, id))
+                .collect(),
             None => Vec::new(),
         },
         layout: layout.to_owned(),
@@ -260,6 +263,20 @@ fn section_theme<'a>(options: &'a Options, id: &str) -> Option<&'a Value> {
             .filter(|theme| theme.is_string());
     }
     None
+}
+
+/// D862 (#690): any graph type may select `swimlane` (D535), but only flowchart's lane part
+/// reaches the drawing: any other type's groups are placed as plain groups, with one warning.
+fn lanes_not_drawn(layout: &str, id: &str) -> Option<Diagnostic> {
+    (layout == "swimlane" && !matches!(id, "flowchart" | "swimlane")).then(|| {
+        Diagnostic::warning(
+            "SWIMLANE_LANES_NOT_DRAWN",
+            format!(
+                "Layout \"swimlane\" draws lanes only for flowchart; this {id} diagram's groups are placed side by side as plain groups."
+            ),
+            Range::default(),
+        )
+    })
 }
 
 /// The warning for a layout naiad does not have: it lays out with the diagram's own engine

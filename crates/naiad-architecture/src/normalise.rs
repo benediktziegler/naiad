@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/parser/normalise.ts` and
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/parser/normalise.ts` and
 // `src/codes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -52,6 +52,8 @@ pub struct GroupNode {
     pub name: Name,
     pub icon: Option<String>,
     pub label: Option<String>,
+    /// The label was written as a markdown string (#1368).
+    pub label_markdown: bool,
     pub parent: Option<Name>,
 }
 
@@ -61,7 +63,10 @@ pub struct ServiceNode {
     pub name: Name,
     pub icon: Option<String>,
     pub icon_text: Option<String>,
+    /// The text icon was written as a markdown string.
+    pub icon_text_markdown: bool,
     pub label: Option<String>,
+    pub label_markdown: bool,
     pub parent: Option<Name>,
 }
 
@@ -87,6 +92,7 @@ pub struct EdgeNode {
     pub lhs: EndNode,
     pub rhs: EndNode,
     pub label: Option<String>,
+    pub label_markdown: bool,
 }
 
 /// A parsed `align` statement.
@@ -371,6 +377,7 @@ impl Normaliser<'_> {
                 id: g.name.value.clone(),
                 icon: g.icon.clone(),
                 title: g.label.clone(),
+                title_markdown: g.label.is_some() && g.label_markdown,
                 parent,
                 ast_id: g.ast.clone(),
             });
@@ -389,7 +396,9 @@ impl Normaliser<'_> {
                 id: s.name.value.clone(),
                 icon: s.icon.clone(),
                 icon_text: s.icon_text.clone(),
+                icon_text_markdown: s.icon_text.is_some() && s.icon_text_markdown,
                 title: s.label.clone(),
+                title_markdown: s.label.is_some() && s.label_markdown,
                 parent,
                 ast_id: s.ast.clone(),
             });
@@ -532,6 +541,7 @@ impl Normaliser<'_> {
             rhs_into: rhs.into,
             rhs_group,
             title: e.label.clone(),
+            title_markdown: e.label.is_some() && e.label_markdown,
             ast_id: e.ast.clone(),
         })
     }

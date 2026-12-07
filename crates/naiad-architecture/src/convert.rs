@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/parser/convert.ts`.
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/parser/convert.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Value conversion as v12 ran it: `ArchitectureValueConverter` for icons and labels,
@@ -36,6 +36,23 @@ pub fn string_value(image: &str) -> String {
         }
     }
     out
+}
+
+/// `/^"`[^`]*`"$/`.
+fn quoted_markdown(s: &str) -> bool {
+    s.strip_prefix("\"`")
+        .and_then(|t| t.strip_suffix("`\""))
+        .is_some_and(|t| !t.contains('`'))
+}
+
+/// Whether an ARCH_TITLE (`[…]`) or a text icon's STRING (`"…"`) is written as a quoted
+/// markdown string, `"`…`"` (#1368). Its conversion takes the quotes off and leaves bare
+/// backticks, which are drawn as written, so the parser marks it.
+pub fn is_markdown_string(image: &str) -> bool {
+    quoted_markdown(js_trim(image))
+        || quoted_markdown(js_trim(
+            image.get(1..image.len().saturating_sub(1)).unwrap_or(""),
+        ))
 }
 
 /// ARCH_ICON, `(name)`: the name without its parentheses.

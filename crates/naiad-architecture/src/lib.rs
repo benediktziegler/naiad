@@ -45,6 +45,9 @@ use naiad_core::{Diagnostic, Error, Rendered, Severity};
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "architecture";
 
+/// The `architecture` section sets a key v13 reads nowhere (#1222, D763): one of the six fcose
+/// settings, `fontSize` (D507) or `useWidth`. One per render, naming every set key.
+pub const ARCHITECTURE_SETTINGS_IGNORED: &str = "ARCHITECTURE_SETTINGS_IGNORED";
 /// `architecture.iconSize` or `architecture.padding` is not a number from 0 up to 10000.
 pub const ARCHITECTURE_CONFIG_IGNORED: &str = "ARCHITECTURE_CONFIG_IGNORED";
 
@@ -197,6 +200,7 @@ pub fn render_with_layout(
         return Err(Error::Parse { diagnostics });
     }
     let (icon_size, padding) = config.lengths(&mut diagnostics);
+    diagnostics.extend(config.settings_ignored());
     let theme = Theme::with_tables(theme, &[&tables::ARCHITECTURE], id, &mut diagnostics);
     diagnostics.extend(placement_ignored(&model, layout));
     let laid =
