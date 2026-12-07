@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.5, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Sequence lexer: a state machine mirroring the start conditions and rule order of v12's
@@ -23,6 +23,8 @@ enum S {
     AccTitle,
     AccDescr,
     AccDescrMultiline,
+    /// Entered after an arrow: v12 added it after 12.4.1 (mermaid-js/mermaid#8830, D875).
+    ArrowEnd,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -450,7 +452,33 @@ impl<'a> SequenceLexer<'a> {
             S::Config => self.config(c),
             S::AccTitle | S::AccDescr => self.acc_value(),
             S::AccDescrMultiline => self.acc_descr_multiline(c),
+            S::ArrowEnd => self.arrow_end(c),
         }
+    }
+
+    /// Right after an arrow (D875): a `-` or `+` is the activation shortcut, never the start of
+    /// another arrow (`B-->>-xA` deactivates `B` and sends to `xA`). A run of blanks that does
+    /// not start with a line break is skipped whole, as the initial state skips it. Anything
+    /// else, a line break directly after the arrow included, leaves the state without reading a
+    /// character (jison's empty rule), and the initial state reads it.
+    fn arrow_end(&mut self, c: u32) -> bool {
+        let p = self.p;
+        if is_line_blank(c) {
+            let mut e = p;
+            while e < self.n && is_space(self.ch(e)) {
+                e += 1;
+            }
+            self.p = e;
+            return true;
+        }
+        self.pop();
+        if c == DASH {
+            return self.emit(t::MINUS, p, p + 1);
+        }
+        if c == PLUS {
+            return self.emit(t::PLUS, p, p + 1);
+        }
+        true
     }
 
     fn initial(&mut self, c: u32) -> bool {
@@ -661,7 +689,9 @@ impl<'a> SequenceLexer<'a> {
         let p = self.p;
         for (word, k) in ARROWS {
             if self.literal(word, p) {
-                return self.emit(k, p, p + word.len());
+                self.emit(k, p, p + word.len());
+                self.push(S::ArrowEnd);
+                return true;
             }
         }
         false

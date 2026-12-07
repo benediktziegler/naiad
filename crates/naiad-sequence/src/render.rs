@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/arrows.ts` and `src/render/symbols.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -613,6 +613,35 @@ fn draw_fragments(sc: &mut Scene<'_>) {
     sc.w.close();
 }
 
+/// A multi-line label's lines at the edge `messageAlign` or `noteAlign` names, as v12 anchors
+/// each line (`text-anchor` start or end, #1241): `left` starts every line at the box's left
+/// edge, `right` ends every line at its right edge. Each line keeps its own indent (a bullet's
+/// hang). `center`, and a one-line label, draw as measured.
+fn aligned<'l>(text: &'l LabelBox, align: Option<&str>) -> std::borrow::Cow<'l, LabelBox> {
+    use std::borrow::Cow;
+    if text.lines.len() < 2 {
+        return Cow::Borrowed(text);
+    }
+    match align {
+        Some("left") => Cow::Owned(LabelBox {
+            left: true,
+            ..text.clone()
+        }),
+        Some("right") => Cow::Owned(LabelBox {
+            left: true,
+            // `widths` include each line's own indent: the text after it ends flush.
+            indents: text
+                .widths
+                .iter()
+                .enumerate()
+                .map(|(i, w)| text.width - w + text.indents.get(i).copied().unwrap_or(0.0))
+                .collect(),
+            ..text.clone()
+        }),
+        _ => Cow::Borrowed(text),
+    }
+}
+
 fn draw_notes(sc: &mut Scene<'_>) {
     let (fill, stroke, text) = sc.paint.note.clone().expect("notes are painted");
     let mut a: Vec<Attr> = vec![("class", s("notes"))];
@@ -643,7 +672,7 @@ fn draw_notes(sc: &mut Scene<'_>) {
         );
         let l = &nt.label;
         sc.w.label(
-            &l.text,
+            &aligned(&l.text, sc.ctx.config.note_align.as_deref()),
             centre_x(l.x, l.width),
             centre_x(l.y, l.height),
             &[
@@ -679,7 +708,7 @@ fn draw_messages(sc: &mut Scene<'_>) {
         );
         if let Some(l) = &msg.label {
             sc.w.label(
-                &l.text,
+                &aligned(&l.text, sc.ctx.config.message_align.as_deref()),
                 centre_x(l.x, l.width),
                 centre_x(l.y, l.height),
                 &[
