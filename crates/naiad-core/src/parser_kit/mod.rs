@@ -89,6 +89,12 @@ pub fn string(s: &[u16]) -> String {
     String::from_utf16_lossy(s)
 }
 
+/// Whether core decodes the named reference `&name;` (`entityAt`). A placeholder or `#name;`
+/// whose name it cannot decode stays `#name;`, as the author wrote it (D561).
+pub fn named_entity_known(name: &[u16]) -> bool {
+    crate::text::entity_at(&format!("&{};", String::from_utf16_lossy(name)), 0).is_some()
+}
+
 /// Whether `s[at..]` starts with the ASCII text `lit`.
 pub fn starts_with(s: &[u16], at: usize, lit: &str) -> bool {
     let b = lit.as_bytes();

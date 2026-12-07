@@ -11,8 +11,9 @@ use naiad_core::text::entity_at;
 const OPEN: &str = "ﬂ°";
 const CLOSE: &str = "¶ß";
 
-/// `raw` with each placeholder as the character its code stands for; a name core does not
-/// know stays `&name;`, as a browser shows it.
+/// `raw` with each placeholder as the character its code stands for. A code core cannot decode
+/// is as the author wrote it: `#name;` for a name (D561; v12 drew `&name;`), and v12's `&#…;`
+/// for a number.
 pub fn shown(raw: &str) -> String {
     if !raw.contains(OPEN) {
         return raw.to_owned();
@@ -43,7 +44,14 @@ pub fn shown(raw: &str) -> String {
         out.push_str(&raw[from..i]);
         match hit {
             Some((text, len)) if len == r.len() => out.push_str(&text),
-            _ => out.push_str(&r),
+            // A number core cannot decode is v12's `&#…;`.
+            _ if numeric => out.push_str(&r),
+            // A name core cannot decode is as the author wrote it (D561).
+            _ => {
+                out.push('#');
+                out.push_str(name);
+                out.push(';');
+            }
         }
         from = close + CLOSE.len();
         search = from;
