@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-journey 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/env.ts`, `src/layout/faces.ts`,
 // `src/layout/extent.ts` and `src/score.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -9,9 +9,7 @@
 use std::collections::HashMap;
 
 use naiad_core::svg::{PathBuilder, check_style};
-use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
-};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
 
@@ -407,18 +405,23 @@ struct Env<'a> {
     m: Metrics,
     fonts: Fonts,
     measurer: &'a dyn Measurer,
-    inline: &'a Inline,
+    theme: &'a Theme,
 }
 
 impl Env<'_> {
-    fn measure(&self, text: &str, font: &Font, max: f64) -> LabelBox {
+    /// A label read by the label rule (#1368) and laid out in `font`, wrapped at `max`;
+    /// `keep_words` keeps a word wider than that whole.
+    fn measure(&self, text: &str, font: &Font, max: f64, keep_words: bool) -> LabelBox {
+        let source = self.theme.read_label(text, false);
         layout_label_with(
-            text,
+            &source.text,
             font,
             if max > 0.0 { max } else { 1.0 },
             self.measurer,
             LabelOptions {
-                inline: Some(self.inline),
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
+                keep_words,
                 ..LabelOptions::default()
             },
         )
@@ -452,8 +455,14 @@ fn mouth_of(score: f64) -> Mouth {
     }
 }
 
-fn face_y(m: &Metrics, drawn: f64) -> f64 {
-    m.face_top + (SCORE_MAX - drawn) * m.face_step
+/// The y of a face's centre for a score already drawn to the scale, `drop` below v12's (D615).
+fn face_y(m: &Metrics, drawn: f64, drop: f64) -> f64 {
+    m.face_top + drop + (SCORE_MAX - drawn) * m.face_step
+}
+
+/// The y of the lowest face place, where every task line ends.
+fn line_end(m: &Metrics) -> f64 {
+    face_y(m, SCORE_MIN, 0.0)
 }
 
 /// v12's d3 arc band, half a ring between `mouth_inner` and `mouth_outer`.
@@ -468,8 +477,8 @@ fn arc_band(m: &Metrics, cx: f64, cy: f64, from: f64) -> String {
         .done()
 }
 
-fn face_of(m: &Metrics, cx: f64, score: f64) -> Face {
-    let cy = face_y(m, drawn_score(score));
+fn face_of(m: &Metrics, cx: f64, score: f64, drop: f64) -> Face {
+    let cy = face_y(m, drawn_score(score), drop);
     let mouth = mouth_of(score);
     let mouth_path = match mouth {
         Mouth::Smile => arc_band(m, cx, cy + m.smile_drop, 1.0),
@@ -515,7 +524,7 @@ fn legend_of(env: &Env<'_>, slots: &[(String, usize)]) -> (Vec<LegendEntry>, f64
     let mut widest = 0.0f64;
     let mut y = m.legend_top;
     for (actor, slot) in slots {
-        let text = env.measure(actor, &env.fonts.legend, m.max_label_width);
+        let text = env.measure(actor, &env.fonts.legend, m.max_label_width, false);
         let (w, h, baseline) = (text.width, text.height, text.baseline);
         legend.push(LegendEntry {
             actor: actor.clone(),
@@ -597,25 +606,85 @@ fn section_of(model: &JourneyModel, t: &Task) -> Option<usize> {
     model.sections.iter().rposition(|s| s.name == t.section)
 }
 
+/// Task names, widths and section labels (D558, #649): names wrap at `width` but keep a word
+/// wider than that whole, and a task box grows to its widest line. A section name wider than
+/// its run of tasks shares the extra width out evenly among them. Names that fit keep v12's
+/// `width`. The section labels are by the index of the run's first task.
+fn widths_of(
+    model: &JourneyModel,
+    env: &Env<'_>,
+) -> (Vec<LabelBox>, Vec<f64>, Vec<Option<LabelBox>>) {
+    let m = &env.m;
+    let all = &model.tasks;
+    let names: Vec<LabelBox> = all
+        .iter()
+        .map(|t| env.measure(&t.name, &env.fonts.task, m.width, true))
+        .collect();
+    let mut widths: Vec<f64> = names.iter().map(|n| jsnum::max(m.width, n.width)).collect();
+    let mut runs: Vec<Option<LabelBox>> = vec![None; all.len()];
+    let mut last = "";
+    for (i, t) in all.iter().enumerate() {
+        if t.section == last {
+            continue;
+        }
+        last = &t.section;
+        let mut end = i + 1;
+        while all.get(end).is_some_and(|n| n.section == t.section) {
+            end += 1;
+        }
+        let mut width = (end - i - 1) as f64 * m.task_margin;
+        for w in &widths[i..end] {
+            width += w;
+        }
+        let text = env.measure(&t.section, &env.fonts.task, width, true);
+        let extra = (text.width - width) / (end - i) as f64;
+        if extra > 0.0 {
+            for w in &mut widths[i..end] {
+                *w += extra;
+            }
+        }
+        runs[i] = Some(text);
+    }
+    (names, widths, runs)
+}
+
+/// How far a label taller than `height` grows its box: the tallest one's overflow, else 0.
+fn growth<'l>(labels: impl IntoIterator<Item = &'l LabelBox>, height: f64) -> f64 {
+    labels
+        .into_iter()
+        .fold(0.0, |most, l| jsnum::max(most, l.height - height))
+}
+
+/// How far grown bands move the task row, and grown bands and tasks the faces (D615).
+#[derive(Debug, Clone, Copy)]
+struct Drops {
+    tasks: f64,
+    faces: f64,
+}
+
 /// v12 `drawTasks`: a band per run of tasks under one section name, a box per task.
 fn tasks_of(
     model: &JourneyModel,
     env: &Env<'_>,
     left: f64,
     slots: &HashMap<&str, usize>,
-) -> (Vec<Band>, Vec<TaskBox>) {
+) -> (Vec<Band>, Vec<TaskBox>, Drops) {
     let m = &env.m;
-    let pitch = m.width + m.task_margin;
-    let task_y = m.task_rows * m.height + m.diagram_margin_y;
+    let all = &model.tasks;
+    let (names, widths, mut runs) = widths_of(model, env);
+    let band_growth = growth(runs.iter().flatten(), m.height);
+    let drops = Drops {
+        tasks: band_growth,
+        faces: band_growth + growth(&names, m.height),
+    };
+    let task_y = m.task_rows * m.height + m.diagram_margin_y + drops.tasks;
     let mut bands: Vec<Band> = Vec::new();
     let mut tasks = Vec::new();
-    let all = &model.tasks;
-    let mut last = "";
     let mut band: Option<usize> = None;
     let mut slot = 0;
-    for (i, t) in all.iter().enumerate() {
-        let x = left + i as f64 * pitch;
-        if t.section != last {
+    let mut x = left;
+    for ((i, t), name) in all.iter().enumerate().zip(names) {
+        if let Some(text) = runs[i].take() {
             let mut count = 1;
             while all.get(i + count).is_some_and(|n| n.section == t.section) {
                 count += 1;
@@ -623,15 +692,16 @@ fn tasks_of(
             let at = section_of(model, t);
             band = Some(bands.len());
             slot = bands.len() % SECTION_SLOTS;
-            let c = count as f64;
-            let width = c * m.width + (c - 1.0) * m.task_margin;
-            let text = env.measure(&t.section, &env.fonts.task, width);
+            let mut width = (count - 1) as f64 * m.task_margin;
+            for w in &widths[i..i + count] {
+                width += w;
+            }
             // A label taller than the band grows it downward; its top stays at v12's.
             let rect = Rect {
                 x,
                 y: m.band_top,
                 width,
-                height: m.height.max(text.height),
+                height: jsnum::max(m.height, text.height),
             };
             bands.push(Band {
                 rect,
@@ -643,17 +713,17 @@ fn tasks_of(
                 slot,
                 label: centred(text, rect),
             });
-            last = &t.section;
         }
-        let text = env.measure(&t.name, &env.fonts.task, m.width);
-        // A label taller than the box grows it downward; the top edge, dots and face stay.
+        let width = widths[i];
+        // A label taller than the box grows it downward; the line, the face and the arrow move
+        // down with the tallest box (D615).
         let rect = Rect {
             x,
             y: task_y,
-            width: m.width,
-            height: m.height.max(text.height),
+            width,
+            height: jsnum::max(m.height, name.height),
         };
-        let cx = x + m.width / 2.0;
+        let cx = x + width / 2.0;
         let mut dots: Vec<Dot> = Vec::new();
         for actor in &t.people {
             let Some(&s) = slots.get(actor.as_str()) else {
@@ -676,22 +746,23 @@ fn tasks_of(
             ast: t.ast.clone(),
             slot,
             band,
-            label: centred(text, rect),
-            line: (cx, task_y, face_y(m, SCORE_MIN).max(task_y)),
-            face: face_of(m, cx, t.score),
+            label: centred(name, rect),
+            line: (cx, task_y, jsnum::max(line_end(m) + drops.faces, task_y)),
+            face: face_of(m, cx, t.score, drops.faces),
             dots,
         });
+        x += width + m.task_margin;
     }
-    (bands, tasks)
+    (bands, tasks, drops)
 }
 
 /// The arrow under the tasks: from `left` to a task margin past the last task.
-fn activity_of(m: &Metrics, left: f64, tasks: &[TaskBox]) -> Activity {
+fn activity_of(m: &Metrics, left: f64, tasks: &[TaskBox], drop: f64) -> Activity {
     let end = tasks.last().map_or(left, |t| t.rect.x + t.rect.width);
     let w = m.activity_stroke;
     let tip = end + m.task_margin;
     let x2 = tip - m.head_reach * w;
-    let y = m.activity_rows * m.height;
+    let y = m.activity_rows * m.height + drop;
     let back = x2 - m.head_back * w;
     let head = PathBuilder::new()
         .move_to(back, y - m.head_half * w)
@@ -710,14 +781,13 @@ fn activity_of(m: &Metrics, left: f64, tasks: &[TaskBox]) -> Activity {
 
 fn title_of(model: &JourneyModel, env: &Env<'_>, left: f64) -> Option<Placed> {
     let title = model.title.as_ref()?;
-    let text = env.measure(title, &env.fonts.title, f64::INFINITY);
-    if text.lines.is_empty() {
-        return None;
-    }
+    let text = env.measure(title, &env.fonts.title, f64::INFINITY, false);
+    let last = text.lines.len().checked_sub(1)?;
+    let baseline = |i: usize| text.baseline_of(i);
     Some(Placed {
         rect: Rect {
             x: left,
-            y: env.m.title_baseline - text.baseline,
+            y: env.m.title_baseline - text.baseline - (baseline(last) - baseline(0)),
             width: text.width,
             height: text.height,
         },
@@ -812,7 +882,7 @@ pub fn layout_journey(
         m,
         fonts,
         measurer,
-        inline: theme.inline(),
+        theme,
     };
     warn_scores(&model.tasks, warnings);
     let slots = actor_slots(model);
@@ -826,8 +896,8 @@ pub fn layout_journey(
         m.left_margin.max(m.legend_text_x + inset + widest + inset)
     };
     let by_name: HashMap<&str, usize> = slots.iter().map(|(a, s)| (a.as_str(), *s)).collect();
-    let (bands, tasks) = tasks_of(model, &env, left, &by_name);
-    let activity = activity_of(&m, left, &tasks);
+    let (bands, tasks, drops) = tasks_of(model, &env, left, &by_name);
+    let activity = activity_of(&m, left, &tasks, drops.faces);
     let title = title_of(model, &env, left);
     let mut out = JourneyLayout {
         legend,
