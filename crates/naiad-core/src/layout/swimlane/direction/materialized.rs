@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/direction/materializedGeometry.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/direction/materializedGeometry.ts`, with
+// @mermaid-js/core 13.0.0-beta.5's changes (routes kept out of their own boxes).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The clean-up passes that work on the geometry the renderer will draw: terminal lanes,
@@ -1825,11 +1826,15 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
             edges: order,
         }
     };
+    // A candidate meets a node: another node's box with its buffer, or the inside of one of its
+    // own two (#1426). A route may end on its boxes' borders but not run through them.
     let hits_node = |e: &LEdge, path: &[P]| {
         let ids = endpoint_ids(e);
-        segs(path)
-            .iter()
-            .any(|s| segment_hits_any_rect(s.a, s.b, &real, &ids, -2.0))
+        let own: Vec<Rect> = ids.iter().filter_map(|id| info(id).map(|n| n.3)).collect();
+        segs(path).iter().any(|s| {
+            segment_hits_any_rect(s.a, s.b, &real, &ids, -2.0)
+                || own.iter().any(|r| segment_overlaps_rect(s.a, s.b, r, -1.0))
+        })
     };
     let push = |c: &mut Vec<Vec<P>>, p: Vec<P>| {
         let s = simplify(dedupe(&p, EPS));

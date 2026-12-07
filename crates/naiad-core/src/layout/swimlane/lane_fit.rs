@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/swimlane/laneFit.ts`.
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/laneFit.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `fitLanesToRoutes` and `fitLanesToTitles`: lanes hold every route, and are at least as wide
@@ -8,11 +8,11 @@ use std::collections::HashSet;
 
 use super::helpers::top_lane_horizontal_padding;
 use super::lanes::LaneModel;
-use super::{LEdge, LNode, Layout, P};
+use super::{LEdge, LNode, Layout, P, Rect};
 use crate::jsnum::{max, min};
 
 /// Room kept between a route and a lane's outer border: v12's least lane margin.
-const MARGIN: f64 = 10.0;
+pub(crate) const MARGIN: f64 = 10.0;
 
 #[derive(Clone, Copy)]
 struct Span {
@@ -316,6 +316,91 @@ pub fn shift_beyond(data: &mut Layout, x: bool, at: f64, by: f64) {
             if *c >= at {
                 *c += by;
             }
+        }
+    }
+}
+
+/// Which border of a lane along an axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaneSide {
+    /// The low border (left or top).
+    Lo,
+    /// The high border (right or bottom).
+    Hi,
+}
+
+/// `widenLaneSide`: widens `lane` by `grow` on its `side` along the axis, moving everything
+/// beyond that border on by `grow` so right-angled routes stay right-angled and the lane's title
+/// band stretches with it.
+pub fn widen_lane_side(data: &mut Layout, lane: usize, x: bool, side: LaneSide, grow: f64) {
+    if grow <= 0.0 {
+        return;
+    }
+    let span = span_of(&data.nodes[lane], x);
+    let (centre, rect) = (
+        coord(&data.nodes[lane], x),
+        data.nodes[lane].group_title_rect,
+    );
+    let at = match side {
+        LaneSide::Lo => span.lo + 0.5,
+        LaneSide::Hi => span.hi - 0.5,
+    };
+    shift_beyond(data, x, at, grow);
+    let n = &mut data.nodes[lane];
+    *coord_mut(n, x) = centre;
+    if rect.is_some() {
+        n.group_title_rect = rect;
+    }
+    set_span(
+        n,
+        x,
+        Span {
+            lo: span.lo,
+            hi: span.hi + grow,
+        },
+    );
+}
+
+/// `growGroupToBox`: grows a nested group so its box holds `bx` with `margin` on each side (the
+/// top keeps the title's padding).
+pub fn grow_group_to_box(data: &mut Layout, group: usize, bx: &Rect, margin: f64) {
+    if !is_placed(&data.nodes[group]) {
+        return;
+    }
+    let id = data.nodes[group].id.clone();
+    let pad_top = max(
+        margin,
+        data.nodes[group]
+            .padding_box
+            .as_ref()
+            .map_or(margin, |p| p.top),
+    );
+    let old_x = span_of(&data.nodes[group], true);
+    let new_x = Span {
+        lo: min(old_x.lo, bx.left - margin),
+        hi: max(old_x.hi, bx.right + margin),
+    };
+    if new_x.lo < old_x.lo || new_x.hi > old_x.hi {
+        set_span(&mut data.nodes[group], true, new_x);
+        if new_x.lo < old_x.lo {
+            follow_border(&mut data.edges, &id, true, old_x.lo, new_x.lo);
+        }
+        if new_x.hi > old_x.hi {
+            follow_border(&mut data.edges, &id, true, old_x.hi, new_x.hi);
+        }
+    }
+    let old_y = span_of(&data.nodes[group], false);
+    let new_y = Span {
+        lo: min(old_y.lo, bx.top - pad_top),
+        hi: max(old_y.hi, bx.bottom + margin),
+    };
+    if new_y.lo < old_y.lo || new_y.hi > old_y.hi {
+        set_span(&mut data.nodes[group], false, new_y);
+        if new_y.lo < old_y.lo {
+            follow_border(&mut data.edges, &id, false, old_y.lo, new_y.lo);
+        }
+        if new_y.hi > old_y.hi {
+            follow_border(&mut data.edges, &id, false, old_y.hi, new_y.hi);
         }
     }
 }

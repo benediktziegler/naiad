@@ -1,16 +1,18 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/phase4.coordinates.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/phase4.coordinates.ts`, with
+// @mermaid-js/core 13.0.0-beta.5's changes (room beside self-loops).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Sugiyama phase 4: coordinates, with room for edge labels.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::jsnum;
 
 use super::direction::lr_transform::flow_axis_stretch;
 use super::helpers::{Coordinates, Graph};
 use super::phases::TopLanes;
+use super::self_loops::self_loop_room_across;
 use super::{EDGE_LABEL_CLEARANCE, Layout};
 
 /// `CoordOptions`.
@@ -41,6 +43,47 @@ struct GapLabel {
     end: String,
     gap: usize,
     crosses: bool,
+}
+
+/// `rowSiblingGap`: the gap between neighbouring siblings `ids[i]` and `ids[i + 1]` in one lane
+/// row, widening for self-loops.
+fn row_sibling_gap(
+    ids: &[&String],
+    i: usize,
+    node_gap: f64,
+    room: &HashMap<&str, f64>,
+    before: &HashSet<&str>,
+    after: &HashSet<&str>,
+) -> f64 {
+    let (left, right) = (ids[i].as_str(), ids[i + 1].as_str());
+    let need = |id: &str| room.get(id).copied().unwrap_or(0.0);
+    let left_need = if i > 0 || before.contains(left) {
+        need(left)
+    } else {
+        0.0
+    };
+    let right_need = if i + 2 < ids.len() || after.contains(right) {
+        need(right)
+    } else {
+        0.0
+    };
+    jsnum::max(jsnum::max(node_gap, left_need), right_need)
+}
+
+/// `rowNodesWidth`: the width of `ids` in one lane row, with the gaps between them.
+fn row_nodes_width(
+    ids: &[&String],
+    width: impl Fn(&str) -> f64,
+    gap: impl Fn(usize) -> f64,
+) -> f64 {
+    let mut total = 0.0;
+    for i in 0..ids.len() {
+        total += width(ids[i]);
+        if i + 1 < ids.len() {
+            total += gap(i);
+        }
+    }
+    total
 }
 
 /// How JavaScript writes a lane in a template string: its id, or `null`.
@@ -119,6 +162,10 @@ pub fn assign(
         else {
             continue;
         };
+        // Self-loops are placed with their labels after routing (`selfLoops.ts`).
+        if e.start == e.end {
+            continue;
+        }
         let (rs, rt) = (rank_of.get(e.start.as_str()), rank_of.get(e.end.as_str()));
         let (Some(&rs), Some(&rt)) = (rs, rt) else {
             let near = if rs.is_none() { &e.end } else { &e.start };
@@ -162,7 +209,7 @@ pub fn assign(
                 label: label.clone(),
                 rank: rt,
                 lane: lanes.of(&e.end).map(str::to_owned),
-                before: e.start != e.end && column(&e.start) < column(&e.end),
+                before: column(&e.start) < column(&e.end),
             });
             continue;
         }
@@ -224,6 +271,59 @@ pub fn assign(
         extra[g] += n;
     }
 
+    let label_index = layout.index();
+    let room = self_loop_room_across(
+        layout
+            .edges
+            .iter()
+            .filter(|e| !e.is_layout_only && e.start == e.end)
+            .map(|e| {
+                let label = e
+                    .label_node_id
+                    .as_ref()
+                    .and_then(|l| label_index.get(l))
+                    .map(|&i| {
+                        let n = &layout.nodes[i];
+                        (n.width.unwrap_or(0.0), n.height.unwrap_or(0.0))
+                    });
+                (e.start.as_str(), label)
+            }),
+        horizontal,
+    );
+    let mut cross_before: HashSet<&str> = HashSet::new();
+    let mut cross_after: HashSet<&str> = HashSet::new();
+    if !room.is_empty() {
+        let col_of = |id: &str| {
+            let l = lanes.of(id).map(str::to_owned);
+            columns
+                .iter()
+                .position(|c| *c == l)
+                .map_or(-1, |p| p as i64)
+        };
+        for e in &layout.edges {
+            if e.is_layout_only || e.start == e.end {
+                continue;
+            }
+            let (cs, ct) = (col_of(&e.start), col_of(&e.end));
+            if cs < 0 || ct < 0 || cs == ct {
+                continue;
+            }
+            if ct < cs {
+                cross_before.insert(&e.start);
+                cross_after.insert(&e.end);
+            } else {
+                cross_after.insert(&e.start);
+                cross_before.insert(&e.end);
+            }
+        }
+    }
+    let gap_for = |ids: &[&String], i: usize| {
+        if room.is_empty() {
+            node_gap
+        } else {
+            row_sibling_gap(ids, i, node_gap, &room, &cross_before, &cross_after)
+        }
+    };
     let mut lane_width: HashMap<String, f64> = HashMap::new();
     for l in &lanes_used {
         lane_width.insert(l.clone(), 0.0);
@@ -244,14 +344,12 @@ pub fn assign(
             }
         }
         for (l, ids) in per_lane {
-            let total = ids.iter().map(|id| width(id)).sum::<f64>()
-                + node_gap * (ids.len().max(1) - 1) as f64;
+            let total = row_nodes_width(&ids, width, |i| gap_for(&ids, i));
             let w = lane_width.entry(l).or_insert(0.0);
             *w = jsnum::max(*w, total);
         }
         if has_null && !nulls.is_empty() {
-            let total =
-                nulls.iter().map(|id| width(id)).sum::<f64>() + node_gap * (nulls.len() - 1) as f64;
+            let total = row_nodes_width(&nulls, width, |i| gap_for(&nulls, i));
             let w = lane_width.entry("null".into()).or_insert(0.0);
             *w = jsnum::max(*w, total);
         }
@@ -289,12 +387,11 @@ pub fn assign(
             .or_insert(0.0) += node_gap + width(&r.label);
     }
     for r in &row_labels {
-        let nodes_width = layers[r.rank]
+        let row_ids: Vec<&String> = layers[r.rank]
             .iter()
             .filter(|id| top_lane_of(id) == r.lane)
-            .enumerate()
-            .map(|(i, id)| width(id) + if i > 0 { node_gap } else { 0.0 })
-            .sum::<f64>();
+            .collect();
+        let nodes_width = row_nodes_width(&row_ids, width, |i| gap_for(&row_ids, i));
         let span = |b| {
             row_spans
                 .get(&span_key(r.rank, r.lane.as_deref(), b))
@@ -347,12 +444,13 @@ pub fn assign(
                 y.insert(nodes[0].clone(), y_offset + lh / 2.0);
             } else {
                 let widths: Vec<f64> = nodes.iter().map(|id| width(id)).collect();
-                let total = widths.iter().sum::<f64>() + node_gap * (nodes.len() - 1) as f64;
+                let gap = |i: usize| gap_for(nodes, i);
+                let total = row_nodes_width(nodes, width, gap);
                 let mut start = cx - total / 2.0;
                 for (i, id) in nodes.iter().enumerate() {
                     x.insert((*id).clone(), start + widths[i] / 2.0);
                     y.insert((*id).clone(), y_offset + lh / 2.0);
-                    start += widths[i] + node_gap;
+                    start += widths[i] + if i + 1 < nodes.len() { gap(i) } else { 0.0 };
                 }
             }
         }
