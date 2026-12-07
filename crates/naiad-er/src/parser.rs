@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -18,7 +18,10 @@ use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, js_trim, pre
 use naiad_core::{Diagnostic, Severity};
 
 use crate::lexer::{Lexed, lex};
-use crate::model::{Attribute, End, ErBuilder, ErModel, ItemEntry, Relationship, attribute_id};
+use crate::model::{
+    Attribute, End, ErBuilder, ErModel, ItemEntry, Marks, Relationship, attribute_id,
+    is_markdown_string,
+};
 use crate::tokens as t;
 
 /// Whether `src` is an ER diagram, as v12's detector saw it (`/^\s*erDiagram/`).
@@ -268,6 +271,8 @@ const ALIAS_HINT: &str = "write an alias as `A[Alias]`, e.g. `CUSTOMER[Customer]
 struct Taken {
     name: String,
     range: (usize, usize),
+    /// An entity name written as a markdown string (#1368).
+    markdown: bool,
 }
 
 /// An open subgraph.
@@ -275,6 +280,7 @@ struct Frame {
     /// The id once its header was read.
     name: Option<String>,
     title: String,
+    title_markdown: bool,
     id: String,
     name_range: (usize, usize),
     /// Where the `subgraph` keyword starts.
@@ -432,6 +438,7 @@ impl<'a> ErParser<'a> {
         let out = Taken {
             name: self.text(),
             range: self.range(),
+            markdown: false,
         };
         self.next();
         Ok(out)
@@ -757,6 +764,7 @@ impl<'a> ErParser<'a> {
         let k = self.kind();
         let mut n = self.take(ENTITY_NAME)?;
         if k == t::ENTITY_NAME {
+            n.markdown = is_markdown_string(&n.name);
             n.name = n.name.replace('"', "");
         }
         Ok(n)
@@ -798,7 +806,11 @@ impl<'a> ErParser<'a> {
             } else {
                 None
             };
-            self.end_entity(&a, &alias.name, attributes, classes);
+            let marks = Marks {
+                name: a.markdown,
+                alias: alias.markdown,
+            };
+            self.end_entity(&a, &alias.name, attributes, classes, marks);
             return Ok(());
         }
         let classes_a = if self.at(t::STYLE_SEPARATOR) {
@@ -814,7 +826,11 @@ impl<'a> ErParser<'a> {
         } else {
             None
         };
-        self.end_entity(&a, "", attributes, classes_a);
+        let marks = Marks {
+            name: a.markdown,
+            alias: false,
+        };
+        self.end_entity(&a, "", attributes, classes_a, marks);
         Ok(())
     }
 
@@ -824,9 +840,10 @@ impl<'a> ErParser<'a> {
         alias: &str,
         attributes: Option<Vec<Attribute>>,
         classes: Option<Vec<String>>,
+        marks: Marks,
     ) {
         self.db
-            .add_entity(&node.name, &node_id(&node.name), node.range, alias);
+            .add_entity(&node.name, &node_id(&node.name), node.range, alias, marks);
         if let Some(attributes) = attributes {
             self.db.add_attributes(&node.name, attributes);
         }
@@ -859,14 +876,18 @@ impl<'a> ErParser<'a> {
         self.take(&[t::COLON])?;
         let role_kind = self.kind();
         let role = self.take_as(ROLE, Some(LABEL))?;
+        let label_markdown = is_markdown_string(&role.name);
         let label = if role_kind == t::UNICODE_TEXT {
             role.name.clone()
         } else {
             role.name.replace('"', "")
         };
         let range = (a.range.0, a.range.0.max(role.range.1));
-        self.db.add_entity(&a.name, &node_id(&a.name), a.range, "");
-        self.db.add_entity(&b.name, &node_id(&b.name), b.range, "");
+        let marks = |name| Marks { name, alias: false };
+        self.db
+            .add_entity(&a.name, &node_id(&a.name), a.range, "", marks(a.markdown));
+        self.db
+            .add_entity(&b.name, &node_id(&b.name), b.range, "", marks(b.markdown));
         let id = self.ids.edge(&a.name, &b.name);
         let rel = Relationship {
             id,
@@ -882,6 +903,7 @@ impl<'a> ErParser<'a> {
             },
             identifying,
             label,
+            label_markdown,
         };
         self.db.add_relationship(rel, range);
         if let Some(c) = classes_a {
@@ -921,8 +943,11 @@ impl<'a> ErParser<'a> {
                 return self.fail_as(&[t::CHAR], Some(KEY_COMMA));
             }
             let mut comment = String::new();
+            let mut comment_markdown = false;
             if self.at(t::ATTRIBUTE_COMMENT) {
-                comment = self.take(&[t::ATTRIBUTE_COMMENT])?.name.replace('"', "");
+                let cm = self.take(&[t::ATTRIBUTE_COMMENT])?;
+                comment_markdown = is_markdown_string(&cm.name);
+                comment = cm.name.replace('"', "");
             }
             let seen = self.attribute_counts.entry(entity.to_owned()).or_default();
             let n = seen.entry(name.name.clone()).or_default();
@@ -933,6 +958,7 @@ impl<'a> ErParser<'a> {
                 name: name.name,
                 keys,
                 comment,
+                comment_markdown,
             });
         }
         self.take(&[t::BLOCK_STOP])?;
@@ -1002,6 +1028,7 @@ impl<'a> ErParser<'a> {
         self.frames.push(Frame {
             name: None,
             title: String::new(),
+            title_markdown: false,
             id: String::new(),
             name_range: keyword.range,
             start: keyword.range.0,
@@ -1033,19 +1060,27 @@ impl<'a> ErParser<'a> {
             f.name_range = id.range;
         }
         let mut title = id.name.clone();
+        let mut title_markdown = id.markdown;
         if self.at(t::SQS) {
             self.next();
-            let mut parts = vec![self.entity_name()?.name];
+            let mut parts = vec![self.entity_name()?];
             while self.in_(ENTITY_NAME) {
-                parts.push(self.entity_name()?.name);
+                parts.push(self.entity_name()?);
             }
             self.take(&[t::SQE])?;
-            title = parts.join(" ");
+            title = parts
+                .iter()
+                .map(|p| p.name.as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+            // A title of several names is a markdown string only when it is one.
+            title_markdown = parts.len() == 1 && parts[0].markdown;
         }
         self.take(SEPARATOR)?;
         if let Some(f) = self.frames.last_mut() {
             f.name = Some(name);
             f.title = title;
+            f.title_markdown = title_markdown;
         }
         Ok(())
     }
@@ -1057,7 +1092,8 @@ impl<'a> ErParser<'a> {
         let Some(name) = f.name else {
             return;
         };
-        self.db.add_subgraph(&f.id, &name, &f.title, &f.items);
+        self.db
+            .add_subgraph(&f.id, &name, &f.title, &f.items, f.title_markdown);
         self.push_item(ItemEntry::Name(name));
     }
 }

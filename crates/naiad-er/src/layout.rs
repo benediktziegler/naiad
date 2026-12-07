@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/ends.ts`, in px and in text cells.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -20,7 +20,7 @@ use naiad_core::shared::generic_types::{LITERAL, REFERENCES, parse_generic_types
 use naiad_core::shared::graph::{graph_spacing, group_padding, text_style};
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Markup, Measurer, Style, layout_label_with,
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, read_label,
 };
 use naiad_core::theme::Theme;
 
@@ -216,8 +216,18 @@ pub fn type_label(input: &str) -> String {
     parse_generic_types(input, REFERENCES)
 }
 
+/// How a label is read: as a markdown string (#1368), and whether a long word stays whole.
+#[derive(Clone, Copy, Default)]
+struct How {
+    markdown: bool,
+    keep_words: bool,
+}
+
 struct Measure<'m> {
     font: Font,
+    /// Where the name of an entity with no attributes wraps (#1226, D751).
+    name_wrap: f64,
+    markdown_always_on: bool,
     pad: (f64, f64),
     rule: f64,
     measurer: &'m dyn Measurer,
@@ -228,16 +238,27 @@ struct Measure<'m> {
 
 impl Measure<'_> {
     fn label(&self, text: &str, font: &Font, max: f64, bits: Style) -> LabelBox {
+        self.label_how(text, font, max, bits, How::default())
+    }
+
+    fn label_how(&self, text: &str, font: &Font, max: f64, bits: Style, how: How) -> LabelBox {
+        // A marked label holds its markdown string as v12 kept it, in its backticks.
+        let label = if how.markdown {
+            text.get(1..text.len().saturating_sub(1)).unwrap_or("")
+        } else {
+            text
+        };
+        let source = read_label(label, how.markdown, self.markdown_always_on, self.inline);
         layout_label_with(
-            text,
+            &source.text,
             font,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                // v12 passes every ER label through `createText` with Markdown on.
-                markup: Markup::Emphasis,
+                markup: source.markup,
                 style: bits,
+                keep_words: how.keep_words,
                 ..Default::default()
             },
         )
@@ -387,6 +408,22 @@ fn size_key(units: &UnitProfile, value: Option<f64>, default: f64) -> Option<f64
     value
 }
 
+/// The width the name of an entity with no attributes wraps at (`name-wrap.ts`, #1226, D751):
+/// `er.wrappingWidth` in px. In cells only a value the author set converts; the default
+/// (120 px) gives the cell profile's own wrap width, and a value equal to the default counts
+/// as not set (D124).
+fn name_wrap(units: &UnitProfile, px: Option<f64>) -> f64 {
+    let px = px.unwrap_or(defaults::WRAPPING_WIDTH);
+    if units.grid.is_none() {
+        return px;
+    }
+    if px == defaults::WRAPPING_WIDTH {
+        units.builder.wrap_width
+    } else {
+        from_px(units, px, true, 0.0)
+    }
+}
+
 /// Measures the model and builds the graph the layout engine gets. Every length comes from
 /// the unit profile: px config values through `from_px`, the builder's own lengths from
 /// `units.builder`.
@@ -425,7 +462,18 @@ pub fn prepare<'a>(
         ),
         _ => b.node_pad,
     };
+    let name_wrap = name_wrap(
+        units,
+        length.get(
+            "wrappingWidth",
+            &config.wrapping_width,
+            Some(defaults::WRAPPING_WIDTH),
+            warnings,
+        ),
+    );
     let mut m = Measure {
+        name_wrap,
+        markdown_always_on: theme.markdown_always_on(),
         font: Font {
             family: theme.value("fontFamily"),
             size: theme.number("fontSize"),
@@ -467,7 +515,16 @@ pub fn prepare<'a>(
             GroupView {
                 id: sg.id.clone(),
                 subgraph: sg,
-                label: m.label(&sg.title, &f, f64::INFINITY, bits),
+                label: m.label_how(
+                    &sg.title,
+                    &f,
+                    f64::INFINITY,
+                    bits,
+                    How {
+                        markdown: sg.title_markdown,
+                        keep_words: false,
+                    },
+                ),
                 style,
                 parent: nest.parent_of.get(&sg.id).cloned(),
                 depth: nest.depth_of(&sg.id, &mut depths),
@@ -488,7 +545,16 @@ pub fn prepare<'a>(
             index,
             source,
             target,
-            label: m.label(&r.label, &m.font, b.edge_wrap, Style(0)),
+            label: m.label_how(
+                &r.label,
+                &m.font,
+                b.edge_wrap,
+                Style(0),
+                How {
+                    markdown: r.label_markdown,
+                    keep_words: false,
+                },
+            ),
         });
     }
     let lengths = GraphLengths {
@@ -540,12 +606,22 @@ fn entity_view<'a>(
     classes.extend(entity.classes.iter().cloned());
     let style = m.style_of(&classes, &entity.styles, warnings);
     let (f, bits) = text_style(&style, &m.font);
-    let text = if entity.alias.is_empty() {
-        &entity.name
+    let wrap = if entity.attributes.is_empty() {
+        m.name_wrap
     } else {
-        &entity.alias
+        f64::INFINITY
     };
-    let label = m.label(text, &f, f64::INFINITY, bits);
+    // v12's HTML label breaks between words and after a hyphen, never inside a word.
+    let (text, markdown) = if entity.alias.is_empty() {
+        (&entity.name, entity.name_markdown)
+    } else {
+        (&entity.alias, entity.alias_markdown)
+    };
+    let how = How {
+        markdown,
+        keep_words: true,
+    };
+    let label = m.label_how(text, &f, wrap, bits, how);
     let pad = m.pad;
     let rule = m.rule;
     let header_height = label.height + 2.0 * pad.1;
@@ -577,7 +653,16 @@ fn entity_view<'a>(
                 m.label(&type_label(&a.ty), &f, f64::INFINITY, bits),
                 m.label(&a.name, &f, f64::INFINITY, bits),
                 m.label(&a.keys.join(","), &f, f64::INFINITY, bits),
-                m.label(&a.comment, &f, f64::INFINITY, bits),
+                m.label_how(
+                    &a.comment,
+                    &f,
+                    f64::INFINITY,
+                    bits,
+                    How {
+                        markdown: a.comment_markdown,
+                        keep_words: false,
+                    },
+                ),
             ]
         })
         .collect();
