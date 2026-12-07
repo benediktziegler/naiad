@@ -1,6 +1,6 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons not rendered: fa:missing (pack \"fa\" has no icon \"missing\"). Icons outside labels get no glyph."
+    "message": "Icons not rendered: fa:missing (pack \"fa\" has no icon \"missing\"). Icons outside labels get the diagram's fallback."
   }
 ]

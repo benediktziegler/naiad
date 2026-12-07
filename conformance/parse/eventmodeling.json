@@ -2040,18 +2040,7 @@
  {
   "src": "eventmodeling\n  %%{unclosed\n  tf 01 ui A",
   "model": {
-   "frames": [
-    {
-     "id": "01",
-     "reset": false,
-     "kind": "ui",
-     "keyword": "ui",
-     "name": "A",
-     "sources": [],
-     "sourceAstIds": [],
-     "astId": "frame:01"
-    }
-   ],
+   "frames": [],
    "entities": [],
    "dataBlocks": [],
    "notes": [],
@@ -2063,11 +2052,20 @@
   "diagnostics": [
    {
     "code": "UNCLOSED_DIRECTIVE",
-    "severity": "error",
-    "message": "This directive is never closed. Add `}%%` after it.",
+    "severity": "warning",
+    "message": "This directive is never closed, so it takes the text after it. Add `}%%`.",
     "range": [
      16,
      19
+    ]
+   },
+   {
+    "code": "UNEXPECTED",
+    "severity": "error",
+    "message": "Expected a statement such as `tf 01 evt Name` or the end of the text, got `01`.",
+    "range": [
+     33,
+     35
     ]
    }
   ]
@@ -13168,30 +13166,21 @@
   },
   "diagnostics": [
    {
+    "code": "UNCLOSED_DIRECTIVE",
+    "severity": "warning",
+    "message": "This directive is never closed, so it takes the text after it. Add `}%%`.",
+    "range": [
+     24,
+     27
+    ]
+   },
+   {
     "code": "UNEXPECTED",
     "severity": "error",
     "message": "Expected `eventmodeling`, got `eventModeling`; an event model starts with `eventmodeling`, in lower case and followed by a blank or a line break.",
     "range": [
      0,
      13
-    ]
-   },
-   {
-    "code": "UNEXPECTED_CHARACTER",
-    "severity": "error",
-    "message": "Unexpected character `---`; names are ASCII letters, digits and `_`, and start with a letter or `_`.",
-    "range": [
-     35,
-     38
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "message": "Expected a statement such as `tf 01 evt Name` or the end of the text, got `readmodelreadmodel`.",
-    "range": [
-     69,
-     87
     ]
    }
   ]
@@ -19473,21 +19462,21 @@
   },
   "diagnostics": [
    {
+    "code": "UNCLOSED_DIRECTIVE",
+    "severity": "warning",
+    "message": "This directive is never closed, so it takes the text after it. Add `}%%`.",
+    "range": [
+     38,
+     41
+    ]
+   },
+   {
     "code": "UNEXPECTED",
     "severity": "error",
     "message": "Expected a statement such as `tf 01 evt Name` or the end of the text, got `uiaccTitle`.",
     "range": [
      18,
      28
-    ]
-   },
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "message": "Expected a frame id such as `01`, got `then`.",
-    "range": [
-     56,
-     60
     ]
    }
   ]

@@ -2245,29 +2245,20 @@
     {
      "ast": "block:a",
      "id": "a",
-     "type": "na",
-     "label": "a",
+     "type": "square",
+     "label": "md",
      "span": 1,
      "classes": [],
      "styles": [],
-     "children": []
+     "children": [],
+     "markdown": true
     }
    ],
    "columns": -1,
    "edges": [],
    "classDefs": []
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "message": "Expected a quoted text such as `\"text\"`, got `md`; block diagrams take no markdown strings: write `\"text\"`.",
-    "range": [
-     17,
-     19
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "block-beta\n  \"text\"",

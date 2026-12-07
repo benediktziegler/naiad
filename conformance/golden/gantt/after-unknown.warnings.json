@@ -1,6 +1,6 @@
 [
   {
     "code": "GANTT_UNKNOWN_TASK",
-    "message": "No task has the id \"ghost\", \"spook\" (for a click: none written before it): \"after\" then starts and \"until\" ends at midnight today, and a click does nothing. Milestones need an id and a duration, e.g. \"Milestone :milestone, m1, 2023-01-01, 0d\"."
+    "message": "No task has the id \"ghost\" (named by \"after\"): the task starts at midnight today. No task has the id \"spook\" (named by \"until\"): the task ends at midnight today."
   }
 ]

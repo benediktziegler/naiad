@@ -5,6 +5,6 @@
   },
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons not rendered: fa:nope (pack \"fa\" has no icon \"nope\"), zz:x (no pack \"zz\" is registered), car (not a pack:name icon name), fa:loop (pack \"fa\" has no icon \"loop\"). Icons outside labels get no glyph."
+    "message": "Icons not rendered: fa:nope (pack \"fa\" has no icon \"nope\"), zz:x (no pack \"zz\" is registered), car (not a pack:name icon name), fa:loop (pack \"fa\" has no icon \"loop\"). Icons outside labels get the diagram's fallback."
   }
 ]

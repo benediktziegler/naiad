@@ -1,6 +1,6 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: \"mermaid-treeview:x\", \"mermaid-treeview:b\". TreeView draws only its own file and folder icons, and leaves the slot empty."
+    "message": "Icons are not rendered without an icons extension: \"mermaid-treeview:x\", \"mermaid-treeview:b\". TreeView draws only its own file and folder icons, and a \"?\" square in their place."
   }
 ]

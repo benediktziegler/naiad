@@ -30,8 +30,9 @@ const pick = (p) => rand() < p;
 
 const VARIANTS = ['plain', 'spans', 'spans', 'tracks', 'straight', 'apart', 'grid', 'groups', 'ports', 'order', 'pins'];
 const cases = [];
-for (let c = 0; c < 400; c++) {
-  const variant = VARIANTS[c % VARIANTS.length];
+// Cases past 400 give nodes a bias and edges a port (new in 13.0.0-beta.5), half with tracks.
+for (let c = 0; c < 460; c++) {
+  const variant = c >= 400 ? 'biased' : VARIANTS[c % VARIANTS.length];
   const grid = variant === 'grid' ? 1 : 0;
   const size = (lo, hi) => (grid ? int(lo / 8, hi / 8) : Math.round(rand() * (hi - lo) * 100) / 100 + lo);
   const n = int(1, c < 40 ? 6 : c >= 350 ? 45 : 16);
@@ -41,6 +42,7 @@ for (let c = 0; c < 400; c++) {
     node.key = pick(0.9) ? i : NaN;
     if (variant !== 'plain' && pick(0.7)) node.span = Math.max(0, node.w - (grid ? 2 : 24));
     if (variant === 'pins' && pick(0.2)) node.pin = pick(0.5) ? -1 : 1;
+    if (variant === 'biased' && pick(0.6)) node.bias = size(-30, 30);
     nodes.push(node);
   }
   const edges = [];
@@ -57,6 +59,7 @@ for (let c = 0; c < 400; c++) {
     if (pick(0.1)) e.tailEnd = size(10, 30);
     if (pick(0.1)) e.headEnd = size(10, 30);
     if (pick(0.2)) e.heads = int(0, 3);
+    if (variant === 'biased' && pick(0.5)) e.port = true;
     edges.push(e);
   }
   if (variant === 'ports') {
@@ -76,7 +79,7 @@ for (let c = 0; c < 400; c++) {
   }
   const opt = { nodeSep: 50, edgeSep: 20, rankSep: 50, portSep: 20, headRoom: 7 };
   if (grid) Object.assign(opt, { nodeSep: 4, edgeSep: 2, rankSep: 4, portSep: 2, grid: 1, headRoom: 0 });
-  if (variant === 'tracks') opt.tracks = true;
+  if (variant === 'tracks' || (variant === 'biased' && c % 2 === 0)) opt.tracks = true;
   if (variant === 'straight') opt.straight = true;
   if (variant === 'apart') opt.apart = true;
   if (variant === 'order') opt.orderOnly = true;

@@ -38,6 +38,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "anchor",
@@ -76,6 +79,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "anchor",
@@ -140,6 +146,9 @@
     {
      "id": "Business",
      "label": "Business",
+     "drawn": {
+      "text": "Business"
+     },
      "x": 63,
      "y": 95,
      "className": "anchor",
@@ -151,6 +160,9 @@
     {
      "id": "Cup of Tea",
      "label": "Cup of Tea",
+     "drawn": {
+      "text": "Cup of Tea"
+     },
      "x": 61,
      "y": 79,
      "className": "component",
@@ -164,6 +176,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 81,
      "y": 63,
      "className": "component",
@@ -185,6 +200,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "limited by",
+     "drawn": {
+      "text": "limited by"
+     },
      "astId": "link:Cup of Tea->Tea"
     }
    ],
@@ -204,6 +222,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Tea shop",
+   "drawnTitle": {
+    "text": "Tea shop"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -225,6 +246,20 @@
      "Custom",
      "Product",
      "Commodity"
+    ],
+    "drawn": [
+     {
+      "text": "Genesis"
+     },
+     {
+      "text": "Custom"
+     },
+     {
+      "text": "Product"
+     },
+     {
+      "text": "Commodity"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -257,6 +292,20 @@
      "Stable",
      "Ordered"
     ],
+    "drawn": [
+     {
+      "text": "Uncharted"
+     },
+     {
+      "text": "Chaotic / Wild"
+     },
+     {
+      "text": "Stable"
+     },
+     {
+      "text": "Ordered"
+     }
+    ],
     "boundaries": [
      0.2,
      0.8
@@ -275,6 +324,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -287,6 +339,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 60,
      "y": 50,
      "className": "component",
@@ -299,6 +354,9 @@
     {
      "id": "C",
      "label": "C",
+     "drawn": {
+      "text": "C"
+     },
      "x": 70,
      "y": 50,
      "className": "component",
@@ -311,6 +369,9 @@
     {
      "id": "D",
      "label": "D",
+     "drawn": {
+      "text": "D"
+     },
      "x": 80,
      "y": 50,
      "className": "component",
@@ -350,6 +411,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -361,6 +425,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 40,
      "y": 40,
      "className": "component",
@@ -397,6 +464,9 @@
      "target": "B",
      "dashed": false,
      "label": "flow",
+     "drawn": {
+      "text": "flow"
+     },
      "flow": "forward",
      "astId": "link:A->B@4"
     },
@@ -405,6 +475,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:A->B@5"
     },
@@ -445,6 +518,9 @@
     {
      "id": "Kettle",
      "label": "Kettle",
+     "drawn": {
+      "text": "Kettle"
+     },
      "x": 35,
      "y": 43,
      "className": "component",
@@ -456,6 +532,9 @@
     {
      "id": "Kettle_Electric",
      "label": "Electric",
+     "drawn": {
+      "text": "Electric"
+     },
      "x": 50,
      "y": 43,
      "className": "pipeline-component",
@@ -467,6 +546,9 @@
     {
      "id": "Kettle_Campfire",
      "label": "Campfire",
+     "drawn": {
+      "text": "Campfire"
+     },
      "x": 20,
      "y": 43,
      "className": "pipeline-component",
@@ -561,12 +643,18 @@
    "notes": [
     {
      "text": "A note",
+     "drawn": {
+      "text": "A note"
+     },
      "x": 40,
      "y": 30,
      "astId": "note:1"
     },
     {
      "text": "single",
+     "drawn": {
+      "text": "single"
+     },
      "x": 10,
      "y": 20,
      "astId": "note:2"
@@ -604,6 +692,9 @@
      "x": 50,
      "y": 50,
      "text": "First",
+     "drawn": {
+      "text": "First"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -641,6 +732,9 @@
    "accelerators": [
     {
      "name": "Faster",
+     "drawn": {
+      "text": "Faster"
+     },
      "x": 40,
      "y": 30,
      "astId": "accelerator:Faster"
@@ -649,6 +743,9 @@
    "deaccelerators": [
     {
      "name": "Slower",
+     "drawn": {
+      "text": "Slower"
+     },
      "x": 70,
      "y": 60,
      "astId": "deaccelerator:Slower"
@@ -708,6 +805,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 1.5,
      "className": "component",
@@ -852,6 +952,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -903,6 +1006,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 60,
      "y": 60,
      "className": "component",
@@ -933,7 +1039,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Z` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Z` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      102,
      103
@@ -948,6 +1054,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -969,6 +1078,9 @@
      "target": "A",
      "dashed": false,
      "label": "again",
+     "drawn": {
+      "text": "again"
+     },
      "astId": "link:A->A@2"
     }
    ],
@@ -1000,6 +1112,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1011,6 +1126,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 40,
      "y": 40,
      "className": "component",
@@ -1111,6 +1229,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1122,6 +1243,9 @@
     {
      "id": "Cold' water",
      "label": "Cold' water",
+     "drawn": {
+      "text": "Cold' water"
+     },
      "x": 40,
      "y": 40,
      "className": "component",
@@ -1157,6 +1281,9 @@
     {
      "id": "CRLF",
      "label": "CRLF",
+     "drawn": {
+      "text": "CRLF"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1346,6 +1473,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "B",
+   "drawnTitle": {
+    "text": "B"
+   },
    "titleAstId": "title@3"
   },
   "diagnostics": []
@@ -1401,6 +1531,9 @@
     {
      "id": "__proto__",
      "label": "__proto__",
+     "drawn": {
+      "text": "__proto__"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1412,6 +1545,9 @@
     {
      "id": "constructor",
      "label": "constructor",
+     "drawn": {
+      "text": "constructor"
+     },
      "x": 40,
      "y": 40,
      "className": "component",
@@ -1447,6 +1583,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1475,6 +1614,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1493,7 +1635,10 @@
    "deaccelerators": [],
    "accTitle": "",
    "accDescr": "",
-   "title": "Front"
+   "title": "Front",
+   "drawnTitle": {
+    "text": "Front"
+   }
   },
   "diagnostics": []
  },
@@ -1511,6 +1656,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Own",
+   "drawnTitle": {
+    "text": "Own"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -1601,6 +1749,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1612,6 +1763,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -1707,6 +1861,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -1719,6 +1876,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 95,
      "className": "component",
@@ -1757,6 +1917,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -1768,6 +1931,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "className": "component",
@@ -1813,6 +1979,9 @@
    "deaccelerators": [
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 0,
      "astId": "deaccelerator:é"
@@ -1821,6 +1990,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -1904,6 +2076,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "className": "component",
@@ -1960,6 +2135,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 95,
      "className": "component",
@@ -1983,6 +2161,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 0,
      "y": 10,
      "astId": "note:1"
@@ -1998,7 +2179,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> Tea` is not drawn: `Hot water` and `Tea` name no anchor or component.",
+    "message": "The link `Hot water +< Tea` is not drawn: `Hot water` and `Tea` name no anchor or component.",
     "range": [
      15,
      31
@@ -2105,6 +2286,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -2114,13 +2306,16 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Q q -> B` is not drawn: `Q q` and `B` name no anchor or component.",
+    "message": "The link `\"Q q\" +<> B` is not drawn: `Q q` and `B` name no anchor or component.",
     "range": [
      41,
      52
@@ -2135,6 +2330,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "component",
@@ -2147,6 +2345,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -2173,6 +2374,9 @@
      "x": 50,
      "y": 100,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -2211,6 +2415,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 10,
      "y": 100,
      "className": "component",
@@ -2222,6 +2429,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 100,
      "className": "component",
@@ -2235,6 +2445,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -2250,6 +2463,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:Q q->x_y"
     }
@@ -2272,7 +2488,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Q q -> x_y` is not drawn: `x_y` names no anchor or component.",
+    "message": "The link `\"Q q\" +> x_y ; x` is not drawn: `x_y` names no anchor or component.",
     "range": [
      15,
      31
@@ -2287,6 +2503,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -2298,6 +2517,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -2314,6 +2536,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:é->Tea"
     },
     {
@@ -2328,6 +2553,9 @@
      "target": "A",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Hot water->A"
     }
    ],
@@ -2336,6 +2564,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 95,
      "y": 100,
      "astId": "note:1"
@@ -2345,6 +2576,9 @@
    "accelerators": [
     {
      "name": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 95,
      "astId": "accelerator:B"
@@ -2367,7 +2601,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      213,
      216
@@ -2444,6 +2678,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -2457,6 +2694,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -2481,6 +2721,9 @@
      "target": "é",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:B->é"
     }
@@ -2498,7 +2741,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> a-b` is not drawn: `Hot water` and `a-b` name no anchor or component.",
+    "message": "The link `Hot water +<> a-b` is not drawn: `Hot water` and `a-b` name no anchor or component.",
     "range": [
      67,
      84
@@ -2513,6 +2756,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 10,
      "className": "anchor",
@@ -2528,6 +2774,9 @@
      "target": "B",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->B"
     }
@@ -2618,6 +2867,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -2640,6 +2892,9 @@
      "target": "B",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:é->B"
     }
@@ -2651,6 +2906,9 @@
    "accelerators": [
     {
      "name": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "astId": "accelerator:A"
@@ -2660,6 +2918,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -2675,7 +2936,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> B` is not drawn: `B` names no anchor or component.",
+    "message": "The link `B +<> B` is not drawn: `B` names no anchor or component.",
     "range": [
      76,
      83
@@ -2690,6 +2951,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -2709,6 +2973,9 @@
      "x": 50,
      "y": 10,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -2721,6 +2988,9 @@
    "deaccelerators": [
     {
      "name": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 10,
      "astId": "deaccelerator:Q q"
@@ -2732,6 +3002,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -2891,6 +3175,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 1.5,
      "className": "component",
@@ -2903,6 +3190,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 10,
      "y": 50,
      "className": "component",
@@ -2924,6 +3214,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -2998,6 +3291,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 33.300000000000004,
      "y": 95,
      "className": "component",
@@ -3014,6 +3310,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "astId": "note:1"
@@ -3025,6 +3324,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -3043,6 +3345,9 @@
      "x": 100,
      "y": 33.300000000000004,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -3152,6 +3457,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -3169,6 +3477,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "astId": "note:1"
@@ -3184,6 +3495,20 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -3194,7 +3519,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      69,
      78
@@ -3314,6 +3639,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -3327,6 +3655,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 72,
      "className": "component",
@@ -3350,6 +3681,9 @@
      "target": "B",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->B"
     },
@@ -3358,6 +3692,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:Tea->B"
     },
@@ -3366,6 +3703,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->x_y"
     }
@@ -3375,6 +3715,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 50,
      "astId": "note:1"
@@ -3391,6 +3734,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -3465,6 +3811,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -3477,6 +3826,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -3490,6 +3842,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -3511,6 +3866,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:A->Tea"
     }
@@ -3520,6 +3878,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 100,
      "y": 0,
      "astId": "note:1"
@@ -3531,6 +3892,9 @@
      "x": 95,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -3558,6 +3922,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -3575,6 +3942,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:A->Q q"
     },
     {
@@ -3598,6 +3968,9 @@
    "deaccelerators": [
     {
      "name": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 72,
      "astId": "deaccelerator:Q q"
@@ -3756,7 +4129,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `A -> Hot water` is not drawn: `A` and `Hot water` name no anchor or component.",
+    "message": "The link `A +<> Hot water` is not drawn: `A` and `Hot water` name no anchor or component.",
     "range": [
      40,
      55
@@ -3845,6 +4218,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -3856,6 +4232,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -3871,6 +4250,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:é->x_y"
     },
@@ -3929,6 +4311,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 72,
      "className": "component",
@@ -3945,6 +4330,9 @@
      "target": "A",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->A"
     },
@@ -3953,6 +4341,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:A->a-b"
     }
@@ -3973,6 +4364,9 @@
      "x": 0,
      "y": 50,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -3986,6 +4380,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -4076,6 +4473,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 95,
      "className": "component",
@@ -4087,6 +4487,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 50,
      "className": "component",
@@ -4185,6 +4588,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 95,
      "className": "anchor",
@@ -4196,6 +4602,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 1.5,
      "className": "component",
@@ -4234,6 +4643,20 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -4271,7 +4694,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      187,
      190
@@ -4293,6 +4716,9 @@
      "x": 33.300000000000004,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -4358,6 +4784,9 @@
      "target": "Q q",
      "dashed": true,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:Hot water->Q q"
     },
     {
@@ -4372,6 +4801,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 95,
      "y": 100,
      "astId": "note:1"
@@ -4383,6 +4815,9 @@
      "x": 0,
      "y": 10,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -4409,7 +4844,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      76,
      77
@@ -4424,6 +4859,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 10,
      "className": "component",
@@ -4569,6 +5007,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:x_y->Hot water"
     },
@@ -4592,7 +5033,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> Hot water` is not drawn: `x_y` and `Hot water` name no anchor or component.",
+    "message": "The link `x_y +> Hot water ; x` is not drawn: `x_y` and `Hot water` name no anchor or component.",
     "range": [
      15,
      35
@@ -4614,6 +5055,9 @@
      "x": 10,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     },
     {
@@ -4621,6 +5065,9 @@
      "x": 10,
      "y": 95,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:0"
     }
    ],
@@ -4629,6 +5076,9 @@
    "accTitle": "",
    "accDescr": "multi",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -4739,6 +5189,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -4750,6 +5203,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -4762,6 +5218,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -4773,6 +5232,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -4836,6 +5298,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 1.5,
      "y": 100,
      "className": "component",
@@ -4847,6 +5312,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -4858,6 +5326,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -4873,6 +5344,9 @@
      "target": "B",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Q q->B"
     }
@@ -4889,6 +5363,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -4982,6 +5470,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 95,
      "className": "anchor",
@@ -4993,6 +5484,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 10,
      "y": 100,
      "className": "component",
@@ -5011,6 +5505,9 @@
      "target": "é",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:B->é"
     },
@@ -5019,6 +5516,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "backward",
      "astId": "link:Tea->Hot water"
     }
@@ -5062,6 +5562,9 @@
    "deaccelerators": [
     {
      "name": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 95,
      "y": 50,
      "astId": "deaccelerator:a-b"
@@ -5168,6 +5671,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 33.300000000000004,
      "className": "component",
@@ -5200,12 +5706,29 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -5224,6 +5747,9 @@
      "x": 72,
      "y": 50,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -5231,6 +5757,9 @@
    "deaccelerators": [
     {
      "name": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 95,
      "astId": "deaccelerator:B"
@@ -5304,7 +5833,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      44,
      47
@@ -5328,6 +5857,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -5341,6 +5873,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -5352,6 +5887,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "className": "component",
@@ -5495,6 +6033,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 95,
      "className": "component",
@@ -5527,7 +6068,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `A -> Q q` is not drawn: `Q q` names no anchor or component.",
+    "message": "The link `A +<> \"Q q\"` is not drawn: `Q q` names no anchor or component.",
     "range": [
      53,
      64
@@ -5542,6 +6083,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 10,
      "className": "component",
@@ -5553,6 +6097,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 10,
      "y": 50,
      "className": "component",
@@ -5568,6 +6115,9 @@
      "target": "B",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Q q->B"
     }
@@ -5577,6 +6127,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 95,
      "y": 0,
      "astId": "note:1"
@@ -5588,6 +6141,9 @@
      "x": 95,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -5596,6 +6152,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -5651,6 +6210,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 100,
      "className": "anchor",
@@ -5666,6 +6228,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "flow": "bidirectional",
      "astId": "link:Tea->x_y"
     },
@@ -5681,6 +6246,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->x_y"
     }
@@ -5707,7 +6275,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> x_y` is not drawn: `Tea` and `x_y` name no anchor or component.",
+    "message": "The link `Tea +<> x_y ; label` is not drawn: `Tea` and `x_y` name no anchor or component.",
     "range": [
      91,
      110
@@ -5722,6 +6290,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 72,
      "className": "component",
@@ -5744,6 +6315,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 100,
      "y": 0,
      "astId": "note:1"
@@ -5759,7 +6333,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      27
@@ -5827,6 +6401,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -5855,6 +6432,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 50,
      "className": "anchor",
@@ -5866,6 +6446,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -5878,6 +6461,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 72,
      "className": "component",
@@ -5889,6 +6475,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -5900,6 +6489,9 @@
     {
      "id": "a-b_a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 95,
      "className": "pipeline-component",
@@ -5911,6 +6503,9 @@
     {
      "id": "a-b_B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 50,
      "y": 95,
      "className": "pipeline-component",
@@ -5926,6 +6521,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Q q->Tea"
     }
@@ -6014,6 +6612,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "component",
@@ -6029,6 +6630,9 @@
      "target": "B",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:é->B"
     }
@@ -6042,6 +6646,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title@2"
   },
   "diagnostics": [
@@ -6063,6 +6670,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -6074,6 +6684,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -6091,6 +6704,9 @@
      "target": "A",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:A->A"
     },
@@ -6099,6 +6715,9 @@
      "target": "A",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:a-b->A"
     }
    ],
@@ -6119,6 +6738,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -6223,6 +6856,20 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -6251,6 +6898,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Q q->Tea"
     }
@@ -6372,6 +7022,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -6389,6 +7042,9 @@
    "accelerators": [
     {
      "name": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "astId": "accelerator:Hot water"
@@ -6410,6 +7066,9 @@
      "target": "a-b",
      "dashed": true,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:x_y->a-b"
     }
    ],
@@ -6418,6 +7077,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 50,
      "y": 72,
      "astId": "note:1"
@@ -6429,6 +7091,9 @@
      "x": 95,
      "y": 50,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:0"
     }
    ],
@@ -6455,7 +7120,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      93,
      94
@@ -6577,6 +7242,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -6588,6 +7256,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -6601,6 +7272,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 10,
      "y": 10,
      "className": "component",
@@ -6614,6 +7288,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -6646,6 +7323,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -6661,7 +7341,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      239,
      242
@@ -6676,6 +7356,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -6689,6 +7372,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 0,
      "className": "component",
@@ -6712,6 +7398,9 @@
      "target": "é",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Q q->é"
     }
@@ -6721,6 +7410,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 72,
      "astId": "note:1"
@@ -6737,6 +7429,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -6865,6 +7560,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -6876,6 +7574,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -6899,18 +7600,27 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 72,
      "y": 10,
      "astId": "note:1"
     },
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "astId": "note:2"
     },
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 50,
      "y": 1.5,
      "astId": "note:3"
@@ -6931,7 +7641,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `é -> A` is not drawn: `é` and `A` name no anchor or component.",
+    "message": "The link `\"é\" +< A` is not drawn: `é` and `A` name no anchor or component.",
     "range": [
      40,
      48
@@ -7088,6 +7798,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 72,
      "className": "anchor",
@@ -7099,6 +7812,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -7114,6 +7830,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:a-b->a-b"
     },
     {
@@ -7128,6 +7847,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 100,
      "y": 100,
      "astId": "note:1"
@@ -7139,6 +7861,9 @@
      "x": 50,
      "y": 1.5,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -7151,12 +7876,29 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -7194,6 +7936,9 @@
      "x": 10,
      "y": 95,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -7204,6 +7949,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -7331,6 +8087,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 95,
      "className": "component",
@@ -7348,12 +8107,18 @@
    "accelerators": [
     {
      "name": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 50,
      "astId": "accelerator:Tea"
     },
     {
      "name": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 72,
      "astId": "accelerator:Q q"
@@ -7382,6 +8147,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -7401,6 +8169,9 @@
      "x": 100,
      "y": 10,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -7412,6 +8183,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -7517,6 +8302,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -7528,6 +8316,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -7539,6 +8330,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 50,
      "className": "component",
@@ -7562,6 +8356,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 10,
      "y": 100,
      "astId": "note:1"
@@ -7572,6 +8369,9 @@
    "deaccelerators": [
     {
      "name": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 10,
      "astId": "deaccelerator:Tea"
@@ -7608,6 +8408,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 10,
      "className": "anchor",
@@ -7629,6 +8432,9 @@
      "target": "B",
      "dashed": true,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:A->B"
     }
    ],
@@ -7645,7 +8451,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      52,
      55
@@ -7749,6 +8555,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "component",
@@ -7766,6 +8575,9 @@
    "accelerators": [
     {
      "name": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "astId": "accelerator:Hot water"
@@ -7778,6 +8590,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -7865,6 +8691,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 50,
      "y": 10,
      "astId": "note:1"
@@ -7931,6 +8760,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 0,
      "className": "component",
@@ -7942,6 +8774,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -7957,6 +8792,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:B->a-b"
     },
@@ -8103,6 +8941,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "bidirectional",
      "astId": "link:Tea->Hot water"
     },
@@ -8111,6 +8952,9 @@
      "target": "B",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:x_y->B"
     }
    ],
@@ -8119,6 +8963,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 95,
      "y": 50,
      "astId": "note:1"
@@ -8128,6 +8975,9 @@
    "accelerators": [
     {
      "name": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 95,
      "astId": "accelerator:Tea"
@@ -8139,6 +8989,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -8153,7 +9014,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> Hot water` is not drawn: `Tea` and `Hot water` name no anchor or component.",
+    "message": "The link `Tea +<> Hot water ; a b` is not drawn: `Tea` and `Hot water` name no anchor or component.",
     "range": [
      40,
      63
@@ -8162,7 +9023,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      155,
      164
@@ -8230,6 +9091,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 95,
      "className": "anchor",
@@ -8263,6 +9127,9 @@
      "x": 33.300000000000004,
      "y": 10,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -8293,7 +9160,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      217,
      218
@@ -8308,6 +9175,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -8324,6 +9194,9 @@
      "target": "A",
      "dashed": true,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Q q->A"
     }
    ],
@@ -8435,6 +9308,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -8447,6 +9323,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "className": "component",
@@ -8478,7 +9357,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `é -> a-b` is not drawn: `é` and `a-b` name no anchor or component.",
+    "message": "The link `\"é\" +<> a-b` is not drawn: `é` and `a-b` name no anchor or component.",
     "range": [
      72,
      83
@@ -8502,6 +9381,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 10,
      "className": "anchor",
@@ -8513,6 +9395,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "anchor",
@@ -8524,6 +9409,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 50,
      "className": "component",
@@ -8545,6 +9433,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:B->Q q"
     }
@@ -8562,19 +9453,36 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      25
@@ -8645,6 +9553,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 50,
      "className": "anchor",
@@ -8656,6 +9567,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -8669,6 +9583,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "component",
@@ -8684,6 +9601,9 @@
      "target": "a-b",
      "dashed": true,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:A->a-b"
     },
     {
@@ -8691,6 +9611,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Tea->Q q"
     },
@@ -8912,6 +9835,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -8923,6 +9849,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -8934,6 +9863,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -8945,6 +9877,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -8956,6 +9891,9 @@
     {
      "id": "Hot water_Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 0,
      "className": "pipeline-component",
@@ -8967,6 +9905,9 @@
     {
      "id": "Hot water_x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 10,
      "y": 0,
      "className": "pipeline-component",
@@ -8998,6 +9939,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 0,
      "astId": "note:1"
@@ -9012,6 +9956,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -9021,6 +9976,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -9042,6 +10000,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 50,
      "className": "anchor",
@@ -9053,6 +10014,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 100,
      "className": "component",
@@ -9064,6 +10028,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "className": "component",
@@ -9079,6 +10046,9 @@
      "target": "Hot water",
      "dashed": true,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:é->Hot water"
     }
    ],
@@ -9087,6 +10057,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 95,
      "y": 0,
      "astId": "note:1"
@@ -9098,6 +10071,9 @@
      "x": 100,
      "y": 33.300000000000004,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -9132,6 +10108,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "accTitle: ; } accTitle: build B c",
+   "drawnTitle": {
+    "text": "accTitle: ; } accTitle: build B c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -9171,6 +10150,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 50,
      "y": 100,
      "className": "component",
@@ -9184,6 +10166,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 1.5,
      "y": 50,
      "className": "component",
@@ -9195,6 +10180,9 @@
     {
      "id": "Q q_Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 50,
      "className": "pipeline-component",
@@ -9206,6 +10194,9 @@
     {
      "id": "Q q_a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 95,
      "y": 50,
      "className": "pipeline-component",
@@ -9242,6 +10233,9 @@
      "x": 10,
      "y": 10,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -9250,6 +10244,9 @@
    "accTitle": "",
    "accDescr": "multi",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -9265,7 +10262,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> Tea` is not drawn: `x_y` and `Tea` name no anchor or component.",
+    "message": "The link `x_y +< Tea` is not drawn: `x_y` and `Tea` name no anchor or component.",
     "range": [
      203,
      213
@@ -9309,7 +10306,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      68,
      73
@@ -9517,6 +10514,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -9530,6 +10530,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 10,
      "className": "component",
@@ -9541,6 +10544,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -9555,6 +10561,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -9570,6 +10579,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:B->B"
     }
@@ -9587,7 +10599,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> B` is not drawn: `B` names no anchor or component.",
+    "message": "The link `B +> B ; x` is not drawn: `B` names no anchor or component.",
     "range": [
      139,
      149
@@ -9602,6 +10614,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 50,
      "className": "anchor",
@@ -9637,6 +10652,9 @@
    "accTitle": "(build) 's'",
    "accDescr": "",
    "title": "+'x'>",
+   "drawnTitle": {
+    "text": "+'x'>"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -9703,6 +10721,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "className": "component",
@@ -9714,6 +10735,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -9745,6 +10769,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:é->Q q"
     }
    ],
@@ -9768,7 +10795,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> Q q` is not drawn: `B` names no anchor or component.",
+    "message": "The link `B +> \"Q q\"` is not drawn: `B` names no anchor or component.",
     "range": [
      32,
      42
@@ -9783,6 +10810,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -9800,6 +10830,9 @@
      "target": "A",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Hot water->A"
     }
    ],
@@ -9916,6 +10949,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -9946,6 +10982,20 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution@2"
    },
@@ -9971,6 +11021,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 50,
      "y": 72,
      "className": "component",
@@ -9986,6 +11039,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:x_y->a-b"
     },
@@ -10008,6 +11064,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 1.5,
      "y": 33.300000000000004,
      "astId": "note:1"
@@ -10033,7 +11092,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> a-b` is not drawn: `x_y` and `a-b` name no anchor or component.",
+    "message": "The link `x_y +<> a-b ; x` is not drawn: `x_y` and `a-b` name no anchor or component.",
     "range": [
      94,
      109
@@ -10042,7 +11101,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      128,
      131
@@ -10128,6 +11187,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -10150,6 +11212,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 10,
      "y": 50,
      "astId": "note:1"
@@ -10201,6 +11266,9 @@
      "target": "B",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->B"
     }
@@ -10214,6 +11282,9 @@
      "x": 50,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -10230,6 +11301,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -10239,6 +11321,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -10489,6 +11574,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -10637,6 +11725,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -10648,6 +11739,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -10663,6 +11757,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 72,
      "y": 100,
      "astId": "note:1"
@@ -10683,6 +11780,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 95,
      "className": "component",
@@ -10789,6 +11889,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -10816,6 +11919,9 @@
      "x": 10,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -10823,6 +11929,9 @@
    "deaccelerators": [
     {
      "name": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 50,
      "y": 95,
      "astId": "deaccelerator:a-b"
@@ -10835,7 +11944,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      53,
      54
@@ -10844,7 +11953,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Q q -> x_y` is not drawn: `Q q` and `x_y` name no anchor or component.",
+    "message": "The link `\"Q q\" +<> x_y` is not drawn: `Q q` and `x_y` name no anchor or component.",
     "range": [
      62,
      75
@@ -10957,6 +12066,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -10968,6 +12080,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -10979,6 +12094,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 1.5,
      "y": 100,
      "className": "component",
@@ -11000,6 +12118,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:A->Tea"
     },
     {
@@ -11007,6 +12128,9 @@
      "target": "B",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:a-b->B"
     }
@@ -11064,6 +12188,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 10,
      "className": "anchor",
@@ -11075,6 +12202,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 10,
      "className": "component",
@@ -11091,6 +12221,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:Q q->Tea"
     }
    ],
@@ -11103,6 +12236,9 @@
      "x": 33.300000000000004,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -11138,7 +12274,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      146,
      147
@@ -11169,6 +12305,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "note B c } (build)",
+   "drawnTitle": {
+    "text": "note B c } (build)"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -11271,7 +12410,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      31
@@ -11373,6 +12512,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -11384,6 +12526,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 72,
      "className": "component",
@@ -11400,6 +12545,9 @@
      "target": "A",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "flow": "forward",
      "astId": "link:Hot water->A"
     }
@@ -11416,6 +12564,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -11436,7 +12598,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> A` is not drawn: `Hot water` names no anchor or component.",
+    "message": "The link `Hot water +> A ; label` is not drawn: `Hot water` names no anchor or component.",
     "range": [
      103,
      125
@@ -11507,6 +12669,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "astId": "note:1"
@@ -11518,6 +12683,9 @@
      "x": 72,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -11528,6 +12696,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -11572,6 +12751,9 @@
      "x": 50,
      "y": 95,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -11584,7 +12766,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> x_y` is not drawn: `Hot water` and `x_y` name no anchor or component.",
+    "message": "The link `Hot water +< x_y` is not drawn: `Hot water` and `x_y` name no anchor or component.",
     "range": [
      16,
      32
@@ -11661,6 +12843,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 0,
      "className": "anchor",
@@ -11672,6 +12857,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -11683,6 +12871,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -11707,6 +12898,9 @@
    "accelerators": [
     {
      "name": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "astId": "accelerator:x_y"
@@ -11721,6 +12915,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title@2"
   },
   "diagnostics": []
@@ -11735,6 +12932,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "flow": "bidirectional",
      "astId": "link:Q q->a-b"
     }
@@ -11752,7 +12952,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Q q -> a-b` is not drawn: `Q q` and `a-b` name no anchor or component.",
+    "message": "The link `\"Q q\" +<> a-b ; label` is not drawn: `Q q` and `a-b` name no anchor or component.",
     "range": [
      29,
      50
@@ -11814,6 +13014,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:a-b->Q q"
     }
    ],
@@ -11854,6 +13057,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 0,
      "className": "anchor",
@@ -11865,6 +13071,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -11882,6 +13091,9 @@
      "target": "é",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Q q->é"
     },
     {
@@ -11889,6 +13101,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Q q->Tea"
     }
    ],
@@ -11909,6 +13124,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -11938,7 +13167,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      101,
      102
@@ -12015,6 +13244,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 100,
      "y": 0,
      "className": "anchor",
@@ -12026,6 +13258,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 0,
      "className": "anchor",
@@ -12037,6 +13272,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -12096,6 +13334,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -12112,6 +13353,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:x_y->a-b"
     }
@@ -12125,6 +13369,9 @@
      "x": 7,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:2"
     },
     {
@@ -12132,6 +13379,9 @@
      "x": 100,
      "y": 10,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2@2"
     }
    ],
@@ -12144,12 +13394,29 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -12242,6 +13509,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 10,
      "y": 72,
      "className": "component",
@@ -12272,6 +13542,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -12312,6 +13596,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -12328,6 +13615,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:x_y->B"
     }
    ],
@@ -12345,6 +13635,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -12410,6 +13703,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -12424,6 +13720,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -12435,6 +13734,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 50,
      "className": "component",
@@ -12462,6 +13764,9 @@
      "x": 72,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -12483,7 +13788,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> Q q` is not drawn: `Hot water` and `Q q` name no anchor or component.",
+    "message": "The link `Hot water +> \"Q q\"` is not drawn: `Hot water` and `Q q` name no anchor or component.",
     "range": [
      216,
      234
@@ -12498,6 +13803,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -12519,6 +13827,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -12583,6 +13894,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -12604,6 +13918,9 @@
    "deaccelerators": [
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 95,
      "astId": "deaccelerator:é"
@@ -12616,12 +13933,29 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -12637,7 +13971,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      182,
      183
@@ -12655,6 +13989,9 @@
      "target": "B",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:A->B"
     }
    ],
@@ -12730,6 +14067,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 72,
      "className": "component",
@@ -12763,6 +14103,9 @@
      "x": 100,
      "y": 33.300000000000004,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -12884,6 +14227,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -12899,7 +14245,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      57,
      66
@@ -12914,6 +14260,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -13034,7 +14383,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      25
@@ -13052,6 +14401,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:é->Q q"
     }
    ],
@@ -13064,6 +14416,9 @@
      "x": 33.300000000000004,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -13155,7 +14510,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      23
@@ -13179,6 +14534,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "className": "component",
@@ -13193,6 +14551,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -13210,6 +14571,9 @@
      "target": "Hot water",
      "dashed": true,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:B->Hot water"
     }
    ],
@@ -13222,6 +14586,9 @@
      "x": 95,
      "y": 95,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -13353,6 +14720,9 @@
      "target": "é",
      "dashed": true,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:a-b->é"
     }
    ],
@@ -13369,6 +14739,9 @@
    "deaccelerators": [
     {
      "name": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 72,
      "astId": "deaccelerator:a-b"
@@ -13382,13 +14755,16 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      23,
      26
@@ -13397,7 +14773,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> B` is not drawn: `B` names no anchor or component.",
+    "message": "The link `B +< B` is not drawn: `B` names no anchor or component.",
     "range": [
      73,
      79
@@ -13415,6 +14791,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 50,
      "y": 100,
      "astId": "note:1"
@@ -13515,6 +14894,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 50,
      "className": "component",
@@ -13546,6 +14928,20 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -13557,6 +14953,9 @@
    "accTitle": "t",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -13572,7 +14971,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      159,
      160
@@ -13596,6 +14995,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 33.300000000000004,
      "y": 95,
      "className": "component",
@@ -13628,7 +15030,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      47,
      56
@@ -13678,6 +15080,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 10,
      "y": 95,
      "className": "component",
@@ -13693,6 +15098,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:x_y->x_y"
     }
    ],
@@ -13724,6 +15132,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 100,
      "y": 10,
      "className": "component",
@@ -13735,6 +15146,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -13756,6 +15170,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:é->a-b"
     }
    ],
@@ -13771,6 +15188,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -13791,7 +15222,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      101,
      106
@@ -13868,6 +15299,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 72,
      "className": "component",
@@ -13879,6 +15313,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -13917,6 +15354,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -13950,7 +15390,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      72,
      75
@@ -14018,6 +15458,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -14029,6 +15472,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 33.300000000000004,
      "className": "component",
@@ -14041,6 +15487,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 10,
      "className": "component",
@@ -14084,6 +15533,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -14112,6 +15572,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -14157,7 +15620,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> Hot water` is not drawn: `B` and `Hot water` name no anchor or component.",
+    "message": "The link `B +> Hot water` is not drawn: `B` and `Hot water` name no anchor or component.",
     "range": [
      131,
      145
@@ -14179,6 +15642,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "0.5 evolution",
+   "drawnTitle": {
+    "text": "0.5 evolution"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -14254,6 +15720,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 33.300000000000004,
      "y": 95,
      "className": "component",
@@ -14273,6 +15742,9 @@
      "x": 33.300000000000004,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -14283,6 +15755,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -14302,6 +15785,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -14319,6 +15805,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->Tea"
     },
@@ -14340,6 +15829,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Hot water->Q q"
     }
    ],
@@ -14348,6 +15840,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 10,
      "y": 72,
      "astId": "note:1"
@@ -14359,6 +15854,9 @@
      "x": 95,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -14380,7 +15878,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      45,
      48
@@ -14511,6 +16009,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -14524,6 +16025,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 72,
      "className": "component",
@@ -14535,6 +16039,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -14550,6 +16057,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Q q->B"
     },
     {
@@ -14565,6 +16075,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 33.300000000000004,
      "y": 95,
      "astId": "note:1"
@@ -14576,6 +16089,9 @@
      "x": 33.300000000000004,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -14603,6 +16119,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -14614,6 +16133,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -14635,6 +16157,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "backward",
      "astId": "link:B->a-b"
     },
@@ -14643,6 +16168,9 @@
      "target": "A",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Hot water->A"
     }
    ],
@@ -14651,6 +16179,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 95,
      "y": 0,
      "astId": "note:1"
@@ -14660,6 +16191,9 @@
    "accelerators": [
     {
      "name": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 10,
      "y": 100,
      "astId": "accelerator:Q q"
@@ -14746,6 +16280,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 72,
      "className": "component",
@@ -14757,6 +16294,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -14768,6 +16308,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -14826,7 +16369,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> a-b` is not drawn: `a-b` names no anchor or component.",
+    "message": "The link `Hot water +< a-b` is not drawn: `a-b` names no anchor or component.",
     "range": [
      172,
      188
@@ -14841,6 +16384,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 50,
      "className": "anchor",
@@ -14852,6 +16398,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -14863,6 +16412,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 72,
      "y": 50,
      "className": "component",
@@ -14892,6 +16444,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -15002,6 +16557,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -15015,6 +16573,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 100,
      "y": 50,
      "className": "component",
@@ -15026,6 +16587,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -15039,6 +16603,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -15054,6 +16621,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "flow": "bidirectional",
      "astId": "link:é->x_y"
     }
@@ -15071,7 +16641,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `é -> x_y` is not drawn: `x_y` names no anchor or component.",
+    "message": "The link `\"é\" +<> x_y ; label` is not drawn: `x_y` names no anchor or component.",
     "range": [
      117,
      136
@@ -15086,6 +16656,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 72,
      "y": 72,
      "className": "anchor",
@@ -15097,6 +16670,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -15110,6 +16686,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -15124,6 +16703,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -15139,6 +16721,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "flow": "bidirectional",
      "astId": "link:B->Tea"
     }
@@ -15162,6 +16747,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -15175,7 +16771,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      27
@@ -15234,6 +16830,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 1.5,
      "className": "anchor",
@@ -15245,6 +16844,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 50,
      "className": "component",
@@ -15284,6 +16886,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 10,
      "y": 0,
      "astId": "note:1"
@@ -15294,6 +16899,9 @@
    "deaccelerators": [
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 0,
      "astId": "deaccelerator:é"
@@ -15333,7 +16941,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      110,
      113
@@ -15348,6 +16956,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -15359,6 +16970,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -15388,6 +17002,9 @@
      "x": 72,
      "y": 95,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -15396,13 +17013,16 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Q q -> Tea` is not drawn: `Q q` and `Tea` name no anchor or component.",
+    "message": "The link `\"Q q\" +<> Tea` is not drawn: `Q q` and `Tea` name no anchor or component.",
     "range": [
      15,
      28
@@ -15585,6 +17205,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 1.5,
      "y": 95,
      "className": "component",
@@ -15596,6 +17219,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -15607,6 +17233,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "component",
@@ -15618,6 +17247,9 @@
     {
      "id": "a-b_é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 95,
      "className": "pipeline-component",
@@ -15656,6 +17288,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "astId": "note:1"
@@ -15671,6 +17306,20 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -15681,7 +17330,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      31
@@ -15690,7 +17339,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> x_y` is not drawn: it links `x_y` to itself.",
+    "message": "The link `x_y +<> x_y` is not drawn: it links `x_y` to itself.",
     "range": [
      38,
      49
@@ -15740,12 +17389,18 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 50,
      "astId": "note:1"
     },
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 72,
      "y": 100,
      "astId": "note:2"
@@ -15757,6 +17412,9 @@
      "x": 1.5,
      "y": 50,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:0"
     }
    ],
@@ -15889,6 +17547,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -15900,6 +17561,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 10,
      "y": 72,
      "className": "component",
@@ -15911,6 +17575,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -15926,6 +17593,9 @@
      "target": "é",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "backward",
      "astId": "link:x_y->é"
     }
@@ -15948,7 +17618,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> é` is not drawn: `x_y` and `é` name no anchor or component.",
+    "message": "The link `x_y +< \"é\" ; a b` is not drawn: `x_y` and `é` name no anchor or component.",
     "range": [
      121,
      137
@@ -16007,6 +17677,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -16018,6 +17691,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "component",
@@ -16033,6 +17709,9 @@
      "target": "A",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "backward",
      "astId": "link:x_y->A"
     },
@@ -16041,6 +17720,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Tea->B"
     }
    ],
@@ -16057,7 +17739,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> A` is not drawn: `A` names no anchor or component.",
+    "message": "The link `x_y +< A ; a b` is not drawn: `A` names no anchor or component.",
     "range": [
      42,
      56
@@ -16072,6 +17754,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 95,
      "className": "component",
@@ -16091,12 +17776,18 @@
      "x": 100,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
    "accelerators": [
     {
      "name": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 0,
      "y": 33.300000000000004,
      "astId": "accelerator:B"
@@ -16110,12 +17801,29 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -16184,6 +17892,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 72,
      "y": 50,
      "astId": "note:1"
@@ -16214,6 +17925,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -16225,6 +17939,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -16270,7 +17987,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> a-b` is not drawn: `Tea` names no anchor or component.",
+    "message": "The link `Tea +<> a-b` is not drawn: `Tea` names no anchor or component.",
     "range": [
      163,
      174
@@ -16345,6 +18062,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -16362,6 +18082,9 @@
      "target": "é",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Q q->é"
     }
@@ -16447,6 +18170,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 100,
      "y": 100,
      "className": "component",
@@ -16458,6 +18184,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -16477,6 +18206,9 @@
      "x": 10,
      "y": 10,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -16504,6 +18236,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -16535,7 +18270,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `é -> x_y` is not drawn: `é` and `x_y` name no anchor or component.",
+    "message": "The link `\"é\" +> x_y` is not drawn: `é` and `x_y` name no anchor or component.",
     "range": [
      44,
      54
@@ -16576,6 +18311,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 72,
      "className": "component",
@@ -16587,6 +18325,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -16598,6 +18339,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 50,
      "className": "component",
@@ -16658,6 +18402,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 72,
      "className": "anchor",
@@ -16669,6 +18416,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 50,
      "className": "component",
@@ -16680,6 +18430,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "className": "component",
@@ -16707,13 +18460,16 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> Tea` is not drawn: `Tea` names no anchor or component.",
+    "message": "The link `Tea +> Tea` is not drawn: `Tea` names no anchor or component.",
     "range": [
      81,
      91
@@ -16797,6 +18553,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -16820,6 +18579,9 @@
    "deaccelerators": [
     {
      "name": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 10,
      "y": 10,
      "astId": "deaccelerator:Tea"
@@ -16844,6 +18606,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "¤",
+   "drawnTitle": {
+    "text": "¤"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -16986,6 +18751,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 95,
      "y": 95,
      "className": "anchor",
@@ -17021,6 +18789,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -17043,7 +18822,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      96,
      105
@@ -17052,7 +18831,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> B` is not drawn: `Hot water` and `B` name no anchor or component.",
+    "message": "The link `Hot water +> B` is not drawn: `Hot water` and `B` name no anchor or component.",
     "range": [
      145,
      159
@@ -17181,6 +18960,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -17192,6 +18974,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 72,
      "className": "component",
@@ -17237,6 +19022,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -17250,7 +19046,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      25
@@ -17318,6 +19114,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 10,
      "className": "anchor",
@@ -17329,6 +19128,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -17344,6 +19146,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "backward",
      "astId": "link:B->a-b"
     }
@@ -17361,7 +19166,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> a-b` is not drawn: `B` and `a-b` name no anchor or component.",
+    "message": "The link `B +< a-b ; x` is not drawn: `B` and `a-b` name no anchor or component.",
     "range": [
      44,
      56
@@ -17376,6 +19181,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 50,
      "className": "anchor",
@@ -17395,6 +19203,9 @@
      "x": 7,
      "y": 0,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -17402,6 +19213,9 @@
    "deaccelerators": [
     {
      "name": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 10,
      "astId": "deaccelerator:x_y"
@@ -17413,6 +19227,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -17422,6 +19247,9 @@
    "accTitle": "t",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -17446,7 +19274,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      184,
      187
@@ -17560,6 +19388,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -17726,6 +19568,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 50,
      "className": "anchor",
@@ -17737,6 +19582,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 100,
      "className": "component",
@@ -17748,6 +19596,9 @@
     {
      "id": "a-b_x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "pipeline-component",
@@ -17759,6 +19610,9 @@
     {
      "id": "a-b_a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 50,
      "y": 100,
      "className": "pipeline-component",
@@ -17774,6 +19628,9 @@
      "target": "a-b_x_y",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:A->x_y"
     },
@@ -17813,9 +19670,9 @@
     ]
    },
    {
-    "code": "WARDLEY_UNKNOWN_TARGET",
+    "code": "WARDLEY_EVOLVE_PIPELINE_COMPONENT",
     "severity": "warning",
-    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`x_y` is a pipeline component of `a-b`; it can't evolve by its name. Use its id `a-b_x_y`.",
     "range": [
      37,
      40
@@ -17858,6 +19715,9 @@
      "target": "é",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:B->é"
     }
@@ -17871,6 +19731,9 @@
      "x": 95,
      "y": 10,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -17878,6 +19741,9 @@
    "deaccelerators": [
     {
      "name": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 1.5,
      "astId": "deaccelerator:x_y"
@@ -17908,7 +19774,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      105,
      108
@@ -17923,6 +19789,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -17994,6 +19863,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "anchor",
@@ -18005,6 +19877,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "component",
@@ -18016,6 +19891,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 100,
      "className": "component",
@@ -18065,6 +19943,20 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -18099,6 +19991,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 10,
      "className": "anchor",
@@ -18110,6 +20005,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -18125,6 +20023,9 @@
      "target": "é",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:Tea->é"
     }
@@ -18136,6 +20037,9 @@
    "accelerators": [
     {
      "name": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 95,
      "astId": "accelerator:Hot water"
@@ -18158,7 +20062,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      89,
      90
@@ -18176,7 +20080,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> é` is not drawn: `Tea` and `é` name no anchor or component.",
+    "message": "The link `Tea +> \"é\" ; x` is not drawn: `Tea` and `é` name no anchor or component.",
     "range": [
      183,
      197
@@ -18271,6 +20175,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 100,
      "className": "anchor",
@@ -18282,6 +20189,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 100,
      "className": "component",
@@ -18293,6 +20203,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -18427,6 +20340,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 72,
      "y": 0,
      "className": "anchor",
@@ -18474,6 +20390,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -18495,6 +20414,9 @@
      "x": 95,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -18507,12 +20429,29 @@
      "P",
      "Co"
     ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
    "accTitle": "",
    "accDescr": "multi",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -18577,6 +20516,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -18598,6 +20540,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:a-b->Hot water"
     }
    ],
@@ -18610,6 +20555,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -18652,6 +20600,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 0,
      "y": 0,
      "astId": "note:1"
@@ -18688,6 +20639,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -18701,6 +20655,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 100,
      "className": "component",
@@ -18712,6 +20669,9 @@
     {
      "id": "x_y_é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 100,
      "className": "pipeline-component",
@@ -18852,6 +20812,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 95,
      "y": 50,
      "className": "component",
@@ -18864,6 +20827,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -18875,6 +20841,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -18902,6 +20871,9 @@
      "x": 0,
      "y": 33.300000000000004,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:3"
     },
     {
@@ -18909,6 +20881,9 @@
      "x": 100,
      "y": 10,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     },
     {
@@ -18916,12 +20891,18 @@
      "x": 72,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1@2"
     }
    ],
    "accelerators": [
     {
      "name": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 100,
      "astId": "accelerator:Q q"
@@ -18931,6 +20912,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -18945,6 +20929,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 100,
      "y": 50,
      "astId": "note:1"
@@ -19019,6 +21006,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -19034,6 +21024,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Q q->x_y"
     },
@@ -19077,6 +21070,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -19094,12 +21090,18 @@
    "accelerators": [
     {
      "name": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 95,
      "astId": "accelerator:Tea"
     },
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 10,
      "astId": "accelerator:é"
@@ -19111,6 +21113,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -19125,7 +21138,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      25
@@ -19198,6 +21211,9 @@
    "accelerators": [
     {
      "name": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 10,
      "astId": "accelerator:A"
@@ -19226,6 +21242,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -19237,6 +21256,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -19252,12 +21274,18 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 0,
      "y": 95,
      "astId": "note:1"
     },
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 50,
      "y": 10,
      "astId": "note:2"
@@ -19291,7 +21319,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      203,
      204
@@ -19368,6 +21396,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 10,
      "className": "component",
@@ -19379,6 +21410,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 72,
      "className": "component",
@@ -19394,6 +21428,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:B->Q q"
     },
@@ -19402,6 +21439,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:Q q->Tea"
     },
     {
@@ -19409,6 +21449,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "forward",
      "astId": "link:B->x_y"
     }
@@ -19428,6 +21471,9 @@
    "deaccelerators": [
     {
      "name": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 100,
      "y": 0,
      "astId": "deaccelerator:A"
@@ -19455,6 +21501,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -19470,6 +21519,9 @@
      "target": "é",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:x_y->é"
     }
@@ -19483,6 +21535,9 @@
      "x": 72,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -19495,6 +21550,9 @@
    "deaccelerators": [
     {
      "name": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 0,
      "astId": "deaccelerator:Hot water"
@@ -19516,7 +21574,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      130,
      135
@@ -19684,6 +21742,9 @@
    "accelerators": [
     {
      "name": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 50,
      "y": 50,
      "astId": "accelerator:B"
@@ -19715,7 +21776,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      81,
      82
@@ -19746,6 +21807,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "wardley-beta annotation pipeline accTitle: 0.25",
+   "drawnTitle": {
+    "text": "wardley-beta annotation pipeline accTitle: 0.25"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -19770,6 +21834,9 @@
      "target": "B",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:é->B"
     },
     {
@@ -19816,6 +21883,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "className": "component",
@@ -19827,6 +21897,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "className": "component",
@@ -19859,6 +21932,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 10,
      "y": 0,
      "astId": "note:1"
@@ -19868,6 +21944,9 @@
    "accelerators": [
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 100,
      "astId": "accelerator:é"
@@ -19881,7 +21960,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> Q q` is not drawn: `Hot water` names no anchor or component.",
+    "message": "The link `Hot water +<> \"Q q\"` is not drawn: `Hot water` names no anchor or component.",
     "range": [
      15,
      34
@@ -19958,6 +22037,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 100,
      "y": 10,
      "className": "component",
@@ -19984,6 +22066,9 @@
      "x": 0,
      "y": 50,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -20055,6 +22140,9 @@
      "target": "A",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:é->A"
     }
@@ -20150,6 +22238,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "astId": "note:1"
@@ -20180,6 +22271,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 10,
      "y": 95,
      "className": "component",
@@ -20191,6 +22285,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -20204,6 +22301,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 100,
      "y": 0,
      "className": "component",
@@ -20234,7 +22334,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      50,
      55
@@ -20338,6 +22438,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 100,
      "y": 95,
      "className": "component",
@@ -20350,6 +22453,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -20376,6 +22482,9 @@
      "x": 50,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:0"
     }
    ],
@@ -20387,6 +22496,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution@3"
@@ -20422,6 +22545,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 100,
      "className": "anchor",
@@ -20433,6 +22559,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 0,
      "y": 72,
      "className": "anchor",
@@ -20444,6 +22573,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -20457,6 +22589,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 72,
      "className": "component",
@@ -20485,6 +22620,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 95,
      "astId": "note:1"
@@ -20509,7 +22647,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      98,
      99
@@ -20613,6 +22751,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 10,
      "className": "anchor",
@@ -20624,6 +22765,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -20662,6 +22806,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 95,
      "y": 50,
      "className": "anchor",
@@ -20673,6 +22820,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "anchor",
@@ -20688,6 +22838,9 @@
      "target": "Tea",
      "dashed": true,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:a-b->Tea"
     }
    ],
@@ -20707,6 +22860,17 @@
      "A",
      "B",
      "C"
+    ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
     ],
     "boundaries": [
      0.2,
@@ -20781,6 +22945,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->x_y"
     }
@@ -20798,7 +22965,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `é -> A` is not drawn: `é` and `A` name no anchor or component.",
+    "message": "The link `\"é\" +> A` is not drawn: `é` and `A` name no anchor or component.",
     "range": [
      16,
      24
@@ -20813,6 +22980,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -20824,6 +22994,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 0,
      "className": "component",
@@ -20855,6 +23028,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -20868,7 +23052,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve x_y` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      25
@@ -20936,6 +23120,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 10,
      "y": 33.300000000000004,
      "className": "component",
@@ -20947,6 +23134,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -20958,6 +23148,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 33.300000000000004,
      "y": 33.300000000000004,
      "className": "component",
@@ -20990,7 +23183,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> x_y` is not drawn: `x_y` names no anchor or component.",
+    "message": "The link `x_y +< x_y` is not drawn: `x_y` names no anchor or component.",
     "range": [
      16,
      26
@@ -21019,6 +23212,9 @@
    "accelerators": [
     {
      "name": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 95,
      "astId": "accelerator:é"
@@ -21108,6 +23304,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -21119,6 +23318,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -21130,6 +23332,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 0,
      "className": "component",
@@ -21141,6 +23346,9 @@
     {
      "id": "x_y_x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 0,
      "y": 0,
      "className": "pipeline-component",
@@ -21152,6 +23360,9 @@
     {
      "id": "x_y_Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 0,
      "className": "pipeline-component",
@@ -21176,6 +23387,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 95,
      "y": 95,
      "astId": "note:1"
@@ -21211,6 +23425,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -21222,6 +23439,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 50,
      "y": 1.5,
      "className": "component",
@@ -21237,6 +23457,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:B->Q q"
     },
     {
@@ -21244,6 +23467,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Tea->Hot water"
     },
     {
@@ -21276,7 +23502,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      48,
      49
@@ -21316,6 +23542,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "é B c A inertia pipeline inertia",
+   "drawnTitle": {
+    "text": "é B c A inertia pipeline inertia"
+   },
    "titleAstId": "title"
   },
   "diagnostics": []
@@ -21330,6 +23559,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->Tea"
     }
@@ -21356,7 +23588,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> Tea` is not drawn: `Hot water` and `Tea` name no anchor or component.",
+    "message": "The link `Hot water +<> Tea ; x` is not drawn: `Hot water` and `Tea` name no anchor or component.",
     "range": [
      84,
      105
@@ -21380,6 +23612,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 72,
      "y": 33.300000000000004,
      "className": "component",
@@ -21391,6 +23626,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -21406,6 +23644,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->x_y"
     }
@@ -21419,6 +23660,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -21536,13 +23780,16 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve B` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      36,
      37
@@ -21662,6 +23909,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "component",
@@ -21673,6 +23923,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 100,
      "y": 0,
      "className": "component",
@@ -21734,6 +23987,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -21745,6 +24001,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 72,
      "className": "anchor",
@@ -21760,6 +24019,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:é->x_y"
     },
     {
@@ -21767,6 +24029,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Q q->a-b"
     },
     {
@@ -21796,6 +24061,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -21998,6 +24266,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -22009,6 +24280,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 72,
      "y": 1.5,
      "className": "component",
@@ -22020,6 +24294,9 @@
     {
      "id": "é_Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 1.5,
      "className": "pipeline-component",
@@ -22031,6 +24308,9 @@
     {
      "id": "é_B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 72,
      "y": 1.5,
      "className": "pipeline-component",
@@ -22055,6 +24335,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 50,
      "y": 0,
      "astId": "note:1"
@@ -22066,12 +24349,18 @@
      "x": 72,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:2"
     }
    ],
    "accelerators": [
     {
      "name": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 100,
      "y": 100,
      "astId": "accelerator:A"
@@ -22103,6 +24392,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "flow": "forward",
      "astId": "link:Tea->Q q"
     },
@@ -22111,6 +24403,9 @@
      "target": "B",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Q q->B"
     }
@@ -22124,6 +24419,9 @@
      "x": 72,
      "y": 95,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -22150,7 +24448,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> Q q` is not drawn: `Tea` and `Q q` name no anchor or component.",
+    "message": "The link `Tea +> \"Q q\" ; a b` is not drawn: `Tea` and `Q q` name no anchor or component.",
     "range": [
      111,
      129
@@ -22274,6 +24572,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 0,
      "className": "component",
@@ -22391,6 +24692,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 10,
      "y": 10,
      "className": "component",
@@ -22412,6 +24716,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Hot water->Q q"
     }
    ],
@@ -22424,6 +24731,9 @@
      "x": 100,
      "y": 72,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -22437,6 +24747,9 @@
    "accTitle": "",
    "accDescr": "multi",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -22552,6 +24865,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 72,
      "className": "component",
@@ -22563,6 +24879,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 10,
      "y": 100,
      "className": "component",
@@ -22649,6 +24968,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "x",
+   "drawnTitle": {
+    "text": "x"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -22664,7 +24986,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve é` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      62,
      65
@@ -22682,6 +25004,9 @@
      "target": "x_y",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Tea->x_y"
     },
     {
@@ -22817,6 +25142,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 1.5,
      "y": 95,
      "className": "component",
@@ -22828,6 +25156,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 0,
      "className": "component",
@@ -22839,6 +25170,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 100,
      "className": "component",
@@ -22859,6 +25193,9 @@
    "deaccelerators": [
     {
      "name": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 95,
      "y": 0,
      "astId": "deaccelerator:B"
@@ -22889,7 +25226,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve a-b` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      126,
      129
@@ -22904,6 +25241,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -22927,6 +25267,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "bidirectional",
      "astId": "link:A->Hot water"
     }
@@ -22936,12 +25279,18 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 95,
      "y": 33.300000000000004,
      "astId": "note:1"
     },
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "astId": "note:2"
@@ -22979,6 +25328,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "evolution { 0.5 +> inertia",
+   "drawnTitle": {
+    "text": "evolution { 0.5 +> inertia"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -23070,6 +25422,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 95,
      "y": 95,
      "className": "component",
@@ -23084,6 +25439,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "className": "component",
@@ -23097,6 +25455,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 0,
      "y": 0,
      "className": "component",
@@ -23112,6 +25473,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:Tea->Tea"
     },
     {
@@ -23119,6 +25483,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:x_y->Hot water"
     }
    ],
@@ -23269,6 +25636,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 100,
      "className": "component",
@@ -23287,6 +25657,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:Hot water->Q q"
     }
@@ -23296,6 +25669,9 @@
    "notes": [
     {
      "text": "m m",
+     "drawn": {
+      "text": "m m"
+     },
      "x": 100,
      "y": 10,
      "astId": "note:1"
@@ -23307,6 +25683,9 @@
      "x": 95,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     }
    ],
@@ -23467,6 +25846,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -23495,6 +25877,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 0,
      "y": 10,
      "astId": "note:1"
@@ -23506,6 +25891,9 @@
      "x": 50,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:3"
     },
     {
@@ -23513,6 +25901,9 @@
      "x": 95,
      "y": 100,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -23526,6 +25917,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -23565,6 +25959,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 72,
      "className": "component",
@@ -23576,6 +25973,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 100,
      "y": 72,
      "className": "component",
@@ -23587,6 +25987,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 72,
      "y": 0,
      "className": "component",
@@ -23609,6 +26012,17 @@
      "B",
      "C"
     ],
+    "drawn": [
+     {
+      "text": "A"
+     },
+     {
+      "text": "B"
+     },
+     {
+      "text": "C"
+     }
+    ],
     "boundaries": [
      0.2,
      0.6
@@ -23622,7 +26036,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      110,
      115
@@ -23728,7 +26142,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      31
@@ -23760,6 +26174,20 @@
      "C",
      "P",
      "Co"
+    ],
+    "drawn": [
+     {
+      "text": "G"
+     },
+     {
+      "text": "C"
+     },
+     {
+      "text": "P"
+     },
+     {
+      "text": "Co"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -23866,6 +26294,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 50,
      "className": "component",
@@ -23878,6 +26309,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "className": "component",
@@ -23889,6 +26323,9 @@
     {
      "id": "Hot water_Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 50,
      "className": "pipeline-component",
@@ -23904,6 +26341,9 @@
      "target": "a-b",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:A->a-b"
     }
    ],
@@ -23946,7 +26386,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      209,
      212
@@ -23961,6 +26401,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "component",
@@ -23974,6 +26417,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 100,
      "className": "component",
@@ -23989,6 +26435,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "flow": "backward",
      "astId": "link:x_y->Hot water"
     },
@@ -23997,6 +26446,9 @@
      "target": "Hot water",
      "dashed": false,
      "label": "label",
+     "drawn": {
+      "text": "label"
+     },
      "astId": "link:Q q->Hot water"
     }
    ],
@@ -24009,6 +26461,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -24024,7 +26479,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `x_y -> Hot water` is not drawn: `x_y` names no anchor or component.",
+    "message": "The link `x_y +< Hot water ; x` is not drawn: `x_y` names no anchor or component.",
     "range": [
      115,
      135
@@ -24033,7 +26488,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Q q` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      187,
      192
@@ -24122,6 +26577,9 @@
      "target": "A",
      "dashed": false,
      "label": "a b",
+     "drawn": {
+      "text": "a b"
+     },
      "astId": "link:a-b->A"
     },
     {
@@ -24159,6 +26617,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "component",
@@ -24172,6 +26633,9 @@
     {
      "id": "B_B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 10,
      "className": "pipeline-component",
@@ -24231,7 +26695,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> Q q` is not drawn: `Hot water` and `Q q` name no anchor or component.",
+    "message": "The link `Hot water +<> \"Q q\"` is not drawn: `Hot water` and `Q q` name no anchor or component.",
     "range": [
      16,
      35
@@ -24249,7 +26713,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      300,
      303
@@ -24299,6 +26763,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 0,
      "y": 10,
      "className": "component",
@@ -24311,6 +26778,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 0,
      "y": 95,
      "className": "component",
@@ -24350,7 +26820,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Hot water` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      22,
      31
@@ -24359,7 +26829,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `B -> Hot water` is not drawn: `B` and `Hot water` name no anchor or component.",
+    "message": "The link `B +< Hot water` is not drawn: `B` and `Hot water` name no anchor or component.",
     "range": [
      74,
      88
@@ -24383,6 +26853,9 @@
      "target": "Tea",
      "dashed": false,
      "label": "x",
+     "drawn": {
+      "text": "x"
+     },
      "astId": "link:Tea->Tea"
     },
     {
@@ -24390,6 +26863,9 @@
      "target": "A",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:x_y->A"
     }
@@ -24403,6 +26879,9 @@
      "x": 95,
      "y": 72,
      "text": "b c",
+     "drawn": {
+      "text": "b c"
+     },
      "astId": "annotation:1"
     }
    ],
@@ -24416,6 +26895,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "Map",
+   "drawnTitle": {
+    "text": "Map"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -24449,7 +26931,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve A` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      243,
      244
@@ -24490,6 +26972,9 @@
     {
      "id": "Tea",
      "label": "Tea",
+     "drawn": {
+      "text": "Tea"
+     },
      "x": 100,
      "y": 95,
      "className": "anchor",
@@ -24501,6 +26986,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -24512,6 +27000,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -24528,6 +27019,9 @@
      "target": "é",
      "dashed": false,
      "label": "f",
+     "drawn": {
+      "text": "f"
+     },
      "flow": "forward",
      "astId": "link:a-b->é"
     }
@@ -24541,12 +27035,18 @@
      "x": 72,
      "y": 33.300000000000004,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:1"
     }
    ],
    "accelerators": [
     {
      "name": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 72,
      "y": 50,
      "astId": "accelerator:x_y"
@@ -24559,6 +27059,20 @@
      "Two / Dual",
      "Three",
      "Four"
+    ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
     ],
     "boundaries": [],
     "astId": "evolution"
@@ -24715,6 +27229,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 50,
      "y": 10,
      "className": "component",
@@ -24728,6 +27245,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 10,
      "y": 10,
      "className": "component",
@@ -24739,6 +27259,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 10,
      "y": 72,
      "className": "component",
@@ -24750,6 +27273,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 50,
      "y": 1.5,
      "className": "component",
@@ -24761,6 +27287,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 95,
      "y": 95,
      "className": "component",
@@ -24783,6 +27312,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 72,
      "y": 50,
      "astId": "note:1"
@@ -24847,6 +27379,9 @@
     {
      "id": "A",
      "label": "A",
+     "drawn": {
+      "text": "A"
+     },
      "x": 72,
      "y": 95,
      "className": "component",
@@ -24866,6 +27401,9 @@
      "x": 72,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:4"
     }
    ],
@@ -24879,6 +27417,9 @@
    "accTitle": "",
    "accDescr": "",
    "title": "A b c",
+   "drawnTitle": {
+    "text": "A b c"
+   },
    "titleAstId": "title"
   },
   "diagnostics": [
@@ -24918,6 +27459,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 10,
      "y": 95,
      "className": "anchor",
@@ -24972,6 +27516,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 0,
      "y": 100,
      "className": "component",
@@ -24989,6 +27536,9 @@
      "target": "Q q",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:é->Q q"
     }
@@ -25021,6 +27571,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 33.300000000000004,
      "y": 50,
      "className": "component",
@@ -25048,6 +27601,9 @@
      "x": 0,
      "y": 0,
      "text": "a",
+     "drawn": {
+      "text": "a"
+     },
      "astId": "annotation:2"
     }
    ],
@@ -25060,6 +27616,20 @@
      "Three",
      "Four"
     ],
+    "drawn": [
+     {
+      "text": "One"
+     },
+     {
+      "text": "Two / Dual"
+     },
+     {
+      "text": "Three"
+     },
+     {
+      "text": "Four"
+     }
+    ],
     "boundaries": [],
     "astId": "evolution"
    },
@@ -25070,7 +27640,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Tea -> a-b` is not drawn: `Tea` and `a-b` name no anchor or component.",
+    "message": "The link `Tea +<> a-b` is not drawn: `Tea` and `a-b` name no anchor or component.",
     "range": [
      156,
      167
@@ -25079,7 +27649,7 @@
    {
     "code": "WARDLEY_UNKNOWN_TARGET",
     "severity": "warning",
-    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve).",
+    "message": "`evolve Tea` names no anchor or component, so it draws nothing. Name a component by its name as written.",
     "range": [
      177,
      180
@@ -25110,6 +27680,9 @@
     {
      "id": "x_y",
      "label": "x_y",
+     "drawn": {
+      "text": "x_y"
+     },
      "x": 50,
      "y": 33.300000000000004,
      "className": "anchor",
@@ -25125,6 +27698,9 @@
      "target": "B",
      "dashed": false,
      "label": "g",
+     "drawn": {
+      "text": "g"
+     },
      "flow": "bidirectional",
      "astId": "link:Hot water->B"
     },
@@ -25163,6 +27739,9 @@
     {
      "id": "é",
      "label": "é",
+     "drawn": {
+      "text": "é"
+     },
      "x": 95,
      "y": 72,
      "className": "anchor",
@@ -25174,6 +27753,9 @@
     {
      "id": "B",
      "label": "B",
+     "drawn": {
+      "text": "B"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "anchor",
@@ -25185,6 +27767,9 @@
     {
      "id": "a-b",
      "label": "a-b",
+     "drawn": {
+      "text": "a-b"
+     },
      "x": 72,
      "y": 72,
      "className": "component",
@@ -25196,6 +27781,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 33.300000000000004,
      "y": 0,
      "className": "component",
@@ -25235,6 +27823,9 @@
    "notes": [
     {
      "text": "n",
+     "drawn": {
+      "text": "n"
+     },
      "x": 33.300000000000004,
      "y": 72,
      "astId": "note:1"
@@ -25250,7 +27841,7 @@
    {
     "code": "WARDLEY_LINK_DROPPED",
     "severity": "warning",
-    "message": "The link `Hot water -> B` is not drawn: `Hot water` and `B` are at the same place.",
+    "message": "The link `Hot water +<> B` is not drawn: `Hot water` and `B` are at the same place.",
     "range": [
      44,
      59
@@ -25376,6 +27967,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 95,
      "y": 10,
      "className": "component",
@@ -25410,6 +28004,9 @@
     {
      "id": "Hot water",
      "label": "Hot water",
+     "drawn": {
+      "text": "Hot water"
+     },
      "x": 100,
      "y": 95,
      "className": "anchor",
@@ -25421,6 +28018,9 @@
     {
      "id": "Q q",
      "label": "Q q",
+     "drawn": {
+      "text": "Q q"
+     },
      "x": 50,
      "y": 0,
      "className": "component",

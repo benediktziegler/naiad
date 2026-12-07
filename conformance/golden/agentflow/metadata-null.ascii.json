@@ -1,5 +1,10 @@
 {
   "columns": 16,
   "rows": 3,
-  "warnings": []
+  "warnings": [
+    {
+      "code": "PIN_INVALID",
+      "message": "Node \"b\": x and y must both be integers from -1e9 to 1e9; this block does not pin it."
+    }
+  ]
 }

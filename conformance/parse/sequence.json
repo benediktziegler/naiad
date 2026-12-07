@@ -10358,6 +10358,12 @@
      "kind": "participant"
     },
     {
+     "id": "x-y",
+     "ast": "p:x-y",
+     "label": "x-y",
+     "kind": "participant"
+    },
+    {
      "id": "A B",
      "ast": "p:A B",
      "label": "A B",
@@ -10389,6 +10395,15 @@
     },
     {
      "kind": "message",
+     "ast": "m:x-y>x-y",
+     "from": "x-y",
+     "to": "x-y",
+     "text": "x &quot; y",
+     "arrow": "solid",
+     "activation": "deactivate"
+    },
+    {
+     "kind": "message",
      "ast": "m:A B>1",
      "from": "A B",
      "to": "1",
@@ -10410,11 +10425,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     73,
-     75
+     70,
+     74
     ]
    },
    {
@@ -17745,8 +17760,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     197,
-     199
+     206,
+     207
     ]
    },
    {
@@ -18710,6 +18725,12 @@
      "ast": "p:Bob",
      "label": "Bob",
      "kind": "participant"
+    },
+    {
+     "id": "x-y",
+     "ast": "p:x-y",
+     "label": "x-y",
+     "kind": "participant"
     }
    ],
    "boxes": [],
@@ -18730,6 +18751,16 @@
      "to": "A",
      "text": "a",
      "arrow": "dotted_cross"
+    },
+    {
+     "kind": "message",
+     "ast": "m:Bob>x-y",
+     "from": "Bob",
+     "to": "x-y",
+     "text": "long",
+     "arrow": "solid",
+     "wrap": true,
+     "activation": "deactivate"
     },
     {
      "kind": "message",
@@ -18761,11 +18792,11 @@
     ]
    },
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     59,
-     61
+     56,
+     60
     ]
    }
   ]
@@ -24494,6 +24525,18 @@
      "kind": "participant"
     },
     {
+     "id": "C",
+     "ast": "p:C",
+     "label": "C",
+     "kind": "participant"
+    },
+    {
+     "id": "x-y",
+     "ast": "p:x-y",
+     "label": "x-y",
+     "kind": "participant"
+    },
+    {
      "id": "1",
      "ast": "p:1",
      "label": "1",
@@ -24533,6 +24576,15 @@
      "to": "é",
      "text": "x &quot; y",
      "arrow": "solid_point"
+    },
+    {
+     "kind": "message",
+     "ast": "m:C>x-y",
+     "from": "C",
+     "to": "x-y",
+     "text": "a",
+     "arrow": "solid",
+     "activation": "deactivate"
     },
     {
      "kind": "note",
@@ -24610,11 +24662,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     44,
-     46
+     41,
+     45
     ]
    },
    {
@@ -27034,8 +27086,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     75,
-     77
+     84,
+     85
     ]
    },
    {
@@ -27099,6 +27151,12 @@
      "links": {
       "a": "b"
      }
+    },
+    {
+     "id": "Bob",
+     "ast": "p:Bob",
+     "label": "Bob",
+     "kind": "participant"
     }
    ],
    "boxes": [],
@@ -27145,6 +27203,16 @@
       "B"
      ],
      "text": "n0"
+    },
+    {
+     "kind": "message",
+     "ast": "m:Bob>x-y",
+     "from": "Bob",
+     "to": "x-y",
+     "text": "long",
+     "arrow": "solid",
+     "wrap": true,
+     "activation": "deactivate"
     }
    ],
    "accTitle": "",
@@ -27153,11 +27221,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     169,
-     171
+     166,
+     170
     ]
    }
   ]
@@ -27329,6 +27397,18 @@
      "ast": "p:link",
      "label": "link",
      "kind": "participant"
+    },
+    {
+     "id": "1",
+     "ast": "p:1",
+     "label": "1",
+     "kind": "participant"
+    },
+    {
+     "id": "x-y",
+     "ast": "p:x-y",
+     "label": "x-y",
+     "kind": "participant"
     }
    ],
    "boxes": [],
@@ -27394,6 +27474,15 @@
          "central": "to"
         },
         {
+         "kind": "message",
+         "ast": "m:1>x-y",
+         "from": "1",
+         "to": "x-y",
+         "text": "",
+         "arrow": "solid",
+         "activation": "deactivate"
+        },
+        {
          "kind": "activation",
          "ast": "st:1",
          "participant": "C",
@@ -27426,11 +27515,11 @@
     ]
    },
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     132,
-     134
+     129,
+     133
     ]
    },
    {
@@ -30153,7 +30242,7 @@
      "id": "Bob",
      "ast": "p:Bob",
      "label": "Bob",
-     "kind": "actor"
+     "kind": "participant"
     },
     {
      "id": "x-y",
@@ -30183,6 +30272,16 @@
      "to": "C",
      "text": "hi",
      "arrow": "bidirectional_dotted"
+    },
+    {
+     "kind": "message",
+     "ast": "m:Bob>x-y",
+     "from": "Bob",
+     "to": "x-y",
+     "text": "long",
+     "arrow": "solid",
+     "wrap": true,
+     "activation": "deactivate"
     },
     {
      "kind": "message",
@@ -30223,11 +30322,11 @@
   },
   "diagnostics": [
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     39,
-     41
+     36,
+     40
     ]
    }
   ]
@@ -31268,8 +31367,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     79,
-     81
+     88,
+     89
     ]
    },
    {
@@ -35758,8 +35857,8 @@
     "code": "UNEXPECTED",
     "severity": "error",
     "range": [
-     80,
-     82
+     89,
+     90
     ]
    },
    {
@@ -37966,6 +38065,18 @@
      "kind": "participant"
     },
     {
+     "id": "1",
+     "ast": "p:1",
+     "label": "1",
+     "kind": "participant"
+    },
+    {
+     "id": "x-y",
+     "ast": "p:x-y",
+     "label": "x-y",
+     "kind": "participant"
+    },
+    {
      "id": "A B",
      "ast": "p:A B",
      "label": "A B",
@@ -37984,12 +38095,6 @@
      "kind": "participant"
     },
     {
-     "id": "x-y",
-     "ast": "p:x-y",
-     "label": "x-y",
-     "kind": "participant"
-    },
-    {
      "id": "é",
      "ast": "p:é",
      "label": "é",
@@ -37998,6 +38103,16 @@
    ],
    "boxes": [],
    "statements": [
+    {
+     "kind": "message",
+     "ast": "m:1>x-y",
+     "from": "1",
+     "to": "x-y",
+     "text": "long",
+     "arrow": "solid",
+     "wrap": true,
+     "activation": "deactivate"
+    },
     {
      "kind": "message",
      "ast": "m:A B>B",
@@ -38037,11 +38152,11 @@
     ]
    },
    {
-    "code": "UNEXPECTED",
+    "code": "SEQUENCE_INACTIVE",
     "severity": "error",
     "range": [
-     66,
-     68
+     63,
+     67
     ]
    }
   ]

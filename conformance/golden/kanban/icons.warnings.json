@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ICON_NOT_RENDERED",
+    "message": "Icons are not rendered without an icons extension: \"fa fa-book\". Kanban icons are drawn as a \"?\" square."
+  }
+]

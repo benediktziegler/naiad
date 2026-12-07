@@ -1,6 +1,6 @@
 [
   {
     "code": "KANBAN_CONFIG_IGNORED",
-    "message": "Ignored kanban.sectionWidth: a column narrower than 26 px leaves its cards no width; using 26"
+    "message": "Ignored kanban.sectionWidth: a column narrower than 36 px leaves its cards no width; using 36"
   }
 ]

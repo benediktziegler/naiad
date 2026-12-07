@@ -187,9 +187,13 @@ console.log(`${trees.length} tree cases, ${trees.filter((c) => c.out.error).leng
 // ---- compass, and layered with named sides ------------------------------------------------
 // conformance/engine/compass.json: random graphs with edge sides, group borders, align hints
 // and anchors laid out by `compass` (architecture's engine); conformance/engine/sides.json: the
-// same kind of graph laid out by `layered`, which treats the sides as hints.
+// same kind of graph laid out by `layered`, whose model `honourSides` then draws again from the
+// named sides, as architecture does.
 const { compass } = await import(
   pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/compass/index.js')).href
+);
+const { honourSides } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/layout/layered/sides.js')).href
 );
 seed = 0x5be0;
 const SIDE_NAMES = ['left', 'right', 'top', 'bottom'];
@@ -273,7 +277,78 @@ for (let c = 0; c < 300; c++) {
   // layered checks what compass does not: an anchor below the box.
   for (const node of graph.nodes) if (node.anchorY > node.height) delete node.anchorY;
   graph.routing = any(['curved', 'stepped', 'straight']);
-  sidedCases.push({ grid: false, graph: structuredClone(graph), out: laidOut(layered, graph) });
+  sidedCases.push({
+    grid: false,
+    graph: structuredClone(graph),
+    out: laidOut((g) => honourSides(g, layered(g)), graph),
+  });
 }
 writeFileSync(join(here, '..', 'engine', 'sides.json'), JSON.stringify(sidedCases) + '\n');
 console.log(`${sidedCases.length} sides cases, ${sidedCases.filter((c) => c.out.error).length} errors`);
+
+// ---- layered with edge ports (D794) ---------------------------------------------------------
+// conformance/engine/ports.json: random graphs whose edges name ports (a side, or 'facing', and
+// an offset along it), some with named sides too, laid out by `layered` and then `honourSides`.
+seed = 0x7a11;
+const PORT_SIDES = ['left', 'right', 'top', 'bottom', 'facing', 'facing'];
+const portCases = [];
+for (let c = 0; c < 300; c++) {
+  const size = (lo, hi) => Math.round((lo + rand() * (hi - lo)) * 100) / 100;
+  const n = int(1, c < 60 ? 6 : 14);
+  const groupCount = c % 4 === 3 ? int(1, 3) : 0;
+  const groups = [];
+  for (let j = 0; j < groupCount; j++) {
+    const g = { id: `g${j}`, padding: { top: 20, right: 20, bottom: 20, left: 20 } };
+    if (j > 0 && pick(0.4)) g.parent = `g${int(0, j - 1)}`;
+    if (pick(0.3)) g.direction = any(DIRS);
+    if (pick(0.6)) g.title = { width: size(20, 120), height: 18 };
+    groups.push(g);
+  }
+  const nodes = [];
+  for (let i = 0; i < n; i++) {
+    const node = { id: `n${i}`, width: size(40, 200), height: size(30, 160) };
+    if (groupCount > 0 && pick(0.5)) node.parent = `g${int(0, groupCount - 1)}`;
+    nodes.push(node);
+  }
+  const ids = [...nodes.map((x) => x.id), ...(pick(0.2) ? groups.map((g) => g.id) : [])];
+  const edges = [];
+  const m = int(0, Math.round(n * 1.5));
+  for (let k = 0; k < m; k++) {
+    const source = any(ids);
+    const target = pick(0.05) ? source : any(ids);
+    const e = { id: `e${k}`, source, target, minLen: pick(0.1) ? 2 : 1 };
+    const port = () => ({ side: any(PORT_SIDES), offset: Math.round(rand() * 12) * 10 + 15 });
+    if (pick(0.7)) {
+      e.ports = {};
+      if (pick(0.8)) e.ports.source = port();
+      if (pick(0.5)) e.ports.target = port();
+    }
+    if (pick(0.2)) {
+      e.sides = {};
+      if (pick(0.7)) e.sides.source = any(SIDE_NAMES);
+      if (pick(0.7)) e.sides.target = any(SIDE_NAMES);
+    }
+    if (pick(0.3)) e.label = { width: size(20, 120), height: size(14, 40) };
+    if (pick(0.08)) e.startLabel = { width: size(10, 40), height: size(10, 20) };
+    if (pick(0.08)) e.endLabel = { width: size(10, 40), height: size(10, 20) };
+    if (pick(0.2)) e.endMarker = { length: 10, width: 10 };
+    edges.push(e);
+  }
+  const graph = {
+    direction: any(DIRS),
+    nodes,
+    edges,
+    groups,
+    spacing: { node: 50, rank: 50, edge: 20 },
+    diagramPadding: any([0, 8]),
+    routing: any(['curved', 'stepped', 'straight']),
+    headRoom: any([0, 7]),
+  };
+  portCases.push({
+    grid: false,
+    graph: structuredClone(graph),
+    out: laidOut((g) => honourSides(g, layered(g)), graph),
+  });
+}
+writeFileSync(join(here, '..', 'engine', 'ports.json'), JSON.stringify(portCases) + '\n');
+console.log(`${portCases.length} ports cases, ${portCases.filter((c) => c.out.error).length} errors`);

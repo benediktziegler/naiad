@@ -1272,10 +1272,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "Database",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "Database"
+     },
      "type": "cyl"
     },
     {
@@ -1286,6 +1290,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "doc"
+     },
      "type": "doc"
     },
     {
@@ -1295,7 +1302,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "shape": "Rect"
+     }
     },
     {
      "id": "D",
@@ -1304,7 +1314,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "shape": "nope"
+     }
     },
     {
      "id": "E",
@@ -1314,6 +1327,12 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "fa:user",
+      "form": "square",
+      "pos": "t",
+      "h": 60
+     },
      "icon": "fa:user",
      "form": "square",
      "pos": "t",
@@ -1327,6 +1346,12 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "img": "https://x/y.png",
+      "w": 30,
+      "h": 40,
+      "constraint": "on"
+     },
      "img": "https://x/y.png",
      "constraint": "on",
      "assetWidth": 30,
@@ -1414,7 +1439,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": "maybe"
+     }
     },
     {
      "id": "D",
@@ -2601,6 +2629,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -2637,6 +2668,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -4365,7 +4399,8 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {}
     },
     {
      "id": "B",
@@ -4423,10 +4458,13 @@
      "id": "B",
      "ast": "n:B",
      "text": "lane",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "lane"
+     }
     }
    ],
    "edges": [
@@ -5513,11 +5551,15 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "B",
@@ -5547,7 +5589,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -5774,6 +5819,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "view": "collapsed"
+     },
      "type": "odd"
     }
    ],
@@ -5915,6 +5963,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "odd"
     },
     {
@@ -6517,6 +6568,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -6591,6 +6645,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -6601,6 +6658,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -6641,6 +6701,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -6797,6 +6860,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "square"
     },
     {
@@ -6817,6 +6884,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "doublecircle"
     },
     {
@@ -6827,7 +6897,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "odd"
+     "type": "odd",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -6843,10 +6916,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -7230,10 +7307,13 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "C",
@@ -7480,11 +7560,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "Ab3",
@@ -8074,6 +8158,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_right"
     },
     {
@@ -8144,10 +8231,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -8328,7 +8419,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "é",
@@ -8338,7 +8432,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "node_2",
@@ -8414,6 +8511,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "hexagon"
     },
     {
@@ -8611,6 +8712,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "subroutine"
     },
     {
@@ -8657,10 +8762,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -8829,11 +8938,15 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -8843,17 +8956,24 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "subroutine"
     },
     {
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "id",
@@ -9323,7 +9443,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "Ab3",
@@ -9373,6 +9496,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -9576,16 +9702,23 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "animate": true
+     },
      "type": "odd"
     },
     {
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -9847,6 +9980,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "odd"
     },
     {
@@ -10223,6 +10359,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "label": "x"
+     },
      "type": "subroutine"
     },
     {
@@ -10511,6 +10650,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -10578,10 +10720,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -10619,7 +10765,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "x-y",
@@ -10639,6 +10788,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -11048,6 +11200,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -11767,10 +11922,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -11781,6 +11940,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "lean_right"
     },
     {
@@ -11831,7 +11994,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "id",
@@ -11847,10 +12013,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -12032,6 +12202,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -12365,6 +12538,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "round"
     },
     {
@@ -12491,11 +12667,15 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "x-y",
@@ -12525,6 +12705,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "ellipse"
     },
     {
@@ -12541,12 +12725,16 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [
       "clickable"
      ],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -12897,6 +13085,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "stadium"
     },
     {
@@ -13075,10 +13267,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -13241,10 +13437,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -13329,7 +13529,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "x-y",
@@ -13339,7 +13542,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -14142,6 +14348,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -14327,10 +14536,14 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -14620,7 +14833,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "B",
@@ -14992,7 +15208,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "lean_right"
+     "type": "lean_right",
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "C",
@@ -15207,6 +15426,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "hexagon"
     },
     {
@@ -15302,6 +15525,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -15361,6 +15587,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -15493,11 +15722,15 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "x-y",
@@ -15702,6 +15935,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -15939,10 +16175,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -16093,6 +16333,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -16119,10 +16362,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -16267,13 +16514,16 @@
      "id": "1",
      "ast": "n:1",
      "text": "x -.- id([text]) -- B(((text))) x-y{text",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [
       "fill:#f9f",
       "stroke:#333"
      ],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x -.- id([text]) -- B(((text))) x-y{text"
+     }
     },
     {
      "id": "node_2",
@@ -16420,6 +16670,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "square"
     },
     {
@@ -16611,6 +16864,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -16641,6 +16897,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -17031,10 +17290,13 @@
      "id": "v",
      "ast": "n:v",
      "text": "x --x end2[/text\\] é[\"`md`\"] --- 1[/text/] A{{text",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x --x end2[/text\\] é[\"`md`\"] --- 1[/text/] A{{text"
+     }
     },
     {
      "id": "C",
@@ -17534,13 +17796,17 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [
       "fill:#f9f",
       "stroke:#333"
      ],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -17551,6 +17817,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -17863,16 +18132,24 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "doublecircle"
     },
     {
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -18116,6 +18393,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -18152,11 +18432,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -18352,11 +18636,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle",
+      "label": "x"
+     }
     },
     {
      "id": "C",
@@ -18376,6 +18664,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "odd"
     },
     {
@@ -18392,10 +18684,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -18707,6 +19003,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -18872,19 +19171,27 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cylinder"
+     "type": "cylinder",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [
       "clickable"
      ],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -19272,6 +19579,9 @@
      ],
      "classes": [],
      "props": [],
+     "metadata": {
+      "label": "x"
+     },
      "type": "stadium"
     },
     {
@@ -19322,6 +19632,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "doublecircle"
     },
     {
@@ -19756,10 +20070,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -20083,6 +20401,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "stadium"
     },
     {
@@ -20119,10 +20441,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -21000,7 +21326,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cylinder"
+     "type": "cylinder",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "1",
@@ -21564,13 +21894,17 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [
       "c"
      ],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "x-y",
@@ -21580,7 +21914,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "v",
@@ -21938,10 +22275,14 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -21962,17 +22303,24 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
@@ -22345,7 +22693,10 @@
      ],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "Ab3",
@@ -22355,6 +22706,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -22526,12 +22880,16 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [
       "clickable"
      ],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl",
      "link": "https://e.x/3"
     },
@@ -22733,11 +23091,15 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "C",
@@ -23146,6 +23508,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -23230,6 +23595,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "ellipse"
     },
     {
@@ -23613,10 +23981,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -23633,11 +24005,15 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -23782,6 +24158,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -24147,11 +24526,15 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
@@ -24171,6 +24554,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -24211,6 +24597,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -24442,10 +24831,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -24674,7 +25067,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "odd"
+     "type": "odd",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "1",
@@ -24704,6 +25101,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -24985,6 +25385,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -25217,7 +25620,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "id",
@@ -25421,6 +25827,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "trapezoid"
     },
     {
@@ -25782,10 +26191,14 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -25854,10 +26267,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -26105,10 +26522,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -26268,10 +26689,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -26346,6 +26771,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -26382,7 +26810,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "square",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "1",
@@ -26452,6 +26883,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "subroutine"
     },
     {
@@ -26662,6 +27096,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "odd"
     },
     {
@@ -26695,7 +27133,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "Ab3",
@@ -26833,20 +27274,27 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
      "ast": "n:end2",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "é",
@@ -27599,7 +28047,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     }
    ],
    "edges": [],
@@ -27763,11 +28214,15 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
@@ -27780,6 +28235,9 @@
      ],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -27816,10 +28274,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -27846,10 +28308,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -28272,10 +28738,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -28439,10 +28909,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -28482,6 +28956,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -28694,6 +29171,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_left"
     },
     {
@@ -29137,10 +29617,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -29368,6 +29852,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "cylinder"
     },
     {
@@ -29588,6 +30075,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -29953,20 +30443,28 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -30059,6 +30557,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_right"
     },
     {
@@ -30413,10 +30914,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -30700,11 +31205,15 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "é",
@@ -30720,10 +31229,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -30754,6 +31267,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -30988,10 +31504,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -31290,6 +31810,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "odd"
     },
     {
@@ -31313,6 +31836,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "subroutine"
     },
     {
@@ -31322,7 +31849,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "B",
@@ -31338,20 +31868,28 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -31652,10 +32190,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -31831,6 +32373,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -31900,10 +32445,13 @@
      "id": "B",
      "ast": "n:B",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "C",
@@ -31941,16 +32489,23 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -32179,7 +32734,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "doublecircle"
+     "type": "doublecircle",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "n1",
@@ -32199,6 +32757,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_right"
     }
    ],
@@ -32457,7 +33018,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "square",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "id",
@@ -32503,11 +33067,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
@@ -32684,6 +33252,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -32995,6 +33566,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "square"
     },
     {
@@ -33074,6 +33649,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "round"
     },
     {
@@ -33110,11 +33689,15 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "Ab3",
@@ -33124,6 +33707,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "inv_trapezoid"
     },
     {
@@ -33144,6 +33730,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -33741,7 +34330,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "é",
@@ -34321,7 +34913,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "diamond"
+     "type": "diamond",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "v",
@@ -34948,10 +35543,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -35499,20 +36098,28 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -35652,11 +36259,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hexagon"
+     "type": "hexagon",
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "A",
@@ -35812,7 +36422,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "diamond"
+     "type": "diamond",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "x-y",
@@ -36215,7 +36828,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "n1",
@@ -36445,6 +37061,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "inv_trapezoid"
     },
     {
@@ -36811,11 +37430,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "1",
@@ -37421,10 +38044,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -37959,10 +38586,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -38063,6 +38694,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -38152,6 +38786,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -38301,6 +38938,9 @@
      ],
      "props": [],
      "type": "square",
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a",
      "link": "https://e.x/8"
     },
@@ -38612,6 +39252,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -38976,6 +39619,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "round"
     },
     {
@@ -39361,6 +40007,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -39514,7 +40163,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "round"
+     "type": "round",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -39593,10 +40245,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -39811,6 +40467,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "odd"
     },
     {
@@ -40297,6 +40957,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -40323,10 +40986,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -40343,10 +41010,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -40947,10 +41618,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -41183,11 +41858,15 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -41381,10 +42060,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -41596,11 +42279,15 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -41659,7 +42346,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "x-y",
@@ -42001,10 +42691,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -42739,6 +43433,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "odd"
     },
     {
@@ -43682,6 +44379,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "label": "x",
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -43691,7 +44392,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "Ab3",
@@ -43773,7 +44477,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     }
    ],
    "edges": [
@@ -43973,6 +44680,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -44008,10 +44718,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -44082,6 +44796,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -44102,7 +44819,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "A",
@@ -44138,11 +44858,15 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "é",
@@ -44459,7 +45183,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "Ab3",
@@ -44489,6 +45216,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "ellipse"
     },
     {
@@ -45009,6 +45740,9 @@
       "clickable"
      ],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -45029,6 +45763,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -45163,10 +45900,13 @@
      "id": "id",
      "ast": "n:id",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "n1",
@@ -45589,11 +46329,15 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     }
    ],
    "edges": [
@@ -45806,7 +46550,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "Ab3",
@@ -45836,6 +46583,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "subroutine"
     },
     {
@@ -46055,10 +46806,14 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -46273,6 +47028,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -46895,6 +47653,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -47037,17 +47798,24 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "end2",
@@ -47057,7 +47825,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hexagon"
+     "type": "hexagon",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -47093,10 +47865,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -47107,6 +47883,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -48186,6 +48965,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "round"
     },
     {
@@ -48356,6 +49138,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "doublecircle"
     },
     {
@@ -48738,7 +49524,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cylinder"
+     "type": "cylinder",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -48758,6 +49547,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "square"
     },
     {
@@ -49104,11 +49896,15 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "1",
@@ -49144,10 +49940,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -49158,6 +49958,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -49502,11 +50305,15 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -49516,6 +50323,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -49574,6 +50384,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -49777,6 +50590,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "doublecircle"
     },
     {
@@ -49795,10 +50611,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -50004,6 +50824,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -50019,10 +50842,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -50750,10 +51577,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -51330,6 +52161,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -51748,10 +52582,13 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "x x-y[/text/] ->1{{text",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x x-y[/text/] ->1{{text"
+     }
     },
     {
      "id": "n1",
@@ -51890,6 +52727,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_right"
     },
     {
@@ -52127,7 +52967,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "diamond"
+     "type": "diamond",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "node_2",
@@ -52594,10 +53437,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -52931,6 +53778,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -53122,6 +53972,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "diamond"
     },
     {
@@ -53132,7 +53986,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hex"
+     "type": "hex",
+     "metadata": {
+      "shape": "hex"
+     }
     },
     {
      "id": "A",
@@ -53158,10 +54015,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -53326,10 +54187,13 @@
      "id": "B",
      "ast": "n:B",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "C",
@@ -53349,7 +54213,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "end2",
@@ -53388,6 +54255,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -53408,6 +54278,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -53604,6 +54477,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "trapezoid"
     },
     {
@@ -53764,7 +54640,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "B",
@@ -54061,11 +54940,15 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "A",
@@ -54131,10 +55014,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -54263,6 +55150,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -54456,7 +55346,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "x-y",
@@ -54494,10 +55387,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -54678,10 +55575,13 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     }
    ],
    "edges": [
@@ -55216,6 +56116,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -55469,6 +56372,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     }
    ],
@@ -55727,6 +56633,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_right"
     },
     {
@@ -55757,6 +56666,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -56008,6 +56920,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -56282,6 +57198,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -56533,6 +57452,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -56827,7 +57749,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "x-y",
@@ -57206,11 +58131,15 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -57606,6 +58535,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -57802,6 +58734,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -57852,6 +58787,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -58209,7 +59147,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "inv_trapezoid"
+     "type": "inv_trapezoid",
+     "metadata": {
+      "animate": true
+     }
     },
     {
      "id": "end2",
@@ -58380,6 +59321,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "doublecircle"
     },
     {
@@ -58785,11 +59730,15 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "C",
@@ -58799,7 +59748,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "odd"
+     "type": "odd",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "x-y",
@@ -58835,10 +59787,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -59279,11 +60235,15 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "A",
@@ -59398,11 +60358,15 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -59422,6 +60386,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -59442,6 +60409,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -59912,6 +60882,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "stadium"
     },
     {
@@ -60124,6 +61097,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "circle"
     },
     {
@@ -60163,6 +61140,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -60183,6 +61163,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "square"
     },
     {
@@ -60387,10 +61371,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -60438,10 +61426,14 @@
      "id": "n1",
      "ast": "n:n1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -61652,10 +62644,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -61666,6 +62662,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "ellipse"
     },
     {
@@ -61692,10 +62692,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -61942,6 +62946,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -61975,16 +62982,23 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -61995,6 +63009,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -62476,10 +63493,14 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -63682,6 +64703,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "stadium"
     },
     {
@@ -64177,11 +65201,15 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "B",
@@ -64193,7 +65221,11 @@
       "c"
      ],
      "props": [],
-     "type": "round"
+     "type": "round",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "id",
@@ -64406,10 +65438,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -64538,6 +65574,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cylinder"
     },
     {
@@ -64558,7 +65598,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "C",
@@ -64581,7 +65624,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "odd"
+     "type": "odd",
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "A",
@@ -64805,6 +65851,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "trapezoid"
     },
     {
@@ -64974,6 +66024,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -65099,7 +66152,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "Ab3",
@@ -65119,6 +66175,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -65130,6 +66189,9 @@
      "classes": [],
      "props": [],
      "type": "doublecircle",
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -66254,6 +67316,9 @@
       "c"
      ],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -66274,7 +67339,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "v",
@@ -66705,6 +67773,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -67049,10 +68120,14 @@
      "id": "é",
      "ast": "n:é",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -67088,10 +68163,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -67267,6 +68346,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -67412,7 +68494,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "C",
@@ -67601,6 +68686,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "square"
     },
     {
@@ -67926,7 +69015,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     },
     {
      "id": "C",
@@ -68327,6 +69419,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "stadium"
     },
     {
@@ -68588,7 +69684,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "id",
@@ -68598,7 +69697,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "square",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "A",
@@ -68731,7 +69834,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "square",
+     "metadata": {
+      "shape": "circle",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -69080,6 +70187,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "round"
     },
     {
@@ -69110,6 +70220,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     }
    ],
@@ -69511,6 +70624,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "label": "x ->C[x ==> é[\\text\\] n1[[text]] -. t .-> end2{text"
+     },
      "type": "subroutine"
     },
     {
@@ -69709,7 +70825,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "hex"
+     "type": "hex",
+     "metadata": {
+      "shape": "hex"
+     }
     },
     {
      "id": "Ab3",
@@ -69725,11 +70844,15 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -69739,6 +70862,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -69755,10 +70881,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -69977,7 +71107,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "square"
+     "type": "square",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "v",
@@ -70007,6 +71141,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -70209,6 +71346,9 @@
       "c"
      ],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "subroutine"
     },
     {
@@ -70237,10 +71377,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -70572,6 +71716,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "ellipse"
     },
     {
@@ -70625,7 +71772,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "C",
@@ -70789,6 +71939,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -71114,10 +72267,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -71154,10 +72311,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -71376,7 +72537,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "n1",
@@ -71585,7 +72749,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "node_2",
@@ -71748,11 +72915,15 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "é",
@@ -71782,6 +72953,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "doublecircle"
     },
     {
@@ -72257,6 +73431,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -72355,10 +73532,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -72438,10 +73619,13 @@
      "id": "C",
      "ast": "n:C",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "é",
@@ -72453,6 +73637,9 @@
       "clickable"
      ],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -72526,6 +73713,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -72546,7 +73736,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "B",
@@ -72809,6 +74002,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -72819,7 +74015,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "1",
@@ -72828,7 +74027,10 @@
      "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     }
    ],
    "edges": [],
@@ -72910,6 +74112,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -72920,7 +74125,11 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "subroutine"
+     "type": "subroutine",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "node_2",
@@ -73129,10 +74338,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -73357,6 +74570,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -73369,7 +74585,10 @@
       "stroke:#333"
      ],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "view": "collapsed"
+     }
     }
    ],
    "edges": [
@@ -73847,10 +75066,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -73867,10 +75090,14 @@
      "id": "B",
      "ast": "n:B",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -74003,6 +75230,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -74223,7 +75453,10 @@
       "c"
      ],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "Ab3",
@@ -74303,10 +75536,14 @@
      "id": "x-y",
      "ast": "n:x-y",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -74550,6 +75787,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -75000,6 +76240,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "trapezoid"
     },
     {
@@ -75010,6 +76253,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -75173,6 +76419,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -75560,11 +76809,15 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "1",
@@ -75600,10 +76853,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -76126,7 +77383,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "B",
@@ -76405,10 +77665,14 @@
      "id": "A",
      "ast": "n:A",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -76849,6 +78113,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -76889,7 +78156,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -76899,6 +78169,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -77252,6 +78525,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "trapezoid"
     },
     {
@@ -77459,6 +78735,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "ellipse"
     },
     {
@@ -77647,6 +78927,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -77729,10 +79012,14 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -78206,6 +79493,10 @@
       "c"
      ],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "square"
     },
     {
@@ -78362,6 +79653,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -78535,7 +79829,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "é",
@@ -78877,6 +80174,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "odd"
     },
     {
@@ -78887,17 +80188,24 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "B",
@@ -79186,6 +80494,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "lean_left"
     },
     {
@@ -79334,6 +80645,10 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "lean_left"
     },
     {
@@ -79622,10 +80937,14 @@
      "id": "Ab3",
      "ast": "n:Ab3",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -79666,10 +80985,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -79883,11 +81206,15 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "Ab3",
@@ -79897,7 +81224,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "subroutine"
+     "type": "subroutine",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "B",
@@ -79913,10 +81243,14 @@
      "id": "id",
      "ast": "n:id",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -80342,6 +81676,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "inv_trapezoid"
     },
     {
@@ -80676,6 +82013,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -80835,10 +82175,13 @@
      "id": "node_2",
      "ast": "n:node_2",
      "text": "x",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
-     "props": []
+     "props": [],
+     "metadata": {
+      "label": "x"
+     }
     },
     {
      "id": "1",
@@ -80848,6 +82191,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "hex"
+     },
      "type": "hex"
     },
     {
@@ -80858,6 +82204,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -80944,7 +82293,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "node_2",
@@ -80990,10 +82342,14 @@
      "id": "1",
      "ast": "n:1",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -81551,11 +82907,15 @@
      "id": "C",
      "ast": "n:C",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "cyl"
+     "type": "cyl",
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     }
     },
     {
      "id": "B",
@@ -81588,6 +82948,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "icon": "a"
+     },
      "icon": "a"
     },
     {
@@ -81604,10 +82967,14 @@
      "id": "v",
      "ast": "n:v",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     },
     {
@@ -81628,6 +82995,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     }
    ],
@@ -82379,10 +83749,14 @@
      "id": "end2",
      "ast": "n:end2",
      "text": "L",
-     "labelType": "markdown",
+     "labelType": "text",
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "cyl",
+      "label": "L"
+     },
      "type": "cyl"
     }
    ],
@@ -82645,6 +84019,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "circle"
     },
     {
@@ -82792,6 +84169,9 @@
      "styles": [],
      "classes": [],
      "props": [],
+     "metadata": {
+      "shape": "circle"
+     },
      "type": "square"
     },
     {
@@ -83073,7 +84453,10 @@
      "styles": [],
      "classes": [],
      "props": [],
-     "type": "circle"
+     "type": "circle",
+     "metadata": {
+      "shape": "circle"
+     }
     },
     {
      "id": "n1",

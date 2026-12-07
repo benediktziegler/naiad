@@ -30,7 +30,7 @@ const {
   DARK_RULES,
 } = await core('theme/index.js');
 const { BASE_SERIES, BASE_PLOT } = await core('theme/specs/palettes.js');
-const { baseScalesFor } = await core('theme/specs/scales.js');
+const { baseScalesFor } = await core('theme/specs/base-scales.js');
 const { version } = JSON.parse(
   readFileSync(join(here, 'node_modules/@mermaid-js/core/package.json'), 'utf8'),
 );

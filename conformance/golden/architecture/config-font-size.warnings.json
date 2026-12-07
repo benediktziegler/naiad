@@ -1,5 +1,9 @@
 [
   {
+    "code": "ARCHITECTURE_SETTINGS_IGNORED",
+    "message": "Ignored architecture.fontSize. For fontSize, use themeVariables.fontSize."
+  },
+  {
     "code": "ICON_NOT_RENDERED",
     "message": "Icons not rendered: \"logos:aws\". Architecture draws database, server, disk, internet, cloud, blank and unknown itself; any other icon needs an icons extension with its pack (logos:aws or logos-aws). Each is drawn as a \"?\" square."
   }

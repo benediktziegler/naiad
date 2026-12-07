@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "SECURITY_LEVEL",
-      "message": "Unknown securityLevel 5; using the default level."
+      "message": "Unknown securityLevel 5; using \"strict\"."
     },
     {
       "code": "ASCII_DROPPED",

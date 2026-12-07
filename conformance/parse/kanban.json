@@ -3730,27 +3730,12 @@
      "parentId": null
     },
     {
-     "ast": "n:a@2",
-     "id": "a",
-     "label": "a",
-     "level": 2,
-     "isColumn": true,
-     "column": 1,
-     "classes": [],
-     "icon": null,
-     "assigned": null,
-     "ticket": null,
-     "priority": null,
-     "priorityKind": null,
-     "parentId": null
-    },
-    {
      "ast": "n:b",
      "id": "b",
      "label": "b",
      "level": 4,
      "isColumn": false,
-     "column": 1,
+     "column": 0,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -3765,7 +3750,7 @@
      "label": "b",
      "level": 2,
      "isColumn": true,
-     "column": 2,
+     "column": 1,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -3778,16 +3763,12 @@
    "columns": [
     {
      "item": 0,
-     "cards": []
-    },
-    {
-     "item": 1,
      "cards": [
-      2
+      1
      ]
     },
     {
-     "item": 3,
+     "item": 2,
      "cards": []
     }
    ]
@@ -19660,21 +19641,6 @@
      "column": 1,
      "classes": [],
      "icon": "x",
-     "assigned": null,
-     "ticket": null,
-     "priority": null,
-     "priorityKind": null,
-     "parentId": null
-    },
-    {
-     "ast": "n:Long text@2",
-     "id": "Long text",
-     "label": "Long text",
-     "level": 2,
-     "isColumn": true,
-     "column": 2,
-     "classes": [],
-     "icon": null,
      "assigned": "knsv",
      "ticket": null,
      "priority": null,
@@ -19687,7 +19653,7 @@
      "label": "Long text",
      "level": 4,
      "isColumn": false,
-     "column": 2,
+     "column": 1,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -19702,7 +19668,7 @@
      "label": "a",
      "level": 4,
      "isColumn": false,
-     "column": 2,
+     "column": 1,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -19717,7 +19683,7 @@
      "label": "Long text",
      "level": 4,
      "isColumn": false,
-     "column": 2,
+     "column": 1,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -19736,14 +19702,10 @@
     },
     {
      "item": 2,
-     "cards": []
-    },
-    {
-     "item": 3,
      "cards": [
+      3,
       4,
-      5,
-      6
+      5
      ]
     }
    ]
@@ -20400,27 +20362,12 @@
      "parentId": "é"
     },
     {
-     "ast": "n:é@2",
-     "id": "é",
-     "label": "é",
-     "level": 2,
-     "isColumn": true,
-     "column": 2,
-     "classes": [],
-     "icon": null,
-     "assigned": null,
-     "ticket": null,
-     "priority": null,
-     "priorityKind": null,
-     "parentId": null
-    },
-    {
      "ast": "n:id9",
      "id": "id9",
      "label": "x y",
      "level": 4,
      "isColumn": false,
-     "column": 2,
+     "column": 1,
      "classes": [],
      "icon": null,
      "assigned": null,
@@ -20440,13 +20387,8 @@
     {
      "item": 2,
      "cards": [
-      3
-     ]
-    },
-    {
-     "item": 4,
-     "cards": [
-      5
+      3,
+      4
      ]
     }
    ]
@@ -21012,21 +20954,6 @@
      "priority": null,
      "priorityKind": null,
      "parentId": "Long text"
-    },
-    {
-     "ast": "n:Long text@2",
-     "id": "Long text",
-     "label": "Long text",
-     "level": 2,
-     "isColumn": true,
-     "column": 2,
-     "classes": [],
-     "icon": null,
-     "assigned": null,
-     "ticket": null,
-     "priority": null,
-     "priorityKind": null,
-     "parentId": null
     }
    ],
    "columns": [
@@ -21041,10 +20968,6 @@
      "cards": [
       3
      ]
-    },
-    {
-     "item": 4,
-     "cards": []
     }
    ]
   },

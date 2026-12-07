@@ -2,5 +2,5 @@
 │ Bold root │
 └─┬─────────┘
   └── italic cause
-      ├── x
+      ├── <script>alert(1)</script>x
       └── a < b

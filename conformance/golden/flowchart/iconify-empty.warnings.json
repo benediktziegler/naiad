@@ -5,6 +5,6 @@
   },
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons not rendered: fa:fa-car (no pack \"fa\" is registered), fa:car (no pack \"fa\" is registered). Labels show them as written; icons outside labels get no glyph."
+    "message": "Icons not rendered: fa:fa-car (no pack \"fa\" is registered), fa:car (no pack \"fa\" is registered). Labels show them as written; icons outside labels get the diagram's fallback."
   }
 ]
