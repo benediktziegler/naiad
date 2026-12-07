@@ -1238,15 +1238,16 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
 /// HTML labels plugin, so a removed `htmlLabels` key names
 /// `@mermaid-js/plugin-html-labels`. (`LOOK_REMOVED` names its package where core writes it.)
 fn hint_packages(warnings: &mut [Diagnostic]) {
+    const HINT: &str = " For HTML labels, register @mermaid-js/plugin-html-labels.";
     for w in warnings {
         if w.code == "CONFIG_REMOVED_KEY"
+            && !w.message.ends_with(HINT)
             && w.message
                 .strip_prefix("Config key \"")
                 .and_then(|m| m.split_once('"'))
                 .is_some_and(|(path, _)| path.ends_with("htmlLabels"))
         {
-            w.message
-                .push_str(" For HTML labels, register @mermaid-js/plugin-html-labels.");
+            w.message.push_str(HINT);
         }
     }
 }
@@ -1591,7 +1592,7 @@ fn render_literal<'a>(
 /// upstream's `CONFIG_REMOVED_KEY` for a key v13 removed. The problem is in the options, not the source,
 /// so the range is empty, at 0.
 fn option_warnings(options: &Options) -> Vec<Diagnostic> {
-    options
+    let mut warnings: Vec<Diagnostic> = options
         .unknown_keys
         .iter()
         .map(|key| {
@@ -1607,7 +1608,10 @@ fn option_warnings(options: &Options) -> Vec<Diagnostic> {
                 ),
             }
         })
-        .collect()
+        .collect();
+    // The same text a render reports, so callers can match the two.
+    hint_packages(&mut warnings);
+    warnings
 }
 
 #[cfg(test)]
@@ -1808,6 +1812,11 @@ mod tests {
                 .starts_with("Config key \"themeCSS\" was removed in 13.0.0 and has no effect.")
         );
         assert!(w[1].message.contains("\"flowchart.htmlLabels\""));
+        // A render reports them word for word as `Options::warnings` does, hint included once.
+        let r = render_with_warnings("pie\n\"a\" : 1", &o).unwrap();
+        assert_eq!(r.warnings, o.warnings());
+        assert!(w[1].message.ends_with("register @mermaid-js/plugin-html-labels."));
+        assert_eq!(w[1].message.matches("plugin-html-labels").count(), 1);
         assert!(Options::from_json("{} x").is_err());
         assert!(Options::from_json(r#"{"id":1}"#).is_err());
         // Config sections read any value, as upstream does.
