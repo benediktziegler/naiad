@@ -395,7 +395,7 @@ mod tests {
     #[test]
     fn every_rule_compiles_and_names_a_known_token_and_state() {
         let all: BTreeMap<String, RawGrammar> = serde_json::from_str(GRAMMARS).unwrap();
-        assert_eq!(all.len(), 32);
+        assert_eq!(all.len(), 33);
         for (id, raw) in all {
             for (state, rules) in &raw.tokenizer {
                 for (regex, token, next, switch) in rules {

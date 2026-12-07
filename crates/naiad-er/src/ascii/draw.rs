@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/ascii/draw.ts`.
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/ascii/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Draws an ER diagram laid out in cells onto the text grid: subgraph frames outermost first
