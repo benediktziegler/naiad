@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/render/render.ts`.
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.5, `src/render/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out class diagram.
@@ -13,7 +13,7 @@ use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelGroup, LayoutM
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{
     Attrs, CheckedStyle, PathBuilder, SecurityLevel, SvgWriter, Value, check_link_target,
-    check_style, check_url, translate,
+    check_style_joined, check_url, join_style, translate,
 };
 use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
@@ -89,7 +89,8 @@ struct Paint {
     note: Option<NotePaint>,
     cluster: Option<ClusterPaint>,
     text: Option<String>,
-    edge_label: Option<String>,
+    /// The relation label's tag: its fill and its ink.
+    edge_label: Option<(String, String)>,
     terminal_size: Option<String>,
     palette: Palette,
 }
@@ -130,8 +131,14 @@ fn paints(theme: &Theme, p: &Prepared<'_>) -> Paint {
         .any(|e| e.start_label.is_some() || e.end_label.is_some());
     let text = (labelled || !p.interfaces.is_empty() || terminals).then(|| bx.text.clone());
     let terminal_size = terminals.then(|| theme.length("classTerminalFontSize"));
-    // The theme background, as every edge label's fill (D628).
-    let edge_label = labelled.then(|| theme.color("background"));
+    // The tag: class's own fill, the shared edgeLabelBackground unless set (D628, D715), and the
+    // ink chosen against it (D713, #1327).
+    let edge_label = labelled.then(|| {
+        (
+            theme.color("classEdgeLabelBackground"),
+            theme.color("classEdgeLabelColor"),
+        )
+    });
     let font = theme.font();
     let font_size = theme.length("fontSize");
     let markers = markers::markers(theme, line.clone(), bx.fill.clone());
@@ -249,7 +256,10 @@ pub fn render_class(
         Some(ctx.theme.inline()),
     );
     let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
-    let view_box = titled_view_box(laid.model.width, laid.model.height, title.as_ref(), 8.0);
+    let view_box = class_view_box(
+        &sc,
+        titled_view_box(laid.model.width, laid.model.height, title.as_ref(), 8.0),
+    );
     open_root(&mut sc, model, view_box);
     if sc.paint.cluster.is_some() {
         draw_namespaces(&mut sc);
@@ -321,10 +331,61 @@ fn text_element(w: &mut SvgWriter, tag: &'static str, text: &str, id: Option<Str
     w.close();
 }
 
+/// The viewBox of the drawing and its front-matter title, grown to hold any multiplicity label
+/// that extends past it (#1317). Diagrams whose multiplicities already sit inside the base box
+/// keep that box untouched.
+fn class_view_box(sc: &Scene<'_, '_>, base: [f64; 4]) -> [f64; 4] {
+    let [x, y, w, h] = base;
+    let (left, top, right, bottom) = (x, y, x + w, y + h);
+    let mut full = (left, top, right, bottom);
+    for e in &sc.p.edges {
+        let Some(at) = sc.layout.edge(&e.layout_id) else {
+            continue;
+        };
+        for (label, pos) in [
+            (&e.start_label, at.start_label),
+            (&e.end_label, at.end_label),
+        ] {
+            let (Some(label), Some(pos)) = (label, pos) else {
+                continue;
+            };
+            full.0 = full.0.min(pos.x - label.width / 2.0);
+            full.1 = full.1.min(pos.y - label.height / 2.0);
+            full.2 = full.2.max(pos.x + label.width / 2.0);
+            full.3 = full.3.max(pos.y + label.height / 2.0);
+        }
+    }
+    if full == (left, top, right, bottom) {
+        return base;
+    }
+    let pad = sc.p.graph.diagram_padding.unwrap_or(8.0);
+    let l = if full.0 < left {
+        (full.0 - pad).floor()
+    } else {
+        left
+    };
+    let t = if full.1 < top {
+        (full.1 - pad).floor()
+    } else {
+        top
+    };
+    let r = if full.2 > right {
+        (full.2 + pad).ceil()
+    } else {
+        right
+    };
+    let b = if full.3 > bottom {
+        (full.3 + pad).ceil()
+    } else {
+        bottom
+    };
+    [l, t, r - l, b - t]
+}
+
 /// The checked style of a class, in v12's order: the `classDef`s of its CSS classes, then its
 /// inline `style`. A declaration already inline is not repeated from the class rules.
 struct StyleCache<'m> {
-    defs: HashMap<&'m str, &'m [String]>,
+    defs: HashMap<&'m str, Vec<String>>,
     seen: HashMap<String, Rc<CheckedStyle>>,
 }
 
@@ -332,7 +393,14 @@ impl<'m> StyleCache<'m> {
     fn new(model: &'m ClassModel) -> Self {
         let mut defs = HashMap::new();
         for sc in &model.style_classes {
-            defs.insert(sc.id.as_str(), sc.styles.as_slice());
+            // Each list's comma pieces are joined first (D706), so a repeat is a whole
+            // declaration.
+            let pieces: Vec<String> = sc
+                .styles
+                .iter()
+                .flat_map(|s| s.split(',').map(str::to_owned))
+                .collect();
+            defs.insert(sc.id.as_str(), join_style(&pieces));
         }
         Self {
             defs,
@@ -341,27 +409,26 @@ impl<'m> StyleCache<'m> {
     }
 
     fn of(&mut self, node: &ClassNode, warnings: &mut Vec<Diagnostic>) -> Rc<CheckedStyle> {
-        let inline: HashSet<&str> = node.styles.iter().map(|d| js_trim(d)).collect();
+        let own = join_style(&node.styles);
+        let inline: HashSet<&str> = own.iter().map(|d| js_trim(d)).collect();
         let mut decls: Vec<String> = Vec::new();
         let mut taken: HashSet<String> = HashSet::new();
         for c in &node.classes {
-            for st in self.defs.get(c.as_str()).copied().unwrap_or_default() {
-                for d in st.split(',') {
-                    let k = js_trim(d);
-                    if inline.contains(k) || taken.contains(k) {
-                        continue;
-                    }
-                    taken.insert(k.to_owned());
-                    decls.push(d.to_owned());
+            for d in self.defs.get(c.as_str()).into_iter().flatten() {
+                let k = js_trim(d);
+                if inline.contains(k) || taken.contains(k) {
+                    continue;
                 }
+                taken.insert(k.to_owned());
+                decls.push(d.clone());
             }
         }
-        decls.extend(node.styles.iter().cloned());
+        decls.extend(own.iter().cloned());
         let key = decls.join(";");
         if let Some(st) = self.seen.get(&key) {
             return st.clone();
         }
-        let st = Rc::new(check_style(&decls, warnings));
+        let st = Rc::new(check_style_joined(&decls, warnings));
         self.seen.insert(key, st.clone());
         st
     }
@@ -514,8 +581,8 @@ fn draw_edge_labels(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
         return;
     };
     // The middle label is a tag bordered in the line colour (D626, D627); the ends stay plain.
-    if let (Some(label), Some(pos), Some(bg)) = (&e.label, at.label, &sc.paint.edge_label) {
-        let text = Attrs::new().with("fill", sc.paint.text.clone().map(Value::Str));
+    if let (Some(label), Some(pos), Some((bg, ink))) = (&e.label, at.label, &sc.paint.edge_label) {
+        let text = Attrs::new().with("fill", s(ink.clone()));
         let paint = TagPaint {
             fill: Some(s(bg.clone())),
             stroke: Some(s(sc.paint.line.clone())),

@@ -166,8 +166,7 @@ pub struct Options {
     #[cfg(feature = "sequence")]
     #[serde(deserialize_with = "null_is_default")]
     pub sequence: naiad_sequence::SequenceConfig,
-    /// The `class` config section. Class edges are drawn with `flowchart.curve`, as upstream
-    /// draws them.
+    /// The `class` config section.
     #[cfg(feature = "class")]
     #[serde(deserialize_with = "null_is_default")]
     pub class: naiad_class::ClassConfig,
@@ -715,14 +714,10 @@ fn renderer(id: &str) -> Option<RenderFn> {
         }),
         #[cfg(feature = "class")]
         naiad_class::ID => Some(|src, pre, o, theme| {
-            // Class edges are drawn with `flowchart.curve`, as upstream draws them.
-            let mut config = o.class.clone();
-            #[cfg(feature = "flowchart")]
-            config.curve.clone_from(&o.flowchart.curve);
             naiad_class::render_preprocessed(
                 src,
                 pre,
-                &config,
+                &o.class,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,

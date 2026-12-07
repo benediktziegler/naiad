@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2: the `class` config keys that
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.5: the `class` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -33,10 +33,9 @@ pub struct ClassConfig {
     /// The room between the front-matter title's baseline and the drawing, in px (25 when
     /// unset).
     pub title_top_margin: Option<f64>,
-    /// The edge curve. Upstream reads it from the `flowchart` section (`flowchart.curve`), as
-    /// v12 did; the facade copies it here when it is built with the `flowchart` feature.
-    /// Unset, edges are `rounded`.
-    #[serde(skip)]
+    /// The edge curve (`rounded`, `linear`, `basis`, …); unset, the root `curve` and then
+    /// `rounded` apply (D733). A value that is not a string is drawn as an unknown name.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub curve: Option<String>,
 }
 
@@ -58,6 +57,7 @@ struct RawConfig {
     hide_empty_members_box: Option<Value>,
     hierarchical_namespaces: Option<Value>,
     title_top_margin: Option<Value>,
+    curve: Option<Value>,
 }
 
 /// The `class` lengths the layout uses, in px; `None` where the layout's own applies.
@@ -100,7 +100,11 @@ impl From<RawConfig> for ClassConfig {
             hide_empty_members_box: matches!(r.hide_empty_members_box, Some(Value::Bool(true))),
             hierarchical_namespaces: !matches!(r.hierarchical_namespaces, Some(Value::Bool(false))),
             title_top_margin: r.title_top_margin.as_ref().and_then(Value::as_f64),
-            curve: None,
+            curve: match r.curve {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s),
+                Some(_) => Some(String::new()),
+            },
         }
     }
 }
