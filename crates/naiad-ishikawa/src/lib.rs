@@ -7,6 +7,7 @@
 
 mod ascii;
 mod config;
+mod label_source;
 mod layout;
 mod lexer;
 mod model;
@@ -105,7 +106,7 @@ pub fn render_preprocessed(
         theme.number("fontSize"),
         config.diagram_padding(),
         measurer,
-        theme.inline(),
+        &theme,
     );
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]
@@ -141,9 +142,9 @@ pub fn render_ascii_preprocessed(
         theme.number("fontSize"),
         IshikawaConfig::default().diagram_padding(),
         &naiad_core::ascii::CellMeasurer,
-        theme.inline(),
+        &theme,
     );
-    let (text, dropped) = ascii::ascii(&model, ascii, theme.inline());
+    let (text, dropped) = ascii::ascii(&model, ascii, &theme);
     warnings.extend(theme.inline().take());
     warnings.extend(dropped);
     Ok(TextRendered::new(text, warnings))
