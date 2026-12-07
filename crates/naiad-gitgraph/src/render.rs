@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts` and `src/render/variables.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -91,7 +91,7 @@ struct Paints {
     lanes: HashMap<usize, LanePaint>,
     inset: String,
     cross_width: Value,
-    cherry_fill: Option<String>,
+    cherry_fill: String,
     cherry_ink: String,
     line_stroke: String,
     line_dash: &'static str,
@@ -163,7 +163,11 @@ impl Paints {
         } else {
             Value::Num(CLASSIC_CROSS_WIDTH)
         };
-        let cherry_fill = node_colors.then(|| node_border.clone());
+        let cherry_fill = if node_colors {
+            node_border.clone()
+        } else {
+            theme.color("textColor")
+        };
         let cherry_ink = color_or(theme, "gitCherryPickInk", CHERRY_INK.to_owned());
         // The fallback is read first, as upstream evaluates the argument.
         let line_color = theme.color("lineColor");
@@ -613,7 +617,7 @@ impl Scene<'_> {
                         ("cx", num(x)),
                         ("cy", num(y)),
                         ("r", num(r)),
-                        ("fill", owned(paint.cherry_fill.as_ref())),
+                        ("fill", st(&paint.cherry_fill)),
                     ],
                 );
                 for side in [-1.0, 1.0] {
