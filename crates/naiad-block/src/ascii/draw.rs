@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/ascii/draw.ts` and the label
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/ascii/draw.ts` and the label
 // constants of `src/ascii/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -19,6 +19,8 @@ use super::grid::{
     InlineScan, LABEL_CAP, Spacing, TextBox, TextGrid, block_text_grid, cut, js_space, text_label,
 };
 use super::route::{Board, End, Route, USE_H, USE_V, route};
+use naiad_core::theme::Theme;
+
 use crate::layout::TooLarge;
 use crate::model::{BlockEdge, BlockModel};
 
@@ -512,13 +514,14 @@ pub fn draw_block<'a>(
     glyphs: &'static Glyphs,
     spacing: Spacing,
     max_width: Option<u32>,
+    theme: &Theme,
 ) -> Result<Drawn<'a>, TooLarge> {
     let mark = if glyphs.name == Charset::Unicode {
         "…"
     } else {
         "~"
     };
-    let grid = block_text_grid(model, spacing, mark, max_width)?;
+    let grid = block_text_grid(model, spacing, mark, max_width, theme)?;
     let mut inline = InlineScan::default();
     inline.scan_blocks(&model.blocks);
     let a = margin(model.edges.len());
@@ -559,7 +562,9 @@ pub fn draw_block<'a>(
             continue;
         }
         inline.scan(&edge.edge.label);
-        let line = text_label(&edge.edge.label).lines.join(" ");
+        let line = text_label((&edge.edge.label, edge.edge.markdown), theme)
+            .lines
+            .join(" ");
         labels.place(&mut sc, edge, &cut(&line, LABEL_CAP, mark));
     }
     let text = trimmed(&sc.canvas);

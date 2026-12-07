@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The block model: the plain-data result of a block parse and the input of the layout. It
@@ -33,6 +33,9 @@ pub struct Block {
     /// Block-arrow directions as written (trimmed).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub directions: Option<Vec<String>>,
+    /// The label was written as a markdown string, `"`…`"` (#1401).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
     /// One entry per `class` statement naming the block, in source order.
     pub classes: Vec<String>,
     /// The last `style` statement's text split at `,`, as written.
@@ -80,6 +83,9 @@ pub struct BlockEdge {
     pub end: String,
     /// The quoted label, or `''`.
     pub label: String,
+    /// The label was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
     /// `arrow_point`, `arrow_circle`, `arrow_cross` or `arrow_open`.
     pub arrow_type_start: String,
     /// `arrow_point`, `arrow_circle`, `arrow_cross` or `''`.

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/messages.ts`, `src/parser/text.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -11,7 +11,7 @@
 //! nodeStatement = node SIZE? (link node)*
 //! composite     = "block:" nodeStatement statement+ "end" | BLOCK statement+ "end"
 //! node          = NODE_ID (NODE_DSTART STR NODE_DEND | BLOCK_ARROW_START STR DIR+ BLOCK_ARROW_END)?
-//! link          = LINK | START_LINK LINK_LABEL STR LINK
+//! link          = LINK | START_LINK LINK_LABEL STR LINK | START_LINK MD_STR LINK
 //! ```
 //!
 //! Line breaks mean nothing, so statements need no separator. Nesting is an explicit stack of
@@ -159,7 +159,6 @@ const SIZE_HINT: &str =
     "a span such as `:2` goes right after the first block of a statement or of a composite header";
 const LINK_HINT: &str = "an edge goes between two blocks, as in `a --> b`";
 const STRING_HINT: &str = "a quoted text goes inside a shape, as in `a[\"text\"]`";
-const MARKDOWN_HINT: &str = "block diagrams take no markdown strings: write `\"text\"`";
 const ACC_HINT: &str = "block diagrams have no `accTitle` or `accDescr`";
 const RESERVED_HINT: &str = "this word is reserved and starts no statement";
 const DEFAULT_HINT: &str = "block diagrams have no `DEFAULT` class: use another name";
@@ -224,8 +223,7 @@ fn hint_for(k: u16) -> Option<&'static str> {
         t::NODE_DSTART | t::BLOCK_ARROW_START => Some(SHAPE_HINT),
         t::SIZE => Some(SIZE_HINT),
         t::LINK | t::START_LINK | t::LINK_LABEL => Some(LINK_HINT),
-        t::STR => Some(STRING_HINT),
-        t::MD_STR => Some(MARKDOWN_HINT),
+        t::STR | t::MD_STR => Some(STRING_HINT),
         t::ACC_TITLE
         | t::ACC_TITLE_VALUE
         | t::ACC_DESCR
@@ -330,6 +328,8 @@ struct Parts {
     range: (usize, usize),
     type_str: Option<String>,
     label: Option<String>,
+    /// The label is a markdown string (#1401).
+    markdown: bool,
     directions: Option<Vec<String>>,
 }
 
@@ -337,6 +337,7 @@ struct Parts {
 struct Link {
     link: String,
     label: Option<String>,
+    markdown: bool,
     range: (usize, usize),
 }
 
@@ -835,6 +836,7 @@ impl<'a> BlockParser<'a> {
             range: self.range(j),
             type_str: None,
             label: None,
+            markdown: false,
             directions: None,
         }
     }
@@ -843,38 +845,38 @@ impl<'a> BlockParser<'a> {
     fn with_shape(&mut self, parts: &mut Parts) -> Rule {
         let k = self.kind();
         if k == t::NODE_DSTART {
-            let (type_str, label, end) = self.shape()?;
+            let (type_str, (label, markdown), end) = self.shape()?;
             parts.type_str = Some(type_str);
             parts.label = Some(label);
+            parts.markdown = markdown;
             parts.range.1 = end;
         } else if k == t::BLOCK_ARROW_START {
-            let (label, directions, end) = self.block_arrow()?;
+            let ((label, markdown), directions, end) = self.block_arrow()?;
             parts.type_str = Some("<[]>".into());
             parts.label = Some(label);
+            parts.markdown = markdown;
             parts.directions = Some(directions);
             parts.range.1 = end;
         }
         Ok(())
     }
 
-    fn label_hint(&self) -> &'static str {
-        if self.kind() == t::MD_STR {
-            MARKDOWN_HINT
-        } else {
-            UNQUOTED_HINT
+    /// A shape's or block arrow's label: a string, or a markdown string (#1401; v12's grammar
+    /// took only a string), given without its wrapper and marked.
+    fn label(&mut self) -> Rule<(String, bool)> {
+        let k = self.kind();
+        if k != t::STR && k != t::MD_STR {
+            return self.fail(LABEL, Some(UNQUOTED_HINT));
         }
+        let j = self.next();
+        Ok((self.raw(j), k == t::MD_STR))
     }
 
-    /// `NODE_DSTART STR NODE_DEND`.
-    fn shape(&mut self) -> Rule<(String, String, usize)> {
+    /// `NODE_DSTART (STR | MD_STR) NODE_DEND`.
+    fn shape(&mut self) -> Rule<(String, (String, bool), usize)> {
         let j = self.next();
         let open = self.raw(j);
-        if self.kind() != t::STR {
-            let hint = self.label_hint();
-            return self.fail(LABEL, Some(hint));
-        }
-        let j = self.next();
-        let label = self.raw(j);
+        let label = self.label()?;
         if self.kind() != t::NODE_DEND {
             let close = format!("`{}`", closer_of(&open));
             return self.fail(&[&close], None);
@@ -883,15 +885,10 @@ impl<'a> BlockParser<'a> {
         Ok((open + &self.raw(close), label, self.range(close).1))
     }
 
-    /// `BLOCK_ARROW_START STR DIR+ BLOCK_ARROW_END`.
-    fn block_arrow(&mut self) -> Rule<(String, Vec<String>, usize)> {
+    /// `BLOCK_ARROW_START (STR | MD_STR) DIR+ BLOCK_ARROW_END`.
+    fn block_arrow(&mut self) -> Rule<((String, bool), Vec<String>, usize)> {
         self.next();
-        if self.kind() != t::STR {
-            let hint = self.label_hint();
-            return self.fail(LABEL, Some(hint));
-        }
-        let j = self.next();
-        let label = self.raw(j);
+        let label = self.label()?;
         if self.kind() != t::DIR {
             return self.fail(DIRECTION, None);
         }
@@ -910,7 +907,8 @@ impl<'a> BlockParser<'a> {
         Ok((label, directions, self.tight_end(close)))
     }
 
-    /// `link`: `LINK`, or `START_LINK LINK_LABEL STR LINK`.
+    /// `link`: `LINK`, or `START_LINK LINK_LABEL STR LINK`, or `START_LINK MD_STR LINK` (#1401;
+    /// v12's grammar took no markdown string, and its lexer returns no `LINK_LABEL` before one).
     fn link(&mut self) -> Rule<Link> {
         let j = self.next();
         let start = self.range(j).0;
@@ -918,16 +916,19 @@ impl<'a> BlockParser<'a> {
             return Ok(Link {
                 link: self.raw(j),
                 label: None,
+                markdown: false,
                 range: (start, self.tight_end(j)),
             });
         }
-        if self.kind() != t::LINK_LABEL {
-            return self.fail(EDGE_LABEL, None);
-        }
-        self.next();
-        if self.kind() != t::STR {
-            let hint = (self.kind() == t::MD_STR).then_some(MARKDOWN_HINT);
-            return self.fail(EDGE_LABEL, hint);
+        let markdown = self.kind() == t::MD_STR;
+        if !markdown {
+            if self.kind() != t::LINK_LABEL {
+                return self.fail(EDGE_LABEL, None);
+            }
+            self.next();
+            if self.kind() != t::STR {
+                return self.fail(EDGE_LABEL, None);
+            }
         }
         let j = self.next();
         let label = self.raw(j);
@@ -938,6 +939,7 @@ impl<'a> BlockParser<'a> {
         Ok(Link {
             link: self.raw(close),
             label: Some(label),
+            markdown,
             range: (start, self.tight_end(close)),
         })
     }
@@ -968,6 +970,7 @@ impl<'a> BlockParser<'a> {
             id: parts.name.clone(),
             kind: shape_type(parts.type_str.as_deref()),
             label: parts.label.clone(),
+            markdown: parts.markdown,
             span,
             directions: parts.directions.clone(),
         }
@@ -983,8 +986,16 @@ impl<'a> BlockParser<'a> {
     /// An edge from `start` to `end`.
     fn edge(&mut self, start: &str, end: &str, link: Link) {
         let (id, n) = self.mention_id("edge", &format!("{}->{}", esc(start), esc(end)));
-        self.b
-            .edge(id, n, start, end, &link.link, link.label, link.range);
+        self.b.edge(
+            id,
+            n,
+            start,
+            end,
+            &link.link,
+            link.label,
+            link.markdown,
+            link.range,
+        );
     }
 
     /// `COLUMNS`: the level's column count, the last one winning.

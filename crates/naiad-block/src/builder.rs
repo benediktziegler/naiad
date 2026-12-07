@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/parser/builder.ts`, `src/codes.ts`
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/parser/builder.ts`, `src/codes.ts`
 // and the model helpers of `src/parser/text.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -40,6 +40,8 @@ pub(crate) struct Mention {
     pub id: String,
     pub kind: &'static str,
     pub label: Option<String>,
+    /// The label is a markdown string (#1401).
+    pub markdown: bool,
     pub span: Option<u32>,
     pub directions: Option<Vec<String>>,
 }
@@ -207,7 +209,7 @@ impl ModelBuilder {
             _ => m.id.clone(),
         };
         if let Some(&i) = self.by_id.get(&m.id) {
-            self.merge(i, m.kind, label);
+            self.merge(i, m.kind, label, m.markdown);
         } else {
             self.create(
                 Mention {
@@ -224,7 +226,7 @@ impl ModelBuilder {
     pub fn composite(&mut self, m: Mention, into: Into, range: (usize, usize)) -> usize {
         let label = m.label.clone().unwrap_or_default();
         if let Some(&i) = self.by_id.get(&m.id) {
-            self.merge(i, "composite", label);
+            self.merge(i, "composite", label, m.markdown);
             if self.nodes[i].block.color_index.is_none() {
                 self.nodes[i].block.color_index = Some(self.next_color);
                 self.next_color += 1;
@@ -259,6 +261,7 @@ impl ModelBuilder {
                 id,
                 kind: "composite",
                 label: Some(String::new()),
+                markdown: false,
                 span: None,
                 directions: None,
             },
@@ -291,6 +294,7 @@ impl ModelBuilder {
                 id,
                 kind: "space",
                 label: Some(String::new()),
+                markdown: false,
                 span: None,
                 directions: None,
             },
@@ -301,13 +305,15 @@ impl ModelBuilder {
     }
 
     /// v12's merge into an existing block: a type other than `na`, a label other than the id.
-    fn merge(&mut self, i: usize, kind: &str, label: String) {
+    /// The label's markdown mark goes with it (#1401).
+    fn merge(&mut self, i: usize, kind: &str, label: String, markdown: bool) {
         let b = &mut self.nodes[i].block;
         if kind != "na" {
             kind.clone_into(&mut b.kind);
         }
         if label != b.id {
             b.label = label;
+            b.markdown = markdown;
         }
     }
 
@@ -325,6 +331,7 @@ impl ModelBuilder {
             directions: m
                 .directions
                 .map(|d| d.iter().map(|s| js_trim(s).to_owned()).collect()),
+            markdown: m.markdown,
             classes,
             styles: Vec::new(),
             anonymous: false,
@@ -357,6 +364,7 @@ impl ModelBuilder {
         end: &str,
         link: &str,
         label: Option<String>,
+        markdown: bool,
         range: (usize, usize),
     ) {
         self.edges.push(BlockEdge {
@@ -365,6 +373,7 @@ impl ModelBuilder {
             start: start.to_owned(),
             end: end.to_owned(),
             label: label.unwrap_or_default(),
+            markdown,
             arrow_type_start: arrow_start(link).into(),
             arrow_type_end: arrow_end(link).into(),
             thickness: if link.contains("==") {

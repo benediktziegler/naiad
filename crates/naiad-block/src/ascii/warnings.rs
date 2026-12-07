@@ -1,8 +1,9 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: once per feature kind it drops.
 
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use super::draw::{Drawn, has_text_form};
@@ -21,7 +22,7 @@ fn any_block(blocks: &[Block], test: impl Fn(&Block) -> bool) -> bool {
 }
 
 /// The warnings for one drawing, in upstream's order.
-pub fn ascii_warnings(model: &BlockModel, drawn: &mut Drawn<'_>) -> Vec<Diagnostic> {
+pub fn ascii_warnings(model: &BlockModel, drawn: &mut Drawn<'_>, theme: &Theme) -> Vec<Diagnostic> {
     for e in &model.edges {
         drawn.inline.scan(&e.label);
     }
@@ -42,7 +43,7 @@ pub fn ascii_warnings(model: &BlockModel, drawn: &mut Drawn<'_>) -> Vec<Diagnost
         || model
             .edges
             .iter()
-            .any(|e| !e.label.is_empty() && text_label(&e.label).emphasis);
+            .any(|e| !e.label.is_empty() && text_label((&e.label, e.markdown), theme).emphasis);
     if emphasis {
         dropped(&mut out, "bold and italic text");
     }

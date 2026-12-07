@@ -8,6 +8,7 @@
 mod ascii;
 mod builder;
 mod config;
+mod edge_label;
 mod layout;
 mod lexer;
 mod model;
@@ -148,11 +149,13 @@ pub fn render_ascii_preprocessed(
 ) -> Result<naiad_core::ascii::TextRendered, Error> {
     // The text grid has no padding: `block.padding` is the px layout's.
     let _ = config;
-    let (model, _, mut warnings) = prepare(src, pre, theme, id)?;
-    let (text, more) = ascii::draw_block_text(&model, ascii).map_err(|_| Error::Internal {
-        message: "the drawing is too large to draw as text".into(),
-    })?;
+    let (model, labels, mut warnings) = prepare(src, pre, theme, id)?;
+    let (text, more) =
+        ascii::draw_block_text(&model, ascii, &labels).map_err(|_| Error::Internal {
+            message: "the drawing is too large to draw as text".into(),
+        })?;
     warnings.extend(more);
+    warnings.extend(labels.inline().take());
     if let Some(inline) = theme.inline.as_deref() {
         note_dropped_tags(&model, inline);
     }

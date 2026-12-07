@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/shapes/leaf.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/shapes/leaf.ts`,
 // `src/shapes/outline.ts` and `src/shapes/block-arrow.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,7 +6,7 @@
 //! outline, the block arrow's polygon, and where a ray from a block's centre leaves its
 //! outline (edges are clipped there). Outlines are about the block's centre, y down.
 
-use naiad_core::jsnum::hypot;
+use naiad_core::jsnum::{self, hypot};
 use naiad_core::theme::Theme;
 
 /// A point.
@@ -657,13 +657,27 @@ fn arrow_points(directions: &[String], m: &ArrowMetrics) -> Vec<Point> {
 }
 
 /// v12 `block_arrow`'s natural size about a label box, with the block padding.
-pub fn block_arrow_size(tw: f64, th: f64, padding: f64) -> Size {
+pub fn block_arrow_size(directions: &[String], tw: f64, th: f64, padding: f64) -> Size {
     let m = arrow_metrics(tw, th, padding, None);
+    let (rx, ry) = block_arrow_reach(directions, tw, th, padding);
     Size {
-        w: m.width,
-        h: m.height,
+        w: m.width + 2.0 * rx,
+        h: m.height + 2.0 * ry,
         dy: 0.0,
     }
+}
+
+/// How far the polygon for `directions` reaches past its body (the box `arrowMetrics` gives) on
+/// each side, across and down. Only the four-way arrow reaches out (its heads, `2 · padding`);
+/// every other polygon fits its body, and reaches 0.
+pub fn block_arrow_reach(directions: &[String], tw: f64, th: f64, padding: f64) -> (f64, f64) {
+    let m = arrow_metrics(tw, th, padding, None);
+    let (mut x, mut y) = (0.0f64, 0.0f64);
+    for p in arrow_points(directions, &m) {
+        x = jsnum::max(jsnum::max(x, -p.x), p.x - m.width);
+        y = jsnum::max(jsnum::max(y, p.y), -p.y - m.height);
+    }
+    (x, y)
 }
 
 /// The arrow's polygon about the block's centre, `width` wide.
