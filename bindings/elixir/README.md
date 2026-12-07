@@ -40,7 +40,7 @@ Liberation Sans. `:limits` (`max_source_length`, default 50,000 UTF-16 code unit
 source, `max_edges`, `max_nodes`, `max_depth`, `max_output_length`, `max_layout_work`) and
 Mermaid 12's `:max_text_size` and `:max_edges` bound a render as in Mermaid v13; `nil` is no
 limit, and a breach is a `:parse` error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, …
-`:security_level` (`"default"` or `"strict"`) and `:link_schemes` decide which links are kept.
+`:security_level` (`"strict"`, the default, or `"stricter"`) and `:link_schemes` decide which links are kept.
 `:icon_packs` (a list of `%{name: …, icons: …}`, `icons` a pack's Iconify JSON, its keys kept as
 written) turns on Mermaid's icons extension: icons in labels (`fa:fa-car`) and icon shapes draw
 the packs' glyphs.

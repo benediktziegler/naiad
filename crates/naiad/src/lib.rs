@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each diagram type is a crate behind a cargo feature, so a build carries only the diagrams it
-//! needs. This version reproduces `mermaid@13.0.0-alpha.4` ([`UPSTREAM_MERMAID_VERSION`]).
+//! needs. This version reproduces `mermaid@13.0.0-beta.5` ([`UPSTREAM_MERMAID_VERSION`]).
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
@@ -81,11 +81,11 @@ pub struct Options {
     /// it: any other value that is not false, `0` or `""` draws arcs. Text output ignores it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_hops: Option<serde_json::Value>,
-    /// Mermaid's `securityLevel`, an integrator key: `"default"` (links may use `http`,
-    /// `https`, `mailto` or the `linkSchemes`, images `http`, `https` or raster data URLs) or
-    /// `"strict"` (relative links and images, and raster data URLs, only). `"loose"` acts
-    /// as the default; v12's `antiscript` and `sandbox`, and any other value, act as the
-    /// default with a `SECURITY_LEVEL` warning. Refused URLs are dropped with `URL_REFUSED`. Diagram text
+    /// Mermaid's `securityLevel`, an integrator key: `"strict"`, the default (links may use
+    /// `http`, `https`, `mailto` or the `linkSchemes`, images `http`, `https` or raster data
+    /// URLs), or `"stricter"` (relative links and images, and raster data URLs, only).
+    /// `"loose"` acts as `"strict"`; v12's `antiscript` and `sandbox`, the retired
+    /// `"default"`, and any other value, act as `"strict"` with a `SECURITY_LEVEL` warning. Refused URLs are dropped with `URL_REFUSED`. Diagram text
     /// cannot set it (`CONFIG_SECURE_KEY`). `null` is unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub security_level: Option<serde_json::Value>,
@@ -1240,8 +1240,6 @@ fn post_render(
     rendered: &mut Rendered,
 ) -> Result<(), Error> {
     if let Some(inline) = &theme.inline {
-        // `warnHtmlDropped`, after the diagram's draw.
-        rendered.warnings.extend(inline.html_dropped());
         if let Some(problem) = naiad_core::icons::post_render(inline, &mut rendered.svg) {
             return Err(Error::Internal {
                 message: format!(
@@ -1381,8 +1379,6 @@ pub fn render_ascii_with_overrides(
     limit_error(options.resolved_limits().check_output(&rendered.text))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
-    // `warnHtmlDropped`, after the diagram's draw.
-    warnings.extend(theme.inline.as_ref().and_then(|i| i.html_dropped()));
     let max_width = ascii.max_width;
     // Never cropped; say so when it still does not fit.
     if let Some(max) = max_width
@@ -3025,7 +3021,7 @@ mod tests {
             ["URL_REFUSED"]
         );
         assert_eq!(
-            codes(r#"{"securityLevel": "strict"}"#),
+            codes(r#"{"securityLevel": "stricter"}"#),
             ["URL_REFUSED", "URL_REFUSED"]
         );
         assert_eq!(
@@ -3038,7 +3034,7 @@ mod tests {
         );
         // Diagram text cannot set them.
         let o = Options::from_json(r#"{"linkSchemes": ["ftp"]}"#).unwrap();
-        let fm = format!("---\nconfig:\n  securityLevel: strict\n  linkSchemes: []\n---\n{src}");
+        let fm = format!("---\nconfig:\n  securityLevel: stricter\n  linkSchemes: []\n---\n{src}");
         let warnings: Vec<String> = render_with_warnings(&fm, &o)
             .unwrap()
             .warnings
@@ -3054,7 +3050,7 @@ mod tests {
             assert!(Options::from_json(bad).is_err(), "{bad}");
         }
         let o =
-            Options::from_json(r#"{"securityLevel": "strict", "linkSchemes": ["ftp"]}"#).unwrap();
+            Options::from_json(r#"{"securityLevel": "stricter", "linkSchemes": ["ftp"]}"#).unwrap();
         let json = serde_json::to_value(&o).unwrap();
         assert_eq!(Options::from_json_value(json).unwrap(), o);
     }

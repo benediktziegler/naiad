@@ -32,4 +32,4 @@ pub use error::{Diagnostic, Error, Range, Rendered, Severity};
 ///
 /// It is written into every SVG as `data-mermaid-version`, as upstream does. Bump it together
 /// with `conformance/UPSTREAM_VERSION` and the goldens.
-pub const UPSTREAM_MERMAID_VERSION: &str = "13.0.0-alpha.4";
+pub const UPSTREAM_MERMAID_VERSION: &str = "13.0.0-beta.5";

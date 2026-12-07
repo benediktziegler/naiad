@@ -54,7 +54,7 @@ The options JSON takes the integrator's `limits` (`maxSourceLength`, default 50,
 code units of source, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`,
 `maxLayoutWork`) and Mermaid 12's `maxTextSize` and `maxEdges`, as in Mermaid v13; `null` is
 no limit. A breach is a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel`
-(`"default"` or `"strict"`) and `linkSchemes` (an array of lowercase schemes) decide which links
+(`"strict"`, the default, or `"stricter"`) and `linkSchemes` (an array of lowercase schemes) decide which links
 are kept. `"output": {"cssVariables": false}` writes theme values instead of CSS variables, as
 Mermaid does. `iconPacks` (`[{ name, icons }]`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
 extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.

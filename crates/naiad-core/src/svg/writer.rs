@@ -650,14 +650,26 @@ fn span_attrs(run: &Run, pos: Option<(f64, f64)>) -> Vec<Attr> {
     if s.has(Style::MONO) {
         a.push(("font-family", Some("monospace".into())));
     }
+    if let Some(size) = run.attrs.font_size {
+        a.push(("font-size", Some(size.into())));
+    }
+    if let Some(dy) = run.attrs.dy {
+        a.push(("dy", Some(dy.into())));
+    }
     if s.has(Style::BOLD) {
         a.push(("font-weight", Some("bold".into())));
     }
     if s.has(Style::ITALIC) {
         a.push(("font-style", Some("italic".into())));
     }
-    if s.has(Style::UNDERLINE) {
-        a.push(("text-decoration", Some("underline".into())));
+    let decoration = match (s.has(Style::UNDERLINE), s.has(Style::STRIKE)) {
+        (true, true) => Some("underline line-through"),
+        (true, false) => Some("underline"),
+        (false, true) => Some("line-through"),
+        (false, false) => None,
+    };
+    if let Some(d) = decoration {
+        a.push(("text-decoration", Some(d.into())));
     }
     a
 }

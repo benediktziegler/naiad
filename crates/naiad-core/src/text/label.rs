@@ -30,6 +30,17 @@ pub struct Run {
     /// An inline box (upstream's `kind: 'box'` run): `text` is the span as written and
     /// `width` the box's.
     pub inline: Option<Rc<InlineBox>>,
+    /// The `font-size` and `dy` a sub- or superscript run is drawn with.
+    pub attrs: RunAttrs,
+}
+
+/// The size and shift a run is drawn with besides its style (upstream's run `attrs`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RunAttrs {
+    /// `font-size`: a sub- or superscript run's smaller size.
+    pub font_size: Option<f64>,
+    /// `dy`: the shift from the run before, in px.
+    pub dy: Option<f64>,
 }
 
 impl Run {
@@ -40,6 +51,7 @@ impl Run {
             style,
             width,
             inline: None,
+            attrs: RunAttrs::default(),
         }
     }
 
@@ -99,20 +111,17 @@ pub enum Markup {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LabelOptions<'a> {
     /// A markdown string: emphasis, inline code, escapes and bullets. Same as
-    /// `markup: Markup::Markdown` (upstream's deprecated `markdown`).
+    /// `markup: Markup::Markdown`.
     pub markdown: bool,
     /// The label's mode, when `markdown` is false.
     pub markup: Markup,
-    /// A backslash and an `n`, written as two characters, stay text in the `Plain` and
-    /// `Emphasis` modes (upstream's `backslashBreak: false`).
-    pub no_backslash_break: bool,
     /// Style flags every run starts with.
     pub style: Style,
     /// A word wider than the line keeps a line of its own rather than being split.
     pub keep_words: bool,
     /// The render's inline spans: the label's `$$…$$` and `fa:fa-…` spans warn there.
     pub inline: Option<&'a Inline>,
-    /// `inline` finds no span and only collects the dropped tags (upstream's `tagsOnly`).
+    /// `inline` finds no span (upstream's `tagsOnly`).
     pub tags_only: bool,
 }
 
@@ -121,10 +130,10 @@ pub fn layout_label(raw: &str, font: &Font, max_width: f64, measurer: &dyn Measu
     layout_label_with(raw, font, max_width, measurer, LabelOptions::default())
 }
 
-/// Lays out `raw` in `font`: splits it at explicit breaks (`<br>`, newlines, a literal `\n`),
-/// applies the HTML subset (`<b>`, `<i>`, …), character references and, in markdown strings,
-/// emphasis, inline code and bullets, and wraps greedily at `max_width` (infinite: only at
-/// explicit breaks).
+/// Lays out `raw` in `font`: splits it at explicit breaks (`<br>`, newlines), applies the HTML
+/// subset (`<b>`, `<i>`, `<sub>`, …), character references and, in markdown strings, emphasis,
+/// inline code and bullets, and wraps greedily at `max_width` (infinite: only at explicit
+/// breaks). A written `\n` is text here: [`label_source`] makes it a break where it is one.
 pub fn layout_label_with(
     raw: &str,
     font: &Font,
@@ -183,22 +192,11 @@ pub fn layout_label_with(
     let mut lines = Vec::new();
     let mut indents = Vec::new();
     let mut widths = Vec::new();
-    let mut tags = Tags {
-        dropped: options.inline,
-        ..Tags::default()
-    };
-    // `<script>` and `<style>` lose what they hold, as in v12 (D566); `inline` drops the tags.
-    let shown = strip_element(
-        &strip_element(if markdown { src } else { text }, "script"),
-        "style",
-    );
+    let mut tags = Tags::default();
     let sources: Vec<(String, Option<usize>)> = if markdown {
-        markdown_lines(&shown)
+        markdown_lines(src)
     } else {
-        source_lines(&shown, !options.no_backslash_break)
-            .into_iter()
-            .map(|l| (l, None))
-            .collect()
+        source_lines(text).into_iter().map(|l| (l, None)).collect()
     };
     for (source, bullet) in sources {
         let pieces = tidy(inline(&source, base, &mut tags, markup, boxes));
@@ -272,73 +270,6 @@ const ZWJ: char = '\u{200d}';
 
 fn is_hint(c: char) -> bool {
     c == '\u{ad}' || c == '\u{200b}'
-}
-
-/// `text` with what each `name` element (`script` or `style`) holds removed, up to its end
-/// tag, which stays: upstream's
-/// `/(<name(?:\s[^<>]*)?\/?>)(?:[^]*?(?=<\/name(?:\s[^<>]*)?\/?>)|([^]*))/gi` replaced with
-/// `$1$2`. A start tag with no end tag after it keeps the rest of the text.
-fn strip_element(text: &str, name: &str) -> String {
-    // The length of `<{slash}name(?:\s[^<>]*)?\/?>` at `i`, or 0.
-    let tag = |i: usize, slash: bool| -> usize {
-        let b = text.as_bytes();
-        let mut j = i + 1;
-        if slash {
-            if b.get(j) != Some(&b'/') {
-                return 0;
-            }
-            j += 1;
-        }
-        if b.len() < j + name.len() || !b[j..j + name.len()].eq_ignore_ascii_case(name.as_bytes()) {
-            return 0;
-        }
-        j += name.len();
-        let rest = &text[j..];
-        match rest.chars().next() {
-            Some('>') => j + 1 - i,
-            Some('/') if rest[1..].starts_with('>') => j + 2 - i,
-            Some(c) if is_space(c) => match rest.find(['<', '>']) {
-                Some(e) if rest.as_bytes()[e] == b'>' => j + e + 1 - i,
-                _ => 0,
-            },
-            _ => 0,
-        }
-    };
-    let mut out = String::with_capacity(text.len());
-    let mut from = 0;
-    let mut i = 0;
-    while let Some(k) = text[i..].find('<') {
-        let at = i + k;
-        let len = tag(at, false);
-        if len == 0 {
-            i = at + 1;
-            continue;
-        }
-        let open_end = at + len;
-        out.push_str(&text[from..open_end]);
-        // The first end tag after the start tag, if any.
-        let mut end = None;
-        let mut j = open_end;
-        while let Some(k) = text[j..].find('<') {
-            if tag(j + k, true) > 0 {
-                end = Some(j + k);
-                break;
-            }
-            j += k + 1;
-        }
-        match end {
-            Some(e) => {
-                from = e;
-                i = e;
-            }
-            None => {
-                out.push_str(&text[open_end..]);
-                return out;
-            }
-        }
-    }
-    out.push_str(&text[from..]);
-    out
 }
 
 /// Anything that needs more than measuring once (upstream `RE_SLOW`).
@@ -439,12 +370,9 @@ fn skip_units(s: &str, units: usize) -> usize {
     s.len()
 }
 
-/// Source lines of a plain or emphasis label: [`plain_lines`], where a written `\n` breaks only
-/// with `backslash_break` (upstream's `sourceLines`).
-fn source_lines(text: &str, backslash_break: bool) -> Vec<String> {
-    if backslash_break {
-        return plain_lines(text).into_iter().map(str::to_owned).collect();
-    }
+/// Source lines of a plain or emphasis label: `<br>` and line ends break. A written `\n` is
+/// text here: [`label_source`] has already made it a break where it is one.
+fn source_lines(text: &str) -> Vec<String> {
     // `<br>` and CR, CRLF become `\n`; then split at `\n` only.
     let b = text.as_bytes();
     let mut joined = String::with_capacity(text.len());
@@ -525,12 +453,22 @@ fn br_at(text: &str, i: usize) -> usize {
     }
 }
 
+/// How many of each style tag are open, by the bit of the style it sets.
 #[derive(Default)]
-struct Tags<'a> {
-    bold: u32,
-    italic: u32,
-    /// Where dropped tags are noted for `HTML_DROPPED`.
-    dropped: Option<&'a Inline>,
+struct Tags {
+    open: [u32; 8],
+}
+
+impl Tags {
+    fn style(&self) -> Style {
+        let mut s = 0u8;
+        for (bit, n) in self.open.iter().enumerate() {
+            if *n > 0 {
+                s |= 1 << bit;
+            }
+        }
+        Style(s)
+    }
 }
 
 struct Piece {
@@ -579,42 +517,56 @@ fn push_source(out: &mut Vec<Piece>, src: &str, style: Style, boxes: &[Rc<Inline
     }
 }
 
-const BOLD_TAGS: &[&str] = &["b", "strong"];
-const ITALIC_TAGS: &[&str] = &["i", "em"];
-/// HTML elements whose tags are dropped, text kept. Anything else shaped like a tag, such as
-/// the type in `List<T>`, is text.
-const HTML_TAGS: &str = "a abbr address article aside audio b bdi bdo big blockquote body br button caption center cite code col colgroup data dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form h1 h2 h3 h4 h5 h6 head header hr html i iframe img input ins kbd label legend li link main map mark meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script section select small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr";
+/// The tags that are drawn, with the style each sets (`TAG_STYLE`). `br` is a tag too, which
+/// sets none. Anything else shaped like a tag, such as the type in `List<T>` or a `<div>`, is
+/// text.
+const TAG_STYLE: [(&str, Style); 12] = [
+    ("br", Style::NONE),
+    ("b", Style::BOLD),
+    ("strong", Style::BOLD),
+    ("i", Style::ITALIC),
+    ("em", Style::ITALIC),
+    ("sub", Style::SUB),
+    ("sup", Style::SUP),
+    ("u", Style::UNDERLINE),
+    ("ins", Style::UNDERLINE),
+    ("s", Style::STRIKE),
+    ("strike", Style::STRIKE),
+    ("del", Style::STRIKE),
+];
 
-/// `<(/?)([a-zA-Z][\w-]*)(?:\s[^<>]*)?/?>` at `i`: (closing, lower-case name, length).
-fn tag_at(s: &str, i: usize) -> Option<(bool, String, usize)> {
+/// `<(\/?)(br|b|strong|i|em|sub|sup|u|ins|s|strike|del)(?:\s[^<>]*)?\/?>` (any case) at `i`:
+/// (closing, the style the tag sets, length).
+fn tag_at(s: &str, i: usize) -> Option<(bool, Style, usize)> {
     let b = s.as_bytes();
     let mut j = i + 1;
     let closing = b.get(j) == Some(&b'/');
     if closing {
         j += 1;
     }
-    if !b.get(j)?.is_ascii_alphabetic() {
-        return None;
-    }
-    let name_start = j;
-    while j < b.len() && (b[j].is_ascii_alphanumeric() || b[j] == b'_' || b[j] == b'-') {
-        j += 1;
-    }
-    let name = s[name_start..j].to_ascii_lowercase();
-    // Optional attributes: white space, then anything but `<` and `>`. The regex backtracks
-    // to let `/?>` match, which the `>` search below covers.
-    if b.get(j).is_some_and(|c| c.is_ascii_whitespace()) {
-        let rest = &s[j..];
-        let end = rest.find(['<', '>'])?;
-        if rest.as_bytes()[end] != b'>' {
+    // Each name is tried in turn; one matches only when what follows it ends the tag.
+    TAG_STYLE.iter().find_map(|&(name, style)| {
+        let end = j + name.len();
+        if b.len() < end || !b[j..end].eq_ignore_ascii_case(name.as_bytes()) {
             return None;
         }
-        return Some((closing, name, j + end + 1 - i));
-    }
-    if b.get(j) == Some(&b'/') {
-        j += 1;
-    }
-    (b.get(j) == Some(&b'>')).then(|| (closing, name, j + 1 - i))
+        let rest = &s[end..];
+        let len = match rest.chars().next()? {
+            '>' => 1,
+            '/' if rest[1..].starts_with('>') => 2,
+            c if is_space(c) => {
+                // Attributes: anything but `<` and `>`; the regex backtracks to let `/?>` match,
+                // which the `>` search covers.
+                let e = rest.find(['<', '>'])?;
+                if rest.as_bytes()[e] != b'>' {
+                    return None;
+                }
+                e + 1
+            }
+            _ => return None,
+        };
+        Some((closing, style, end + len - i))
+    })
 }
 
 const NAMED_ENTITIES: &[(&str, &str)] = &[
@@ -775,7 +727,7 @@ pub fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
 fn inline(
     source: &str,
     base: Style,
-    tags: &mut Tags<'_>,
+    tags: &mut Tags,
     markup: Markup,
     boxes: &[Rc<InlineBox>],
 ) -> Vec<Piece> {
@@ -784,16 +736,7 @@ fn inline(
     let mut out = Vec::new();
     let mut text = String::new();
     let mut marked = Style::NONE;
-    let current = |tags: &Tags, marked: Style| {
-        let mut s = base | marked;
-        if tags.bold > 0 {
-            s = s | Style::BOLD;
-        }
-        if tags.italic > 0 {
-            s = s | Style::ITALIC;
-        }
-        s
-    };
+    let current = |tags: &Tags, marked: Style| base | marked | tags.style();
     let mut style = current(tags, marked);
     let restyle = |out: &mut Vec<Piece>, text: &mut String, style: &mut Style, next: Style| {
         if next == *style {
@@ -822,16 +765,11 @@ fn inline(
             continue;
         }
         if ch == '<'
-            && let Some((closing, name, len)) = tag_at(source, i)
-            && HTML_TAGS.split(' ').any(|t| t == name)
+            && let Some((closing, set, len)) = tag_at(source, i)
         {
-            let step = |n: u32| if closing { n.saturating_sub(1) } else { n + 1 };
-            if BOLD_TAGS.contains(&name.as_str()) {
-                tags.bold = step(tags.bold);
-            } else if ITALIC_TAGS.contains(&name.as_str()) {
-                tags.italic = step(tags.italic);
-            } else if let Some(i) = tags.dropped {
-                i.drop_tag(&name);
+            if set != Style::NONE {
+                let n = &mut tags.open[set.0.trailing_zeros() as usize];
+                *n = if closing { n.saturating_sub(1) } else { *n + 1 };
             }
             let next = current(tags, marked);
             restyle(&mut out, &mut text, &mut style, next);
@@ -1020,31 +958,90 @@ fn word_pieces(text: &str) -> Vec<&str> {
     out
 }
 
-/// Greedy word wrap: lines of pieces whose trimmed width fits `max` where possible.
-/// Whether `c` is one UTF-16 code unit that matches `\p{L}` (`letter`) or `\p{L}`/`\p{N}`.
-fn in_class(c: char, letter_only: bool) -> bool {
-    let Ok(u) = u16::try_from(c as u32) else {
-        return false;
-    };
-    let has = |t: &[(u16, u16)]| {
-        let i = t.partition_point(|&(_, end)| end < u);
-        i < t.len() && t[i].0 <= u
-    };
-    has(super::unicode::LETTERS) || (!letter_only && has(super::unicode::NUMBERS))
+/// The dashes a line may end with before a letter (`DASH_AFTER`): hyphen, figure dash, en dash.
+const DASH_AFTER: &str = "\u{2010}\u{2012}\u{2013}";
+/// The currency and unit signs that keep to a number (`CURRENCY`).
+const CURRENCY: &str = "€£¥¢°±‰";
+
+/// What may not start a line (`NO_START`): white space, break hints, `"`, `'`, `/`, the dashes
+/// U+2010 to U+2013 and closing punctuation.
+fn no_start(c: char) -> bool {
+    is_space(c)
+        || is_hint(c)
+        || matches!(c, '"' | '\'' | '/' | '\u{2010}'..='\u{2013}')
+        || CLOSE.contains(c)
 }
 
-/// Splits pieces after each hyphen that is a break opportunity (UAX #14 class HY, #394): a
-/// hyphen between a letter or digit and a letter. Not before a digit, after a leading hyphen
-/// or inside a run of hyphens.
-fn hyphen_breaks(parts: Vec<&str>) -> Vec<&str> {
+/// What a break may not follow (`OPEN_BEFORE`): white space, `<` and opening punctuation.
+fn open_before(c: char) -> bool {
+    is_space(c) || c == '<' || OPEN.contains(c)
+}
+
+/// Whether a line may break after `c`, the character between `prev` and `next` (upstream's
+/// `RE_BREAK`, Chromium's UAX #14 punctuation break opportunities inside a word).
+fn breaks_after(prev: Option<char>, c: char, next: Option<char>) -> bool {
+    let Some(n) = next else {
+        return false;
+    };
+    match c {
+        '-' if prev.is_some_and(|p| !open_before(p) && p != '-')
+            && !(n.is_ascii_digit() || n == '$' || no_start(n) || n == '-') =>
+        {
+            return true;
+        }
+        '\u{2010}' | '\u{2012}' | '\u{2013}' | '…'
+            if (c == '…' || prev.is_some_and(|p| !open_before(p)))
+                && !(n == '-' || no_start(n)) =>
+        {
+            return true;
+        }
+        '—' if !(n == '-' || n == '—' || no_start(n)) => return true,
+        '?' if !no_start(n) => return true,
+        _ => {}
+    }
+    // Before an em dash: any character but a line end, white space, `<`, opening punctuation
+    // or another em dash.
+    if n == '—'
+        && !open_before(c)
+        && c != '—'
+        && !matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
+    {
+        return true;
+    }
+    if matches!(
+        c,
+        '!' | '"' | '#' | '%' | '&' | ')'
+            ..=',' | '.' | ':' | ';' | '=' | '>' | '\\' | ']' | '|' | '}' | '~'
+    ) && matches!(n, '(' | '[' | '{' | '<')
+    {
+        return true;
+    }
+    if c == '$' && (n == '%' || CURRENCY.contains(n)) {
+        return true;
+    }
+    if (c == '%' || CURRENCY.contains(c)) && (n == '$' || n == '%' || CURRENCY.contains(n)) {
+        return true;
+    }
+    matches!(c, '!' | '.' | ',' | ':' | ';' | ')' | ']' | '}' | '/')
+        && (CURRENCY.contains(n) || n == '¡' || n == '¿')
+}
+
+/// Splits `RE_PIECE` parts at each UAX #14 punctuation break opportunity (`lineBreaks`): after
+/// each character a line may end with, except the first character of a part when it is a dash.
+fn line_breaks(parts: Vec<&str>) -> Vec<&str> {
     let mut out = Vec::with_capacity(parts.len());
     for part in parts {
         let chars: Vec<(usize, char)> = part.char_indices().collect();
         let mut from = 0;
-        for k in 1..chars.len().saturating_sub(1) {
-            if chars[k].1 == '-'
-                && in_class(chars[k - 1].1, false)
-                && in_class(chars[k + 1].1, true)
+        for k in 0..chars.len() {
+            let (at, c) = chars[k];
+            let leading_dash = at == from && (c == '-' || DASH_AFTER.contains(c));
+            if !leading_dash
+                && breaks_after(
+                    k.checked_sub(1).map(|p| chars[p].1),
+                    c,
+                    chars.get(k + 1).map(|n| n.1),
+                )
             {
                 let end = chars[k + 1].0;
                 out.push(&part[from..end]);
@@ -1058,6 +1055,8 @@ fn hyphen_breaks(parts: Vec<&str>) -> Vec<&str> {
     out
 }
 
+/// Greedy word wrap: lines of pieces whose trimmed width fits `max` where possible. A word
+/// breaks at white space, CJK characters, break hints and UAX #14 punctuation opportunities.
 fn wrap(
     pieces: Vec<Piece>,
     font: &Font,
@@ -1088,7 +1087,7 @@ fn wrap(
             continue;
         }
         let style = piece.style;
-        let parts = hyphen_breaks(word_pieces(&piece.text));
+        let parts = line_breaks(word_pieces(&piece.text));
         for p in 0..parts.len() {
             let mut part: &str = parts[p];
             let core = js_trim(part);
@@ -1202,23 +1201,56 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
             last.text.push('-');
         }
     }
-    merged
-        .into_iter()
-        .filter_map(|p| {
-            if let Some(b) = p.boxed {
-                return Some(Run {
-                    text: b.text.clone(),
-                    style: p.style,
-                    width: b.width,
-                    inline: Some(b),
-                });
-            }
-            // A zero-width space is kept (D646).
-            let text: String = p.text.chars().filter(|&c| c != SHY).collect();
-            (!text.is_empty())
-                .then(|| Run::text(text.clone(), p.style, measurer.width(&text, font, p.style)))
-        })
-        .collect()
+    // The shift of the run before; the writer places the text after a box afresh.
+    let mut shift = 0.0;
+    let mut runs = Vec::new();
+    for p in merged {
+        if let Some(b) = p.boxed {
+            runs.push(Run {
+                text: b.text.clone(),
+                style: p.style,
+                width: b.width,
+                inline: Some(b),
+                attrs: RunAttrs::default(),
+            });
+            shift = 0.0;
+            continue;
+        }
+        // A zero-width space is kept (D646).
+        let text: String = p.text.chars().filter(|&c| c != SHY).collect();
+        if text.is_empty() {
+            continue;
+        }
+        let width = measurer.width(&text, font, p.style);
+        runs.push(run(text, p.style, width, font.size, shift));
+        shift = shift_of(p.style);
+    }
+    runs
+}
+
+/// How far a run in `style` is shifted down from the baseline, in em.
+fn shift_of(style: Style) -> f64 {
+    if style.has(Style::SUP) {
+        -0.4
+    } else if style.has(Style::SUB) {
+        0.3
+    } else {
+        0.0
+    }
+}
+
+/// A measured run: a sub- or superscript one is drawn smaller, and every run is shifted from
+/// the shift `from` of the run before to its own (`run`).
+fn run(text: String, style: Style, width: f64, size: f64, from: f64) -> Run {
+    let shift = shift_of(style);
+    let small = style.has(Style::SUB) || style.has(Style::SUP);
+    Run {
+        attrs: RunAttrs {
+            font_size: small.then(|| size / super::SMALLER),
+            dy: (shift != from).then_some((shift - from) * size),
+        },
+        ..Run::text(text, style, width)
+    }
 }
 
 #[cfg(test)]
@@ -1254,9 +1286,10 @@ mod tests {
             .iter()
             .map(|l| l.iter().map(|r| r.text.as_str()).collect())
             .collect();
-        assert_eq!(texts, vec![vec!["a"], vec!["b & ", "c"], vec!["d"]]);
+        // A written `\n` is text here: `label_source` reads it.
+        assert_eq!(texts, vec![vec!["a"], vec!["b & ", "c", "\\nd"]]);
         assert_eq!(b.lines[1][1].style, Style::BOLD);
-        assert!((b.height - 3.0 * b.line_height).abs() < 1e-9);
+        assert!((b.height - 2.0 * b.line_height).abs() < 1e-9);
     }
 
     #[test]

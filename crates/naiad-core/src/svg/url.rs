@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/svg/url.ts`. The stripping of characters
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/svg/url.ts`. The stripping of characters
 // that could hide a scheme is a port of @braintree/sanitize-url
 // (https://github.com/braintree/sanitize-url, MIT, (c) 2017 Braintree) as Pele reimplements it
 // (src/util/url.ts @ 3a2f075).
@@ -18,40 +18,40 @@ use crate::{Diagnostic, Range};
 pub enum SecurityLevel {
     /// Links may use `http`, `https` and `mailto` (or the integrator's schemes).
     #[default]
-    Default,
-    /// Only relative links.
     Strict,
+    /// As `Strict` for links; upstream turns click callbacks on.
+    Loose,
+    /// Only relative links, and relative or raster data URL images.
+    Stricter,
 }
 
 const DEFAULT_SCHEMES: &[&str] = &["http", "https", "mailto"];
 
-/// v12's levels that v13 dropped: they act as the default, with a warning.
-const V12_LEVELS: [&str; 2] = ["antiscript", "sandbox"];
+/// Levels that v13 retired: they act as `strict`, with a warning.
+const RETIRED_LEVELS: [&str; 3] = ["antiscript", "sandbox", "default"];
 
-/// Maps a configured `securityLevel` (upstream's `resolveSecurityLevel`) to one of the two
-/// v13 levels: unset, `"default"` or `"loose"` is [`SecurityLevel::Default`] (`loose` is what
-/// turns click callbacks on upstream, D554, D634), `"strict"` is [`SecurityLevel::Strict`], and
-/// anything else is the default with a `SECURITY_LEVEL` warning (v12's `antiscript` and
-/// `sandbox` by name, other values as JSON).
+/// Maps a configured `securityLevel` (upstream's `resolveSecurityLevel`) to one of the three
+/// v13 levels: unset or `"strict"` is [`SecurityLevel::Strict`], `"loose"` and `"stricter"`
+/// resolve as themselves, and anything else is `strict` with a `SECURITY_LEVEL` warning (the
+/// retired `antiscript`, `sandbox` and `default` by name, other values as JSON).
 pub fn resolve_security_level(
     value: Option<&serde_json::Value>,
     warnings: &mut Vec<Diagnostic>,
 ) -> SecurityLevel {
     use serde_json::Value;
     let value = match value {
-        None | Some(Value::Null) => return SecurityLevel::Default,
-        Some(Value::String(s)) if s == "default" || s == "loose" => return SecurityLevel::Default,
+        None | Some(Value::Null) => return SecurityLevel::Strict,
         Some(Value::String(s)) if s == "strict" => return SecurityLevel::Strict,
+        Some(Value::String(s)) if s == "loose" => return SecurityLevel::Loose,
+        Some(Value::String(s)) if s == "stricter" => return SecurityLevel::Stricter,
         Some(v) => v,
     };
     let shown = js_string(value);
-    let message = if V12_LEVELS.contains(&shown.as_str()) {
-        format!(
-            "securityLevel \"{shown}\" is no longer supported and is treated as the default level."
-        )
+    let message = if RETIRED_LEVELS.contains(&shown.as_str()) {
+        format!("securityLevel \"{shown}\" is no longer supported and is treated as \"strict\".")
     } else {
         format!(
-            "Unknown securityLevel {}; using the default level.",
+            "Unknown securityLevel {}; using \"strict\".",
             crate::jsnum::json_stringify(value)
         )
     };
@@ -60,7 +60,7 @@ pub fn resolve_security_level(
         message,
         Range::default(),
     ));
-    SecurityLevel::Default
+    SecurityLevel::Strict
 }
 
 /// JavaScript's `String(value)` of a JSON value.
@@ -368,7 +368,7 @@ pub fn check_url(
 ) -> Option<String> {
     let custom: Vec<&str>;
     let schemes: &[&str] = match (level, link_schemes) {
-        (SecurityLevel::Strict, _) => &[],
+        (SecurityLevel::Stricter, _) => &[],
         (_, Some(list)) => {
             custom = list.iter().map(String::as_str).collect();
             &custom
@@ -384,7 +384,7 @@ pub fn check_url(
     {
         return kept;
     }
-    let why = if level == SecurityLevel::Strict {
+    let why = if level == SecurityLevel::Stricter {
         "only relative links are allowed".to_owned()
     } else {
         format!("only {} and relative links are allowed", schemes.join(", "))
@@ -413,13 +413,14 @@ fn is_image_data_url(url: &str) -> bool {
     rest.starts_with(',') && !url.contains(['<', '>'])
 }
 
-/// Checks an image source: relative, `http`/`https` (not under strict), or a raster data URL.
+/// Checks an image source: relative, `http`/`https` (not under `stricter`), or a raster data
+/// URL.
 pub fn check_image_url(
     url: &str,
     level: SecurityLevel,
     warnings: &mut Vec<Diagnostic>,
 ) -> Option<String> {
-    let schemes: &[&str] = if level == SecurityLevel::Strict {
+    let schemes: &[&str] = if level == SecurityLevel::Stricter {
         &[]
     } else {
         &["http", "https"]
@@ -436,7 +437,7 @@ pub fn check_image_url(
             return kept;
         }
     }
-    let why = if level == SecurityLevel::Strict {
+    let why = if level == SecurityLevel::Stricter {
         "only relative and data:image sources are allowed"
     } else {
         "only http, https, relative and data:image (png, jpeg, gif, webp) sources are allowed"
@@ -479,27 +480,32 @@ mod tests {
             (l, w.into_iter().map(|d| d.message).collect::<Vec<_>>())
         };
         assert_eq!(level(r#""strict""#), (SecurityLevel::Strict, vec![]));
-        assert_eq!(level(r#""default""#), (SecurityLevel::Default, vec![]));
-        assert_eq!(level("null"), (SecurityLevel::Default, vec![]));
-        let v12 =
-            "securityLevel \"sandbox\" is no longer supported and is treated as the default level.";
-        assert_eq!(level(r#""sandbox""#).1, [v12]);
+        assert_eq!(level(r#""stricter""#), (SecurityLevel::Stricter, vec![]));
+        assert_eq!(level(r#""loose""#), (SecurityLevel::Loose, vec![]));
+        assert_eq!(level("null"), (SecurityLevel::Strict, vec![]));
+        let retired =
+            "securityLevel \"sandbox\" is no longer supported and is treated as \"strict\".";
+        assert_eq!(level(r#""sandbox""#).1, [retired]);
         // `String(["sandbox"])` is `sandbox`, as upstream reads it.
-        assert_eq!(level(r#"["sandbox"]"#).1, [v12]);
+        assert_eq!(level(r#"["sandbox"]"#).1, [retired]);
+        assert_eq!(
+            level(r#""default""#).1,
+            ["securityLevel \"default\" is no longer supported and is treated as \"strict\"."]
+        );
         assert_eq!(
             level("5.0").1,
-            ["Unknown securityLevel 5; using the default level."]
+            ["Unknown securityLevel 5; using \"strict\"."]
         );
         assert_eq!(
             level(r#""Strict""#).1,
-            ["Unknown securityLevel \"Strict\"; using the default level."]
+            ["Unknown securityLevel \"Strict\"; using \"strict\"."]
         );
     }
 
     #[test]
     fn checks_urls() {
         let mut w = Vec::new();
-        let ok = |u: &str, w: &mut Vec<Diagnostic>| check_url(u, SecurityLevel::Default, None, w);
+        let ok = |u: &str, w: &mut Vec<Diagnostic>| check_url(u, SecurityLevel::Strict, None, w);
         assert_eq!(
             ok("https://example.com", &mut w).as_deref(),
             Some("https://example.com")

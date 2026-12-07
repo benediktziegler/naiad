@@ -363,10 +363,29 @@ fn check_value(kind: Kind, raw: &Value) -> Option<String> {
             let f = v.to_lowercase();
             (f == "true" || f == "false").then_some(f)
         }
-        Kind::Opacity => (re_size(v).is_some() && parse_number(v) <= 1.0).then(|| v.to_owned()),
+        Kind::Opacity => check_opacity(v),
         // A palette is a list, checked with the palettes (`palette_source`).
         Kind::Palette => None,
     }
+}
+
+/// An opacity: a plain number from 0 to 1, or a percentage from 0% to 100%, kept as N/100 to 6
+/// decimals so that it still reads 0 to 1 (`checkOpacity`).
+fn check_opacity(v: &str) -> Option<String> {
+    if let Some(p) = v.strip_suffix('%') {
+        let digits = |s: &str, max: usize| {
+            (1..=max).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit())
+        };
+        let ok = match p.split_once('.') {
+            Some((i, f)) => digits(i, 3) && digits(f, 6),
+            None => digits(p, 3),
+        };
+        if ok {
+            let n = parse_number(p);
+            return (n <= 100.0).then(|| crate::jsnum::to_string((n * 1e4).round() / 1e6));
+        }
+    }
+    (re_size(v).is_some() && parse_number(v) <= 1.0).then(|| v.to_owned())
 }
 
 fn dropped(name: &str, raw: &Value) -> Diagnostic {
@@ -393,6 +412,9 @@ struct Res {
     hsl: Option<Hsl>,
     /// The variables `css` refers to, in order.
     deps: Vec<usize>,
+    /// The luminance partition of a `contrast()` rule, which an outer `contrast()` on the same
+    /// background composes with (`contrastCss`).
+    contrast: Option<Rc<Plan>>,
 }
 
 impl Res {
@@ -403,6 +425,7 @@ impl Res {
             rgba: None,
             hsl: None,
             deps: Vec::new(),
+            contrast: None,
         }
     }
 }
@@ -616,20 +639,36 @@ impl Resolver {
             rgba: r.as_ref().and_then(|r| r.rgba),
             hsl: r.as_ref().and_then(|r| r.hsl),
             deps: Vec::new(),
+            contrast: None,
         }
     }
 
-    /// A palette's entries. A diagram table's palette the author did not set reads the core
-    /// palette its rule names (`xyChartPlotColorPalette` reads `plotColorArray`).
-    fn palette(&self, p: &'static str) -> Vec<Option<Rc<Res>>> {
-        let reads = self
+    /// The palette a name reads: a shared one itself; a table's `palette` variable its own list,
+    /// or, where the author leaves it unset, the shared palette its rule names
+    /// (`xyChartPlotColorPalette` reads `plotColorArray`). Else none.
+    fn palette_of(&self, p: &'static str) -> Option<&'static str> {
+        if let Some(&q) = PALETTE_VARIABLES.iter().find(|n| **n == p) {
+            return Some(q);
+        }
+        let i = self
             .defs
             .index(p)
-            .filter(|&i| self.defs.get(i).kind == Kind::Palette && self.palettes.user(p).is_none())
-            .and_then(|i| self.rule(i));
-        let source = reads
-            .and_then(|r| PALETTE_VARIABLES.iter().find(|n| **n == r).copied())
-            .unwrap_or(p);
+            .filter(|&i| self.defs.get(i).kind == Kind::Palette)?;
+        let reads = if self.palettes.user(p).is_none() {
+            self.rule(i)
+        } else {
+            None
+        };
+        Some(
+            reads
+                .and_then(|r| PALETTE_VARIABLES.iter().find(|n| **n == r).copied())
+                .unwrap_or(p),
+        )
+    }
+
+    /// A palette's entries, read as [`palette_of`](Self::palette_of) names.
+    fn palette(&self, p: &'static str) -> Vec<Option<Rc<Res>>> {
+        let source = self.palette_of(p).unwrap_or(p);
         (0..self.palettes.len(source))
             .map(|i| self.slot(source, i))
             .collect()
@@ -809,6 +848,7 @@ impl Resolver {
                     rgba: r.rgba,
                     hsl: r.hsl,
                     deps: vec![i],
+                    contrast: r.contrast.clone(),
                 }
             }
             Expr::Call(Fn::Inline, args) => {
@@ -830,8 +870,14 @@ impl Resolver {
             }
             Expr::Call(Fn::Slot, args) => {
                 // The slot when the palette is non-empty, else the fallback.
+                // A table's palette reads its shared one as `palette()` does.
                 let p = match &args[0] {
-                    Expr::Ref(name) => PALETTE_VARIABLES.iter().copied().find(|p| p == name),
+                    Expr::Ref(name) => self
+                        .defs
+                        .index(name)
+                        .map(|i| self.defs.get(i).name)
+                        .or_else(|| PALETTE_VARIABLES.iter().copied().find(|p| p == name))
+                        .and_then(|n| self.palette_of(n)),
                     _ => None,
                 };
                 let Some(p) = p else {
@@ -861,6 +907,7 @@ impl Resolver {
                 Res {
                     css: a.lit.clone(),
                     deps: Vec::new(),
+                    contrast: None,
                     ..a
                 }
             }
@@ -913,6 +960,7 @@ impl Resolver {
                     rgba,
                     hsl: None,
                     deps: a.deps,
+                    contrast: None,
                 }
             }
             Fn::Invert => Self::invert(self.evaluate(&args[0])),
@@ -950,6 +998,7 @@ impl Resolver {
                     rgba,
                     hsl: None,
                     deps: a.deps,
+                    contrast: None,
                 }
             }
             Fn::Contrast => {
@@ -964,13 +1013,21 @@ impl Resolver {
                 let ob = composite_over(cb, bg);
                 let ra = contrast_ratio(oa, bg);
                 let rb = contrast_ratio(ob, bg);
+                let (css, plan) = contrast_css(
+                    &on.css,
+                    (1.0, ca, luminance(oa)),
+                    (1.0, cb, luminance(ob)),
+                    a.contrast.as_deref(),
+                    b.contrast.as_deref(),
+                );
                 let pick = if ra >= AA || ra >= rb { a } else { b };
                 Res {
-                    css: contrast_css(&on.css, ca, cb, luminance(oa), luminance(ob)),
+                    css,
                     lit: pick.lit,
                     rgba: pick.rgba,
                     hsl: None,
                     deps: on.deps,
+                    contrast: Some(Rc::new(plan)),
                 }
             }
         }
@@ -986,6 +1043,7 @@ impl Resolver {
                 rgba: None,
                 hsl: None,
                 deps: a.deps,
+                contrast: None,
             };
         };
         let hsl = shift_hsl(a.hsl.unwrap_or_else(|| rgb_to_hsl(c)), dh, dl);
@@ -996,6 +1054,7 @@ impl Resolver {
             rgba: Some(rgba),
             hsl: Some(hsl),
             deps: a.deps,
+            contrast: None,
         }
     }
 
@@ -1061,6 +1120,7 @@ impl Resolver {
             rgba,
             hsl: None,
             deps: a.deps,
+            contrast: None,
         }
     }
 
@@ -1077,6 +1137,7 @@ impl Resolver {
             rgba,
             hsl: None,
             deps,
+            contrast: None,
         }
     }
 
@@ -1118,60 +1179,127 @@ fn to_fixed6(n: f64) -> String {
     if n < 0.0 { format!("-{s}") } else { s }
 }
 
-/// `[r, g, b]` as 0–1 sRGB, and alpha.
-fn unit(c: Rgba) -> Rgba {
-    [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, c[3]]
+/// One piece of a luminance partition: up to background luminance `.0`, the ink `.1`, whose
+/// luminance over the background is `.2`.
+type Piece = (f64, Rgba, f64);
+
+/// The luminance partition of a `contrast()` rule over the background `bg`.
+#[derive(Debug)]
+struct Plan {
+    bg: String,
+    pieces: Vec<Piece>,
+}
+
+/// Two partitions of the same background merged into one: where they pick different inks, the
+/// first one's ink unless it misses AA and the second reads better (`combine`).
+fn combine(xs: &[Piece], ys: &[Piece]) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::new();
+    let mut push = |lo: f64, hi: f64, p: &Piece| {
+        if hi - lo <= 1e-12 {
+            return;
+        }
+        match out.last_mut() {
+            Some(prev) if prev.1 == p.1 => prev.0 = hi,
+            _ => out.push((hi, p.1, p.2)),
+        }
+    };
+    let (mut i, mut j, mut lo) = (0, 0, 0.0);
+    while i < xs.len() && j < ys.len() {
+        let x = &xs[i];
+        let y = &ys[j];
+        let hi = x.0.min(y.0);
+        let (la, lb) = (x.2, y.2);
+        if la == lb {
+            push(lo, hi, x);
+        } else {
+            let ka = la + 0.05;
+            let mid = (ka * (lb + 0.05)).sqrt() - 0.05;
+            let b1 = lo.max(hi.min((ka / 4.5 - 0.05).max(if la > lb { mid } else { -1.0 })));
+            let b2 = lo.max(hi.min((4.5 * ka - 0.05).min(if la < lb { mid } else { 2.0 })));
+            push(lo, b1, x);
+            push(b1, b2, y);
+            push(b2, hi, x);
+        }
+        lo = hi;
+        if x.0 <= hi {
+            i += 1;
+        }
+        if y.0 <= hi {
+            j += 1;
+        }
+    }
+    out
+}
+
+/// A partition as CSS: up to three luminance thresholds, one per srgb-linear channel of an
+/// inner relative colour, each a 0/1 step; the outer colour sums the inks' differences (`emit`).
+fn emit(bg: &str, out: &[Piece]) -> String {
+    let n = out.len().saturating_sub(1).min(3);
+    if n == 0 {
+        return format_color(out[0].1);
+    }
+    let steps = (0..3)
+        .map(|i| {
+            if i < n {
+                format!(
+                    "clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - {})*1e9,1)",
+                    dec(out[i].0)
+                )
+            } else {
+                "0".to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let ch = |k: usize| {
+        let div = if k < 3 { 255.0 } else { 1.0 };
+        let mut s = dec(out[0].1[k] / div);
+        for i in 0..n {
+            let d = (out[i + 1].1[k] - out[i].1[k]) / div;
+            if d != 0.0 && !d.is_nan() {
+                s.push_str(&format!(" + {}*{}", dec(d), ["r", "g", "b"][i]));
+            }
+        }
+        if s.contains(' ') {
+            format!("calc({s})")
+        } else {
+            s
+        }
+    };
+    let alpha = if out.iter().all(|p| p.1[3] >= 1.0) {
+        String::new()
+    } else {
+        format!(" / {}", ch(3))
+    };
+    format!(
+        "color(from color(from {bg} srgb-linear {steps} / 1) srgb {} {} {}{alpha})",
+        ch(0),
+        ch(1),
+        ch(2)
+    )
 }
 
 /// `contrast(bg, a, b)` as live CSS: the same choice as the computed rule (a unless it misses
-/// AA and b reads better), made by the browser on the current value of `bg`.
-fn contrast_css(bg: &str, a: Rgba, b: Rgba, la: f64, lb: f64) -> String {
-    let ka = la + 0.05;
-    let kb = lb + 0.05;
-    if la == lb {
-        return format_color(a);
-    }
-    let mid = (ka * kb).sqrt() - 0.05;
-    let hi = 4.5 * ka - 0.05;
-    let lo = ka / 4.5 - 0.05;
-    let above = hi.min(if la < lb { mid } else { f64::INFINITY });
-    let below = lo.max(if la > lb { mid } else { f64::NEG_INFINITY });
-    const L: &str = "(0.2126*r + 0.7152*g + 0.0722*b)";
-    let step = |expr: String| format!("clamp(0,({expr})*1e9,1)");
-    let mut checks = Vec::new();
-    if above <= 1.0 {
-        checks.push(step(format!("{L} - {}", dec(above))));
-    }
-    if below >= 0.0 {
-        checks.push(step(format!("{} - {L}", dec(below))));
-    }
-    if checks.is_empty() {
-        return format_color(b);
-    }
-    let [ar, ag, ab, aa] = unit(a);
-    let [br, bgr, bb, ba] = unit(b);
-    let t = format!(
-        "color(from {bg} srgb-linear calc(1 - max({})) 0 0)",
-        checks.join(",")
-    );
-    let ch = |x: f64, y: f64| {
-        if x == y {
-            dec(x)
-        } else {
-            format!("calc({} + {}*r)", dec(x), dec(y - x))
-        }
+/// AA and b reads better), made by the browser on the current value of `bg`. An inner
+/// `contrast()` over the same `bg` composes into one partition, so nested rules stay live.
+fn contrast_css(
+    bg: &str,
+    a: Piece,
+    b: Piece,
+    pa: Option<&Plan>,
+    pb: Option<&Plan>,
+) -> (String, Plan) {
+    let side = |p: Option<&Plan>, own: Piece| match p {
+        Some(p) if p.bg == bg => p.pieces.clone(),
+        _ => vec![own],
     };
-    let opaque = aa == ba && aa >= 1.0;
-    let alpha = if opaque {
-        String::new()
-    } else {
-        format!(" / {}", ch(aa, ba))
-    };
-    format!(
-        "color(from {t} srgb {} {} {}{alpha})",
-        ch(ar, br),
-        ch(ag, bgr),
-        ch(ab, bb)
+    let pieces = combine(&side(pa, a), &side(pb, b));
+    (
+        emit(bg, &pieces),
+        Plan {
+            bg: bg.to_owned(),
+            pieces,
+        },
     )
 }
 

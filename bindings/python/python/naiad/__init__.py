@@ -340,8 +340,8 @@ def render(
     set the first two unless ``limits`` does: each is a non-negative number, or ``None`` or
     ``math.inf`` for no limit, and a breach raises :class:`ParseError` with
     ``SOURCE_LIMIT``, ``EDGE_LIMIT``, ``NODE_LIMIT``, ``DEPTH_LIMIT``, ``OUTPUT_LIMIT`` or
-    ``LAYOUT_LIMIT``. ``securityLevel`` (``"default"`` or ``"strict"``, which allows only
-    relative links and images; other values warn ``SECURITY_LEVEL`` and act as the default)
+    ``LAYOUT_LIMIT``. ``securityLevel`` (``"strict"``, the default, or ``"stricter"``, which allows
+    only relative links and images; other values warn ``SECURITY_LEVEL`` and act as ``"strict"``)
     and ``linkSchemes`` (the lowercase schemes links may use instead of ``http``, ``https``
     and ``mailto``) decide which links are kept; refused ones warn ``URL_REFUSED``.
     ``output`` with ``cssVariables`` ``False`` writes theme colours, lengths, fonts and

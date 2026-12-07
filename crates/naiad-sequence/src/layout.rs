@@ -546,10 +546,9 @@ impl<'a> Env<'a> {
             font,
             if max > 0.0 { max } else { 1.0 },
             self.measurer,
-            // v12 sequence broke a label at `<br>` only: a written `\n` is text (#763, D564).
+            // A label breaks at `<br>` only: a written `\n` is text (#763, D564).
             LabelOptions {
                 inline: Some(self.inline),
-                no_backslash_break: true,
                 ..LabelOptions::default()
             },
         );

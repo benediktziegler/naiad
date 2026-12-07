@@ -601,6 +601,7 @@ fn with_ellipsis(
                     text: ELLIPSIS.into(),
                     style,
                     width: dots,
+                    attrs: Default::default(),
                 }],
                 dots,
             );

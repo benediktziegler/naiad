@@ -89,8 +89,9 @@ fn part(raw: &str, full: f64, angle: bool) -> f64 {
     n
 }
 
+/// `Math.min(Math.max(n, 0), max)`: NaN stays NaN, as in JavaScript.
 fn clamp(n: f64, max: f64) -> f64 {
-    n.max(0.0).min(max)
+    if n.is_nan() { n } else { n.max(0.0).min(max) }
 }
 
 /// A colour's channels, or `None` for anything only CSS can compute.

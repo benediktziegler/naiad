@@ -57,8 +57,8 @@ camelCase. `id` is the render id, the prefix of element ids inside the SVG. The 
 `limits` (`maxSourceLength`, default 50,000 UTF-16 code units of source, `maxEdges`,
 `maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`) and Mermaid 12's `maxTextSize`
 and `maxEdges` bound a render as in Mermaid v13; `None` or `math.inf` is no limit. A breach
-raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel` (`"default"` or
-`"strict"`) and `linkSchemes` (a list of lowercase schemes) decide which links are kept.
+raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel` (`"strict"`, the
+default, or `"stricter"`) and `linkSchemes` (a list of lowercase schemes) decide which links are kept.
 `{"output": {"cssVariables": False}}` writes theme values instead of CSS variables, as Mermaid
 does. `iconPacks` (a list of `{"name": …, "icons": …}`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
 extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.

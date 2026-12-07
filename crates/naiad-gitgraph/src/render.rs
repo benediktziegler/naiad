@@ -336,6 +336,7 @@ fn draw_text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
                     text: text.clone(),
                     style: Style::NONE,
                     width: 0.0,
+                    attrs: Default::default(),
                 }]
             })
             .collect(),
