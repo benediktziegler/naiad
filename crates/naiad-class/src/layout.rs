@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/layout/box.ts`,
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.5, `src/layout/box.ts`,
 // `src/layout/prepare.ts` and `src/layout/index.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -14,7 +14,8 @@ use naiad_core::layout::{
     LayoutModel, LayoutNode, Padding, Size,
 };
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, v12_label,
+    Font, Inline, LabelBox, LabelOptions, LabelSource, Measurer, Style, layout_label_with,
+    read_label,
 };
 use naiad_core::theme::Theme;
 
@@ -25,7 +26,10 @@ use crate::model::{
 };
 use crate::render::markers::MARKER_ACROSS;
 use naiad_core::shared::graph::graph_spacing;
-use naiad_core::shared::route::{Curve, curve_kind, curve_routing};
+use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
+
+/// The curve a class edge is drawn with when neither `class.curve` nor `curve` sets one.
+pub const CLASS_CURVE: Curve = Curve::Rounded;
 
 /// `class.padding ?? 12`: room around each part of a class box.
 const BOX_PAD: f64 = 12.0;
@@ -237,46 +241,74 @@ struct Measure<'m> {
     terminal: Font,
     measurer: &'m dyn Measurer,
     inline: &'m Inline,
+    markdown_always_on: bool,
 }
 
 impl Measure<'_> {
-    fn label(&self, text: &str, max: f64, style: Style) -> LabelBox {
-        self.with(text, &self.font, max, style)
+    /// Core's label handler (#1368): tags and a written `\n` everywhere, markdown in a
+    /// markdown string and with `markdownAlwaysOn`.
+    fn read(&self, text: &str, markdown: bool) -> LabelSource {
+        read_label(text, markdown, self.markdown_always_on, self.inline)
     }
 
-    /// A v12 label (`emphasis` mode).
-    fn with(&self, text: &str, font: &Font, max: f64, style: Style) -> LabelBox {
-        let (shown, mode) = v12_label(text);
+    fn lay(&self, source: &LabelSource, font: &Font, max: f64, style: Style) -> LabelBox {
         layout_label_with(
-            &shown,
+            &source.text,
             font,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
+                markup: source.markup,
                 style,
-                ..mode
-            },
-        )
-    }
-
-    /// A label in the plain mode.
-    fn plain(&self, text: &str) -> LabelBox {
-        self.plain_with(text, &self.font)
-    }
-
-    /// A label in the plain mode, in `font`.
-    fn plain_with(&self, text: &str, font: &Font) -> LabelBox {
-        layout_label_with(
-            text,
-            font,
-            f64::INFINITY,
-            self.measurer,
-            LabelOptions {
-                inline: Some(self.inline),
                 ..Default::default()
             },
         )
+    }
+
+    /// A label as read, `markdown` when the parser marked it (given without its backticks).
+    fn label(&self, text: &str, max: f64, markdown: bool) -> LabelBox {
+        self.lay(&self.read(text, markdown), &self.font, max, Style::NONE)
+    }
+
+    /// A label marked as a markdown string, still in its backticks, or a plain one.
+    fn marked(&self, text: &str, markdown: bool) -> LabelBox {
+        if markdown {
+            self.label(unquote(text), f64::INFINITY, true)
+        } else {
+            self.label(text, f64::INFINITY, false)
+        }
+    }
+}
+
+/// `text.slice(1, -1)`: a marked label without its backticks.
+fn unquote(text: &str) -> &str {
+    text.get(1..text.len().saturating_sub(1)).unwrap_or("")
+}
+
+/// A member row as read. A member written wholly as a markdown string after its visibility
+/// (`+"`name **b**`"`, `/^([+\-#~]?)("`[^`]*`")$/`) is markdown, with its visibility in front
+/// as written (a markdown escape, so `-` or `+` never starts a list). Any other member is read
+/// as a whole, so a markdown string beside other text is drawn as written.
+fn read_member(text: &str, m: &Measure<'_>) -> LabelSource {
+    let (vis, rest) = match text.chars().next() {
+        Some(c @ ('+' | '-' | '#' | '~')) => (Some(c), &text[1..]),
+        _ => (None, text),
+    };
+    let quoted = rest
+        .strip_prefix("\"`")
+        .and_then(|t| t.strip_suffix("`\""))
+        .is_some_and(|t| !t.contains('`'));
+    if !quoted {
+        return m.read(text, false);
+    }
+    let source = m.read(rest, false);
+    match vis {
+        Some(c) => LabelSource {
+            text: format!("\\{c}{}", source.text),
+            ..source
+        },
+        None => source,
     }
 }
 
@@ -302,7 +334,7 @@ fn measure_box(
     };
     let annotation = node.annotations.first().map(|first| {
         let text = format!("«{first}»");
-        let label = m.label(&text, f64::INFINITY, Style::NONE);
+        let label = m.lay(&m.read(&text, false), &m.font, f64::INFINITY, Style::NONE);
         let r = row(text, label, Style::NONE, y);
         y += tall(&r.label);
         r
@@ -311,7 +343,17 @@ fn measure_box(
         widest = widest.max(a.label.width);
     }
     let title = class_title(node);
-    let label = m.label(&title, f64::INFINITY, Style::BOLD);
+    // A label marked as a markdown string is read without its backticks.
+    let source = if node.markdown {
+        let unmarked = ClassNode {
+            label: unquote(&node.label).to_owned(),
+            ..node.clone()
+        };
+        m.read(&class_title(&unmarked), true)
+    } else {
+        m.read(&title, false)
+    };
+    let label = m.lay(&source, &m.font, f64::INFINITY, Style::BOLD);
     let name = row(title, label, Style::BOLD, y);
     y += tall(&name.label) + p;
     widest = widest.max(name.label.width);
@@ -323,16 +365,12 @@ fn measure_box(
             dividers.push(y);
             let top = y;
             let mut rows: Vec<Row> = Vec::new();
-            let lead = if methods && node.attributes.is_empty() {
-                1.5 * p
-            } else {
-                p
-            };
-            let mut at = top + lead;
+            // D822: P above the rows and below them, under an empty attributes one too.
+            let mut at = top + p;
             for member in list {
                 let text = member_label(member);
                 let style = classifier_style(member);
-                let label = m.label(&text, f64::INFINITY, style);
+                let label = m.lay(&read_member(&text, m), &m.font, f64::INFINITY, style);
                 if !rows.is_empty() {
                     at += metrics.row_gap;
                 }
@@ -421,6 +459,7 @@ pub fn prepare<'a>(
         terminal,
         measurer,
         inline: theme.inline(),
+        markdown_always_on: theme.markdown_always_on(),
     };
     let hierarchical = config.hierarchical_namespaces;
     let group_of =
@@ -446,7 +485,7 @@ pub fn prepare<'a>(
         depth_of.insert(g.id.clone(), depth);
         groups.push(GroupView {
             layout_id: format!("s:{}", g.id),
-            label: m.plain(&g.label),
+            label: m.marked(&g.label, g.markdown),
             id: g.id,
             ast: g.ast,
             parent: g.parent.map(|p| format!("s:{p}")),
@@ -478,7 +517,7 @@ pub fn prepare<'a>(
     let mut edges = Vec::new();
     let mut notes = Vec::new();
     for note in &model.notes {
-        let text = m.label(&note.text, f64::INFINITY, Style::NONE);
+        let text = m.marked(&note.text, note.markdown);
         let view = NoteView {
             layout_id: format!("t:{}", note.id),
             note,
@@ -511,7 +550,7 @@ pub fn prepare<'a>(
     let mut interface_ids: HashMap<&str, usize> = HashMap::new();
     let mut interfaces = Vec::new();
     for iface in &model.interfaces {
-        let text = m.plain(&iface.label);
+        let text = m.label(&iface.label, f64::INFINITY, false);
         let parent = class_ids
             .get(iface.class_id.as_str())
             .and_then(|&i| boxes[i].parent.clone());
@@ -540,7 +579,7 @@ pub fn prepare<'a>(
     // A written `"none"` multiplicity drew nothing in v12.
     let multiplicity = |text: Option<&str>| match text {
         None | Some("" | "none") => None,
-        Some(t) => Some(m.plain_with(t, &m.terminal)),
+        Some(t) => Some(m.lay(&m.read(t, false), &m.terminal, f64::INFINITY, Style::NONE)),
     };
     for (index, rel) in model.relations.iter().enumerate() {
         let (Some(source), Some(target)) = (
@@ -553,7 +592,7 @@ pub fn prepare<'a>(
             .label
             .as_deref()
             .filter(|l| !l.is_empty())
-            .map(|l| m.label(l, edge_wrap, Style::NONE));
+            .map(|l| m.label(l, edge_wrap, false));
         let lollipop = rel.start.kind == "lollipop" || rel.end.kind == "lollipop";
         edges.push(EdgeView {
             layout_id: rel.ast.clone(),
@@ -577,10 +616,9 @@ pub fn prepare<'a>(
 
     // The labels are measured: their inline span warnings, the curve's, then the later lengths'.
     warnings.extend(theme.inline().take());
-    let curve = curve_kind(
-        Some(config.curve.as_deref().unwrap_or("rounded")),
-        Some(&mut |w| warnings.push(w)),
-    );
+    let mut curves = CurveResolver::new(theme.curve(), CLASS_CURVE);
+    let curve = curves.curve(&[config.curve.as_deref()]);
+    warnings.append(&mut curves.reporter.warnings);
     warnings.append(&mut later);
     let graph = layout_graph(
         model,

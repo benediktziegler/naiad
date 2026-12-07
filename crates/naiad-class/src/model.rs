@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/parser/model.ts`.
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.5, `src/parser/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The class model and v12's `ClassDB`, driven by the parser.
@@ -50,6 +50,9 @@ pub struct ClassNode {
     /// The namespace it is in.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// The label was written as a markdown string, `"`…`"` (#1368).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// One end of a relationship.
@@ -102,6 +105,9 @@ pub struct Namespace {
     /// Parent namespace id.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// The label was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// A note.
@@ -119,6 +125,9 @@ pub struct Note {
     /// The namespace it is in.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
+    /// The text was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// A lollipop interface.
@@ -339,6 +348,7 @@ impl ClassBuilder {
             link_target: None,
             have_callback: None,
             parent: None,
+            markdown: false,
         });
         true
     }
@@ -347,6 +357,7 @@ impl ClassBuilder {
     pub fn set_class_label(&mut self, raw: &str, label: &str) {
         if let Some(n) = self.get_mut(&id_of(raw)) {
             n.label = label.to_owned();
+            n.markdown = markdown_string(label);
         }
     }
 
@@ -468,6 +479,7 @@ impl ClassBuilder {
             text: text.to_owned(),
             class,
             parent: None,
+            markdown: markdown_string(text),
         });
         id
     }
@@ -630,6 +642,7 @@ impl ClassBuilder {
             }
             if let Some(l) = label.filter(|l| !l.is_empty()) {
                 ns.label = l.to_owned();
+                ns.markdown = markdown_string(l);
             }
             return qualified;
         }
@@ -659,6 +672,8 @@ impl ClassBuilder {
                         children: vec![],
                         ast: leaf.then(|| ast.to_owned()),
                         parent: parent.clone(),
+                        markdown: leaf
+                            && label.is_some_and(|l| !l.is_empty() && markdown_string(l)),
                     });
                 }
                 Some(&k) => {
@@ -742,6 +757,14 @@ impl ClassBuilder {
     }
 }
 
+/// Whether `text`, a quoted string as written between its quotes, is a markdown string: wholly
+/// in backticks, with none inside (`"`…`"`, #1368, as core's label handler reads it).
+pub fn markdown_string(text: &str) -> bool {
+    text.strip_prefix('`')
+        .and_then(|t| t.strip_suffix('`'))
+        .is_some_and(|t| !t.contains('`'))
+}
+
 /// A namespace group to lay out.
 #[derive(Debug, Clone)]
 pub struct NamespaceGroup {
@@ -753,6 +776,8 @@ pub struct NamespaceGroup {
     pub ast: Option<String>,
     /// Parent group id.
     pub parent: Option<String>,
+    /// The label is a markdown string (hierarchical namespaces only).
+    pub markdown: bool,
 }
 
 /// The namespace groups to lay out, as v12's `getData` made them for
@@ -770,6 +795,7 @@ pub fn namespace_groups(model: &ClassModel, hierarchical: bool) -> Vec<Namespace
                 ns.id.clone()
             },
             ast: ns.ast.clone(),
+            markdown: hierarchical && ns.markdown,
             parent: if hierarchical {
                 ns.parent.clone()
             } else {
