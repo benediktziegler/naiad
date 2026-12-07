@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/beta/parser.ts`, `src/beta/probe.ts`
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/parser.ts`, `src/beta/probe.ts`
 // (the lists the parser names in its messages), `src/beta/detect.ts` and
 // `src/parser/mention-ids.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -95,6 +95,8 @@ pub(super) struct ElementNode {
     pub technology: Option<String>,
     pub instances: Option<String>,
     pub tags: Vec<String>,
+    /// The fields written as quoted markdown strings (spec #1368), in order.
+    pub markdown: Vec<&'static str>,
     /// Indexes into the parse's elements.
     pub children: Vec<usize>,
 }
@@ -114,6 +116,8 @@ pub(super) struct RelationNode {
     pub technology: Option<String>,
     pub step: Option<f64>,
     pub tags: Vec<String>,
+    /// The fields written as quoted markdown strings (spec #1368), in order.
+    pub markdown: Vec<&'static str>,
 }
 
 /// One style entry.
@@ -637,7 +641,8 @@ impl Parser<'_> {
         Ok(())
     }
 
-    /// The text inside the quotes of a string token, `\` escapes resolved.
+    /// The text inside the quotes of a string token, `\` escapes resolved: `\n` is a line
+    /// break (#1368: a written `\n` breaks every label), any other character stands for itself.
     fn unquote(&self, j: usize) -> String {
         let raw = self.raw_units(j);
         let inner = if raw.len() >= 2 {
@@ -653,7 +658,11 @@ impl Parser<'_> {
                 && k + 1 < inner.len()
                 && !naiad_core::parser_kit::is_line_end(u32::from(inner[k + 1]))
             {
-                out.push(inner[k + 1]);
+                out.push(if inner[k + 1] == u16::from(b'n') {
+                    u16::from(b'\n')
+                } else {
+                    inner[k + 1]
+                });
                 k += 2;
             } else {
                 out.push(c);
@@ -826,8 +835,10 @@ impl Parser<'_> {
             technology: None,
             instances: None,
             tags: Vec::new(),
+            markdown: Vec::new(),
             children: Vec::new(),
         };
+        marked(&mut node.markdown, "label", &node.label);
         self.fields(&mut node)?;
         node.range.1 = self.range_at(self.i - 1).1;
         let e = self.elements.len();
@@ -839,17 +850,22 @@ impl Parser<'_> {
     /// `(STRING STRING?)? ("instances" STRING)? TAG*` after an element's name.
     fn fields(&mut self, node: &mut ElementNode) -> Rule {
         if self.kind() == t::STRING {
-            node.description = Some(self.unquote(self.i));
+            let v = self.unquote(self.i);
+            marked(&mut node.markdown, "description", &v);
+            node.description = Some(v);
             self.i += 1;
         }
         if node.description.is_some() && self.kind() == t::STRING {
-            node.technology = Some(self.unquote(self.i));
+            let v = self.unquote(self.i);
+            marked(&mut node.markdown, "technology", &v);
+            node.technology = Some(v);
             self.i += 1;
         }
         if self.kind() == t::INSTANCES {
             self.i += 1;
-            node.instances =
-                Some(self.quoted("`instances` takes a number in quotes, as in `instances \"3\"`")?);
+            let v = self.quoted("`instances` takes a number in quotes, as in `instances \"3\"`")?;
+            marked(&mut node.markdown, "instances", &v);
+            node.instances = Some(v);
         }
         while self.kind() == t::TAG {
             let raw = self.raw_units(self.i);
@@ -930,6 +946,7 @@ impl Parser<'_> {
             technology: None,
             step,
             tags: Vec::new(),
+            markdown: Vec::new(),
         };
         self.labels(&mut node)?;
         node.range.1 = self.range_at(self.i - 1).1;
@@ -946,10 +963,13 @@ impl Parser<'_> {
     fn labels(&mut self, node: &mut RelationNode) -> Rule {
         if self.kind() == t::COLON {
             self.i += 1;
-            node.description =
-                Some(self.quoted("a relation label is quoted, as in `a --> b : \"Uses\"`")?);
+            let v = self.quoted("a relation label is quoted, as in `a --> b : \"Uses\"`")?;
+            marked(&mut node.markdown, "description", &v);
+            node.description = Some(v);
             if self.kind() == t::STRING {
-                node.technology = Some(self.unquote(self.i));
+                let v = self.unquote(self.i);
+                marked(&mut node.markdown, "technology", &v);
+                node.technology = Some(v);
                 self.i += 1;
             }
         }
@@ -1110,4 +1130,12 @@ fn text_value(k: u16, raw: &str) -> String {
         .map(js_trim)
         .collect();
     js_trim(&lines.join("\n")).to_owned()
+}
+
+/// Lists field `field` in a node's `markdown` when its quoted value is a markdown string
+/// (`"`…`"` or `'`…`'`, spec #1368).
+fn marked(markdown: &mut Vec<&'static str>, field: &'static str, value: &str) {
+    if crate::model::is_markdown_string(value) {
+        markdown.push(field);
+    }
 }

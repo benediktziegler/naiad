@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/relations.ts`,
 // `src/render/text.ts` and `src/render/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -13,6 +13,7 @@ use naiad_core::svg::{
     open_root,
 };
 use naiad_core::theme::Theme;
+use naiad_core::theme::color::{composite, contrast_ratio, parse_color};
 use naiad_core::{Diagnostic, Range};
 use serde_json::Value as Json;
 
@@ -29,6 +30,9 @@ use naiad_core::text::LabelBox;
 
 /// The code of the warning for colours the render drops.
 pub const C4_COLOR_INVALID: &str = "C4_COLOR_INVALID";
+
+/// The least contrast of text on its fill: WCAG 2.1 success criterion 1.4.3, level AA.
+pub(crate) const TEXT_CONTRAST: f64 = 4.5;
 
 const ELEMENT_STROKE: f64 = 2.0;
 const BOUNDARY_STROKE: f64 = 1.0;
@@ -86,6 +90,42 @@ impl<'a> Colours<'a> {
         let p = self.theme.color(name);
         self.read.insert(name, p.clone());
         p
+    }
+
+    fn theme_rgba(&self, name: &str) -> Option<[f64; 4]> {
+        parse_color(&self.theme.value(name))
+    }
+
+    /// The text colour on an explicit fill: the theme's `name` when it reaches `TEXT_CONTRAST`
+    /// on that fill (composited over the page's `background` when translucent), else whichever
+    /// of the theme's `background` and `textColor` reads better on it (D592, D853). With no
+    /// fill (or one that is not a colour that can be measured) the theme's `name` stands.
+    pub(crate) fn text_on(&mut self, fill: Option<&str>, name: &'static str) -> String {
+        let given = fill.and_then(parse_color);
+        // A translucent fill shows the page through it: the text sits on the two together.
+        let page = given
+            .filter(|g| g[3] < 1.0)
+            .and_then(|_| self.theme_rgba("background"));
+        let on = match (given, page) {
+            (Some(g), Some(p)) => Some(composite(g, p)),
+            (g, _) => g,
+        };
+        let Some(on) = on else {
+            return self.theme(name);
+        };
+        let ink = |n: &str| {
+            self.theme_rgba(n)
+                .map_or(f64::INFINITY, |c| contrast_ratio(c, on))
+        };
+        if ink(name) >= TEXT_CONTRAST {
+            return self.theme(name);
+        }
+        let pick = if ink("background") >= ink("textColor") {
+            "background"
+        } else {
+            "textColor"
+        };
+        self.theme(pick)
     }
 
     /// Notes a dropped value once per place.
@@ -198,16 +238,15 @@ fn paints(
     let mut boundaries = HashMap::new();
     for b in &layout.boundaries {
         let bag = &model.boundaries[b.index];
-        let fill = colours
-            .checked_str(bag.field("bgColor"), named("bgColor", &bag.alias))
-            .unwrap_or_else(|| "none".to_owned());
+        let bg = colours.checked_str(bag.field("bgColor"), named("bgColor", &bag.alias));
+        let fill = bg.clone().unwrap_or_else(|| "none".to_owned());
         let stroke =
             match colours.checked_str(bag.field("borderColor"), named("borderColor", &bag.alias)) {
                 Some(c) => c,
                 None => colours.theme("c4BoundaryColor"),
             };
         let header = b.label.is_some() || b.type_.is_some() || b.descr.is_some();
-        let text = header.then(|| colours.theme("c4BoundaryColor"));
+        let text = header.then(|| colours.text_on(bg.as_deref(), "c4BoundaryColor"));
         boundaries.insert(b.index, BoundaryPaint { fill, stroke, text });
     }
     let mut palette: HashMap<&str, (String, String)> = HashMap::new();
@@ -247,12 +286,12 @@ fn paints(
         };
         let given = colours.checked_str(bag.field("textColor"), named("textColor", &owner));
         let text = if r.label.is_some() || r.techn.is_some() {
-            Some(given.unwrap_or_else(|| colours.theme("c4RelationColor")))
+            Some(given.unwrap_or_else(|| colours.theme("c4EdgeLabelColor")))
         } else {
             None
         };
         let head = colours.theme("textColor");
-        let text = text.map(|t| (t, colours.theme("background")));
+        let text = text.map(|t| (t, colours.theme("c4EdgeLabelBackground")));
         relations.insert(
             r.index,
             RelationPaint {
@@ -426,7 +465,7 @@ fn draw_legend(scene: &mut Scene<'_>, layout: &C4Layout) {
                 ("height", n(b.height)),
                 ("fill", s(fill.as_str())),
                 ("stroke", s(stroke.as_str())),
-                ("stroke-width", n(BOUNDARY_STROKE)),
+                ("stroke-width", n(ELEMENT_STROKE)),
             ],
         );
         draw_text(scene, &row.label, "c4-legend-label", &paint.text, None);
@@ -615,10 +654,10 @@ fn draw_shape(w: &mut SvgWriter, e: &ElementOut, fill: &str, stroke: &str) {
                 "node",
                 "rect",
                 &outline(&[
-                    ("x", n(body.x0)),
-                    ("y", n(body.y0)),
-                    ("width", n(ww)),
-                    ("height", n(body.y1 - body.y0)),
+                    ("x", n(body.x)),
+                    ("y", n(body.y)),
+                    ("width", n(body.width)),
+                    ("height", n(body.height)),
                     ("rx", n(m::SHAPE_RADIUS)),
                 ]),
             );

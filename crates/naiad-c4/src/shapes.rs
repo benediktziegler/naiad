@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/layout/shapes.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/layout/shapes.ts`,
 // `src/layout/metrics.ts` and `src/layout/path.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The outlines and path are based on Pele's `src/diagrams/c4/route.ts`
@@ -46,6 +46,10 @@ pub mod m {
     pub const TEXT_LABEL_PAD: f64 = 8.0;
     /// How far a tag keeps from a shape (SVG output).
     pub const TAG_CLEAR: f64 = 6.0;
+    /// D679: a pixel more than a tag needs at each end of its line.
+    pub const TAG_SLACK: f64 = 1.0;
+    /// D679: how far a tag's middle may lie off its own line and still sit on it.
+    pub const ON_LINE_TOLERANCE: f64 = 1e-6;
     pub const NEAR: f64 = 6.0;
     pub const FRAME_NEAR: f64 = 3.0;
     pub const PORT_STEP: f64 = 12.0;
@@ -191,10 +195,19 @@ pub struct Head {
     pub r: f64,
 }
 
+/// A person's body.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Body {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
 /// The person's head and body in `b`. As a figure (the SVG): the shared person figure's head,
 /// its radius from the width, at the top and overlapping the body. As a box (`figure` false,
 /// the text output's cell layout): a head of radius 13 in a 26 px row.
-pub fn person_parts(x: f64, y: f64, w: f64, h: f64, figure: bool) -> (Head, Sides) {
+pub fn person_parts(x: f64, y: f64, w: f64, h: f64, figure: bool) -> (Head, Body) {
     if !figure {
         return (
             Head {
@@ -202,11 +215,11 @@ pub fn person_parts(x: f64, y: f64, w: f64, h: f64, figure: bool) -> (Head, Side
                 cy: y + m::PERSON_HEAD_CENTRE,
                 r: m::PERSON_HEAD_RADIUS,
             },
-            Sides {
-                x0: x,
-                y0: y + m::PERSON_HEAD,
-                x1: x + w,
-                y1: y + h,
+            Body {
+                x,
+                y: y + m::PERSON_HEAD,
+                width: w,
+                height: h - m::PERSON_HEAD,
             },
         );
     }
@@ -218,11 +231,11 @@ pub fn person_parts(x: f64, y: f64, w: f64, h: f64, figure: bool) -> (Head, Side
             cy: y + r,
             r,
         },
-        Sides {
-            x0: x,
-            y0: y + top,
-            x1: x + w,
-            y1: y + h,
+        Body {
+            x,
+            y: y + top,
+            width: w,
+            height: h - top,
         },
     )
 }
@@ -242,13 +255,39 @@ pub fn label_blockers(b: &Outline) -> Vec<(f64, f64, f64, f64)> {
             2.0 * head.r,
             2.0 * head.r,
         ),
-        (
-            body.x0,
-            body.y0,
-            body.x1 - body.x0,
-            (b.y + b.height) - body.y0,
-        ),
+        (body.x, body.y, body.width, body.height),
     ]
+}
+
+/// The part of a shape relations leave and reach from the side (D679): a person drawn as a
+/// figure offers its body, so that a line beside it ends on the body, not the head; any other
+/// shape (and a person on the cell profile, a box) offers its whole box. Ends are still clipped
+/// to the real outline.
+pub fn port_box(b: &Outline) -> Outline {
+    if b.form != Form::Person {
+        return *b;
+    }
+    let (_, body) = person_parts(b.x, b.y, b.width, b.height, true);
+    Outline {
+        x: body.x,
+        y: body.y,
+        width: body.width,
+        height: body.height,
+        form: Form::Rounded,
+    }
+}
+
+/// How far below a shape's top the middle of its [`port_box`] lies, for a shape `h` high and
+/// `w` wide drawn as `form`: the line a row of shapes holding a person lines up on (D679).
+pub fn port_middle(form: Form, w: f64, h: f64) -> f64 {
+    let port = port_box(&Outline {
+        x: 0.0,
+        y: 0.0,
+        width: w,
+        height: h,
+        form,
+    });
+    port.y + port.height / 2.0
 }
 
 /// The outline form of an element drawn as `shape`: on the cell profile (`cell`) a person is
@@ -395,10 +434,10 @@ fn pieces_of(b: &Outline) -> Vec<Piece> {
         Form::Person | Form::PersonBox => {
             let (head, body) = person_parts(x, y, w, h, b.form == Form::Person);
             rounded_pieces(
-                body.x0,
-                body.y0,
-                body.x1 - body.x0,
-                (y + h) - body.y0,
+                body.x,
+                body.y,
+                body.width,
+                body.height,
                 m::SHAPE_RADIUS,
                 &mut out,
             );

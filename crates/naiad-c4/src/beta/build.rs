@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/beta/build.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/build.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Builds the c4-beta model from the parse: the last of each statement kind wins, elements in
@@ -177,6 +177,11 @@ pub(super) fn build_model(
                 } else {
                     None
                 },
+                markdown: node
+                    .markdown
+                    .iter()
+                    .map(|&f| if f == "label" { "name" } else { f }.to_owned())
+                    .collect(),
                 tags: node.tags.clone(),
                 parent: parent.clone(),
                 boundary: !node.children.is_empty() || node.kind == "group" || keeps_instances,
@@ -226,6 +231,7 @@ pub(super) fn build_model(
             description: node.description.clone().unwrap_or_default(),
             technology: node.technology.clone().unwrap_or_default(),
             step: node.step.filter(|_| in_dynamic),
+            markdown: node.markdown.iter().map(|&f| f.to_owned()).collect(),
             tags: node.tags.clone(),
             ast: node.ast.clone(),
         });
