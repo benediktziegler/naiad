@@ -1,0 +1,10 @@
+{
+  "columns": 32,
+  "rows": 25,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no row ports in TB and BT (edges leave from the middle of the box); dropped."
+    }
+  ]
+}

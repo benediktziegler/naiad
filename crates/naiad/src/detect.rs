@@ -191,6 +191,16 @@ pub const DIAGRAMS: &[Diagram] = &[
         b.strip_prefix("usecase-beta")
             .is_some_and(|rest| rest.is_empty() || rest.starts_with(is_space))
     }),
+    v13("json", |b| {
+        let Some(rest) = b.strip_prefix("json") else {
+            return false;
+        };
+        let rest = rest.strip_prefix("-beta").unwrap_or(rest);
+        !rest
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    }),
 ];
 
 /// The diagram type of a preprocessed source.
@@ -259,6 +269,7 @@ mod tests {
             "venn",
             "gantt",
             "wardley",
+            "json",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

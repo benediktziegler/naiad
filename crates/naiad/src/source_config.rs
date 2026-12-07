@@ -15,7 +15,7 @@ type OwnEngine = Option<(&'static str, &'static [&'static str])>;
 
 /// The diagrams laid out by a graph layout engine, which read `layout`, each with its own
 /// default engine (the layered one when `None`) and the names that alias it.
-const GRAPH_DIAGRAMS: [(&str, OwnEngine); 10] = [
+const GRAPH_DIAGRAMS: [(&str, OwnEngine); 11] = [
     ("flowchart", None),
     // A flowchart: its plugin has no engine of its own; the type asks for `swimlane` below.
     ("swimlane", None),
@@ -25,6 +25,7 @@ const GRAPH_DIAGRAMS: [(&str, OwnEngine); 10] = [
     ("requirement", None),
     ("usecase", None),
     ("agentflow", None),
+    ("json", None),
     ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
     ("architecture", Some(("compass", &[]))),
 ];

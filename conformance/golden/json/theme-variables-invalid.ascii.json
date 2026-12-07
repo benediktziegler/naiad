@@ -1,0 +1,22 @@
+{
+  "columns": 61,
+  "rows": 21,
+  "warnings": [
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.jsonKeyColor value \"url(x)\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.jsonEdgeColor value \"red;\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.jsonNullColor value \"5\" is not allowed and was dropped."
+    },
+    {
+      "code": "THEME_VARIABLE_DROPPED",
+      "message": "themeVariables.background value \"nonsense\" is not allowed and was dropped."
+    }
+  ]
+}

@@ -17,7 +17,7 @@ name = "naiad"
 path = "src/main.rs"
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "experimental"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "json", "experimental"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -62,6 +62,7 @@ wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 agentflow = ["naiad/agentflow"]
+json = ["naiad/json"]
 eventmodeling = ["naiad/eventmodeling"]
 treeview = ["naiad/treeview"]
 ## Every experimental diagram type (in `default`: this package ships them all).

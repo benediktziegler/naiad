@@ -13,7 +13,7 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "raster"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "json", "raster"]
 ## Pie charts.
 pie = ["dep:naiad-pie"]
 ## Flowcharts.
@@ -76,6 +76,8 @@ railroad = ["dep:naiad-railroad"]
 usecase = ["dep:naiad-usecase"]
 ## Agentflow diagrams (`agentflow-beta`, tasks, tools and decisions in flows).
 agentflow = ["dep:naiad-agentflow"]
+## JSON diagrams (`json`, a JSON document as linked boxes).
+json = ["dep:naiad-json"]
 ## Event models (`eventmodeling`, frames in UI, command and event swimlanes).
 eventmodeling = ["dep:naiad-eventmodeling"]
 ## PNG and JPEG output (`render_image`), drawn with resvg; embeds the Liberation Sans fonts
@@ -117,6 +119,7 @@ naiad-wardley = { workspace = true, optional = true }
 naiad-railroad = { workspace = true, optional = true }
 naiad-usecase = { workspace = true, optional = true }
 naiad-agentflow = { workspace = true, optional = true }
+naiad-json = { workspace = true, optional = true }
 naiad-eventmodeling = { workspace = true, optional = true }
 naiad-raster = { workspace = true, optional = true }
 naiad-mindmap = { workspace = true, optional = true }

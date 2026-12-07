@@ -401,6 +401,7 @@ fn enabled(diagram: &str) -> bool {
         "swimlane" => cfg!(feature = "flowchart"),
         "agentflow" => cfg!(feature = "agentflow"),
         "eventmodeling" => cfg!(feature = "eventmodeling"),
+        "json" => cfg!(feature = "json"),
         _ => true,
     }
 }

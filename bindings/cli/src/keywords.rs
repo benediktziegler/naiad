@@ -148,6 +148,7 @@ pub const KEYWORDS: &[Keyword] = &[
         "A Venn diagram: sets and their overlaps.",
     ),
     k("cynefin-beta", "cynefin", "A Cynefin framework diagram."),
+    k("json", "json", "A JSON document drawn as linked boxes."),
     k(
         "ishikawa-beta",
         "ishikawa",

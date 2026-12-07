@@ -6,7 +6,7 @@ convention changes (the PR that changes the convention updates this file).
 naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.4`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
-cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling, treeView, architecture, requirement, railroad, block, c4, usecase and agentflow), exposed through
+cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling, treeView, architecture, requirement, railroad, block, c4, usecase, agentflow and json), exposed through
 a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules

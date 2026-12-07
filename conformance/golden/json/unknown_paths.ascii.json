@@ -1,0 +1,18 @@
+{
+  "columns": 27,
+  "rows": 5,
+  "warnings": [
+    {
+      "code": "JSON_PATH_UNKNOWN",
+      "message": "No value has the path `$.missing`, so the statement leaves it out."
+    },
+    {
+      "code": "JSON_PATH_UNKNOWN",
+      "message": "No value has the path `$[5]`, so the statement leaves it out."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+    }
+  ]
+}

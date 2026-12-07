@@ -720,6 +720,16 @@ export interface Options {
     useWidth?: unknown;
   } | null;
   /**
+   * The `json` config section, read by JSON diagrams: `maxValueWidth` (300, the width past
+   * which a value wraps), `collapseDepth` (none: boxes deeper than it start folded) and
+   * `useMaxWidth` (true). Numbers may be numeric strings, read as JavaScript reads them.
+   */
+  json?: {
+    maxValueWidth?: number | string | null;
+    collapseDepth?: number | string | null;
+    useMaxWidth?: boolean | null;
+  } | null;
+  /**
    * The `treeView` config section: `rowIndent` (10), `paddingX` (5), `paddingY` (5) and
    * `lineThickness` (1), numbers of 0 or more (or strings that read as one); `showIcons`
    * (false) draws a folder or file icon before every name, `filenameIcons` and
