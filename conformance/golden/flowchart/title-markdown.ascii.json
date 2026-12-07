@@ -1,0 +1,10 @@
+{
+  "columns": 24,
+  "rows": 5,
+  "warnings": [
+    {
+      "code": "MARKDOWN_NOT_READ",
+      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+    }
+  ]
+}

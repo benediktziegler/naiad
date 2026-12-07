@@ -111,6 +111,8 @@ pub fn render_preprocessed(
         measurer,
     };
     let svg = render_er(&model, &laid, &ctx);
+    // The title's markdown warning (#1406).
+    warnings.extend(theme.inline().take());
     Ok(Rendered { svg, warnings })
 }
 

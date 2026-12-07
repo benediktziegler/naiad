@@ -600,11 +600,12 @@ pub fn render_flowchart(
         model.title.as_deref(),
         laid.model.width,
         top_margin,
-        &ctx.theme.value("fontFamily"),
+        ctx.theme,
         18.0,
         ctx.measurer,
-        Some(ctx.theme.inline()),
     );
+    // The title's markdown warning (#1406).
+    scene.warnings.extend(ctx.theme.inline().take());
     let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
     let pad = match &ctx.config.diagram_padding {
         naiad_core::config::ConfigLength::Px(v) => *v,

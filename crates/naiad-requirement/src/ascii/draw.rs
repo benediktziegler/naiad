@@ -7,6 +7,7 @@
 //! `contains` mark at the source, the arrowhead at the target, and the front-matter title on
 //! the first line.
 
+use naiad_core::theme::Theme;
 use std::collections::HashMap;
 
 use naiad_core::ascii::{
@@ -205,6 +206,7 @@ pub fn draw_requirement(
     glyphs: &Glyphs,
     title: Option<&str>,
     max_width: Option<u32>,
+    theme: &Theme,
 ) -> String {
     let (contains, ellipsis) = marks(glyphs);
     let edges: HashMap<&str, &LayoutModelEdge> = layout
@@ -265,5 +267,5 @@ pub fn draw_requirement(
             canvas.set(end.cell.x, end.cell.y, side_of(&glyphs.head, end.into), 1);
         }
     }
-    finish(&canvas, title, max_width)
+    finish(&canvas, title, max_width, Some(theme))
 }

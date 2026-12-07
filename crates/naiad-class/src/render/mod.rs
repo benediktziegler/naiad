@@ -250,11 +250,12 @@ pub fn render_class(
         model.title.as_deref(),
         laid.model.width,
         ctx.config.title_top_margin.unwrap_or(25.0),
-        &ctx.theme.value("fontFamily"),
+        ctx.theme,
         ctx.theme.number("fontSize"),
         ctx.measurer,
-        Some(ctx.theme.inline()),
     );
+    // The title's markdown warning (#1406).
+    sc.warnings.extend(ctx.theme.inline().take());
     let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
     let view_box = class_view_box(
         &sc,

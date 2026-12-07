@@ -6,6 +6,7 @@
 //! figure, use cases as boxes whose label rows read `( label )`, notes, JSON tables), the end
 //! markers and tees, and the front-matter title on the first lines.
 
+use naiad_core::theme::Theme;
 use std::collections::HashMap;
 
 use naiad_core::ascii::{
@@ -419,6 +420,7 @@ pub fn draw_usecase(
     title: Option<&str>,
     max_width: Option<u32>,
     pad: i64,
+    theme: &Theme,
 ) -> String {
     let edges: HashMap<&str, &LayoutModelEdge> =
         layout.edges.iter().map(|e| (e.id.as_str(), e)).collect();
@@ -505,5 +507,5 @@ pub fn draw_usecase(
             tee(&mut pen, glyphs, &end);
         }
     }
-    finish(&pen.canvas, title, max_width)
+    finish(&pen.canvas, title, max_width, Some(theme))
 }

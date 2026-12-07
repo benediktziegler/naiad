@@ -6,6 +6,7 @@
 //! otherwise), their labels, entity tables, tees where lines leave a box, the crow's-foot marks
 //! at each end and the front-matter title on the first line.
 
+use naiad_core::theme::Theme;
 use std::collections::HashMap;
 
 use naiad_core::ascii::{
@@ -197,6 +198,7 @@ pub fn draw_er(
     title: Option<&str>,
     pad: i64,
     max_width: Option<u32>,
+    theme: &Theme,
 ) -> String {
     let groups: HashMap<&str, &LayoutModelGroup> = layout
         .groups
@@ -302,5 +304,5 @@ pub fn draw_er(
             canvas.set(b.x, b.y, far, 1);
         }
     }
-    finish(&canvas, title, max_width)
+    finish(&canvas, title, max_width, Some(theme))
 }

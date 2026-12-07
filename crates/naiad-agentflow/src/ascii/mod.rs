@@ -51,12 +51,16 @@ pub fn ascii(
     ));
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "edges"));
-    Ok(draw::draw_agentflow(
+    let text = draw::draw_agentflow(
         &laid.flow,
         &laid.model,
         &repaired.routes,
         glyphs,
         title,
         options.max_width,
-    ))
+        theme,
+    );
+    // The title's markdown warning (#1406).
+    warnings.extend(theme.inline().take());
+    Ok(text)
 }

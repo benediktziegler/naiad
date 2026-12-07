@@ -5,6 +5,7 @@
 //! title on the top border, then edges and their heads, edge labels, node boxes through the
 //! text-form table, tees where edges leave a box, and the front-matter title on the first line.
 
+use naiad_core::theme::Theme;
 use std::collections::HashMap;
 
 use naiad_core::ascii::{
@@ -165,6 +166,7 @@ pub fn draw_flowchart(
     glyphs: &Glyphs,
     title: Option<&str>,
     max_width: Option<u32>,
+    theme: &Theme,
 ) -> String {
     let groups: HashMap<&str, &LayoutModelGroup> = layout
         .groups
@@ -278,5 +280,5 @@ pub fn draw_flowchart(
             draw_tee(&mut canvas, glyphs, x, y, out, weight);
         }
     }
-    naiad_core::ascii::finish(&canvas, title, max_width)
+    naiad_core::ascii::finish(&canvas, title, max_width, Some(theme))
 }
