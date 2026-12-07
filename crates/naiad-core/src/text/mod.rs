@@ -16,7 +16,7 @@ mod v12_label;
 pub use fonts::{DEFAULT_FONT_FAMILY, family_names, font_size_px};
 pub use inline::{Inline, InlineBox};
 pub use label::{LabelBox, LabelOptions, Markup, Run, RunAttrs, layout_label, layout_label_with};
-pub use label::{decode_entities, entity_at, plain_lines};
+pub use label::{decode_entities, entity_at, plain_lines, xml_entity_at};
 pub use label_source::{
     LabelSource, MARKDOWN_NOT_READ, MARKDOWN_NOT_READ_MESSAGE, label_source, markdown_outside,
     read_label, without_end_breaks,
