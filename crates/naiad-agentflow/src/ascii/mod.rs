@@ -43,7 +43,12 @@ pub fn ascii(
         theme.limits().max_layout_work,
     )
     .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
-    warnings.extend(warnings::ascii_warnings(model, &laid.flow, config));
+    warnings.extend(warnings::ascii_warnings(
+        model,
+        &laid.flow,
+        config,
+        theme.curve(),
+    ));
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "edges"));
     Ok(draw::draw_agentflow(

@@ -111,7 +111,19 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("flowchart", |b| starts(b, "flowchart-elk")),
     v13("mindmap", |b| starts(b, "mindmap")),
     v13("architecture", architecture),
-    v13("agentflow", |b| starts_word(b, "agentflow-beta", false)),
+    v13("agentflow", |b| {
+        // `agentflow`, with `agentflow-beta` as its alias; a blank, `;` or the end must follow.
+        let rest = b
+            .strip_prefix("agentflow-beta")
+            .or_else(|| b.strip_prefix("agentflow"));
+        rest.is_some_and(|rest| {
+            rest.is_empty()
+                || rest
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c == ';' || c.is_whitespace())
+        })
+    }),
     v13("c4beta", |b| {
         starts(b, "c4-beta")
             && !b["c4-beta".len()..]

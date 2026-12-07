@@ -34,14 +34,20 @@ use crate::source::{DEFAULT_MAX_TEXT_SIZE, agentflow_source_view};
 use crate::tokens as t;
 use crate::trailing_commas::strip_line_trailing_commas;
 
-/// Whether `src` is an agentflow (v12's detector, `/^\s*agentflow-beta\b/`).
+/// Whether `src` is an agentflow (v12's detector,
+/// `/^\s*agentflow(?:-beta)?(?=\s|;|$)/`): the header is `agentflow`, with `agentflow-beta` as
+/// its alias, and a blank, `;` or the end must follow it.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     let body = src[diagram_start(src, pre)..].trim_start_matches(|c: char| is_space(c as u32));
-    body.strip_prefix("agentflow-beta").is_some_and(|rest| {
-        !rest
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+    let rest = body
+        .strip_prefix("agentflow-beta")
+        .or_else(|| body.strip_prefix("agentflow"));
+    rest.is_some_and(|rest| {
+        rest.is_empty()
+            || rest
+                .chars()
+                .next()
+                .is_some_and(|c| c == ';' || is_space(c as u32))
     })
 }
 
@@ -308,7 +314,7 @@ const EXPECTED: &[(&str, &[u16])] = &[
     ),
     ("a space", &[t::SPACE]),
     ("a direction such as `TD` or `LR`", &[t::DIR, t::NO_DIR]),
-    ("`agentflow-beta`", &[t::GRAPH]),
+    ("`agentflow` (or its alias `agentflow-beta`)", &[t::GRAPH]),
     ("`end`", &[t::END]),
     (
         "a statement such as `flow`, `connector`, `style` or `classDef`",
@@ -1873,7 +1879,7 @@ impl<'a> Parser<'a> {
         if self.kind() != t::GRAPH {
             return Err(self.fail(
                 &[t::GRAPH],
-                Some("an agentflow starts with `agentflow-beta` and an optional direction"),
+                Some("an agentflow starts with `agentflow` (or its alias `agentflow-beta`) and an optional direction"),
             ));
         }
         self.i += 1;
@@ -1903,7 +1909,7 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    /// The word after `agentflow-beta` that is no direction.
+    /// The word after the header that is no direction.
     fn unknown_direction(&mut self) -> Stop {
         let mut w = self.start(self.i);
         while w < self.src.len() && is_space(self.unit(w)) {
@@ -1917,7 +1923,7 @@ impl<'a> Parser<'a> {
             let end = self.line_break_after(w);
             self.error(
                 "HEADER_COMMENT",
-                "A comment cannot follow `agentflow-beta` on its line unless a direction comes first: put the comment on its own line, or write `agentflow-beta TB %% …`.".into(),
+                "A comment cannot follow `agentflow` on its line unless a direction comes first: put the comment on its own line, or write `agentflow TB %% …`.".into(),
                 (w, end),
             );
             return Stop;

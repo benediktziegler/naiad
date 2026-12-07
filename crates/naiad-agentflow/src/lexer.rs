@@ -5,7 +5,9 @@
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Agentflow lexer: a state machine mirroring the start conditions of v12's `agentflow.jison`.
-//! Flowchart's, cut down by the jison diff: `agentflow-beta` opens the direction state, `flow`,
+//! Flowchart's, cut down by the jison diff: `agentflow-beta`, and `agentflow` when a blank, `;`
+//! or the end follows it, open the direction state (only the first such header; a later
+//! `agentflow` is node text), `flow`,
 //! `connector`, `global` and `end` are keywords; links are `--+[x>]`, `--` (opening edge text)
 //! and `-.+-` only; `SPACE` is one blank a token; a `%%` comment outside labels is a token, and
 //! inside a label it is trivia; a lone `%` is label text. It lexes the text v12 lexed and maps
@@ -697,13 +699,29 @@ impl<'a> Lexer<'a> {
     }
 
     fn initial(&mut self, ch: u32) -> bool {
-        self.keyword(ch)
+        (self.first_graph && self.bare_header())
+            || self.keyword(ch)
             || self.direction()
             || self.link_id(ch)
             || self.punctuation(ch)
             || self.blanks(ch)
             || (ch == PERCENT && self.comment())
             || self.word(ch)
+    }
+
+    /// The header `agentflow`, when a blank, `;` or the end follows it (`agentflow-beta` is a
+    /// keyword of the table, tried by the family's rules). Only the first is the header: once it
+    /// has opened the direction state, `agentflow` is node text.
+    fn bare_header(&mut self) -> bool {
+        if !self.lit(self.p, "agentflow") {
+            return false;
+        }
+        let e = self.p + 9;
+        if e < self.n && !is_space(self.ch(e)) && self.ch(e) != SEMI {
+            return false;
+        }
+        self.graph(9);
+        true
     }
 
     fn keyword(&mut self, ch: u32) -> bool {

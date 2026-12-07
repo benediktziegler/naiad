@@ -76,6 +76,7 @@ pub fn ascii_warnings(
     model: &AgentflowModel,
     prepared: &Prepared<'_>,
     config: &AgentflowConfig,
+    root_curve: Option<&str>,
 ) -> Vec<Diagnostic> {
     let mut found = [false; 7];
     let mut add = |feature: &str| {
@@ -111,7 +112,7 @@ pub fn ascii_warnings(
         }
     }
     // A curve set in config draws every edge with it in SVG.
-    if config.curve.is_some() {
+    if config.section.curve.is_some() || root_curve.is_some() {
         add("curve");
     }
     if model.vertices.iter().any(|v| v.link.is_some())

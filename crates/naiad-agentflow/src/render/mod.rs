@@ -128,11 +128,12 @@ fn paints(theme: &Theme, prepared: &Prepared<'_>, titled: bool) -> Paint {
         border,
         bkg: theme.palette("bkgColorArray"),
     });
-    let edge_label = prepared
-        .edges
-        .iter()
-        .any(|e| e.label.width > 0.0)
-        .then(|| (theme.color("edgeLabelBackground"), theme.color("textColor")));
+    let edge_label = prepared.edges.iter().any(|e| e.label.width > 0.0).then(|| {
+        (
+            theme.color("agentflowEdgeLabelBackground"),
+            theme.color("agentflowEdgeLabelColor"),
+        )
+    });
     let title = titled.then(|| theme.color("textColor"));
     Paint {
         heads,

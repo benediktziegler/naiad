@@ -33,6 +33,10 @@ pub(crate) mod defaults {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AgentflowSection {
+    /// The edges' curve (`rounded`, `linear`, `step`, …) when the diagram sets none; then the
+    /// root `curve`, then `rounded`. A value that is not a string is drawn as an unknown name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Value>,
     /// The margin around the drawing, in px (8).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub diagram_padding: Option<Value>,
@@ -107,9 +111,9 @@ impl AgentflowConfig {
         self.section.use_max_width != Some(Value::Bool(false))
     }
 
-    /// The `flowchart.curve` as a name: any other value is no name (drawn curved).
+    /// The `agentflow.curve` as a name: any other value is no name (drawn with the default).
     pub(crate) fn curve_name(&self) -> Option<&str> {
-        match &self.curve {
+        match &self.section.curve {
             Some(Value::String(s)) => Some(s),
             Some(_) => Some(""),
             None => None,
@@ -172,8 +176,8 @@ mod tests {
     #[test]
     fn reads_leniently() {
         let c = AgentflowConfig::from_json(
-            &json!({"padding": 3, "curve": 4, "inheritDir": "yes"}),
-            &json!({"useMaxWidth": 0, "nodeSpacing": "7"}),
+            &json!({"padding": 3, "inheritDir": "yes"}),
+            &json!({"useMaxWidth": 0, "nodeSpacing": "7", "curve": 4}),
         );
         assert!(!c.inherit_dir && c.use_max_width());
         assert_eq!(c.curve_name(), Some(""));
