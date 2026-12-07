@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-venn 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/geometry.ts`, `src/layout/metrics.ts`, `src/layout/styles.ts` and
 // `src/theme/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -10,7 +10,10 @@
 
 use std::collections::HashMap;
 
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
+use std::cell::RefCell;
+
+use naiad_core::text::{Font, LabelBox, LabelOptions, LabelSource, Measurer, layout_label_with};
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::Options;
@@ -43,6 +46,10 @@ const LABEL_OFFSET_FACTOR: f64 = 0.25;
 const FEW_NODES_OFFSET: f64 = 30.0;
 const FEW_NODES: usize = 2;
 const CELL_FACTOR: f64 = 0.9;
+/// The room between a grid and the labels above it.
+const LABEL_TEXT_GAP: f64 = 10.0;
+/// How many times [`fitted`] narrows a grid.
+const GRID_PASSES: usize = 8;
 const DEBUG_CIRCLE_STROKE: f64 = 1.5;
 const DEBUG_CELL_STROKE: f64 = 1.0;
 /// The CSS weight venn text is measured and drawn at.
@@ -221,6 +228,8 @@ struct Drawn {
     size: f64,
     ast: Option<String>,
     label: Option<String>,
+    /// Its label (or, without one, its id) is a markdown string.
+    markdown: bool,
 }
 
 /// Lays out a venn diagram in px. Fails only when the solve takes too long
@@ -230,7 +239,7 @@ pub fn layout_venn(
     options: &Options,
     family: &str,
     measurer: &dyn Measurer,
-    inline: &Inline,
+    theme: &Theme,
     warnings: &mut Vec<Diagnostic>,
 ) -> Result<VennLayout, LayoutError> {
     let Options { width, height, .. } = *options;
@@ -245,23 +254,49 @@ pub fn layout_venn(
         text: font(TEXT_FONT_SIZE * scale),
         title: font(TITLE_FONT_SIZE),
     };
-    let measure = |text: &str, f: &Font, max_width: f64| {
-        layout_label_with(
-            text,
+    // Every text through core's label handler, which also warns about markdown drawn as
+    // written. A text the parser marked as a markdown string holds its backticks, without its
+    // quotes; the text between them is the markdown. Each text is read, and warned about, once.
+    let sources: RefCell<HashMap<String, LabelSource>> = RefCell::new(HashMap::new());
+    type LaidKey = (String, u64, u64);
+    let laid_out: RefCell<HashMap<LaidKey, LabelBox>> = RefCell::new(HashMap::new());
+    let measure = |text: &str, f: &Font, max_width: f64, markdown: bool| {
+        let written = if markdown && text.len() >= 2 {
+            &text[1..text.len() - 1]
+        } else {
+            text
+        };
+        let key = format!("{}{written}", if markdown { 'm' } else { 'p' });
+        // The grids measure the same texts at the same widths many times over; a laid-out
+        // label depends only on these.
+        let laid_key = (key.clone(), f.size.to_bits(), max_width.to_bits());
+        if let Some(laid) = laid_out.borrow().get(&laid_key) {
+            return laid.clone();
+        }
+        let source = sources
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with(|| theme.read_label(written, markdown))
+            .clone();
+        let laid = layout_label_with(
+            &source.text,
             f,
             max_width,
             measurer,
             LabelOptions {
-                inline: Some(inline),
+                inline: Some(theme.inline()),
+                markup: source.markup,
                 keep_words: true,
                 ..LabelOptions::default()
             },
-        )
+        );
+        laid_out.borrow_mut().insert(laid_key, laid.clone());
+        laid
     };
     let title_text = model
         .title
         .as_ref()
-        .map(|t| measure(t, &fonts.title, f64::INFINITY));
+        .map(|t| measure(t, &fonts.title, f64::INFINITY, model.title_markdown));
     let title_height = if title_text.is_some() {
         TITLE_HEIGHT * scale
     } else {
@@ -284,8 +319,13 @@ pub fn layout_venn(
         })
         .collect();
     let solved = solve_venn(&areas, width, chart_height, padding, &work)?;
-    let labels = place_labels(&drawn, &solved, &work, |text, max_width| {
-        capped(text, &fonts.label, max_width, &measure)
+    let labels = place_labels(&drawn, &solved, &work, |text, max_width, markdown| {
+        capped(
+            text,
+            &fonts.label,
+            max_width,
+            &|t: &str, f: &Font, w: f64| measure(t, f, w, markdown),
+        )
     });
     let styles = venn_styles(model);
     let area_layouts = areas_of(
@@ -367,6 +407,7 @@ fn with_pairs(subsets: Vec<Drawn>, work: &Work) -> Result<Vec<Drawn>, LayoutErro
                 size,
                 ast: None,
                 label: None,
+                markdown: false,
             }
         })
         .collect();
@@ -391,6 +432,7 @@ fn drawn_areas(
                 size: laid_out_size(s.size),
                 ast: Some(s.ast.clone()),
                 label: s.label.clone(),
+                markdown: s.markdown,
             })
             .collect(),
         work,
@@ -447,12 +489,12 @@ fn place_labels(
     drawn: &[Drawn],
     solved: &Solved,
     work: &Work,
-    wrap: impl Fn(&str, f64) -> LabelBox,
+    wrap: impl Fn(&str, f64, bool) -> LabelBox,
 ) -> HashMap<Vec<String>, Option<Placed>> {
-    let mut texts: HashMap<&Vec<String>, &str> = HashMap::new();
+    let mut texts: HashMap<&Vec<String>, &Drawn> = HashMap::new();
     for d in drawn {
-        if let Some(l) = d.label.as_deref().filter(|l| !l.is_empty()) {
-            texts.insert(&d.sets, l);
+        if d.label.as_deref().is_some_and(|l| !l.is_empty()) {
+            texts.insert(&d.sets, d);
         }
     }
     let mut placed: HashMap<Vec<String>, Option<Placed>> = HashMap::new();
@@ -462,7 +504,12 @@ fn place_labels(
             continue;
         }
         let at = visible(&solved.centres, &d.sets);
-        let text = texts.get(&d.sets).copied().or_else(|| set_id_of(&d.sets));
+        // The label, else a set's id; the parser marked either one that is a markdown string.
+        let labelled = texts.get(&d.sets).copied();
+        let text = labelled
+            .and_then(|l| l.label.as_deref())
+            .or_else(|| set_id_of(&d.sets));
+        let markdown = labelled.unwrap_or(d).markdown;
         let (Some(at), Some(text)) = (at, text.filter(|t| !t.is_empty())) else {
             placed.insert(d.sets.clone(), None);
             continue;
@@ -471,7 +518,7 @@ fn place_labels(
             .circles
             .get(&d.sets[0])
             .map_or(f64::NAN, |c| c.radius);
-        let wrapped = wrap(text, radius);
+        let wrapped = wrap(text, radius, markdown);
         let label = clear(
             place_centred(wrapped, at.x.floor(), at.y.floor()),
             &taken,
@@ -633,7 +680,9 @@ fn place_centred(text: LabelBox, x: f64, y: f64) -> Placed {
     }
 }
 
-/// v12 `renderTextNodes`: each area's text nodes in a grid about its label point.
+/// v12 `renderTextNodes`: each area's text nodes in a grid about its text centre. In an area
+/// with a placed label the grid starts below that label and every other one it would meet, and
+/// stays inside the inner circle where its nodes fit ([`clear_grid`]).
 #[allow(clippy::too_many_arguments)]
 fn text_areas_of(
     model: &VennModel,
@@ -642,9 +691,16 @@ fn text_areas_of(
     labels: &HashMap<Vec<String>, Option<Placed>>,
     scale: f64,
     font: &Font,
-    measure: &impl Fn(&str, &Font, f64) -> LabelBox,
+    measure: &dyn Fn(&str, &Font, f64, bool) -> LabelBox,
     styles: &HashMap<Vec<String>, Properties>,
 ) -> Vec<TextArea> {
+    let parts = Parts {
+        scale,
+        labels: labels.values().flatten().collect(),
+        font,
+        measure,
+        styles,
+    };
     let mut order: Vec<&Vec<String>> = Vec::new();
     let mut groups: HashMap<&Vec<String>, Vec<&crate::model::TextNode>> = HashMap::new();
     for node in &model.text_nodes {
@@ -697,68 +753,248 @@ fn text_areas_of(
         } else {
             0.0
         };
-        // A label of more than one line pushes the texts below its last line.
-        let lines_offset = labels
-            .get(key)
-            .and_then(Option::as_ref)
-            .map_or(0.0, |label| {
-                let one_line = centre.y.floor() + label.text.line_height / 2.0;
-                js_max(0.0, label.rect.y + label.rect.height - one_line)
-            });
-        let start_x = centre.x - inner_width / 2.0;
-        let start_y = centre.y - inner_height / 2.0 + label_offset + few + lines_offset;
+        let inner = Circle {
+            x: centre.x,
+            y: centre.y,
+            radius: inner_radius,
+        };
+        let v12 = Rect {
+            x: centre.x - inner_width / 2.0,
+            y: centre.y - inner_height / 2.0 + label_offset + few,
+            width: inner_width,
+            height: inner_height,
+        };
         let cols = ((nodes.len() as f64).sqrt().ceil() as usize).max(1);
         let rows = nodes.len().div_ceil(cols).max(1);
-        let cell_width = inner_width / cols as f64;
-        let cell_height = inner_height / rows as f64;
-        let placed = nodes
-            .iter()
-            .enumerate()
-            .map(|(i, node)| {
-                let col = i % cols;
-                let row = i / cols;
-                let x = start_x + cell_width * (col as f64 + 0.5);
-                let y = start_y + cell_height * (row as f64 + 0.5);
-                let box_width = cell_width * CELL_FACTOR;
-                let box_height = cell_height * CELL_FACTOR;
-                let text = measure(node.label.as_deref().unwrap_or(&node.id), font, box_width);
-                TextNodeLayout {
-                    ast: node.ast.clone(),
-                    id: node.id.clone(),
-                    cell: Rect {
-                        x: start_x + cell_width * col as f64,
-                        y: start_y + cell_height * row as f64,
-                        width: cell_width,
-                        height: cell_height,
-                    },
-                    r#box: Rect {
-                        x: x - box_width / 2.0,
-                        y: y - box_height / 2.0,
-                        width: box_width,
-                        height: box_height,
-                    },
-                    label: place_centred(text, x, y),
-                    style: styles.get(&vec![node.id.clone()]).cloned(),
-                }
-            })
-            .collect();
+        let cells = Cells {
+            inner,
+            v12,
+            nodes,
+            cols,
+            rows,
+            own: labels.get(key).and_then(Option::as_ref),
+        };
+        let v12_nodes = place_nodes(&cells, &v12, &parts);
+        let (grid, placed) = match clear_grid(&cells, &v12_nodes, &parts) {
+            Some((cleared, grid)) => (grid, place_nodes(&cleared, &grid, &parts)),
+            None => (v12, v12_nodes),
+        };
         out.push(TextArea {
             sets: area.sets.clone(),
-            inner: Circle {
-                x: centre.x,
-                y: centre.y,
-                radius: inner_radius,
-            },
-            grid: Rect {
-                x: start_x,
-                y: start_y,
-                width: inner_width,
-                height: inner_height,
-            },
+            inner,
+            grid,
             nodes: placed,
         });
     }
     out
+}
+
+/// What laying out the text nodes reads.
+struct Parts<'a> {
+    scale: f64,
+    /// Every placed label.
+    labels: Vec<&'a Placed>,
+    font: &'a Font,
+    measure: &'a dyn Fn(&str, &Font, f64, bool) -> LabelBox,
+    styles: &'a HashMap<Vec<String>, Properties>,
+}
+
+/// An area's text nodes and the grid they go in.
+#[derive(Clone)]
+struct Cells<'a> {
+    inner: Circle,
+    v12: Rect,
+    nodes: &'a [&'a crate::model::TextNode],
+    cols: usize,
+    rows: usize,
+    /// The area's own placed label.
+    own: Option<&'a Placed>,
+}
+
+/// A text node's text: its label, else its id.
+fn node_text(node: &crate::model::TextNode) -> &str {
+    node.label.as_deref().unwrap_or(&node.id)
+}
+
+/// `cells`' nodes in `grid`, row by row, each wrapped to its box (90 % of its cell).
+fn place_nodes(cells: &Cells, grid: &Rect, parts: &Parts) -> Vec<TextNodeLayout> {
+    let cell_width = grid.width / cells.cols as f64;
+    let cell_height = grid.height / cells.rows as f64;
+    cells
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| {
+            let col = i % cells.cols;
+            let row = i / cells.cols;
+            let x = grid.x + cell_width * (col as f64 + 0.5);
+            let y = grid.y + cell_height * (row as f64 + 0.5);
+            let box_width = cell_width * CELL_FACTOR;
+            let box_height = cell_height * CELL_FACTOR;
+            let text = (parts.measure)(node_text(node), parts.font, box_width, node.markdown);
+            TextNodeLayout {
+                ast: node.ast.clone(),
+                id: node.id.clone(),
+                cell: Rect {
+                    x: grid.x + cell_width * col as f64,
+                    y: grid.y + cell_height * row as f64,
+                    width: cell_width,
+                    height: cell_height,
+                },
+                r#box: Rect {
+                    x: x - box_width / 2.0,
+                    y: y - box_height / 2.0,
+                    width: box_width,
+                    height: box_height,
+                },
+                label: place_centred(text, x, y),
+                style: parts.styles.get(&vec![node.id.clone()]).cloned(),
+            }
+        })
+        .collect()
+}
+
+/// The grid of an area with a placed label, or of one whose nodes in v12's grid meet a label,
+/// with its [`fewer_columns`]; `None` for any other area, which keeps v12's grid. It starts
+/// `labelTextGap` below the area's own label (or the labels its nodes met), and below every
+/// label its node boxes would then meet, and is [`fitted`] under that line. Only the boxes
+/// count.
+fn clear_grid<'a>(
+    v12_cells: &Cells<'a>,
+    v12_nodes: &[TextNodeLayout],
+    parts: &Parts,
+) -> Option<(Cells<'a>, Rect)> {
+    let gap = LABEL_TEXT_GAP * parts.scale;
+    let first: Vec<&Placed> = match v12_cells.own {
+        Some(own) => vec![own],
+        None => parts
+            .labels
+            .iter()
+            .copied()
+            .filter(|l| v12_nodes.iter().any(|n| overlaps(&n.label.rect, &l.rect)))
+            .collect(),
+    };
+    if first.is_empty() {
+        return None;
+    }
+    let cells = fewer_columns(v12_cells, parts);
+    let below = |met: &[&Placed]| {
+        met.iter().fold(f64::NEG_INFINITY, |acc, l| {
+            js_max(acc, l.rect.y + l.rect.height + gap)
+        })
+    };
+    let mut grid = fitted(&cells, js_max(cells.v12.y, below(&first)), parts);
+    // Each pass starts the grid below a label a node box met, so it meets that one no more.
+    loop {
+        let boxes: Vec<Rect> = place_nodes(&cells, &grid, parts)
+            .into_iter()
+            .map(|n| n.r#box)
+            .collect();
+        let met: Vec<&Placed> = parts
+            .labels
+            .iter()
+            .copied()
+            .filter(|l| boxes.iter().any(|b| overlaps(b, &l.rect)))
+            .collect();
+        if met.is_empty() {
+            return Some((cells, grid));
+        }
+        let top = below(&met);
+        // A NaN would loop for ever; a finite grid always moves down.
+        if top.partial_cmp(&grid.y) != Some(std::cmp::Ordering::Greater) {
+            return Some((cells, grid));
+        }
+        grid = fitted(&cells, top, parts);
+    }
+}
+
+/// The grid whose top is `top`, centred on the inner circle, each row as high as its tallest
+/// node over `cellFactor`. It starts at v12's width and narrows to the inner circle's chord at
+/// its edge farther from the centre, pass by pass, while every node still fits its box and the
+/// grid stays above the circle's bottom.
+fn fitted(cells: &Cells, top: f64, parts: &Parts) -> Rect {
+    let least_width = TEXT_BOX_MIN_WIDTH * parts.scale;
+    let least_height = TEXT_BOX_MIN_HEIGHT * parts.scale;
+    let fit = |width: f64| {
+        let (texts, fits) = boxed(cells, cells.cols, width, parts);
+        let tallest = texts
+            .iter()
+            .fold(f64::NEG_INFINITY, |acc, t| js_max(acc, t.height));
+        (
+            js_max(least_height, cells.rows as f64 * tallest / CELL_FACTOR),
+            fits,
+        )
+    };
+    let mut width = cells.v12.width;
+    let (mut height, _) = fit(width);
+    for _ in 0..GRID_PASSES {
+        let next = js_max(least_width, js_min(width, chord(&cells.inner, top, height)));
+        if next >= width {
+            break;
+        }
+        let (at_height, fits) = fit(next);
+        // Narrower boxes that push the grid past the circle's bottom gain nothing.
+        if !fits || top + at_height > cells.inner.y + cells.inner.radius {
+            break;
+        }
+        width = next;
+        height = at_height;
+    }
+    Rect {
+        x: cells.inner.x - width / 2.0,
+        y: top,
+        width,
+        height,
+    }
+}
+
+/// `cells` in as many columns as v12's, or fewer, as the widest word of any node (its width
+/// wrapped at 0) then fits its box at v12's width. One column when none fits.
+fn fewer_columns<'a>(cells: &Cells<'a>, parts: &Parts) -> Cells<'a> {
+    let word = cells.nodes.iter().fold(f64::NEG_INFINITY, |acc, n| {
+        js_max(
+            acc,
+            (parts.measure)(node_text(n), parts.font, 0.0, n.markdown).width,
+        )
+    });
+    let room = (cells.v12.width * CELL_FACTOR / word).floor();
+    let cols = js_max(1.0, js_min(cells.cols as f64, room));
+    if cols == cells.cols as f64 {
+        return cells.clone();
+    }
+    let cols = cols as usize;
+    Cells {
+        cols,
+        rows: cells.nodes.len().div_ceil(cols),
+        ..cells.clone()
+    }
+}
+
+/// `cells`' nodes wrapped to their boxes in a grid `width` wide of `cols` columns, and whether
+/// every one fits its box.
+fn boxed(cells: &Cells, cols: usize, width: f64, parts: &Parts) -> (Vec<LabelBox>, bool) {
+    let r#box = width / cols as f64 * CELL_FACTOR;
+    let texts: Vec<LabelBox> = cells
+        .nodes
+        .iter()
+        .map(|n| (parts.measure)(node_text(n), parts.font, r#box, n.markdown))
+        .collect();
+    let fits = texts.iter().all(|t| t.width <= r#box);
+    (texts, fits)
+}
+
+/// The width of `inner` at the edge of a band from `top`, `height` high, farther from its
+/// centre; at the top edge when the band reaches past the circle.
+fn chord(inner: &Circle, top: f64, height: f64) -> f64 {
+    let r = inner.radius;
+    let d0 = top - inner.y;
+    let d1 = d0 + height;
+    let far = if d1 <= r {
+        js_max(d0.abs(), d1)
+    } else {
+        d0.abs()
+    };
+    2.0 * js_max(0.0, r * r - far * far).sqrt()
 }
 
 /// The square about `c`, its radius grown by `grow`.

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/model.ts`.
+// Ported from @mermaid-js/diagram-venn 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The venn model: the sets and overlaps in source order, the text nodes and the styles.
@@ -20,6 +20,9 @@ pub struct Subset {
     /// Its label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Its label (or, without one, its id) was written as a markdown string (#1368).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// A text node in a set's or overlap's area.
@@ -34,6 +37,9 @@ pub struct TextNode {
     /// Its label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Its label (or, without one, its id) was written as a markdown string (#1368).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
 }
 
 /// CSS-like properties in the order first written; a later value replaces an earlier one in
@@ -93,6 +99,9 @@ pub struct VennModel {
     /// The title: the in-text one, else the front matter's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// The in-text title was written as a markdown string (#1368).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub title_markdown: bool,
 }
 
 /// The id of a set entry (one id), or `None` for an overlap.
