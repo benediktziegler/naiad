@@ -94,11 +94,12 @@ pub fn render_preprocessed(
             .map(|p| Diagnostic::warning(p.code, p.message, Range::default())),
     );
     let family = theme.value("fontFamily");
-    let laid = layout_sankey(&model, &options, &family, measurer);
+    let laid = layout_sankey(&model, &options, &family, measurer, &theme);
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }
     let svg = render_sankey(&model, &laid, &theme, id);
+    diagnostics.extend(theme.inline().take());
     Ok(Rendered {
         svg,
         warnings: diagnostics,

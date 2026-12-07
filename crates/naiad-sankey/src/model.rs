@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-sankey 13.0.0-beta.5, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The parsed sankey diagram.
@@ -14,6 +14,8 @@ pub struct Node {
     pub ast: String,
     /// Its first occurrence.
     pub range: Range,
+    /// Its first occurrence is a quoted markdown string (`"`…`"`).
+    pub markdown: bool,
 }
 
 /// A link, one per row.

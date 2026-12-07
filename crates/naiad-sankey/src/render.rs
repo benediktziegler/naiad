@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-sankey 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -8,6 +8,7 @@ use naiad_core::jsnum;
 use naiad_core::svg::{
     LinearGradient, PathBuilder, Root, SvgWriter, Value, open_root, style_text, translate,
 };
+use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
 use crate::config::{LabelStyle, LinkColor};
@@ -160,9 +161,21 @@ pub fn render_sankey(
     w.finish()
 }
 
-/// One line of plain text at the label's anchor, `dy` below the node's centre.
+/// A label (D395, #1368). One line of one unstyled run is v12's `text` at the label's anchor,
+/// `dy` below the node's centre. Any other label (tags, a markdown string, line breaks) is the
+/// writer's block of lines and runs, aligned left inside the label's box.
 fn label(w: &mut SvgWriter, ast: &str, label: &Label, attrs: &[(&'static str, Option<Value>)]) {
     let mut all = attrs.to_vec();
+    let Some(line) = &label.line else {
+        let b = &label.bbox;
+        let text = LabelBox {
+            left: true,
+            ..label.text.clone()
+        };
+        all.push(("data-id", s(ast)));
+        w.label(&text, b.x + b.width / 2.0, b.y + text.height / 2.0, &all);
+        return;
+    };
     all.extend([
         ("data-id", s(ast)),
         ("x", n(label.x)),
@@ -171,7 +184,7 @@ fn label(w: &mut SvgWriter, ast: &str, label: &Label, attrs: &[(&'static str, Op
         ("text-anchor", s(if label.end { "end" } else { "start" })),
     ]);
     w.open("text", &all);
-    w.text(&label.text);
+    w.text(line);
     w.close();
 }
 

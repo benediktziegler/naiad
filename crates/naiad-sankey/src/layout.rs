@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/layout/layout.ts` and
+// Ported from @mermaid-js/diagram-sankey 13.0.0-beta.5, `src/layout/layout.ts` and
 // `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -7,7 +7,8 @@
 use std::cmp::Ordering;
 
 use naiad_core::jsnum;
-use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::theme::Theme;
 
 use crate::config::{LabelStyle, LinkColor, SankeyOptions};
 use crate::d3_sankey::{Options, d3_sankey};
@@ -52,8 +53,10 @@ pub struct Rect {
 /// A node's label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Label {
-    /// Its text: the name, and the value when shown.
-    pub text: String,
+    /// Its text: the name, and the value when shown, laid out.
+    pub text: LabelBox,
+    /// The text of a label that is one line of one unstyled run, drawn as v12 drew it.
+    pub line: Option<String>,
     /// Its anchor.
     pub x: f64,
     /// The node's centre.
@@ -128,17 +131,71 @@ pub struct SankeyLayout {
     pub bounds: Rect,
 }
 
-/// v12's `getText`, on one line.
-fn label_text(id: &str, value: f64, o: &SankeyOptions) -> String {
+/// v12's `getText` after the name, on its last line: plain text.
+fn value_text(value: f64, o: &SankeyOptions) -> String {
     if !o.show_values {
-        return id.to_owned();
+        return String::new();
     }
     format!(
-        "{id} {}{}{}",
+        " {}{}{}",
         o.prefix,
         jsnum::to_string(jsnum::round(value * 100.0) / 100.0),
         o.suffix
     )
+}
+
+/// `text` with what a label's source may read as more than text in any mode (tags, entities,
+/// markdown, math) written as character references, so the value stays plain text.
+fn as_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if matches!(c, '&' | '<' | '*' | '_' | '`' | '\\' | '~' | '$') {
+            out.push_str(&format!("&#{};", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A node's label by the label rule (#1368): the name read by core's handler, then the value
+/// as plain text, laid out on unbounded lines as v12 drew them.
+fn node_label(
+    node: &crate::model::Node,
+    value: &str,
+    font: &Font,
+    theme: &Theme,
+    measurer: &dyn Measurer,
+) -> LabelBox {
+    let written = if node.markdown {
+        &node.id[1..node.id.len() - 1]
+    } else {
+        node.id.as_str()
+    };
+    let source = theme.read_label(written, node.markdown);
+    layout_label_with(
+        &(source.text + &as_text(value)),
+        font,
+        f64::INFINITY,
+        measurer,
+        LabelOptions {
+            inline: Some(theme.inline()),
+            markup: source.markup,
+            ..LabelOptions::default()
+        },
+    )
+}
+
+/// The text of a label that is one line of one unstyled run.
+fn one_line(label: &LabelBox) -> Option<String> {
+    let [line] = label.lines.as_slice() else {
+        return None;
+    };
+    let [run] = line.as_slice() else {
+        return None;
+    };
+    (run.inline.is_none() && run.style == Style::NONE && run.attrs == Default::default())
+        .then(|| run.text.clone())
 }
 
 /// The smallest box holding every one of `boxes`; all 0 when there is none.
@@ -168,6 +225,7 @@ pub fn layout_sankey(
     o: &SankeyOptions,
     family: &str,
     measurer: &dyn Measurer,
+    theme: &Theme,
 ) -> SankeyLayout {
     let font = Font {
         family: family.to_owned(),
@@ -191,11 +249,19 @@ pub fn layout_sankey(
         },
     );
     // Measure every label first: positions do not depend on it, the bounds do.
-    let texts: Vec<String> = graph
+    let texts: Vec<LabelBox> = graph
         .nodes
         .iter()
         .zip(&model.nodes)
-        .map(|(node, m)| label_text(&m.id, node.value / graph.scale, o))
+        .map(|(node, m)| {
+            node_label(
+                m,
+                &value_text(node.value / graph.scale, o),
+                &font,
+                theme,
+                measurer,
+            )
+        })
         .collect();
     let metrics = measurer.metrics(&font);
     let (ascent, descent) = (metrics.ascent, metrics.descent);
@@ -240,7 +306,15 @@ pub fn layout_sankey(
                 node.x1 + LABEL_GAP
             };
             let y = (node.y1 + node.y0) / 2.0;
-            let width = measurer.width(&text, &font, Style::default());
+            let width = text.width;
+            // One line keeps v12's baseline, `dy` below the centre; more lines are centred as
+            // a block.
+            let (box_y, box_height) = if text.lines.len() > 1 {
+                (y - text.height / 2.0, text.height)
+            } else {
+                (y + dy - ascent, ascent + descent)
+            };
+            let line = one_line(&text);
             NodeLayout {
                 ast: source.ast.clone(),
                 x0: node.x0,
@@ -250,15 +324,16 @@ pub fn layout_sankey(
                 fill,
                 label: Label {
                     text,
+                    line,
                     x,
                     y,
                     dy,
                     end: left,
                     bbox: Rect {
                         x: if left { x - width } else { x },
-                        y: y + dy - ascent,
+                        y: box_y,
                         width,
-                        height: ascent + descent,
+                        height: box_height,
                     },
                 },
             }
