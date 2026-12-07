@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sankey 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-sankey 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/detect.ts` and `src/parser/limits.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -185,10 +185,11 @@ pub fn parse(
         nodes: p
             .nodes
             .into_iter()
-            .map(|(id, ast, (s, e))| Node {
+            .map(|(id, ast, (s, e), markdown)| Node {
                 id,
                 ast,
                 range: utf.range(s, e),
+                markdown,
             })
             .collect(),
         links: p
@@ -236,7 +237,7 @@ struct SankeyParser<'a> {
     diags: Vec<Diag>,
     lines: Option<LineIndex>,
     ids: LinkIds,
-    nodes: Vec<(String, String, (usize, usize))>,
+    nodes: Vec<(String, String, (usize, usize), bool)>,
     by_name: HashMap<String, usize>,
     links: Vec<RawLink>,
     /// `sankey` was read; a missing one was reported once, so a later one is the header.
@@ -645,8 +646,14 @@ impl<'a> SankeyParser<'a> {
         }
         let index = self.nodes.len();
         self.by_name.insert(field.text.clone(), index);
-        self.nodes
-            .push((field.text.clone(), node_ast_id(&field.text), field.range));
+        // A quoted field's name in one pair of backticks is a quoted markdown string (#1368).
+        let markdown = field.quoted && in_backticks(&field.text);
+        self.nodes.push((
+            field.text.clone(),
+            node_ast_id(&field.text),
+            field.range,
+            markdown,
+        ));
         self.check_limit(true, self.nodes.len(), field.range);
         index
     }
@@ -836,4 +843,12 @@ fn is_format(c: char) -> bool {
             | 0xe0001
             | 0xe0020..=0xe007f
     )
+}
+
+/// `/^`[^`]*`$/`: one pair of backticks around text with no backtick.
+fn in_backticks(name: &str) -> bool {
+    name.len() >= 2
+        && name.starts_with('`')
+        && name.ends_with('`')
+        && !name[1..name.len() - 1].contains('`')
 }
