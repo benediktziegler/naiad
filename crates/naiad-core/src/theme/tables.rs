@@ -1103,6 +1103,56 @@ pub static FLOWCHART: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-json` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static JSON: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "jsonBooleanColor", alias: "jtc", kind: Kind::Color },
+        Def { name: "jsonBorder0", alias: "jb0", kind: Kind::Color },
+        Def { name: "jsonBorder1", alias: "jb1", kind: Kind::Color },
+        Def { name: "jsonBorder10", alias: "jb10", kind: Kind::Color },
+        Def { name: "jsonBorder11", alias: "jb11", kind: Kind::Color },
+        Def { name: "jsonBorder2", alias: "jb2", kind: Kind::Color },
+        Def { name: "jsonBorder3", alias: "jb3", kind: Kind::Color },
+        Def { name: "jsonBorder4", alias: "jb4", kind: Kind::Color },
+        Def { name: "jsonBorder5", alias: "jb5", kind: Kind::Color },
+        Def { name: "jsonBorder6", alias: "jb6", kind: Kind::Color },
+        Def { name: "jsonBorder7", alias: "jb7", kind: Kind::Color },
+        Def { name: "jsonBorder8", alias: "jb8", kind: Kind::Color },
+        Def { name: "jsonBorder9", alias: "jb9", kind: Kind::Color },
+        Def { name: "jsonBoxBkg", alias: "jbb", kind: Kind::Color },
+        Def { name: "jsonCollapsedColor", alias: "jcc", kind: Kind::Color },
+        Def { name: "jsonEdgeColor", alias: "jec", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg0", alias: "jh0", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg1", alias: "jh1", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg10", alias: "jh10", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg11", alias: "jh11", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg2", alias: "jh2", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg3", alias: "jh3", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg4", alias: "jh4", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg5", alias: "jh5", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg6", alias: "jh6", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg7", alias: "jh7", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg8", alias: "jh8", kind: Kind::Color },
+        Def { name: "jsonHeaderBkg9", alias: "jh9", kind: Kind::Color },
+        Def { name: "jsonHeaderTextColor", alias: "jhc", kind: Kind::Color },
+        Def { name: "jsonKeyColor", alias: "jkc", kind: Kind::Color },
+        Def { name: "jsonNullColor", alias: "jzc", kind: Kind::Color },
+        Def { name: "jsonNumberColor", alias: "jnc", kind: Kind::Color },
+        Def { name: "jsonRowSeparator", alias: "jrs", kind: Kind::Color },
+        Def { name: "jsonStringColor", alias: "jsc", kind: Kind::Color },
+        Def { name: "jsonSummaryColor", alias: "jmc", kind: Kind::Color },
+        Def { name: "jsonSwatchBorder", alias: "jsb", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("jsonHeaderBkg0", "slot(bkgColorArray, 0, clusterBkg)"), ("jsonHeaderBkg1", "slot(bkgColorArray, 1, clusterBkg)"), ("jsonHeaderBkg2", "slot(bkgColorArray, 2, clusterBkg)"), ("jsonHeaderBkg3", "slot(bkgColorArray, 3, clusterBkg)"), ("jsonHeaderBkg4", "slot(bkgColorArray, 4, clusterBkg)"), ("jsonHeaderBkg5", "slot(bkgColorArray, 5, clusterBkg)"), ("jsonHeaderBkg6", "slot(bkgColorArray, 6, clusterBkg)"), ("jsonHeaderBkg7", "slot(bkgColorArray, 7, clusterBkg)"), ("jsonHeaderBkg8", "slot(bkgColorArray, 8, clusterBkg)"), ("jsonHeaderBkg9", "slot(bkgColorArray, 9, clusterBkg)"), ("jsonHeaderBkg10", "slot(bkgColorArray, 10, clusterBkg)"), ("jsonHeaderBkg11", "slot(bkgColorArray, 11, clusterBkg)"), ("jsonBorder0", "slot(borderColorArray, 0, primaryBorderColor)"), ("jsonBorder1", "slot(borderColorArray, 1, primaryBorderColor)"), ("jsonBorder2", "slot(borderColorArray, 2, primaryBorderColor)"), ("jsonBorder3", "slot(borderColorArray, 3, primaryBorderColor)"), ("jsonBorder4", "slot(borderColorArray, 4, primaryBorderColor)"), ("jsonBorder5", "slot(borderColorArray, 5, primaryBorderColor)"), ("jsonBorder6", "slot(borderColorArray, 6, primaryBorderColor)"), ("jsonBorder7", "slot(borderColorArray, 7, primaryBorderColor)"), ("jsonBorder8", "slot(borderColorArray, 8, primaryBorderColor)"), ("jsonBorder9", "slot(borderColorArray, 9, primaryBorderColor)"), ("jsonBorder10", "slot(borderColorArray, 10, primaryBorderColor)"), ("jsonBorder11", "slot(borderColorArray, 11, primaryBorderColor)"), ("jsonHeaderTextColor", "primaryTextColor"), ("jsonBoxBkg", "mainBkg"), ("jsonRowSeparator", "mix(jsonBoxBkg, primaryBorderColor, 12%)"), ("jsonKeyColor", "contrast(jsonBoxBkg, #4b48c9, textColor)"), ("jsonStringColor", "primaryTextColor"), ("jsonNumberColor", "contrast(jsonBoxBkg, #b4530a, textColor)"), ("jsonBooleanColor", "contrast(jsonBoxBkg, #0b7a5c, textColor)"), ("jsonNullColor", "contrast(jsonBoxBkg, #6b6880, textColor)"), ("jsonSummaryColor", "contrast(jsonBoxBkg, #5c5a72, textColor)"), ("jsonSwatchBorder", "primaryBorderColor"), ("jsonEdgeColor", "lineColor"), ("jsonCollapsedColor", "contrast(jsonBoxBkg, clusterBorder, jsonSummaryColor)")],
+    dark: &[("jsonKeyColor", "contrast(jsonBoxBkg, #a5b4fc, textColor)"), ("jsonNumberColor", "contrast(jsonBoxBkg, #fdba74, textColor)"), ("jsonBooleanColor", "contrast(jsonBoxBkg, #5eead4, textColor)"), ("jsonNullColor", "contrast(jsonBoxBkg, #a8a5be, textColor)"), ("jsonSummaryColor", "contrast(jsonBoxBkg, #b4b2c6, textColor)")],
+    families: &[
+
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -1135,6 +1185,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "agentflow" => &AGENTFLOW,
         "block" => &BLOCK,
         "flowchart" => &FLOWCHART,
+        "json" => &JSON,
         _ => return None,
     })
 }

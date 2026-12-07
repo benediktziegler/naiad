@@ -1,0 +1,17 @@
+┌───────────────┐
+│       a       │
+│       fairly  │
+│       long    │
+│       string  │
+│       that    │
+│ text  should  │
+│       wrap    │
+│       across  │
+│       several │
+│       lines   │
+│       in the  │
+│       box     │
+│       1234567 │
+│ n     8901234 │
+│       5       │
+└───────────────┘

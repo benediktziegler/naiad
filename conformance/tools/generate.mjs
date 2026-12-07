@@ -41,7 +41,7 @@ if (installed !== pinned) {
 }
 
 // The diagram types naiad draws as text.
-const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'c4beta', 'usecase', 'agentflow']);
+const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'c4beta', 'usecase', 'agentflow', 'json']);
 
 // A Mermaid instance with the icons extension and these packs. Since beta.5 Mermaid has no Node
 // entry that discovers plugins, so the default instance never has the extension.

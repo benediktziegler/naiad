@@ -20,7 +20,7 @@ name = "naiad_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "json"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -65,6 +65,7 @@ wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 agentflow = ["naiad/agentflow"]
+json = ["naiad/json"]
 eventmodeling = ["naiad/eventmodeling"]
 treeview = ["naiad/treeview"]
 ## Every experimental diagram type.
@@ -76,7 +77,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 # The tests render the whole conformance corpus, so they need every diagram.
-naiad = { workspace = true, features = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow"] }
+naiad = { workspace = true, features = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "json"] }
 
 # A C ABI needs `unsafe`, so this crate does not take the workspace's `forbid(unsafe_code)`.
 [lints.rust]

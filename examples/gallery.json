@@ -231,6 +231,13 @@
     ]
   },
   {
+    "heading": "JSON diagrams",
+    "examples": [
+      { "file": "json/package", "title": "A package manifest", "alt": "JSON diagram of a package manifest drawn left to right: a box of the top-level keys with strings, a boolean and an italic null, whose keywords, repository, scripts and engines rows link to boxes of their own" },
+      { "file": "json/styled", "title": "Top to bottom, with a class, a style, a folded value and colour swatches", "alt": "JSON diagram of a service config drawn top to bottom: the top-level box links down to a database box filled yellow by a class, with its pool row folded, a theme box whose colours show swatches, and two feature boxes, the second outlined in red" }
+    ]
+  },
+  {
     "heading": "Swimlane diagrams",
     "examples": [
       { "file": "swimlane/orders", "title": "An order flow across three lanes, with a decision and edge labels", "alt": "Swimlane diagram drawn left to right with lanes for the customer, the shop and the warehouse: the customer places an order and pays, the shop checks the stock and either refunds or sends the order to the warehouse, which picks, packs and ships it back to the customer" },
@@ -247,7 +254,8 @@
       { "file": "text/sprint", "title": "A kanban board" },
       { "file": "text/fishbone", "title": "An Ishikawa diagram as an outline" },
       { "file": "text/number", "title": "A railroad diagram of an ABNF grammar" },
-      { "file": "text/stack", "title": "A block diagram with a group and labelled edges" }
+      { "file": "text/stack", "title": "A block diagram with a group and labelled edges" },
+      { "file": "text/config", "title": "A JSON document" }
     ]
   },
   {

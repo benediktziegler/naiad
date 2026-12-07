@@ -26,6 +26,7 @@ naiad-timeline = { path = "crates/naiad-timeline", version = "0.0.0" }
 naiad-gantt = { path = "crates/naiad-gantt", version = "0.0.0" }
 naiad-gitgraph = { path = "crates/naiad-gitgraph", version = "0.0.0" }
 naiad-xychart = { path = "crates/naiad-xychart", version = "0.0.0" }
+naiad-json = { path = "crates/naiad-json", version = "0.0.0" }
 naiad-packet = { path = "crates/naiad-packet", version = "0.0.0" }
 naiad-radar = { path = "crates/naiad-radar", version = "0.0.0" }
 naiad-treemap = { path = "crates/naiad-treemap", version = "0.0.0" }

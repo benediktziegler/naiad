@@ -1,0 +1,10 @@
+[
+  {
+    "code": "JSON_PATH_UNKNOWN",
+    "message": "No object or array has the path `$.nope`, so the statement leaves it out."
+  },
+  {
+    "code": "JSON_FOLD_ROOT",
+    "message": "The root cannot be folded: it has no row to show the fold, so the statement is ignored."
+  }
+]

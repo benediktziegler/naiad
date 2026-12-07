@@ -323,7 +323,8 @@ def render(
     root ones; agentflow diagrams read ``padding``, ``curve``, ``inheritDir`` and
     ``subGraphTitleMargin`` from the ``flowchart`` section;
     ``eventmodeling`` takes ``useMaxWidth`` and ``padding``, and ``rowHeight``, which
-    nothing reads).
+    nothing reads; ``json`` takes ``maxValueWidth``, ``collapseDepth`` and
+    ``useMaxWidth``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
     ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

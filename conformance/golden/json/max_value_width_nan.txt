@@ -1,0 +1,15 @@
+┌───────────────┐
+│       a       │
+│       fairly  │
+│       long    │
+│       string  │
+│       that    │
+│       should  │
+│ text  wrap    │
+│       across  │
+│       several │
+│       lines   │
+│       in      │
+│       the     │
+│       box     │
+└───────────────┘

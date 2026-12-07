@@ -247,6 +247,29 @@ no plugins there, and `initialize({ discovery: false })` warns `CONFIG_UNKNOWN_K
   - kanban's `accTitle` and `accDescr` tokens (D742), requirement's `authoredColours` (D815)
     and pie's `hoverClaimed` (D811, set by plugin claims, which naiad has none of).
 
+### JSON diagrams (`@mermaid-js/diagram-json`, new in beta.5)
+
+- One plugin, id `json` with the alias `yaml`, detected last (after usecase) by
+  `/^\s*json(?:-beta)?(?![\w-])/` on the body, or on `detectText` (directives cut, `%%`
+  comments cut but the last line's) when the body has a `%%`. `yaml`/`yaml-beta` parse with a
+  YAML reader of the plugin's own (anchors, aliases drawn as routed edges); naiad ports `json`
+  first and `yaml` in its own crate change.
+- The source is one strict JSON value (UTF-16 strings, lone surrogates kept) after the header
+  and statements; statements (`direction`, `classDef`, `class`, `style`, `accTitle`,
+  `accDescr`, and folds written `<path>@{ view: collapsed | expanded }`) may come before or
+  after it. The first JSON error stops the parse (`JSON_PARSE`, message `Invalid JSON: …`), so
+  no path warnings follow it. A duplicate key warns `JSON_DUPLICATE_KEY` and both rows draw;
+  the later value's AST id gets `@n`.
+- Every object or array is a box of rows, a row per member; nested ones are summarised
+  (`{2 keys}`, `[3 items]`) and linked by a step edge from a port on the row to the child box's
+  header, laid out by the graph engine (`layoutKind: 'graph'`, so `layout` applies). `null` is
+  measured and drawn in italics through the text element's `font-style`: upstream's runs carry
+  the style as a number, which the writer's `spanAttrs` does not read.
+- Config: `maxValueWidth` (300) is read as `Number(v ?? 300)`, `collapseDepth` compared with
+  `?? Infinity`, `useMaxWidth` true unless it is `false`.
+- Text output lays the model out in px (the pipeline's layout) and again in cells, so every
+  style warning comes twice in text output.
+
 ## Mermaid 13.0.0-alpha.4
 
 Released 2026-11-26. Every package got a new version (core alpha.4, the diagram plugins

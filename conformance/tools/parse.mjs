@@ -46,6 +46,7 @@ const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
 const { parseC4Beta } = await mod('diagram-c4/dist/beta/parser.js');
 const { parseUsecase } = await mod('diagram-usecase/dist/parser/index.js');
 const { parseAgentflow } = await mod('diagram-agentflow/dist/parser/index.js');
+const { parseJson } = await mod('diagram-json/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -4265,6 +4266,143 @@ for (const src of c4bSources) {
   });
 }
 
+// JSON diagrams (`json`): the model (without its warnings) and the diagnostics, ranges in UTF-16.
+const JSON_CURATED = [
+  'json',
+  'json\n',
+  'json-beta\n{}',
+  'jsonx\n{}',
+  'json-betax\n{}',
+  'json {"a":1}',
+  'json\n{"a":1}',
+  'json\n[1, 2.5, -3e4, true, false, null, "s"]',
+  'json\n"str"',
+  'json\n42',
+  'json\n-0',
+  'json\n01',
+  'json\n1.',
+  'json\n.5',
+  'json\n1e',
+  'json\n+1',
+  'json\n{"a":1,}',
+  'json\n[1,]',
+  'json\n{"a" 1}',
+  'json\n{a:1}',
+  "json\n{'a':1}",
+  'json\n{"a":1}{"b":2}',
+  'json\n{"a":1}\n{"b":2}',
+  'json\n{"a":1',
+  'json\n["a"',
+  'json\n{"a":"unclosed}',
+  'json\n{"a":"line\nbreak"}',
+  'json\n{"a":"tab\there"}',
+  'json\n{"a":"\\x"}',
+  'json\n{"a":"\\u12"}',
+  'json\n{"a":"\\u00e9\\n\\t\\"\\\\\\/\\b\\f\\r"}',
+  'json\n{"a":"😀 Ü 日本"}',
+  'json\n{"a":1,"a":2,"a":{"b":3}}',
+  'json\n{"":1,"$":2,"a.b":3,"a[0]":4," ":5}',
+  'json\ntrue',
+  'json\ntru',
+  'json\nnul',
+  'json\nNaN',
+  'json\nInfinity',
+  'json\n{"a":[[[[1]]]]}',
+  'json\n' + '['.repeat(300) + ']'.repeat(300),
+  'json\n' + '['.repeat(60) + ']'.repeat(60),
+  'json\ndirection TB\n{"a":1}',
+  'json\ndirection TD\ndirection RL\n{"a":1}',
+  'json\ndirection XX\n{"a":1}',
+  'json\n{"a":1}\ndirection TB',
+  'json\ntitle T\n{"a":1}',
+  'json\naccTitle: Hello\naccDescr: World\n{"a":1}',
+  'json\naccDescr {\n  multi\n  line\n}\n{"a":1}',
+  'json\n{"a":1}\naccTitle: after',
+  'json\n{"a":{"b":1}}\nclassDef hot fill:#f96,stroke:#333\nclass $.a hot\nstyle $.a.b color:red',
+  'json\nclassDef hot fill:#f96\nclass $.a hot\n{"a":{"b":1}}',
+  'json\n{"a":1}\nclass $.nope,$[0],$.a hot',
+  'json\n{"a":1}\nstyle $ fill:#eee',
+  'json\n{"a":1}\nstyle',
+  'json\n{"a":1}\nclass $.a',
+  'json\n{"a":1}\nclassDef',
+  'json\n{"a":[1,{"b":2}]}\nstyle $.a[1].b fill:red;stroke:blue',
+  'json\n{"a b":{"c":1}}\nstyle $["a b"].c fill:red',
+  'json\n{"a b":{"c":1}}\nstyle $["a b"] fill:red\nstyle $["a b" fill:red',
+  'json\n{"a":{"b":1}}\n$.a@{ view: collapsed }',
+  'json\n{"a":{"b":1}}\n$.a@{ view: expanded }',
+  'json\n{"a":{"b":1}}\n$.a@{ view: collapsed }\n$.a@{ view: expanded }',
+  'json\n{"a":{"b":1}}\n$@{ view: collapsed }',
+  'json\n{"a":{"b":1}}\n$.nope@{ view: collapsed }',
+  'json\n{"a":{}}\n$.a@{ view: collapsed }',
+  'json\n{"a":1}\n$.a@{ view: collapsed }',
+  'json\n{"a":{"b":1}}\n$.a@{ view: weird }',
+  'json\n{"a":{"b":1}}\n$.a@{ other: 1 }',
+  'json\n{"a":{"b":1}}\n$.a@{ view: collapsed',
+  'json\n{"a":{"b":1}}\n$.a@{}',
+  'json\n{"a":{"b":1}}\n$.a @{ view: collapsed }',
+  'json\n%% comment\n{"a":1}\n%% after',
+  'json\n{"a":1 %% not a comment\n}',
+  '%%{init: {"theme":"dark"}}%%\njson\n{"a":1}',
+  'json\n%%{init: {"theme":"dark"}}%%\n{"a":1}',
+  '---\ntitle: T\n---\njson\n{"a":1}',
+  'json\r\n{"a":\r\n1}\r\n',
+  '\uFEFFjson\n{"a":1}',
+  'json\n\t{\t"a"\t:\t1\t}',
+  '  json\n  {"a":1}',
+];
+const JSON_KEYS = ['a', 'b', 'name', '', 'x y', 'ü', '😀', '$', 'a.b', '0', 'q\\"t'];
+const JSON_WORDS = ['{', '}', '[', ']', ',', ':', '"a"', '"b"', '1', '-2.5e3', 'true', 'false', 'null', 'tru', '01', '"un', '\\', 'classDef', 'class', 'style', 'direction', 'TB', '$.a', '$[0]', '@{', 'view:', 'collapsed', '%%', 'accTitle:', 'x', ''];
+function randomJsonValue(d) {
+  const r = rand();
+  if (d > 3 || r < 0.45) return any(['1', '-0.5', '1e5', '"s"', '"a b"', '""', '"😀"', 'true', 'false', 'null', '"\\n\\u0041"']);
+  if (r < 0.75) {
+    const ms = [];
+    for (let i = int(0, 4); i > 0; i--) ms.push(`"${any(JSON_KEYS)}":${randomJsonValue(d + 1)}`);
+    return `{${ms.join(any([',', ', ', ',\n  ']))}}`;
+  }
+  const vs = [];
+  for (let i = int(0, 4); i > 0; i--) vs.push(randomJsonValue(d + 1));
+  return `[${vs.join(',')}]`;
+}
+function randomJson(valid) {
+  const lines = [pick(0.9) ? any(['json', 'json-beta']) : any(['jsonx', '', 'json {}'])];
+  if (pick(0.3)) lines.push(`direction ${any(['LR', 'RL', 'TB', 'TD', 'BT', 'XX'])}`);
+  if (pick(0.15)) lines.push(any(['accTitle: T', 'accDescr: D', 'accDescr {\n x\n}']));
+  if (valid) lines.push(randomJsonValue(0));
+  else {
+    const w = [];
+    for (let j = int(1, 14); j > 0; j--) w.push(any(JSON_WORDS));
+    lines.push(w.join(pick(0.5) ? '' : ' '));
+  }
+  const paths = ['$', '$.a', '$.b', '$[0]', '$[1]', '$.a.b', '$.a[0]', '$["x y"]', '$.nope'];
+  for (let i = int(0, 4); i > 0; i--) {
+    const k = int(0, 4);
+    if (k === 0) lines.push(`classDef ${any(['c', 'default'])} ${any(['fill:#f96', 'stroke:red,stroke-width:2px', 'color:blue', 'bogus:1'])}`);
+    else if (k === 1) lines.push(`class ${any(paths)}${pick(0.3) ? `,${any(paths)}` : ''} c`);
+    else if (k === 2) lines.push(`style ${any(paths)} ${any(['fill:#ddd', 'stroke:red', 'color:#00f'])}`);
+    else if (k === 3) lines.push(`${any(paths)}@{ view: ${any(['collapsed', 'expanded', 'x'])} }`);
+    else lines.push('%% c');
+  }
+  return lines.join(pick(0.1) ? '\r\n' : '\n') + (pick(0.3) ? '\n' : '');
+}
+const jsonCases = [];
+const jsonSources = [...JSON_CURATED];
+for (let c = 0; c < 800; c++) jsonSources.push(randomJson(c % 3 !== 0));
+for (const src of jsonSources) {
+  const r = parseJson(src);
+  const { warnings: _w, ...model } = r.model;
+  jsonCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -4300,6 +4438,7 @@ writeFileSync(join(out, 'c4.json'), JSON.stringify(c4Cases, null, 1) + '\n');
 writeFileSync(join(out, 'c4beta.json'), JSON.stringify(c4bCases, null, 1) + '\n');
 writeFileSync(join(out, 'usecase.json'), JSON.stringify(ucCases, null, 1) + '\n');
 writeFileSync(join(out, 'agentflow.json'), JSON.stringify(afCases, null, 1) + '\n');
+writeFileSync(join(out, 'json.json'), JSON.stringify(jsonCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${c4bCases.length} c4-beta, ${ucCases.length} usecase, ${afCases.length} agentflow and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${c4bCases.length} c4-beta, ${ucCases.length} usecase, ${afCases.length} agentflow, ${jsonCases.length} JSON and ${yamlCases.length} YAML cases`,
 );

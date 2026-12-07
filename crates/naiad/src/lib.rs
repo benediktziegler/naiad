@@ -267,6 +267,10 @@ pub struct Options {
     #[cfg(feature = "venn")]
     #[serde(deserialize_with = "null_is_default")]
     pub venn: naiad_venn::VennConfig,
+    /// The `json` config section.
+    #[cfg(feature = "json")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub json: naiad_json::JsonConfig,
     /// The `wardley-beta` config section.
     #[cfg(feature = "wardley")]
     #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
@@ -574,6 +578,8 @@ impl Default for Options {
             ishikawa: naiad_ishikawa::IshikawaConfig::default(),
             #[cfg(feature = "venn")]
             venn: naiad_venn::VennConfig::default(),
+            #[cfg(feature = "json")]
+            json: naiad_json::JsonConfig::default(),
             #[cfg(feature = "wardley")]
             wardley: naiad_wardley::WardleyConfig::default(),
             #[cfg(feature = "railroad")]
@@ -1046,6 +1052,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "json")]
+        naiad_json::ID => Some(|src, pre, o, theme| {
+            naiad_json::render_preprocessed(
+                src,
+                pre,
+                &o.json,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "wardley")]
         naiad_wardley::ID => Some(|src, pre, o, theme| {
             naiad_wardley::render_preprocessed(
@@ -1207,6 +1224,10 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
             naiad_usecase::render_ascii_preprocessed(
                 src, pre, &o.usecase, theme, ascii, layout, &o.id,
             )
+        }),
+        #[cfg(feature = "json")]
+        naiad_json::ID => Some(|src, pre, o, ascii, layout, theme| {
+            naiad_json::render_ascii_preprocessed(src, pre, &o.json, theme, ascii, layout, &o.id)
         }),
         #[cfg(feature = "c4")]
         naiad_c4::ID | naiad_c4::BETA_ID => Some(|src, pre, o, ascii, _layout, theme| {
@@ -1389,8 +1410,8 @@ fn prepare<R>(
 /// Draws a diagram as text in character cells (upstream's `format: 'ascii'`): Unicode box
 /// drawing, or plain ASCII with `{"ascii": {"charset": "ascii"}}`. The text has `\n` line
 /// ends and no trailing spaces. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa,
-/// treeView, requirement, railroad, block, C4 and use case diagrams have a text form, as in
-/// Mermaid.
+/// treeView, requirement, railroad, block, C4, use case, agentflow and JSON diagrams have a
+/// text form, as in Mermaid.
 ///
 /// ```
 /// # #[cfg(feature = "flowchart")] {
@@ -2610,6 +2631,28 @@ mod tests {
         let sized = format!("---\nconfig:\n  venn:\n    width: 400\n    height: 300\n---\n{src}");
         let r = render_with_warnings(&sized, &Options::default()).unwrap();
         assert!(r.svg.contains("viewBox=\"0 0 400 300\""), "{}", r.svg);
+    }
+
+    #[cfg(feature = "json")]
+    #[test]
+    fn json_diagrams_render_as_in_mermaid_v13() {
+        let src = "json\n{\"name\":\"naiad\",\"tags\":[\"a\"]}\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "json" && d.in_mermaid_v13 && d.supported())
+        );
+        assert_eq!(detect(src).unwrap(), "json");
+        assert_eq!(detect("json-beta\n{}").unwrap(), "json");
+        assert_eq!(detect("jsonx\n{}"), None);
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains(">naiad</text>"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let o = Options::from_json(r#"{"json":{"collapseDepth":1,"nope":1}}"#).unwrap();
+        assert_eq!(o.json.collapse_depth, Some(serde_json::json!(1)));
+        assert_eq!(o.unknown_keys(), ["json.nope"]);
+        let text = render_ascii(src, &Options::default()).unwrap();
+        assert!(text.contains("naiad"), "{text}");
     }
 
     #[cfg(feature = "wardley")]

@@ -20,7 +20,7 @@ test = false
 doctest = false
 
 [features]
-default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow"]
+default = ["pie", "flowchart", "sequence", "class", "state", "er", "journey", "timeline", "quadrant", "info", "packet", "sankey", "cynefin", "radar", "mindmap", "treemap", "kanban", "gitgraph", "xychart", "venn", "gantt", "wardley", "ishikawa", "eventmodeling", "treeview", "architecture", "requirement", "railroad", "block", "c4", "usecase", "agentflow", "json"]
 ## Pie charts.
 pie = ["naiad/pie"]
 ## Flowcharts.
@@ -65,6 +65,7 @@ wardley = ["naiad/wardley"]
 railroad = ["naiad/railroad"]
 usecase = ["naiad/usecase"]
 agentflow = ["naiad/agentflow"]
+json = ["naiad/json"]
 eventmodeling = ["naiad/eventmodeling"]
 treeview = ["naiad/treeview"]
 ## PNG and JPEG output (`renderImage`). Not in `default`: it adds resvg and the Liberation
