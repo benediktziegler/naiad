@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-quadrant 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,7 +6,7 @@
 
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attrs, SvgWriter, Value, check_color, rotate, transforms, translate};
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::config::QuadrantChartConfig;
@@ -132,8 +132,11 @@ fn measure_all(
     layout: &QuadrantLayout,
     family: &str,
     measurer: &dyn Measurer,
-    inline: &Inline,
+    theme: &Theme,
 ) -> Labels {
+    let inline = theme.inline();
+    // A markdown string the parser unwrapped is marked; the title keeps its quotes (#1368).
+    let source = |at: &Anchor| theme.read_label(&at.label.text, at.label.markdown);
     // Upstream measures the labels above or left of the square, then the title, first (for
     // their lifts): their inline spans warn in that order.
     let font_of = |at: &Anchor| Font {
@@ -142,10 +145,10 @@ fn measure_all(
         weight: FONT_WEIGHT,
     };
     for l in layout.axis_labels.iter().filter(|l| l.before) {
-        inline.extract(&l.text.label.text, &font_of(&l.text), measurer);
+        inline.extract(&source(&l.text).text, &font_of(&l.text), measurer);
     }
     if let Some((_, t)) = &layout.title {
-        inline.extract(&t.label.text, &font_of(t), measurer);
+        inline.extract(&source(t).text, &font_of(t), measurer);
     }
     let boxes: Vec<LabelBox> = anchors(layout)
         .iter()
@@ -155,15 +158,16 @@ fn measure_all(
                 size: at.font_size,
                 weight: FONT_WEIGHT,
             };
-            // No wrap width: labels break only where they say so.
+            // Wrap to the anchor's limit (D809), or only where the label breaks when unset.
+            let source = source(at);
             layout_label_with(
-                &at.label.text,
+                &source.text,
                 &font,
-                f64::INFINITY,
+                at.wrap_width.unwrap_or(f64::INFINITY),
                 measurer,
                 LabelOptions {
                     inline: Some(inline),
-                    markdown: at.label.markdown,
+                    markup: source.markup,
                     style: Style::NONE,
                     keep_words: false,
                     ..Default::default()
@@ -322,7 +326,7 @@ pub fn render_quadrant(
 ) -> String {
     let theme = ctx.theme;
     let family = theme.value("fontFamily");
-    let labels = measure_all(layout, &family, ctx.measurer, theme.inline());
+    let labels = measure_all(layout, &family, ctx.measurer, theme);
     let paint = paints(theme, layout);
     let b = bounds(layout, &paint, &labels);
     let mut w = SvgWriter::new();
