@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/parser/text.ts`.
+// Ported from @mermaid-js/diagram-usecase 13.0.0-beta.5, `src/parser/text.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Text as v12 drew it. v12's lexer read every `#name;` / `#123;` code as a placeholder
@@ -95,7 +95,7 @@ mod tests {
 
     #[test]
     fn shows_codes() {
-        assert_eq!(shown("a ﬂ°°35¶ß b ﬂ°amp¶ß c ﬂ°nope¶ß"), "a # b & c &nope;");
+        assert_eq!(shown("a ﬂ°°35¶ß b ﬂ°amp¶ß c ﬂ°nope¶ß"), "a # b & c #nope;");
         assert_eq!(shown("ﬂ° x"), "ﬂ° x");
     }
 

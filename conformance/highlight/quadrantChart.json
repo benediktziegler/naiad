@@ -11,6 +11,7 @@
   "corpus/quadrant/edge-coordinates.mmd": [[[0,"keyword"]],[[0,""],[3,"delimiter"],[6,"number"],[7,"delimiter"],[9,"number"],[10,"delimiter"]],[[0,""],[3,"delimiter"],[6,"number"],[7,"delimiter"],[9,"number"],[10,"delimiter"]],[[0,""],[3,"delimiter"],[6,"number"],[7,"delimiter"],[9,"number"],[10,"delimiter"]],[[0,""],[3,"delimiter"],[6,"number"],[7,"delimiter"],[9,"number"],[10,"delimiter"]],[[0,""],[3,"delimiter"],[6,"number"],[12,"delimiter"],[14,"number"],[20,"delimiter"]],[]],
   "corpus/quadrant/empty.mmd": [[[0,"keyword"]],[]],
   "corpus/quadrant/entities.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"],[7,"string"]],[[0,"keyword"],[13,""]],[[0,""],[13,"delimiter"],[16,"number"],[19,"delimiter"],[21,"number"],[24,"delimiter"]],[]],
+  "corpus/quadrant/entity-unknown-name.mmd": [[[0,"keyword"]],[[0,""],[2,"keyword"],[7,"string"]],[[0,"keyword"],[9,""],[12,"operator"],[17,""]],[[0,"keyword"],[9,""],[12,"operator"],[17,""]],[]],
   "corpus/quadrant/error-axis.mmd": [[[0,"keyword"]],[[0,"keyword"]],[]],
   "corpus/quadrant/error-bad-coordinate.mmd": [[[0,"keyword"]],[[0,""],[3,"delimiter"],[6,""],[10,"number"],[13,""]],[]],
   "corpus/quadrant/error-bad-style.mmd": [[[0,"keyword"]],[[0,""],[3,"delimiter"],[6,"number"],[9,"delimiter"],[11,"number"],[14,"delimiter"],[16,""]],[]],

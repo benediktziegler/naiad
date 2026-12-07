@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/parser/v12-text.ts`,
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.5, `src/parser/v12-text.ts`,
 // `src/parser/rules.ts`, `src/parser/lexer.ts` and `src/parser/tokens-api.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/ascii/draw.ts` (a copy of
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.5, `src/ascii/draw.ts` (a copy of
 // flowchart's).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

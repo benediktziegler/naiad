@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/text.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/parser/text.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Small text helpers the box pass and the lexer share: v12's entity syntax. Text is UTF-16.
