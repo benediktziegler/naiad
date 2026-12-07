@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/router.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/orthogonalRouter/router.ts`, with
+// @mermaid-js/core 13.0.0-beta.5's changes (track coordinates kept clear of boxes).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `routeEdgesOrthogonal`: routes each edge as an axis-aligned polyline between ports on the
@@ -1446,9 +1447,45 @@ pub fn route_edges_orthogonal(layout: &mut Layout, direction: &str) {
                 .collect();
             js_sort(&mut left, |&a, &b| jsnum::cmp(score(b) - score(a)));
             js_sort(&mut right, |&a, &b| jsnum::cmp(score(a) - score(b)));
+            // v13 (#1426): the coordinate a segment takes on its track, kept clear of the boxes
+            // the search routed it around: else the same offset on the pipe's other side, or
+            // the pipe itself. A track may pass the edge's own two boxes, as the search's may,
+            // but not run through their inside.
+            let vertical = !r.pipes[pipe].horizontal;
+            let clear_track_coord = |s: &ClusterEntry, coord: f64| {
+                let e = &layout.edges[edges[s.0]];
+                let (start, end) = (e.start.as_str(), e.end.as_str());
+                let inside = |a: P, b: P| {
+                    obstacles.iter().any(|o| {
+                        let id = obstacle_id(o);
+                        (id == start || id == end)
+                            && a.x.max(b.x) > o.min_x + NODE_PADDING + 1.0
+                            && a.x.min(b.x) < o.max_x - NODE_PADDING - 1.0
+                            && a.y.max(b.y) > o.min_y + NODE_PADDING + 1.0
+                            && a.y.min(b.y) < o.max_y - NODE_PADDING - 1.0
+                    })
+                };
+                let blocked = |c: f64| {
+                    let (a, b) = if vertical {
+                        (P::new(c, s.3), P::new(c, s.4))
+                    } else {
+                        (P::new(s.3, c), P::new(s.4, c))
+                    };
+                    is_segment_blocked(a, b, start, end) || inside(a, b)
+                };
+                if !blocked(coord) {
+                    return coord;
+                }
+                let mirrored = 2.0 * pc - coord;
+                if blocked(mirrored) { pc } else { mirrored }
+            };
             let mut assign = |track: usize, coord: f64| {
                 for s in cluster.iter().filter(|s| s.2 == track) {
-                    let c = if straight.contains(&s.0) { pc } else { coord };
+                    let c = if straight.contains(&s.0) {
+                        pc
+                    } else {
+                        clear_track_coord(s, coord)
+                    };
                     seg_coords.insert((s.0, s.1), c);
                 }
             };

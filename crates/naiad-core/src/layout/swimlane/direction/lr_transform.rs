@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/swimlane/direction/lrTransform.ts`.
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/direction/lrTransform.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Turning the canonical top-to-bottom layout into LR, RL or BT.
@@ -195,8 +195,13 @@ pub fn apply_lr(layout: &mut Layout, direction: &str) -> bool {
         .collect();
     let band = left_title_band_width(lanes.iter().map(|&i| &layout.nodes[i]));
     // `rotateContent`.
+    let placed: Vec<usize> = content
+        .iter()
+        .copied()
+        .filter(|&i| layout.nodes[i].x.is_some() && layout.nodes[i].y.is_some())
+        .collect();
     let (mut min_x, mut min_y) = (f64::INFINITY, f64::INFINITY);
-    for &i in &content {
+    for &i in &placed {
         let n = &layout.nodes[i];
         min_x = jsnum::min(min_x, n.x.unwrap_or(0.0));
         min_y = jsnum::min(min_y, n.y.unwrap_or(0.0));
@@ -210,7 +215,7 @@ pub fn apply_lr(layout: &mut Layout, direction: &str) -> bool {
             .map(|&i| &layout.nodes[i])
             .collect::<Vec<_>>(),
     );
-    for &i in &content {
+    for &i in &placed {
         let n = &mut layout.nodes[i];
         let (x0, y0) = (n.x.unwrap_or(0.0), n.y.unwrap_or(0.0));
         n.x = Some((y0 - min_y) * stretch + band);

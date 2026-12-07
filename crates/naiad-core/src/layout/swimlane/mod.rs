@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/swimlane/` (`index.ts`,
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/` (`index.ts`,
 // `swimlane.ts`, `layoutCore.ts`, `layoutData.ts`, `config.ts`), itself ported from Mermaid
 // 12's `src/rendering-util/layout-algorithms/swimlanes/`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -432,8 +432,14 @@ pub fn run_core(data: &mut Layout) {
     }
     turned::route_for_direction(data, &direction);
     direction::post_process(data, &direction);
-    self_loops::route_self_loops(data);
+    // v13: ends v12 leaves off their (turned) boxes go back on them.
     terminal_reattach::reattach_terminals(data);
+    // v13: lanes hold every route, now that flowchart's groups have 20 padding.
     lane_fit::fit_lanes_to_routes(data);
+    // v12's router skips self-loops; v13's model routes every edge, widening lanes as needed.
+    self_loops::route_self_loops(data);
+    // Along-flow self-loops can extend past the lanes; grow along the flow to hold them too.
+    lane_fit::fit_lanes_to_routes(data);
+    // v13: a lane is at least as wide across the flow as its title.
     lane_fit::fit_lanes_to_titles(data);
 }
