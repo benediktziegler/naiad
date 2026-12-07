@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/detect.ts`, `src/parser/index.ts` and `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -28,7 +28,7 @@ use naiad_core::{Diagnostic, Range, Severity};
 use crate::boxdraw::{BoxDrawing, BoxErrorKind};
 use crate::convert::{
     ACC_DESCR, ACC_TITLE, TITLE, acc_descr_value, acc_title_value, bare_value, class_value,
-    desc_value, icon_value, indent_value, node_name, quoted_value, title_value,
+    desc_value, icon_value, indent_value, markdown_name, node_name, quoted_value, title_value,
 };
 use crate::lexer::{Lexed, lex, source_of};
 use crate::model::{ParsedNode, TreeViewModel, build_tree};
@@ -740,6 +740,8 @@ impl<'a> TreeViewParser<'a> {
         }
         let mut node = ParsedNode {
             name,
+            // A quoted name wholly in backticks, with no backtick inside, is a markdown string.
+            markdown: quoted && markdown_name(&quoted_value(&image)),
             directory,
             level,
             range: Range::default(),

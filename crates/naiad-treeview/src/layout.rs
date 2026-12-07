@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts` and `src/layout/extent.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -7,7 +7,8 @@
 //! descriptions in one column; and the highlight boxes.
 
 use naiad_core::jsnum::{max, min};
-use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::theme::Theme;
 
 use crate::config::TreeViewOptions;
 use crate::icons::resolve_icon;
@@ -65,6 +66,8 @@ pub struct Text {
     pub width: f64,
     /// Line height (0 for an empty text).
     pub height: f64,
+    /// A label drawn as lines of runs: a name the label rule read something in.
+    pub runs: Option<LabelBox>,
 }
 
 /// A row's icon: its qualified name and its box.
@@ -142,6 +145,7 @@ pub struct TreeViewLayout {
 
 struct Frame<'a> {
     options: &'a TreeViewOptions,
+    theme: &'a Theme,
     measurer: &'a dyn Measurer,
     font: Font,
     bold: Font,
@@ -166,7 +170,151 @@ impl Frame<'_> {
                 self.measurer.width(text, font, style)
             },
             height: if empty { 0.0 } else { self.line_height },
+            runs: None,
         }
+    }
+
+    /// A node's name as it is drawn: as written when the label rule reads nothing in it, else
+    /// the label the rule gives, drawn as lines of runs.
+    fn label(&self, name: &str, directory: bool, markdown: bool) -> Text {
+        let font = if directory { &self.bold } else { &self.font };
+        let style = if directory { Style::BOLD } else { Style(0) };
+        if !markdown && nothing_read(name) {
+            return self.measure(name, font, style);
+        }
+        let written = if markdown && name.len() >= 2 {
+            &name[1..name.len() - 1]
+        } else {
+            name
+        };
+        let source = self.theme.read_label(written, markdown);
+        // A plain name with nothing the rule reads: as written, its blank runs kept.
+        if source.markup == naiad_core::text::Markup::Plain && !reads(name) {
+            return self.measure(name, font, style);
+        }
+        let laid = layout_label_with(
+            &source.text,
+            font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
+                style,
+                ..LabelOptions::default()
+            },
+        );
+        let text = naiad_core::text::decode_entities(name);
+        match as_written(&laid, &text, style) {
+            // As v12 drew it: its blank runs kept, measured once.
+            Some(width) if collapsed(&text) == laid_text(&laid) && !text.is_empty() => Text {
+                text: text.clone(),
+                size: font.size,
+                style,
+                x: 0.0,
+                y: 0.0,
+                width,
+                height: self.line_height,
+                runs: None,
+            },
+            Some(_) => self.measure(name, font, style),
+            None => self.runs_text(laid, font, style),
+        }
+    }
+
+    /// A label drawn as lines of runs. Its first line is as high as a plain label, and each
+    /// line after it adds the label layout's line height.
+    fn runs_text(&self, laid: LabelBox, font: &Font, style: Style) -> Text {
+        let lines = laid.lines.len();
+        Text {
+            text: laid
+                .lines
+                .iter()
+                .map(|l| l.iter().map(|r| r.text.as_str()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n"),
+            size: font.size,
+            style,
+            x: 0.0,
+            y: 0.0,
+            width: laid.width,
+            height: if lines == 0 {
+                0.0
+            } else {
+                self.line_height + (lines - 1) as f64 * laid.line_height
+            },
+            runs: Some(laid),
+        }
+    }
+}
+
+/// What the label rule may read in a plain name, besides markdown: a tag, a written `\n` (a
+/// backslash), a line break. A plain name without them is drawn as written.
+fn reads(name: &str) -> bool {
+    name.contains(['<', '\\', '\n', '\r'])
+}
+
+/// A name the label rule reads nothing in, in either mode: no tag, backslash or line break, no
+/// emphasis or code mark and no list marker at its start. It is drawn as written without asking
+/// the handler.
+fn nothing_read(name: &str) -> bool {
+    if name.contains(['<', '\\', '\n', '\r', '*', '_', '`']) {
+        return false;
+    }
+    // `^(?!\s*[-+*]\s)`: no list marker at its start.
+    let rest = name.trim_start_matches(|c: char| c.is_whitespace());
+    !(rest.starts_with(['-', '+', '*'])
+        && rest[1..].chars().next().is_some_and(char::is_whitespace))
+}
+
+/// The laid-out label's text, lines joined by a line break.
+fn laid_text(laid: &LabelBox) -> String {
+    laid.lines
+        .iter()
+        .map(|l| l.iter().map(|r| r.text.as_str()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// `text` with each run of blanks as one blank and none at its ends, as the label layout keeps
+/// it.
+fn collapsed(text: &str) -> String {
+    let mut out = String::new();
+    let mut blank = false;
+    for c in text.chars() {
+        if c == ' ' || c == '\t' {
+            blank = true;
+            continue;
+        }
+        if blank && !out.is_empty() {
+            out.push(' ');
+        }
+        blank = false;
+        out.push(c);
+    }
+    out
+}
+
+/// The width of the one run of `laid` when the label rule read nothing in `text` (the name, its
+/// entities decoded): one line of one run in the base style. Else `None`: a tag, a markdown
+/// string or a line break changed what is drawn.
+fn as_written(laid: &LabelBox, text: &str, style: Style) -> Option<f64> {
+    if laid.lines.len() > 1 {
+        return None;
+    }
+    let empty = Vec::new();
+    let line = laid.lines.first().unwrap_or(&empty);
+    if line.len() > 1 {
+        return None;
+    }
+    match line.first() {
+        Some(run) => {
+            if run.style != style || run.is_box() {
+                return None;
+            }
+            (run.text == collapsed(text)).then_some(run.width)
+        }
+        None => (collapsed(text).is_empty()).then_some(0.0),
     }
 }
 
@@ -174,6 +322,7 @@ impl Frame<'_> {
 pub fn layout_tree_view(
     model: &TreeViewModel,
     options: &TreeViewOptions,
+    theme: &Theme,
     family: &str,
     size: f64,
     measurer: &dyn Measurer,
@@ -186,6 +335,7 @@ pub fn layout_tree_view(
     let vm = measurer.metrics(&font);
     let frame = Frame {
         options,
+        theme,
         measurer,
         bold: Font {
             weight: 700,
@@ -238,11 +388,8 @@ fn place_rows(model: &TreeViewModel, frame: &Frame<'_>) -> (Vec<Row>, Vec<Option
         } else {
             0.0
         };
-        let mut label = if directory {
-            frame.measure(name, &frame.bold, Style::BOLD)
-        } else {
-            frame.measure(name, &frame.font, Style(0))
-        };
+        let markdown = node.is_some_and(|k| model.nodes[k].markdown);
+        let mut label = frame.label(name, directory, markdown);
         let height = label.height + 2.0 * o.padding_y;
         let index = rows.len();
         label.x = indent + o.padding_x + slot;
