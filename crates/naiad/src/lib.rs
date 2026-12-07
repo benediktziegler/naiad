@@ -1582,6 +1582,7 @@ fn render_literal<'a>(
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(&options);
     warnings.append(&mut rendered.warnings);
+    hint_packages(&mut warnings);
     rendered.warnings = warnings;
     Ok((rendered, options))
 }
