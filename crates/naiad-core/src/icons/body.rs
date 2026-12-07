@@ -8,7 +8,7 @@
 use super::attrs::{Report, read_attrs};
 use crate::preprocess::is_space;
 use crate::svg::{Attrs, Child, Fragment};
-use crate::text::entity_at;
+use crate::text::xml_entity_at;
 
 const SHAPES: &[&str] = &[
     "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text",
@@ -39,7 +39,7 @@ fn decode(text: &str) -> String {
     let mut from = 0;
     let mut search = 0;
     while let Some(at) = text[search..].find('&').map(|i| i + search) {
-        match entity_at(text, at) {
+        match xml_entity_at(text, at) {
             Some((decoded, len)) => {
                 out.push_str(&text[from..at]);
                 out.push_str(&decoded);

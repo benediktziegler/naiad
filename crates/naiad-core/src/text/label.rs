@@ -1,6 +1,7 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`,
 // 13.0.0-alpha.3 (inline boxes) and 13.0.0-alpha.4 (markup modes, hyphen breaks, kept
-// zero-width spaces, `<script>` and `<style>` contents).
+// zero-width spaces, `<script>` and `<style>` contents) and 13.0.0-beta.5 (references without
+// `;`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.
@@ -570,21 +571,29 @@ fn tag_at(s: &str, i: usize) -> Option<(bool, Style, usize)> {
 }
 
 const NAMED_ENTITIES: &[(&str, &str)] = &[
+    // HTML's legacy names, which it also reads without `;` (D709): the first `LEGACY` of them.
     ("amp", "&"),
     ("lt", "<"),
     ("gt", ">"),
     ("quot", "\""),
-    ("apos", "'"),
     ("nbsp", "\u{a0}"),
     ("shy", "\u{ad}"),
     ("copy", "©"),
     ("reg", "®"),
-    ("trade", "™"),
     ("deg", "°"),
     ("plusmn", "±"),
     ("times", "×"),
     ("divide", "÷"),
     ("middot", "·"),
+    ("sect", "§"),
+    ("para", "¶"),
+    ("pound", "£"),
+    ("yen", "¥"),
+    ("cent", "¢"),
+    ("laquo", "«"),
+    ("raquo", "»"),
+    ("apos", "'"),
+    ("trade", "™"),
     ("bull", "•"),
     ("hellip", "…"),
     ("ndash", "–"),
@@ -593,14 +602,7 @@ const NAMED_ENTITIES: &[(&str, &str)] = &[
     ("rsquo", "’"),
     ("ldquo", "“"),
     ("rdquo", "”"),
-    ("laquo", "«"),
-    ("raquo", "»"),
-    ("sect", "§"),
-    ("para", "¶"),
     ("euro", "€"),
-    ("pound", "£"),
-    ("yen", "¥"),
-    ("cent", "¢"),
     ("larr", "←"),
     ("rarr", "→"),
     ("uarr", "↑"),
@@ -643,6 +645,14 @@ const NAMED_ENTITIES: &[(&str, &str)] = &[
     ("ast", "*"),
 ];
 
+/// How many of [`NAMED_ENTITIES`] HTML also decodes without `;`, in text even as the start of a
+/// longer word (D709).
+const LEGACY: usize = 20;
+
+fn is_word(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_'
+}
+
 /// `text` with every character reference decoded, for text that is drawn without
 /// [`layout_label_with`] (upstream's `decodeEntities`). A reference [`entity_at`] does not know
 /// stays as written.
@@ -650,7 +660,7 @@ pub fn decode_entities(text: &str) -> String {
     if !text.contains('&') {
         return text.to_owned();
     }
-    // `/&[#\w]+;/g`
+    // `/&[#\w]+;?/g`
     let b = text.as_bytes();
     let mut out = String::with_capacity(text.len());
     let mut from = 0;
@@ -661,65 +671,105 @@ pub fn decode_entities(text: &str) -> String {
             continue;
         }
         let mut j = i + 1;
-        while j < b.len() && (b[j] == b'#' || b[j].is_ascii_alphanumeric() || b[j] == b'_') {
+        while j < b.len() && (b[j] == b'#' || is_word(b[j])) {
             j += 1;
         }
-        if j == i + 1 || b.get(j) != Some(&b';') {
+        if j == i + 1 {
             i += 1;
             continue;
         }
-        let all = &text[i..=j];
+        if b.get(j) == Some(&b';') {
+            j += 1;
+        }
+        let all = &text[i..j];
         out.push_str(&text[from..i]);
         match entity_at(all, 0) {
-            Some((decoded, len)) if len == all.len() => out.push_str(&decoded),
             Some((decoded, len)) => {
                 out.push_str(&decoded);
                 out.push_str(&all[len..]);
             }
             None => out.push_str(all),
         }
-        i = j + 1;
+        i = j;
         from = i;
     }
     out.push_str(&text[from..]);
     out
 }
 
-/// Decodes the character reference at `at`: (text, length replaced).
+/// Decodes the character reference at `at` as HTML does in text (D709): a numeric reference or
+/// a legacy name needs no `;`. Returns (text, length replaced).
 pub fn entity_at(s: &str, at: usize) -> Option<(String, usize)> {
-    let rest = &s[at + 1..];
-    let semi = rest.find(';')?;
-    let body = &rest[..semi];
-    let len = semi + 2;
-    let code = if let Some(hex) = body
-        .strip_prefix(['#'])
-        .and_then(|h| h.strip_prefix(['x', 'X']))
-    {
-        if hex.is_empty() || hex.len() > 6 || !hex.bytes().all(|c| c.is_ascii_hexdigit()) {
+    entity_at_with(s, at, false)
+}
+
+/// [`entity_at`] as XML reads references: every reference needs its `;` and a name is read
+/// whole.
+pub fn xml_entity_at(s: &str, at: usize) -> Option<(String, usize)> {
+    entity_at_with(s, at, true)
+}
+
+/// `/&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z][A-Za-z\d]*))(;?)/y` at `at`, then upstream's
+/// `entityAt`.
+fn entity_at_with(s: &str, at: usize, xml: bool) -> Option<(String, usize)> {
+    let b = s.as_bytes();
+    if b.get(at) != Some(&b'&') {
+        return None;
+    }
+    let run = |from: usize, ok: fn(&u8) -> bool| {
+        from + b[from.min(b.len())..].iter().take_while(|c| ok(c)).count()
+    };
+    let p = at + 1;
+    let (end, numeric) = if b.get(p) == Some(&b'#') {
+        let d = run(p + 1, u8::is_ascii_digit);
+        if d > p + 1 {
+            (d, Some((&s[p + 1..d], 10)))
+        } else if matches!(b.get(p + 1), Some(b'x' | b'X')) {
+            let h = run(p + 2, u8::is_ascii_hexdigit);
+            if h == p + 2 {
+                return None;
+            }
+            (h, Some((&s[p + 2..h], 16)))
+        } else {
             return None;
         }
-        u32::from_str_radix(hex, 16).ok()?
-    } else if let Some(dec) = body.strip_prefix('#') {
-        if dec.is_empty() || dec.len() > 7 || !dec.bytes().all(|c| c.is_ascii_digit()) {
-            return None;
-        }
-        dec.parse().ok()?
+    } else if b.get(p).is_some_and(u8::is_ascii_alphabetic) {
+        (run(p + 1, u8::is_ascii_alphanumeric), None)
     } else {
-        let b = body.as_bytes();
-        let ok = (2..=32).contains(&b.len())
-            && b[0].is_ascii_alphabetic()
-            && b.iter().all(u8::is_ascii_alphanumeric);
-        if !ok {
-            return None;
-        }
-        let (_, text) = NAMED_ENTITIES.iter().find(|(n, _)| *n == body)?;
-        return Some(((*text).to_owned(), len));
+        return None;
+    };
+    let semi = b.get(end) == Some(&b';');
+    if xml && !semi {
+        return None;
+    }
+    let length = end + usize::from(semi) - at;
+    let Some((digits, radix)) = numeric else {
+        return named_at(&s[p..end], length, semi, xml);
     };
     // NUL, surrogates and out-of-range code points become U+FFFD, as in HTML.
-    let ch = char::from_u32(code)
-        .filter(|_| code > 0)
+    let code = u32::from_str_radix(digits.trim_start_matches('0'), radix)
+        .ok()
+        .or(digits.bytes().all(|c| c == b'0').then_some(0));
+    let ch = code
+        .filter(|&c| c > 0)
+        .and_then(char::from_u32)
         .unwrap_or('\u{fffd}');
-    Some((ch.to_string(), len))
+    Some((ch.to_string(), length))
+}
+
+/// A named reference: the whole name with its `;`, or else the longest legacy name it starts with.
+fn named_at(name: &str, length: usize, semi: bool, xml: bool) -> Option<(String, usize)> {
+    if semi && let Some((_, text)) = NAMED_ENTITIES.iter().find(|(n, _)| *n == name) {
+        return Some(((*text).to_owned(), length));
+    }
+    let top = if xml { 0 } else { name.len() };
+    for n in (2..=top).rev() {
+        let legacy = &name[..n];
+        if let Some((_, text)) = NAMED_ENTITIES[..LEGACY].iter().find(|(l, _)| *l == legacy) {
+            return Some(((*text).to_owned(), n + 1));
+        }
+    }
+    None
 }
 
 /// Splits one line into styled pieces: HTML subset tags and character references, and in
@@ -1257,6 +1307,22 @@ fn run(text: String, style: Style, width: f64, size: f64, from: f64) -> Run {
 mod tests {
     use super::*;
     use crate::text::TableMeasurer;
+
+    #[test]
+    fn decodes_references_as_html_does() {
+        assert_eq!(decode_entities("a&#65 b &#x41x"), "aA b Ax");
+        assert_eq!(
+            decode_entities("&lt x &ampy; &LT; &bogus;"),
+            "< x &y; &LT; &bogus;"
+        );
+        assert_eq!(
+            decode_entities("&apos &apos; &#0; &#99999999999"),
+            "&apos ' \u{fffd} \u{fffd}"
+        );
+        assert_eq!(xml_entity_at("&amp", 0), None);
+        assert_eq!(xml_entity_at("&ampy;", 0), None);
+        assert_eq!(xml_entity_at("&amp;", 0), Some(("&".to_owned(), 5)));
+    }
 
     fn font() -> Font {
         Font {
