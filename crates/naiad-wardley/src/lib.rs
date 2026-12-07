@@ -96,14 +96,9 @@ pub fn render_preprocessed(
         return Err(Error::Parse { diagnostics });
     }
     let theme = Theme::with_tables(theme, &[&tables::WARDLEY], id, &mut diagnostics);
-    let laid = layout_wardley(
-        &model,
-        config,
-        &theme.value("fontFamily"),
-        measurer,
-        &mut diagnostics,
-    );
+    let laid = layout_wardley(&model, config, &theme, measurer, &mut diagnostics);
     let svg = render_wardley(&model, &laid, &theme, config.use_max_width(), id)?;
+    diagnostics.extend(theme.inline().take());
     Ok(Rendered {
         svg,
         warnings: diagnostics,

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/parser/convert.ts`.
+// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/parser/convert.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Value conversion as v12 ran it: Langium's default string converter for quoted names,
@@ -68,6 +68,24 @@ fn decode_references(text: &str) -> String {
 /// unescaped (Langium's `convertEscapeCharacter`). Not trimmed.
 pub fn string_value(image: &str) -> String {
     langium::convert_string(image)
+}
+
+/// A quoted string as the label rule reads it (#1368): the value of the cooked token (whose
+/// codes are character references), and, for a double-quoted markdown string (`"`…`"`), the
+/// mark and the text without its backticks. A single-quoted one is no markdown string.
+pub fn quoted_label(cooked: &str, double: bool) -> crate::model::Drawn {
+    let text = string_value(cooked);
+    let inner = text
+        .strip_prefix('`')
+        .and_then(|t| t.strip_suffix('`'))
+        .filter(|t| !t.contains('`'));
+    match inner {
+        Some(md) if double => crate::model::Drawn {
+            text: md.to_owned(),
+            markdown: true,
+        },
+        _ => crate::model::Drawn::plain(text),
+    }
 }
 
 /// `;` and the rest of the line: v12's wardley value converter, `substring(1).trim()`.

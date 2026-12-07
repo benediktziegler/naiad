@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts` and `src/layout/geometry.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -10,11 +10,14 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::{PI, SQRT_2};
 
 use naiad_core::jsnum::{max as js_max, min as js_min};
-use naiad_core::text::{Font, Measurer, Style};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, LabelSource, Markup, Measurer, layout_label_with,
+};
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 
 use crate::config::{LayoutConfig, WardleyConfig};
-use crate::model::{Accelerator, Flow, Node, NodeClass, WardleyModel};
+use crate::model::{Accelerator, Drawn, Flow, Node, NodeClass, WardleyModel};
 use crate::normalise::WARDLEY_LINK_DROPPED;
 
 /// Custom stage boundaries outside [0, 1], clamped.
@@ -218,7 +221,7 @@ pub enum Baseline {
     Central,
 }
 
-/// A placed text, one literal line.
+/// A placed text, laid out as a label.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Text {
     /// Its box's left.
@@ -229,7 +232,7 @@ pub struct Text {
     pub width: f64,
     /// Its height.
     pub height: f64,
-    /// The text as drawn (white space collapsed).
+    /// The text as drawn: its runs' text, its lines joined by `\n`.
     pub text: String,
     /// Its font.
     pub font: Font,
@@ -241,6 +244,10 @@ pub struct Text {
     pub baseline: Baseline,
     /// Its turn about the anchor, in degrees.
     pub rotate: f64,
+    /// Its laid-out lines.
+    pub label: LabelBox,
+    /// How it was read.
+    pub markup: Markup,
 }
 
 /// The axes.
@@ -429,69 +436,80 @@ struct Fonts {
     accelerator: Font,
 }
 
-/// Places texts as v12's `.text()` drew them.
+/// Texts laid out by core's label layout in their font without wrapping, and boxed on `at`: the
+/// first line where v12's `text-anchor` and `dominant-baseline` put v12's one line, any further
+/// lines below it. A label is read by the label rule (`read_label`, #1368), which also gives the
+/// render its one `MARKDOWN_NOT_READ`; a fixed text (an axis name, a default stage, an
+/// annotation number) is plain.
 struct Type<'a> {
     measurer: &'a dyn Measurer,
+    theme: &'a Theme,
     fonts: Fonts,
 }
 
-/// XML white space runs as one space, trimmed.
-fn collapse(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut blank = false;
-    for c in text.chars() {
-        if matches!(c, ' ' | '\t' | '\n' | '\r') {
-            blank = true;
-            continue;
-        }
-        if blank {
-            out.push(' ');
-            blank = false;
-        }
-        out.push(c);
-    }
-    if blank {
-        out.push(' ');
-    }
-    naiad_core::preprocess::js_trim(&out).to_owned()
+/// What a text is: a fixed one, read as plain text, or an author's label.
+enum Source<'a> {
+    Fixed(&'a str),
+    Label(&'a Drawn),
 }
 
 impl Type<'_> {
     fn place(
         &self,
-        text: &str,
+        text: Source<'_>,
         font: &Font,
         at: Point,
         anchor: Anchor,
         baseline: Baseline,
         rotate: f64,
     ) -> Text {
-        let drawn = collapse(text);
-        let width = if drawn.is_empty() {
-            0.0
-        } else {
-            self.measurer.width(&drawn, font, Style::NONE)
+        let source = match text {
+            Source::Fixed(text) => LabelSource {
+                text: text.to_owned(),
+                markup: Markup::Plain,
+            },
+            Source::Label(d) => self.theme.read_label(&d.text, d.markdown),
         };
-        let vm = self.measurer.metrics(font);
+        let label = layout_label_with(
+            &source.text,
+            font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
+                ..LabelOptions::default()
+            },
+        );
+        let width = label.width;
         let shift = match anchor {
             Anchor::Start => 0.0,
             Anchor::Middle => 0.5,
         };
+        let text = label
+            .lines
+            .iter()
+            .map(|line| line.iter().map(|run| run.text.as_str()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
         Text {
             x: at.x - shift * width,
             y: if baseline == Baseline::Auto {
-                at.y - vm.ascent
+                at.y - label.baseline
             } else {
-                at.y - vm.line_height / 2.0
+                at.y - label.line_height / 2.0
             },
             width,
-            height: vm.line_height,
-            text: drawn,
+            // An empty text keeps one line's height, as v12's empty `<text>` had.
+            height: label.height.max(label.line_height),
+            text,
             font: font.clone(),
             at,
             anchor,
             baseline,
             rotate,
+            markup: source.markup,
+            label,
         }
     }
 }
@@ -525,10 +543,11 @@ impl Frame {
 pub fn layout_wardley(
     model: &WardleyModel,
     config: &WardleyConfig,
-    font_family: &str,
+    theme: &Theme,
     measurer: &dyn Measurer,
     warn: &mut Vec<Diagnostic>,
 ) -> WardleyLayout {
+    let font_family = theme.value("fontFamily");
     let config = config.layout(model.size.as_ref(), warn);
     let LayoutConfig {
         width,
@@ -548,6 +567,7 @@ pub fn layout_wardley(
     };
     let ty = Type {
         measurer,
+        theme,
         fonts: Fonts {
             title: font(config.axis_font_size * m::TITLE_SCALE, m::BOLD),
             axis: font(config.axis_font_size, m::BOLD),
@@ -562,9 +582,9 @@ pub fn layout_wardley(
         },
     };
     let fonts = &ty.fonts;
-    let title = model.title.as_ref().filter(|t| !t.is_empty()).map(|t| {
+    let title = model.drawn_title.as_ref().map(|t| {
         ty.place(
-            t,
+            Source::Label(t),
             &fonts.title,
             pt(width / 2.0, padding / 2.0),
             Anchor::Middle,
@@ -582,7 +602,7 @@ pub fn layout_wardley(
             to: pt(padding, height - padding),
         },
         x_label: ty.place(
-            "Evolution",
+            Source::Fixed("Evolution"),
             &fonts.axis,
             pt(
                 padding + frame.chart_width / 2.0,
@@ -593,7 +613,7 @@ pub fn layout_wardley(
             0.0,
         ),
         y_label: ty.place(
-            "Visibility",
+            Source::Fixed("Visibility"),
             &fonts.axis,
             pt(
                 padding * m::Y_LABEL_FACTOR,
@@ -641,7 +661,7 @@ pub fn layout_wardley(
                 point,
                 radius: m::ANNOTATION_RADIUS,
                 label: ty.place(
-                    &naiad_core::jsnum::to_string(a.number),
+                    Source::Fixed(&naiad_core::jsnum::to_string(a.number)),
                     &fonts.annotation_number,
                     point,
                     Anchor::Middle,
@@ -658,7 +678,7 @@ pub fn layout_wardley(
         .map(|n| NoteLayout {
             ast: n.ast_id.clone(),
             label: ty.place(
-                &n.text,
+                Source::Label(&n.drawn),
                 &fonts.note,
                 pt(frame.x(n.x), frame.y(n.y)),
                 Anchor::Start,
@@ -757,7 +777,10 @@ fn stages_of(
             let end = padding + to * frame.chart_width;
             StageLayout {
                 label: ty.place(
-                    name,
+                    match evolution.and_then(|e| e.drawn.get(i)) {
+                        Some(d) => Source::Label(d),
+                        None => Source::Fixed(name),
+                    },
                     &ty.fonts.stage,
                     pt((start + end) / 2.0, label_y),
                     Anchor::Middle,
@@ -944,7 +967,7 @@ fn links_of(
         let to = pt(target.x - u.x * to_r, target.y - u.y * to_r);
         let forward = matches!(link.flow, Some(Flow::Forward | Flow::Bidirectional));
         let backward = matches!(link.flow, Some(Flow::Backward | Flow::Bidirectional));
-        let label = link.label.as_ref().filter(|l| !l.is_empty()).map(|l| {
+        let label = link.drawn.as_ref().filter(|l| !l.text.is_empty()).map(|l| {
             let off = m::LINK_LABEL_OFFSET;
             let at = pt(
                 (source.x + target.x) / 2.0 + u.y * off,
@@ -955,7 +978,7 @@ fn links_of(
                 rotate += 180.0;
             }
             ty.place(
-                l,
+                Source::Label(l),
                 &ty.fonts.link,
                 at,
                 Anchor::Middle,
@@ -1101,7 +1124,7 @@ fn label_of(node: &Node, point: Point, config: &LayoutConfig, ty: &Type<'_>) -> 
             point.y + oy.unwrap_or(-m::ANCHOR_LIFT),
         );
         return ty.place(
-            &node.label,
+            Source::Label(&node.drawn),
             &ty.fonts.anchor,
             at,
             Anchor::Middle,
@@ -1119,7 +1142,7 @@ fn label_of(node: &Node, point: Point, config: &LayoutConfig, ty: &Type<'_>) -> 
         point.y + oy.unwrap_or(-(config.node_label_offset + shift)),
     );
     ty.place(
-        &node.label,
+        Source::Label(&node.drawn),
         &ty.fonts.node,
         at,
         Anchor::Start,
@@ -1152,8 +1175,16 @@ fn annotations_box_of(
     let measured: Vec<Text> = texts
         .iter()
         .map(|a| {
+            let drawn = Drawn {
+                text: format!(
+                    "{}. {}",
+                    naiad_core::jsnum::to_string(a.number),
+                    a.drawn.text
+                ),
+                markdown: a.drawn.markdown,
+            };
             ty.place(
-                &format!("{}. {}", naiad_core::jsnum::to_string(a.number), a.text),
+                Source::Label(&drawn),
                 &ty.fonts.annotation,
                 pt(0.0, 0.0),
                 Anchor::Start,
@@ -1168,11 +1199,19 @@ fn annotations_box_of(
         .fold(f64::NEG_INFINITY, js_max)
         + m::ANNOTATION_PADDING * 2.0
         + m::ANNOTATION_EXTRA_WIDTH;
+    // v12's slot per annotation, and below a text of several lines the room its further lines
+    // take.
+    let extra: Vec<f64> = measured
+        .iter()
+        .map(|t| t.height - t.label.line_height)
+        .collect();
     let tallest = measured
         .iter()
-        .map(|t| t.height)
+        .map(|t| t.label.line_height)
         .fold(f64::NEG_INFINITY, js_max);
+    let below: f64 = extra.iter().fold(0.0, |sum, e| sum + e);
     let height = texts.len() as f64 * m::ANNOTATION_LINE_HEIGHT
+        + below
         + m::ANNOTATION_PADDING * 2.0
         + tallest / 2.0;
     let c = &frame.config;
@@ -1184,15 +1223,19 @@ fn annotations_box_of(
         c.padding,
         js_min(frame.y(at.y), c.height - c.padding - height),
     );
+    let mut before = 0.0;
     let lines = measured
         .into_iter()
+        .zip(extra)
         .enumerate()
-        .map(|(i, t)| {
-            shifted(
+        .map(|(i, (t, e))| {
+            let line = shifted(
                 t,
                 x + m::ANNOTATION_PADDING,
-                y + m::ANNOTATION_PADDING + (i + 1) as f64 * m::ANNOTATION_LINE_HEIGHT,
-            )
+                y + m::ANNOTATION_PADDING + (i + 1) as f64 * m::ANNOTATION_LINE_HEIGHT + before,
+            );
+            before += e;
+            line
         })
         .collect();
     Some(AnnotationsBox {
@@ -1232,7 +1275,7 @@ fn accelerator_of(a: &Accelerator, left: bool, frame: &Frame, ty: &Type<'_>) -> 
             pt(tail, bottom),
         ],
         label: ty.place(
-            &a.name,
+            Source::Label(&a.drawn),
             &ty.fonts.accelerator,
             pt(x + m::ACCEL_WIDTH / 2.0, bottom + m::ACCEL_LABEL_GAP),
             Anchor::Middle,
