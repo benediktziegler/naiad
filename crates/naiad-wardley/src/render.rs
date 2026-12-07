@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,11 +6,12 @@
 
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root, rotate};
+use naiad_core::text::{LabelBox, Markup, Style};
 use naiad_core::theme::Theme;
 
 use crate::layout::metrics as m;
 use crate::layout::{
-    ArrowLayout, Baseline, Glyph, NodeLayout, Point, Segment, Text, WardleyLayout,
+    Anchor, ArrowLayout, Baseline, Glyph, NodeLayout, Point, Segment, Text, WardleyLayout,
 };
 use crate::model::{NodeClass, WardleyModel};
 
@@ -20,6 +21,22 @@ fn num(v: f64) -> Option<Value> {
 
 fn st(v: &str) -> Option<Value> {
     Some(Value::Str(v.to_owned()))
+}
+
+/// Whether a text was read as plain text and laid out as at most one line of one run in the
+/// font's own style: then it is written as v12 wrote it.
+fn plain(t: &Text) -> bool {
+    let lines = &t.label.lines;
+    if t.markup != Markup::Plain || lines.len() > 1 {
+        return false;
+    }
+    match lines.first().map(Vec::as_slice) {
+        None | Some([]) => true,
+        Some([run]) => {
+            run.inline.is_none() && run.style == Style::NONE && run.attrs == Default::default()
+        }
+        Some(_) => false,
+    }
 }
 
 /// v12's literals, kept: the strategy overlays, the build overlay's stroke, the market circles
@@ -142,7 +159,11 @@ impl Out {
         p.close().done()
     }
 
-    /// A placed text as v12 wrote it: at its anchor, aligned and turned as v12 did.
+    /// A placed text. One plain line is written as v12 wrote it: at its anchor, aligned and
+    /// turned as v12 did. Any other text, and every text read as markdown (a markdown string,
+    /// or every label under `markdownAlwaysOn`), goes through `SvgWriter::label` (#1368),
+    /// left-aligned under a start anchor, the first line's box where v12's line was, and turned
+    /// about the same anchor, which the `<text>` keeps as its `x` and `y`.
     fn text(&mut self, t: &Text, attrs: &[Attr]) {
         let transform = (t.rotate != 0.0).then(|| {
             for v in [t.rotate, t.at.x, t.at.y] {
@@ -150,15 +171,37 @@ impl Out {
             }
             Value::Str(rotate(t.rotate, Some((t.at.x, t.at.y))))
         });
+        let weight = (t.font.weight == m::BOLD).then(|| "bold".into());
+        if !plain(t) {
+            let mut a = attrs.to_vec();
+            a.extend([
+                ("x", num(t.at.x)),
+                ("y", num(t.at.y)),
+                ("font-size", num(t.font.size)),
+                ("font-weight", weight),
+                ("transform", transform),
+            ]);
+            self.scan(&a);
+            let (cx, cy) = (t.x + t.width / 2.0, t.y + t.height / 2.0);
+            self.check(cx);
+            self.check(cy);
+            if t.anchor == Anchor::Start {
+                let left = LabelBox {
+                    left: true,
+                    ..t.label.clone()
+                };
+                self.w.label(&left, cx, cy, &a);
+            } else {
+                self.w.label(&t.label, cx, cy, &a);
+            }
+            return;
+        }
         let mut a = attrs.to_vec();
         a.extend([
             ("x", num(t.at.x)),
             ("y", num(t.at.y)),
             ("font-size", num(t.font.size)),
-            (
-                "font-weight",
-                (t.font.weight == m::BOLD).then(|| "bold".into()),
-            ),
+            ("font-weight", weight),
             ("text-anchor", st(t.anchor.as_str())),
             (
                 "dominant-baseline",

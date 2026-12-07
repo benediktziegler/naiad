@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/parser/normalise.ts`.
+// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Builds the model from the statements as v12's `populateDb` did: anchors, then components,
@@ -13,8 +13,8 @@ use naiad_core::jsnum::to_string as js_string;
 
 use crate::convert::to_percent;
 use crate::model::{
-    Accelerator, Annotation, Evolution, Flow, Link, Node, NodeClass, Note, Pipeline, Placed, Size,
-    Trend, WardleyModel,
+    Accelerator, Annotation, Drawn, Evolution, Flow, Link, Node, NodeClass, Note, Pipeline, Placed,
+    Size, Trend, WardleyModel,
 };
 use crate::parser::{Child, Found, Num, Parsed, Span, Statement, ast_name, child_id};
 
@@ -25,6 +25,8 @@ pub const WARDLEY_UNKNOWN_TARGET: &str = "WARDLEY_UNKNOWN_TARGET";
 /// A link that is not drawn: an end names no node, it links a node to itself, or its ends are
 /// at the same place.
 pub const WARDLEY_LINK_DROPPED: &str = "WARDLEY_LINK_DROPPED";
+/// An `evolve` naming a pipeline component by its name; v12 skipped it (D745).
+pub const WARDLEY_EVOLVE_PIPELINE_COMPONENT: &str = "WARDLEY_EVOLVE_PIPELINE_COMPONENT";
 /// A second `pipeline` for a parent, which replaces the first one's components.
 pub const WARDLEY_PIPELINE_REPLACED: &str = "WARDLEY_PIPELINE_REPLACED";
 
@@ -42,6 +44,7 @@ struct Nodes {
 struct Add {
     id: String,
     label: String,
+    drawn: Drawn,
     x: f64,
     y: f64,
     class: NodeClass,
@@ -59,6 +62,7 @@ impl Nodes {
             Some(&k) => {
                 let n = &mut self.list[k];
                 n.label = a.label;
+                n.drawn = a.drawn;
                 n.x = a.x;
                 n.y = a.y;
                 n.class = a.class;
@@ -73,6 +77,7 @@ impl Nodes {
                     ast_id: ast_name("node", &a.id),
                     id: a.id,
                     label: a.label,
+                    drawn: a.drawn,
                     x: a.x,
                     y: a.y,
                     class: a.class,
@@ -132,7 +137,7 @@ fn port_flow(port: Option<&str>) -> Option<Flow> {
 
 /// v12 `extractFlowFromArrow`: the label of a `+'…'` arrow, and its flow from the `<>`, `<`
 /// or `>` anywhere in the arrow.
-fn arrow_flow(arrow: Option<&str>) -> (Option<Flow>, Option<String>) {
+pub(crate) fn arrow_flow(arrow: Option<&str>) -> (Option<Flow>, Option<String>) {
     let Some(arrow) = arrow.filter(|a| a.starts_with('+')) else {
         return (None, None);
     };
@@ -162,6 +167,8 @@ struct Place {
 struct Populate<'a> {
     diagnostics: &'a mut Vec<Found>,
     nodes: Nodes,
+    /// A pipeline component's name → its first pipeline's parent, for the D745 warning.
+    child_of: HashMap<String, String>,
     /// The places of each warning, by code in the order first raised.
     raised: Vec<(&'static str, Vec<Place>)>,
 }
@@ -179,6 +186,64 @@ struct Read {
     range: Span,
     from: String,
     to: String,
+    /// The link as its warning quotes it.
+    quoted: String,
+}
+
+/// `code`: `text` as inline code, fenced past its longest run of backticks.
+fn in_code(text: &str) -> String {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in text.chars() {
+        if c == '`' {
+            run += 1;
+            longest = longest.max(run);
+        } else {
+            run = 0;
+        }
+    }
+    let fence = "`".repeat(longest + 1);
+    let pad = if text.starts_with('`') || text.ends_with('`') || text.is_empty() {
+        " "
+    } else {
+        ""
+    };
+    format!("{fence}{pad}{text}{pad}{fence}")
+}
+
+/// A name as the label rule reads it, its value trimmed as the stage label trims it.
+fn trimmed(name: &Drawn) -> Drawn {
+    if name.markdown {
+        name.clone()
+    } else {
+        Drawn::plain(naiad_core::preprocess::js_trim(&name.text))
+    }
+}
+
+/// A name's drawn text as written: a markdown string with its backticks again.
+fn written(label: &Drawn) -> String {
+    if label.markdown {
+        format!("`{}`", label.text)
+    } else {
+        label.text.clone()
+    }
+}
+
+/// A stage label as the label rule reads it: `<name> / <second name>` is a markdown string only
+/// when both names are one; otherwise each name is drawn as written.
+fn stage_label(s: &crate::parser::Stage) -> Drawn {
+    let first = trimmed(&s.name.drawn);
+    let Some(second) = &s.second else {
+        return first;
+    };
+    let second = trimmed(&second.drawn);
+    if first.markdown && second.markdown {
+        return Drawn {
+            text: format!("{} / {}", first.text, second.text),
+            markdown: true,
+        };
+    }
+    Drawn::plain(format!("{} / {}", written(&first), written(&second)))
 }
 
 /// The model of the parsed statements, as v12 populated its builder.
@@ -186,6 +251,7 @@ pub(crate) fn normalise(parsed: Parsed, diagnostics: &mut Vec<Found>) -> Wardley
     let mut p = Populate {
         diagnostics,
         nodes: Nodes::default(),
+        child_of: HashMap::new(),
         raised: Vec::new(),
     };
     p.run(parsed)
@@ -219,6 +285,7 @@ impl Populate<'_> {
                         .collect();
                     evolution = Some(Evolution {
                         stages: names,
+                        drawn: stages.iter().map(stage_label).collect(),
                         boundaries: stages
                             .iter()
                             .filter_map(|s| s.boundary.map(|b| b.value))
@@ -245,6 +312,7 @@ impl Populate<'_> {
                 self.nodes.add(Add {
                     id: name.value.clone(),
                     label: name.value.clone(),
+                    drawn: name.drawn.clone(),
                     x,
                     y,
                     class: NodeClass::Anchor,
@@ -273,6 +341,7 @@ impl Populate<'_> {
                 self.nodes.add(Add {
                     id: name.value.clone(),
                     label: name.value.clone(),
+                    drawn: name.drawn.clone(),
                     x,
                     y,
                     class: NodeClass::Component,
@@ -287,6 +356,7 @@ impl Populate<'_> {
             if let Statement::Note {
                 id,
                 text,
+                drawn,
                 visibility,
                 evolution,
             } = s
@@ -294,6 +364,7 @@ impl Populate<'_> {
                 let (x, y) = self.at(*visibility, *evolution, &format!("Note \"{text}\""));
                 notes.push(Note {
                     text: text.clone(),
+                    drawn: drawn.clone(),
                     x,
                     y,
                     ast_id: id.clone(),
@@ -313,6 +384,8 @@ impl Populate<'_> {
                 to_port,
                 arrow,
                 label,
+                drawn_label,
+                quoted,
             } = s
             {
                 let arrow = arrow.as_deref();
@@ -321,19 +394,30 @@ impl Populate<'_> {
                 let flow = port_flow(from_port.as_deref())
                     .or_else(|| port_flow(to_port.as_deref()))
                     .or(arrow_flow);
+                let label = arrow_label.or_else(|| label.clone());
+                let drawn = label
+                    .as_ref()
+                    .map(|l| Drawn::plain(drawn_label.clone().unwrap_or_else(|| l.clone())));
                 let link = Link {
                     source: self.nodes.resolve(&from.value),
                     target: self.nodes.resolve(&to.value),
                     dashed,
-                    label: arrow_label.or_else(|| label.clone()),
+                    label,
+                    drawn,
                     flow,
                     ast_id: id.clone(),
+                };
+                let quoted = if arrow.is_some() {
+                    format!("{} -> {}", from.value, to.value)
+                } else {
+                    quoted.clone()
                 };
                 read.push(Read {
                     link,
                     range: *range,
                     from: from.value.clone(),
                     to: to.value.clone(),
+                    quoted,
                 });
             }
         }
@@ -362,6 +446,7 @@ impl Populate<'_> {
                 visibility,
                 evolution,
                 text,
+                drawn,
             } = s
             {
                 let (x, y) = self.at(
@@ -374,6 +459,7 @@ impl Populate<'_> {
                     x,
                     y,
                     text: text.clone(),
+                    drawn: drawn.clone(),
                     ast_id: id.clone(),
                 });
             }
@@ -401,6 +487,7 @@ impl Populate<'_> {
                 );
                 let a = Accelerator {
                     name: name.value.clone(),
+                    drawn: name.drawn.clone(),
                     x,
                     y,
                     ast_id: id.clone(),
@@ -414,10 +501,21 @@ impl Populate<'_> {
         }
         self.drops(&read, &pipelines);
         self.flush();
-        let (title, title_ast_id) = if !parsed.title.is_empty() {
-            (Some(parsed.title.clone()), parsed.title_ast_id.clone())
+        // The last non-empty in-text title, else the front-matter one (D218), else none.
+        let (title, drawn_title, title_ast_id) = if !parsed.title.is_empty() {
+            (
+                Some(parsed.title.clone()),
+                Some(
+                    parsed
+                        .drawn_title
+                        .clone()
+                        .unwrap_or_else(|| Drawn::plain(parsed.title.clone())),
+                ),
+                parsed.title_ast_id.clone(),
+            )
         } else {
-            (parsed.front_matter_title.filter(|t| !t.is_empty()), None)
+            let fm = parsed.front_matter_title.filter(|t| !t.is_empty());
+            (fm.clone(), fm.map(Drawn::plain), None)
         };
         WardleyModel {
             nodes: std::mem::take(&mut self.nodes.list),
@@ -434,6 +532,7 @@ impl Populate<'_> {
             acc_title: parsed.acc_title.clone(),
             acc_descr: parsed.acc_descr.clone(),
             title,
+            drawn_title,
             title_ast_id,
             warnings: Vec::new(),
         }
@@ -532,6 +631,9 @@ impl Populate<'_> {
             }
             for c in children {
                 let cid = child_id(name, &c.name.value);
+                self.child_of
+                    .entry(c.name.value.clone())
+                    .or_insert_with(|| name.clone());
                 let x = self.percent(
                     c.evolution,
                     &format!("Pipeline component \"{}\" evolution", c.name.value),
@@ -539,6 +641,7 @@ impl Populate<'_> {
                 self.nodes.add(Add {
                     id: cid.clone(),
                     label: c.name.value.clone(),
+                    drawn: c.name.drawn.clone(),
                     x,
                     y: parent_y,
                     class: NodeClass::PipelineComponent,
@@ -586,13 +689,25 @@ impl Populate<'_> {
                     Statement::Evolve { name, .. } => name.range,
                     _ => (0, 0),
                 };
-                self.raise(
-                    WARDLEY_UNKNOWN_TARGET,
-                    format!(
-                        "`evolve {name}` names no anchor or component, so it draws nothing. Name a component by its name as written (a pipeline component cannot evolve)."
+                // D745: a pipeline component's name gets its own warning, as it names a
+                // component that exists (v12 found a child by its id only).
+                match self.child_of.get(name).cloned() {
+                    None => self.raise(
+                        WARDLEY_UNKNOWN_TARGET,
+                        format!(
+                            "`evolve {name}` names no anchor or component, so it draws nothing. Name a component by its name as written."
+                        ),
+                        range,
                     ),
-                    range,
-                );
+                    Some(parent) => self.raise(
+                        WARDLEY_EVOLVE_PIPELINE_COMPONENT,
+                        format!(
+                            "`{name}` is a pipeline component of `{parent}`; it can't evolve by its name. Use its id `{}`.",
+                            child_id(&parent, name)
+                        ),
+                        range,
+                    ),
+                }
                 continue;
             };
             let target_x = self.percent(*target, &format!("Evolve target for \"{name}\""));
@@ -636,10 +751,10 @@ impl Populate<'_> {
             let (from, to, link) = (&r.from, &r.to, &r.link);
             let mut unknown = Vec::new();
             if !self.nodes.has(&link.source) {
-                unknown.push(format!("`{from}`"));
+                unknown.push(in_code(from));
             }
             if !self.nodes.has(&link.target) && to != from {
-                unknown.push(format!("`{to}`"));
+                unknown.push(in_code(to));
             }
             let why = if !unknown.is_empty() {
                 let verb = if unknown.len() > 1 { "name" } else { "names" };
@@ -648,7 +763,7 @@ impl Populate<'_> {
                     unknown.join(" and ")
                 ))
             } else if link.source == link.target {
-                Some(format!("it links `{from}` to itself"))
+                Some(format!("it links {} to itself", in_code(from)))
             } else {
                 let together = match (self.nodes.get(&link.source), self.nodes.get(&link.target)) {
                     (Some(s), Some(t)) => {
@@ -660,14 +775,20 @@ impl Populate<'_> {
                     }
                     _ => false,
                 };
-                together.then(|| format!("`{from}` and `{to}` are at the same place"))
+                together.then(|| {
+                    format!(
+                        "{} and {} are at the same place",
+                        in_code(from),
+                        in_code(to)
+                    )
+                })
             };
             let Some(why) = why else {
                 continue;
             };
             self.raise(
                 WARDLEY_LINK_DROPPED,
-                format!("The link `{from} -> {to}` is not drawn: {why}."),
+                format!("The link {} is not drawn: {why}.", in_code(&r.quoted)),
                 r.range,
             );
         }

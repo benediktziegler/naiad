@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/messages.ts`, `src/parser/tables.ts`, `src/parser/ids.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -37,18 +37,20 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, kind,
+    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
     significant_tokens, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
 use crate::convert::{
-    acc_descr_value, acc_title_value, display_text, link_label_value, string_value, title_value,
+    acc_descr_value, acc_title_value, display_text, link_label_value, quoted_label, string_value,
+    title_value,
 };
 use crate::lexer::lex;
-use crate::model::WardleyModel;
+use crate::model::{Drawn, WardleyModel};
 use crate::normalise;
+use crate::normalise::arrow_flow;
 use crate::tokens as t;
 
 /// Whether `src` is a Wardley map, as v12's detector saw the text (`/^\s*wardley-beta/i`, no
@@ -362,6 +364,8 @@ pub(crate) type Span = (usize, usize);
 pub(crate) struct Name {
     pub value: String,
     pub range: Span,
+    /// As the label rule reads it where it is drawn (#1368).
+    pub drawn: Drawn,
 }
 
 /// A number as read, with its range.
@@ -424,6 +428,10 @@ pub(crate) enum Statement {
         to_port: Option<String>,
         arrow: Option<String>,
         label: Option<String>,
+        /// The label as the label rule reads it: the arrow's `+'…'`, else the `; label`.
+        drawn_label: Option<String>,
+        /// The link as its warning quotes it, when it has no arrow: the statement as written.
+        quoted: String,
     },
     Evolve {
         id: String,
@@ -438,6 +446,7 @@ pub(crate) enum Statement {
     Note {
         id: String,
         text: String,
+        drawn: Drawn,
         visibility: Num,
         evolution: Num,
     },
@@ -452,6 +461,7 @@ pub(crate) enum Statement {
         visibility: Num,
         evolution: Num,
         text: String,
+        drawn: Drawn,
     },
     Accelerator {
         id: String,
@@ -468,6 +478,8 @@ pub(crate) struct Parsed {
     /// Components of pipelines whose name failed: no node, their values still checked.
     pub orphans: Vec<Child>,
     pub title: String,
+    /// The last in-text title as the label rule reads it.
+    pub drawn_title: Option<Drawn>,
     pub title_ast_id: Option<String>,
     pub acc_title: String,
     pub acc_descr: String,
@@ -511,6 +523,7 @@ pub fn parse_with_limits(
         statements: std::mem::take(&mut p.children),
         orphans: std::mem::take(&mut p.orphans),
         title: std::mem::take(&mut p.title),
+        drawn_title: p.drawn_title.take(),
         title_ast_id: p.title_ast.take(),
         acc_title: std::mem::take(&mut p.acc_title),
         acc_descr: std::mem::take(&mut p.acc_descr),
@@ -617,6 +630,7 @@ struct WardleyParser<'a> {
     orphans: Vec<Child>,
     title: String,
     title_ast: Option<String>,
+    drawn_title: Option<Drawn>,
     acc_title: String,
     acc_descr: String,
 }
@@ -649,6 +663,7 @@ impl<'a> WardleyParser<'a> {
             orphans: Vec::new(),
             title: String::new(),
             title_ast: None,
+            drawn_title: None,
             acc_title: String::new(),
             acc_descr: String::new(),
         }
@@ -676,6 +691,19 @@ impl<'a> WardleyParser<'a> {
     fn displayed(&self, j: usize) -> String {
         let (s, e) = self.range(j);
         display_text(self.src, s, e, &self.view)
+    }
+
+    /// A token's text as v12's lexer read it, with v12's `#name;` codes as character
+    /// references: what the label rule reads where the token is drawn (#1368).
+    fn cooked(&self, j: usize) -> String {
+        let (s, e) = self.range(j);
+        string(&cook(self.src, s, e, &self.view))
+    }
+
+    /// A quoted string token as the label rule reads it (`quotedLabel`).
+    fn quoted(&self, j: usize) -> Drawn {
+        let (s, _) = self.range(j);
+        quoted_label(&self.cooked(j), self.src.get(s) == Some(&(b'"' as u16)))
     }
 
     /// Consumes a token of `k` and returns its index, or fails.
@@ -722,15 +750,22 @@ impl<'a> WardleyParser<'a> {
         if !has(NAME_SET, k) {
             return self.fail(&NAMES, None, None);
         }
-        let range = self.range(self.i);
-        let shown = self.displayed(self.i);
+        let j = self.i;
+        let range = self.range(j);
+        let shown = self.displayed(j);
         self.i += 1;
-        let value = if k == t::STRING {
-            string_value(&shown)
-        } else {
-            shown
-        };
-        Ok(Name { value, range })
+        if k == t::STRING {
+            return Ok(Name {
+                value: string_value(&shown),
+                range,
+                drawn: self.quoted(j),
+            });
+        }
+        Ok(Name {
+            value: shown,
+            range,
+            drawn: Drawn::plain(self.cooked(j)),
+        })
     }
 
     /// A token of `k` (a decimal or an integer) as a number.
@@ -1261,8 +1296,10 @@ impl<'a> WardleyParser<'a> {
             self.i += 1;
         }
         let mut arrow = None;
+        let mut arrow_at = None;
         if self.kind() == t::LINK_ARROW || self.kind() == t::ARROW {
             arrow = Some(self.displayed(self.i));
+            arrow_at = Some(self.i);
             self.i += 1;
         }
         if !has(NAME_SET, self.kind()) {
@@ -1287,7 +1324,21 @@ impl<'a> WardleyParser<'a> {
             label = Some(link_label_value(&self.displayed(self.i)));
             self.i += 1;
         }
+        // The drawn label: the arrow's `+'…'`, else the `; label` (the token just read), as
+        // `normalise` picks the label.
+        let drawn_label = arrow_at
+            .and_then(|a| arrow_flow(Some(&self.cooked(a))).1)
+            .or_else(|| {
+                label
+                    .as_ref()
+                    .map(|_| link_label_value(&self.cooked(self.i - 1)))
+            });
         let range = (from.range.0, self.end());
+        let quoted = if arrow.is_some() {
+            String::new()
+        } else {
+            js_trim(&display_text(self.src, range.0, range.1, &self.view)).to_owned()
+        };
         if label.is_some() {
             self.eol(&LINE_END, None)?;
         } else if to_port.is_some() {
@@ -1305,6 +1356,8 @@ impl<'a> WardleyParser<'a> {
             to_port,
             arrow,
             label,
+            drawn_label,
+            quoted,
         });
         Ok(())
     }
@@ -1507,6 +1560,7 @@ impl<'a> WardleyParser<'a> {
             );
         }
         let text = string_value(&self.displayed(self.i));
+        let drawn = self.quoted(self.i);
         self.i += 1;
         let (visibility, evolution) = self.coordinates()?;
         self.eol(&LINE_END, None)?;
@@ -1514,6 +1568,7 @@ impl<'a> WardleyParser<'a> {
         self.children.push(Statement::Note {
             id: format!("note:{}", self.notes),
             text,
+            drawn,
             visibility,
             evolution,
         });
@@ -1559,6 +1614,7 @@ impl<'a> WardleyParser<'a> {
             );
         }
         let text = string_value(&self.displayed(self.i));
+        let drawn = self.quoted(self.i);
         self.i += 1;
         self.eol(&LINE_END, None)?;
         let id = self.id(ast_name(
@@ -1571,6 +1627,7 @@ impl<'a> WardleyParser<'a> {
             visibility,
             evolution,
             text,
+            drawn,
         });
         Ok(())
     }
@@ -1606,6 +1663,7 @@ impl<'a> WardleyParser<'a> {
         let word = match k {
             t::TITLE => {
                 self.title = title_value(&image);
+                self.drawn_title = Some(Drawn::plain(title_value(&self.cooked(j))));
                 "title"
             }
             t::ACC_TITLE => {
