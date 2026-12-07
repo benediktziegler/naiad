@@ -1,0 +1,10 @@
+{
+  "columns": 53,
+  "rows": 22,
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no alias edges (YAML *alias); dropped."
+    }
+  ]
+}

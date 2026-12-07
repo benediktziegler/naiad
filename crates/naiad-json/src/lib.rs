@@ -3,14 +3,13 @@
 //! (an object or array per box, a key and a value per row) joined from each row to the box of
 //! its value, as SVG or as text. `direction`, `classDef`, `class`, `style`, folds
 //! (`path@{ view: collapsed }`), `accTitle` and `accDescr` statements stand on lines of their
-//! own around the document.
-//!
-//! Not ported yet: the `yaml` header (`@mermaid-js/diagram-json`'s YAML documents, anchors and
-//! alias edges).
+//! own around the document. A `yaml` header takes a YAML document instead, drawn the same way;
+//! its `*alias` rows are joined to their anchor's box by dashed edges.
 //!
 //! Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See `THIRD_PARTY_NOTICES`
 //! at the repository root.
 
+mod alias_route;
 mod ascii;
 mod boxes;
 mod config;
@@ -22,14 +21,16 @@ mod path;
 mod render;
 mod text;
 mod values;
+mod yaml;
+mod yaml_reader;
 
 pub use boxes::{CellKind, JsonBox, Row, json_boxes};
 pub use config::{JsonConfig, Options};
-pub use layout::{BoxView, JSON_METRICS, JsonLayout, Metrics, RowView, layout_json};
+pub use layout::{BoxView, JSON_METRICS, JsonLayout, Metrics, ROUTING_LIMIT, RowView, layout_json};
 pub use model::{ClassDef, JsonModel, JsonValue, Member, Styled, ValueKind};
 pub use parser::{
     JSON_DUPLICATE_KEY, JSON_FOLD_ROOT, JSON_PARSE, JSON_PATH_UNKNOWN, MAX_JSON_DEPTH, detect,
-    parse,
+    detect_yaml, parse, parse_any, parse_yaml,
 };
 pub use render::render_json;
 
@@ -78,7 +79,7 @@ pub fn render_svg(
 
 /// The model, or the parse's errors.
 fn parsed(src: &str, pre: &Preprocessed) -> Result<(JsonModel, Vec<Diagnostic>), Error> {
-    let (model, mut diagnostics) = parse(src, Some(pre));
+    let (model, mut diagnostics) = parse_any(src, Some(pre));
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
@@ -87,7 +88,12 @@ fn parsed(src: &str, pre: &Preprocessed) -> Result<(JsonModel, Vec<Diagnostic>),
 }
 
 fn layout_failed(mut diagnostics: Vec<Diagnostic>, e: naiad_core::layout::LayoutError) -> Error {
-    diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+    let code = if e.0 == layout::ROUTING_LIMIT {
+        "LAYOUT_LIMIT"
+    } else {
+        "LAYOUT_FAILED"
+    };
+    diagnostics.push(Diagnostic::error(code, e.0, Range::default()));
     Error::Parse { diagnostics }
 }
 
@@ -95,8 +101,8 @@ fn layout_failed(mut diagnostics: Vec<Diagnostic>, e: naiad_core::layout::Layout
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source or its preprocessing has errors, or the layout engine
-/// refuses the graph.
+/// [`Error::Parse`] when the source or its preprocessing has errors, the layout engine refuses
+/// the graph, or routing its alias edges would take too long (`LAYOUT_LIMIT`).
 pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -130,8 +136,8 @@ pub fn render_preprocessed(
 ///
 /// # Errors
 ///
-/// [`Error::Parse`] when the source has errors, [`Error::Internal`] when the layout engine
-/// refuses the graph.
+/// [`Error::Parse`] when the source has errors or routing its alias edges would take too long
+/// (`LAYOUT_LIMIT`), [`Error::Internal`] when the layout engine refuses the graph.
 pub fn render_ascii_preprocessed(
     src: &str,
     pre: &Preprocessed,
@@ -158,7 +164,13 @@ pub fn render_ascii_preprocessed(
         None,
         &mut warnings,
     )
-    .map_err(|e| Error::Internal { message: e.0 })?;
+    .map_err(|e| {
+        if e.0 == layout::ROUTING_LIMIT {
+            layout_failed(warnings.clone(), e)
+        } else {
+            Error::Internal { message: e.0 }
+        }
+    })?;
     let text = ascii::ascii(
         &model,
         &options,

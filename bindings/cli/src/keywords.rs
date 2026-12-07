@@ -149,6 +149,7 @@ pub const KEYWORDS: &[Keyword] = &[
     ),
     k("cynefin-beta", "cynefin", "A Cynefin framework diagram."),
     k("json", "json", "A JSON document drawn as linked boxes."),
+    k("yaml", "json", "A YAML document drawn as linked boxes."),
     k(
         "ishikawa-beta",
         "ishikawa",

@@ -234,7 +234,8 @@
     "heading": "JSON diagrams",
     "examples": [
       { "file": "json/package", "title": "A package manifest", "alt": "JSON diagram of a package manifest drawn left to right: a box of the top-level keys with strings, a boolean and an italic null, whose keywords, repository, scripts and engines rows link to boxes of their own" },
-      { "file": "json/styled", "title": "Top to bottom, with a class, a style, a folded value and colour swatches", "alt": "JSON diagram of a service config drawn top to bottom: the top-level box links down to a database box filled yellow by a class, with its pool row folded, a theme box whose colours show swatches, and two feature boxes, the second outlined in red" }
+      { "file": "json/styled", "title": "Top to bottom, with a class, a style, a folded value and colour swatches", "alt": "JSON diagram of a service config drawn top to bottom: the top-level box links down to a database box filled yellow by a class, with its pool row folded, a theme box whose colours show swatches, and two feature boxes, the second outlined in red" },
+      { "file": "json/compose", "title": "YAML, with an anchor, aliases and a literal block", "alt": "YAML diagram of a compose file: the x-service anchor box with restart and logging rows, a services box linking to web, api and db boxes, whose defaults rows link back to the anchored box with dashed alias edges, and the db command drawn on two lines" }
     ]
   },
   {

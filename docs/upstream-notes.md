@@ -251,9 +251,8 @@ no plugins there, and `initialize({ discovery: false })` warns `CONFIG_UNKNOWN_K
 
 - One plugin, id `json` with the alias `yaml`, detected last (after usecase) by
   `/^\s*json(?:-beta)?(?![\w-])/` on the body, or on `detectText` (directives cut, `%%`
-  comments cut but the last line's) when the body has a `%%`. `yaml`/`yaml-beta` parse with a
-  YAML reader of the plugin's own (anchors, aliases drawn as routed edges); naiad ports `json`
-  first and `yaml` in its own crate change.
+  comments cut but the last line's) when the body has a `%%`; `/^\s*yaml(?:-beta)?(?![\w-])/`
+  right after it detects the same plugin, which parses YAML when the YAML detector matches.
 - The source is one strict JSON value (UTF-16 strings, lone surrogates kept) after the header
   and statements; statements (`direction`, `classDef`, `class`, `style`, `accTitle`,
   `accDescr`, and folds written `<path>@{ view: collapsed | expanded }`) may come before or
@@ -269,6 +268,22 @@ no plugins there, and `initialize({ discovery: false })` warns `CONFIG_UNKNOWN_K
   `?? Infinity`, `useMaxWidth` true unless it is `false`.
 - Text output lays the model out in px (the pipeline's layout) and again in cells, so every
   style warning comes twice in text output.
+- YAML: one document (`---`/`...` markers allowed, a second document is an error) read by
+  core's `YamlReader` in tree mode (anchors, aliases, duplicate keys kept) through the plugin's
+  `yaml-reader` wrapper. naiad ports that tree mode inside `naiad-json` (`yaml_reader.rs`,
+  UTF-16 offsets like upstream) rather than in `naiad_core::yaml`, which still reads front
+  matter as alpha.2 did: beta.5's other changes to core `yaml.js` (root tab indent, plain
+  scalar start order, the end of quoted scalars) are not in core's reader yet. Statements
+  (folds too) come before the document; everything after the header's statements is YAML, so a
+  fold written after the document is read as a mapping key. Tags and complex (`?`) keys are errors
+  (`YAML_SYNTAX`, `Invalid YAML: …`); a duplicate key warns as in JSON.
+- An alias (`*name`) draws as a row summarised like its target (`(*name)` marker) with a dashed
+  `json-alias` edge (`stroke-dasharray="6 4"`) to the anchored box, or, for a scalar anchor,
+  shows the scalar. In px layout the alias edges are graph edges and then rerouted around the
+  boxes on a grid (`layout/alias-route.js`); text output leaves them out and warns that it has
+  no alias edges. Literal (`|`) block scalars draw one line per line; folded ones keep their
+  `\n` in one line. Routing is unbounded upstream (minutes for a few dozen aliases); naiad
+  counts its work against `max_layout_work` and fails with `LAYOUT_LIMIT` past it.
 
 ## Mermaid 13.0.0-alpha.4
 

@@ -1,0 +1,9 @@
+┌───────────────────────────────────────┐
+│          line one                     │
+│ literal  line two                     │
+│          line three                   │
+│ folded   folded text continues here\n │
+│ keep     kept                         │
+│                                       │
+│ strip    stripped                     │
+└───────────────────────────────────────┘

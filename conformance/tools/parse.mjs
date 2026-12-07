@@ -46,7 +46,7 @@ const { parseC4 } = await mod('diagram-c4/dist/parser/index.js');
 const { parseC4Beta } = await mod('diagram-c4/dist/beta/parser.js');
 const { parseUsecase } = await mod('diagram-usecase/dist/parser/index.js');
 const { parseAgentflow } = await mod('diagram-agentflow/dist/parser/index.js');
-const { parseJson } = await mod('diagram-json/dist/parser/index.js');
+const { parseJson, parseYamlDiagram } = await mod('diagram-json/dist/parser/index.js');
 
 let seed = 0x5be0;
 const rand = () => {
@@ -4403,6 +4403,159 @@ for (const src of jsonSources) {
   });
 }
 
+// YAML diagrams (`yaml`, drawn by the JSON plugin): the model (without its warnings) and the
+// diagnostics, ranges in UTF-16.
+const YAML_DIAGRAM_CURATED = [
+  'yaml',
+  'yaml\n',
+  'yaml-beta\na: 1',
+  'yamlx\na: 1',
+  'yaml-betax\na: 1',
+  'yaml a: 1',
+  'yaml\na: 1\nb: [1, 2]\nc: {d: e}',
+  'yaml\n- a\n- b',
+  'yaml\nhello',
+  'yaml\n---\na: 1\n...',
+  'yaml\n--- a: 1',
+  'yaml\n---\na: 1\n...\nb',
+  'yaml\n---\na: 1\n---\nb: 2',
+  'yaml\na: 1\nb: 2\na: 3',
+  'yaml\nbase: &b\n  x: 1\nuse: *b\nmore: [*b, *b]',
+  'yaml\nport: &p 80\nuse: *p',
+  'yaml\na: *missing',
+  'yaml\na: &x\n  b: *x',
+  'yaml\na: &x &y 1',
+  'yaml\na: &x *y',
+  'yaml\na: |\n  one\n  two\nb: >-\n  folded\n  text\nc: |+\n  kept\n\n',
+  'yaml\na: |2\n    x\n  y',
+  'yaml\na: "q\\tq \\u00e9"\nb: \'it\'\'s\'\nc: plain text',
+  'yaml\na: "open\nb: 1',
+  'yaml\na: [1, 2\nb: 3',
+  'yaml\na: {x: 1\nb: 3',
+  'yaml\na:\n\tb: 1',
+  'yaml\na: 1\n  b: 2',
+  'yaml\na: !!str 1',
+  'yaml\n? k\n: v',
+  'yaml\na: @x',
+  'yaml\na: `x',
+  'yaml\n%YAML 1.2\n---\na: 1',
+  'yaml\n# comment\na: 1 # trailing\n%% mermaid',
+  'yaml\ndirection LR\naccTitle: T\naccDescr: D\nclassDef c fill:#f96\nclass $.a c\nstyle $.a color:red\na:\n  b: 1\n$.a@{ view: collapsed }',
+  'yaml\na: 1\nclassDef c fill:#f96',
+  'yaml\ndirection XX\na: 1',
+  'yaml\ndirection LR\ndirection TB\na: 1',
+  'yaml\nint: 1\nfloat: 1.5\nexp: 1e3\nhex: 0x1F\noct: 0o17\ninf: .inf\nnan: .NaN\nt: true\nf: False\nn: ~\nyes: yes\ne:',
+  'yaml\n"q k": 1\n\'s k\': 2\n123: n\ntrue: b\nnull: z\n~: t',
+  'yaml\n<<: *b',
+  'yaml\nbase: &b {x: 1}\nd:\n  <<: *b\n  y: 2',
+  'yaml\na: b: c',
+  'yaml\n- - a\n  - b\n- c: 1\n  d: 2',
+  'yaml\n  a: 1\n  b: 2',
+  'yaml\na: 1\r\nb: 2\r\n',
+  'yaml\nü: 😀\n😀: [é, "😀"]',
+  'yaml\na: |\n  # not a comment\n  x',
+  'yaml\na: multi\n  line plain\nb: "multi\n  line quoted"',
+];
+const YAML_KEYS = ['a', 'b', 'name', 'id', 'x y', 'ü', '😀', '"q k"', "'s k'", '0', '1.5', 'true', 'null', '<<', '-k', 'k:v', '~'];
+const YAML_SCALARS = ['hello', 'two  spaces', '"dq"', "'sq'", "'it''s'", '"a\\nb"', '"\\u00e9\\t"', '42', '-1.5', '1e3', '0x1F', '0o7', '.inf', '.nan', 'true', 'False', 'yes', 'null', '~', '', '#ff0000', '"#0af"', 'red', 'é😀', 'x #c', '{a: 1}', '[1, 2]', '{}', '[]'];
+const YAML_BAD = ['"open', '[1, 2', '@at', '`bt', '%pct', '!tag x', '!!str 5', '&dangling', '- dash', 'a: b', '? k', '*none', '\t1', '|x'];
+function randomYamlDiagram(valid) {
+  const anchors = [];
+  const later = [];
+  const scalar = () => (!valid && pick(0.15) ? any(YAML_BAD) : any(YAML_SCALARS));
+  const anchor = () => {
+    if (!pick(0.2)) return '';
+    const a = any(['a1', 'a2', 'base', 'x']);
+    later.push(a);
+    return `&${a} `;
+  };
+  const alias = () => (anchors.length ? `*${any(anchors)}` : scalar());
+  const flow = (d) => {
+    const r = rand();
+    if (d > 2 || r < 0.5) return pick(0.12) ? alias() : scalar();
+    const vs = [];
+    if (r < 0.75) {
+      for (let i = int(0, 3); i > 0; i--) vs.push(flow(d + 1));
+      return `[${vs.join(', ')}]`;
+    }
+    for (let i = int(0, 3); i > 0; i--) vs.push(`${any(YAML_KEYS)}: ${flow(d + 1)}`);
+    return `{${vs.join(', ')}}`;
+  };
+  const out = [];
+  const block = (d) => {
+    const r = rand();
+    const pad = '  '.repeat(d + 1);
+    if (d > 3 || r < 0.4) {
+      const a = anchor();
+      out.push(` ${pick(0.15) ? alias() : a + scalar()}`);
+    } else if (r < 0.5) out.push(` ${anchor()}${flow(1)}`);
+    else if (r < 0.6) {
+      out.push(` ${anchor()}${any(['|', '>', '|-', '>+', '|2'])}`);
+      for (let i = int(1, 3); i > 0; i--) out.push(`\n${pad}${any(['line', 'more text', '  deeper', '', '# x'])}`);
+    } else {
+      const a = anchor();
+      if (a) out.push(` ${a.trim()}`);
+      const seq = pick(0.35);
+      for (let i = int(1, 3); i > 0; i--) {
+        out.push(seq ? `\n${pad}-` : `\n${pad}${any(YAML_KEYS)}:`);
+        block(d + 1);
+        if (pick(0.1)) out.push(' # c');
+      }
+    }
+  };
+  const top = rand();
+  if (top < 0.65 || top >= 0.85) {
+    const seq = top >= 0.65;
+    for (let i = int(1, 4); i > 0; i--) {
+      out.push(seq ? '\n-' : `\n${any(YAML_KEYS)}:`);
+      block(0);
+      anchors.push(...later.splice(0));
+    }
+  } else out.push(`\n${flow(0)}`);
+  let doc = out.join('').slice(1);
+  if (pick(0.15)) doc = `---\n${doc}${pick(0.5) ? '\n...' : ''}`;
+  const lines = [pick(0.95) ? any(['yaml', 'yaml-beta']) : any(['yamlx', 'yaml a: 1'])];
+  if (pick(0.3)) lines.push(`direction ${any(['LR', 'RL', 'TB', 'TD', 'BT', 'XX'])}`);
+  if (pick(0.15)) lines.push(any(['accTitle: T', 'accDescr: D', 'accDescr {\n x\n}', '%% c']));
+  const paths = ['$', '$.a', '$.b', '$[0]', '$[1]', '$.a.b', '$.name', '$.nope'];
+  const stmts = [];
+  const folds = [];
+  for (let i = int(0, 3); i > 0; i--) {
+    const k = int(0, 3);
+    if (k === 0) stmts.push(`classDef ${any(['c', 'default'])} ${any(['fill:#f96', 'stroke:red', 'color:blue'])}`);
+    else if (k === 1) stmts.push(`class ${any(paths)} c`);
+    else if (k === 2) stmts.push(`style ${any(paths)} ${any(['fill:#ddd', 'stroke:red'])}`);
+    else folds.push(`${any(paths)}@{ view: ${any(['collapsed', 'expanded', 'x'])} }`);
+  }
+  let src = (pick(0.85) ? [...lines, ...stmts, doc, ...folds] : [...lines, doc, ...stmts, ...folds]).join('\n');
+  if (!valid) {
+    for (let k = int(1, 2); k > 0; k--) {
+      const at = int(5, Math.max(5, src.length - 1));
+      // Never split a surrogate pair (the fixture is JSON text).
+      if (/[\ud800-\udfff]/.test(src.slice(at - 1, at + 1))) continue;
+      src = pick(0.5) ? src.slice(0, at) + src.slice(at + 1) : src.slice(0, at) + any(['{', '}', '[', ']', ',', ':', '"', "'", '\t', ' ', '\n', '- ', '&', '*', '#', '|', '>', '?', '!', '%']) + src.slice(at);
+    }
+  }
+  return src + (pick(0.3) ? '\n' : '');
+}
+const yamlDiagramCases = [];
+const yamlDiagramSources = [...YAML_DIAGRAM_CURATED];
+for (let c = 0; c < 800; c++) yamlDiagramSources.push(randomYamlDiagram(c % 3 !== 0));
+for (const src of yamlDiagramSources) {
+  const r = parseYamlDiagram(src);
+  const { warnings: _w, ...model } = r.model;
+  yamlDiagramCases.push({
+    src,
+    model: JSON.parse(JSON.stringify(model)),
+    diagnostics: r.diagnostics.map((d) => ({
+      code: d.code,
+      severity: d.severity,
+      message: d.message,
+      range: [d.range.start, d.range.end],
+    })),
+  });
+}
+
 const out = join(here, '..', 'parse');
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'flowchart.json'), JSON.stringify(flowCases, null, 1) + '\n');
@@ -4439,6 +4592,7 @@ writeFileSync(join(out, 'c4beta.json'), JSON.stringify(c4bCases, null, 1) + '\n'
 writeFileSync(join(out, 'usecase.json'), JSON.stringify(ucCases, null, 1) + '\n');
 writeFileSync(join(out, 'agentflow.json'), JSON.stringify(afCases, null, 1) + '\n');
 writeFileSync(join(out, 'json.json'), JSON.stringify(jsonCases, null, 1) + '\n');
+writeFileSync(join(out, 'json-yaml.json'), JSON.stringify(yamlDiagramCases, null, 1) + '\n');
 console.log(
-  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${c4bCases.length} c4-beta, ${ucCases.length} usecase, ${afCases.length} agentflow, ${jsonCases.length} JSON and ${yamlCases.length} YAML cases`,
+  `wrote ${flowCases.length} flowchart, ${seqCases.length} sequence, ${classCases.length} class, ${stateCases.length} state, ${erCases.length} ER, ${journeyCases.length} journey, ${timelineCases.length} timeline, ${quadrantCases.length} quadrant, ${infoCases.length} info, ${packetCases.length} packet, ${sankeyCases.length} sankey, ${cynefinCases.length} cynefin, ${radarCases.length} radar, ${mindmapCases.length} mindmap, ${treemapCases.length} treemap, ${kanbanCases.length} kanban, ${gitCases.length} gitGraph, ${xyCases.length} xychart, ${vennCases.length} venn, ${ganttCases.length} gantt, ${wardleyCases.length} wardley, ${ishikawaCases.length} ishikawa, ${emCases.length} eventmodeling, ${tvCases.length} treeView, ${archCases.length} architecture, ${reqCases.length} requirement, ${rrCases.length} railroad, ${blockCases.length} block, ${c4Cases.length} C4, ${c4bCases.length} c4-beta, ${ucCases.length} usecase, ${afCases.length} agentflow, ${jsonCases.length} JSON, ${yamlDiagramCases.length} YAML diagram and ${yamlCases.length} YAML cases`,
 );

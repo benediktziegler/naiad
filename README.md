@@ -6,7 +6,7 @@ byte-identical SVG and text output, plus PNG and JPEG images, for use from Rust 
 and native code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is an alpha.
 
 ```rust
 let svg = naiad::render(
@@ -1688,6 +1688,35 @@ database.pool@{ view: collapsed }
 
 <a href="examples/json/styled.png"><img src="examples/json/styled.png" alt="JSON diagram of a service config drawn top to bottom: the top-level box links down to a database box filled yellow by a class, with its pool row folded, a theme box whose colours show swatches, and two feature boxes, the second outlined in red" width="702"></a>
 
+#### YAML, with an anchor, aliases and a literal block
+
+```
+yaml
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    max-size: 10m
+services:
+  web:
+    image: nginx:1.27
+    ports: ["80:80", "443:443"]
+    defaults: *service
+  api:
+    image: ghcr.io/acme/api:2.4
+    environment:
+      DATABASE_URL: postgres://db/app
+      LOG_LEVEL: info
+    defaults: *service
+  db:
+    image: postgres:17
+    command: |
+      postgres
+      -c shared_buffers=256MB
+```
+
+<a href="examples/json/compose.png"><img src="examples/json/compose.png" alt="YAML diagram of a compose file: the x-service anchor box with restart and logging rows, a services box linking to web, api and db boxes, whose defaults rows link back to the anchored box with dashed alias edges, and the db command drawn on two lines" width="1284"></a>
+
 ### Swimlane diagrams
 
 #### An order flow across three lanes, with a decision and edge labels
@@ -2590,7 +2619,7 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | c4beta     | Renders, as SVG and text (`c4-beta`, new in Mermaid 13.0.0-alpha.4, config section `c4beta`); matches upstream byte for byte on the corpus, on 904 generated parse cases and on 6,400 generated diagrams (SVG, text and warnings) |
 | usecase    | Renders, as SVG and text (`usecase-beta`); matches upstream byte for byte on the corpus, on 714 generated parse cases and on 3,500 generated diagrams (SVG and text); icon actors draw their frame alone with a warning |
 | agentflow  | Renders, as SVG and text (`agentflow-beta`); matches upstream byte for byte on the corpus, on 697 generated parse cases and on 2,500 generated diagrams (SVG and text) |
-| json       | Renders, as SVG and text (`json`, `json-beta`; new in Mermaid 13.0.0-beta.5, config section `json`); matches upstream byte for byte on the corpus, on 881 generated parse cases and on 15,000 generated diagrams (SVG, text and warnings). The `yaml` notation is not ported yet |
+| json       | Renders, as SVG and text (`json`, `json-beta`, `yaml`, `yaml-beta`; new in Mermaid 13.0.0-beta.5, config section `json`); matches upstream byte for byte on the corpus, on 881 JSON and 849 YAML generated parse cases and on 15,000 generated JSON and 9,500 generated YAML diagrams (SVG, text and warnings) |
 | architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |
 | swimlane   | Renders, as SVG and text (`swimlane-beta`: a flowchart on core's `swimlane` layout, which any graph diagram may pick with `layout: swimlane`); matches upstream byte for byte on the corpus; past 200 nodes and edge labels or 120 edges the layout fails (upstream takes minutes well below that) |
 

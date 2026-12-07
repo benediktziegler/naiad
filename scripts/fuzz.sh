@@ -38,12 +38,13 @@ done
 targets=("$@")
 if [[ ${#targets[@]} -eq 0 ]]; then targets=("${all[@]}"); fi
 
-# Writes the `src` of every case in a conformance/parse/*.json fixture into a directory.
+# Writes the `src` of every case in a conformance/parse/*.json fixture into a directory, as
+# `<prefix>-<n>.mmd` (prefix `parse` unless given).
 parse_seeds() {
-  local fixture=$1 dir=$2 n=0 src
+  local fixture=$1 dir=$2 prefix=${3:-parse} n=0 src
   [[ -f "$fixture" ]] || return 0
   while IFS= read -r -d '' src; do
-    printf '%s' "$src" >"$dir/parse-$n.mmd"
+    printf '%s' "$src" >"$dir/$prefix-$n.mmd"
     n=$((n + 1))
   done < <(jq -j '.[] | (.src // empty) + "\u0000"' "$fixture")
 }
@@ -104,6 +105,8 @@ seed() {
     done < <(find conformance/corpus conformance/configured conformance/experimental/cases \
       -mindepth 2 -maxdepth 2 -ipath "*/$target/*.mmd" -print0)
     parse_seeds "conformance/parse/$target.json" "$dir"
+    # The json target also draws YAML documents.
+    if [[ "$target" == json ]]; then parse_seeds conformance/parse/json-yaml.json "$dir" yaml; fi
   fi
 }
 
