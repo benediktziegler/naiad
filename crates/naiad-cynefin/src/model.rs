@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/model.ts` and `src/domains.ts`.
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-beta.5, `src/model.ts` and `src/domains.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The parsed cynefin diagram.
@@ -67,6 +67,8 @@ impl DomainName {
 pub struct Item {
     /// The label, unquoted and unescaped.
     pub label: String,
+    /// The label is a markdown string, its backticks kept (#1368).
+    pub markdown: bool,
     /// Its AST id: `i:complex/Probe`, then `@2`, … for a repeat.
     pub ast: String,
 }
@@ -93,6 +95,8 @@ pub struct Transition {
     pub ast: String,
     /// Its label; an empty one is none.
     pub label: Option<String>,
+    /// The label is a markdown string, its backticks kept (#1368).
+    pub markdown: bool,
 }
 
 /// A parsed cynefin diagram.

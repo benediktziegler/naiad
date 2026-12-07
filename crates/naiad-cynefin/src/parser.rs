@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -37,7 +37,9 @@ use naiad_core::parser_kit::{
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
-use crate::convert::{acc_descr_value, acc_title_value, label_value, title_value};
+use crate::convert::{
+    acc_descr_value, acc_title_value, is_markdown_string, label_value, title_value,
+};
 use crate::lexer::lex;
 use crate::model::{CynefinModel, DOMAIN_NAMES, Domain, DomainName, Item, Transition};
 use crate::tokens as t;
@@ -696,10 +698,16 @@ impl<'a> CynefinParser<'a> {
                 return;
             }
             self.i = j + 1;
-            let label = label_value(&self.raw(j));
+            let raw = self.raw(j);
+            let label = label_value(&raw);
+            let markdown = is_markdown_string(&raw);
             let name = self.blocks[b].name.as_str();
             let ast = self.mention(format!("i:{name}/{}", esc(&label)), '@');
-            self.blocks[b].items.push(Item { label, ast });
+            self.blocks[b].items.push(Item {
+                label,
+                markdown,
+                ast,
+            });
             self.item_count += 1;
             if let Some(m) =
                 naiad_core::limits::limit_breach(self.item_count, self.limits.max_nodes, "items")
@@ -723,11 +731,14 @@ impl<'a> CynefinParser<'a> {
         let to = self.domain(to_token);
         let mut range = (self.range(from_token).0, self.range(to_token).1);
         let mut label = None;
+        let mut markdown = false;
         if self.kind() == t::COLON {
             self.i += 1;
             let l = self.expect(t::STRING, QUOTE_LABEL)?;
             range.1 = self.range(l).1;
-            label = Some(label_value(&self.raw(l)));
+            let raw = self.raw(l);
+            label = Some(label_value(&raw));
+            markdown = is_markdown_string(&raw);
         }
         let ast = self.mention(format!("t:{}>{}", from.as_str(), to.as_str()), '#');
         self.transition_count += 1;
@@ -746,6 +757,7 @@ impl<'a> CynefinParser<'a> {
                 from,
                 to,
                 ast,
+                markdown: markdown && label.as_ref().is_some_and(|l| !l.is_empty()),
                 label: label.filter(|l| !l.is_empty()),
             });
         }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-cynefin 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/geometry.ts`, `src/layout/boundaries.ts`,
 // `src/layout/random.ts`, `src/theme/lengths.ts` and `src/labels.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -9,8 +9,9 @@
 //! operations in v12's order, so the paths equal v12's after rounding.
 
 use naiad_core::jsnum;
-use naiad_core::preprocess::js_trim;
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{
+    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, read_label,
+};
 use naiad_core::theme::Theme;
 
 use crate::config::CynefinOptions;
@@ -639,6 +640,8 @@ struct Env<'a> {
     fonts: Fonts,
     measurer: &'a dyn Measurer,
     inline: &'a Inline,
+    /// The resolved `markdownAlwaysOn`, for the label rule.
+    markdown_always_on: bool,
 }
 
 impl Env<'_> {
@@ -662,25 +665,29 @@ impl Env<'_> {
         )
     }
 
-    /// A label that may be a markdown string: in backticks, as pie and flowchart read one.
-    fn rich(&self, text: &str, f: &TextFont) -> LabelBox {
-        let t = js_trim(text);
-        match t.strip_prefix('`').and_then(|r| r.strip_suffix('`')) {
-            Some(md) if t.len() >= 2 => layout_label_with(
-                md,
-                &f.font,
-                f64::INFINITY,
-                self.measurer,
-                self.options(f, true, true),
-            ),
-            _ => layout_label_with(
-                text,
-                &f.font,
-                f64::INFINITY,
-                self.measurer,
-                self.options(f, false, true),
-            ),
-        }
+    /// Read by core's label handler (#1368, #1394), which also warns about markdown drawn as
+    /// written: `text` as the model holds it, `markdown` when the parser marked it as a
+    /// markdown string (its backticks are still on it).
+    fn rich(&self, text: &str, f: &TextFont, markdown: bool) -> LabelBox {
+        let written = if markdown {
+            let mut chars = text.chars();
+            chars.next();
+            chars.next_back();
+            chars.as_str()
+        } else {
+            text
+        };
+        let source = read_label(written, markdown, self.markdown_always_on, self.inline);
+        layout_label_with(
+            &source.text,
+            &f.font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                markup: source.markup,
+                ..self.options(f, false, true)
+            },
+        )
     }
 }
 
@@ -721,6 +728,7 @@ pub fn layout_cynefin(
         },
         measurer,
         inline: theme.inline(),
+        markdown_always_on: theme.markdown_always_on(),
     };
     let declared = |name: DomainName| model.domains.iter().find(|d| d.name == name);
     let ast_of = |name: DomainName| declared(name).map(|d| d.ast.clone());
@@ -733,7 +741,7 @@ pub fn layout_cynefin(
             (!items.is_empty()).then(|| {
                 let labels = drawn_items(name, items)
                     .iter()
-                    .map(|item| env.rich(&item.label, &env.fonts.item))
+                    .map(|item| env.rich(&item.label, &env.fonts.item, item.markdown))
                     .collect();
                 (name, labels)
             })
@@ -817,7 +825,7 @@ pub fn layout_cynefin(
             );
             let head = arrowhead(control, end, strokes.arrow);
             let label = t.label.as_deref().filter(|l| !l.is_empty()).map(|l| {
-                let text = env.rich(l, &env.fonts.transition);
+                let text = env.rich(l, &env.fonts.transition, t.markdown);
                 // The last line's baseline 6 above the control point; more lines grow up.
                 let y = control.y + ARROW_LABEL_DY - text.baseline - extra_lines(&text);
                 Placed {
@@ -843,7 +851,7 @@ pub fn layout_cynefin(
         })
         .collect();
     let title = model.title.as_deref().filter(|t| !t.is_empty()).map(|t| {
-        let text = env.rich(t, &env.fonts.title);
+        let text = env.rich(t, &env.fonts.title, false);
         let last_line = o.padding * TITLE_PADDING_SHARE;
         let y = last_line + text.line_height / 2.0 - text.height;
         let x = o.width / 2.0 - text.width / 2.0;
