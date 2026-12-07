@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/model.ts`, `src/shares.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0-beta.5, `src/model.ts`, `src/shares.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -12,6 +12,9 @@ use serde_json::Value;
 pub struct Section {
     /// The label as written, unescaped.
     pub label: String,
+    /// Whether the label is a quoted markdown string (`"`…`"`), its backticks kept.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
     /// The value, finite and not negative.
     pub value: f64,
     /// The section's AST id (`slice:Dogs`), written as `data-id`.

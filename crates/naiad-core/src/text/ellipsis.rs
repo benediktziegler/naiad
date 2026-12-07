@@ -68,7 +68,10 @@ pub fn truncate_line_with_ellipsis(
     }
     let dots = measurer.width(ELLIPSIS, font, Style::NONE);
     // `!(dots <= room)`: a NaN room fits nothing.
-    let fits = matches!(dots.partial_cmp(&room), Some(Ordering::Less | Ordering::Equal));
+    let fits = matches!(
+        dots.partial_cmp(&room),
+        Some(Ordering::Less | Ordering::Equal)
+    );
     if allow_empty && !fits {
         return (Vec::new(), 0.0);
     }
