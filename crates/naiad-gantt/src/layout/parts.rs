@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/layout/parts.ts` and
+// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/layout/parts.ts` and
 // `src/layout/ticks.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -341,7 +341,7 @@ fn ticks_for(c: &Chart<'_, '_>, warnings: &mut Vec<Diagnostic>) -> Vec<Tick> {
         .into_iter()
         .map(|time| {
             let label = axis::time_format(&format, time);
-            let width = env.label(&label, &env.fonts.tick, Style::NONE).width;
+            let width = env.tick_label(&label).width;
             Tick {
                 time,
                 x: c.scale(time) + env.left_padding,
@@ -417,16 +417,19 @@ pub fn today_of(c: &mut Chart<'_, '_>, now: Time) -> Option<Today> {
     Some(today)
 }
 
-/// The title at the middle of the width; none when empty.
+/// The title at the middle of the width; none when empty. A title of several lines (D803) grows
+/// upward, its last line where a one-line title sits, so it never covers the chart; the bounds
+/// grow to hold it.
 pub fn title_of(c: &mut Chart<'_, '_>) -> Option<Title> {
     let raw = c.model.title.as_deref()?;
     if naiad_core::preprocess::js_trim(raw).is_empty() {
         return None;
     }
     let text = c.env.label(raw, &c.env.fonts.title, Style::NONE);
+    let y = c.env.title_top_margin - (text.lines.len().saturating_sub(1)) as f64 * text.line_height;
     let title = Title {
         x: c.w / 2.0,
-        y: c.env.title_top_margin,
+        y,
         text,
     };
     c.bounds.text(title.x, title.y, Anchor::Middle, &title.text);

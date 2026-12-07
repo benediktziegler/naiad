@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/layout/bars.ts`.
+// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/layout/bars.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Bars, milestones, `vert` markers and their labels (v12 `drawRects`), in v12's drawing
@@ -154,7 +154,24 @@ fn rect_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Rect {
     }
 }
 
-/// v12's label rule: inside when it fits, else right of the bar unless that passes the width.
+/// Where the bar the side is judged against ends. A bar's is its drawn end, `render_end`, as the
+/// label's position reads it: v12's class rule read `end`, so with excludes a label wider than
+/// the shortened bar but not than its whole span was called `inside` and drawn across the bar's
+/// end (#1249, D729). A milestone is `bar_height` wide from its start; a `vert` marker keeps
+/// `end` (its label is never on it).
+fn side_end(bar_height: f64, s: &Span<'_>) -> f64 {
+    if s.milestone {
+        return s.start + bar_height;
+    }
+    if s.kind == BarKind::Vert {
+        s.end
+    } else {
+        s.render_end
+    }
+}
+
+/// v12's label rule: inside when it fits the drawn bar, else right of it unless that passes the
+/// width (then left). The side follows the drawn width, which v12's class rule did not (D729).
 fn label_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Label {
     let env = c.env;
     let lp = env.left_padding;
@@ -179,11 +196,7 @@ fn label_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Label {
             Side::Right
         }
     };
-    let class_end = if s.milestone {
-        s.start + env.bar_height
-    } else {
-        s.end
-    };
+    let class_end = side_end(env.bar_height, s);
     let side = if tw > class_end - s.start {
         outside(class_end)
     } else {
@@ -213,10 +226,14 @@ fn label_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Label {
             end_x + lp + m::LABEL_GAP
         };
     }
+    // A label of several lines (D803) is centred on the bar as its one line would be: its first
+    // baseline is lifted by half the extra lines. A third line reaches into the rows beside it.
+    let lift = ((text.lines.len().saturating_sub(1)) as f64 * text.line_height) / 2.0;
     let y = s.row * c.gap
         + env.bar_height / 2.0
         + (env.font_size / 2.0 - m::LABEL_BASELINE_LIFT)
-        + env.top_padding;
+        + env.top_padding
+        - lift;
     let anchor = match side {
         Side::Inside => Anchor::Middle,
         Side::Right => Anchor::Start,

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/schedule/schedule.ts`,
+// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/schedule/schedule.ts`,
 // `src/schedule/types.ts`, `src/ids.ts` and `src/steps.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -132,8 +132,34 @@ pub struct Plan {
     pub tasks: Vec<Scheduled>,
     /// Ids `after` or `until` named that no task has, in order.
     pub unknown_ids: Vec<String>,
+    /// One entry per statement and unknown id, in order.
+    pub unknown_refs: Vec<UnknownRef>,
     /// Ends that are neither dates nor durations, in order.
     pub bad_durations: Vec<String>,
+    /// The bad durations a milestone wrote, in order.
+    pub milestone_bad_durations: Vec<String>,
+}
+
+/// Which statement named an id no task has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RefKind {
+    /// A task's `after`.
+    After,
+    /// A task's `until`.
+    Until,
+    /// A `click`.
+    Click,
+}
+
+/// An id no task has, with the statement that named it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownRef {
+    /// The id.
+    pub id: String,
+    /// The statement that named it.
+    pub kind: RefKind,
+    /// A milestone named it.
+    pub milestone: bool,
 }
 
 /// Each id's last task (index); [`NEVER_STORED`] left out.
@@ -273,8 +299,12 @@ struct Scheduler<'a> {
     weekend: f64,
     unknown: Vec<String>,
     unknown_seen: HashSet<String>,
+    unknown_refs: Vec<UnknownRef>,
+    ref_at: HashMap<(RefKind, String), usize>,
     bad: Vec<String>,
     bad_seen: HashSet<String>,
+    milestone_bad: Vec<String>,
+    milestone_bad_seen: HashSet<String>,
     cost: f64,
 }
 
@@ -298,8 +328,12 @@ pub fn schedule(model: &GanttModel, now: Time, steps: &mut Steps) -> Result<Plan
         weekend: weekend_start(&model.weekend),
         unknown: Vec::new(),
         unknown_seen: HashSet::new(),
+        unknown_refs: Vec::new(),
+        ref_at: HashMap::new(),
         bad: Vec::new(),
         bad_seen: HashSet::new(),
+        milestone_bad: Vec::new(),
+        milestone_bad_seen: HashSet::new(),
     };
     for _ in 0..MAX_PASSES {
         let mut all = true;
@@ -336,7 +370,9 @@ pub fn schedule(model: &GanttModel, now: Time, steps: &mut Steps) -> Result<Plan
     Ok(Plan {
         tasks,
         unknown_ids: s.unknown,
+        unknown_refs: s.unknown_refs,
         bad_durations: s.bad,
+        milestone_bad_durations: s.milestone_bad,
     })
 }
 
@@ -389,7 +425,7 @@ impl Scheduler<'_> {
         let Some(start) = self.state[i].start else {
             return Ok(self.state[i].processed);
         };
-        let Some(end) = self.end_date(start, &task.end) else {
+        let Some(end) = self.end_date(i, start, &task.end) else {
             return Ok(self.state[i].processed);
         };
         let manual = dates::parse_strict(&task.end, MANUAL_END_FORMAT, self.now).is_some();
@@ -404,7 +440,7 @@ impl Scheduler<'_> {
     }
 
     /// The tasks `list` names (space-separated), unknown ones noted.
-    fn referenced(&mut self, list: &str) -> Vec<usize> {
+    fn referenced(&mut self, list: &str, kind: RefKind, by: usize) -> Vec<usize> {
         let mut out = Vec::new();
         for id in list.split(' ') {
             if id.is_empty() {
@@ -412,14 +448,34 @@ impl Scheduler<'_> {
             }
             match self.by_id.get(id) {
                 Some(&at) => out.push(at),
-                None => {
-                    if self.unknown_seen.insert(id.to_owned()) {
-                        self.unknown.push(id.to_owned());
-                    }
-                }
+                None => self.note_unknown(id, kind, by),
             }
         }
         out
+    }
+
+    /// Notes an id no task has, with the statement and whether a milestone (task `by`) named it.
+    fn note_unknown(&mut self, id: &str, kind: RefKind, by: usize) {
+        if self.unknown_seen.insert(id.to_owned()) {
+            self.unknown.push(id.to_owned());
+        }
+        let milestone = self.model.tasks[by].has("milestone");
+        match self.ref_at.get(&(kind, id.to_owned())) {
+            Some(&at) => {
+                if milestone {
+                    self.unknown_refs[at].milestone = true;
+                }
+            }
+            None => {
+                self.ref_at
+                    .insert((kind, id.to_owned()), self.unknown_refs.len());
+                self.unknown_refs.push(UnknownRef {
+                    id: id.to_owned(),
+                    kind,
+                    milestone,
+                });
+            }
+        }
     }
 
     /// v12 `getStartDate`: `Ok(None)` for an `after` whose first task is unresolved.
@@ -428,7 +484,7 @@ impl Scheduler<'_> {
         if let Some(list) = refs(s, "after") {
             let mut latest: Option<Time> = None;
             let mut found = false;
-            for at in self.referenced(list) {
+            for at in self.referenced(list, RefKind::After, i) {
                 let end = self.state[at].end;
                 if !found || matches!((end, latest), (Some(e), Some(l)) if e > l) {
                     latest = end;
@@ -451,12 +507,12 @@ impl Scheduler<'_> {
     }
 
     /// v12 `getEndDate`.
-    fn end_date(&mut self, start: Time, raw: &str) -> Option<Time> {
+    fn end_date(&mut self, i: usize, start: Time, raw: &str) -> Option<Time> {
         let s = js_trim(raw);
         if let Some(list) = refs(s, "until") {
             let mut earliest: Option<Time> = None;
             let mut found = false;
-            for at in self.referenced(list) {
+            for at in self.referenced(list, RefKind::Until, i) {
                 let begin = self.state[at].start;
                 if !found || matches!((begin, earliest), (Some(b), Some(e)) if b < e) {
                     earliest = begin;
@@ -473,13 +529,21 @@ impl Scheduler<'_> {
             });
         }
         let Some((value, unit)) = dates::parse_duration(s) else {
-            if self.bad_seen.insert(s.to_owned()) {
-                self.bad.push(s.to_owned());
-            }
+            self.note_bad_duration(i, s);
             return Some(start);
         };
         let end = dates::add(start, value, unit);
         Some(if dates::is_valid(end) { end } else { start })
+    }
+
+    /// Notes an end field that is no date or duration, and whether a milestone (task `i`) wrote it.
+    fn note_bad_duration(&mut self, i: usize, text: &str) {
+        if self.bad_seen.insert(text.to_owned()) {
+            self.bad.push(text.to_owned());
+        }
+        if self.model.tasks[i].has("milestone") && self.milestone_bad_seen.insert(text.to_owned()) {
+            self.milestone_bad.push(text.to_owned());
+        }
     }
 
     /// v12 `checkTaskDates` and `fixTaskDates`: each excluded day pushes the end one day.

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/layout/layout.ts`.
+// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The gantt layout: schedules the model at `now` and places what v12's `ganttRenderer.js`
@@ -26,7 +26,9 @@ use naiad_core::{Diagnostic, Range};
 
 use crate::config::GanttConfig;
 use crate::model::GanttModel;
-use crate::schedule::{self, LimitError, Plan, ScheduleError, Steps, click_targets};
+use crate::schedule::{
+    self, LimitError, NEVER_STORED, Plan, RefKind, ScheduleError, Steps, click_targets,
+};
 use crate::time::Time;
 
 /// No task has an id `after`, `until` or a click names.
@@ -100,41 +102,155 @@ fn quoted<'s>(list: impl IntoIterator<Item = &'s str>) -> String {
         .join(", ")
 }
 
-/// One warning each for unknown ids (`after`, `until`, `click`) and bad durations.
-fn plan_warnings(model: &GanttModel, plan: &Plan, warnings: &mut Vec<Diagnostic>) {
-    let mut unknown: Vec<&str> = Vec::new();
-    let mut seen = HashSet::new();
-    for id in &plan.unknown_ids {
-        if seen.insert(id.as_str()) {
-            unknown.push(id);
-        }
+/// What an unknown reference does, per statement (v12 fell back to midnight today): for a task
+/// id, then for the reserved id.
+fn consequence(kind: RefKind) -> (&'static str, &'static str) {
+    match kind {
+        RefKind::After => (
+            "the task starts at midnight today",
+            "an \"after\" naming it starts at midnight today",
+        ),
+        RefKind::Until => (
+            "the task ends at midnight today",
+            "an \"until\" naming it ends at midnight today",
+        ),
+        RefKind::Click => ("the click does nothing", "a click naming it does nothing"),
     }
+}
+
+const HINT_MILESTONE: &str =
+    "A milestone needs an id and a duration, e.g. \"Milestone :milestone, m1, 2023-01-01, 0d\".";
+
+const KINDS: [RefKind; 3] = [RefKind::After, RefKind::Until, RefKind::Click];
+
+/// The unknown ids by statement, in first-seen order, and whether the milestone hint applies: a
+/// milestone named one, or one is the id a milestone wrote where its duration goes (#4121). The
+/// reserved id is never stored, so it never calls for the hint.
+fn unknown_by_kind<'m>(model: &'m GanttModel, plan: &'m Plan) -> ([Vec<&'m str>; 3], bool) {
+    let mut ids: [Vec<&str>; 3] = Default::default();
+    let mut add = |kind: RefKind, id: &'m str| {
+        let set = &mut ids[KINDS.iter().position(|&k| k == kind).unwrap_or(0)];
+        if !set.contains(&id) {
+            set.push(id);
+        }
+    };
+    for r in &plan.unknown_refs {
+        add(r.kind, &r.id);
+    }
+    // A click names the latest task with the id written before it, or nothing.
     for (i, targets) in click_targets(&model.tasks, &model.clicks)
         .iter()
         .enumerate()
     {
         for (k, at) in targets.iter().enumerate() {
-            let id = model.clicks[i].ids[k].as_str();
-            if at.is_none() && seen.insert(id) {
-                unknown.push(id);
+            if at.is_none() {
+                add(RefKind::Click, &model.clicks[i].ids[k]);
             }
         }
     }
-    if !unknown.is_empty() {
+    let written: HashSet<&str> = plan
+        .milestone_bad_durations
+        .iter()
+        .map(String::as_str)
+        .collect();
+    let milestone = plan
+        .unknown_refs
+        .iter()
+        .any(|r| r.id != NEVER_STORED && r.milestone)
+        || ids
+            .iter()
+            .flatten()
+            .any(|id| *id != NEVER_STORED && written.contains(id));
+    (ids, milestone)
+}
+
+/// The clause for the ids one statement named that no task has, if any.
+fn unknown_clause(kind: RefKind, named: &[&str]) -> Option<String> {
+    let plain: Vec<&str> = named
+        .iter()
+        .copied()
+        .filter(|id| *id != NEVER_STORED)
+        .collect();
+    if plain.is_empty() {
+        return None;
+    }
+    let who = match kind {
+        RefKind::Click => format!(
+            "No task written before the click has the id {}",
+            quoted(plain)
+        ),
+        RefKind::After => format!("No task has the id {} (named by \"after\")", quoted(plain)),
+        RefKind::Until => format!("No task has the id {} (named by \"until\")", quoted(plain)),
+    };
+    Some(format!("{who}: {}.", consequence(kind).0))
+}
+
+/// The clause for the reserved id, naming what each statement that used it does.
+fn reserved_clause(kinds: &[RefKind]) -> Option<String> {
+    let mut effects: Vec<&str> = kinds.iter().map(|&k| consequence(k).1).collect();
+    let last = effects.pop()?;
+    let list = if effects.is_empty() {
+        last.to_owned()
+    } else {
+        format!(
+            "{}{} and {last}",
+            effects.join(", "),
+            if effects.len() > 1 { "," } else { "" }
+        )
+    };
+    Some(format!(
+        "The id \"{NEVER_STORED}\" is reserved and cannot be referenced: {list}."
+    ))
+}
+
+/// D727: the text of the one `GANTT_UNKNOWN_TASK` warning: a clause per statement involved.
+fn unknown_task_message(model: &GanttModel, plan: &Plan) -> Option<String> {
+    let (ids, milestone) = unknown_by_kind(model, plan);
+    let kinds: Vec<(RefKind, &Vec<&str>)> = KINDS
+        .iter()
+        .zip(ids.iter())
+        .filter(|(_, named)| !named.is_empty())
+        .map(|(&k, named)| (k, named))
+        .collect();
+    let reserved: Vec<RefKind> = kinds
+        .iter()
+        .filter(|(_, named)| named.contains(&NEVER_STORED))
+        .map(|&(k, _)| k)
+        .collect();
+    let mut clauses: Vec<String> = kinds
+        .iter()
+        .filter_map(|&(k, named)| unknown_clause(k, named))
+        .chain(reserved_clause(&reserved))
+        .collect();
+    if clauses.is_empty() {
+        return None;
+    }
+    if milestone {
+        clauses.push(HINT_MILESTONE.to_owned());
+    }
+    Some(clauses.join(" "))
+}
+
+/// D276, D727, D826: one warning for unknown ids (`after`, `until`, `click`), one for bad
+/// durations.
+fn plan_warnings(model: &GanttModel, plan: &Plan, warnings: &mut Vec<Diagnostic>) {
+    if let Some(message) = unknown_task_message(model, plan) {
         warnings.push(Diagnostic::warning(
             GANTT_UNKNOWN_TASK,
-            format!(
-                "No task has the id {} (for a click: none written before it): \"after\" then starts and \"until\" ends at midnight today, and a click does nothing. Milestones need an id and a duration, e.g. \"Milestone :milestone, m1, 2023-01-01, 0d\".",
-                quoted(unknown)
-            ),
+            message,
             Range::default(),
         ));
     }
     if !plan.bad_durations.is_empty() {
+        let hint = if plan.milestone_bad_durations.is_empty() {
+            String::new()
+        } else {
+            format!(" {HINT_MILESTONE}")
+        };
         warnings.push(Diagnostic::warning(
             GANTT_BAD_DURATION,
             format!(
-                "{}: neither a date in the dateFormat nor a duration such as \"3d\", so the task gets no duration.",
+                "{}: neither a date in the dateFormat nor a duration such as \"3d\", so the task gets no duration.{hint}",
                 quoted(plan.bad_durations.iter().map(String::as_str))
             ),
             Range::default(),
