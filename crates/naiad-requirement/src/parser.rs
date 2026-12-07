@@ -25,7 +25,7 @@ use naiad_core::{Diagnostic, Severity};
 
 use crate::builder::{At, MAX_STYLE_COPIES, NameIds, RequirementBuilder, Span};
 use crate::lexer::lex;
-use crate::model::{BoxFields, RequirementModel};
+use crate::model::{BoxFields, MarkdownField, RequirementModel};
 use crate::tokens as t;
 
 /// Whether `src` is a requirement diagram, as v12's detector saw it
@@ -472,6 +472,19 @@ struct Body {
     doc_ref: Option<String>,
     /// The last value read, for the unclosed body's message.
     last_value: Option<String>,
+    /// The fields written as a markdown string, in the order their first line set them.
+    markdown: Vec<MarkdownField>,
+}
+
+/// Whether a name or value was written as a markdown string: one pair of backticks, none inside.
+fn markdown_string(n: &Name) -> bool {
+    n.quoted && {
+        let t = n.text.as_bytes();
+        t.len() >= 2
+            && t[0] == b'`'
+            && t[t.len() - 1] == b'`'
+            && !n.text[1..n.text.len() - 1].contains('`')
+    }
 }
 
 struct Parser<'a> {
@@ -979,11 +992,18 @@ impl<'a> Parser<'a> {
             end = end.max(n.range.1);
         }
         let range = (start, end);
+        let markdown_name = name.as_ref().is_some_and(markdown_string);
         if let Some(n) = name.filter(|n| !n.text.is_empty() || n.quoted) {
             let prefix = if element { "element" } else { "requirement" };
             let ast = self.ids.named(prefix, &n.text);
             let at = self.at(ast, range);
             let b = body.unwrap_or_default();
+            // The name first, then the fields (`markdownOf`).
+            let mut markdown = Vec::new();
+            if markdown_name {
+                markdown.push(MarkdownField::Name);
+            }
+            markdown.extend(b.markdown.iter().copied());
             let fields = if element {
                 BoxFields::Element {
                     ty: b.ty.unwrap_or_default(),
@@ -998,7 +1018,7 @@ impl<'a> Parser<'a> {
                     verify_method: b.verify_method.unwrap_or_default(),
                 }
             };
-            self.db.add_box(&n.text, &at, fields);
+            self.db.add_box(&n.text, &at, fields, markdown);
             if let Some(classes) = class_names {
                 let names: Vec<String> = classes.into_iter().map(|c| c.text).collect();
                 let at = self.at(at.ast.clone(), range);
@@ -1089,8 +1109,15 @@ impl<'a> Parser<'a> {
                     }
                     let key = p.consume();
                     p.take(&[t::COLON_SEP], None)?;
-                    let value = p.value(key.kind)?;
+                    let (value, markdown) = p.value(key.kind)?;
                     body.last_value = Some(value.clone());
+                    let field = match key.kind {
+                        t::ID => Some(MarkdownField::RequirementId),
+                        t::TEXT => Some(MarkdownField::Text),
+                        t::TYPE => Some(MarkdownField::Type),
+                        t::RISK | t::VERIFY_METHOD => None,
+                        _ => Some(MarkdownField::DocRef),
+                    };
                     let slot = match key.kind {
                         t::ID => &mut body.id,
                         t::TEXT => &mut body.text,
@@ -1099,8 +1126,12 @@ impl<'a> Parser<'a> {
                         t::TYPE => &mut body.ty,
                         _ => &mut body.doc_ref,
                     };
+                    // The first line of a repeated key is the one the model keeps, and marks.
                     if slot.is_none() {
                         *slot = Some(value);
+                        if markdown && let Some(f) = field {
+                            body.markdown.push(f);
+                        }
                     }
                     p.newline(FIELD_LINE_HINT)
                 },
@@ -1130,16 +1161,18 @@ impl<'a> Parser<'a> {
     }
 
     /// A field's value: a risk or method in its display form, else a name or text.
-    fn value(&mut self, key: u16) -> Rule<String> {
+    fn value(&mut self, key: u16) -> Rule<(String, bool)> {
         if key == t::RISK {
             let v = self.take(RISKS, None)?;
-            return Ok(risk_of(v.kind).to_owned());
+            return Ok((risk_of(v.kind).to_owned(), false));
         }
         if key == t::VERIFY_METHOD {
             let v = self.take(METHODS, None)?;
-            return Ok(method_of(v.kind).to_owned());
+            return Ok((method_of(v.kind).to_owned(), false));
         }
-        Ok(self.name(TEXT_VALUE)?.text)
+        let v = self.name(TEXT_VALUE)?;
+        let markdown = markdown_string(&v);
+        Ok((v.text, markdown))
     }
 
     // ---- relations and the class shorthand --------------------------------------------------

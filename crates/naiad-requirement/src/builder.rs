@@ -9,7 +9,9 @@ use std::collections::{HashMap, HashSet};
 
 use naiad_core::limits::limit_breach;
 
-use crate::model::{BoxFields, Relation, ReqBox, RequirementClass, RequirementModel};
+use crate::model::{
+    BoxFields, MarkdownField, Relation, ReqBox, RequirementClass, RequirementModel,
+};
 
 /// Styling lost to v12's order: a `style`, `class` or `:::` that names a box before it is
 /// defined (or one never defined), and a `classDef default` that reaches only the boxes
@@ -198,7 +200,13 @@ impl RequirementBuilder {
     // ---- v12's calls ----------------------------------------------------------------------
 
     /// v12 `addRequirement` / `addElement`: the first definition of a name wins.
-    pub fn add_box(&mut self, name: &str, at: &At, fields: BoxFields) {
+    pub fn add_box(
+        &mut self,
+        name: &str,
+        at: &At,
+        fields: BoxFields,
+        markdown: Vec<MarkdownField>,
+    ) {
         let element = matches!(fields, BoxFields::Element { .. });
         let (own, other) = if element {
             (&self.el_by_name, &self.req_by_name)
@@ -236,6 +244,7 @@ impl RequirementBuilder {
             styles: Vec::new(),
             slot: 0,
             fields,
+            markdown,
         });
         if element {
             self.el_by_name.insert(name.to_owned(), index);

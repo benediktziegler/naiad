@@ -24,7 +24,7 @@ pub use layout::{
     BoxView, Line, MarkerGeometry, Part, Prepared, RelationView, RequirementLayout,
     layout_requirement, prepare,
 };
-pub use model::{BoxFields, Relation, ReqBox, RequirementClass, RequirementModel};
+pub use model::{BoxFields, MarkdownField, Relation, ReqBox, RequirementClass, RequirementModel};
 pub use parser::{ParseOptions, detect, parse};
 pub use render::{RenderContext, render_requirement};
 
@@ -121,19 +121,13 @@ pub fn render_preprocessed(
         &mut diagnostics,
     );
     let mut warnings = diagnostics.clone();
-    let laid = layout_requirement(
-        &model,
-        &theme,
-        measurer,
-        config.curve.as_deref(),
-        &mut warnings,
-    )
-    .map_err(|e| {
-        diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
-        Error::Parse {
-            diagnostics: diagnostics.clone(),
-        }
-    })?;
+    let laid = layout_requirement(&model, &theme, measurer, config.curve_name(), &mut warnings)
+        .map_err(|e| {
+            diagnostics.push(Diagnostic::error("LAYOUT_FAILED", e.0, Range::default()));
+            Error::Parse {
+                diagnostics: diagnostics.clone(),
+            }
+        })?;
     let ctx = RenderContext {
         theme: &theme,
         use_max_width: config.use_max_width,
@@ -174,7 +168,7 @@ pub fn render_ascii_preprocessed(
         &model,
         &theme,
         ascii,
-        config.curve.as_deref(),
+        config.curve_name(),
         title,
         &mut warnings,
     )

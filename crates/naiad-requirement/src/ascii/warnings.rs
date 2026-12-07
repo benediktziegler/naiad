@@ -23,8 +23,8 @@ fn emphasised(label: &LabelBox) -> bool {
     })
 }
 
-/// The warnings for one drawing, in upstream's order. `curve` is the `flowchart.curve` the
-/// config sets: text lines are always square.
+/// The warnings for one drawing, in upstream's order. `curve` is the `requirement.curve` or
+/// `curve` the config sets: text lines are always square.
 pub fn ascii_warnings(
     model: &RequirementModel,
     p: &Prepared<'_>,

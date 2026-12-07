@@ -45,11 +45,21 @@ pub struct RequirementConfig {
     /// Not read (v12's line height).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_height: Option<Value>,
-    /// The line curve. Upstream reads it from the `flowchart` section (`flowchart.curve`), as
-    /// v12 did; the facade copies it here when it is built with the `flowchart` feature.
-    /// Unset, lines are `rounded`.
-    #[serde(skip)]
-    pub curve: Option<String>,
+    /// The relation line curve (`curved`, `linear`, `step`, …); unset, the root `curve` and then
+    /// `rounded` apply. A value that is not a string is drawn as an unknown name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Value>,
+}
+
+impl RequirementConfig {
+    /// The `curve` name as written: a value that is not a string reads as an unknown name.
+    pub(crate) fn curve_name(&self) -> Option<&str> {
+        match &self.curve {
+            Some(Value::String(s)) => Some(s),
+            Some(_) => Some(""),
+            None => None,
+        }
+    }
 }
 
 impl Default for RequirementConfig {
@@ -74,6 +84,7 @@ struct RawConfig {
     font_size: Option<Value>,
     rect_padding: Option<Value>,
     line_height: Option<Value>,
+    curve: Option<Value>,
 }
 
 impl From<RawConfig> for RequirementConfig {
@@ -90,7 +101,7 @@ impl From<RawConfig> for RequirementConfig {
             font_size: keep(r.font_size),
             rect_padding: keep(r.rect_padding),
             line_height: keep(r.line_height),
-            curve: None,
+            curve: keep(r.curve),
         }
     }
 }
