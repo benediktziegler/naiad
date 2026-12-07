@@ -485,18 +485,19 @@ impl SvgWriter {
         let x_of = |i: usize| left.map_or(cx, |l| l + label.indents.get(i).copied().unwrap_or(0.0));
         let only = (lines.len() == 1 && lines[0].len() == 1).then(|| &lines[0][0]);
         if let Some(run) = only.filter(|r| r.style == Style::NONE) {
-            let mut a = attrs.to_vec();
-            a.push(("x", Some(x_of(0).into())));
-            a.push(("y", Some((top + label.baseline).into())));
-            a.push(("text-anchor", Some(anchor.into())));
+            // As upstream spreads them over `attrs`: a key `attrs` has keeps its place.
+            let mut a = Attrs(attrs.to_vec());
+            a.set("x", Value::from(x_of(0)));
+            a.set("y", Value::from(top + label.baseline));
+            a.set("text-anchor", Value::from(anchor));
             self.open("text", &a);
             self.text(&run.text);
             self.close();
             return;
         }
-        let mut a = attrs.to_vec();
-        a.push(("text-anchor", Some(anchor.into())));
-        a.push(("xml:space", Some("preserve".into())));
+        let mut a = Attrs(attrs.to_vec());
+        a.set("text-anchor", Value::from(anchor));
+        a.set("xml:space", Value::from("preserve"));
         self.open("text", &a);
         for (i, line) in lines.iter().enumerate() {
             let y = top + i as f64 * label.line_height + label.baseline;
