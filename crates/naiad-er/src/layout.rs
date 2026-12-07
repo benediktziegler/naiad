@@ -557,6 +557,8 @@ pub fn prepare<'a>(
             ),
         });
     }
+    // The labels' warnings come before the spacings' (upstream warns as it reads them).
+    warnings.extend(theme.inline().take());
     let lengths = GraphLengths {
         node_spacing: length.get(
             "nodeSpacing",
