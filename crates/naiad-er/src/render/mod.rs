@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/render/render.ts`.
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/render/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out ER diagram: subgraphs, the relationship lines
@@ -138,7 +138,7 @@ fn paints(theme: &Theme, er: &Prepared<'_>) -> Paint {
     let edge_label = er.edges.iter().any(|e| e.label.width > 0.0).then(|| {
         (
             theme.color("erEdgeLabelBackground"),
-            theme.color("textColor"),
+            theme.color("erEdgeLabelColor"),
         )
     });
     Paint {

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2, `src/parser/model.ts` and `src/model.ts`.
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/parser/model.ts` and `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The ER model and v12's `ErDB` as a builder for it.
@@ -53,6 +53,12 @@ pub struct Entity {
     pub classes: Vec<String>,
     /// Own style declarations.
     pub styles: Vec<String>,
+    /// The name was written as a markdown string, `"`…`"` (#1368).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub name_markdown: bool,
+    /// The alias was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub alias_markdown: bool,
 }
 
 /// One attribute row.
@@ -70,6 +76,9 @@ pub struct Attribute {
     pub keys: Vec<String>,
     /// The comment, or empty.
     pub comment: String,
+    /// The comment was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub comment_markdown: bool,
 }
 
 /// One end of a relationship.
@@ -98,6 +107,9 @@ pub struct Relationship {
     pub identifying: bool,
     /// The label.
     pub label: String,
+    /// The label was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub label_markdown: bool,
 }
 
 /// A subgraph.
@@ -119,6 +131,28 @@ pub struct Subgraph {
     /// Its own `direction`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub direction: Option<String>,
+    /// The title was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub title_markdown: bool,
+}
+
+/// Which of an entity's name and alias were written as markdown strings.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Marks {
+    /// The name.
+    pub name: bool,
+    /// The alias.
+    pub alias: bool,
+}
+
+/// Whether `token`, as written, is a markdown string, `"`…`"` (#1368): v12 dropped the quotes
+/// and kept the backticks, so the model holds the label as v12 did and marks it; the layout
+/// reads the text between the backticks as markdown.
+pub fn is_markdown_string(token: &str) -> bool {
+    token
+        .strip_prefix("\"`")
+        .and_then(|t| t.strip_suffix("`\""))
+        .is_some_and(|t| !t.contains('`'))
 }
 
 /// A `classDef`.
@@ -193,11 +227,19 @@ impl ErBuilder {
         }
     }
 
-    pub fn add_entity(&mut self, name: &str, id: &str, range: (usize, usize), alias: &str) {
+    pub fn add_entity(
+        &mut self,
+        name: &str,
+        id: &str,
+        range: (usize, usize),
+        alias: &str,
+        marks: Marks,
+    ) {
         if let Some(&i) = self.entity_index.get(name) {
             let e = &mut self.entities[i];
             if e.alias.is_empty() && !alias.is_empty() {
                 e.alias = alias.to_owned();
+                e.alias_markdown = marks.alias;
             }
             return;
         }
@@ -212,6 +254,8 @@ impl ErBuilder {
             id: id.to_owned(),
             name: name.to_owned(),
             alias: alias.to_owned(),
+            name_markdown: marks.name,
+            alias_markdown: !alias.is_empty() && marks.alias,
             ..Entity::default()
         });
     }
@@ -310,7 +354,14 @@ impl ErBuilder {
     }
 
     /// v12 `addSubGraph`: members from the body's items, deduplicated, each taken once.
-    pub fn add_subgraph(&mut self, id: &str, name: &str, title: &str, items: &[ItemEntry]) {
+    pub fn add_subgraph(
+        &mut self,
+        id: &str,
+        name: &str,
+        title: &str,
+        items: &[ItemEntry],
+        title_markdown: bool,
+    ) {
         let mut seen = HashSet::new();
         let mut members = Vec::new();
         let mut direction = None;
@@ -342,6 +393,7 @@ impl ErBuilder {
             title: naiad_core::preprocess::js_trim(title).to_owned(),
             members,
             direction,
+            title_markdown,
             ..Subgraph::default()
         });
     }

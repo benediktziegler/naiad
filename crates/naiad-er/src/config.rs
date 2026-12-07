@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-alpha.2: the `er` config keys that
+// Ported from @mermaid-js/diagram-er 13.0.0-beta.5: the `er` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -28,6 +28,8 @@ pub struct ErConfig {
     pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px (default 80).
     pub rank_spacing: ConfigLength,
+    /// Where the name of an entity without attributes wraps, in px (default 120).
+    pub wrapping_width: ConfigLength,
     /// The room between the front-matter title's baseline and the drawing, in px (25 when
     /// unset).
     pub title_top_margin: Option<f64>,
@@ -49,6 +51,7 @@ struct RawConfig {
     entity_padding: Option<Value>,
     node_spacing: Option<Value>,
     rank_spacing: Option<Value>,
+    wrapping_width: Option<Value>,
     title_top_margin: Option<Value>,
 }
 
@@ -59,6 +62,7 @@ pub(crate) mod defaults {
     pub const ENTITY_PADDING: f64 = 15.0;
     pub const NODE_SPACING: f64 = 140.0;
     pub const RANK_SPACING: f64 = 80.0;
+    pub const WRAPPING_WIDTH: f64 = 120.0;
 }
 
 impl From<RawConfig> for ErConfig {
@@ -70,6 +74,7 @@ impl From<RawConfig> for ErConfig {
             entity_padding: ConfigLength::from_value(r.entity_padding),
             node_spacing: ConfigLength::from_value(r.node_spacing),
             rank_spacing: ConfigLength::from_value(r.rank_spacing),
+            wrapping_width: ConfigLength::from_value(r.wrapping_width),
             title_top_margin: r.title_top_margin.as_ref().and_then(Value::as_f64),
         }
     }
