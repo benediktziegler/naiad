@@ -1,0 +1,6 @@
+[
+  {
+    "code": "UNCLOSED_DIRECTIVE",
+    "message": "This directive is never closed, so it takes the text after it. Add `}%%`."
+  }
+]

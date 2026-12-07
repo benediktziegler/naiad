@@ -4,6 +4,7 @@
   "corpus/pie/basic.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[[0,""],[2,"string"],[8,""],[9,"delimiter"],[10,""],[11,"number"]],[]],
   "corpus/pie/comments.mmd": [[[0,"comment"]],[[0,"annotation"]],[[0,"keyword"],[3,""],[4,"comment"]],[[0,""],[2,"string"],[5,""],[6,"delimiter"],[7,""],[8,"number"],[9,""],[10,"comment"]],[[0,"comment"]],[[0,""],[2,"string"],[5,""],[6,"delimiter"],[7,""],[8,"number"]],[]],
   "corpus/pie/duplicate.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[5,""],[6,"delimiter"],[7,""],[8,"number"]],[[0,""],[2,"string"],[5,""],[6,"delimiter"],[7,""],[8,"number"]],[[0,""],[2,"string"],[5,""],[6,"delimiter"],[7,""],[8,"number"]],[]],
+  "corpus/pie/err-directive-in-label.mmd": [[[0,"keyword"]],[[0,""],[4,"annotation"]],[[0,"annotation"]],[]],
   "corpus/pie/error-missing-colon.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[5,""],[6,"number"]],[]],
   "corpus/pie/error-negative.mmd": [[[0,"keyword"]],[[0,""],[2,"string"],[7,""],[8,"delimiter"],[9,""],[10,"number"]],[]],
   "corpus/pie/error-unclosed.mmd": [[[0,"keyword"]],[[0,""],[12,"delimiter"],[13,""],[14,"number"]],[]],
