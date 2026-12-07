@@ -1,0 +1,22 @@
+[
+  {
+    "code": "ER_CONFIG_IGNORED",
+    "message": "Ignored er.minEntityWidth: it is not a number from 0 up to 10000; using 100"
+  },
+  {
+    "code": "MARKDOWN_NOT_READ",
+    "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+  },
+  {
+    "code": "ER_CONFIG_IGNORED",
+    "message": "Ignored er.nodeSpacing: it is not a number from 0 up to 10000; using 140"
+  },
+  {
+    "code": "ER_CONFIG_IGNORED",
+    "message": "Ignored er.rankSpacing: it is not a number from 0 up to 10000; using 80"
+  },
+  {
+    "code": "ER_CONFIG_IGNORED",
+    "message": "Ignored er.diagramPadding: it is not a number from 0 up to 10000; using 20"
+  }
+]
