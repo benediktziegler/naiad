@@ -24,7 +24,11 @@ use naiad_core::theme::Theme;
 use super::shapes::{Pads, Xy, shape_size, shape_span};
 use crate::config::{AgentflowConfig, Lengths, defaults};
 use crate::model::{AgentflowModel, Edge, Flow, LabelType, Vertex};
-use naiad_core::shared::route::{Curve, CurveReporter, curve_routing};
+use naiad_core::shared::route::{Curve, CurveReporter, CurveResolver, curve_routing};
+
+/// The curve an agentflow edge is drawn with when no `linkStyle`, `agentflow.curve` or `curve`
+/// sets one.
+const AGENTFLOW_CURVE: Curve = Curve::Rounded;
 
 /// The smallest `hexagonSlant` drawn.
 const MIN_SLANT: f64 = 1.0;
@@ -304,16 +308,13 @@ pub fn prepare<'a>(
         styles: HashMap::new(),
         class_defs,
     };
-    let mut curves = CurveReporter::new();
-    // With neither set, flowchart's default curve, as flowchart, class and requirement draw.
-    let curve = curves.curve(Some(
-        model
-            .default_interpolate
-            .as_deref()
-            .or(config.curve_name())
-            .unwrap_or("rounded"),
-    ));
-    warnings.append(&mut curves.warnings);
+    // `linkStyle default interpolate`, then `agentflow.curve`, then the root `curve`: not
+    // `flowchart.curve`.
+    let mut curves = CurveResolver::new(theme.curve(), AGENTFLOW_CURVE);
+    let curve = curves.curve(&[model.default_interpolate.as_deref(), config.curve_name()]);
+    let mut reporter = std::mem::take(&mut curves.reporter);
+    warnings.append(&mut reporter.warnings);
+    let mut curves = reporter;
     let root_dir = layout_dir(Some(&model.direction)).unwrap_or(Dir::TB);
     let (groups, nodes, flow_dir) = node_views(model, root_dir, &mut m, warnings);
     let edges = edge_views(

@@ -523,6 +523,18 @@ pub(crate) struct AgentflowBuilder {
     pub diags: Vec<Diag>,
 }
 
+/// Upstream's `readPin`: a node's shape data pins it when both `x` and `y` are integers of at
+/// most 1e9 either way. Only a layout like TALA reads pins, so the built-in engines only report
+/// a value that is no pin, a half pin included.
+fn pin_problem(doc: &YamlMap) -> Option<&'static str> {
+    let integer = |v: Option<&YamlValue>| matches!(v, Some(YamlValue::Number(n)) if n.fract() == 0.0 && n.abs() <= 1e9);
+    let (x, y) = (get(doc, "x"), get(doc, "y"));
+    if x.is_none() && y.is_none() || integer(x) && integer(y) {
+        return None;
+    }
+    Some("x and y must both be integers from -1e9 to 1e9")
+}
+
 impl AgentflowBuilder {
     pub fn new(options: BuilderOptions) -> Self {
         Self {
@@ -716,13 +728,43 @@ impl AgentflowBuilder {
         if get(&doc, "label").is_some_and(YamlValue::truthy) {
             self.data_label(vi, &doc, at);
         }
+        self.data_pin(vi, &doc, at);
+    }
+
+    /// `x` and `y` of one `@{ … }` block: a half pin is reported. Only a layout like TALA reads
+    /// pins, so the built-in engines only report a value that is no pin.
+    fn data_pin(&mut self, vi: usize, doc: &YamlMap, at: (usize, usize)) {
+        let Some(problem) = pin_problem(doc) else {
+            return;
+        };
+        let id = self.vertices[vi].id.clone();
+        self.warn(
+            "PIN_INVALID",
+            format!(
+                "Node {}: {problem}; this block does not pin it.",
+                json_string(&id)
+            ),
+            at,
+        );
     }
 
     fn data_label(&mut self, vi: usize, doc: &YamlMap, at: (usize, usize)) {
         let label = get(doc, "label").cloned().unwrap_or(YamlValue::Null);
         let ty = get(doc, "labelType").cloned();
         let id = self.vertices[vi].id.clone();
-        let text = v12_text(&label);
+        // A label is text unless it is a markdown string or has a `labelType` (`shapeDataLabel`).
+        let written = v12_text(&label);
+        let markdown = ty.is_none().then(|| {
+            js_trim(&written)
+                .strip_prefix('`')
+                .and_then(|t| t.strip_suffix('`'))
+                .filter(|t| !t.contains('`'))
+                .map(str::to_owned)
+        });
+        let text = match markdown.flatten() {
+            Some(md) => md,
+            None => written.clone(),
+        };
         self.vertices[vi].text = text.clone();
         if !matches!(label, YamlValue::String(_)) {
             self.warn(
@@ -731,14 +773,16 @@ impl AgentflowBuilder {
                     "Node {}: label {} is read as {} (as in v12); write it as a quoted string.",
                     json_string(&id),
                     json(&label),
-                    json_string(&text)
+                    json_string(&written)
                 ),
                 at,
             );
         }
         let lt = match &ty {
             Some(YamlValue::String(s)) => LabelType::of(Some(s)),
-            _ => LabelType::Markdown,
+            Some(_) => LabelType::Markdown,
+            None if text != written => LabelType::Markdown,
+            None => LabelType::Text,
         };
         self.vertices[vi].label_type = lt;
         if let Some(t) = &ty
