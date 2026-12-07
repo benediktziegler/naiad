@@ -154,8 +154,9 @@ pub fn render_ascii_preprocessed(
         ascii::draw_block_text(&model, ascii, &labels).map_err(|_| Error::Internal {
             message: "the drawing is too large to draw as text".into(),
         })?;
-    warnings.extend(more);
+    // Upstream lays the blocks out before the text hook runs: the labels' warnings come first.
     warnings.extend(labels.inline().take());
+    warnings.extend(more);
     if let Some(inline) = theme.inline.as_deref() {
         note_dropped_tags(&model, inline);
     }
