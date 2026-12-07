@@ -10,9 +10,11 @@
 //! (a lone surrogate, the length of an astral character). So the kit works on `&[u16]`: offsets
 //! are UTF-16 offsets, and [`Utf16`] maps them back to byte offsets at the boundary.
 
+mod display_text;
 mod source_view;
 mod unicode;
 
+pub use display_text::display_text;
 pub use source_view::{
     DROP, Hole, HoleKind, QUOTE, SourceOffsets, SourceView, SourceViewOptions, cook, first_hole,
     local_offset, source_view,

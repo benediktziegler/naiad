@@ -122,6 +122,9 @@ pub enum Node {
         ast_id: String,
         /// The text.
         text: String,
+        /// Made from tokens (PEG's `&X`, `!X` and `.`), so drawn as written (D710).
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        literal: bool,
     },
 }
 

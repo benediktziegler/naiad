@@ -138,7 +138,15 @@ pub fn render_preprocessed(
             Range::default(),
         ));
     }
-    let laid = layout_railroad(&model, &checked, &fonts(&checked, &theme), measurer, None);
+    let laid = layout_railroad(
+        &model,
+        &checked,
+        &fonts(&checked, &theme),
+        measurer,
+        None,
+        &theme,
+    );
+    warnings.extend(theme.inline().take());
     if let Some(bad) = laid.first_non_finite() {
         return Err(naiad_core::svg::non_finite_error(bad));
     }
@@ -169,7 +177,9 @@ pub fn render_ascii_preprocessed(
         &fonts(&checked, &theme),
         &CellMeasurer,
         Some(ascii.roomy),
+        &theme,
     );
+    warnings.extend(theme.inline().take());
     warnings.extend(ascii_warnings(&model, config));
     let text = draw_railroad(&laid, ascii.glyphs()).map_err(|_| Error::Internal {
         message: "the drawing is too large to draw as text".into(),
