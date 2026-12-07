@@ -231,8 +231,21 @@ no plugins there, and `initialize({ discovery: false })` warns `CONFIG_UNKNOWN_K
 - **Compass** moves a node when a later link asks for another side (D720), links the members
   of a group that one outside node reaches through two sides, and moves routes off nodes and
   off edges they run along (D721).
-- Not ported yet: the `grid` layout engine (`@mermaid-js/core/layout/grid`, no corpus case uses
-  it), and the diagram changes, which follow per diagram.
+- **Titles** (`placeTitle`, the text output's `finish`) and every diagram's labels go through
+  `readLabel`, so a title's tags draw, a written `\n` breaks a text title and markdown outside
+  a markdown string warns. Treemap and cynefin labels follow the label rule now; treemap fits a
+  label of several lines or styled runs as one block, truncated run by run.
+- **Text output** runs the diagram's layout first, so its label warnings come before the text
+  hook's own (treeView and block read no layout but still warn in that order).
+- Not ported (no corpus case uses them, and the defaults draw the same):
+  - the `grid` layout engine (`@mermaid-js/core/layout/grid`) with its `route.curve` and
+    `route.radius`, TALA's grown boxes (`grownBox`, D785) and grid pins and placement keys
+    (`withConfigPins`, `copyPlacement`, `withPlacementKeys`);
+  - `layout: swimlane` prototypes and the swimlane options `fixedRanks`, `swimlaneInLayers` and
+    `phase2.fixed`;
+  - the `role` option of `layoutLabel` (for extensions that draw whole labels);
+  - kanban's `accTitle` and `accDescr` tokens (D742), requirement's `authoredColours` (D815)
+    and pie's `hoverClaimed` (D811, set by plugin claims, which naiad has none of).
 
 ## Mermaid 13.0.0-alpha.4
 
