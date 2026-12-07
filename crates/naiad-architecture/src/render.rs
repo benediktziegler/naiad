@@ -35,7 +35,6 @@ pub const ARCHITECTURE_EDGE_NOT_DRAWN: &str = "ARCHITECTURE_EDGE_NOT_DRAWN";
 /// How many names a warning lists, and how long each may be, before it says "and n more".
 const LISTED: usize = 8;
 const LONGEST: usize = 60;
-const ELLIPSIS: &str = "…";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct P {
@@ -597,57 +596,7 @@ fn with_ellipsis(
     room: f64,
     ctx: &Ctx<'_>,
 ) -> (Vec<naiad_core::text::Run>, f64) {
-    let mut out = runs.to_vec();
-    let mut width: f64 = out.iter().map(|r| r.width).sum();
-    loop {
-        let Some(last) = out.pop() else {
-            let style = naiad_core::text::Style::NONE;
-            let dots = ctx.measurer.width(ELLIPSIS, ctx.font, style);
-            return (
-                vec![naiad_core::text::Run {
-                    inline: None,
-                    text: ELLIPSIS.into(),
-                    style,
-                    width: dots,
-                    attrs: Default::default(),
-                }],
-                dots,
-            );
-        };
-        let rest = width - last.width;
-        let dots = ctx.measurer.width(ELLIPSIS, ctx.font, last.style);
-        if !last.is_box() && rest + dots <= room {
-            // The longest head of this run that fits with the ellipsis (whole code points).
-            let chars: Vec<char> = last.text.chars().collect();
-            let text_of = |k: usize| {
-                let head: String = chars[..k].iter().collect();
-                format!("{}{ELLIPSIS}", head.trim_end_matches(is_js_space))
-            };
-            let width_of = |k: usize| ctx.measurer.width(&text_of(k), ctx.font, last.style);
-            let (mut lo, mut hi) = (0usize, chars.len());
-            while lo < hi {
-                let mid = (lo + hi).div_ceil(2);
-                if rest + width_of(mid) <= room {
-                    lo = mid;
-                } else {
-                    hi = mid - 1;
-                }
-            }
-            let text = text_of(lo);
-            let w = width_of(lo);
-            out.push(naiad_core::text::Run {
-                text,
-                width: w,
-                ..last
-            });
-            return (out, rest + w);
-        }
-        width = rest;
-    }
-}
-
-fn is_js_space(c: char) -> bool {
-    naiad_core::parser_kit::is_space(c as u32)
+    naiad_core::text::truncate_line_with_ellipsis(runs, room, ctx.font, ctx.measurer, false)
 }
 
 /// Writes the architecture diagram as an SVG document, and the render's warnings (codes and

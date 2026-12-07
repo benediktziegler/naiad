@@ -5,6 +5,7 @@
 //! crate, which is what upstream uses in Node and with `deterministic: true`, so output is the
 //! same on every platform.
 
+mod ellipsis;
 mod fonts;
 pub mod inline;
 mod label;
@@ -13,6 +14,7 @@ mod measurer;
 mod metrics;
 mod v12_label;
 
+pub use ellipsis::{ELLIPSIS, truncate_line_with_ellipsis};
 pub use fonts::{DEFAULT_FONT_FAMILY, family_names, font_size_px};
 pub use inline::{Inline, InlineBox};
 pub use label::{LabelBox, LabelOptions, Markup, Run, RunAttrs, layout_label, layout_label_with};
