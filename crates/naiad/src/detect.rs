@@ -1,4 +1,4 @@
-// Ported from mermaid 13.0.0-alpha.4, `dist/generated/detectors.gen.js` and the `detect`
+// Ported from mermaid 13.0.0-beta.5, `dist/generated/detectors.gen.js` and the `detect`
 // method of `dist/registry.js`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -71,6 +71,19 @@ fn starts_word(body: &str, word: &str, ci: bool) -> bool {
         .chars()
         .next()
         .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// `word`, optionally followed by `-beta`, then not by a word character or `-`
+/// (`/^word(?:-beta)?(?![\w-])/`).
+fn beta_word(body: &str, word: &str) -> bool {
+    let Some(rest) = body.strip_prefix(word) else {
+        return false;
+    };
+    let rest = rest.strip_prefix("-beta").unwrap_or(rest);
+    !rest
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 /// `architecture`, with the directives inside the keyword cut out, as upstream's detector
@@ -191,16 +204,8 @@ pub const DIAGRAMS: &[Diagram] = &[
         b.strip_prefix("usecase-beta")
             .is_some_and(|rest| rest.is_empty() || rest.starts_with(is_space))
     }),
-    v13("json", |b| {
-        let Some(rest) = b.strip_prefix("json") else {
-            return false;
-        };
-        let rest = rest.strip_prefix("-beta").unwrap_or(rest);
-        !rest
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    }),
+    // Upstream's `json` and `yaml` types, both drawn by the `json` plugin.
+    v13("json", |b| beta_word(b, "json") || beta_word(b, "yaml")),
 ];
 
 /// The diagram type of a preprocessed source.

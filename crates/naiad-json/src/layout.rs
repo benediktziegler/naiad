@@ -164,11 +164,26 @@ fn break_lines(text: &str, max: f64, font: &Font, m: &dyn Measurer, style: Style
 
 /// `text` as a label of lines at most `max` px wide, left-aligned.
 pub fn wrapped(text: &str, max: f64, font: &Font, m: &dyn Measurer, style: Style) -> LabelBox {
-    let lines = if m.width(text, font, style) <= max {
-        vec![text.to_owned()]
-    } else {
-        break_lines(text, max, font, m, style)
-    };
+    wrapped_lines(std::slice::from_ref(&text), max, font, m, style)
+}
+
+/// [`wrapped`] for text already split into lines, each wrapped on its own.
+pub fn wrapped_lines<S: AsRef<str>>(
+    parts: &[S],
+    max: f64,
+    font: &Font,
+    m: &dyn Measurer,
+    style: Style,
+) -> LabelBox {
+    let mut lines = Vec::new();
+    for part in parts {
+        let part = part.as_ref();
+        if m.width(part, font, style) <= max {
+            lines.push(part.to_owned());
+        } else {
+            lines.extend(break_lines(part, max, font, m, style));
+        }
+    }
     let metrics = m.metrics(font);
     let widths: Vec<f64> = lines.iter().map(|t| m.width(t, font, style)).collect();
     let width = widths
@@ -339,8 +354,9 @@ fn is_hex(s: &str) -> bool {
 
 /// The colour of a hex colour value that passes core's colour check.
 fn swatch_of(row: &Row) -> Option<String> {
-    (row.kind == CellKind::String && is_hex(&row.text))
-        .then(|| check_color(&row.text))
+    let text = row.swatch_text.as_ref().unwrap_or(&row.text);
+    (row.kind == CellKind::String && is_hex(text))
+        .then(|| check_color(text))
         .flatten()
 }
 
@@ -413,8 +429,10 @@ fn measure_box(
         } else {
             0
         };
-        let value = wrapped(
-            &row.text,
+        let value = wrapped_lines(
+            row.lines
+                .as_deref()
+                .unwrap_or(std::slice::from_ref(&row.text)),
             m.max_value_width,
             &row_font,
             m.measurer,
@@ -491,8 +509,13 @@ pub fn edge_id(child: &str) -> String {
     format!("edge:{child}")
 }
 
+/// The id of an alias edge from row `row_ast` to box `target`.
+pub fn alias_edge_id(row_ast: &str, target: &str) -> String {
+    format!("alias:{row_ast}:{target}")
+}
+
 /// Where an edge enters its child, by the direction (#1524).
-fn target_port(child: &BoxView, direction: Dir) -> EdgePort {
+pub(crate) fn target_port(child: &BoxView, direction: Dir) -> EdgePort {
     match direction {
         Dir::TB | Dir::BT => EdgePort {
             offset: child.width / 2.0,
@@ -517,19 +540,32 @@ fn target_port(child: &BoxView, direction: Dir) -> EdgePort {
     }
 }
 
-/// An edge from each row with boxes of its own to each of them.
-fn edges_of(boxes: &[BoxView], direction: Dir) -> Vec<LayoutEdge> {
-    let by_id: HashMap<&str, &BoxView> = boxes.iter().map(|b| (b.id.as_str(), b)).collect();
+/// An edge from each row with boxes of its own to each of them, and from each alias row to
+/// its targets (`include_aliases`).
+fn edges_of(boxes: &[BoxView], direction: Dir, include_aliases: bool) -> Vec<LayoutEdge> {
+    let mut by_id: HashMap<&str, &BoxView> = HashMap::new();
+    for b in boxes {
+        by_id.insert(b.id.as_str(), b);
+    }
     let mut edges = Vec::new();
     for b in boxes {
         for rv in &b.rows {
             let offset = rv.y + rv.height / 2.0;
-            for id in rv.row.children.iter().flatten() {
+            let (targets, alias) = match (&rv.row.children, &rv.row.aliases) {
+                (Some(c), _) => (c, false),
+                (None, Some(a)) if include_aliases => (a, true),
+                _ => continue,
+            };
+            for id in targets {
                 let Some(child) = by_id.get(id.as_str()) else {
                     continue;
                 };
                 edges.push(LayoutEdge {
-                    id: edge_id(&child.id),
+                    id: if alias {
+                        alias_edge_id(&rv.row.ast, &child.id)
+                    } else {
+                        edge_id(&child.id)
+                    },
                     source: b.id.clone(),
                     target: child.id.clone(),
                     min_len: 1.0,
@@ -605,7 +641,7 @@ pub fn prepare_json(
                 ..LayoutNode::default()
             })
             .collect(),
-        edges: edges_of(&boxes, direction),
+        edges: edges_of(&boxes, direction, metrics.grid.is_none()),
         spacing: metrics.spacing,
         diagram_padding: Some(metrics.diagram_padding),
         routing: Some(EdgeRouting::Stepped),
@@ -624,8 +660,17 @@ pub struct JsonLayout {
     pub json: Prepared,
 }
 
+/// The [`LayoutError`] of [`layout_json`] when routing the alias edges would take more than the
+/// render's `max_layout_work` (naiad's own `LAYOUT_LIMIT`).
+pub const ROUTING_LIMIT: &str = "The diagram is too large to lay out: naiad stops routing its \
+                                 alias edges after a bounded amount of work.";
+
 /// Measures the model and lays it out, the boxes of a rank aligned on their incoming side
 /// (#1539).
+///
+/// # Errors
+///
+/// The layout engine's error, or [`ROUTING_LIMIT`](crate::ROUTING_LIMIT).
 #[allow(clippy::too_many_arguments)]
 pub fn layout_json(
     model: &JsonModel,
@@ -641,10 +686,19 @@ pub fn layout_json(
     json.graph.available_width = available_width;
     let laid = layout_with(engine, &json.graph)?;
     let aligned = align_ranks(laid, &json.graph.edges);
-    Ok(JsonLayout {
-        model: aligned,
-        json,
-    })
+    let model = if metrics.grid.is_none() {
+        let specs = crate::alias_route::alias_specs(&json.boxes, dir_of(&model.direction));
+        crate::alias_route::route_aliases(
+            aligned,
+            &specs,
+            metrics.diagram_padding,
+            theme.limits().max_layout_work,
+        )
+        .ok_or_else(|| LayoutError(ROUTING_LIMIT.into()))?
+    } else {
+        aligned
+    };
+    Ok(JsonLayout { model, json })
 }
 
 // ---- align.ts -----------------------------------------------------------------------------

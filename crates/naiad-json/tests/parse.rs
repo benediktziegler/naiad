@@ -1,9 +1,11 @@
-//! Checks the JSON diagram parser against upstream on the sources in
-//! `conformance/parse/json.json` (regenerate with `node conformance/tools/parse.mjs`): the
-//! model, and every diagnostic's code, severity, message and range.
+//! Checks the JSON and YAML diagram parsers against upstream on the sources in
+//! `conformance/parse/json.json` and `conformance/parse/json-yaml.json` (regenerate with
+//! `node conformance/tools/parse.mjs`): the model, and every diagnostic's code, severity,
+//! message and range.
 
+use naiad_core::Diagnostic;
 use naiad_core::parser_kit::Utf16;
-use naiad_json::{JsonModel, parse};
+use naiad_json::{JsonModel, parse, parse_yaml};
 use serde_json::{Value, json};
 
 /// JSON equality with numbers compared as f64 (1 and 1.0 are equal).
@@ -48,10 +50,30 @@ fn first_diff(a: &Value, b: &Value, path: &str) -> String {
 
 #[test]
 fn matches_upstream() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/parse/json.json"
+    check(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../conformance/parse/json.json"
+        ),
+        parse,
     );
+}
+
+#[test]
+fn yaml_matches_upstream() {
+    check(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../conformance/parse/json-yaml.json"
+        ),
+        parse_yaml,
+    );
+}
+
+type Parse =
+    fn(&str, Option<&naiad_core::preprocess::Preprocessed>) -> (JsonModel, Vec<Diagnostic>);
+
+fn check(path: &str, parse: Parse) {
     let cases: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(path).expect("fixture")).expect("json");
     let only: Option<usize> = std::env::var("NAIAD_CASE")
@@ -83,7 +105,8 @@ fn matches_upstream() {
             .map(|d| {
                 let r = &d["range"];
                 let (s, e) = (r[0].as_u64().unwrap() as usize, r[1].as_u64().unwrap() as usize);
-                json!({"code": d["code"], "severity": d["severity"], "message": d["message"], "range": [utf.byte(s), utf.byte(e)]})
+                // Ranges are widened to whole characters (one inside a surrogate pair ends after it).
+                json!({"code": d["code"], "severity": d["severity"], "message": d["message"], "range": [utf.byte(s), utf.byte_ceil(e)]})
             })
             .collect();
         let mine = model_json(&m);

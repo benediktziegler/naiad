@@ -1,0 +1,22 @@
+yaml
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    max-size: 10m
+services:
+  web:
+    image: nginx:1.27
+    ports: ["80:80", "443:443"]
+    defaults: *service
+  api:
+    image: ghcr.io/acme/api:2.4
+    environment:
+      DATABASE_URL: postgres://db/app
+      LOG_LEVEL: info
+    defaults: *service
+  db:
+    image: postgres:17
+    command: |
+      postgres
+      -c shared_buffers=256MB

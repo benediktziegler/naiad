@@ -281,6 +281,8 @@ enum Mode {
     Styles,
     Fold,
     FoldEnd,
+    /// After `direction` on a statement line before a YAML body.
+    Direction,
 }
 
 /// One lex: `kind` and `end` hold the token the last [`Lexer::scan`] read.
@@ -293,9 +295,24 @@ struct Lexer<'a> {
     depth: usize,
     statement: Option<Mode>,
     directive_end: HashMap<usize, usize>,
+    /// Statement lines before a YAML body: no header word, brackets open nothing, and
+    /// `direction` takes its value as a statement token.
+    statement_only: bool,
 }
 
-impl Lexer<'_> {
+impl<'a> Lexer<'a> {
+    fn new(src: &'a [u16], directives: &[(usize, usize)], statement_only: bool) -> Self {
+        Lexer {
+            src,
+            kind: None,
+            end: 0,
+            depth: 0,
+            statement: None,
+            directive_end: directives.iter().copied().collect(),
+            statement_only,
+        }
+    }
+
     fn take(&mut self, kind: Option<u16>, end: usize) {
         self.kind = kind;
         self.end = end;
@@ -340,6 +357,11 @@ impl Lexer<'_> {
             return self.take(Some(kind::COMMENT), line_end(src, i));
         }
         match self.statement {
+            Some(Mode::Direction) => {
+                let end = word_end(src, i);
+                let k = word_kind(&src[i..end]).filter(|&k| k == DIRECTION_VALUE);
+                self.take(Some(k.unwrap_or(kind::ERROR)), end);
+            }
             Some(Mode::Fold | Mode::FoldEnd) => self.fold_token(i),
             Some(Mode::Styles) => self.take(Some(STYLES), styles_end(src, i)),
             Some(Mode::ClassDef) => {
@@ -403,7 +425,8 @@ impl Lexer<'_> {
         if c == DQUOTE {
             self.take(Some(STRING), string_end(src, i));
         } else if let Some(p) = punctuation {
-            if p == LBRACE || p == LBRACKET {
+            if self.statement_only {
+            } else if p == LBRACE || p == LBRACKET {
                 self.depth += 1;
             } else if (p == RBRACE || p == RBRACKET) && self.depth > 0 {
                 self.depth -= 1;
@@ -421,7 +444,10 @@ impl Lexer<'_> {
     fn word(&mut self, i: usize) {
         let end = scan_while(self.src, i, is_word_char);
         let k = word_kind(&self.src[i..end]);
-        let fits = k.is_some_and(|k| self.depth == 0 || matches!(k, TRUE | FALSE | NULL));
+        let fits = k.is_some_and(|k| {
+            !(self.statement_only && k == HEADER)
+                && (self.depth == 0 || matches!(k, TRUE | FALSE | NULL))
+        });
         let Some(k) = k.filter(|_| fits) else {
             return self.take(Some(kind::ERROR), end);
         };
@@ -436,6 +462,7 @@ impl Lexer<'_> {
             CLASS_DEF => Some(Mode::ClassDef),
             CLASS => Some(Mode::Class),
             STYLE => Some(Mode::Style),
+            DIRECTION if self.statement_only => Some(Mode::Direction),
             _ => None,
         };
     }
@@ -445,14 +472,7 @@ impl Lexer<'_> {
 /// units): one that starts outside the JSON value is one trivia token.
 pub fn lex(src: &[u16], from: usize, directives: &[(usize, usize)]) -> TokenStream {
     let mut w = TokenWriter::new(src.len() / 4 + 4);
-    let mut lexer = Lexer {
-        src,
-        kind: None,
-        end: 0,
-        depth: 0,
-        statement: None,
-        directive_end: directives.iter().copied().collect(),
-    };
+    let mut lexer = Lexer::new(src, directives, false);
     let mut i = from;
     while i < src.len() {
         lexer.scan(i);
@@ -462,4 +482,180 @@ pub fn lex(src: &[u16], from: usize, directives: &[(usize, usize)]) -> TokenStre
         i = lexer.end;
     }
     w.finish(src.len())
+}
+
+// ---- YAML diagrams ---------------------------------------------------------------------------
+// Ported from @mermaid-js/diagram-json 13.0.0-beta.5, `src/parser/yaml-lexer.ts` and
+// `src/parser/lexer.ts` (`scanYamlStatementLines`, `scanToLineEnd`).
+
+/// `yaml(?:-beta)?(?![\w-])` at `i`: where it ends.
+fn yaml_header_end(src: &[u16], i: usize) -> Option<usize> {
+    if !naiad_core::parser_kit::starts_with(src, i, "yaml") {
+        return None;
+    }
+    let mut end = i + 4;
+    if naiad_core::parser_kit::starts_with(src, end, "-beta") {
+        end += 5;
+    }
+    let word = |c: u16| c == DASH || c == 0x5f || (c < 0x80 && (c as u8).is_ascii_alphanumeric());
+    // `/^yaml(?:-beta)?(?![\w-])/`: backing off `-beta` leaves a `-`, so it cannot help.
+    (!src.get(end).is_some_and(|&c| word(c))).then_some(end)
+}
+
+/// The tokens of the rest of the line from `from` (statement tokens), its line break included.
+fn scan_to_line_end(lexer: &mut Lexer, w: &mut TokenWriter, from: usize) -> usize {
+    let mut i = from;
+    while i < lexer.src.len() {
+        lexer.scan(i);
+        if let Some(k) = lexer.kind {
+            w.push(k, i, lexer.end);
+        }
+        i = lexer.end;
+        if lexer.kind == Some(kind::NEWLINE) {
+            break;
+        }
+    }
+    i
+}
+
+/// The header of a YAML diagram and the tokens before it: blank lines, comments and
+/// directives; any other text is an `Error` token. Returns where the header's line ends.
+fn scan_preamble_to_header(
+    src: &[u16],
+    from: usize,
+    directives: &[(usize, usize)],
+    w: &mut TokenWriter,
+    fallback: Option<(usize, usize)>,
+) -> usize {
+    let dir_end: HashMap<usize, usize> = directives.iter().copied().collect();
+    let mut lexer = Lexer::new(src, directives, true);
+    let mut i = from;
+    while i < src.len() {
+        let c = src[i];
+        if is_blank(c) {
+            i = scan_while(src, i, is_blank);
+            continue;
+        }
+        let nl = newline_at(src, i);
+        if nl > 0 {
+            w.push(kind::NEWLINE, i, i + nl);
+            i += nl;
+            continue;
+        }
+        if c == PERCENT && src.get(i + 1) == Some(&PERCENT) {
+            let (k, end) = match dir_end.get(&i) {
+                Some(&d) => (kind::DIRECTIVE, d),
+                None => (kind::COMMENT, line_end(src, i)),
+            };
+            w.push(k, i, end);
+            i = end;
+            continue;
+        }
+        if let Some(end) = yaml_header_end(src, i) {
+            w.push(HEADER, i, end);
+            return scan_to_line_end(&mut lexer, w, end);
+        }
+        if let Some((start, end)) = fallback
+            && i == start
+        {
+            w.push(HEADER, start, end);
+            return scan_to_line_end(&mut lexer, w, end);
+        }
+        let end = code_point_end(src, i);
+        w.push(kind::ERROR, i, end);
+        i = end;
+    }
+    i
+}
+
+/// Whether the remainder after a statement keyword ending at `end` begins an operand (not a
+/// YAML key or comment).
+fn has_keyword_operand(src: &[u16], end: usize) -> bool {
+    if end == src.len()
+        || newline_at(src, end) > 0
+        || (src[end] == PERCENT && src.get(end + 1) == Some(&PERCENT))
+    {
+        return true;
+    }
+    if !is_blank(src[end]) {
+        return false;
+    }
+    let c = src.get(scan_while(src, end, is_blank)).copied();
+    c != Some(COLON_CH) && c != Some(0x23)
+}
+
+/// Whether the non-blank text at `i` begins a statement line before a YAML body.
+fn is_yaml_statement_start(src: &[u16], i: usize) -> bool {
+    if fold_path_end(src, i).is_some() {
+        return true;
+    }
+    let end = scan_while(src, i, is_word_char);
+    let word = String::from_utf16_lossy(&src[i..end]);
+    if word == "accTitle" || word == "accDescr" {
+        let c = src.get(scan_while(src, end, is_blank)).copied();
+        return c == Some(COLON_CH) || (word == "accDescr" && c == Some(LBRACE_CH));
+    }
+    matches!(word.as_str(), "direction" | "classDef" | "class" | "style")
+        && has_keyword_operand(src, end)
+}
+
+/// The statement lines from `from` on, up to the YAML body. Returns where the body starts.
+fn scan_yaml_statement_lines(
+    src: &[u16],
+    from: usize,
+    lexer: &mut Lexer,
+    w: &mut TokenWriter,
+) -> usize {
+    let mut line_start = from;
+    while line_start < src.len() {
+        let mut pos = line_start;
+        let mut has_directive = false;
+        while pos < src.len() {
+            if is_blank(src[pos]) {
+                pos = scan_while(src, pos, is_blank);
+                continue;
+            }
+            let dir = if src[pos] == PERCENT && src.get(pos + 1) == Some(&PERCENT) {
+                lexer.directive_end.get(&pos).copied()
+            } else {
+                None
+            };
+            let Some(dir) = dir else { break };
+            w.push(kind::DIRECTIVE, pos, dir);
+            pos = dir;
+            has_directive = true;
+        }
+        if pos >= src.len() {
+            return src.len();
+        }
+        let nl = newline_at(src, pos);
+        if nl > 0 {
+            w.push(kind::NEWLINE, pos, pos + nl);
+            line_start = pos + nl;
+            continue;
+        }
+        let comment = src[pos] == PERCENT && src.get(pos + 1) == Some(&PERCENT);
+        if !comment && !is_yaml_statement_start(src, pos) {
+            return if has_directive { pos } else { line_start };
+        }
+        line_start = scan_to_line_end(lexer, w, pos);
+    }
+    src.len()
+}
+
+/// Lexes a YAML diagram from `from` (after front matter): the header and the statement lines
+/// before the YAML body, which the parser reads from the source. Returns the tokens (ending at
+/// the body) and where the body starts. `fallback` is the header's range as the header scan
+/// found it.
+pub fn lex_yaml(
+    src: &[u16],
+    from: usize,
+    directives: &[(usize, usize)],
+    fallback: Option<(usize, usize)>,
+) -> (TokenStream, usize) {
+    let mut w = TokenWriter::new(64);
+    let after_header = scan_preamble_to_header(src, from, directives, &mut w, fallback);
+    let mut lexer = Lexer::new(src, directives, true);
+    let body_start = scan_yaml_statement_lines(src, after_header, &mut lexer, &mut w);
+    (w.finish(src.len()), body_start)
 }

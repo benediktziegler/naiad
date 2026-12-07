@@ -1,0 +1,7 @@
+┌──────────────────────┐
+│ single   it's        │
+│ double   tab\there é │
+│ plain    hello world │
+│ num_str  42          │
+│ empty                │
+└──────────────────────┘

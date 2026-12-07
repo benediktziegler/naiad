@@ -488,7 +488,7 @@ fn draw_json(boxes: &[BoxView], drawing: &Drawing, glyphs: &Glyphs) -> String {
 }
 
 /// The warnings for one drawing (D82), in upstream's order.
-fn ascii_warnings(model: &JsonModel, edges: bool) -> Vec<Diagnostic> {
+fn ascii_warnings(model: &JsonModel, edges: bool, aliases: bool) -> Vec<Diagnostic> {
     let style = model.has_style_statements;
     let accessibility =
         model.has_acc_statements || !model.acc_title.is_empty() || !model.acc_descr.is_empty();
@@ -500,6 +500,7 @@ fn ascii_warnings(model: &JsonModel, edges: bool) -> Vec<Diagnostic> {
             ports,
             "row ports in TB and BT (edges leave from the middle of the box)",
         ),
+        (aliases, "alias edges (YAML *alias)"),
     ]
     .into_iter()
     .filter(|(found, _)| *found)
@@ -545,6 +546,11 @@ pub fn ascii(
             "the drawing is too large to draw as text".into(),
         ));
     }
-    warnings.extend(ascii_warnings(model, !drawing.routes.is_empty()));
+    let aliases = laid
+        .json
+        .boxes
+        .iter()
+        .any(|b| b.rows.iter().any(|r| r.row.aliases.is_some()));
+    warnings.extend(ascii_warnings(model, !drawing.routes.is_empty(), aliases));
     Ok(draw_json(&laid.json.boxes, &drawing, ascii.glyphs()))
 }

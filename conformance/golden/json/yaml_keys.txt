@@ -1,0 +1,9 @@
+┌─────────────────────┐
+│ quoted key  1       │
+│ single      2       │
+│ with space  3       │
+│ 123         num     │
+│ true        bool    │
+│ null        n       │
+│ ü           unicode │
+└─────────────────────┘

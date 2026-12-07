@@ -2645,6 +2645,12 @@ mod tests {
         assert_eq!(detect(src).unwrap(), "json");
         assert_eq!(detect("json-beta\n{}").unwrap(), "json");
         assert_eq!(detect("jsonx\n{}"), None);
+        assert_eq!(detect("yaml\nname: naiad").unwrap(), "json");
+        assert_eq!(detect("yaml-beta\na: 1").unwrap(), "json");
+        assert_eq!(detect("yaml-x\na: 1"), None);
+        let yaml = render_with_warnings("yaml\nname: naiad\n", &Options::default()).unwrap();
+        assert!(yaml.svg.contains(">naiad</text>"), "{}", yaml.svg);
+        assert!(yaml.warnings.is_empty(), "{:?}", yaml.warnings);
         let r = render_with_warnings(src, &Options::default()).unwrap();
         assert!(r.svg.contains(">naiad</text>"), "{}", r.svg);
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);

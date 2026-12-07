@@ -27,7 +27,7 @@ use std::collections::HashMap;
 
 use naiad_core::parser_kit::{TokenStream, Utf16, kind, significant_tokens};
 use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
-use naiad_core::yaml::{YamlValue, parse_yaml};
+use naiad_core::yaml::{YamlValue, parse_yaml as core_parse_yaml};
 use naiad_core::{Diagnostic, Range, Severity};
 
 use crate::lexer::{self as t, lex};
@@ -56,14 +56,23 @@ const ONE_VALUE: &str = "a JSON diagram holds one JSON value after its header";
 /// starts (`/^\s*json(?:-beta)?(?![\w-])/`), on the body as written or with its directives
 /// and comments cut as upstream's first-party detection cuts them.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    let start = diagram_start(src, pre);
-    let body = &src[start..];
-    header_at(body) || (body.contains("%%") && header_at(&detect_text(src, start, pre)))
+    detects(src, pre, "json")
 }
 
-fn header_at(text: &str) -> bool {
+/// Whether `src` is a YAML diagram: `yaml` or `yaml-beta`, as [`detect`] finds `json`.
+pub fn detect_yaml(src: &str, pre: &Preprocessed) -> bool {
+    detects(src, pre, "yaml")
+}
+
+fn detects(src: &str, pre: &Preprocessed, word: &str) -> bool {
+    let start = diagram_start(src, pre);
+    let body = &src[start..];
+    header_at(body, word) || (body.contains("%%") && header_at(&detect_text(src, start, pre), word))
+}
+
+fn header_at(text: &str, word: &str) -> bool {
     let rest = text.trim_start_matches(naiad_core::preprocess::is_space);
-    let Some(rest) = rest.strip_prefix("json") else {
+    let Some(rest) = rest.strip_prefix(word) else {
         return false;
     };
     let rest = rest.strip_prefix("-beta").unwrap_or(rest);
@@ -108,11 +117,11 @@ struct Stop;
 type R<T> = Result<T, Stop>;
 
 /// A diagnostic in UTF-16 offsets.
-struct Diag {
-    code: &'static str,
-    message: String,
-    severity: Severity,
-    range: Span,
+pub(crate) struct Diag {
+    pub code: &'static str,
+    pub message: String,
+    pub severity: Severity,
+    pub range: Span,
 }
 
 /// One path of a `class` or `style` statement, or of a fold.
@@ -151,6 +160,8 @@ struct Parser<'a> {
     acc_descr: String,
     has_style: bool,
     has_acc: bool,
+    /// A YAML diagram: errors say `Invalid YAML`.
+    yaml: bool,
 }
 
 /// What an error message calls each kind when it is found where it does not belong.
@@ -242,7 +253,10 @@ impl Parser<'_> {
     fn fail_at<T>(&mut self, message: &str, range: Span) -> R<T> {
         self.diags.push(Diag {
             code: JSON_PARSE,
-            message: format!("Invalid JSON: {message}."),
+            message: format!(
+                "Invalid {}: {message}.",
+                if self.yaml { "YAML" } else { "JSON" }
+            ),
             severity: Severity::Error,
             range,
         });
@@ -335,6 +349,44 @@ impl Parser<'_> {
         }
     }
 
+    /// A YAML diagram after its header: the statement lines, then the YAML body from
+    /// `body_start`.
+    fn yaml_document(&mut self, body_start: usize) -> R<Option<JsonValue>> {
+        self.blank_lines();
+        if self.at(t::HEADER) {
+            self.next();
+        }
+        self.line_end()?;
+        if self.eat(kind::NEWLINE) {
+            loop {
+                self.blank_lines();
+                if self.at(kind::EOF) || self.start() >= body_start {
+                    break;
+                }
+                if !self.statement()? {
+                    return self.expected("a statement", "");
+                }
+                self.line_end()?;
+                if !self.eat(kind::NEWLINE) {
+                    break;
+                }
+            }
+        }
+        Ok(crate::yaml::parse_yaml_body(
+            self.src,
+            body_start,
+            &mut self.diags,
+        ))
+    }
+
+    /// The line break or the end of the text after a statement.
+    fn line_end(&mut self) -> R<()> {
+        if self.at(kind::NEWLINE) || self.at(kind::EOF) {
+            return Ok(());
+        }
+        self.expected("the end of the line after the statement", "")
+    }
+
     fn after_value<T>(&mut self) -> R<T> {
         let message = format!(
             "unexpected {} after the JSON value; {ONE_VALUE}",
@@ -348,7 +400,7 @@ impl Parser<'_> {
         let kind = match self.kind() {
             t::LBRACE => return self.object(place),
             t::LBRACKET => return self.array(place),
-            t::STRING => ValueKind::String(self.string()?),
+            t::STRING => ValueKind::String(self.string()?, false),
             t::NUMBER => {
                 let text = self.text().to_vec();
                 if let Some(p) = number_problem(&text) {
@@ -575,10 +627,12 @@ impl Parser<'_> {
         };
         self.next();
         let Some(view) = fold_view(&lossy(self.text()), &["collapsed", "expanded"]) else {
-            return self.fail(
-                "`@{ … }` in a JSON diagram takes only `view: collapsed` or `view: expanded`, \
+            let message = format!(
+                "`@{{ … }}` in a {} diagram takes only `view: collapsed` or `view: expanded`, \
                  which fold or open a subtree",
+                if self.yaml { "YAML" } else { "JSON" }
             );
+            return self.fail(&message);
         };
         self.next();
         self.styles.folds.push(Named {
@@ -860,7 +914,7 @@ fn fold_view(data: &str, views: &[&'static str]) -> Option<&'static str> {
     if !data.starts_with("@{") || !data.ends_with('}') {
         return None;
     }
-    let r = parse_yaml(&data[1..]);
+    let r = core_parse_yaml(&data[1..]);
     if r.diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return None;
     }
@@ -878,16 +932,44 @@ fn fold_view(data: &str, views: &[&'static str]) -> Option<&'static str> {
 /// Parses a JSON diagram. Never fails: problems are error diagnostics. Without `pre`, the
 /// source is preprocessed here and the preprocessor's diagnostics come first.
 pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (JsonModel, Vec<Diagnostic>) {
-    let owned;
-    let mut diagnostics = Vec::new();
-    let pre = match pre {
-        Some(p) => p,
+    parse_as(src, pre, false)
+}
+
+/// Parses a YAML diagram (spec #1626, D868) into the JSON diagram's model. Never fails:
+/// problems are error diagnostics, as in [`parse`].
+pub fn parse_yaml(src: &str, pre: Option<&Preprocessed>) -> (JsonModel, Vec<Diagnostic>) {
+    parse_as(src, pre, true)
+}
+
+/// Parses a JSON or YAML diagram: a YAML one when `src` has the `yaml` header, as upstream's
+/// plugin picks the parser.
+pub fn parse_any(src: &str, pre: Option<&Preprocessed>) -> (JsonModel, Vec<Diagnostic>) {
+    match pre {
+        Some(p) => parse_with(src, p, Vec::new(), detect_yaml(src, p)),
         None => {
-            owned = preprocess(src);
-            diagnostics.extend(owned.diagnostics.iter().cloned());
-            &owned
+            let p = preprocess(src);
+            parse_with(src, &p, p.diagnostics.clone(), detect_yaml(src, &p))
         }
-    };
+    }
+}
+
+fn parse_as(src: &str, pre: Option<&Preprocessed>, yaml: bool) -> (JsonModel, Vec<Diagnostic>) {
+    match pre {
+        Some(p) => parse_with(src, p, Vec::new(), yaml),
+        None => {
+            let p = preprocess(src);
+            parse_with(src, &p, p.diagnostics.clone(), yaml)
+        }
+    }
+}
+
+/// Parses with `pre`, after `diagnostics` (the preprocessor's, when preprocessed here).
+fn parse_with(
+    src: &str,
+    pre: &Preprocessed,
+    mut diagnostics: Vec<Diagnostic>,
+    yaml: bool,
+) -> (JsonModel, Vec<Diagnostic>) {
     let utf = Utf16::new(src);
     let units = &utf.units;
     let directives: Vec<(usize, usize)> = pre
@@ -895,7 +977,18 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (JsonModel, Vec<Diagnosti
         .iter()
         .map(|d| (utf.unit(d.range.start), utf.unit(d.range.end)))
         .collect();
-    let tokens = lex(units, utf.unit(pre.body_start), &directives);
+    let body_from = utf.unit(pre.body_start);
+    let mut header = None;
+    let tokens = if yaml {
+        let dir_end: HashMap<usize, usize> = directives.iter().copied().collect();
+        let h = crate::yaml::scan_header(units, utf.unit(diagram_start(src, pre)), &dir_end);
+        let fallback = h.error.is_none().then_some(h.range);
+        let (tokens, body_start) = t::lex_yaml(units, body_from, &directives, fallback);
+        header = Some((h, body_start));
+        tokens
+    } else {
+        lex(units, body_from, &directives)
+    };
     let mut p = Parser {
         src: units,
         t: significant_tokens(tokens, t::TRIVIA),
@@ -907,8 +1000,18 @@ pub fn parse(src: &str, pre: Option<&Preprocessed>) -> (JsonModel, Vec<Diagnosti
         acc_descr: String::new(),
         has_style: false,
         has_acc: false,
+        yaml,
     };
-    let root = p.parse();
+    let root = match header {
+        None => p.parse(),
+        Some((h, body_start)) => match h.error {
+            Some(e) => {
+                p.diags.push(e);
+                None
+            }
+            None => p.yaml_document(body_start).ok().flatten(),
+        },
+    };
     let (styled, folded, expanded) = p.resolve(root.as_ref());
     let model = JsonModel {
         root,

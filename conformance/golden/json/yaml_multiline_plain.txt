@@ -1,0 +1,4 @@
+┌───────────────────────────────────────────┐
+│ plain   this is a multi line plain scalar │
+│ quoted  multi line quoted                 │
+└───────────────────────────────────────────┘

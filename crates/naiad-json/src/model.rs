@@ -39,8 +39,8 @@ pub struct Member {
 /// The kinds of value.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ValueKind {
-    /// A string, decoded.
-    String(Vec<u16>),
+    /// A string, decoded; `true` for a YAML literal block scalar (`|`), drawn on its lines.
+    String(Vec<u16>, bool),
     /// A number, as written.
     Number(String),
     /// `true` or `false`.
@@ -51,6 +51,16 @@ pub enum ValueKind {
     Object(Vec<Member>),
     /// An array.
     Array(Vec<JsonValue>),
+    /// A YAML `*alias`: `target` is the AST id of its anchor's value, and `scalar` that value
+    /// when it is a scalar.
+    Alias {
+        /// The anchor's name.
+        name: Vec<u16>,
+        /// The AST id of the anchor's value.
+        target: String,
+        /// The anchor's value, when it is a scalar.
+        scalar: Option<Box<JsonValue>>,
+    },
 }
 
 impl JsonValue {
@@ -73,7 +83,21 @@ impl JsonValue {
     pub fn to_json(&self) -> Value {
         let range = json!({"start": self.range.0, "end": self.range.1});
         let mut v = match &self.kind {
-            ValueKind::String(s) => json!({"type": "string", "value": lossy(s)}),
+            ValueKind::String(s, false) => json!({"type": "string", "value": lossy(s)}),
+            ValueKind::String(s, true) => {
+                json!({"type": "string", "value": lossy(s), "multiline": true})
+            }
+            ValueKind::Alias {
+                name,
+                target,
+                scalar,
+            } => {
+                let mut v = json!({"type": "alias", "name": lossy(name), "target": target});
+                if let Some(s) = scalar {
+                    v["scalar"] = s.to_json();
+                }
+                v
+            }
             ValueKind::Number(t) => json!({"type": "number", "text": t}),
             ValueKind::Boolean(b) => json!({"type": "boolean", "value": b}),
             ValueKind::Null => json!({"type": "null"}),

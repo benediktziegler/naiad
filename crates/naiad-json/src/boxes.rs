@@ -12,9 +12,12 @@
 //! `path@{ view: collapsed }` names its value (or an array that fans out to it), or when it is
 //! deeper than `json.collapseDepth`. The document's box is never folded.
 //!
-//! Not ported: YAML aliases and multi-line strings (the second PR).
+//! A YAML alias (D870) to a non-empty collection is a `*name` row joined to its anchor's box
+//! (or to the boxes an array fans out to), as drawn after folding; an alias to a scalar or an
+//! empty collection draws that value with a `(*name)` marker. A literal block scalar is drawn
+//! on its lines.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::model::{JsonModel, JsonValue, ValueKind};
 use crate::path::ROOT_PATH;
@@ -32,6 +35,8 @@ pub enum CellKind {
     Summary,
     /// `{ }` or `[ ]`.
     Empty,
+    /// A YAML `*alias` to a collection.
+    Alias,
 }
 
 impl CellKind {
@@ -44,6 +49,7 @@ impl CellKind {
             CellKind::Null => "null",
             CellKind::Summary => "summary",
             CellKind::Empty => "empty",
+            CellKind::Alias => "alias",
         }
     }
 }
@@ -60,7 +66,15 @@ pub struct Row {
     pub index: bool,
     /// The value as drawn.
     pub text: String,
+    /// A multi-line value's lines (its text is them joined with line breaks).
+    pub lines: Option<Vec<String>>,
     pub kind: CellKind,
+    /// A YAML alias's row.
+    pub alias: bool,
+    /// The boxes a YAML alias row is joined to.
+    pub aliases: Option<Vec<String>>,
+    /// The text a colour swatch is read from, when it is not `text`.
+    pub swatch_text: Option<String>,
     /// The AST ids of the boxes the row leads to.
     pub children: Option<Vec<String>>,
     /// Its boxes are all folded.
@@ -124,10 +138,18 @@ fn count(n: usize, one: &str) -> String {
     }
 }
 
-/// A value as its row draws it.
-fn cell(value: &JsonValue) -> (String, CellKind) {
-    match &value.kind {
-        ValueKind::String(s) => (drawn(s), CellKind::String),
+/// A value as its row draws it: its text, its lines when it has several, and its kind.
+fn cell(value: &JsonValue) -> (String, Option<Vec<String>>, CellKind) {
+    let (text, kind) = match &value.kind {
+        ValueKind::String(s, true) => {
+            let raw = match s.last() {
+                Some(&0x0a) => &s[..s.len() - 1],
+                _ => &s[..],
+            };
+            let lines: Vec<String> = raw.split(|&c| c == 0x0a).map(drawn).collect();
+            return (lines.join("\n"), Some(lines), CellKind::String);
+        }
+        ValueKind::String(s, false) => (drawn(s), CellKind::String),
         ValueKind::Number(t) => (t.clone(), CellKind::Number),
         ValueKind::Boolean(b) => (b.to_string(), CellKind::Boolean),
         ValueKind::Null => ("null".into(), CellKind::Null),
@@ -135,20 +157,173 @@ fn cell(value: &JsonValue) -> (String, CellKind) {
         ValueKind::Object(m) => (format!("{{{}}}", count(m.len(), "key")), CellKind::Summary),
         ValueKind::Array(i) if i.is_empty() => ("[ ]".into(), CellKind::Empty),
         ValueKind::Array(i) => (format!("[{}]", count(i.len(), "item")), CellKind::Summary),
+        // Never: an alias goes through `alias_cell`.
+        ValueKind::Alias { name, .. } => (format!("*{}", drawn(name)), CellKind::Alias),
+    };
+    (text, None, kind)
+}
+
+/// What an alias's row draws.
+struct AliasCell {
+    text: String,
+    lines: Option<Vec<String>>,
+    kind: CellKind,
+    aliases: Option<Vec<String>>,
+    swatch_text: Option<String>,
+}
+
+/// All values of the model by AST id (aliases have no children).
+fn values_by_ast<'v>(value: &'v JsonValue, out: &mut HashMap<&'v str, &'v JsonValue>) {
+    out.insert(value.ast.as_str(), value);
+    match &value.kind {
+        ValueKind::Object(members) => {
+            for m in members {
+                values_by_ast(&m.value, out);
+            }
+        }
+        ValueKind::Array(items) => {
+            for item in items {
+                values_by_ast(item, out);
+            }
+        }
+        _ => {}
     }
 }
 
-fn row(value: &JsonValue, key: Option<String>, index: bool) -> Row {
-    let (text, kind) = cell(value);
+fn alias_cell(value: &JsonValue, by_ast: &HashMap<&str, &JsonValue>) -> AliasCell {
+    let ValueKind::Alias {
+        name,
+        target,
+        scalar,
+    } = &value.kind
+    else {
+        unreachable!("an alias")
+    };
+    // `*${value.name}`: the name as written.
+    let name = String::from_utf16_lossy(name);
+    if let Some(scalar) = scalar {
+        return marked_cell(scalar, &name);
+    }
+    let bare = || AliasCell {
+        text: format!("*{name}"),
+        lines: None,
+        kind: CellKind::Alias,
+        aliases: None,
+        swatch_text: None,
+    };
+    let Some(target) = by_ast.get(target.as_str()) else {
+        return bare();
+    };
+    if matches!(target.kind, ValueKind::Alias { .. }) {
+        return bare();
+    }
+    if !target.nested() {
+        return marked_cell(target, &name);
+    }
+    AliasCell {
+        aliases: Some(vec![target.ast.clone()]),
+        ..bare()
+    }
+}
+
+/// A scalar or empty collection drawn with its `*name` marker (D870).
+fn marked_cell(target: &JsonValue, name: &str) -> AliasCell {
+    let (text, lines, kind) = cell(target);
+    let marker = format!("(*{name})");
+    let append = |s: &str| {
+        if s.is_empty() {
+            marker.clone()
+        } else {
+            format!("{s} {marker}")
+        }
+    };
+    let lines = lines.map(|mut l| {
+        let last = l.pop().unwrap_or_default();
+        l.push(append(&last));
+        l
+    });
+    let text = match &lines {
+        Some(l) => l.join("\n"),
+        None => append(&text),
+    };
+    let swatch_text = match &target.kind {
+        ValueKind::String(s, false) => Some(String::from_utf16_lossy(s)),
+        _ => None,
+    };
+    AliasCell {
+        text,
+        lines,
+        kind,
+        aliases: None,
+        swatch_text,
+    }
+}
+
+fn row(
+    value: &JsonValue,
+    key: Option<String>,
+    index: bool,
+    by_ast: &HashMap<&str, &JsonValue>,
+) -> Row {
+    let (text, lines, kind, alias, aliases, swatch_text) =
+        if matches!(value.kind, ValueKind::Alias { .. }) {
+            let c = alias_cell(value, by_ast);
+            (c.text, c.lines, c.kind, true, c.aliases, c.swatch_text)
+        } else {
+            let (text, lines, kind) = cell(value);
+            (text, lines, kind, false, None, None)
+        };
     Row {
         path: value.path.clone(),
         ast: value.ast.clone(),
         key,
         index,
         text,
+        lines,
         kind,
+        alias,
+        aliases,
+        swatch_text,
         children: None,
         folded: false,
+    }
+}
+
+/// The boxes an alias joins to, among the boxes drawn: its target's, or the boxes of the items
+/// a fan-out target leads to.
+fn resolved_targets(
+    target: &str,
+    drawn: &HashSet<&str>,
+    by_ast: &HashMap<&str, &JsonValue>,
+) -> Vec<String> {
+    if drawn.contains(target) {
+        return vec![target.to_owned()];
+    }
+    match by_ast.get(target) {
+        Some(v) if v.fans_out() => match &v.kind {
+            ValueKind::Array(items) => items
+                .iter()
+                .filter(|i| drawn.contains(i.ast.as_str()))
+                .map(|i| i.ast.clone())
+                .collect(),
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// Resolves the alias rows' targets against the boxes drawn (D870).
+fn resolve_aliases(boxes: &mut [JsonBox], by_ast: &HashMap<&str, &JsonValue>) {
+    let drawn_ids: HashSet<String> = boxes.iter().map(|b| b.ast.clone()).collect();
+    let drawn: HashSet<&str> = drawn_ids.iter().map(String::as_str).collect();
+    for b in boxes.iter_mut() {
+        for r in &mut b.rows {
+            let Some(target) = r.aliases.as_ref().and_then(|a| a.first()).cloned() else {
+                continue;
+            };
+            let kept = resolved_targets(&target, &drawn, by_ast);
+            r.aliases = (!kept.is_empty()).then_some(kept);
+        }
     }
 }
 
@@ -223,7 +398,11 @@ fn boxes_of<'v>(value: &'v JsonValue, depth: usize, name: &str, header: &str) ->
 }
 
 /// The rows of the box `b`, and the boxes its rows lead to, in row order.
-fn rows<'v>(b: &Todo<'v>, f: &Folds) -> (Vec<Row>, Vec<Todo<'v>>) {
+fn rows<'v>(
+    b: &Todo<'v>,
+    f: &Folds,
+    by_ast: &HashMap<&str, &JsonValue>,
+) -> (Vec<Row>, Vec<Todo<'v>>) {
     let mut next = Vec::new();
     let mut joined = |mut r: Row, of: &'v JsonValue, all: Vec<Todo<'v>>| {
         let any = !all.is_empty();
@@ -254,7 +433,7 @@ fn rows<'v>(b: &Todo<'v>, f: &Folds) -> (Vec<Row>, Vec<Todo<'v>>) {
             .map(|m| {
                 let key = drawn(&m.key);
                 let all = boxes_of(&m.value, b.depth + 1, &key, &key);
-                joined(row(&m.value, Some(key), false), &m.value, all)
+                joined(row(&m.value, Some(key), false, by_ast), &m.value, all)
             })
             .collect(),
         ValueKind::Array(items) => items
@@ -263,10 +442,10 @@ fn rows<'v>(b: &Todo<'v>, f: &Folds) -> (Vec<Row>, Vec<Todo<'v>>) {
             .map(|(i, item)| {
                 let header = format!("{}[{i}]", b.name);
                 let all = boxes_of(item, b.depth + 1, &i.to_string(), &header);
-                joined(row(item, Some(i.to_string()), true), item, all)
+                joined(row(item, Some(i.to_string()), true, by_ast), item, all)
             })
             .collect(),
-        _ => vec![row(b.value, None, false)],
+        _ => vec![row(b.value, None, false, by_ast)],
     };
     (out, next)
 }
@@ -277,6 +456,8 @@ pub fn json_boxes(model: &JsonModel, collapse_depth: Option<f64>) -> Vec<JsonBox
     let Some(root) = &model.root else {
         return Vec::new();
     };
+    let mut by_ast = HashMap::new();
+    values_by_ast(root, &mut by_ast);
     let f = Folds {
         folded: model.folded.iter().cloned().collect(),
         expanded: model.expanded.iter().cloned().collect(),
@@ -295,7 +476,7 @@ pub fn json_boxes(model: &JsonModel, collapse_depth: Option<f64>) -> Vec<JsonBox
         let (rows, next) = if b.stub {
             (Vec::new(), Vec::new())
         } else {
-            rows(&b, &f)
+            rows(&b, &f, &by_ast)
         };
         out.push(JsonBox {
             stub: b.stub,
@@ -308,5 +489,6 @@ pub fn json_boxes(model: &JsonModel, collapse_depth: Option<f64>) -> Vec<JsonBox
         // Pushed last first, so the first child is the next box.
         todo.extend(next.into_iter().rev());
     }
+    resolve_aliases(&mut out, &by_ast);
     out
 }

@@ -21,7 +21,7 @@ use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
 use crate::boxes::CellKind;
-use crate::layout::{BoxView, JSON_METRICS as M, JsonLayout, edge_id};
+use crate::layout::{BoxView, JSON_METRICS as M, JsonLayout, alias_edge_id, edge_id};
 use crate::model::JsonModel;
 
 /// How many depths have a header fill and a border of their own (D795).
@@ -34,7 +34,7 @@ fn value_color(kind: CellKind) -> &'static str {
         CellKind::Number => "jsonNumberColor",
         CellKind::Boolean => "jsonBooleanColor",
         CellKind::Null => "jsonNullColor",
-        CellKind::Summary | CellKind::Empty => "jsonSummaryColor",
+        CellKind::Summary | CellKind::Empty | CellKind::Alias => "jsonSummaryColor",
     }
 }
 
@@ -112,7 +112,7 @@ fn paints(theme: &Theme, boxes: &[BoxView]) -> Paints {
             values
                 .entry(row.kind)
                 .or_insert_with(|| theme.color(value_color(row.kind)));
-            joined |= row.children.is_some();
+            joined |= row.children.is_some() || row.aliases.is_some();
             folded |= row.folded;
             indexed |= row.index;
         }
@@ -239,30 +239,61 @@ pub fn render_json(
     w.finish()
 }
 
-/// The edges, in the order of the boxes they reach: straight legs with square corners.
+/// The dash of a YAML alias edge (D870).
+const ALIAS_DASH: &str = "6 4";
+
+/// The edges, in the order of the boxes they reach: straight legs with square corners. Then the
+/// YAML alias edges, dashed, in the order of their rows.
 fn draw_edges(w: &mut SvgWriter, layout: &Placed<'_>, boxes: &[BoxView], stroke: &str) {
     w.open("g", &[("class", s("json-edges"))]);
     for view in boxes {
-        let Some(route) = layout.edge(&edge_id(&view.id)) else {
-            continue;
-        };
-        if route.points.len() < 2 {
-            continue;
+        draw_edge(w, layout, &edge_id(&view.id), "json-edge", stroke, None);
+    }
+    for view in boxes {
+        for rv in &view.rows {
+            for target in rv.row.aliases.iter().flatten() {
+                let id = alias_edge_id(&rv.row.ast, target);
+                draw_edge(
+                    w,
+                    layout,
+                    &id,
+                    "json-edge json-alias",
+                    stroke,
+                    Some(ALIAS_DASH),
+                );
+            }
         }
-        w.outline(
-            "edge",
-            "path",
-            &[
-                ("class", s("json-edge")),
-                ("d", s(route_path(&route.points, Curve::Step, 0.0, 0.0).d)),
-                ("fill", s("none")),
-                ("stroke", s(stroke)),
-                ("stroke-width", n(M.edge)),
-                ("stroke-linejoin", s("round")),
-            ],
-        );
     }
     w.close();
+}
+
+fn draw_edge(
+    w: &mut SvgWriter,
+    layout: &Placed<'_>,
+    id: &str,
+    class: &str,
+    stroke: &str,
+    dash: Option<&str>,
+) {
+    let Some(route) = layout.edge(id) else {
+        return;
+    };
+    if route.points.len() < 2 {
+        return;
+    }
+    w.outline(
+        "edge",
+        "path",
+        &[
+            ("class", s(class)),
+            ("d", s(route_path(&route.points, Curve::Step, 0.0, 0.0).d)),
+            ("fill", s("none")),
+            ("stroke", s(stroke)),
+            ("stroke-width", n(M.edge)),
+            ("stroke-dasharray", dash.and_then(s)),
+            ("stroke-linejoin", s("round")),
+        ],
+    );
 }
 
 fn draw_box(w: &mut SvgWriter, layout: &Placed<'_>, view: &BoxView, paint: &Paints) {
@@ -350,18 +381,26 @@ fn draw_port(
         return draw_collapsed(w, view.width, cy, paint.collapsed.as_deref());
     }
     // One dot, however many edges leave the row.
-    let Some(child) = row
+    let child = row
         .row
         .children
         .iter()
         .flatten()
-        .find(|id| layout.node(id).is_some())
-    else {
-        return;
+        .find(|id| layout.node(id).is_some());
+    let eid = match child {
+        Some(child) => edge_id(child),
+        None => match row
+            .row
+            .aliases
+            .iter()
+            .flatten()
+            .find(|id| layout.node(id).is_some())
+        {
+            Some(target) => alias_edge_id(&row.row.ast, target),
+            None => return,
+        },
     };
-    let left = layout
-        .edge(&edge_id(child))
-        .is_some_and(|e| e.ports.0 == Side::Left);
+    let left = layout.edge(&eid).is_some_and(|e| e.ports.0 == Side::Left);
     w.outline(
         "mark",
         "circle",
@@ -624,7 +663,14 @@ fn draw_row(w: &mut SvgWriter, view: &BoxView, i: usize, paint: &Paints) {
         );
     }
     let mut attrs = Attrs(vec![
-        ("class", s(format!("json-value json-{}", kind.name()))),
+        (
+            "class",
+            s(if row.row.alias && kind != CellKind::Alias {
+                format!("json-value json-{} json-alias", kind.name())
+            } else {
+                format!("json-value json-{}", kind.name())
+            }),
+        ),
         ("fill", value(kind).map(Value::Str)),
         // `null` is in italics (D795); the layout measured it so.
         (

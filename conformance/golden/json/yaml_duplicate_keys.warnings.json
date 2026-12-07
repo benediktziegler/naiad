@@ -1,0 +1,6 @@
+[
+  {
+    "code": "JSON_DUPLICATE_KEY",
+    "message": "The key \"a\" is used more than once; every row is drawn."
+  }
+]

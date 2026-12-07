@@ -1,0 +1,10 @@
+yaml
+defaults: &defaults
+  adapter: postgres
+  host: localhost
+development:
+  database: dev
+  base: *defaults
+test:
+  database: test
+  base: *defaults
