@@ -18,6 +18,7 @@ use naiad_core::layout::{
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
     Font, Inline, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
+    read_label,
 };
 use naiad_core::theme::Theme;
 
@@ -169,20 +170,26 @@ struct Measure<'m> {
     units: UnitProfile,
     measurer: &'m dyn Measurer,
     inline: &'m Inline,
+    /// The resolved `markdownAlwaysOn`, for the label rule.
+    markdown_always_on: bool,
     styles: HashMap<String, Rc<CheckedStyle>>,
     class_defs: HashMap<String, Vec<String>>,
 }
 
 impl Measure<'_> {
+    /// Read by core's label handler (#1368, #1396), which gives the render its one warning for
+    /// markdown outside a markdown string. v12's HTML labels kept a long word whole (#649); in
+    /// cells it is split to fit.
     fn label(&self, text: &str, markdown: bool, f: &Font, max: f64, bits: Style) -> LabelBox {
+        let source = read_label(text, markdown, self.markdown_always_on, self.inline);
         layout_label_with(
-            text,
+            &source.text,
             f,
             max,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
-                markdown,
+                markup: source.markup,
                 style: bits,
                 keep_words: !self.cells,
                 ..Default::default()
@@ -288,12 +295,12 @@ pub fn prepare<'a>(
         defaults::MIN_NODE_WIDTH,
         warnings,
     );
-    let mut class_defs = HashMap::new();
-    for c in &model.classes {
-        let mut list = c.styles.clone();
-        list.extend(c.text_styles.iter().cloned());
-        class_defs.insert(c.id.clone(), list);
-    }
+    // A class's declarations as written: its text styles are drawn from the same ones.
+    let class_defs: HashMap<String, Vec<String>> = model
+        .classes
+        .iter()
+        .map(|c| (c.id.clone(), c.styles.clone()))
+        .collect();
     let mut m = Measure {
         font,
         pads: pads_of(theme, pad),
@@ -305,6 +312,7 @@ pub fn prepare<'a>(
         units,
         measurer,
         inline: theme.inline(),
+        markdown_always_on: theme.markdown_always_on(),
         styles: HashMap::new(),
         class_defs,
     };
