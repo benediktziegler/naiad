@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -165,11 +165,11 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
     let font = theme.font();
     let font_size = theme.length("fontSize");
     let stroke_width = theme.length("strokeWidth");
-    let fill = theme.color("mainBkg");
+    let fill = theme.color("stateBkg");
     let border = theme.outline("nodeBorder");
     let plain_border = theme.color("nodeBorder");
     let text = theme.color("stateLabelColor");
-    let transition = theme.color("canvasLineColor");
+    let transition = theme.color("transitionColor");
     let line = theme.color("lineColor");
     let line_outline = theme.outline("lineColor");
     let arrow = theme.color("arrowheadColor");
@@ -190,11 +190,12 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
             stroke: theme.outline("noteBorderColor"),
             text: theme.color("noteTextColor"),
         });
-    let edge_label = p
-        .edges
-        .iter()
-        .any(|e| e.label.width > 0.0)
-        .then(|| (theme.color("edgeLabelBackground"), theme.color("textColor")));
+    let edge_label = p.edges.iter().any(|e| e.label.width > 0.0).then(|| {
+        (
+            theme.color("stateEdgeLabelBackground"),
+            theme.color("transitionLabelColor"),
+        )
+    });
     Paint {
         head,
         font,
@@ -392,7 +393,7 @@ fn draw_composite(sc: &mut Scene<'_, '_>, g: &GroupView<'_>) {
     let top = b.y - b.height / 2.0;
     let bottom = top + b.height;
     let title_pad = naiad_core::layout::units::PX_BUILDER.title_pad;
-    // The body starts halfway between the title and the content below it.
+    // The body starts `titlePad / 4` below the title, `groupPad` above the content (D732).
     let band = bottom.min(b.title.y + g.label.height / 2.0 + title_pad / 4.0);
     let classes = g.state.map(|st| cls(&st.classes)).unwrap_or_default();
     let head = Attrs::new()
@@ -527,7 +528,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         let curve = if e.source == e.target {
             Curve::Rounded
         } else {
-            Curve::Curved
+            sc.laid.state.curve
         };
         let path = route_path(&route.points, curve, 0.0, trim);
         let attrs = Attrs::new()

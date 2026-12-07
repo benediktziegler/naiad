@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/tables.ts`, `src/parser/names.ts`, `src/parser/notices.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -955,6 +955,9 @@ impl<'a> StateParser<'a> {
     }
 
     /// `state "…" as X`, optionally with a body.
+    ///
+    /// The description is a markdown string when its text, without the quotes, is one pair of
+    /// backticks round text with none (#1368).
     fn described_state(&mut self, scope: Option<&Scope>, items: &mut Vec<Item>) -> Rule {
         let from = self.i;
         self.i += 1;
@@ -978,6 +981,7 @@ impl<'a> StateParser<'a> {
         let range = self.span(from);
         let mut item = StateItem::new(id, Some("default"), ast, range);
         item.description = Some(description);
+        item.markdown = markdown_string(&descr);
         items.push(Item::State(item));
         Ok(())
     }
@@ -1030,6 +1034,7 @@ impl<'a> StateParser<'a> {
         let range = self.span(from);
         let tail = split_regions(&name, &mut body, &mut self.region_count);
         let mut item = StateItem::new(name, Some("default"), ast, range);
+        item.markdown = descr.as_deref().is_some_and(markdown_string);
         item.description = Some(Desc::Str(descr.unwrap_or_default()));
         item.doc = Some(body);
         item.tail = tail;
@@ -1205,6 +1210,15 @@ impl<'a> StateParser<'a> {
             }
         }
     }
+}
+
+/// Whether the quoted description `descr`, without its quotes, was written as a markdown string
+/// (`"`…`"`, #1368): one pair of backticks.
+fn markdown_string(descr: &str) -> bool {
+    js_trim(descr)
+        .strip_prefix('`')
+        .and_then(|t| t.strip_suffix('`'))
+        .is_some_and(|t| !t.contains('`'))
 }
 
 #[cfg(test)]
