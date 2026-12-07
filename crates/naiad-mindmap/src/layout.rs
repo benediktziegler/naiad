@@ -11,9 +11,7 @@ use naiad_core::layout::{
     layout as layered, layout_tree,
 };
 use naiad_core::preprocess::js_trim;
-use naiad_core::text::{
-    Font, LabelBox, LabelOptions, Markup, Measurer, layout_label_with, v12_label,
-};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::model::{MindmapModel, Shape};
@@ -244,27 +242,19 @@ impl Builder<'_> {
 
     fn node_view(&self, model: &MindmapModel, index: usize) -> NodeView {
         let node = &model.nodes[index];
-        // Bullets and inline code are read in a markdown string only (D564).
-        let (shown, mode) = if node.markdown {
-            (
-                node.label.clone(),
-                LabelOptions {
-                    markup: Markup::Markdown,
-                    ..LabelOptions::default()
-                },
-            )
-        } else {
-            v12_label(&node.label)
-        };
+        // Markdown is read in a markdown string only (#1368): the parser marks one written in a
+        // shape, and core's label handler finds one written as a whole node line.
+        let source = self.theme.read_label(&node.label, node.markdown);
         let label = layout_label_with(
-            &shown,
+            &source.text,
             &self.font,
             self.wrap,
             self.measurer,
             LabelOptions {
                 inline: Some(self.theme.inline()),
                 keep_words: true,
-                ..mode
+                markup: source.markup,
+                ..LabelOptions::default()
             },
         );
         let shape = if node.shape == Shape::Default && self.rounded {

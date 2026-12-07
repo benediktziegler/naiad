@@ -39,6 +39,8 @@ pub struct MindmapConfig {
 pub const PADDING: f64 = 10.0;
 /// The default width labels wrap at.
 pub const MAX_NODE_WIDTH: f64 = 200.0;
+/// The range `mindmap.maxNodeWidth` is held in (D769).
+pub const MAX_NODE_WIDTH_RANGE: (f64, f64) = (120.0, 1200.0);
 
 /// A whole decimal number, blanks round it allowed (`^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$`).
 fn numeric(s: &str) -> bool {
@@ -104,15 +106,28 @@ impl MindmapConfig {
             false,
             &mut problems,
         );
-        let max_width = length_of(
-            &self.max_node_width,
-            MAX_NODE_WIDTH,
-            "mindmap.maxNodeWidth",
-            true,
-            &mut problems,
-        );
+        let max_width = wrap_width(&self.max_node_width, &mut problems);
         (padding, max_width, problems)
     }
+}
+
+/// `mindmap.maxNodeWidth` (D769): a number above 0 (or a whole numeric string) held in the
+/// range 120 to 1200, with one warning when that changes it; anything else is `length_of`'s.
+fn wrap_width(value: &Option<Value>, problems: &mut Vec<String>) -> f64 {
+    let path = "mindmap.maxNodeWidth";
+    let width = length_of(value, MAX_NODE_WIDTH, path, true, problems);
+    let (min, max) = MAX_NODE_WIDTH_RANGE;
+    let clamped = jsnum::min(jsnum::max(width, min), max);
+    if clamped != width {
+        problems.push(format!(
+            "Adjusted {path}: {} is outside {} to {}; using {}",
+            jsnum::to_string(width),
+            jsnum::to_string(min),
+            jsnum::to_string(max),
+            jsnum::to_string(clamped),
+        ));
+    }
+    clamped
 }
 
 /// Upstream's `lengthOf`: a number, or a whole numeric string, of at least 0 (above 0 when
