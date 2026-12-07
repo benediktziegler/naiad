@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/beta/model.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The plain-data result of a c4-beta parse, and the input of its layout: elements in
@@ -27,6 +27,8 @@ pub struct BetaElement {
     pub instances: Option<String>,
     /// The tags, without their `:::`.
     pub tags: Vec<String>,
+    /// The fields written as quoted markdown strings (spec #1368), `name` for the label.
+    pub markdown: Vec<String>,
     /// The id of the element whose body holds this one.
     pub parent: Option<String>,
     /// An element with children, a `group` and a `deploymentNode` is a boundary.
@@ -52,6 +54,8 @@ pub struct BetaRelation {
     pub technology: String,
     /// The step, in a `dynamic` diagram.
     pub step: Option<f64>,
+    /// The fields written as quoted markdown strings (spec #1368).
+    pub markdown: Vec<String>,
     /// The tags.
     pub tags: Vec<String>,
     /// The AST id, `rel:<from>-><to>` and `@2`, `@3` for repeats.
@@ -134,6 +138,9 @@ impl C4BetaModel {
                 if let Some(i) = &e.instances {
                     o.insert("instances".into(), i.clone().into());
                 }
+                if !e.markdown.is_empty() {
+                    o.insert("markdown".into(), e.markdown.clone().into());
+                }
                 o.insert("tags".into(), e.tags.clone().into());
                 if let Some(p) = &e.parent {
                     o.insert("parent".into(), p.clone().into());
@@ -157,6 +164,9 @@ impl C4BetaModel {
                 o.insert("technology".into(), r.technology.clone().into());
                 if let Some(s) = r.step {
                     o.insert("step".into(), json!(s));
+                }
+                if !r.markdown.is_empty() {
+                    o.insert("markdown".into(), r.markdown.clone().into());
                 }
                 o.insert("tags".into(), r.tags.clone().into());
                 o.insert("ast".into(), r.ast.clone().into());

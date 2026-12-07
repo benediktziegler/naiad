@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/beta/layout.ts`, `src/beta/prepare.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/layout.ts`, `src/beta/prepare.ts`,
 // `src/beta/cells.ts`, `src/beta/scene.ts`, `src/beta/headers.ts`, `src/beta/legend.ts` and
 // `src/beta/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -17,13 +17,14 @@ use naiad_core::layout::types::{
 };
 use naiad_core::layout::units::{BuilderMetrics, PX_BUILDER, UnitProfile};
 use naiad_core::shared::graph::{graph_spacing, group_padding};
-use naiad_core::text::{Inline, Measurer, Style};
+use naiad_core::text::{Measurer, Style};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Error, Range};
 
 use super::model::{BetaElement, BetaRelation, C4BetaModel};
 use super::paint::style_colour;
 use crate::config::{C4BetaConfig, C4Config, C4Font, Fonts, LayoutConfig};
+use crate::label_text::{FieldText, Part, Text, field_text_in, fixed_text, join_texts};
 use crate::layout::{
     BoundaryOut, C4Layout, CellPx, CellUnits, ElementOut, Measured, Placed, Rect, RelationOut,
     cell_config, cell_room, measure_text, placed, shape_room,
@@ -89,33 +90,91 @@ pub(crate) fn legacy_kind(element: &BetaElement) -> String {
 
 /// `[Container: techn]`, `[Person]`: the type line of a leaf; without the stereotype the
 /// technology alone, `[techn]`, or nothing.
-fn stereotype_of(element: &BetaElement, shown: bool) -> String {
-    let tech = &element.technology;
+pub(crate) fn stereotype_of(element: &BetaElement, shown: bool) -> Text {
+    let techn = technology_of(&element.markdown, &element.technology);
     if !shown {
-        return if tech.is_empty() {
-            String::new()
-        } else {
-            format!("[{tech}]")
+        return match techn {
+            Some(t) => bracketed(t),
+            None => fixed_text(""),
         };
     }
     let name = kind_name(element.kind);
-    if tech.is_empty() {
-        format!("[{name}]")
-    } else {
-        format!("[{name}: {tech}]")
+    match techn {
+        Some(t) => join_texts(vec![
+            Part::Fixed(format!("[{name}: ")),
+            Part::Field(t),
+            Part::Fixed("]".into()),
+        ]),
+        None => fixed_text(&format!("[{name}]")),
     }
 }
 
+/// `[t]`.
+fn bracketed(t: FieldText) -> Text {
+    join_texts(vec![
+        Part::Fixed("[".into()),
+        Part::Field(t),
+        Part::Fixed("]".into()),
+    ])
+}
+
+/// An element's or a relation's technology as drawn; none when it is empty.
+fn technology_of(markdown: &[String], technology: &str) -> Option<FieldText> {
+    field_text_in(markdown, Some(technology), "technology").filter(|t| !t.text.is_empty())
+}
+
+/// An element's field `field`, as drawn.
+pub(crate) fn element_text(
+    element: &BetaElement,
+    field: &str,
+    value: Option<&str>,
+) -> Option<Text> {
+    field_text_in(&element.markdown, value, field).map(Text::One)
+}
+
 /// The header's type line: `[technology]` and `xN`, as written.
-fn header_type(element: &BetaElement) -> Option<String> {
+fn header_type(element: &BetaElement) -> Option<Text> {
+    let techn = technology_of(&element.markdown, &element.technology);
+    let instances = field_text_in(&element.markdown, element.instances.as_deref(), "instances");
     let mut parts = Vec::new();
-    if !element.technology.is_empty() {
-        parts.push(format!("[{}]", element.technology));
+    let has_techn = techn.is_some();
+    if let Some(t) = techn {
+        parts.extend([
+            Part::Fixed("[".into()),
+            Part::Field(t),
+            Part::Fixed("]".into()),
+        ]);
     }
-    if let Some(n) = element.instances.as_deref().filter(|n| !n.is_empty()) {
-        parts.push(format!("x{n}"));
+    if let Some(n) = instances.filter(|n| !n.text.is_empty()) {
+        parts.push(Part::Fixed(if has_techn { " x" } else { "x" }.into()));
+        parts.push(Part::Field(n));
     }
-    (!parts.is_empty()).then(|| parts.join(" "))
+    (!parts.is_empty()).then(|| join_texts(parts))
+}
+
+/// A relation's label as drawn: `N. ` and the description.
+pub(crate) fn edge_label_text(relation: &BetaRelation) -> Text {
+    let description = field_text_in(
+        &relation.markdown,
+        Some(&relation.description),
+        "description",
+    )
+    .unwrap_or(FieldText {
+        text: String::new(),
+        markdown: false,
+    });
+    match relation.step {
+        None => Text::One(description),
+        Some(step) => join_texts(vec![
+            Part::Fixed(format!("{}. ", jsnum::to_string(step))),
+            Part::Field(description),
+        ]),
+    }
+}
+
+/// A relation's `[technology]`, when it has one.
+pub(crate) fn edge_techn_text(relation: &BetaRelation) -> Option<Text> {
+    technology_of(&relation.markdown, &relation.technology).map(bracketed)
 }
 
 /// The shape an element is drawn in: `style <kind or tag> shape:cylinder` wins, else its kind's.
@@ -168,7 +227,7 @@ struct Measuring<'a> {
     config: LayoutConfig,
     fonts: Fonts,
     measurer: &'a dyn Measurer,
-    inline: &'a Inline,
+    theme: &'a Theme,
     room: Room,
     beta: &'a C4BetaConfig,
 }
@@ -176,12 +235,12 @@ struct Measuring<'a> {
 impl Measuring<'_> {
     fn measure(
         &self,
-        text: Option<&str>,
+        text: Option<&Text>,
         font: &C4Font,
         max_width: f64,
         style: Style,
     ) -> Option<Measured> {
-        measure_text(self.measurer, self.inline, text, font, max_width, style)
+        measure_text(self.measurer, self.theme, text, font, max_width, style)
     }
 }
 
@@ -210,7 +269,12 @@ fn measure_leaf(model: &C4BetaModel, element: &BetaElement, ms: &Measuring<'_>) 
     };
     let type_text = stereotype_of(element, ms.beta.stereotype_shown(element.kind));
     let sections = [
-        ms.measure(Some(&element.name), font, wrap_w, Style::BOLD),
+        ms.measure(
+            element_text(element, "name", Some(&element.name)).as_ref(),
+            font,
+            wrap_w,
+            Style::BOLD,
+        ),
         ms.measure(
             Some(&type_text),
             &sized(font, m::TYPE_SCALE),
@@ -218,7 +282,7 @@ fn measure_leaf(model: &C4BetaModel, element: &BetaElement, ms: &Measuring<'_>) 
             Style::NONE,
         ),
         ms.measure(
-            Some(&element.description),
+            element_text(element, "description", Some(&element.description)).as_ref(),
             &sized(font, m::DESCR_SCALE),
             wrap_w,
             Style::NONE,
@@ -254,7 +318,7 @@ fn measure_frame(element: &BetaElement, ms: &Measuring<'_>) -> Frame {
         f64::INFINITY
     };
     let label = ms.measure(
-        Some(&element.name),
+        element_text(element, "name", Some(&element.name)).as_ref(),
         &C4Font {
             size: f.size + m::BOUNDARY_LABEL_GROW,
             ..f.clone()
@@ -263,9 +327,9 @@ fn measure_frame(element: &BetaElement, ms: &Measuring<'_>) -> Frame {
         Style::BOLD,
     );
     let type_text = header_type(element);
-    let type_ = ms.measure(type_text.as_deref(), f, wrap_w, Style::NONE);
+    let type_ = ms.measure(type_text.as_ref(), f, wrap_w, Style::NONE);
     let descr = ms.measure(
-        Some(&element.description),
+        element_text(element, "description", Some(&element.description)).as_ref(),
         &C4Font {
             size: js_max(m::MIN_FONT_SIZE, f.size - m::BOUNDARY_DESCR_SHRINK),
             ..f.clone()
@@ -292,17 +356,18 @@ fn measure_edge(relation: &BetaRelation, index: usize, ms: &Measuring<'_>) -> Ed
     } else {
         f64::INFINITY
     };
-    let step = relation
-        .step
-        .map_or(String::new(), |s| format!("{}. ", jsnum::to_string(s)));
     let label = ms.measure(
-        Some(&format!("{step}{}", relation.description)),
+        Some(&edge_label_text(relation)),
         &ms.fonts.message,
         wrap_w,
         Style::BOLD,
     );
-    let tech = (!relation.technology.is_empty()).then(|| format!("[{}]", relation.technology));
-    let techn = ms.measure(tech.as_deref(), &ms.fonts.message, wrap_w, Style::ITALIC);
+    let techn = ms.measure(
+        edge_techn_text(relation).as_ref(),
+        &ms.fonts.message,
+        wrap_w,
+        Style::ITALIC,
+    );
     Edge {
         index,
         id: format!("rel:{index}"),
@@ -716,7 +781,7 @@ fn row_height(label: &Measured) -> f64 {
 
 fn measure_legend(entries: Vec<LegendEntry>, ms: &Measuring<'_>) -> Option<Legend> {
     let title = left_aligned(ms.measure(
-        Some(LEGEND_TITLE),
+        Some(&fixed_text(LEGEND_TITLE)),
         &ms.fonts.boundary,
         f64::INFINITY,
         Style::BOLD,
@@ -725,7 +790,7 @@ fn measure_legend(entries: Vec<LegendEntry>, ms: &Measuring<'_>) -> Option<Legen
         .into_iter()
         .filter_map(|entry| {
             let label = left_aligned(ms.measure(
-                Some(&entry.label),
+                Some(&fixed_text(&entry.label)),
                 &ms.fonts.message,
                 f64::INFINITY,
                 Style::NONE,
@@ -884,7 +949,7 @@ pub fn layout_c4_beta(
         config,
         fonts,
         measurer,
-        inline: theme.inline(),
+        theme,
         room,
         beta: setup.beta,
     };
@@ -894,7 +959,7 @@ pub fn layout_c4_beta(
         Some(u) => cell_graph(model, &measured, u, setup.available_width),
     };
     let title = ms.measure(
-        model.title.as_deref(),
+        model.title.as_deref().map(Text::plain).as_ref(),
         &C4Font {
             family: family.clone(),
             size: m::TITLE_FONT_SIZE,

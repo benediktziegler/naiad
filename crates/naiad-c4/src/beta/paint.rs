@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/beta/paint.ts` and `src/beta/colour.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/paint.ts` and `src/beta/colour.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! c4-beta's paints: the theme's colours, then the `style` statements of an item's kind and
@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use naiad_core::svg::check_color;
-use naiad_core::theme::color::{composite, contrast_ratio, parse_color};
+use naiad_core::theme::color::parse_color;
 use naiad_core::{Diagnostic, Range};
 
 use super::build::COLOUR_FORMS;
@@ -18,9 +18,6 @@ use crate::layout::C4Layout;
 use crate::render::{
     BoundaryPaint, C4_COLOR_INVALID, Colours, ElementPaint, LegendPaint, Paints, RelationPaint,
 };
-
-/// The least contrast of text on its fill: WCAG 2.1 success criterion 1.4.3, level AA.
-const TEXT_CONTRAST: f64 = 4.5;
 
 /// `value` as paint, or `None` when it is not a colour a style may give: a word must be a CSS
 /// colour name or `currentColor`; then every value goes through the colour check.
@@ -127,41 +124,6 @@ impl<'a> State<'a, '_> {
         (fill, stroke, color)
     }
 
-    fn theme_rgba(&self, name: &str) -> Option<[f64; 4]> {
-        parse_color(&self.colours.theme.value(name))
-    }
-
-    /// The text colour on a fill a style gave: the theme's `name` when it reaches
-    /// `TEXT_CONTRAST` on that fill, else whichever of the theme's `background` and `textColor`
-    /// reads better on it.
-    fn text_on(&mut self, fill: Option<&str>, name: &'static str) -> String {
-        let given = fill.and_then(parse_color);
-        // A translucent fill shows the page through it: the text sits on the two together.
-        let page = given
-            .filter(|g| g[3] < 1.0)
-            .and_then(|_| self.theme_rgba("background"));
-        let on = match (given, page) {
-            (Some(g), Some(p)) => Some(composite(g, p)),
-            (g, _) => g,
-        };
-        let Some(on) = on else {
-            return self.colours.theme(name);
-        };
-        let ink = |n: &str| {
-            self.theme_rgba(n)
-                .map_or(f64::INFINITY, |c| contrast_ratio(c, on))
-        };
-        if ink(name) >= TEXT_CONTRAST {
-            return self.colours.theme(name);
-        }
-        let pick = if ink("background") >= ink("textColor") {
-            "background"
-        } else {
-            "textColor"
-        };
-        self.colours.theme(pick)
-    }
-
     fn element_at(&self, ast: &str) -> Option<&'a BetaElement> {
         self.model.elements.iter().find(|e| e.ast == ast)
     }
@@ -220,7 +182,7 @@ pub(crate) fn beta_paints(
         let text = if header {
             Some(match color {
                 Some(c) => c,
-                None => st.text_on(fill.as_deref(), "c4BoundaryColor"),
+                None => st.colours.text_on(fill.as_deref(), "c4BoundaryColor"),
             })
         } else {
             None
@@ -251,7 +213,7 @@ pub(crate) fn beta_paints(
         let stroke = stroke.unwrap_or(base_stroke);
         let text = match color {
             Some(c) => c,
-            None => st.text_on(fill.as_deref(), color_var),
+            None => st.colours.text_on(fill.as_deref(), color_var),
         };
         elements.insert(
             e.index,
@@ -275,9 +237,11 @@ pub(crate) fn beta_paints(
             Some(s) => s.clone(),
             None => st.colours.theme("textColor"),
         };
+        // A style's `color` as written, else `c4EdgeLabelColor`, on `c4EdgeLabelBackground`
+        // (D713, D714, D715).
         let text = if r.label.is_some() || r.techn.is_some() {
-            let bkg = st.colours.theme("background");
-            Some((color.unwrap_or_else(|| line.clone()), bkg))
+            let ink = color.unwrap_or_else(|| st.colours.theme("c4EdgeLabelColor"));
+            Some((ink, st.colours.theme("c4EdgeLabelBackground")))
         } else {
             None
         };

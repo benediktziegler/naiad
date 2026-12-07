@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/build.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/parser/build.ts` and
 // `src/parser/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -27,6 +27,8 @@ pub struct Arg {
     pub name: Option<String>,
     pub value: String,
     pub range: (usize, usize),
+    /// A quoted value that is a markdown string (spec #1368).
+    pub markdown: bool,
 }
 
 /// One slot of a macro's arguments.
@@ -286,11 +288,6 @@ fn esc(name: &str) -> String {
     out
 }
 
-/// JavaScript `String(n)` of a `parseInt` result.
-fn int_string(n: f64) -> String {
-    naiad_core::jsnum::to_string(n)
-}
-
 impl Builder {
     pub fn new() -> Self {
         Self {
@@ -360,7 +357,14 @@ impl Builder {
     // ---- fields -------------------------------------------------------------------------
 
     /// Sets named value `name`: structure, a known field, else `extra`.
-    fn set(&mut self, item: Item, name: &str, value: &str, at: (usize, usize), last: &[&str]) {
+    fn set(
+        &mut self,
+        item: Item,
+        name: &str,
+        (value, markdown): (&str, bool),
+        at: (usize, usize),
+        last: &[&str],
+    ) {
         if name == "__proto__" {
             self.warning(
                 "C4_NAME_RESERVED",
@@ -372,7 +376,11 @@ impl Builder {
         match name_route(item.ty, name, last) {
             Route::Again => {}
             Route::Structure => self.structure(item, name, value, at, last),
-            Route::Field => self.bag(item).set_field(name, value.to_owned()),
+            Route::Field => {
+                let bag = self.bag(item);
+                bag.set_field(name, value.to_owned());
+                bag.mark(name, markdown);
+            }
             Route::Offset | Route::Extra => {
                 let bag = self.bag(item);
                 match bag.extra_index.get(name) {
@@ -560,7 +568,7 @@ impl Builder {
         if item.ty == ItemType::Relation && name_route(item.ty, name, last) == Route::Offset {
             self.offset(item, name, &arg.value, arg.range);
         } else {
-            self.set(item, name, &arg.value, arg.range, last);
+            self.set(item, name, (&arg.value, arg.markdown), arg.range, last);
         }
     }
 
@@ -598,9 +606,11 @@ impl Builder {
     /// The label slot: positional text, empty when left out, a named argument moved.
     fn label(&mut self, item: Item, arg: Option<&Arg>, last: &[&str]) {
         self.bag(item).set_field("label", String::new());
+        self.bag(item).mark("label", false);
         let Some(arg) = arg else { return };
         if arg.name.is_none() {
             self.bag(item).set_field("label", arg.value.clone());
+            self.bag(item).mark("label", arg.markdown);
             return;
         }
         self.moved(arg, "label");
@@ -624,6 +634,7 @@ impl Builder {
                 Some(arg) => {
                     if arg.name.is_none() {
                         self.bag(item).set_field(s.name, arg.value.clone());
+                        self.bag(item).mark(s.name, arg.markdown);
                     } else {
                         self.named(item, arg, table.set_after);
                     }
@@ -711,6 +722,7 @@ impl Builder {
                     name: None,
                     value: splice.to_owned(),
                     range: (end, end),
+                    markdown: false,
                 },
             );
         }
@@ -760,6 +772,7 @@ impl Builder {
         self.label(item, args.get(1), last);
         if args.get(2).is_none() {
             self.boundaries[i].set_field("type", mac.type_.to_owned());
+            self.boundaries[i].mark("type", false);
         }
         self.rest(item, &args, table, 2, None);
         if let Some(k) = mac.node_kind {
@@ -855,18 +868,19 @@ impl Builder {
                 index: i,
             };
             self.rest(item, args, &REL_STYLE, 2, Some(4));
+            // A positional offset slot reads a number; a named argument sets the field it
+            // names in any slot (D808).
             #[allow(clippy::needless_range_loop)] // `k` indexes the arguments too
             for k in 4..REL_STYLE.slots.len() {
                 let Some(arg) = args.get(k) else { continue };
-                let name = arg
-                    .name
-                    .clone()
-                    .unwrap_or_else(|| REL_STYLE.slots[k].name.to_owned());
-                if OFFSETS.contains(&name.as_str()) {
-                    self.offset(item, &name, &arg.value, arg.range);
-                } else {
-                    let v = int_string(parse_int(&arg.value));
-                    self.set(item, &name, &v, arg.range, NO_NAMES);
+                match arg.name.as_deref() {
+                    Some(name) if !OFFSETS.contains(&name) => {
+                        self.named(item, arg, REL_STYLE.set_after);
+                    }
+                    name => {
+                        let name = name.unwrap_or(REL_STYLE.slots[k].name).to_owned();
+                        self.offset(item, &name, &arg.value, arg.range);
+                    }
                 }
             }
         }

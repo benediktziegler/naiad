@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/layout/route.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/layout/route.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Upstream ports it from Pele's `src/diagrams/c4/route.ts` (https://github.com/obsidianmd/pele),
 // Copyright (c) 2026 kepano. MIT License.
@@ -14,7 +14,9 @@ use std::collections::HashMap;
 use naiad_core::jsnum::hypot;
 
 use crate::channels::{Port, Taken, channel_path};
-use crate::shapes::{Outline, hit, hit_rect, inside_along, js_max, js_min, m, sides_of, sign};
+use crate::shapes::{
+    Outline, hit, hit_rect, inside_along, js_max, js_min, m, port_box, sides_of, sign,
+};
 
 /// Whether a polyline (x, y pairs) crosses the rectangle.
 pub fn crosses(points: &[f64], b: &Outline) -> bool {
@@ -117,8 +119,10 @@ fn nested_line(outer: &Outline, inner: &Outline, down: bool, shift: f64) -> [f64
 }
 
 /// The line between the middles of a and b before any shift. Shapes that share a column or a
-/// row are joined by an upright or level line through the shared span.
-fn base_line(a: &Outline, b: &Outline) -> [f64; 4] {
+/// row are joined by an upright or level line through the shared span. Each shape offers its
+/// [`port_box`]: a person beside another shape is joined at its body (D679).
+fn base_line(outline_a: &Outline, outline_b: &Outline) -> [f64; 4] {
+    let (a, b) = (&port_box(outline_a), &port_box(outline_b));
     let x0 = js_max(a.x, b.x);
     let x1 = js_min(a.x + a.width, b.x + b.width);
     let y0 = js_max(a.y, b.y);
@@ -185,8 +189,8 @@ pub fn pair_room(a: &Outline, b: &Outline) -> f64 {
     }
     let line = base_line(a, b);
     let n = unit_normal(line);
-    let (u, v) = inside_along(a, (line[0], line[1]), n);
-    let (w, x) = inside_along(b, (line[2], line[3]), n);
+    let (u, v) = inside_along(&port_box(a), (line[0], line[1]), n);
+    let (w, x) = inside_along(&port_box(b), (line[2], line[3]), n);
     let reach = js_min(js_min(u, v), js_min(w, x));
     js_max(0.0, reach - m::PORT_INSET)
 }
@@ -423,24 +427,20 @@ fn across(lo: f64, hi: f64) -> Vec<f64> {
 
 /// Ports along a side of a box, clear of its corners.
 fn ports_on(lanes: &Lanes, boxes: &[Outline], b: usize, side: Side, want: f64) -> Vec<f64> {
-    let o = &boxes[b];
-    if side == Side::Left || side == Side::Right {
-        lanes.ports(
-            b,
-            side,
-            want,
-            o.y + m::PORT_INSET,
-            o.y + o.height - m::PORT_INSET,
-        )
+    // Upright sides on the port box (a person's body, D679); a `want` outside the side moves
+    // to its nearest end.
+    let upright = side == Side::Left || side == Side::Right;
+    let port = if upright {
+        port_box(&boxes[b])
     } else {
-        lanes.ports(
-            b,
-            side,
-            want,
-            o.x + m::PORT_INSET,
-            o.x + o.width - m::PORT_INSET,
-        )
-    }
+        boxes[b]
+    };
+    let (lo, hi) = if upright {
+        (port.y + m::PORT_INSET, port.y + port.height - m::PORT_INSET)
+    } else {
+        (port.x + m::PORT_INSET, port.x + port.width - m::PORT_INSET)
+    };
+    lanes.ports(b, side, js_min(hi, js_max(lo, want)), lo, hi)
 }
 
 struct Best {

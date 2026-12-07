@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,7 +31,7 @@ use naiad_core::{Diagnostic, Severity};
 
 use crate::builder::{Arg, BoundaryMacro, Builder, ELEMENT, TECHN_ELEMENT, Table};
 use crate::lexer::lex;
-use crate::model::C4Model;
+use crate::model::{C4Model, is_markdown_string};
 use crate::tokens as t;
 
 /// Whether `src` is a C4 diagram: one of the five headers, word-bounded, where the diagram
@@ -894,6 +894,7 @@ impl<'a> C4Parser<'a> {
                 name: None,
                 value: String::new(),
                 range: (e - 1, e - 1),
+                markdown: false,
             });
             self.next();
         } else if self.kind() == t::ARGS_OPEN {
@@ -921,6 +922,7 @@ impl<'a> C4Parser<'a> {
                     name: None,
                     value: js_trim(&self.text(self.pos)).to_owned(),
                     range: self.trimmed(r),
+                    markdown: false,
                 };
                 // A `"` in an unquoted argument, which C4 text does not escape.
                 if arg.value.contains('"') {
@@ -939,6 +941,7 @@ impl<'a> C4Parser<'a> {
                     name: None,
                     value: String::new(),
                     range: self.trimmed(r),
+                    markdown: false,
                 });
                 self.next();
             } else if k == t::QUOTE_OPEN {
@@ -971,6 +974,7 @@ impl<'a> C4Parser<'a> {
         self.next();
         Ok(Arg {
             name: None,
+            markdown: is_markdown_string(&value),
             value,
             range: (start, end),
         })
@@ -1008,6 +1012,7 @@ impl<'a> C4Parser<'a> {
         self.next();
         Ok(Arg {
             name: Some(name),
+            markdown: is_markdown_string(&value),
             value,
             range: (start, end),
         })

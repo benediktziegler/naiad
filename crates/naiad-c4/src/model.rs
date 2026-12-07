@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.4, `src/model.ts` and `src/parser/slots.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/model.ts` and `src/parser/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The C4 model: elements, boundaries and relations as v12's DB kept them, each a bag of named
@@ -36,6 +36,8 @@ pub struct Bag {
     pub fields: Vec<(String, String)>,
     /// The other `$name`s, in the order first set.
     pub extra: Vec<(String, String)>,
+    /// The fields set from a quoted markdown string (spec #1368), in the order marked.
+    pub markdown: Vec<String>,
     pub(crate) extra_index: HashMap<String, usize>,
 }
 
@@ -46,6 +48,20 @@ impl Bag {
             .iter()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
+    }
+
+    /// Field `field` was just set, from a markdown string when `markdown`: listed in
+    /// `markdown` then, else no longer (spec #1368).
+    pub fn mark(&mut self, field: &str, markdown: bool) {
+        self.markdown.retain(|f| f != field);
+        if markdown {
+            self.markdown.push(field.to_owned());
+        }
+    }
+
+    /// Whether field `field` holds a markdown string.
+    pub fn is_markdown(&self, field: &str) -> bool {
+        self.markdown.iter().any(|f| f == field)
     }
 
     /// The label (empty when none).
@@ -96,6 +112,9 @@ impl Bag {
                 m.insert(k.into(), num(v));
             }
         }
+        if !self.markdown.is_empty() {
+            m.insert("markdown".into(), self.markdown.clone().into());
+        }
         m.insert(
             "extra".into(),
             self.extra
@@ -106,6 +125,15 @@ impl Bag {
         );
         m.into()
     }
+}
+
+/// Whether a quoted text, without its quotes, is a markdown string: wholly in backticks, none
+/// inside (spec #1368). Only a quoted value is tested: bare backticks are text as written.
+pub fn is_markdown_string(value: &str) -> bool {
+    value.len() >= 2
+        && value.starts_with('`')
+        && value.ends_with('`')
+        && !value[1..value.len() - 1].contains('`')
 }
 
 /// A number as JSON gives it (`NaN` is `null`, integers have no fraction).
