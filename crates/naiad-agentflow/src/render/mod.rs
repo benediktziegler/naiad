@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts` and `src/render/slots.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -15,7 +15,7 @@ use naiad_core::Diagnostic;
 use naiad_core::layout::units::PX_PROFILE;
 use naiad_core::layout::{LayoutModel, LayoutModelEdge, LayoutModelGroup, LayoutModelNode};
 use naiad_core::svg::{Attrs, SvgWriter, Value, check_link_target, check_url, translate};
-use naiad_core::text::{Font, LabelBox, Measurer, layout_label};
+use naiad_core::text::{LabelBox, Measurer};
 use naiad_core::theme::Theme;
 
 use crate::config::AgentflowConfig;
@@ -260,6 +260,8 @@ pub fn render_agentflow(
 ) -> String {
     let prepared = &laid.flow;
     let title = title_of(model, laid, ctx);
+    // The title's markdown warning (#1406).
+    warnings.extend(ctx.theme.inline().take());
     let paint = paints(ctx.theme, prepared, title.is_some());
     let mut sc = Scene {
         w: SvgWriter::with_line_hops(ctx.theme.line_hops()),
@@ -343,21 +345,18 @@ fn title_of(
     laid: &AgentflowLayout<'_>,
     ctx: &RenderContext<'_>,
 ) -> Option<Title> {
-    let text = naiad_core::preprocess::js_trim(model.title.as_deref()?);
-    if text.is_empty() {
-        return None;
-    }
-    let font = Font {
-        family: ctx.theme.value("fontFamily"),
-        size: TITLE_SIZE,
-        weight: 400,
-    };
-    let label = layout_label(text, &font, f64::INFINITY, ctx.measurer);
-    let top = -laid.flow.title_top_margin - label.baseline;
+    let placed = naiad_core::shared::document::place_title(
+        model.title.as_deref(),
+        laid.model.width,
+        laid.flow.title_top_margin,
+        ctx.theme,
+        TITLE_SIZE,
+        ctx.measurer,
+    )?;
     Some(Title {
-        x: laid.model.width / 2.0,
-        y: top + label.height / 2.0,
-        label,
+        x: placed.x,
+        y: placed.y,
+        label: placed.label,
     })
 }
 

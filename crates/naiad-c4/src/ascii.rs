@@ -1215,7 +1215,7 @@ pub fn draw_c4(layout: &C4Layout, glyphs: &Glyphs, budget: i64) -> Result<String
     for line in &lines {
         relation_label(&mut pen, line, &line_cells);
     }
-    Ok(finish(&pen.canvas, None, None))
+    Ok(finish(&pen.canvas, None, None, None))
 }
 
 const WHAT: [(&str, &str); 4] = [

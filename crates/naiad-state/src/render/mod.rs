@@ -285,11 +285,12 @@ pub fn render_state(
         model.title.as_deref(),
         laid.model.width,
         ctx.config.title_top_margin.unwrap_or(25.0),
-        &ctx.theme.value("fontFamily"),
+        ctx.theme,
         18.0,
         ctx.measurer,
-        Some(ctx.theme.inline()),
     );
+    // The title's markdown warning (#1406).
+    sc.warnings.extend(ctx.theme.inline().take());
     let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
     let view_box = naiad_core::shared::document::titled_view_box(
         laid.model.width,

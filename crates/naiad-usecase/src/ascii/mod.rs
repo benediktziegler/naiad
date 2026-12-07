@@ -57,7 +57,7 @@ pub fn ascii(
     .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
     warnings.extend(ascii_warnings(model, &laid.prepared));
     warnings.extend(route_warning(&repaired.unresolved, "relationships"));
-    Ok(draw::draw_usecase(
+    let text = draw::draw_usecase(
         &laid.prepared,
         &laid.model,
         &repaired.routes,
@@ -65,5 +65,9 @@ pub fn ascii(
         model.title.as_deref(),
         options.max_width,
         units.builder.node_pad.0 as i64,
-    ))
+        theme,
+    );
+    // The title's markdown warning (#1406).
+    warnings.extend(theme.inline().take());
+    Ok(text)
 }

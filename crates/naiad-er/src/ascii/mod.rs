@@ -48,7 +48,7 @@ pub fn ascii(
     warnings.extend(warnings::ascii_warnings(model, &laid.er));
     // A stretch no lane was found for stays as snapped; say which relationships cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "relationships"));
-    Ok(draw::draw_er(
+    let text = draw::draw_er(
         &laid.er,
         &laid.model,
         &repaired.routes,
@@ -56,5 +56,9 @@ pub fn ascii(
         title,
         units.builder.node_pad.0 as i64,
         options.max_width,
-    ))
+        theme,
+    );
+    // The title's markdown warning (#1406).
+    warnings.extend(theme.inline().take());
+    Ok(text)
 }

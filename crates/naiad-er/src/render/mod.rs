@@ -249,10 +249,9 @@ pub fn render_er(model: &ErModel, laid: &ErLayout<'_>, ctx: &RenderContext<'_>) 
         model.title.as_deref(),
         laid.model.width,
         ctx.config.title_top_margin.unwrap_or(25.0),
-        &ctx.theme.value("fontFamily"),
+        ctx.theme,
         ctx.theme.number("fontSize"),
         ctx.measurer,
-        Some(ctx.theme.inline()),
     );
     let ink = title.as_ref().map(|_| ctx.theme.color("textColor"));
     let view_box = titled_view_box(laid.model.width, laid.model.height, title.as_ref(), 8.0);

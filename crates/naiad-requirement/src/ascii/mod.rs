@@ -48,12 +48,16 @@ pub fn ascii(
         curve.or_else(|| theme.curve()),
     ));
     warnings.extend(route_warning(&repaired.unresolved, "relations"));
-    Ok(draw::draw_requirement(
+    let text = draw::draw_requirement(
         &p,
         &laid,
         &repaired.routes,
         options.glyphs(),
         title,
         options.max_width,
-    ))
+        theme,
+    );
+    // The title's markdown warning (#1406).
+    warnings.extend(theme.inline().take());
+    Ok(text)
 }

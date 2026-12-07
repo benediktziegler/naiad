@@ -1,0 +1,5 @@
+Flow with **bold** and a
+     break
+┌───┐      ┌───┐
+│ A ├─────►│ B │
+└───┘      └───┘

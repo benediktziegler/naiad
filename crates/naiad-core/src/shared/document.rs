@@ -1,10 +1,11 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/svg/document.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/svg/document.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The front-matter title over a drawing, and the animation of an edge.
 
 use crate::svg::{Attrs, SvgWriter, Value};
-use crate::text::{Font, Inline, LabelBox, LabelOptions, Measurer, layout_label_with};
+use crate::text::{Font, LabelBox, LabelOptions, Measurer, layout_label_with};
+use crate::theme::Theme;
 
 /// v12's `.edge-animation-*` dash pattern: it replaces the edge's own (`!important`).
 pub const ANIMATED_DASH: &str = "9,5";
@@ -47,33 +48,36 @@ pub struct PlacedTitle {
     pub y: f64,
 }
 
-/// `text` laid out in `family` at `size` px, centred over a drawing `width` wide whose top is at
-/// 0, its baseline `top_margin` above it. None for a missing or blank title.
+/// `text` read by the label rule and laid out in the theme's font family at `size` px, centred
+/// over a drawing `width` wide whose top is at 0, its baseline `top_margin` above it. None for a
+/// missing or blank title. Markdown outside a markdown string warns through the theme's inline
+/// spans, which the caller takes.
 pub fn place_title(
     text: Option<&str>,
     width: f64,
     top_margin: f64,
-    family: &str,
+    theme: &Theme,
     size: f64,
     measurer: &dyn Measurer,
-    inline: Option<&Inline>,
 ) -> Option<PlacedTitle> {
     let t = crate::preprocess::js_trim(text?);
     if t.is_empty() {
         return None;
     }
     let font = Font {
-        family: family.to_owned(),
+        family: theme.value("fontFamily"),
         size,
         weight: 400,
     };
+    let source = theme.read_label(t, false);
     let label = layout_label_with(
-        t,
+        &source.text,
         &font,
         f64::INFINITY,
         measurer,
         LabelOptions {
-            inline,
+            markup: source.markup,
+            inline: Some(theme.inline()),
             tags_only: true,
             ..LabelOptions::default()
         },
