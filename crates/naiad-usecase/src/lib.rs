@@ -122,7 +122,11 @@ pub fn render_preprocessed(
             diagnostics: diagnostics.clone(),
         }
     })?;
-    let ctx = RenderContext { theme: &theme, id };
+    let ctx = RenderContext {
+        theme: &theme,
+        id,
+        measurer,
+    };
     let svg = render_usecase(&model, &laid, &ctx, &mut warnings);
     Ok(Rendered { svg, warnings })
 }

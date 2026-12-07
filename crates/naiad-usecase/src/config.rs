@@ -33,6 +33,10 @@ pub struct UsecaseConfig {
     /// Scale the SVG to its container; only `false` turns it off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub use_max_width: Option<Value>,
+    /// The relationship and note line curve (`curved`, `linear`, `step`, …); unset, the root
+    /// `curve` and then `curved` apply. A value that is not a string is drawn as an unknown name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Value>,
     /// The width labels wrap at (120).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrapping_width: Option<Value>,

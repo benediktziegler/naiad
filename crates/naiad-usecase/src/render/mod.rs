@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-usecase 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/scene.ts`, `src/render/paint.ts`, `src/render/metrics.ts`,
 // `src/render/boundaries.ts`, `src/render/edges.ts`, `src/render/nodes.ts`,
 // `src/render/assets.ts` and `src/render/accessible-names.ts`.
@@ -9,7 +9,6 @@
 
 pub(crate) mod glyphs;
 pub(crate) mod markers;
-pub(crate) mod route;
 
 use std::collections::HashMap;
 
@@ -28,7 +27,7 @@ use crate::layout::{
 use crate::model::{LabelType, UsecaseModel};
 use glyphs::{AWESOME_SILHOUETTE, HOLLOW_BODY, HOLLOW_HEAD, STICK_FIGURE, glyph_path};
 use markers::{End, HeadPaint, marker, marker_trim};
-use route::{Curve, route_path};
+use naiad_core::shared::route::{Curve, route_path};
 
 /// An icon actor's icon was not drawn: naiad has no icons extension.
 pub const ICON_NOT_RENDERED: &str = "ICON_NOT_RENDERED";
@@ -68,56 +67,64 @@ fn cls(names: &[String]) -> String {
     out
 }
 
-/// A label's text for assistive technology: as written, or a Markdown label's words without
-/// their markers, a line at a time.
-pub fn spoken(text: &str, kind: LabelType) -> String {
-    if kind != LabelType::Markdown {
-        return text.to_owned();
-    }
-    text.split('\n')
-        .map(|line| {
-            let line = line.strip_suffix('\r').unwrap_or(line);
-            let chars: Vec<char> = line.chars().collect();
-            let mut out = String::new();
-            let mut i = 0;
-            while i < chars.len() {
-                let c = chars[i];
-                if c == '*' || c == '`' || c == '_' {
-                    let mut j = i;
-                    while j < chars.len() && chars[j] == c {
-                        j += 1;
+/// Any font: only the words of the laid-out lines are read, never their widths.
+const SPEAKING_FONT_SIZE: f64 = 16.0;
+
+/// Reads labels as the layout does and lays them out unwrapped, so a name has the lines the
+/// label was written with. A Markdown line's words are joined by one space, as v12's
+/// `markdownToLines` gave them.
+pub struct Speaker<'a> {
+    measurer: &'a dyn naiad_core::text::Measurer,
+    markdown_always_on: bool,
+}
+
+impl Speaker<'_> {
+    /// A label's text for assistive technology: the words it draws, a line at a time, without
+    /// its tags, Markdown markers and character references.
+    pub fn speak(&self, text: &str, kind: LabelType) -> String {
+        let markdown = kind == LabelType::Markdown;
+        let source = naiad_core::text::label_source(text, markdown, self.markdown_always_on);
+        let font = Font {
+            family: "sans-serif".to_owned(),
+            size: SPEAKING_FONT_SIZE,
+            weight: NORMAL,
+        };
+        let laid = naiad_core::text::layout_label_with(
+            &source.text,
+            &font,
+            f64::INFINITY,
+            self.measurer,
+            naiad_core::text::LabelOptions {
+                markup: source.markup,
+                ..Default::default()
+            },
+        );
+        laid.lines
+            .iter()
+            .map(|runs| {
+                let line: String = runs.iter().map(|r| r.text.as_str()).collect();
+                if markdown {
+                    let mut collapsed = String::new();
+                    let mut blank = false;
+                    for c in line.chars() {
+                        if is_space(c) {
+                            if !blank {
+                                collapsed.push(' ');
+                            }
+                            blank = true;
+                        } else {
+                            collapsed.push(c);
+                            blank = false;
+                        }
                     }
-                    let drop = c != '_'
-                        || i == 0
-                        || is_space(chars[i - 1])
-                        || j == chars.len()
-                        || is_space(chars[j]);
-                    if !drop {
-                        out.extend(&chars[i..j]);
-                    }
-                    i = j;
-                    continue;
-                }
-                out.push(c);
-                i += 1;
-            }
-            let mut collapsed = String::new();
-            let mut blank = false;
-            for c in out.chars() {
-                if is_space(c) {
-                    if !blank {
-                        collapsed.push(' ');
-                    }
-                    blank = true;
+                    js_trim(&collapsed).to_owned()
                 } else {
-                    collapsed.push(c);
-                    blank = false;
+                    line
                 }
-            }
-            js_trim(&collapsed).to_owned()
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
 }
 
 #[derive(Clone)]
@@ -252,8 +259,8 @@ fn paints(model: &UsecaseModel, p: &Prepared<'_>, theme: &Theme) -> Paint {
         }
     });
     let edge_label = labelled.then(|| {
-        let fill = c("edgeLabelBackground");
-        (fill, c("primaryTextColor"))
+        let fill = c("usecaseEdgeLabelBackground");
+        (fill, c("usecaseEdgeLabelColor"))
     });
     let title = p.title.as_ref().map(|_| c("textColor"));
     Paint {
@@ -280,6 +287,8 @@ pub struct RenderContext<'a> {
     pub theme: &'a Theme,
     /// The SVG element's id.
     pub id: &'a str,
+    /// What measures the accessible names' labels.
+    pub measurer: &'a dyn naiad_core::text::Measurer,
 }
 
 struct Scene<'a, 'b> {
@@ -291,6 +300,7 @@ struct Scene<'a, 'b> {
     groups: HashMap<&'b str, &'b LayoutModelGroup>,
     fonts: HashMap<String, Attrs>,
     spoken: HashMap<&'b str, String>,
+    speak: Speaker<'b>,
 }
 
 impl Scene<'_, '_> {
@@ -361,19 +371,23 @@ pub fn render_usecase(
 ) -> String {
     let p = &laid.prepared;
     let paint = paints(model, p, ctx.theme);
+    let speak = Speaker {
+        measurer: ctx.measurer,
+        markdown_always_on: ctx.theme.markdown_always_on(),
+    };
     let mut spoken_map = HashMap::new();
     for v in &p.nodes {
         match &v.kind {
             NodeKind::Actor(a) => {
                 spoken_map.insert(
                     a.actor.id.as_str(),
-                    spoken(&a.actor.label, a.actor.label_type),
+                    speak.speak(&a.actor.label, a.actor.label_type),
                 );
             }
             NodeKind::UseCase(u) => {
                 spoken_map.insert(
                     u.use_case.id.as_str(),
-                    spoken(&u.use_case.label, u.use_case.label_type),
+                    speak.speak(&u.use_case.label, u.use_case.label_type),
                 );
             }
             NodeKind::Json(j) => {
@@ -406,6 +420,7 @@ pub fn render_usecase(
             .collect(),
         fonts: HashMap::new(),
         spoken: spoken_map,
+        speak,
     };
     let padding = p.config.diagram_padding;
     let title_width = p.title.as_ref().map_or(0.0, |t| t.width + 2.0 * padding);
@@ -496,7 +511,7 @@ fn draw_boundary(sc: &mut Scene<'_, '_>, view: &BoundaryView<'_>, order: usize) 
             s(format!(
                 "{} system boundary {}",
                 b.kind,
-                spoken(&b.label, b.label_type)
+                sc.speak.speak(&b.label, b.label_type)
             )),
         );
     sc.w.open("g", &head);
@@ -617,10 +632,11 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         && let Some(edges) = &sc.paint.edges
     {
         let (start, end) = e.markers;
+        // A self-loop keeps its rounded path whatever the curve.
         let curve = if e.source == e.target {
             Curve::Rounded
         } else {
-            Curve::Curved
+            sc.p.curve
         };
         let path = route_path(&route.points, curve, marker_trim(start), marker_trim(end));
         let mut attrs = Attrs::new()
@@ -641,7 +657,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
                 let relation = match (&r.label, &e.label) {
                     (Some(l), Some(_)) if r.kind == "association" && !l.is_empty() => format!(
                         "association {}",
-                        spoken(l, r.label_type.unwrap_or(LabelType::Text))
+                        sc.speak.speak(l, r.label_type.unwrap_or(LabelType::Text))
                     ),
                     _ => r.kind.clone(),
                 };
@@ -677,13 +693,7 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         let attrs = attrs.with("fill", s("none"));
         sc.w.outline("edge", "path", &attrs);
         let head = HeadPaint {
-            line: Some(
-                e.style
-                    .shape
-                    .get("stroke")
-                    .cloned()
-                    .unwrap_or_else(|| s(&edges.line)),
-            ),
+            line: Some(ink_of(e, edges)),
             hollow: edges.hollow.clone(),
             opacity: e.style.shape.get("opacity").cloned(),
         };
@@ -711,6 +721,22 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
         );
     }
     sc.w.close();
+}
+
+/// An edge's ink, shared by its line's heads and its label's border: an author's stroke, else
+/// include's or extend's line colour, else the edge line.
+fn ink_of(e: &EdgeView<'_>, edges: &EdgePaint) -> Value {
+    let kind = match e.kind {
+        EdgeKind::Relation(r) => r.kind.as_str(),
+        EdgeKind::Note(_) => "",
+    };
+    e.style.shape.get("stroke").cloned().unwrap_or_else(|| {
+        s(match kind {
+            "include" => &edges.include,
+            "extend" => &edges.extend,
+            _ => &edges.line,
+        })
+    })
 }
 
 fn draw_edge_labels(sc: &mut Scene<'_, '_>) {
@@ -742,17 +768,7 @@ fn draw_edge_label(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>, id: &str) {
     let Some(edges) = &sc.paint.edges else {
         return;
     };
-    let kind = match e.kind {
-        EdgeKind::Relation(r) => r.kind.as_str(),
-        EdgeKind::Note(_) => "",
-    };
-    let stroke = e.style.shape.get("stroke").cloned().unwrap_or_else(|| {
-        s(match kind {
-            "include" => &edges.include,
-            "extend" => &edges.extend,
-            _ => &edges.line,
-        })
-    });
+    let stroke = ink_of(e, edges);
     let f = e.font.as_ref().map(|f| sc.font_of(f)).unwrap_or_default();
     let attrs = Attrs::new()
         .with("class", s("relationship-label"))
@@ -871,7 +887,7 @@ fn draw_actor(
     let name = format!(
         "{}{variant}actor {}{}",
         if a.business { "business " } else { "" },
-        spoken(&a.label, a.label_type),
+        sc.speak.speak(&a.label, a.label_type),
         a.stereotype
             .as_ref()
             .map(|st| format!(", stereotype {st}"))
@@ -1018,7 +1034,7 @@ fn draw_use_case(
     let name = format!(
         "{}use case {}{}",
         if u.business { "business " } else { "" },
-        spoken(&u.label, u.label_type),
+        sc.speak.speak(&u.label, u.label_type),
         u.stereotype
             .as_ref()
             .map(|st| format!(", stereotype {st}"))
@@ -1115,7 +1131,7 @@ fn draw_note(sc: &mut Scene<'_, '_>, view: &NodeView<'_>, v: &NoteView<'_>) {
     let target = sc.spoken_of(&note.target);
     let name = format!(
         "Note for {target}: {}",
-        spoken(&note.label, note.label_type)
+        sc.speak.speak(&note.label, note.label_type)
     );
     let Some(placed) = open_node(
         sc,
