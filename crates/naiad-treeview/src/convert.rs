@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/convert.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/parser/convert.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Value conversion as v12 ran it: treeView's `valueConverter.ts` for the names and
@@ -66,6 +66,15 @@ pub fn node_name(converted: String) -> (String, bool) {
         Some(name) => (name.to_owned(), true),
         None => (converted, false),
     }
+}
+
+/// Whether a quoted name (as [`node_name`] stored it) is a markdown string: wholly in
+/// backticks, with no backtick inside, as core's handler reads `"`…`"`.
+pub fn markdown_name(name: &str) -> bool {
+    name.len() >= 2
+        && name.starts_with('`')
+        && name.ends_with('`')
+        && !name[1..name.len() - 1].contains('`')
 }
 
 /// A node's name as written bare: a directory's with its trailing `/`.

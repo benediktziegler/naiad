@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/model.ts`, `src/config.ts`
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/model.ts`, `src/config.ts`
 // (`highlighted`) and `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -18,6 +18,8 @@ pub struct TreeNode {
     pub name: String,
     /// Whether the name ended with `/`.
     pub directory: bool,
+    /// Its name was written as a markdown string.
+    pub markdown: bool,
     /// How deep it sits: 0 for the top nodes.
     pub depth: usize,
     /// Its indent as written (UTF-16 units of blanks).
@@ -66,6 +68,7 @@ pub fn highlighted(node: &TreeNode) -> bool {
 #[derive(Debug, Clone)]
 pub struct ParsedNode {
     pub name: String,
+    pub markdown: bool,
     pub directory: bool,
     pub level: usize,
     pub range: Range,
@@ -123,6 +126,7 @@ pub fn build_tree(parsed: Vec<ParsedNode>) -> (Vec<TreeNode>, Vec<usize>) {
         let depth = stack.len();
         all.push(TreeNode {
             name: n.name,
+            markdown: n.markdown,
             directory: n.directory,
             depth,
             level: n.level,

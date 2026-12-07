@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/glyphs.ts` and `src/render/assets.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -8,7 +8,8 @@
 //! description. Names and descriptions are plain text that keeps its blank runs.
 //!
 //! The built-in `file` and `folder` glyphs are drawn here; naiad has no icons extension, so any
-//! other icon leaves its slot empty and the render warns `ICON_NOT_RENDERED` once.
+//! other icon gets v12's unknown-icon glyph in its slot and the render warns `ICON_NOT_RENDERED`
+//! once.
 
 use naiad_core::icons::Glyph;
 use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root, translate};
@@ -152,12 +153,12 @@ fn icons_not_rendered(names: &[String], extension: bool) -> Diagnostic {
         ICON_NOT_RENDERED,
         if extension {
             format!(
-                "Icons not rendered: {}{more}. No icons extension draws them; treeView draws only its own file and folder icons, and leaves the slot empty.",
+                "Icons not rendered: {}{more}. No icons extension draws them; treeView draws only its own file and folder icons, and a \"?\" square in their place.",
                 quoted.join(", ")
             )
         } else {
             format!(
-                "Icons are not rendered without an icons extension: {}{more}. TreeView draws only its own file and folder icons, and leaves the slot empty.",
+                "Icons are not rendered without an icons extension: {}{more}. TreeView draws only its own file and folder icons, and a \"?\" square in their place.",
                 quoted.join(", ")
             )
         },
@@ -234,6 +235,21 @@ fn draw_row(
 
 /// One line of plain text at the layout's point, size and style, its blank runs kept.
 fn text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
+    if let Some(runs) = &t.runs {
+        let mut a: Vec<Attr> = attrs.to_vec();
+        a.push(("font-size", num(t.size)));
+        a.push((
+            "font-weight",
+            t.style.has(Style::BOLD).then(|| Value::Str("bold".into())),
+        ));
+        let box_ = naiad_core::text::LabelBox {
+            height: t.height,
+            left: true,
+            ..runs.clone()
+        };
+        w.label(&box_, t.x + t.width / 2.0, t.y, &a);
+        return;
+    }
     let mut all: Vec<Attr> = attrs.to_vec();
     all.extend([
         ("x", num(t.x)),
@@ -294,13 +310,16 @@ fn draw_icon(
     theme: &Theme,
 ) -> bool {
     let size = icon.rect.width;
-    let glyph = if is_builtin_icon(&icon.name) {
-        None
+    let builtin = is_builtin_icon(&icon.name);
+    // An icon that cannot be drawn gets v12's unknown-icon glyph in its slot; `drawn` says
+    // whether it was drawn or an extension warned about it itself.
+    let (glyph, drawn) = if builtin {
+        (None, true)
     } else {
         match theme.icon(&icon.name, size, None, Some(paint)) {
-            Glyph::None => return false,
-            Glyph::Unresolved => return true,
-            Glyph::Drawn(g) => Some(g),
+            Glyph::None => (None, false),
+            Glyph::Unresolved => (None, true),
+            Glyph::Drawn(g) => (Some(g), true),
         }
     };
     w.open(
@@ -315,29 +334,68 @@ fn draw_icon(
             ("color", st(paint)),
         ],
     );
-    if let Some(g) = glyph {
+    if builtin {
+        if icon.name.ends_with(":folder") {
+            w.leaf(
+                "path",
+                &[
+                    ("d", Some(Value::Str(scaled(&FOLDER, size)))),
+                    ("fill", st("currentColor")),
+                ],
+            );
+        } else {
+            w.leaf(
+                "path",
+                &[
+                    ("d", Some(Value::Str(scaled(&FILE, size)))),
+                    ("fill", st("currentColor")),
+                    ("fill-rule", st("evenodd")),
+                    ("clip-rule", st("evenodd")),
+                ],
+            );
+        }
+    } else if let Some(g) = glyph {
         w.fragment(&g);
-    } else if icon.name.ends_with(":folder") {
-        w.leaf(
-            "path",
-            &[
-                ("d", Some(Value::Str(scaled(&FOLDER, size)))),
-                ("fill", st("currentColor")),
-            ],
-        );
     } else {
-        w.leaf(
-            "path",
-            &[
-                ("d", Some(Value::Str(scaled(&FILE, size)))),
-                ("fill", st("currentColor")),
-                ("fill-rule", st("evenodd")),
-                ("clip-rule", st("evenodd")),
-            ],
-        );
+        unknown_icon(w, size);
     }
     w.close();
-    true
+    drawn
+}
+
+/// The side of the square v12's unknown icon is drawn in.
+const UNKNOWN_ICON_SIZE: f64 = 80.0;
+
+/// v12's unknown-icon glyph (`rendering-util/icons.ts`): a `#087ebf` square with a white `?`,
+/// the same in every theme, scaled from its 80 px square to `size`.
+fn unknown_icon(w: &mut SvgWriter, size: f64) {
+    let k = size / UNKNOWN_ICON_SIZE;
+    w.open(
+        "g",
+        &[("transform", Some(Value::Str(naiad_core::svg::scale(k, k))))],
+    );
+    w.leaf(
+        "rect",
+        &[
+            ("width", num(UNKNOWN_ICON_SIZE)),
+            ("height", num(UNKNOWN_ICON_SIZE)),
+            ("fill", st("#087ebf")),
+            ("stroke-width", num(0.0)),
+        ],
+    );
+    w.open(
+        "text",
+        &[
+            ("x", num(21.16)),
+            ("y", num(64.67)),
+            ("fill", st("#fff")),
+            ("font-family", st("ArialMT, Arial")),
+            ("font-size", st("67.75px")),
+        ],
+    );
+    w.text("?");
+    w.close();
+    w.close();
 }
 
 /// A path command of v12's 24 × 24 glyphs, made absolute.

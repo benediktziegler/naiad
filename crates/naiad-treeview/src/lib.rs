@@ -109,7 +109,7 @@ pub fn render_preprocessed(
     let options = config.options(Some(&mut warnings));
     let family = theme.value("fontFamily");
     let size = theme.number("treeViewLabelFontSize");
-    let laid = layout_tree_view(&model, &options, &family, size, measurer);
+    let laid = layout_tree_view(&model, &options, &theme, &family, size, measurer);
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width, b.height]
         .into_iter()
