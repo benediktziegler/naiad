@@ -1187,8 +1187,11 @@ fn decode_entities(text: &[u16]) -> String {
                 let w = &s[i + 1..j];
                 if w.bytes().all(|c| c.is_ascii_digit()) {
                     out.push_str("&#");
-                } else {
+                } else if naiad_core::text::entity_at(&format!("&{w};"), 0).is_some() {
                     out.push('&');
+                } else {
+                    // A name core cannot decode stays `#name;`, as written (D561).
+                    out.push('#');
                 }
                 out.push_str(w);
                 out.push(';');

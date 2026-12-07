@@ -175,8 +175,24 @@ pub fn decode_entities(text: &[u16]) -> String {
                 out.extend("&#".encode_utf16());
                 i += 3;
             } else {
-                out.push(u16::from(b'&'));
-                i += 2;
+                // `ﬂ°name¶ß` with a name core cannot decode stays `#name;` (D561).
+                let mut j = i + 2;
+                while j < text.len() && naiad_core::parser_kit::is_word(u32::from(text[j])) {
+                    j += 1;
+                }
+                let unknown = j > i + 2
+                    && text.get(j) == Some(&CLOSE[0])
+                    && text.get(j + 1) == Some(&CLOSE[1])
+                    && !naiad_core::parser_kit::named_entity_known(&text[i + 2..j]);
+                if unknown {
+                    out.push(u16::from(b'#'));
+                    out.extend_from_slice(&text[i + 2..j]);
+                    out.push(u16::from(b';'));
+                    i = j + 2;
+                } else {
+                    out.push(u16::from(b'&'));
+                    i += 2;
+                }
             }
             continue;
         }

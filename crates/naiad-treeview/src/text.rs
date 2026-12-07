@@ -28,7 +28,8 @@ pub fn numeric_entity(text: &[u16], i: usize, end: usize) -> bool {
         .all(|&c| (u16::from(b'0')..=u16::from(b'9')).contains(&c))
 }
 
-/// `text` with each entity `#name;` / `#123;` written `&name;` / `&#123;`.
+/// `text` with each entity `#name;` / `#123;` written `&name;` / `&#123;`; a name core cannot
+/// decode stays `#name;` (D561).
 pub fn amp_entities(text: &[u16]) -> Vec<u16> {
     if !text.contains(&(HASH as u16)) {
         return text.to_vec();
@@ -45,9 +46,15 @@ pub fn amp_entities(text: &[u16]) -> Vec<u16> {
             i += 1;
             continue;
         };
+        let numeric = numeric_entity(text, i, end);
+        // A name core cannot decode stays `#name;`, as the author wrote it (D561).
+        if !numeric && !naiad_core::parser_kit::named_entity_known(&text[i + 1..end - 1]) {
+            i = end;
+            continue;
+        }
         out.extend_from_slice(&text[from..i]);
         out.push(u16::from(b'&'));
-        if numeric_entity(text, i, end) {
+        if numeric {
             out.push(HASH as u16);
         }
         out.extend_from_slice(&text[i + 1..end]);
