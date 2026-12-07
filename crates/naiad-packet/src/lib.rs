@@ -7,6 +7,7 @@
 mod ascii;
 mod config;
 mod convert;
+mod label_source;
 mod layout;
 mod lexer;
 mod model;
@@ -152,7 +153,7 @@ pub fn render_ascii_preprocessed(
     let (model, theme, mut warnings) = prepare(src, pre, config, theme, id)?;
     let (options, _) = config.checked();
     let (text, dropped) =
-        ascii::ascii(&model, &options, ascii, theme.inline()).map_err(|_| Error::Internal {
+        ascii::ascii(&model, &options, ascii, &theme).map_err(|_| Error::Internal {
             message: "the drawing is too large to draw as text".into(),
         })?;
     warnings.extend(theme.inline().take());
