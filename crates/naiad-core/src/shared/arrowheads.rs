@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-alpha.4, `src/svg/arrowheads.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/svg/arrowheads.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The v12 end markers (`arrow_point`, `arrow_circle`, `arrow_cross`) and the room they take.
@@ -43,6 +43,40 @@ pub fn marker_trim(kind: &str, g: &Heads) -> f64 {
         "arrow_circle" => g.circle_gap + g.circle_size / 2.0,
         "arrow_cross" => g.cross_gap + g.cross_size / 2.0,
         _ => 0.0,
+    }
+}
+
+/// The box an end marker of this v12 type is drawn in (as [`marker`] draws it): from the node
+/// outline `back` along the line and `side` to each side of it. Empty for a type with no head.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Reach {
+    /// Along the line, from the outline.
+    pub back: f64,
+    /// To each side of the line.
+    pub side: f64,
+}
+
+/// [`Reach`] of an end marker of this v12 type.
+pub fn marker_reach(kind: &str, g: &Heads) -> Reach {
+    match kind {
+        "arrow_point" => Reach {
+            back: g.gap + g.length,
+            side: g.width / 2.0,
+        },
+        "arrow_circle" => Reach {
+            back: g.circle_gap + g.circle_size,
+            side: g.circle_size / 2.0,
+        },
+        "arrow_cross" => {
+            // The arms reach half the square's side along and across the line, plus half the
+            // stroke.
+            let half = g.cross_size / 2.0 + g.cross_stroke_width / 2.0;
+            Reach {
+                back: g.cross_gap + g.cross_size / 2.0 + half,
+                side: half,
+            }
+        }
+        _ => Reach::default(),
     }
 }
 

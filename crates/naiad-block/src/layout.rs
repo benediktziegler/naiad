@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/grid.ts`, `src/layout/kinds.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -12,14 +12,15 @@
 use std::collections::HashMap;
 
 use naiad_core::jsnum::{self, hypot};
+use naiad_core::shared::arrowheads::arrowheads;
 use naiad_core::svg::check_style;
-use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 use naiad_core::theme::Theme;
 
 use crate::model::{Block, BlockEdge, BlockModel};
 use crate::shapes::{
-    Outline, Pads, Point, Shape, block_arrow_polygon, block_arrow_size, clip_outline, keeps_size,
-    leaf_outline, leaf_size, outline_extent, pads_of,
+    Outline, Pads, Point, Shape, block_arrow_polygon, block_arrow_reach, block_arrow_size,
+    clip_outline, keeps_size, leaf_outline, leaf_size, outline_extent, pads_of,
 };
 
 /// The CSS weight block text is measured and drawn at.
@@ -196,20 +197,25 @@ impl<'a> Fonts<'a> {
     }
 }
 
+/// Measures a block's or an edge's label as upstream `blockLabelSource` reads it (#1368, #1401):
+/// a markdown string the parser marked is markdown, any other label plain, unless
+/// `markdownAlwaysOn` makes every label markdown.
 fn measure(
-    text: &str,
+    (text, markdown): (&str, bool),
     font: &Font,
     style: Style,
     measurer: &dyn Measurer,
-    inline: &Inline,
+    theme: &Theme,
 ) -> LabelBox {
+    let source = theme.read_label(text, markdown);
     layout_label_with(
-        text,
+        &source.text,
         font,
         f64::INFINITY,
         measurer,
         LabelOptions {
-            inline: Some(inline),
+            inline: Some(theme.inline()),
+            markup: source.markup,
             style,
             ..LabelOptions::default()
         },
@@ -284,7 +290,8 @@ fn natural(block: &Block, label: Option<(f64, f64)>, padding: f64, pads: &Pads) 
             }
         },
         Kind::BlockArrow => {
-            let s = block_arrow_size(lw, lh, padding);
+            let directions = block.directions.clone().unwrap_or_default();
+            let s = block_arrow_size(&directions, lw, lh, padding);
             Natural {
                 w: s.w,
                 h: s.h,
@@ -309,7 +316,7 @@ fn measure_grid<'a>(
     model: &'a BlockModel,
     fonts: &mut Fonts<'_>,
     measurer: &dyn Measurer,
-    inline: &Inline,
+    theme: &Theme,
     padding: f64,
     pads: &Pads,
 ) -> Result<(Vec<GNode>, Vec<Item<'a>>), TooLarge> {
@@ -356,7 +363,13 @@ fn measure_grid<'a>(
             None
         } else {
             let (f, bits) = fonts.of(block);
-            Some(measure(&block.label, &f, bits, measurer, inline))
+            Some(measure(
+                (&block.label, block.markdown),
+                &f,
+                bits,
+                measurer,
+                theme,
+            ))
         };
         let nat = natural(
             block,
@@ -464,13 +477,21 @@ fn finish(nodes: &mut [GNode], node: usize, max: (f64, f64), sibling: (f64, f64)
     let band = nodes[node].band;
     let mut width = x_size * (mw + padding) + padding;
     let mut height = y_size * (mh + padding) + padding + band;
+    // Stretched independently to the sibling width and height (D817, #1194), the children
+    // evened out along each stretched axis.
     if width < sw {
         width = sw;
-        height = sh;
         let cw = (sw - x_size * padding - padding) / x_size;
-        let ch = jsnum::max(0.0, (sh - band - y_size * padding - padding) / y_size);
         for &c in &kids {
             nodes[c].w = cw;
+        }
+    }
+    if height < sh {
+        height = sh;
+        // Never below 0 (D445): a label band (D444) taller than the sibling height leaves no
+        // room.
+        let ch = jsnum::max(0.0, (sh - band - y_size * padding - padding) / y_size);
+        for &c in &kids {
             nodes[c].h = ch;
         }
     }
@@ -681,12 +702,16 @@ fn placed_block(item: &Item<'_>, nodes: &[GNode], padding: f64, pads: &Pads) -> 
             },
         ),
         Kind::BlockArrow => {
-            let width = if f64::from(block.span) > 1.0 && grid.w > nat.w {
-                grid.w
-            } else {
-                nat.w
-            };
+            // v12 stretched the arrow to its cell only when it spans and the cell is wider. The
+            // natural size holds the polygon's reach past its body (#1193); the body is drawn
+            // without it.
             let directions = block.directions.clone().unwrap_or_default();
+            let reach = 2.0 * block_arrow_reach(&directions, lw, lh, padding).0;
+            let width = if f64::from(block.span) > 1.0 && grid.w > nat.w {
+                grid.w - reach
+            } else {
+                nat.w - reach
+            };
             (
                 block_arrow_polygon(&directions, lw, lh, padding, width),
                 Point { x: 0.0, y: 0.0 },
@@ -747,7 +772,7 @@ fn clip_at(b: &Placed, dx: f64, dy: f64) -> Point {
 fn edges_of(
     edges: &[BlockEdge],
     blocks: &[Placed],
-    mut measure_label: impl FnMut(&str) -> LabelBox,
+    mut measure_label: impl FnMut(&BlockEdge) -> LabelBox,
 ) -> Vec<PlacedEdge> {
     let mut by_id: HashMap<&str, usize> = HashMap::new();
     for (i, b) in blocks.iter().enumerate() {
@@ -822,7 +847,7 @@ fn edges_of(
         let label = if e.label.is_empty() {
             None
         } else {
-            let text = measure_label(&e.label);
+            let text = measure_label(e);
             (!naiad_core::shared::graph::blank(&text)).then(|| {
                 let (px, py) = naiad_core::layout::units::PX_BUILDER.label_patch;
                 let rect = rect_at(middle.x, middle.y, text.width + px, text.height + py);
@@ -898,8 +923,7 @@ pub fn layout_block(
 ) -> Result<BlockLayout, TooLarge> {
     let pads = pads_of(theme, padding);
     let mut fonts = Fonts::new(model, theme);
-    let (mut nodes, items) =
-        measure_grid(model, &mut fonts, measurer, theme.inline(), padding, &pads)?;
+    let (mut nodes, items) = measure_grid(model, &mut fonts, measurer, theme, padding, &pads)?;
     size_grid(&mut nodes, padding);
     place_grid(&mut nodes, padding);
     let blocks: Vec<Placed> = items
@@ -907,9 +931,16 @@ pub fn layout_block(
         .map(|item| placed_block(item, &nodes, padding, &pads))
         .collect();
     let base = fonts.base.clone();
-    let edges = edges_of(&model.edges, &blocks, |text| {
-        measure(text, &base, Style::default(), measurer, theme.inline())
+    let mut edges = edges_of(&model.edges, &blocks, |e| {
+        measure(
+            (&e.label, e.markdown),
+            &base,
+            Style::default(),
+            measurer,
+            theme,
+        )
     });
+    crate::edge_label::clear_tags(&mut edges, &model.edges, &blocks, &arrowheads(theme));
     let bounds = bounds_of(&blocks, &edges);
     Ok(BlockLayout {
         blocks,

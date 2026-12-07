@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/ascii/grid.ts` and the grid
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/ascii/grid.ts` and the grid
 // constants of `src/ascii/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 
 use naiad_core::ascii::{CellMeasurer, CellRect, cell_width, graphemes};
 use naiad_core::text::{Font, LabelOptions, Style, layout_label_with};
+use naiad_core::theme::Theme;
 
 use crate::layout::{MAX_GRID_CELLS, TooLarge, grid_advance, grid_position};
 use crate::model::{Block, BlockModel};
@@ -80,11 +81,13 @@ pub fn js_space(c: char) -> bool {
     )
 }
 
-/// A label laid out in cells, one line per explicit break.
-pub fn text_label(text: &str) -> TextLabel {
+/// A block's or an edge's label in cells, one line per explicit break, read by the label
+/// handler as the px layout reads it (upstream `blockLabelSource`, #1368, #1401).
+pub fn text_label((text, markdown): (&str, bool), theme: &Theme) -> TextLabel {
     if text.is_empty() {
         return TextLabel::default();
     }
+    let source = theme.read_label(text, markdown);
     // The cell measurer ignores the font; one key serves every label.
     let font = Font {
         family: String::new(),
@@ -92,11 +95,14 @@ pub fn text_label(text: &str) -> TextLabel {
         weight: 400,
     };
     let m = layout_label_with(
-        text,
+        &source.text,
         &font,
         f64::INFINITY,
         &CellMeasurer,
-        LabelOptions::default(),
+        LabelOptions {
+            markup: source.markup,
+            ..LabelOptions::default()
+        },
     );
     let lines: Vec<String> = m
         .lines
@@ -197,7 +203,7 @@ struct Node<'a> {
     grid: Option<Grid>,
 }
 
-fn node_of(block: &Block) -> Node<'_> {
+fn node_of<'a>(block: &'a Block, theme: &Theme) -> Node<'a> {
     let space = block.kind == "space";
     Node {
         block,
@@ -206,7 +212,7 @@ fn node_of(block: &Block) -> Node<'_> {
         label: if space {
             TextLabel::default()
         } else {
-            text_label(&block.label)
+            text_label((&block.label, block.markdown), theme)
         },
         span: if space { 1 } else { i64::from(block.span) },
         cells: if space {
@@ -228,13 +234,13 @@ struct Tree<'a> {
     roots: Vec<usize>,
 }
 
-fn tree(blocks: &[Block]) -> Result<Tree<'_>, TooLarge> {
+fn tree<'a>(blocks: &'a [Block], theme: &Theme) -> Result<Tree<'a>, TooLarge> {
     let mut nodes: Vec<Node<'_>> = Vec::new();
     let mut roots = Vec::new();
     let mut stack: Vec<(&Block, Option<usize>)> = blocks.iter().rev().map(|b| (b, None)).collect();
     let mut cells = 0usize;
     while let Some((block, parent)) = stack.pop() {
-        let node = node_of(block);
+        let node = node_of(block, theme);
         // A naiad-only limit, as the px layout's: spaces repeat a cell up to 100,000 times.
         cells += node.cells.max(1) as usize;
         if cells > MAX_GRID_CELLS {
@@ -526,8 +532,9 @@ pub fn block_text_grid<'a>(
     s: Spacing,
     mark: &str,
     max_width: Option<u32>,
+    theme: &Theme,
 ) -> Result<TextGrid<'a>, TooLarge> {
-    let mut t = tree(&model.blocks)?;
+    let mut t = tree(&model.blocks, theme)?;
     let full = layout(model, &mut t, s, mark, LABEL_CAP);
     let Some(max) = max_width.map(i64::from) else {
         return Ok(full);

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/edges.ts`, `src/render/arrowheads.ts`,
 // `src/render/metrics.ts` and `src/shapes/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -191,8 +191,8 @@ fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
             cross_gap: theme.number("crossArrowheadGap"),
             cross_stroke_width: theme.number("crossArrowheadStrokeWidth"),
         },
-        label_fill: theme.color("edgeLabelBackground"),
-        label_text: node.text.clone(),
+        label_fill: theme.color("blockEdgeLabelBackground"),
+        label_text: theme.color("blockEdgeLabelColor"),
     };
     let border = theme.palette("borderColorArray");
     let bkg = theme.palette("bkgColorArray");
