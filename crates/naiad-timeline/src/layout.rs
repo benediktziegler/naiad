@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-timeline 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/metrics.ts`, `src/layout/env.ts`, `src/layout/lr.ts`, `src/layout/td.ts` and
 // `src/layout/finish.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -7,9 +7,9 @@
 //! `timelineRendererVertical`). Labels are measured first; every length comes from the
 //! metrics below.
 
-use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with,
-};
+use std::collections::HashMap;
+
+use naiad_core::text::{Font, LabelBox, LabelOptions, Measurer, font_size_px, layout_label_with};
 use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range, jsnum};
 
@@ -242,29 +242,6 @@ pub fn weight_of(value: &str) -> u16 {
     }
 }
 
-/// `text.replace(/<(?!br\s*\/?>)/gi, '&lt;')`: labels are plain text but for `<br>`.
-fn plain(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for (i, c) in text.char_indices() {
-        if c == '<' && !is_break(&text[i + 1..]) {
-            out.push_str("&lt;");
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-fn is_break(rest: &str) -> bool {
-    let b = rest.as_bytes();
-    if b.len() < 2 || !b[0].eq_ignore_ascii_case(&b'b') || !b[1].eq_ignore_ascii_case(&b'r') {
-        return false;
-    }
-    let tail = rest[2..].trim_start_matches(naiad_core::preprocess::is_space);
-    let tail = tail.strip_prefix('/').unwrap_or(tail);
-    tail.starts_with('>')
-}
-
 struct Env<'a> {
     font_size: f64,
     left_margin: f64,
@@ -277,7 +254,7 @@ struct Env<'a> {
     title_font: Font,
     title_reference_font: Font,
     measurer: &'a dyn Measurer,
-    inline: &'a Inline,
+    theme: &'a Theme,
 }
 
 fn length_of(l: &Length, fallback: f64, path: &str, warnings: &mut Vec<Diagnostic>) -> f64 {
@@ -344,18 +321,22 @@ impl<'a> Env<'a> {
                 weight: TITLE_FONT_WEIGHT,
             },
             measurer,
-            inline: theme.inline(),
+            theme,
         }
     }
 
+    /// A label read by the label rule (#1368) and laid out in `font`, wrapped at `wrap`.
     fn measure_in(&self, text: &str, wrap: f64, font: &Font) -> LabelBox {
+        let source = self.theme.read_label(text, false);
         layout_label_with(
-            &plain(text),
+            &source.text,
             font,
             wrap.max(MIN_WRAP),
             self.measurer,
             LabelOptions {
-                inline: Some(self.inline),
+                inline: Some(self.theme.inline()),
+                markup: source.markup,
+                keep_words: true,
                 ..LabelOptions::default()
             },
         )
@@ -412,6 +393,11 @@ fn slot_of(env: &Env<'_>, model: &TimelineModel, section: Option<usize>, index: 
 }
 
 /// v12's marker at the end of (x1, y1) → (x2, y2), sized for a stroke of `width`.
+/// How far `label` is wider than `wrap`: what a word kept whole adds to its box (D558).
+fn overflow(label: &LabelBox, wrap: f64) -> f64 {
+    (label.width - wrap).max(0.0)
+}
+
 fn line(x1: f64, y1: f64, x2: f64, y2: f64, width: f64) -> Line {
     let len = jsnum::hypot(x2 - x1, y2 - y1);
     let (dx, dy) = if len > 0.0 {
@@ -561,6 +547,99 @@ fn content(sections: &[SectionBox], periods: &[PeriodBox], connectors: &[Connect
 
 // ---- LR --------------------------------------------------------------------------------------
 
+/// A section's box along the columns.
+struct SectionColumns<'g> {
+    section: usize,
+    x: f64,
+    span: f64,
+    periods: &'g [usize],
+    label: LabelBox,
+}
+
+/// Where each column starts and what it adds to its boxes' width.
+struct Columns<'g> {
+    extra: Vec<f64>,
+    column_x: Vec<f64>,
+    section_boxes: Vec<SectionColumns<'g>>,
+}
+
+/// Where each column starts and what it adds to `pitch` and to its boxes' width (D558): as much
+/// as a word kept whole in its period or an event passes the wrap width, plus an even share of
+/// what its section's word passes the section's. A section with no periods still takes one
+/// column. Without long words every column is `pitch` apart, as in v12.
+fn columns_of<'g>(
+    env: &Env<'_>,
+    model: &TimelineModel,
+    groups: &'g [Group],
+    period_labels: &[LabelBox],
+    event_labels: &[Vec<LabelBox>],
+    left: f64,
+) -> Columns<'g> {
+    let mut extra: Vec<f64> = (0..model.periods.len())
+        .map(|i| {
+            let mut w = overflow(&period_labels[i], lr::WRAP);
+            for label in &event_labels[i] {
+                w = w.max(overflow(label, lr::WRAP));
+            }
+            w
+        })
+        .collect();
+    let mut empty_extra: HashMap<usize, f64> = HashMap::new();
+    // Each group's section label.
+    let mut section_text: Vec<Option<LabelBox>> = vec![None; groups.len()];
+    for (gi, g) in groups.iter().enumerate() {
+        let Some(s) = g.section else { continue };
+        let columns = g.periods.len().max(1) as f64;
+        let mut wrap = lr::PITCH * columns - lr::SECTION_TRIM;
+        for &i in &g.periods {
+            wrap += extra[i];
+        }
+        let label = env.measure(&model.sections[s].text, wrap);
+        let share = overflow(&label, wrap) / columns;
+        section_text[gi] = Some(label);
+        if share == 0.0 {
+            continue;
+        }
+        if g.periods.is_empty() {
+            empty_extra.insert(s, share);
+        }
+        for &i in &g.periods {
+            extra[i] += share;
+        }
+    }
+    let mut section_boxes = Vec::new();
+    let mut column_x = vec![0.0; model.periods.len()];
+    let mut x = left;
+    for (g, label) in groups.iter().zip(section_text) {
+        let start = x;
+        if g.periods.is_empty() {
+            x += lr::PITCH
+                + g.section
+                    .and_then(|s| empty_extra.get(&s))
+                    .copied()
+                    .unwrap_or(0.0);
+        }
+        for &i in &g.periods {
+            column_x[i] = x;
+            x += lr::PITCH + extra[i];
+        }
+        if let (Some(s), Some(label)) = (g.section, label) {
+            section_boxes.push(SectionColumns {
+                section: s,
+                x: start,
+                span: x - start,
+                periods: &g.periods,
+                label,
+            });
+        }
+    }
+    Columns {
+        extra,
+        column_x,
+        section_boxes,
+    }
+}
+
 fn layout_lr(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
     let box_width = lr::WRAP + 2.0 * lr::PADDING;
     let left = ORIGIN_X + env.left_margin;
@@ -602,25 +681,12 @@ fn layout_lr(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
         }
         stack_length = stack_length.max(sum);
     }
-    // Section boxes: (section, x, columns, periods).
-    let mut section_boxes: Vec<(usize, f64, f64, &[usize])> = Vec::new();
-    let mut x = left;
-    for g in &groups {
-        let columns = g.periods.len().max(1) as f64;
-        if let Some(s) = g.section {
-            section_boxes.push((s, x, columns, &g.periods));
-        }
-        x += lr::PITCH * columns;
-    }
-    let section_labels: Vec<LabelBox> = section_boxes
-        .iter()
-        .map(|&(s, _, columns, _)| {
-            env.measure(
-                &model.sections[s].text,
-                lr::PITCH * columns - lr::SECTION_TRIM,
-            )
-        })
-        .collect();
+    let Columns {
+        extra,
+        column_x,
+        section_boxes,
+    } = columns_of(env, model, &groups, &period_labels, &event_labels, left);
+    let section_labels: Vec<LabelBox> = section_boxes.iter().map(|b| b.label.clone()).collect();
     let mut section_row = 0.0f64;
     let section_heights: Vec<f64> = section_labels
         .iter()
@@ -639,18 +705,11 @@ fn layout_lr(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
     let axis_y = period_bottom + lr::AXIS_GAP;
     let events_top = (period_top + lr::EVENT_LEAD).max(axis_y + lr::EVENT_AXIS_GAP);
     let connector_end = period_bottom + (events_top - period_top) + stack_length;
-    let mut column_x = vec![0.0; model.periods.len()];
-    x = left;
-    for g in &groups {
-        for (j, &i) in g.periods.iter().enumerate() {
-            column_x[i] = x + j as f64 * lr::PITCH;
-        }
-        x += lr::PITCH * g.periods.len().max(1) as f64;
-    }
     let mut periods = Vec::with_capacity(model.periods.len());
     let mut connectors = Vec::with_capacity(model.periods.len());
     for (i, p) in model.periods.iter().enumerate() {
         let px = column_x[i];
+        let box_width = box_width + extra[i];
         let slot = slot_of(env, model, p.section, i);
         let mut y = events_top;
         let events = p
@@ -707,16 +766,17 @@ fn layout_lr(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
         .iter()
         .zip(section_labels)
         .zip(section_heights)
-        .map(|((&(s, sx, columns, own), label), height)| {
+        .map(|((b, label), height)| {
+            let s = b.section;
             let rect = Rect {
-                x: sx,
+                x: b.x,
                 y: top,
-                width: lr::PITCH * columns - lr::SECTION_TRIM + 2.0 * lr::PADDING,
+                width: b.span - lr::SECTION_TRIM + 2.0 * lr::PADDING,
                 height,
             };
             let mut band = Bounds::new();
             band.rect(&rect);
-            for &i in own {
+            for &i in b.periods {
                 let p = &periods[i];
                 band.rect(&p.node.rect);
                 for e in &p.events {
@@ -824,7 +884,7 @@ fn layout_td(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
             let r = Rect {
                 x: axis_x - left_width,
                 y,
-                width: section_wrap + pad2,
+                width: section_wrap + overflow(&section_labels[s], section_wrap) + pad2,
                 height,
             };
             band.rect(&r);
@@ -843,7 +903,7 @@ fn layout_td(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
                 let rect = Rect {
                     x: event_x,
                     y: ey,
-                    width: event_width,
+                    width: event_width + overflow(&label, td::EVENT_WRAP),
                     height,
                 };
                 let cy = ey + height / 2.0;
@@ -863,13 +923,24 @@ fn layout_td(env: &Env<'_>, model: &TimelineModel) -> TimelineLayout {
                     rect,
                 });
             }
+            let width = period_width + overflow(&period_labels[i], td::PERIOD_WRAP);
             let rect = Rect {
-                x: axis_x - td::TASK_AXIS_GAP - period_width,
+                x: axis_x - td::TASK_AXIS_GAP - width,
                 y: row_top,
-                width: period_width,
+                width,
                 height: task_height,
             };
             band.rect(&rect);
+            if let Some(h) = &mut header {
+                // The section spans a period or an event widened past it (D558).
+                let x1 = h.x.min(rect.x);
+                let mut x2 = h.x + h.width;
+                for e in &events {
+                    x2 = x2.max(e.rect.x + e.rect.width);
+                }
+                h.x = x1;
+                h.width = x2 - x1;
+            }
             periods[i] = Some(PeriodBox {
                 node: NodeBox {
                     ast: p.ast.clone(),
