@@ -7,6 +7,7 @@
 
 mod ascii;
 mod config;
+mod icons;
 mod layout;
 mod lexer;
 mod model;
@@ -19,6 +20,7 @@ pub use config::{
     Ignored, KANBAN_CONFIG_IGNORED, KanbanConfig, MAX_LENGTH, MIN_SECTION_WIDTH, PADDING,
     SECTION_WIDTH,
 };
+pub use icons::kanban_icon_name;
 pub use layout::{
     Bar, CardLayout, ColumnLayout, FONT_WEIGHT, KanbanLayout, Placed, Rect, layout_kanban,
 };
@@ -107,7 +109,7 @@ fn laid_out(
         size: theme.number("fontSize"),
         weight: FONT_WEIGHT,
     };
-    let (laid, ignored) = layout_kanban(model, config, font, measurer, cells, theme.inline());
+    let (laid, ignored) = layout_kanban(model, config, font, measurer, cells, theme);
     warnings.extend(
         ignored
             .into_iter()

@@ -20,7 +20,7 @@ pub const PADDING: f64 = 8.0;
 /// The largest length the config may set, px.
 pub const MAX_LENGTH: f64 = 10_000.0;
 /// The space a card's label wraps inside its column (`wrapInset`), px.
-pub const WRAP_INSET: f64 = 25.0;
+pub const WRAP_INSET: f64 = 35.0;
 /// The least wrap width (`minWrap`), px.
 pub const MIN_WRAP: f64 = 1.0;
 /// The least `sectionWidth`, px: card labels still wrap at `minWrap`.
@@ -36,7 +36,7 @@ pub struct KanbanConfig {
     /// The space around the board (8 px), a number or numeric string from 0 to 10,000.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub padding: Option<Value>,
-    /// A column's width (200 px; 0 is the default), from 26 to 10,000.
+    /// A column's width (200 px; 0 is the default), from 36 to 10,000.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section_width: Option<Value>,
     /// The link of a ticket: its first `#TICKET#` is replaced by the card's ticket.

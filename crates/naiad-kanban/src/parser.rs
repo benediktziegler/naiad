@@ -21,6 +21,8 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe that
 //! upstream's language services use.
 
+use std::collections::HashMap;
+
 use naiad_core::parser_kit::{
     AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
     source_view, string,
@@ -234,6 +236,10 @@ struct Parts {
     indent: usize,
     range: (usize, usize),
     data: Option<Data>,
+    /// Whether a shape was written (its text, even empty, replaces a merged column's label).
+    has_shape: bool,
+    /// Whether the shape's text was written as a markdown string.
+    markdown: bool,
 }
 
 /// Read shape data: the mapping and what `priority` was written as.
@@ -268,6 +274,12 @@ struct KanbanParser<'a> {
     columns: Vec<Column>,
     /// Items indented less than the first, not reported yet: v12 throws at the next item.
     shallow: Vec<(String, (usize, usize))>,
+    /// Index into `columns` of each column id seen so far.
+    columns_by_id: HashMap<String, usize>,
+    /// Index into `columns` of the column cards go into.
+    active_column: usize,
+    /// How many item statements were parsed (columns, merged redefinitions and cards).
+    node_count: usize,
     /// The first item's indent.
     base: usize,
     /// The item the next decoration applies to: the last item added.
@@ -303,6 +315,9 @@ impl<'a> KanbanParser<'a> {
             items: Vec::new(),
             columns: Vec::new(),
             shallow: Vec::new(),
+            columns_by_id: HashMap::new(),
+            active_column: 0,
+            node_count: 0,
             base: 0,
             last: None,
             after_blank: false,
@@ -829,6 +844,8 @@ impl<'a> KanbanParser<'a> {
             indent,
             range: self.range(first),
             data: None,
+            has_shape: false,
+            markdown: false,
         };
         // An item that fails inside its shape is still added, with the text read so far.
         let mut failed = false;
@@ -854,7 +871,9 @@ impl<'a> KanbanParser<'a> {
             return self.fail(TEXT, None);
         }
         let text = self.next();
+        parts.has_shape = true;
         parts.text = self.raw(text);
+        parts.markdown = text > 0 && self.kind_at(text - 1) == t::MD_STRING_START;
         parts.range.1 = self.end_of(text);
         if self.kind() != t::NODE_DEND {
             let closer = format!("`{}`", closer_of(&opener));
@@ -1054,16 +1073,10 @@ impl<'a> KanbanParser<'a> {
 
     /// v12 `addNode`: the item's column, its data, and the misplaced-indent error.
     fn add_item(&mut self, parts: Parts) {
-        let Parts {
-            node_id,
-            text,
-            indent,
-            range,
-            data,
-        } = parts;
-        let id = node_id.unwrap_or_else(|| text.clone());
+        let id = parts.node_id.clone().unwrap_or_else(|| parts.text.clone());
+        let (indent, range) = (parts.indent, parts.range);
         let ast = self.ids.node(js_trim(&id));
-        let first = self.items.is_empty();
+        let first = self.node_count == 0;
         if first {
             self.base = indent;
         }
@@ -1077,37 +1090,8 @@ impl<'a> KanbanParser<'a> {
                 r,
             );
         }
-        let is_column = first || indent == self.base;
-        let mut item = Item {
-            ast,
-            id,
-            label: text,
-            level: indent,
-            is_column,
-            column: if is_column {
-                self.columns.len()
-            } else {
-                self.columns.len().saturating_sub(1)
-            },
-            classes: Vec::new(),
-            icon: None,
-            assigned: None,
-            ticket: None,
-            priority: None,
-            priority_kind: None,
-            parent_id: None,
-        };
-        if let Some(d) = data {
-            apply_data(&mut item, d);
-        }
-        if indent < self.base {
-            self.shallow.push((item.label.clone(), range));
-        }
-        let index = self.items.len();
-        let column = item.column;
-        self.items.push(item);
-        self.last = Some(index);
-        let count = self.items.len();
+        self.node_count += 1;
+        let count = self.node_count;
         if (count as f64) > self.max_nodes && (count - 1) as f64 <= self.max_nodes {
             let max = naiad_core::jsnum::to_string(self.max_nodes);
             self.error(
@@ -1118,18 +1102,71 @@ impl<'a> KanbanParser<'a> {
                 range,
             );
         }
+        let is_column = first || indent == self.base;
+        // Redefining or reusing an existing column id updates it in place.
+        if let Some(&existing) = is_column.then(|| self.columns_by_id.get(&id)).flatten() {
+            self.merge_column(existing, parts);
+            return;
+        }
+        let col_index = if is_column {
+            self.columns.len()
+        } else {
+            self.active_column
+        };
+        let mut item = Item {
+            ast,
+            id: id.clone(),
+            label: parts.text.clone(),
+            markdown: parts.markdown,
+            level: indent,
+            is_column,
+            column: col_index,
+            classes: Vec::new(),
+            icon: None,
+            assigned: None,
+            ticket: None,
+            priority: None,
+            priority_kind: None,
+            parent_id: None,
+        };
+        if let Some(d) = parts.data {
+            apply_data(&mut item, d);
+        }
+        if indent < self.base {
+            self.shallow.push((item.label.clone(), range));
+        }
+        let index = self.items.len();
+        self.items.push(item);
+        self.last = Some(index);
         if is_column {
+            self.columns_by_id.insert(id, col_index);
             self.columns.push(Column {
                 item: index,
                 cards: Vec::new(),
             });
+            self.active_column = col_index;
             return;
         }
-        if let Some(c) = self.columns.get_mut(column) {
+        if let Some(c) = self.columns.get_mut(col_index) {
             c.cards.push(index);
             let parent = self.items[c.item].id.clone();
             self.items[index].parent_id = Some(parent);
         }
+    }
+
+    /// Redefining or reusing an existing column id updates it in place: its text (when a shape
+    /// is written) and its data, and it becomes the column cards go into.
+    fn merge_column(&mut self, col_index: usize, parts: Parts) {
+        let index = self.columns[col_index].item;
+        if parts.has_shape {
+            self.items[index].label = parts.text.clone();
+            self.items[index].markdown = parts.markdown;
+        }
+        if let Some(d) = parts.data {
+            apply_data(&mut self.items[index], d);
+        }
+        self.last = Some(index);
+        self.active_column = col_index;
     }
 
     /// `ICON` or `CLASS`: v12 `decorateNode`, on the last item in source order.

@@ -41,6 +41,9 @@ pub struct Item {
     pub id: String,
     /// Its label: the shape's text, or `label` from its data.
     pub label: String,
+    /// Its label was written as a markdown string.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub markdown: bool,
     /// Its indent, in code units.
     pub level: usize,
     /// Whether it is a column (indented as deep as the first item).

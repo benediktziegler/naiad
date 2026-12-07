@@ -227,7 +227,7 @@ fn ascii_warnings(
     config: &KanbanConfig,
     theme: &Theme,
 ) -> Vec<Diagnostic> {
-    let (mut style, mut emphasis, mut link) = (false, false, false);
+    let (mut style, mut emphasis, mut link, mut icon) = (false, false, false, false);
     let mut columns = vec![None; model.items.len()];
     for c in &layout.columns {
         columns[c.item] = Some(c);
@@ -261,12 +261,16 @@ fn ascii_warnings(
             {
                 link = true;
             }
+            if item.icon.as_deref().is_some_and(|i| !i.trim().is_empty()) {
+                icon = true;
+            }
         }
     }
     [
         (style, "classes (:::)"),
         (emphasis, "bold and italic text"),
         (link, "ticket links (kanban.ticketBaseUrl)"),
+        (icon, "icons (::icon() and @{ icon })"),
     ]
     .into_iter()
     .filter(|(found, _)| *found)
