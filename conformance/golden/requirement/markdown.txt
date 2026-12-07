@@ -1,23 +1,23 @@
-      ┌─────────────────┐
-      │   <<Element>>   │
-      │    html name    │
-      ├─────────────────┤
-      │ Type: x < y & z │
-      │ Doc Ref: a\b\c  │
-      └────────┬────────┘
-               ┆
-               ┆
-               ┆
-         <<satisfies>>
-               ┆
-               ┆
-               ▼
-┌────────────────────────────┐
-│      <<Requirement>>       │
-│         bold name          │
-├────────────────────────────┤
-│ ID: em id                  │
-│ Text: a strong and em text │
-│ Risk: High                 │
-│ Verification: Test         │
-└────────────────────────────┘
+        ┌──────────────────┐
+        │   <<Element>>    │
+        │    html name     │
+        ├──────────────────┤
+        │ Type: x < y & z  │
+        │ Doc Ref: a\*b\*c │
+        └─────────┬────────┘
+                  ┆
+                  ┆
+                  ┆
+            <<satisfies>>
+                  ┆
+                  ┆
+                  ▼
+┌──────────────────────────────────┐
+│         <<Requirement>>          │
+│          **bold** name           │
+├──────────────────────────────────┤
+│ ID: *em* id                      │
+│ Text: a __strong__ and _em_ text │
+│ Risk: High                       │
+│ Verification: Test               │
+└──────────────────────────────────┘

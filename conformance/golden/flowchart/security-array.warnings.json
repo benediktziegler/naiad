@@ -1,7 +1,7 @@
 [
   {
     "code": "SECURITY_LEVEL",
-    "message": "securityLevel \"sandbox\" is no longer supported and is treated as the default level."
+    "message": "securityLevel \"sandbox\" is no longer supported and is treated as \"strict\"."
   },
   {
     "code": "URL_REFUSED",

@@ -3,6 +3,10 @@
   "rows": 28,
   "warnings": [
     {
+      "code": "MARKDOWN_NOT_READ",
+      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+    },
+    {
       "code": "ASCII_DROPPED",
       "message": "Text output has no colours (box colours, rect highlighting); dropped."
     },

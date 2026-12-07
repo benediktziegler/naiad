@@ -1,0 +1,6 @@
+[
+  {
+    "code": "MINDMAP_CONFIG_IGNORED",
+    "message": "Adjusted mindmap.maxNodeWidth: 60 is outside 120 to 1200; using 120"
+  }
+]

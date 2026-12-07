@@ -3,6 +3,10 @@
   "rows": 3,
   "warnings": [
     {
+      "code": "SECURITY_LEVEL",
+      "message": "securityLevel \"default\" is no longer supported and is treated as \"strict\"."
+    },
+    {
       "code": "ASCII_DROPPED",
       "message": "Text output has no links, tooltips and callbacks; dropped."
     }

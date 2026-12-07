@@ -1,5 +1,9 @@
 [
   {
+    "code": "SECURITY_LEVEL",
+    "message": "securityLevel \"default\" is no longer supported and is treated as \"strict\"."
+  },
+  {
     "code": "URL_REFUSED",
     "message": "The link \"ftp://files.example.com/x\" was removed: only http, https, mailto and relative links are allowed."
   },

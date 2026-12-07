@@ -7,6 +7,10 @@
       "message": "Text output has no icons (fa:fa-…): the text is shown as written."
     },
     {
+      "code": "MARKDOWN_NOT_READ",
+      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+    },
+    {
       "code": "ASCII_DROPPED",
       "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
     }

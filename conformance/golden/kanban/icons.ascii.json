@@ -1,5 +1,10 @@
 {
   "columns": 25,
   "rows": 5,
-  "warnings": []
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (::icon() and @{ icon }); dropped."
+    }
+  ]
 }

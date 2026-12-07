@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ARCHITECTURE_SETTINGS_IGNORED",
+    "message": "Ignored architecture.randomize. v13 has no fcose layout, so randomize does nothing."
+  }
+]

@@ -1,5 +1,5 @@
 {
-  "columns": 133,
+  "columns": 137,
   "rows": 15,
   "warnings": [
     {
@@ -7,8 +7,8 @@
       "message": "Text output lays out with the built-in layered engine; layout \"swimlane\" is not used."
     },
     {
-      "code": "ASCII_DROPPED",
-      "message": "Text output has no bold and italic text; dropped."
+      "code": "MARKDOWN_NOT_READ",
+      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
     },
     {
       "code": "ASCII_SHAPE",

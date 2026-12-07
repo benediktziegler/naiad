@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "SECURITY_LEVEL",
-      "message": "securityLevel \"antiscript\" is no longer supported and is treated as the default level."
+      "message": "securityLevel \"antiscript\" is no longer supported and is treated as \"strict\"."
     },
     {
       "code": "ASCII_DROPPED",

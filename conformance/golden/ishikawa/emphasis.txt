@@ -2,5 +2,5 @@
 │ Effect with bold │
 └─┬────────────────┘
   ├── Cause with italic
-  ├── "`**md** cause`"
+  ├── md cause
   └── Plain

@@ -1,0 +1,6 @@
+[
+  {
+    "code": "SWIMLANE_LANES_NOT_DRAWN",
+    "message": "Layout \"swimlane\" draws lanes only for flowchart; this state diagram's groups are placed side by side as plain groups."
+  }
+]

@@ -54,17 +54,7 @@
    "accDescr": "",
    "warnings": []
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "message": "Expected `architecture-beta`, got `architecture`; an architecture diagram starts with `architecture-beta`.",
-    "range": [
-     0,
-     12
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "architecture-betax\n  service a",
@@ -93,7 +83,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `architecture-betax`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `architecture-betax`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      18
@@ -178,7 +168,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `Architecture-beta`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `Architecture-beta`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      17
@@ -3038,7 +3028,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      0
@@ -3436,7 +3426,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      85,
      102
@@ -3949,7 +3939,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `service`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `service`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      9
@@ -4279,7 +4269,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      0
@@ -5133,7 +5123,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      48,
      65
@@ -5795,7 +5785,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      0
@@ -6179,7 +6169,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `:`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `:`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      44,
      45
@@ -7527,7 +7517,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      55,
      72
@@ -8898,7 +8888,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `junction`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `junction`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      10
@@ -9226,7 +9216,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      137,
      154
@@ -9749,7 +9739,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `R`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `R`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      1
@@ -10091,7 +10081,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      22,
      39
@@ -11113,7 +11103,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      44,
      61
@@ -11185,7 +11175,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      182,
      199
@@ -11466,7 +11456,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      0
@@ -12589,7 +12579,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `group`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `group`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      7
@@ -13648,7 +13638,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      18,
      35
@@ -13940,7 +13930,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `group`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `group`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      7
@@ -14122,7 +14112,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      135,
      152
@@ -14433,7 +14423,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `group`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `group`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      7
@@ -14636,7 +14626,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got the end of the text; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      1,
      1
@@ -15678,7 +15668,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      187,
      204
@@ -16058,7 +16048,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      79,
      96
@@ -17216,7 +17206,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `{group}`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `{group}`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      7
@@ -18289,7 +18279,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `service`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `service`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      9
@@ -18431,7 +18421,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `group`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `group`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      7
@@ -18502,7 +18492,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      70,
      87
@@ -21833,7 +21823,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `group`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `group`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      2,
      7
@@ -21978,7 +21968,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      20,
      37
@@ -22772,7 +22762,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      69,
      86
@@ -22860,7 +22850,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture-beta`, at its start.",
+    "message": "Expected `service`, `group`, `junction` or `align`, an edge such as `a:R -- L:b`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `architecture-beta`; a diagram has one `architecture` (or `architecture-beta`), at its start.",
     "range": [
      19,
      36
@@ -23814,7 +23804,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `architecture-beta`, got `columnT`; an architecture diagram starts with `architecture-beta`.",
+    "message": "Expected `architecture` or `architecture-beta`, got `columnT`; an architecture diagram starts with `architecture` or `architecture-beta`.",
     "range": [
      0,
      7

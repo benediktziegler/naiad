@@ -5,7 +5,7 @@
   },
   {
     "code": "CONFIG_REMOVED_KEY",
-    "message": "Config key \"htmlLabels\" was removed in 13.0.0 and has no effect. Labels are SVG text only; there is no HTML label mode (D5). Replacement: none; labels support a markdown subset rendered as SVG text."
+    "message": "Config key \"htmlLabels\" was removed in 13.0.0 and has no effect. Core draws labels as SVG text only (D5). Replacement: the HTML labels plugin, which reads the key as `html.labels` (D694, D696). For HTML labels, register @mermaid-js/plugin-html-labels."
   },
   {
     "code": "CONFIG_REMOVED_KEY",

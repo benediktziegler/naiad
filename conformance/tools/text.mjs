@@ -1,7 +1,6 @@
 // Regenerates conformance/text/labels.json: labels laid out by upstream's `layoutLabel` with
-// the table measurer, in each markup mode, at several wrap widths, so the Rust port can be
-// checked against it. Also writes crates/naiad-core/src/text/unicode.rs, the BMP ranges of
-// `\p{L}` and `\p{N}` that the label wrap tests around hyphens (in Node's Unicode version).
+// the table measurer, in each markup mode, at several wrap widths, and each label as
+// `labelSource` reads it (with `markdownOutside`), so the Rust port can be checked against it.
 //
 //   cd conformance/tools && npm ci && node text.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,8 +8,11 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { layoutLabel, tableMeasurer } = await import(
+const { layoutLabel, labelSource, tableMeasurer } = await import(
   pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/text/index.js')).href
+);
+const { markdownOutside } = await import(
+  pathToFileURL(join(here, 'node_modules/@mermaid-js/core/dist/text/markdown-warning.js')).href
 );
 
 let seed = 0x7e47;
@@ -30,7 +32,10 @@ const LABELS = [
   'snake_case_word and _emph_', 'super­cali­fragilistic', 'zero​width​breaks',
   '日本語のテキストを折り返す。とても長い文章です', '（括弧）と「引用」', 'x &amp; y &lt;z&gt; &#x1F600;',
   '<b>bold <i>both</i></b> plain', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-  'tab\there   spaces', '\\*not italic\\*', '* star bullet\n* second', '  indented\n  lines\n',
+  'tab\there   spaces', 'H<sub>2</sub>O x<sup>2</sup> <s>old</s> <u><del>both</del></u>',
+  'a/b+c=d (x)[y]{z} $5 5% 10€ well—known what?yes wait…what ‐x a–b', '<div>kept</div> <BR > end',
+  '"`**quoted** md`"', 'line\\n\\N two\n\n \nthree<br/> ', 'a **b** c', '$$\\neq$$ x', '`a*b*`',
+  'snake_case_word', '\\*not italic\\*', '* star bullet\n* second', '  indented\n  lines\n',
   '__double__ under', 'family 👨‍👩‍👧 emoji', 'List<T> generic', 'a  <br/>  b',
   'ends with shy­', 'mixed **bold _and italic_** text', '`unclosed code', '*unclosed',
   'well-known state-of-the-art', '2020-01-15 -flag a--b x-1 Ω-ω 日-本', 'a<script>x</script>b',
@@ -41,6 +46,8 @@ const WORDS = [
   '&amp;', '&nbsp;', '<br>', '\\n', '\n', '- ', '日本', '語', '。', '（', '）', 'super­long',
   'x​y', 'Wolfeschlegelsteinhausenbergerdorff', '😀', '  ', '\t', '\\*', 'a_b_c', 'W',
   'state-of-the-art', 'x-1', '-', '<script>', '</script>', '<style>', '</style>', '&lowbar;',
+  '<sub>', '</sub>', '<sup>', '</sup>', '<s>', '</s>', '—', '–', '…', '?', '(', ')', '$', '%', '€',
+  '/', '"`', '`"',
 ];
 for (let c = 0; c < 400; c++) {
   const n = int(1, 14);
@@ -57,19 +64,19 @@ for (const [k, text] of LABELS.entries()) {
     weight: 400,
   };
   const markup = ['plain', 'markdown', 'markdown', 'emphasis'][k % 4];
-  const backslashBreak = k % 5 !== 4;
   const style = any([0, 0, 0, 1, 2]);
   const max = any([Infinity, 200, 120, 60, 30]);
-  const box = layoutLabel(text, font, max, tableMeasurer, { markup, backslashBreak, style });
+  const box = layoutLabel(text, font, max, tableMeasurer, { markup, style });
   out.push({
     text,
     font,
     markup,
-    backslashBreak,
     style,
     max: max === Infinity ? null : max,
     box: {
-      lines: box.lines.map((l) => l.map((r) => [r.text, r.style, r.width])),
+      lines: box.lines.map((l) =>
+        l.map((r) => [r.text, r.style, r.width, r.attrs?.['font-size'] ?? null, r.attrs?.dy ?? null]),
+      ),
       indents: box.indents,
       widths: box.widths,
       width: box.width,
@@ -78,33 +85,22 @@ for (const [k, text] of LABELS.entries()) {
     },
   });
 }
+const sources = [];
+for (const [k, label] of LABELS.entries()) {
+  const markdown = k % 7 === 3;
+  const config = k % 5 === 2 ? { markdownAlwaysOn: true } : {};
+  const source = labelSource(label, { markdown }, config);
+  sources.push({
+    label,
+    markdown,
+    alwaysOn: config.markdownAlwaysOn === true,
+    text: source.text,
+    markup: source.markup,
+    outside: markdownOutside(label, { markdown }, config),
+  });
+}
 const dir = join(here, '..', 'text');
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'labels.json'), JSON.stringify(out, null, 1) + '\n');
-
-// `\p{L}` and `\p{N}` over the BMP (a lone surrogate matches neither), as inclusive ranges.
-const ranges = (re) => {
-  const r = [];
-  for (let c = 0; c < 0x10000; c++) {
-    if (!re.test(String.fromCharCode(c))) continue;
-    if (r.length && r[r.length - 1][1] === c - 1) r[r.length - 1][1] = c;
-    else r.push([c, c]);
-  }
-  return r;
-};
-const hex = (n) => '0x' + n.toString(16).padStart(4, '0');
-const table = (name, re) =>
-  `pub(super) const ${name}: &[(u16, u16)] = &[\n` +
-  ranges(re).map(([a, b]) => `    (${hex(a)}, ${hex(b)}),\n`).join('') +
-  '];\n';
-writeFileSync(
-  join(here, '../../crates/naiad-core/src/text/unicode.rs'),
-  `// Generated by conformance/tools/text.mjs. Do not edit.\n\n` +
-    '//! The BMP ranges of the regex classes `\\p{L}` and `\\p{N}`, for the hyphen breaks of\n' +
-    '//! `label.rs` (upstream tests one UTF-16 code unit, so a supplementary character matches neither).\n\n' +
-    '#![allow(clippy::unreadable_literal)]\n\n' +
-    table('LETTERS', /\p{L}/u) +
-    '\n' +
-    table('NUMBERS', /\p{N}/u),
-);
-console.log(`wrote ${out.length} labels and the letter tables`);
+writeFileSync(join(dir, 'sources.json'), JSON.stringify(sources, null, 1) + '\n');
+console.log(`wrote ${out.length} labels and ${sources.length} label sources`);

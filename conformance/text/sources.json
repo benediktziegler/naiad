@@ -1,0 +1,3522 @@
+[
+ {
+  "label": "Hello",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Hello",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "Hello world, this is a longer label that should wrap somewhere",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Hello world, this is a longer label that should wrap somewhere",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a<br>b",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "a<br>b",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "one\\ntwo",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "one<br>two",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "**bold** and *italic* and `code`",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**bold** and *italic* and `code`",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "- item one\n- item two\n  - nested",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "- item one\n- item two\n  - nested",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "snake_case_word and _emph_",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "snake_case_word and _emph_",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "super­cali­fragilistic",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "super­cali­fragilistic",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "zero​width​breaks",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "zero​width​breaks",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "日本語のテキストを折り返す。とても長い文章です",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "日本語のテキストを折り返す。とても長い文章です",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "（括弧）と「引用」",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "（括弧）と「引用」",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "x &amp; y &lt;z&gt; &#x1F600;",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x &amp; y &lt;z&gt; &#x1F600;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<b>bold <i>both</i></b> plain",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<b>bold <i>both</i></b> plain",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "tab\there   spaces",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "tab\there   spaces",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "H<sub>2</sub>O x<sup>2</sup> <s>old</s> <u><del>both</del></u>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "H<sub>2</sub>O x<sup>2</sup> <s>old</s> <u><del>both</del></u>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a/b+c=d (x)[y]{z} $5 5% 10€ well—known what?yes wait…what ‐x a–b",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a/b+c=d (x)[y]{z} $5 5% 10€ well—known what?yes wait…what ‐x a–b",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<div>kept</div> <BR > end",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "<div>kept</div> <BR > end",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\"`**quoted** md`\"",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**quoted** md",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "line\\n\\N two\n\n \nthree<br/> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "line<br><br> two\nthree",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a **b** c",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a **b** c",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "$$\\neq$$ x",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "$$\\neq$$ x",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`a*b*`",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`a*b*`",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "snake_case_word",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "snake_case_word",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\*not italic\\*",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "\\*not italic\\*",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "* star bullet\n* second",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "* star bullet\n* second",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "  indented\n  lines\n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "  indented\n  lines",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "__double__ under",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "__double__ under",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "family 👨‍👩‍👧 emoji",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "family 👨‍👩‍👧 emoji",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "List<T> generic",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "List<T> generic",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a  <br/>  b",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a  <br/>  b",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "ends with shy­",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "ends with shy­",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "mixed **bold _and italic_** text",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "mixed **bold _and italic_** text",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "`unclosed code",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`unclosed code",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "*unclosed",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "*unclosed",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "well-known state-of-the-art",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "well-known state-of-the-art",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "2020-01-15 -flag a--b x-1 Ω-ω 日-本",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "2020-01-15 -flag a--b x-1 Ω-ω 日-本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a<script>x</script>b",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "a<script>x</script>b",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<STYLE type=\"x\">p{}</style>c<script>open",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<STYLE type=\"x\">p{}</style>c<script>open",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "semi&colon;&lpar;x&rpar;&ast;",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "semi&colon;&lpar;x&rpar;&ast;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<sup>） %  W ?<sub> （  Walpha <style> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sup>） %  W ?<sub> （  Walpha <style>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\*&amp;  </s>`c` alpha <s> … <script></sub>  ）  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\\*&amp;  </s>`c` alpha <s> … <script></sub>  ）",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ 。 € ?  W<sup> \"` beta <i> </s>😀  \n ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "€ 。 € ?  W<sup> \"` beta <i> </s>😀",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\"` 😀 x-1 <s>  *i*</s> `\"  ） (  （ </i>  \"`  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"` 😀 x-1 <s>  *i*</s> `\"  ） (  （ </i>  \"`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "alpha ( **b** ) </s> -  &nbsp; ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha ( **b** ) </s> -  &nbsp;",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "**b** *i*<i>  \n ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "**b** *i*<i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "–  。 </script>  γάμμα  ?） &lowbar; <b></i>  <b> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "–  。 </script>  γάμμα  ?） &lowbar; <b></i>  <b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</b>  -</i>\t/ ( ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "</b>  -</i>\t/ (",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</sup>  — ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup>  —",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</style> &nbsp;x​y  W  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style> &nbsp;x​y  W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "。  </i> …  Wolfeschlegelsteinhausenbergerdorff <script>\\n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。  </i> …  Wolfeschlegelsteinhausenbergerdorff <script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`\" &nbsp; <sub> </script>  &lowbar;$  <i> \t 日本</b> delta delta \t </sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`\" &nbsp; <sub> </script>  &lowbar;$  <i> \t 日本</b> delta delta \t </sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\n <b> 。 <i>日本  beta— ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "<br> <b> 。 <i>日本  beta—",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&nbsp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a_b_c<b> ） *i*–x-1（  - </script> ）<s> W  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c<b> ） *i*–x-1（  - </script> ）<s> W",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "Wolfeschlegelsteinhausenbergerdorff  （ <sup> （ …  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Wolfeschlegelsteinhausenbergerdorff  （ <sup> （ …",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</s><br> state-of-the-art *i*  x​y  &nbsp; x​y </i> % </sup> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s><br> state-of-the-art *i*  x​y  &nbsp; x​y </i> % </sup>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "a_b_c  </script> &lowbar;\n ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "a_b_c  </script> &lowbar;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<script> _u_  _u_ a_b_c <b> <sup>$ <sub>`c`  \\n  \\* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<script> _u_  _u_ a_b_c <b> <sup>$ <sub>`c`  <br>  \\*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "/  - ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "/  -",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<s>?) </s>delta&nbsp; <script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<s>?) </s>delta&nbsp; <script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</style> <br> % _u_ 日本W **b**</sub>  _u_`\"  ） <script>*i* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style> <br> % _u_ 日本W **b**</sub>  _u_`\"  ） <script>*i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "-   </style>  $ *i*% </i> €<b>  。 x​y \n",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "-   </style>  $ *i*% </i> €<b>  。 x​y",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "–  <s></style>  €<sub>% &amp;</style> )&lowbar;-  </script> <i> beta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "–  <s></style>  €<sub>% &amp;</style> )&lowbar;-  </script> <i> beta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&lowbar; Wolfeschlegelsteinhausenbergerdorff  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&lowbar; Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</script>  \n<style>語 \t_u_alpha  <i> <sub>\\n<script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script>  \n<style>語 \t_u_alpha  <i> <sub><br><script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "$ </s></script> state-of-the-art &nbsp; </style> alpha `c` W%</sub> super­long  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "$ </s></script> state-of-the-art &nbsp; </style> alpha `c` W%</sub> super­long",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "x-1 W  \n ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "x-1 W",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "alpha **b** <sub> $/  delta  &lowbar;</i> <i>&amp;  **b**<style> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha **b** <sub> $/  delta  &lowbar;</i> <i>&amp;  **b**<style>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</style>γάμμα( </b>  -<br> -x​y *i* …",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style>γάμμα( </b>  -<br> -x​y *i* …",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</style>  <i>_u_ 😀 super­long Wolfeschlegelsteinhausenbergerdorff <script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style>  <i>_u_ 😀 super­long Wolfeschlegelsteinhausenbergerdorff <script>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "$ 😀\n &amp;  <b> / &nbsp;  **b**  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "$ 😀\n &amp;  <b> / &nbsp;  **b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "alpha<b>  —    ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "alpha<b>  —",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "?  alpha  alpha<i>  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "?  alpha  alpha<i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "… _u_— beta     &amp;</sup> –Wolfeschlegelsteinhausenbergerdorff ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "… _u_— beta     &amp;</sup> –Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "$😀/ state-of-the-art</s>  </script>-  Wolfeschlegelsteinhausenbergerdorff\\*",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "$😀/ state-of-the-art</s>  </script>-  Wolfeschlegelsteinhausenbergerdorff\\*",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": ") …alpha  x​y x-1 delta </s>  betabeta<br> <b>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": ") …alpha  x​y x-1 delta </s>  betabeta<br> <b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ </s> € ( </sub></style> delta  </b> \\*  <br>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "€ </s> € ( </sub></style> delta  </b> \\*",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art  x​y $  W ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art  x​y $  W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b** % 😀  &lowbar;)。 &lowbar;&nbsp;&lowbar;  <sub>\t。 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**b** % 😀  &lowbar;)。 &lowbar;&nbsp;&lowbar;  <sub>\t。",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "_u_ </sup> alpha</sup>  <script> ( ?delta",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "_u_ </sup> alpha</sup>  <script> ( ?delta",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "beta</b>beta </script> </i> W delta  </sub>  € ? `\" —beta ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta</b>beta </script> </i> W delta  </sub>  € ? `\" —beta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<sub> （ -  $ </style> *i*<sup>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<sub> （ -  $ </style> *i*<sup>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "-  -  </i> delta ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-  -  </i> delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</s> (  <sub>  </sub>W語  \n  </sup> €  </script>W ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s> (  <sub>  </sub>W語  \n  </sup> €  </script>W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`c` &amp;**b** x​y &amp; <i> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`c` &amp;**b** x​y &amp; <i>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "語  <i>  -  delta  語</i>    $ \\n  `\" ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語  <i>  -  delta  語</i>    $ <br>  `\"",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "alpha– ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "alpha–",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "?  `\" （)  \n </s> $beta</i> alpha <script> <br> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "?  `\" （)  \n </s> $beta</i> alpha <script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "alpha`\"`c`\n  \\n<style> &amp;delta x-1 </style> alpha  γάμμα  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha`\"`c`\n  <br><style> &amp;delta x-1 </style> alpha  γάμμα",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "😀beta  a_b_c  <sub>  `\" x-1  <script>  \n\t <s>  alpha  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "😀beta  a_b_c  <sub>  `\" x-1  <script>  \n\t <s>  alpha",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<sub> <sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sub> <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x-1 &nbsp; alpha– 日本 日本 </b> </b> 。  € <br>  \"`  <br>  。 ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "x-1 &nbsp; alpha– 日本 日本 </b> </b> 。  € <br>  \"`  <br>  。",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</style> ) \t ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style> )",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "日本 &amp; <sup> ? ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "日本 &amp; <sup> ?",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "   </script>  </sup>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "   </script>  </sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "–  \n  （  ? <script> <sup> ? *i*",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "–  \n  （  ? <script> <sup> ? *i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "。  \n  – 語Wolfeschlegelsteinhausenbergerdorff<i>  \"` （\t W beta  €😀",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "。  \n  – 語Wolfeschlegelsteinhausenbergerdorff<i>  \"` （\t W beta  €😀",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "delta </sup></sup>  ( 語 _u_/ \"`",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "delta </sup></sup>  ( 語 _u_/ \"`",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</sup>`c` <script> </b>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup>`c` <script> </b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "delta<b> state-of-the-art% delta **b** <s> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "delta<b> state-of-the-art% delta **b** <s>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "… –  ? &amp; <sup> <b>`c` （ / &amp;W %",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "… –  ? &amp; <sup> <b>`c` （ / &amp;W %",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "*i* <sup> state-of-the-art  `c` -  **b**<sub> &amp; *i* W ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "*i* <sup> state-of-the-art  `c` -  **b**<sub> &amp; *i* W",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&lowbar; </sup>\nalpha \"`</i>  –",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&lowbar; </sup>\nalpha \"`</i>  –",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y <sub> &lowbar;%  \\* </script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y <sub> &lowbar;%  \\* </script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</sup> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br> </style>  </s> x-1  </script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br> </style>  </s> x-1  </script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "   ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\"` 😀 …`\"",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "\"` 😀 …`\"",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "( \\n 語 </i>…     delta ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "( <br> 語 </i>…     delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\nγάμμα \t -  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br>γάμμα \t -",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\n ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "）  _u_  ） 日本 （   \"` &lowbar;",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "）  _u_  ） 日本 （   \"` &lowbar;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&lowbar;  &lowbar; alpha &lowbar; x-1 ? <script>/ _u_\n ）</b> € \\*",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&lowbar;  &lowbar; alpha &lowbar; x-1 ? <script>/ _u_\n ）</b> € \\*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "    € ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "    €",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "日本 `c`  <b>",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "日本 `c`  <b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "beta  € _u_ **b**\"`  <script> （ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta  € _u_ **b**\"`  <script> （",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "–- （  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "–- （",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<sup> </sup> ) super­long </script> )  😀    \t 。 <s>x​y （ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sup> </sup> ) super­long </script> )  😀    \t 。 <s>x​y （",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art )  `\"  – % 日本 </sup> \"`WolfeschlegelsteinhausenbergerdorffWolfeschlegelsteinhausenbergerdorff",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art )  `\"  – % 日本 </sup> \"`WolfeschlegelsteinhausenbergerdorffWolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "(  &lowbar; –） </b> <sup>  </b> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "(  &lowbar; –） </b> <sup>  </b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art \"`€<b>- **b**",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art \"`€<b>- **b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "**b**  😀  `\" 日本 / γάμμα \t  a_b_c`\"  ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "**b**  😀  `\" 日本 / γάμμα \t  a_b_c`\"",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "- <i>\\*  （ ) *i* )  W -  _u_  €  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "- <i>\\*  （ ) *i* )  W -  _u_  €",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "） 。  x​y  😀 ?  \n </i>  ? <sub>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "） 。  x​y  😀 ?  \n </i>  ? <sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</s></b> x​y </i> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s></b> x​y </i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "…<sub> *i*  \\* super­long *i*a_b_c  state-of-the-art delta    ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "…<sub> *i*  \\* super­long *i*a_b_c  state-of-the-art delta",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "_u_  日本</sup>  delta  `c`  </s> 😀  —  x-1  <b>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "_u_  日本</sup>  delta  `c`  </s> 😀  —  x-1  <b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<br> *i* <sub>?     &lowbar;x-1 \\* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br> *i* <sub>?     &lowbar;x-1 \\*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "&amp;\"` -   \\n \n ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "&amp;\"` -",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "*i*  $  `c` —）  ?  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "*i*  $  `c` —）  ?",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</sup> W </b> W😀  <style>`c` ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup> W </b> W😀  <style>`c`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</i><s>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "</i><s>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<script> x-1</sub> — &amp;</style>  (  &lowbar;  \t",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<script> x-1</sub> — &amp;</style>  (  &lowbar;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "—  W  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "—  W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</b>  <i>\\* $ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b>  <i>\\* $",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "?_u_ – delta  <style>  <s> x​y </sub> 。 ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "?_u_ – delta  <style>  <s> x​y </sub> 。",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "`c` *i* a_b_c Wolfeschlegelsteinhausenbergerdorff \\n  *i*–  </b>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`c` *i* a_b_c Wolfeschlegelsteinhausenbergerdorff <br>  *i*–  </b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "`c`a_b_c *i* </i>  \\n  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`c`a_b_c *i* </i>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "– <i>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "– <i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<b>  _u_  state-of-the-art  beta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<b>  _u_  state-of-the-art  beta",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<sub> <style> alpha )<i> 日本</script> ) x-1 </sup><s>  state-of-the-artW  (",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sub> <style> alpha )<i> 日本</script> ) x-1 </sup><s>  state-of-the-artW  (",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "/γάμμα  &lowbar; W <script> </s> </s> </style> 。 ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "/γάμμα  &lowbar; W <script> </s> </s> </style> 。",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<sub> </sub> \n語 ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<sub> </sub> \n語",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "beta beta    </b>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta beta    </b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\"`  </sub> &nbsp; Wolfeschlegelsteinhausenbergerdorff (</script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"`  </sub> &nbsp; Wolfeschlegelsteinhausenbergerdorff (</script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y _u_delta delta  ）  /`c`  </b>delta</s> <script> state-of-the-art ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y _u_delta delta  ）  /`c`  </b>delta</s> <script> state-of-the-art",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "-  &lowbar; ?-  ）  \\n ) ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "-  &lowbar; ?-  ）  <br> )",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</script>  \n <sup> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script>  \n <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\* &lowbar;</b> *i**i*  `c` </sup>-x​y 語 （  `c`  Wolfeschlegelsteinhausenbergerdorff  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\\* &lowbar;</b> *i**i*  `c` </sup>-x​y 語 （  `c`  Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<sup>\"`  </sup>  _u_ &lowbar;  </style> alphastate-of-the-art ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<sup>\"`  </sup>  _u_ &lowbar;  </style> alphastate-of-the-art",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "。  Wolfeschlegelsteinhausenbergerdorff`\" `c`?  alpha\t  %  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。  Wolfeschlegelsteinhausenbergerdorff`\" `c`?  alpha\t  %",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "- ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "-",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art &nbsp;",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art &nbsp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</sup> <s>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup> <s>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "。 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "—</style> ?  日本— 。 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "—</style> ?  日本— 。",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`\"  </style> Wolfeschlegelsteinhausenbergerdorff 日本…</sup> €  <script>  <sup>）  ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "`\"  </style> Wolfeschlegelsteinhausenbergerdorff 日本…</sup> €  <script>  <sup>）",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<script>\t  <script> <s>  <sup> **b** ? \\* x-1 - ）",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<script>\t  <script> <s>  <sup> **b** ? \\* x-1 - ）",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<br> γάμμα  % *i* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br> γάμμα  % *i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\\* &amp; -  Wolfeschlegelsteinhausenbergerdorff  beta — $<script></i> \"`  </style> \"`  日本",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\\* &amp; -  Wolfeschlegelsteinhausenbergerdorff  beta — $<script></i> \"`  </style> \"`  日本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "語  %  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語  %",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "?    delta </sub>γάμμα ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "?    delta </sub>γάμμα",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "— γάμμα 😀  </b>  … _u_ $  / … 語 &amp;state-of-the-art ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "— γάμμα 😀  </b>  … _u_ $  / … 語 &amp;state-of-the-art",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<style> – – a_b_c a_b_c x​y <i> </i>  –state-of-the-art  \n alpha日本  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<style> – – a_b_c a_b_c x​y <i> </i>  –state-of-the-art  \n alpha日本",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "delta\\n ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b** state-of-the-art  <style>  <br> )  W </b>– <s>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**b** state-of-the-art  <style>  <br> )  W </b>– <s>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\\n </script>`c`state-of-the-art <b>`c` <script> `\"  _u_）",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<br> </script>`c`state-of-the-art <b>`c` <script> `\"  _u_）",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "super­long  -   </s>\n `\" &nbsp;  。  a_b_c  \\*（/ – ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "super­long  -   </s>\n `\" &nbsp;  。  a_b_c  \\*（/ –",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ <script>W </s> <br>  語  語… <i> </s>€ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "€ <script>W </s> <br>  語  語… <i> </s>€",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x-1 W<style>  -  \\*  % **b**Wolfeschlegelsteinhausenbergerdorff 。 ）  <style> /<sub>x-1 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x-1 W<style>  -  \\*  % **b**Wolfeschlegelsteinhausenbergerdorff 。 ）  <style> /<sub>x-1",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "x​y  super­long-  W W</i> <sub>-  — x-1  $ alpha  \\n  &amp; ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "x​y  super­long-  W W</i> <sub>-  — x-1  $ alpha  <br>  &amp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "a_b_c \\n  \n `c` \n `\"state-of-the-art  delta <sub>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "a_b_c <br>  \n `c` \n `\"state-of-the-art  delta <sub>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "/ *i* <script></sub>  `c`-   。 γάμμα Wolfeschlegelsteinhausenbergerdorff 😀 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ *i* <script></sub>  `c`-   。 γάμμα Wolfeschlegelsteinhausenbergerdorff 😀",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "a_b_c </sup>super­longbeta </s>-  beta 。  </sub>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c </sup>super­longbeta </s>-  beta 。  </sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a_b_c `c`  <s> …  \"`日本 <style>  `c`-   (） </i>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c `c`  <s> …  \"`日本 <style>  `c`-   (） </i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "beta $ x​y Walpha ） €  γάμμα ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta $ x​y Walpha ） €  γάμμα",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`c`</s> €  beta     x-1 </style> ）  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`c`</s> €  beta     x-1 </style> ）",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "😀 😀 x-1 <br>  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "😀 😀 x-1",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "-\tW ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-\tW",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ –  <br>😀<sup>  a_b_c `c`  ) …",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "€ –  <br>😀<sup>  a_b_c `c`  ) …",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<script>  \\n  <sub>。）  \\n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<script>  <br>  <sub>。）",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`c` <s> ( \\*",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`c` <s> ( \\*",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "/ <b> alphaW  <br> % _u_ delta _u_ *i* $ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ <b> alphaW  <br> % _u_ delta _u_ *i* $",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</sub> 😀 <i> – </i>  。） —  -  - ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sub> 😀 <i> – </i>  。） —  -  -",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "– … <sup>  / x​y /  😀  `c` </sup>（ ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "– … <sup>  / x​y /  😀  `c` </sup>（",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</sub> *i*– </sub> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sub> *i*– </sub>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<style>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<style>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</b>  alpha&lowbar; - )",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b>  alpha&lowbar; - )",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<i>x-1  \t ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<i>x-1",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "—  <sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "—  <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</style> Wolfeschlegelsteinhausenbergerdorff😀 <s>    </b>  <s>  ( ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style> Wolfeschlegelsteinhausenbergerdorff😀 <s>    </b>  <s>  (",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "-€ a_b_c ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "-€ a_b_c",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "x​y（ € <sub><i> \"` ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y（ € <sub><i> \"`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b** γάμμα ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**b** γάμμα",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "…  _u_ \\* γάμμα ） <sup> `\"  &amp; ）  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "…  _u_ \\* γάμμα ） <sup> `\"  &amp; ）",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "… — x-1  state-of-the-art</style> \\n<b> \n beta% ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "… — x-1  state-of-the-art</style> <br><b> \n beta%",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b**  😀  `c`  <br>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "**b**  😀  `c`",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&amp;  <b>&amp; （\\*  <script> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&amp;  <b>&amp; （\\*  <script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</script>  … $ \t  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "</script>  … $",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\\*  <s> `\" delta <br>  </sub> γάμμα <script> \n *i*  ? ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\\*  <s> `\" delta <br>  </sub> γάμμα <script> \n *i*  ?",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "&amp; &amp;  \"`( beta  </sup>） <b> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&amp; &amp;  \"`( beta  </sup>） <b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y  x-1— <sup>  <sub> 語  <i>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "x​y  x-1— <sup>  <sub> 語  <i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\"` </s>/ \n-  Wolfeschlegelsteinhausenbergerdorff delta alpha Wolfeschlegelsteinhausenbergerdorff <style> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"` </s>/ \n-  Wolfeschlegelsteinhausenbergerdorff delta alpha Wolfeschlegelsteinhausenbergerdorff <style>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ ) **b** \\n -?",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "€ ) **b** <br> -?",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "— </sub> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "— </sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</i>  ? </s> <sub> `c`<s><i> super­long</sup>  語 日本 <sup> $  \n",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "</i>  ? </s> <sub> `c`<s><i> super­long</sup>  語 日本 <sup> $",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<br>  - </style>語`\"  <i> <script>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<br>  - </style>語`\"  <i> <script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "- </i> \t&nbsp;  （ state-of-the-art`\" — <sup> state-of-the-art </script> 。 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "- </i> \t&nbsp;  （ state-of-the-art`\" — <sup> state-of-the-art </script> 。",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "(",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "(",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b**alpha。\n ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**b**alpha。",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "😀  語super­long",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "😀  語super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<script> \t beta )alpha<s> \n  – &lowbar;  </i> 😀 state-of-the-art <script> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<script> \t beta )alpha<s> \n  – &lowbar;  </i> 😀 state-of-the-art <script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<br> 日本 （</i> <s> — 。 ( alpha </s> /`\"€  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<br> 日本 （</i> <s> — 。 ( alpha </s> /`\"€",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</b> state-of-the-art <br> super­long $  \\n _u_ x-1  delta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b> state-of-the-art <br> super­long $  <br> _u_ x-1  delta",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "alpha ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "-  ( \t  super­long",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-  ( \t  super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "— <br> 日本 &lowbar;  <script>  </i>– W ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "— <br> 日本 &lowbar;  <script>  </i>– W",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "。 -<style> \\* *i* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。 -<style> \\* *i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "&nbsp; <script> </b>&nbsp;/ W <sup>  /  ?  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&nbsp; <script> </b>&nbsp;/ W <sup>  /  ?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&amp;\\n beta € ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "&amp;<br> beta €",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "- ) — €<br> 。  <i></sup> </b>  &lowbar; ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "- ) — €<br> 。  <i></sup> </b>  &lowbar;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "（alpha ? super­long </b>  alpha  ? 日本<script><sub> –",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "（alpha ? super­long </b>  alpha  ? 日本<script><sub> –",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": ") `c` ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": ") `c`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "-</sup> <b> γάμμα  </sub> %  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-</sup> <b> γάμμα  </sub> %",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<b>\"` beta -  <br> &nbsp;  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<b>\"` beta -  <br> &nbsp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "  </style>  ) *i* γάμμα W \t <script> *i* ) ) （ \t  ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "  </style>  ) *i* γάμμα W \t <script> *i* ) ) （",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "/ delta delta </i>_u_ 。_u_ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ delta delta </i>_u_ 。_u_",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "beta x-1  <style><sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta x-1  <style><sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\"` a_b_c </sup>  _u_</sub>  **b** （  (</sub> – ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"` a_b_c </sup>  _u_</sub>  **b** （  (</sub> –",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "beta</script> –  日本 &amp;  </script>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta</script> –  日本 &amp;  </script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "Wolfeschlegelsteinhausenbergerdorff % -\"` ）  </sub> **b**  <b>%  … state-of-the-art  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "Wolfeschlegelsteinhausenbergerdorff % -\"` ）  </sub> **b**  <b>%  … state-of-the-art",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<s>  </s> state-of-the-art <b>  % a_b_c  </script>）\\n) -  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<s>  </s> state-of-the-art <b>  % a_b_c  </script>）<br>) -",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</script>  /</sup> &amp; state-of-the-art\\n  *i*  %– \"` alpha % beta <script>  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "</script>  /</sup> &amp; state-of-the-art<br>  *i*  %– \"` alpha % beta <script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "日本 super­long <sup> – 😀<style>-  Wolfeschlegelsteinhausenbergerdorff  </sup> 日本state-of-the-art `\"  \\*  \\*",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "日本 super­long <sup> – 😀<style>-  Wolfeschlegelsteinhausenbergerdorff  </sup> 日本state-of-the-art `\"  \\*  \\*",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</b> _u_ x-1  x-1 </b> delta</sub> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b> _u_ x-1  x-1 </b> delta</sub>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "$ / </sup> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "$ / </sup>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "-   beta  。  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-   beta  。",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</style> </s>)  Wolfeschlegelsteinhausenbergerdorff  </b>  γάμμα  </script> <s> <i>% — </sub>  state-of-the-art ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style> </s>)  Wolfeschlegelsteinhausenbergerdorff  </b>  γάμμα  </script> <s> <i>% — </sub>  state-of-the-art",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art\t",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&nbsp; `c`  </i> -。\\*  ） &lowbar; a_b_c<script> γάμμα -  super­long alpha ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "&nbsp; `c`  </i> -。\\*  ） &lowbar; a_b_c<script> γάμμα -  super­long alpha",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</style> / ( &lowbar;  **b** <style> state-of-the-art </style>\"` Wolfeschlegelsteinhausenbergerdorff `\"  γάμμα ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "</style> / ( &lowbar;  **b** <style> state-of-the-art </style>\"` Wolfeschlegelsteinhausenbergerdorff `\"  γάμμα",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "beta  delta — `c`\\n *i* x​y &amp; `\"（  delta  <sub> - ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta  delta — `c`<br> *i* x​y &amp; `\"（  delta  <sub> -",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "） — <i>\"` <i>  <i> &lowbar; </s> —  </sup></s> ( ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "） — <i>\"` <i>  <i> &lowbar; </s> —  </sup></s> (",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "… super­long </script> € _u_ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "… super­long </script> € _u_",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<sub> x​y </s> ( x-1 super­long<br>  <script>  </b>super­long  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sub> x​y </s> ( x-1 super­long<br>  <script>  </b>super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "$x-1super­long γάμμα \n  （&amp; ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "$x-1super­long γάμμα \n  （&amp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "$  。  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "$  。",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "W …  delta （ </sub> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "W …  delta （ </sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "—  </style><i> （ &nbsp; \t ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "—  </style><i> （ &nbsp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</script>  <b>  日本  <b>(  \t€",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script>  <b>  日本  <b>(  \t€",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<s><s> γάμμα ( beta  \tbeta",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<s><s> γάμμα ( beta  \tbeta",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "`\"  beta \"` -   γάμμα ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`\"  beta \"` -   γάμμα",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "… `c`  $ `\"（  \\n γάμμα -  -  Wolfeschlegelsteinhausenbergerdorff",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "… `c`  $ `\"（  <br> γάμμα -  -  Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\t/ ?  \t% ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "\t/ ?  \t%",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "/ ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x-1    ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "x-1",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": ")? <br> </b> </sup> **b** γάμμα<br>  （<style>  <s>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": ")? <br> </b> </sup> **b** γάμμα<br>  （<style>  <s>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<b> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<s>  <s>  state-of-the-art `c`    ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<s>  <s>  state-of-the-art `c`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "（ $  <sup>）\\nx-1<sup></script> — <br>  `c`  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "（ $  <sup>）<br>x-1<sup></script> — <br>  `c`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;  \n  a_b_cx​ysuper­long &lowbar;\\*  (  <style> ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "&nbsp;  \n  a_b_cx​ysuper­long &lowbar;\\*  (  <style>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "_u_ \"`   -%  \n<br> </s> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "_u_ \"`   -%  \n<br> </s>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\t\\* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\t\\*",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "語beta \\*  （ W <s>  delta  γάμμα   <br>super­long <b>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語beta \\*  （ W <s>  delta  γάμμα   <br>super­long <b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\"`<style> *i*  **b** 日本  <sup> </script>\\* W <b>  \\n**b**    <b>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"`<style> *i*  **b** 日本  <sup> </script>\\* W <b>  <br>**b**    <b>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "（語 ?  <s> beta  `c` </b> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "（語 ?  <s> beta  `c` </b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&amp;  ( <script><script> \n €  <i>  )",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&amp;  ( <script><script> \n €  <i>  )",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br>  %<i> <sup>     </sub> 語 😀 Wolfeschlegelsteinhausenbergerdorff $。  <script>  &nbsp; ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<br>  %<i> <sup>     </sub> 語 😀 Wolfeschlegelsteinhausenbergerdorff $。  <script>  &nbsp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</s> </sup>  <s>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s> </sup>  <s>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€alpha beta  <i>&amp;  <sup> _u_ a_b_csuper­long alpha  \n /",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "€alpha beta  <i>&amp;  <sup> _u_ a_b_csuper­long alpha  \n /",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<i> x-1&lowbar;日本  - `\" x-1 ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<i> x-1&lowbar;日本  - `\" x-1",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "語  <b>*i*  W   beta  beta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語  <b>*i*  W   beta  beta",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "super­long ( （ </sub>  x​y %<s>  super­long  `\"  &nbsp; </b> x-1  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "super­long ( （ </sub>  x​y %<s>  super­long  `\"  &nbsp; </b> x-1",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<sup> super­longa_b_c </style>  $  –&amp;Wolfeschlegelsteinhausenbergerdorff  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sup> super­longa_b_c </style>  $  –&amp;Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x-1 語  \\* </sub> `\"  </style> 語 \t **b**  γάμμα&nbsp; 。 ） </i> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "x-1 語  \\* </sub> `\"  </style> 語 \t **b**  γάμμα&nbsp; 。 ） </i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "…<sup>delta/beta **b**- —  。  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "…<sup>delta/beta **b**- —  。",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "– ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "–",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "W ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "。\\*  語 </i>  \\n </sup> ( state-of-the-art（ `c`  <b> （",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。\\*  語 </i>  <br> </sup> ( state-of-the-art（ `c`  <b> （",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "語 </style>  <style>x​y <br>  (<s>beta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語 </style>  <style>x​y <br>  (<s>beta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br>_u_ … x​y   x​y  betastate-of-the-art ?  語alpha γάμμα ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<br>_u_ … x​y   x​y  betastate-of-the-art ?  語alpha γάμμα",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "alpha",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "alpha",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "Wolfeschlegelsteinhausenbergerdorff  x-1 €  W  &lowbar; `c`<s>W&lowbar; %—  W  – ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Wolfeschlegelsteinhausenbergerdorff  x-1 €  W  &lowbar; `c`<s>W&lowbar; %—  W  –",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y <sub> <br> （*i*_u_ 。 Wolfeschlegelsteinhausenbergerdorff",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y <sub> <br> （*i*_u_ 。 Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "?( </style>/  a_b_c</i>  &nbsp; _u_ </i>😀  <i> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "?( </style>/  a_b_c</i>  &nbsp; _u_ </i>😀  <i>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</b>  super­long  <s> € \n  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "</b>  super­long  <s> €",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "a_b_c\"`  \n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c\"`",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<i><sup> <b>  <b>x​y  `\" ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<i><sup> <b>  <b>x​y  `\"",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "） )<b> </i> ）  -  W<b> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "） )<b> </i> ）  -  W<b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</s> delta € γάμμα語  （ <b>  W ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s> delta € γάμμα語  （ <b>  W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "$ \"` <i>  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "$ \"` <i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "(  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "(",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<style>… beta delta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<style>… beta delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "W &amp; ?</b>$  \\*  γάμμαbeta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "W &amp; ?</b>$  \\*  γάμμαbeta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art    `\"  &lowbar; x​y <sup>/<br> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art    `\"  &lowbar; x​y <sup>/",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<script>&lowbar;  語 </sup>  alpha —  ）",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "<script>&lowbar;  語 </sup>  alpha —  ）",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</style>  <script>*i*</b>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</style>  <script>*i*</b>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "– </style> //… *i*  γάμμα_u_ /</style>*i*  - ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "– </style> //… *i*  γάμμα_u_ /</style>*i*  -",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "。 </style> \t ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。 </style>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "% <sup> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "% <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art\\n  €&amp;delta </s> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "state-of-the-art<br>  €&amp;delta </s>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "/ <sup>  γάμμα  *i*…  </i> </style>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ <sup>  γάμμα  *i*…  </i> </style>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "）  – \\nsuper­long*i* </i> \"` </sub> </sub>😀 </i> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "）  – <br>super­long*i* </i> \"` </sub> </sub>😀 </i>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "γάμμα -（  alpha _u_ € W  - <s> W )  …  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "γάμμα -（  alpha _u_ € W  - <s> W )  …",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "/ —  ) beta  </s>`c`      γάμμα 語  &amp;  …**b** W  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ —  ) beta  </s>`c`      γάμμα 語  &amp;  …**b** W",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<style>– `c` （  $",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<style>– `c` （  $",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<b> ? <i>     `c`  <sup> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<b> ? <i>     `c`  <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<i> </s> super­long  \n <style>**b**  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<i> </s> super­long  \n <style>**b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\n 語x-1 &amp;(  </i> \t super­long (  <s> \n  % 日本     ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\n 語x-1 &amp;(  </i> \t super­long (  <s> \n  % 日本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<i>Wolfeschlegelsteinhausenbergerdorff_u_ ） </style>… </style>  </s>  alpha  日本  <sub>",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<i>Wolfeschlegelsteinhausenbergerdorff_u_ ） </style>… </style>  </s>  alpha  日本  <sub>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</sup> \t </s> </script>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "</sup> \t </s> </script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</sup>%  €x-1 \\n  \\* &nbsp;  Wolfeschlegelsteinhausenbergerdorff</sub></b> </s> 日本  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup>%  €x-1 <br>  \\* &nbsp;  Wolfeschlegelsteinhausenbergerdorff</sub></b> </s> 日本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\nγάμμα</script> *i* 語  \"`x​y <b> Wolfeschlegelsteinhausenbergerdorff <sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\nγάμμα</script> *i* 語  \"`x​y <b> Wolfeschlegelsteinhausenbergerdorff <sup>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "state-of-the-art  </s>  <b> <style> <script> super­long",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art  </s>  <b> <style> <script> super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "— — （ x​y \\*  </sub>  delta  <sub> <script>alpha  \\n </i>  &nbsp; ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "— — （ x​y \\*  </sub>  delta  <sub> <script>alpha  <br> </i>  &nbsp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`c` )  W （ \t  <s> )  )state-of-the-art ?  ）x​y ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`c` )  W （ \t  <s> )  )state-of-the-art ?  ）x​y",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "_u_alpha x-1 -  </sup>  $_u_ ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "_u_alpha x-1 -  </sup>  $_u_",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;  x​y  … ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&nbsp;  x​y  …",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "deltabeta<sub>日本 -  _u_ 😀 <sup> &nbsp; beta  <style> 語  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "deltabeta<sub>日本 -  _u_ 😀 <sup> &nbsp; beta  <style> 語",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\n —  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\n —",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\* ） % 😀 &lowbar; ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "\\* ） % 😀 &lowbar;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "?  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\n  ?  ? ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br>  ?  ?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "– % 日本**b** ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "– % 日本**b**",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&amp; 語 (  /`c` —  `c`&lowbar; ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&amp; 語 (  /`c` —  `c`&lowbar;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<style>  ）% ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<style>  ）%",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</i>  。  <br>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</i>  。",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "）x-1 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "）x-1",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<b>  …  <b> </script>  </style> € </style> \\nstate-of-the-art  </s> ）super­long ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<b>  …  <b> </script>  </style> € </style> <br>state-of-the-art  </s> ）super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ … 語 </sub> 日本  </b>",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "€ … 語 </sub> 日本  </b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": ") </sub>  。  \t </sub>- <sup>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": ") </sub>  。  \t </sub>- <sup>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y)  x-1語 （  state-of-the-art $",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y)  x-1語 （  state-of-the-art $",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "*i*/x-1 $x​y Wolfeschlegelsteinhausenbergerdorff x-1  \\*- \t ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "*i*/x-1 $x​y Wolfeschlegelsteinhausenbergerdorff x-1  \\*-",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "😀Wolfeschlegelsteinhausenbergerdorff W  &lowbar;\"`",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "😀Wolfeschlegelsteinhausenbergerdorff W  &lowbar;\"`",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\n  a_b_c ）  <br></sub>  😀 — 😀 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\n  a_b_c ）  <br></sub>  😀 — 😀",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<i> **b**&nbsp; ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<i> **b**&nbsp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</sup>alpha? 語  （  -  \"`😀  <s>日本 </style> \\n?</i> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</sup>alpha? 語  （  -  \"`😀  <s>日本 </style> <br>?</i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\t 。 \n _u_  &nbsp;a_b_c beta <b>  alpha&lowbar;  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\t 。 \n _u_  &nbsp;a_b_c beta <b>  alpha&lowbar;",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\\* </s>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "\\* </s>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "… </sub>  super­long ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "… </sub>  super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "alpha - ? ?  </style> <b>delta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha - ? ?  </style> <b>delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "。 語 … \\* Wolfeschlegelsteinhausenbergerdorff  （",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "。 語 … \\* Wolfeschlegelsteinhausenbergerdorff  （",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "*i*  </sub>日本 </i> % … super­long<script> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "*i*  </sub>日本 </i> % … super­long<script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "… </i>\n/  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "… </i>\n/",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "日本 €\\n% <sub> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "日本 €<br>% <sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "Wolfeschlegelsteinhausenbergerdorff <sub>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Wolfeschlegelsteinhausenbergerdorff <sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</i> </style>  </sup> （</sub>  x​y -  `\"  state-of-the-art beta_u_</style> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</i> </style>  </sup> （</sub>  x​y -  `\"  state-of-the-art beta_u_</style>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</b>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&lowbar; </sup>  <style>a_b_c beta state-of-the-art? <style> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "&lowbar; </sup>  <style>a_b_c beta state-of-the-art? <style>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "? <script>  </s> alphaW `\"&nbsp; 語 <sub>  super­long ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "? <script>  </s> alphaW `\"&nbsp; 語 <sub>  super­long",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "\\n alpha €\"`W <sup>  –x-1 —</i>  x-1</style> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br> alpha €\"`W <sup>  –x-1 —</i>  x-1</style>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": ")  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": ")",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "_u_ \\**i* <style>γάμμα <b>  **b** x​yx​y `c`  _u_ *i* — ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "_u_ \\**i* <style>γάμμα <b>  **b** x​yx​y `c`  _u_ *i* —",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\tbeta &nbsp; </i> <i>&nbsp;  。  \t  😀 日本  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "\tbeta &nbsp; </i> <i>&nbsp;  。  \t  😀 日本",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</script><i>  </sup> W     delta <script> </s>  &lowbar; γάμμα€\t",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script><i>  </sup> W     delta <script> </s>  &lowbar; γάμμα€",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`\" x-1 … </b> Wolfeschlegelsteinhausenbergerdorff 語 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`\" x-1 … </b> Wolfeschlegelsteinhausenbergerdorff 語",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "語 _u_  alpha  –$ </sup> beta&lowbar; </i>  )）/ ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "語 _u_  alpha  –$ </sup> beta&lowbar; </i>  )）/",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<sub> 日本  \\* x-1 €- ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<sub> 日本  \\* x-1 €-",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "。 </s></script>  😀 γάμμα x​y …  （  &amp;–  x-1  \\* ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "。 </s></script>  😀 γάμμα x​y …  （  &amp;–  x-1  \\*",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "）  \\*  super­long",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "）  \\*  super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\\*  </i> &amp;<br> &amp;  € ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\\*  </i> &amp;<br> &amp;  €",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "</script>  <i><br> €alpha  beta </script>  日本 （  /  $</s> <b>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script>  <i><br> €alpha  beta </script>  日本 （  /  $</s> <b>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&amp;  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&amp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\"`delta €    beta _u_",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "\"`delta €    beta _u_",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</s> — ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s> —",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "alpha  delta",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha  delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;  _u_    -",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&nbsp;  _u_    -",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "-  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "-",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "? )a_b_c <style>  x​y ? </b>// —  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "? )a_b_c <style>  x​y ? </b>// —",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<s>  \\n$ ? \t </b> <script></style>  。。  / <sup> 日本",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<s>  <br>$ ? \t </b> <script></style>  。。  / <sup> 日本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<br> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "–日本<sub>  $\n  W<i>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "–日本<sub>  $\n  W<i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br> - </i></b> 日本— `\" &nbsp;  </sup>  ? 😀（  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<br> - </i></b> 日本— `\" &nbsp;  </sup>  ? 😀（",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<i> </script>  ?$   &lowbar;</i> <s> <style> &amp; ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<i> </script>  ?$   &lowbar;</i> <s> <style> &amp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "\"` <br>（  。 <b> （ <script>€ \\n &nbsp; \\n  / &lowbar;  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "\"` <br>（  。 <b> （ <script>€ <br> &nbsp; <br>  / &lowbar;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "W -  € ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "W -  €",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "€ 語  *i*  %…  <s>  -  </i>  ）  <script>語  super­long",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "€ 語  *i*  %…  <s>  -  </i>  ）  <script>語  super­long",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "😀<sup> <s> a_b_c &nbsp;- ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "😀<sup> <s> a_b_c &nbsp;-",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "x​y </sup></b>  😀 <s>  <sup>  W ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y </sup></b>  😀 <s>  <sup>  W",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "   a_b_c **b**Wolfeschlegelsteinhausenbergerdorff -  <style> <s>  </style>\t<style>  `c` ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "   a_b_c **b**Wolfeschlegelsteinhausenbergerdorff -  <style> <s>  </style>\t<style>  `c`",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "_u_ $ $",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "_u_ $ $",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "`\"     x​y x​y \\n&amp; – </sub>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`\"     x​y x​y <br>&amp; – </sub>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "? \\*  \n  – &lowbar;  ）  <sub> Wolfeschlegelsteinhausenbergerdorff  &amp;  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "? \\*  \n  – &lowbar;  ）  <sub> Wolfeschlegelsteinhausenbergerdorff  &amp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "€ )（ )<script> ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "€ )（ )<script>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "）  beta  alpha x​ybeta state-of-the-art  W -  — 日本   ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "）  beta  alpha x​ybeta state-of-the-art  W -  — 日本",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "beta  \"` *i*  a_b_c \\n <i>  ）(<s>  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "beta  \"` *i*  a_b_c <br> <i>  ）(<s>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<br>\"`</script>`\"  <sup> \\n /",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<br>\"`</script>`\"  <sup> <br> /",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "( </b>&nbsp;  <br>  `\" x-1 x-1  - <b>",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "( </b>&nbsp;  <br>  `\" x-1 x-1  - <b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "—  <br> *i* beta )  ）\"`日本 \"` \\*    ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "—  <br> *i* beta )  ）\"`日本 \"` \\*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<i>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<i>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "） ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "）",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "a_b_c ( – <sub> </s> x​y  <style> \n *i* €（  </style>  😀  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c ( – <sub> </s> x​y  <style> \n *i* €（  </style>  😀",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "<sub>  &nbsp;  <b> ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "<sub>  &nbsp;  <b>",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "delta *i* \\n <b>  </style> /  😀\\n alpha x​y *i*",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "delta *i* <br> <b>  </style> /  😀<br> alpha x​y *i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "） </b> <sup> 日本\n Wolfeschlegelsteinhausenbergerdorff \n  — 。    <s> `\" ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "） </b> <sup> 日本\n Wolfeschlegelsteinhausenbergerdorff \n  — 。    <s> `\"",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "%  γάμμα",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "%  γάμμα",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "**b** ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "**b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "*i* &lowbar;  ",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "*i* &lowbar;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "`c`  <sub>  \t &lowbar;€ </b>  state-of-the-art super­long",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`c`  <sub>  \t &lowbar;€ </b>  state-of-the-art super­long",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<br>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<style>  beta <sub>  …alpha€  </i> （  `c` </script> \\n  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<style>  beta <sub>  …alpha€  </i> （  `c` </script>",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "– x-1 &lowbar; … ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "– x-1 &lowbar; …",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;…  ) <sub>        </i> （  … state-of-the-art <style> state-of-the-art W  —  ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "&nbsp;…  ) <sub>        </i> （  … state-of-the-art <style> state-of-the-art W  —",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art  x-1 x​y  &amp;  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "state-of-the-art  x-1 x​y  &amp;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<style> </i>  <b>&amp;  /**b**  </style>     </style> … <i>   beta &amp;",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<style> </i>  <b>&amp;  /**b**  </style>     </style> … <i>   beta &amp;",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</b>  a_b_c x-1$  **b** alpha （ </sup> - 日本 ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</b>  a_b_c x-1$  **b** alpha （ </sup> - 日本",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "$ **b**",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "$ **b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "–  &lowbar; \tx​y（γάμμα  </sup> …  $ &nbsp;…",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "–  &lowbar; \tx​y（γάμμα  </sup> …  $ &nbsp;…",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "日本 — )<style>  a_b_c a_b_c  beta",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "日本 — )<style>  a_b_c a_b_c  beta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&lowbar;\\* <style> &lowbar;  &nbsp; $     </sub>  state-of-the-art  delta\\* ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&lowbar;\\* <style> &lowbar;  &nbsp; $     </sub>  state-of-the-art  delta\\*",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "語 `c` <sup> γάμμα <i>\\*  😀 - ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "語 `c` <sup> γάμμα <i>\\*  😀 -",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "state-of-the-art x​y</sup> \"` `\" 日本日本  — </sub> ?",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "state-of-the-art x​y</sup> \"` `\" 日本日本  — </sub> ?",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "語 語  € \n ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "語 語  €",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "Wolfeschlegelsteinhausenbergerdorff",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "Wolfeschlegelsteinhausenbergerdorff",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "?  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`c`  \\n  Wolfeschlegelsteinhausenbergerdorff x​y /  &amp;  € x-1  （  \\n … 日本— ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`c`  <br>  Wolfeschlegelsteinhausenbergerdorff x​y /  &amp;  € x-1  （  <br> … 日本—",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "/ super­long <s>- <sub> ）  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "/ super­long <s>- <sub> ）",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "-x​y ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "-x​y",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "x​y  €  ",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "x​y  €",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "% `c`delta ? ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "% `c`delta ?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "x​y beta state-of-the-art(Wolfeschlegelsteinhausenbergerdorff      <i>€ ) <i> *i* \\n",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "x​y beta state-of-the-art(Wolfeschlegelsteinhausenbergerdorff      <i>€ ) <i> *i*",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "</i>  （  \t\"` alpha <s> - `\" a_b_c \\n ?  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</i>  （  \t\"` alpha <s> - `\" a_b_c <br> ?",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`\" ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "`\"",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</s> &lowbar;<sup> γάμμα  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</s> &lowbar;<sup> γάμμα",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "）  &lowbar;  日本 語  \n <i> x-1delta\t γάμμα ） ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "）  &lowbar;  日本 語  \n <i> x-1delta\t γάμμα ）",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "<style>  <sup> </sub> a_b_c<script>%  % alpha",
+  "markdown": true,
+  "alwaysOn": false,
+  "text": "<style>  <sup> </sub> a_b_c<script>%  % alpha",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;&lowbar; ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "&nbsp;&lowbar;",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "&nbsp;  <i>`c` ",
+  "markdown": false,
+  "alwaysOn": true,
+  "text": "&nbsp;  <i>`c`",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "</script> </sub>  state-of-the-art  </sup> _u_(  <i>**b** a_b_c  beta 😀  … 😀 **b**  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "</script> </sub>  state-of-the-art  </sup> _u_(  <i>**b** a_b_c  beta 😀  … 😀 **b**",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "alpha<style>  €<br> </i> a_b_c <i> <br> <sub> delta  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "alpha<style>  €<br> </i> a_b_c <i> <br> <sub> delta",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "`\"<sub> <sub> <style> W`c` $\\* </b> ? )  ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "`\"<sub> <sub> <style> W`c` $\\* </b> ? )",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "delta$**b** <s> ?<s>  – `c` *i* <script>",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "delta$**b** <s> ?<s>  – `c` *i* <script>",
+  "markup": "plain",
+  "outside": true
+ },
+ {
+  "label": "\t `c` `c`",
+  "markdown": true,
+  "alwaysOn": true,
+  "text": "\t `c` `c`",
+  "markup": "markdown",
+  "outside": false
+ },
+ {
+  "label": "<script> </i>a_b_c&nbsp; Wolfeschlegelsteinhausenbergerdorff  )  &amp;/  <i>% ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "<script> </i>a_b_c&nbsp; Wolfeschlegelsteinhausenbergerdorff  )  &amp;/  <i>%",
+  "markup": "plain",
+  "outside": false
+ },
+ {
+  "label": "a_b_c 😀  </style> ( Wolfeschlegelsteinhausenbergerdorff</sup>  </i> ",
+  "markdown": false,
+  "alwaysOn": false,
+  "text": "a_b_c 😀  </style> ( Wolfeschlegelsteinhausenbergerdorff</sup>  </i>",
+  "markup": "plain",
+  "outside": false
+ }
+]

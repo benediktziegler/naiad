@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "SECURITY_LEVEL",
-      "message": "Unknown securityLevel \"paranoid\"; using the default level."
+      "message": "Unknown securityLevel \"paranoid\"; using \"strict\"."
     },
     {
       "code": "ASCII_DROPPED",

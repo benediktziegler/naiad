@@ -43,14 +43,10 @@ if (installed !== pinned) {
 // The diagram types naiad draws as text.
 const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packet', 'kanban', 'ishikawa', 'treeView', 'requirement', 'railroad', 'block', 'c4', 'c4beta', 'usecase', 'agentflow']);
 
-// Mermaid in Node registers every `@mermaid-js/plugin-*` package it finds in node_modules
-// (discovery); the icons extension must be on only for the cases that ask for it.
-mermaid.initialize({ discovery: false });
-
-// A Mermaid instance with the icons extension and these packs.
+// A Mermaid instance with the icons extension and these packs. Since beta.5 Mermaid has no Node
+// entry that discovers plugins, so the default instance never has the extension.
 function withIcons(packs) {
   const m = createMermaid();
-  m.initialize({ discovery: false });
   m.registerExternalDiagrams([icons]);
   m.registerIconPacks(packs);
   return m;

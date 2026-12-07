@@ -1,14 +1,10 @@
 {
-  "columns": 64,
-  "rows": 4,
+  "columns": 75,
+  "rows": 5,
   "warnings": [
     {
       "code": "ASCII_DROPPED",
       "message": "Text output has no bold and italic text; dropped."
-    },
-    {
-      "code": "HTML_DROPPED",
-      "message": "Labels do not draw <script>."
     }
   ]
 }

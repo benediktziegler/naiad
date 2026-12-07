@@ -5,7 +5,7 @@
   },
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons not rendered: bad:x (pack \"bad\" is not Iconify JSON). Icons outside labels get no glyph."
+    "message": "Icons not rendered: bad:x (pack \"bad\" is not Iconify JSON). Icons outside labels get the diagram's fallback."
   },
   {
     "code": "ICON_SIMPLIFIED",
