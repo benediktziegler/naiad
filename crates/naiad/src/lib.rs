@@ -966,7 +966,7 @@ fn renderer(id: &str) -> Option<RenderFn> {
             naiad_requirement::render_preprocessed(
                 src,
                 pre,
-                &requirement_config(o),
+                &o.requirement,
                 theme,
                 &naiad_core::text::TableMeasurer,
                 &o.id,
@@ -1080,20 +1080,6 @@ fn agentflow_config(o: &Options) -> naiad_agentflow::AgentflowConfig {
     config
 }
 
-/// The `requirement` section with `flowchart.curve`, which upstream draws its lines with.
-/// Upstream's config has no `flowchart.curve` unless the source or options set one, and text
-/// output warns about any curve set; `Options` holds the default (`rounded`) in its place, so
-/// that one counts as unset (an explicit `rounded` does not warn, unlike upstream).
-#[cfg(feature = "requirement")]
-fn requirement_config(o: &Options) -> naiad_requirement::RequirementConfig {
-    let mut config = o.requirement.clone();
-    #[cfg(feature = "flowchart")]
-    {
-        config.curve = o.flowchart.curve.clone().filter(|c| c != "rounded");
-    }
-    config
-}
-
 /// How a diagram this build draws as text is drawn.
 type AsciiFn = fn(
     &str,
@@ -1134,7 +1120,7 @@ fn ascii_renderer(id: &str) -> Option<AsciiFn> {
             naiad_requirement::render_ascii_preprocessed(
                 src,
                 pre,
-                &requirement_config(o),
+                &o.requirement,
                 theme,
                 ascii,
                 layout,
@@ -2463,10 +2449,10 @@ mod tests {
             r#"{"requirement":{"useMaxWidth":false,"rect_fill":"red","nope":1}}"#,
         )
         .unwrap();
-        assert!(!requirement_config(&o).use_max_width);
+        assert!(!o.requirement.use_max_width);
         assert_eq!(o.unknown_keys(), ["requirement.nope"]);
         // Every config key is in the key tree.
-        let all = r##"{"useMaxWidth":true,"rect_fill":"#f9f9f9","text_color":"#333","rect_border_size":"0.5px","rect_border_color":"#bbb","rect_min_width":200,"rect_min_height":200,"fontSize":14,"rect_padding":10,"line_height":20}"##;
+        let all = r##"{"useMaxWidth":true,"rect_fill":"#f9f9f9","text_color":"#333","rect_border_size":"0.5px","rect_border_color":"#bbb","rect_min_width":200,"rect_min_height":200,"fontSize":14,"rect_padding":10,"line_height":20,"curve":"linear"}"##;
         let config: naiad_requirement::RequirementConfig = serde_json::from_str(all).unwrap();
         let keys = serde_json::to_value(config).unwrap();
         let keys = keys.as_object().unwrap();

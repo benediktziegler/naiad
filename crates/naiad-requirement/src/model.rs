@@ -34,6 +34,22 @@ pub enum BoxFields {
     },
 }
 
+/// A drawn text of a box that may be a markdown string: its name or a written field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MarkdownField {
+    /// The box's name.
+    Name,
+    /// The `id` field.
+    RequirementId,
+    /// The `text` field.
+    Text,
+    /// The `type` field.
+    Type,
+    /// The `docref` field.
+    DocRef,
+}
+
 /// A requirement or an element.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +67,11 @@ pub struct ReqBox {
     /// Its fields.
     #[serde(flatten)]
     pub fields: BoxFields,
+    /// The texts written as a markdown string (`"`…`"`), in field order: the parser drops the
+    /// quotes, so such a text keeps its backticks, as v12 stored it, and only this mark says it
+    /// is markdown. Empty when there is none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub markdown: Vec<MarkdownField>,
 }
 
 impl ReqBox {

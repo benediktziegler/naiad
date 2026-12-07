@@ -17,13 +17,16 @@ use naiad_core::layout::{
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
-    Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with, v12_label,
+    Font, Inline, LabelBox, LabelOptions, LabelSource, Markup, Measurer, Style, layout_label_with,
 };
 use naiad_core::theme::Theme;
 
-use crate::model::{BoxFields, Relation, ReqBox, RequirementModel};
+use crate::model::{BoxFields, MarkdownField, Relation, ReqBox, RequirementModel};
 use naiad_core::shared::graph::text_style;
-use naiad_core::shared::route::{Curve, curve_kind, curve_routing};
+use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
+
+/// The curve a relation is drawn with when neither `requirement.curve` nor `curve` sets one.
+pub const REQUIREMENT_CURVE: Curve = Curve::Rounded;
 
 /// The requirement diagram's px metrics (upstream `REQUIREMENT_METRICS`).
 pub mod metrics {
@@ -168,9 +171,24 @@ impl Part {
     }
 }
 
-/// v12's head and body lines, in order: an empty field draws nothing.
-pub fn lines_of(b: &ReqBox) -> (String, Vec<(Part, String)>) {
-    let (kind, fields): (&str, Vec<(Part, &str, &str)>) = match &b.fields {
+/// The lines of a box: its kind, its name and its body lines, each with whether it was written
+/// as a markdown string.
+#[derive(Debug, Clone)]
+pub struct BoxLines {
+    /// `<<Kind>>`.
+    pub kind: String,
+    /// The name, and whether it is markdown.
+    pub name: (String, bool),
+    /// The body lines, each `Key: value`, and whether the value is markdown.
+    pub body: Vec<(Part, String, bool)>,
+}
+
+/// v12's head and body lines, in order: an empty field draws nothing. A markdown string
+/// ([`ReqBox::markdown`]) is given without its backticks, marked.
+pub fn lines_of(b: &ReqBox) -> BoxLines {
+    // A line: which part it is, its key, its value and the field it is, when one may be markdown.
+    type Field<'f> = (Part, &'f str, &'f str, Option<MarkdownField>);
+    let (kind, fields): (&str, Vec<Field<'_>>) = match &b.fields {
         BoxFields::Requirement {
             kind,
             requirement_id,
@@ -180,23 +198,49 @@ pub fn lines_of(b: &ReqBox) -> (String, Vec<(Part, String)>) {
         } => (
             kind,
             vec![
-                (Part::Id, "ID", requirement_id),
-                (Part::Text, "Text", text),
-                (Part::Risk, "Risk", risk),
-                (Part::Verification, "Verification", verify_method),
+                (
+                    Part::Id,
+                    "ID",
+                    requirement_id,
+                    Some(MarkdownField::RequirementId),
+                ),
+                (Part::Text, "Text", text, Some(MarkdownField::Text)),
+                (Part::Risk, "Risk", risk, None),
+                (Part::Verification, "Verification", verify_method, None),
             ],
         ),
         BoxFields::Element { ty, doc_ref } => (
             "Element",
-            vec![(Part::Type, "Type", ty), (Part::DocRef, "Doc Ref", doc_ref)],
+            vec![
+                (Part::Type, "Type", ty, Some(MarkdownField::Type)),
+                (
+                    Part::DocRef,
+                    "Doc Ref",
+                    doc_ref,
+                    Some(MarkdownField::DocRef),
+                ),
+            ],
         ),
+    };
+    let written = |text: &str, field: Option<MarkdownField>| -> (String, bool) {
+        match field {
+            Some(f) if b.markdown.contains(&f) => (text[1..text.len() - 1].to_owned(), true),
+            _ => (text.to_owned(), false),
+        }
     };
     let body = fields
         .into_iter()
-        .filter(|(_, _, v)| !v.is_empty())
-        .map(|(part, key, v)| (part, format!("{key}: {v}")))
+        .filter(|(_, _, v, _)| !v.is_empty())
+        .map(|(part, key, v, field)| {
+            let (text, markdown) = written(v, field);
+            (part, format!("{key}: {text}"), markdown)
+        })
         .collect();
-    (angled(kind), body)
+    BoxLines {
+        kind: angled(kind),
+        name: written(&b.name, Some(MarkdownField::Name)),
+        body,
+    }
 }
 
 /// One line of a box.
@@ -282,22 +326,32 @@ pub struct RequirementLayout<'a> {
 struct Env<'m> {
     font: Font,
     measurer: &'m dyn Measurer,
+    theme: &'m Theme,
     inline: &'m Inline,
     styles: HashMap<String, Rc<CheckedStyle>>,
 }
 
 impl Env<'_> {
-    fn measure(&self, text: &str, font: &Font, bits: Style) -> LabelBox {
-        let (shown, mode) = v12_label(text);
+    /// `written` says whether the text may be markdown (`Some`: the mark the parser made, read
+    /// through the label handler), or is drawn as written (`None`: a text no author wrote).
+    fn measure(&self, text: &str, font: &Font, bits: Style, written: Option<bool>) -> LabelBox {
+        let source = match written {
+            None => LabelSource {
+                text: text.to_owned(),
+                markup: Markup::Plain,
+            },
+            Some(markdown) => self.theme.read_label(text, markdown),
+        };
         layout_label_with(
-            &shown,
+            &source.text,
             font,
             f64::INFINITY,
             self.measurer,
             LabelOptions {
                 inline: Some(self.inline),
                 style: bits,
-                ..mode
+                markup: source.markup,
+                ..LabelOptions::default()
             },
         )
     }
@@ -319,17 +373,23 @@ impl Env<'_> {
 fn box_view<'a>(b: &'a ReqBox, env: &mut Env<'_>, warnings: &mut Vec<Diagnostic>) -> BoxView<'a> {
     let style = env.style_of(&b.styles, warnings);
     let (f, bits) = text_style(&style, &env.font);
-    let (kind, body) = lines_of(b);
+    let content = lines_of(b);
     let head = [
-        (Part::Kind, env.measure(&kind, &f, bits)),
+        (Part::Kind, env.measure(&content.kind, &f, bits, None)),
         (
             Part::Name,
-            env.measure(&b.name, &f, Style(bits.0 | Style::BOLD.0)),
+            env.measure(
+                &content.name.0,
+                &f,
+                Style(bits.0 | Style::BOLD.0),
+                Some(content.name.1),
+            ),
         ),
     ];
-    let body: Vec<(Part, LabelBox)> = body
+    let body: Vec<(Part, LabelBox)> = content
+        .body
         .iter()
-        .map(|(part, text)| (*part, env.measure(text, &f, bits)))
+        .map(|(part, text, markdown)| (*part, env.measure(text, &f, bits, Some(*markdown))))
         .collect();
     let widest = head
         .iter()
@@ -391,15 +451,22 @@ fn cell_box_view<'a>(
     let pad = units.builder.node_pad;
     let style = env.style_of(&b.styles, warnings);
     let font = env.font.clone();
-    let (kind, body) = lines_of(b);
+    let content = lines_of(b);
     let head = [
-        (Part::Kind, env.measure(&kind, &font, Style(0))),
-        (Part::Name, env.measure(&b.name, &font, Style(0))),
+        (
+            Part::Kind,
+            env.measure(&content.kind, &font, Style(0), None),
+        ),
+        (
+            Part::Name,
+            env.measure(&content.name.0, &font, Style(0), Some(content.name.1)),
+        ),
     ];
-    let body: Vec<(Part, LabelBox, Vec<f64>)> = body
+    let body: Vec<(Part, LabelBox, Vec<f64>)> = content
+        .body
         .iter()
-        .map(|(part, text)| {
-            let label = env.measure(text, &font, Style(0));
+        .map(|(part, text, markdown)| {
+            let label = env.measure(text, &font, Style(0), Some(*markdown));
             let key = text
                 .find(": ")
                 .map_or(1.0, |k| (text[..k].encode_utf16().count() + 2) as f64);
@@ -474,7 +541,7 @@ fn dir_of(s: &str) -> Dir {
 }
 
 /// Measures the model and builds the graph the layout engine gets, in `units` (px for SVG,
-/// the cell profile for text). `curve` is the `flowchart.curve` the config sets.
+/// the cell profile for text). `curve` is the `requirement.curve` the config sets.
 pub fn prepare<'a>(
     model: &'a RequirementModel,
     theme: &Theme,
@@ -491,6 +558,7 @@ pub fn prepare<'a>(
             weight: 400,
         },
         measurer,
+        theme,
         inline: theme.inline(),
         styles: HashMap::new(),
     };
@@ -517,14 +585,13 @@ pub fn prepare<'a>(
             relation: r,
             source: source.clone(),
             target: target.clone(),
-            label: env.measure(&angled(&r.kind), &env.font, Style(0)),
+            label: env.measure(&angled(&r.kind), &env.font, Style(0), None),
             contains: r.kind == "contains",
         });
     }
-    let curve = curve_kind(
-        Some(curve.unwrap_or("rounded")),
-        Some(&mut |w| warnings.push(w)),
-    );
+    let mut curves = CurveResolver::new(theme.curve(), REQUIREMENT_CURVE);
+    let curve = curves.curve(&[curve]);
+    warnings.append(&mut curves.reporter.warnings);
     let (graph, markers) = if cells {
         (cell_graph(model, &boxes, &relations, units), None)
     } else {

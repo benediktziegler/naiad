@@ -19,7 +19,7 @@ use crate::model::RequirementModel;
 
 /// Draws a requirement diagram as text: `\n` line ends, no trailing spaces. Warns once per
 /// feature kind it drops, and once for relations no free lane was found for. `curve` is the
-/// `flowchart.curve` the config sets.
+/// `requirement.curve` the config sets; the root `curve` stands in for it where it sets none.
 ///
 /// # Errors
 ///
@@ -41,7 +41,12 @@ pub fn ascii(
     let laid = layout(&p.graph)?;
     let repaired = repair_routes(&p.graph, &laid, theme.limits().max_layout_work)
         .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
-    warnings.extend(warnings::ascii_warnings(model, &p, curve));
+    // The curve the config sets (D733): `requirement.curve`, else the root `curve`.
+    warnings.extend(warnings::ascii_warnings(
+        model,
+        &p,
+        curve.or_else(|| theme.curve()),
+    ));
     warnings.extend(route_warning(&repaired.unresolved, "relations"));
     Ok(draw::draw_requirement(
         &p,
