@@ -2,9 +2,9 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well. naiad is pinned to `13.0.0-alpha.4` (2026-11-26)
-since; what alpha.2, alpha.3 and alpha.4 changed is under "Mermaid 13.0.0-alpha.2", "Mermaid
-13.0.0-alpha.3" and "Mermaid 13.0.0-alpha.4" below.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0-beta.5` (2026-12-04)
+since; what alpha.2, alpha.3, alpha.4 and beta.5 changed is under "Mermaid 13.0.0-alpha.2",
+"Mermaid 13.0.0-alpha.3", "Mermaid 13.0.0-alpha.4" and "Mermaid 13.0.0-beta.5" below.
 
 ## Pipeline
 
@@ -191,6 +191,48 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   though every case upstream rejects but five is rejected by naiad too. Each is now ported from
   v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
+
+## Mermaid 13.0.0-beta.5
+
+Released 2026-12-04 under the new `v13-beta` dist-tag (`v13-alpha` stays at alpha.4); the
+packages are at beta.1 to beta.5, `@mermaid-js/shared` at beta.2. Of 6,625 goldens about 1,410
+cases changed besides the version text. `mermaid` has no Node entry any more, so it discovers
+no plugins there, and `initialize({ discovery: false })` warns `CONFIG_UNKNOWN_KEY`;
+`generate.mjs` no longer passes it. The core changes, in naiad's `naiad-core`:
+
+- **Theme.** Colours picked for contrast (`contrast()`) compose: a contrast of contrasts is one
+  partition of the background's luminance, written as nested relative colours in linear sRGB
+  (`color(from … srgb-linear …)`). `slot()` reads a diagram table's palette variables, opacity
+  takes a percentage, and `bandBkg` is gone. `baseScalesFor` moved to `theme/specs/base-scales`.
+- **Config.** `markdownAlwaysOn` (a boolean) is an appearance key; `curve` no longer chains
+  into the diagram sections; a colour function in a `themeVariables` value from diagram text
+  warns `THEME_VARIABLE_DROPPED`. The root `grid` section belongs to the new `grid` engine,
+  which naiad does not have yet.
+- **Preprocess.** An unclosed directive takes the word after its name (else the rest of the
+  text) and warns instead of failing; directives above the front matter apply; front matter may
+  follow blank lines, comments and directives; an indented opener whose closer is not indented
+  warns `FRONT_MATTER_IGNORED`.
+- **Labels.** `labelSource` reads a label once: a written `\n` is a line break outside math, and
+  a "`…`" string (or every label, with `markdownAlwaysOn`) is markdown; `MARKDOWN_NOT_READ`
+  warns about markdown in a plain label. `layoutLabel` no longer reads `\n`, keeps `<script>`
+  and `<style>` as text and no longer warns `HTML_DROPPED`; it draws `sub`, `sup`, `u`/`ins` and
+  `s`/`strike`/`del`, and breaks lines after punctuation as UAX #14 allows.
+- **securityLevel** has three levels: `strict` (the default), `loose` and `stricter` (relative
+  links only). `default`, `antiscript` and `sandbox` warn and act as `strict`.
+- **Styles.** Colour functions have their arguments checked, and a style split at commas
+  inside a function is joined again.
+- **Layered engine.** A node may lean to one side (`bias`), which a self-loop's room now uses:
+  a node grows on the side its loop is drawn on. Cycles are broken from the sources first.
+  Edges name ports (`LayoutEdge.ports`, D794), each held at a point of a side, beside or behind
+  its node, with facing ports laid out again when they land on the wrong side. A group's title
+  that a route crosses moves along its band. `layered` no longer draws named sides: the diagram
+  passes its model to `honour_sides` (`naiad_core::layout::sides`), which now spreads the ends
+  on one side, routes clear of earlier routes and places labels beside them.
+- **Compass** moves a node when a later link asks for another side (D720), links the members
+  of a group that one outside node reaches through two sides, and moves routes off nodes and
+  off edges they run along (D721).
+- Not ported yet: the `grid` layout engine (`@mermaid-js/core/layout/grid`, no corpus case uses
+  it), and the diagram changes, which follow per diagram.
 
 ## Mermaid 13.0.0-alpha.4
 

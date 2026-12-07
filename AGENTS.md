@@ -216,7 +216,7 @@ never written by hand.
   upstream's config shape (`{"flowchart": {"curve": "linear"}}`), read as `naiad::Options`.
   A config with `iconPacks` (Iconify packs) renders with `@mermaid-js/plugin-icons`
   registered (naiad's built-in icons extension); every other case renders without it
-  (`generate.mjs` turns off Mermaid's plugin discovery).
+  (Mermaid has no Node entry since 13.0.0-beta.5, so it discovers no plugins there).
 - `conformance/corpus/detect/`: cases about detection and front matter rather than one
   diagram (unsupported types, unclosed front matter, YAML errors).
 - `conformance/golden/<diagram>/<case>.svg`, or `<case>.error.json` when upstream rejects
