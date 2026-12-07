@@ -108,7 +108,7 @@ pub fn render_preprocessed(
         &options,
         &theme.value("fontFamily"),
         measurer,
-        theme.inline(),
+        &theme,
         &mut diagnostics,
     ) {
         Ok(l) => l,

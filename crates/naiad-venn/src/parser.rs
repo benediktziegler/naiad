@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-venn 13.0.0-beta.5, `src/parser/parser.ts`,
 // `src/parser/warnings.ts`, `src/parser/detect.ts`, `src/codes.ts` and `src/sizes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -165,6 +165,13 @@ pub fn parse_with_limits(
     p.warn();
     p.diags.sort_by_key(|d| d.range.0);
     let in_text = p.title.as_deref().map(title_text).unwrap_or_default();
+    // An in-text title written as `"`…`"` is a markdown string, which the model marks, as its
+    // quotes are gone (#1368).
+    let title_markdown = !in_text.is_empty()
+        && p.title.as_deref().is_some_and(|w| {
+            let units: Vec<u16> = naiad_core::preprocess::js_trim(w).encode_utf16().collect();
+            is_markdown_image(&units)
+        });
     let title = if in_text.is_empty() {
         pre.front_matter
             .as_ref()
@@ -188,6 +195,7 @@ pub fn parse_with_limits(
         text_nodes: p.text_nodes.into_iter().map(|s| s.value).collect(),
         styles: p.styles.into_iter().map(|s| s.value).collect(),
         title,
+        title_markdown,
     };
     (model, diagnostics)
 }
@@ -223,6 +231,8 @@ struct Name {
 /// A label and a size after the ids.
 struct Tail {
     label: Option<String>,
+    /// The label is a markdown string (`["`…`"]`, #1368).
+    markdown: bool,
     size: Option<f64>,
     end: usize,
 }
@@ -631,25 +641,34 @@ impl<'a> VennParser<'a> {
     }
 
     /// `[ label ]`: the label as v12's DB kept it (an empty one is none), and where it ends.
-    fn label(&mut self, end: usize) -> (Option<String>, usize) {
+    fn label(&mut self, end: usize) -> (Option<String>, usize, bool) {
         if !self.is(LABEL_KINDS) {
-            return (None, end);
+            return (None, end, false);
         }
         let raw = self.raw();
-        let at = self.range().1;
+        let (from, at) = self.range();
         self.i += 1;
         if raw.is_empty() {
-            (None, at)
+            (None, at, false)
         } else {
-            (Some(normalize_text(&raw)), at)
+            // `["`…`"]`: a markdown string (#1368), its quotes inside the brackets.
+            let quoted = self.src.get(from + 1..at.saturating_sub(1)).unwrap_or(&[]);
+            (Some(normalize_text(&raw)), at, is_markdown_image(quoted))
         }
+    }
+
+    /// Whether the id at `name` was written as a markdown string (`"`…`"`, #1368): its quotes
+    /// are gone from the model, and without them an id in backticks would be drawn as written.
+    fn markdown_id(&self, name: &Name) -> bool {
+        is_markdown_image(self.src.get(name.range.0..name.range.1).unwrap_or(&[]))
     }
 
     /// `[ label ] [ ":" NUMERIC ]` after the ids ending at `end`.
     fn tail(&mut self, end: usize) -> Rule<Tail> {
-        let (label, end) = self.label(end);
+        let (label, end, markdown) = self.label(end);
         let mut tail = Tail {
             label,
+            markdown,
             size: None,
             end,
         };
@@ -684,7 +703,12 @@ impl<'a> VennParser<'a> {
         let range = (start, tail.end);
         let ast = self.id(format!("set:{}", esc(&name.name)));
         self.known_sets.insert(name.name.clone());
-        self.add_subset(ast, vec![name.name], 1, &tail, range);
+        let drawn = if tail.label.is_none() {
+            self.markdown_id(&name)
+        } else {
+            tail.markdown
+        };
+        self.add_subset(ast, vec![name.name], 1, (&tail, drawn), range);
         Ok(Node::Set)
     }
 
@@ -725,7 +749,8 @@ impl<'a> VennParser<'a> {
             self.error(VENN_UNKNOWN_SET, message, r);
             return Ok(Node::Other);
         }
-        self.add_subset(ast, sets, members.len(), &tail, range);
+        let drawn = tail.markdown;
+        self.add_subset(ast, sets, members.len(), (&tail, drawn), range);
         Ok(Node::Other)
     }
 
@@ -757,10 +782,15 @@ impl<'a> VennParser<'a> {
         }
         let name = self.name_at(self.i);
         self.i += 1;
-        let (label, end) = if number {
-            (None, name.range.1)
+        let (label, end, markdown) = if number {
+            (None, name.range.1, false)
         } else {
             self.label(name.range.1)
+        };
+        let drawn = if label.is_none() {
+            !number && self.markdown_id(&name)
+        } else {
+            markdown
         };
         let range = (start, end);
         let ast = self.id(format!("text:{}", esc(&name.name)));
@@ -773,6 +803,7 @@ impl<'a> VennParser<'a> {
                 sets,
                 id: name.name,
                 label,
+                markdown: drawn,
             },
             range,
             what: Some("the text node"),
@@ -857,7 +888,7 @@ impl<'a> VennParser<'a> {
         ast: String,
         sets: Vec<String>,
         written: usize,
-        tail: &Tail,
+        (tail, drawn): (&Tail, bool),
         range: (usize, usize),
     ) {
         self.current_sets = Some(sets.clone());
@@ -868,6 +899,7 @@ impl<'a> VennParser<'a> {
                 sets,
                 size: tail.size.unwrap_or(10.0 / (n * n)),
                 label: tail.label.clone(),
+                markdown: drawn,
             },
             range,
             what: None,
@@ -1046,4 +1078,18 @@ fn explain_characters(text: &str) -> Option<&'static str> {
         return Some("a venn statement takes no brackets but a `[label]`");
     }
     None
+}
+
+/// Whether a token's text is a quoted markdown string: `/^(["'])`[^`]*`\1$/` (#1368).
+fn is_markdown_image(units: &[u16]) -> bool {
+    let n = units.len();
+    if n < 4 {
+        return false;
+    }
+    let (q, tick) = (units[0], u16::from(b'`'));
+    (q == u16::from(b'"') || q == u16::from(b'\''))
+        && units[n - 1] == q
+        && units[1] == tick
+        && units[n - 2] == tick
+        && !units[2..n - 2].contains(&tick)
 }
