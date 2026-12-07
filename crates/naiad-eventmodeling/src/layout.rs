@@ -9,7 +9,9 @@ use naiad_core::jsnum;
 use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
 
 use crate::convert::expand_tabs;
+use crate::detour::detour_routes;
 use crate::model::EventModel;
+use crate::self_loop::plan_departures;
 use crate::structure::{Band, event_model_structure};
 use crate::under::{Sized, Under, plan_under};
 
@@ -59,6 +61,56 @@ pub mod metrics {
     pub const UNDER_STEP: f64 = 10.0;
     /// A self loop's distance from the box's right edge.
     pub const SELF_LOOP_INSET: f64 = 10.0;
+    /// How near a box a relation's segment may come before it takes a detour.
+    pub const RELATION_GAP: f64 = 5.0;
+    /// How far a detour's column keeps from every box and lane label.
+    pub const DETOUR_CLEARANCE: f64 = 10.0;
+    /// How far apart detour columns and moved ends keep.
+    pub const DETOUR_STEP: f64 = 8.0;
+    /// Between the runs of a gap, off its middle.
+    pub const DETOUR_RUN_STEP: f64 = 3.0;
+    /// How far a run keeps from the lanes on both sides of its gap.
+    pub const DETOUR_RUN_MARGIN: f64 = 2.0;
+    /// How far outside its two boxes a detour's column may run.
+    pub const DETOUR_REACH: f64 = 100.0;
+}
+
+/// Where a cross-lane relation leaves its source and meets its target, as fractions of each
+/// box's width (v12 `renderer.ts`: `(width * 2) / 3` of the source's, `width / 3` of the
+/// target's), numerator and denominator, so the arithmetic is v12's. Shares, not lengths.
+pub const SOURCE_ANCHOR: (f64, f64) = (2.0, 3.0);
+/// Where a cross-lane relation meets its target ([`SOURCE_ANCHOR`]).
+pub const TARGET_ANCHOR: (f64, f64) = (1.0, 3.0);
+
+/// `width` times a fraction, multiplied first as v12 did.
+pub fn share(width: f64, (n, d): (f64, f64)) -> f64 {
+    (width * n) / d
+}
+
+/// Where the `k`-th of `n` relations that leave one side of a box leaves it (D743): the first at
+/// v12's ⅔, the others `⅓ / (n + 1)` of the width apart to the right of it, so none reaches the
+/// corner. Shares, not lengths.
+pub fn departure(width: f64, k: usize, n: usize) -> f64 {
+    if k == 0 {
+        share(width, SOURCE_ANCHOR)
+    } else {
+        share(width, SOURCE_ANCHOR) + (share(width, TARGET_ANCHOR) * k as f64) / (n as f64 + 1.0)
+    }
+}
+
+/// Where the `k`-th of `n` relations that leave the bottom of a box with a self loop leaves it
+/// (D743, D659): left of the loop's left leg, so none leaves inside the loop. The last leaves at
+/// v12's ⅔ when that is left of the leg, else `DETOUR_STEP` left of the leg; the others
+/// `⅓ / (n + 1)` of the width apart to the left of it, so their order stays their targets'.
+pub fn departure_before_loop(width: f64, k: usize, n: usize) -> f64 {
+    let leg = width - m::SELF_LOOP_INSET - m::SELF_LOOP_WIDTH;
+    let two_thirds = share(width, SOURCE_ANCHOR);
+    let last = if two_thirds < leg {
+        two_thirds
+    } else {
+        leg - m::DETOUR_STEP
+    };
+    last - (share(width, TARGET_ANCHOR) * (n - 1 - k) as f64) / (n as f64 + 1.0)
 }
 
 use metrics as m;
@@ -171,6 +223,8 @@ pub struct RelationLayout {
     pub points: Vec<Point>,
     /// The arrowhead: base corner, tip, base corner.
     pub head: [Point; 3],
+    /// It would meet another box but no detour fitted, so v12's segment stands (D743).
+    pub no_detour: bool,
 }
 
 /// The laid-out event model.
@@ -378,11 +432,41 @@ pub fn layout_event_model(
             }
         })
         .collect();
-    let relations: Vec<RelationLayout> = structure
+    let plan = plan_departures(
+        &structure.relations,
+        &boxes,
+        &lanes,
+        &under_boxes_of(&under.routes, &structure.relations),
+    );
+    let first: Vec<RelationLayout> = structure
         .relations
         .iter()
         .enumerate()
-        .map(|(k, r)| relation_of(r, &boxes, &lanes, under.routes.get(&k)))
+        .map(|(k, r)| {
+            relation_of(
+                r,
+                &boxes,
+                &lanes,
+                under.routes.get(&k),
+                plan.departures.get(&k).copied(),
+                plan.loops.get(&r.source).copied(),
+            )
+        })
+        .collect();
+    // A relation between lanes that would meet another box takes a detour (D743).
+    let lines = detour_routes(&first, &boxes, &lanes);
+    let relations: Vec<RelationLayout> = first
+        .into_iter()
+        .zip(lines)
+        .map(|(r, line)| {
+            let head = head_of(&line.points);
+            RelationLayout {
+                points: line.points,
+                head,
+                no_detour: line.no_detour,
+                ..r
+            }
+        })
         .collect();
     let bounds = inflate(union(&drawn(&lanes, &boxes, &relations)), padding);
     EventModelLayout {
@@ -544,22 +628,21 @@ fn relation_of(
     boxes: &[BoxLayout],
     lanes: &[LaneLayout],
     below: Option<&Under>,
+    leaves: Option<f64>,
+    legs: Option<(f64, f64)>,
 ) -> RelationLayout {
     let s = &boxes[r.source].rect;
     let t = &boxes[r.target].rect;
     let lane_y = |l: usize| lanes.get(l).map_or(0.0, |l| l.rect.y);
     let lane_top = lane_y(boxes[r.source].lane);
     let (route, points) = if r.source == r.target {
-        let to = s.x + s.width - m::SELF_LOOP_INSET;
+        let (from, end) = legs.unwrap_or_else(|| {
+            let to = s.x + s.width - m::SELF_LOOP_INSET;
+            (to - m::SELF_LOOP_WIDTH, to)
+        });
         (
             Route::SelfLoop,
-            under_row(
-                s,
-                s,
-                to - m::SELF_LOOP_WIDTH,
-                to,
-                s.y + s.height + m::SELF_LOOP_DEPTH,
-            ),
+            under_row(s, s, from, end, s.y + s.height + m::SELF_LOOP_DEPTH),
         )
     } else if let Some(b) = below {
         (
@@ -586,11 +669,11 @@ fn relation_of(
             if up { Route::Up } else { Route::Down },
             vec![
                 Point {
-                    x: s.x + (s.width * 2.0) / 3.0,
+                    x: leaves.unwrap_or_else(|| s.x + share(s.width, SOURCE_ANCHOR)),
                     y: if up { s.y } else { s.y + s.height },
                 },
                 Point {
-                    x: t.x + t.width / 3.0,
+                    x: t.x + share(t.width, TARGET_ANCHOR),
                     y: if up { t.y + t.height } else { t.y },
                 },
             ],
@@ -598,6 +681,7 @@ fn relation_of(
     };
     let head = head_of(&points);
     RelationLayout {
+        no_detour: false,
         source: r.source,
         target: r.target,
         inferred: r.inferred,
@@ -627,19 +711,9 @@ fn under_row(s: &Rect, t: &Rect, from: f64, to: f64, channel: f64) -> Vec<Point>
     ]
 }
 
-/// v12's arrowhead (`0 0, 10 3.5, 0 7`, tip at the line's end) along the last segment.
-fn head_of(points: &[Point]) -> [Point; 3] {
-    let tip = points[points.len() - 1];
-    let from = if points.len() >= 2 {
-        points[points.len() - 2]
-    } else {
-        tip
-    };
-    let dx = tip.x - from.x;
-    let dy = tip.y - from.y;
-    let length = jsnum::hypot(dx, dy);
-    let ux = if length > 0.0 { dx / length } else { 0.0 };
-    let uy = if length > 0.0 { dy / length } else { 1.0 };
+/// The arrowhead with its tip at `tip`, pointing along the unit vector (`ux`, `uy`): base
+/// corner, tip, base corner.
+pub fn head_at(tip: Point, ux: f64, uy: f64) -> [Point; 3] {
     let bx = tip.x - ux * m::HEAD_LENGTH;
     let by = tip.y - uy * m::HEAD_LENGTH;
     let half = m::HEAD_WIDTH / 2.0;
@@ -654,6 +728,36 @@ fn head_of(points: &[Point]) -> [Point; 3] {
             y: by - ux * half,
         },
     ]
+}
+
+/// v12's arrowhead (`0 0, 10 3.5, 0 7`, tip at the line's end) along the last segment.
+fn head_of(points: &[Point]) -> [Point; 3] {
+    let tip = points[points.len() - 1];
+    let from = if points.len() >= 2 {
+        points[points.len() - 2]
+    } else {
+        tip
+    };
+    let dx = tip.x - from.x;
+    let dy = tip.y - from.y;
+    let length = jsnum::hypot(dx, dy);
+    let ux = if length > 0.0 { dx / length } else { 0.0 };
+    let uy = if length > 0.0 { dy / length } else { 1.0 };
+    head_at(tip, ux, uy)
+}
+
+/// The box indices that have an `under` route ending on their bottom edge.
+fn under_boxes_of(
+    routes: &std::collections::HashMap<usize, Under>,
+    relations: &[crate::structure::StructRelation],
+) -> std::collections::HashSet<usize> {
+    let mut out = std::collections::HashSet::new();
+    for k in routes.keys() {
+        let r = &relations[*k];
+        out.insert(r.source);
+        out.insert(r.target);
+    }
+    out
 }
 
 /// Every drawn part as a rectangle.

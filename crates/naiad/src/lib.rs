@@ -2459,7 +2459,7 @@ mod tests {
         let yaml: String = keys.keys().map(|k| format!("    {k}: null\n")).collect();
         let src = format!("---\ntitle: T\nconfig:\n  requirement:\n{yaml}---\n{src}");
         let r = render_with_warnings(&src, &Options::default()).unwrap();
-        assert_eq!(keys.len(), 10);
+        assert_eq!(keys.len(), 11);
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert!(r.svg.contains(">T</text>"), "{}", r.svg);
     }

@@ -7,11 +7,13 @@
 
 mod config;
 mod convert;
+mod detour;
 mod layout;
 mod lexer;
 mod model;
 mod parser;
 mod render;
+mod self_loop;
 mod structure;
 mod tokens;
 mod under;
@@ -34,6 +36,28 @@ use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig, tables};
 use naiad_core::{Error, Rendered, Severity};
+
+/// The curve every relation but a self relation is drawn with, or `None` for today's look:
+/// neither `eventmodeling.curve` nor the root `curve` is set (D760). An unknown name draws
+/// `rounded` and warns `CURVE_UNKNOWN` once.
+fn relation_curve(
+    config: &config::EventModelingConfig,
+    theme: &Theme,
+    warnings: &mut Vec<naiad_core::Diagnostic>,
+) -> Option<naiad_core::shared::route::Curve> {
+    let own = config.curve_name();
+    let root = theme.curve();
+    if own.is_none() && root.is_none() {
+        return None;
+    }
+    let mut curves = naiad_core::shared::route::CurveResolver::new(
+        root,
+        naiad_core::shared::route::DEFAULT_CURVE,
+    );
+    let curve = curves.curve(&[own]);
+    warnings.append(&mut curves.reporter.warnings);
+    Some(curve)
+}
 
 /// The diagram id, as upstream's plugin names it.
 pub const ID: &str = "eventmodeling";
@@ -110,7 +134,8 @@ pub fn render_preprocessed(
         return Err(naiad_core::svg::non_finite_error(bad));
     }
     let use_max_width = config.use_max_width(&mut diagnostics);
-    let svg = render_event_model(&model, &laid, &theme, use_max_width, id);
+    let curve = relation_curve(config, &theme, &mut diagnostics);
+    let svg = render_event_model(&model, &laid, &theme, use_max_width, curve, id);
     Ok(Rendered {
         svg,
         warnings: diagnostics,

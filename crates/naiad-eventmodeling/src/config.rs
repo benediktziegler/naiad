@@ -34,9 +34,22 @@ pub struct EventModelingConfig {
     /// In the schema (32), read by nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub row_height: Option<Value>,
+    /// The curve every relation but a self relation is drawn with; unset, the root `curve`
+    /// applies, and unset too the relations keep v12's straight segments (D760).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<Value>,
 }
 
 impl EventModelingConfig {
+    /// The `curve` name as written: a value that is not a string reads as an unknown name.
+    pub fn curve_name(&self) -> Option<&str> {
+        match &self.curve {
+            Some(Value::String(s)) => Some(s),
+            Some(_) => Some(""),
+            None => None,
+        }
+    }
+
     /// `padding`, checked: a number (or a string that reads as one) of 0 or more that keeps
     /// the diagram finite, else the default with a warning.
     pub fn padding(&self, warn: &mut Vec<Diagnostic>) -> f64 {

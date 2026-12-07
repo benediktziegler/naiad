@@ -9,7 +9,12 @@ use naiad_core::svg::{Attr, PathBuilder, Root, SvgWriter, Value, open_root};
 use naiad_core::text::LabelBox;
 use naiad_core::theme::Theme;
 
-use crate::layout::{BoxLayout, EventModelLayout, LaneLayout, PlacedLabel, RelationLayout};
+use naiad_core::shared::route::{Curve, route_path};
+
+use crate::layout::{
+    BoxLayout, EventModelLayout, LaneLayout, PlacedLabel, Point, RelationLayout, Route, head_at,
+    metrics::HEAD_LENGTH,
+};
 use crate::model::EventModel;
 
 fn num(v: f64) -> Option<Value> {
@@ -67,6 +72,7 @@ pub fn render_event_model(
     layout: &EventModelLayout,
     theme: &Theme,
     use_max_width: bool,
+    curve: Option<Curve>,
     id: &str,
 ) -> String {
     let paint = Paints::of(theme);
@@ -100,7 +106,7 @@ pub fn render_event_model(
         draw_box(&mut w, b, layout.radius, &paint, size);
     }
     for r in &layout.relations {
-        draw_relation(&mut w, r, &paint);
+        draw_relation(&mut w, r, &paint, curve);
     }
     w.close();
     w.finish()
@@ -193,8 +199,33 @@ fn draw_box(w: &mut SvgWriter, b: &BoxLayout, radius: f64, paint: &Paints, size:
     w.close();
 }
 
-/// A relation: the line, and v12's marker as an inline polygon.
-fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints) {
+/// The layout's points as route points: `axis` is the direction of the leg that ends there.
+fn route_of(r: &RelationLayout) -> Vec<naiad_core::layout::RoutePoint> {
+    r.points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| naiad_core::layout::RoutePoint {
+            x: p.x,
+            y: p.y,
+            // `along` runs across; `down` and `up` run down or up, and so do the legs of
+            // `under` but its middle one.
+            axis: if r.route == Route::Along || (r.route == Route::Under && i == 2) {
+                naiad_core::layout::Axis::H
+            } else {
+                naiad_core::layout::Axis::V
+            },
+        })
+        .collect()
+}
+
+/// A relation: the line, and v12's marker as an inline polygon. With a curve set (D760) the
+/// line is drawn by the shared route path and the head follows the end of that path; a self
+/// relation, and every relation with no curve set, is drawn from the layout's points and head.
+fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints, curve: Option<Curve>) {
+    // A self relation is drawn from its own points whatever the curve (D760).
+    let routed = curve
+        .filter(|_| r.route != Route::SelfLoop)
+        .map(|kind| route_path(&route_of(r), kind, 0.0, HEAD_LENGTH));
     let mut d = PathBuilder::new();
     for (i, p) in r.points.iter().enumerate() {
         d = if i == 0 {
@@ -203,6 +234,14 @@ fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints) {
             d.line_to(p.x, p.y)
         };
     }
+    let path = match &routed {
+        Some(p) => p.d.clone(),
+        None => d.done(),
+    };
+    let head = match &routed {
+        Some(p) => head_at(Point { x: p.ex, y: p.ey }, p.edx, p.edy),
+        None => r.head,
+    };
     w.outline(
         "edge",
         "path",
@@ -210,13 +249,13 @@ fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints) {
             ("class", st("em-relation")),
             ("data-id", st(&r.id)),
             ("data-ast", r.ast_id.as_deref().and_then(st)),
-            ("d", st(&d.done())),
+            ("d", st(&path)),
             ("fill", st("none")),
             ("stroke", st(&paint.relation)),
             ("stroke-width", num(1.0)),
         ],
     );
-    let points: Vec<f64> = r.head.iter().flat_map(|p| [p.x, p.y]).collect();
+    let points: Vec<f64> = head.iter().flat_map(|p| [p.x, p.y]).collect();
     w.leaf(
         "polygon",
         &[

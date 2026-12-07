@@ -12,8 +12,8 @@
 //! - The ends on one box spread evenly between the ⅓ and ⅔ anchors (those whose other box is to
 //!   the left first, then those to the right), so a deeper channel's legs stay outside a
 //!   shallower one's run.
-//! - A self loop hangs `SELF_LOOP_DEPTH` under its box's bottom right corner; a relation that
-//!   runs under the loop takes a channel `UNDER_STEP` below it.
+//! - A self loop hangs `SELF_LOOP_DEPTH` under its box's bottom edge; a relation that runs under
+//!   a looped box takes a channel `UNDER_STEP` below it.
 
 use std::collections::{HashMap, HashSet};
 
@@ -146,7 +146,8 @@ fn channel(
         let k = row[p];
         let bottom = bottom_of(&boxes[k]);
         y = jsnum::max(y, bottom + m::UNDER_DROP);
-        if looped.contains(&k) && p < arc.b {
+        // A self loop hangs under its box's bottom, so any channel under that box runs below it.
+        if looped.contains(&k) {
             y = jsnum::max(y, bottom + m::SELF_LOOP_DEPTH + m::UNDER_STEP);
         }
     }
