@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-timeline 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -8,9 +8,10 @@
 use std::collections::HashMap;
 
 use naiad_core::preprocess::js_trim;
-use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value, check_color};
+use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value, check_color, check_css_color};
 use naiad_core::text::font_size_px;
 use naiad_core::theme::Theme;
+use naiad_core::{Diagnostic, Range};
 
 /// Red, green and blue (0–255) and alpha (0–1).
 type Rgba = [f64; 4];
@@ -24,6 +25,78 @@ use crate::model::{Direction, TimelineModel};
 
 /// v12's colour classes per palette.
 pub const PALETTE_SLOTS: usize = 12;
+
+/// Warning: author-set `cScale<n>`, `cScaleInv<n>` or `cScaleLabel<n>` theme variables that the
+/// active theme's timeline paint does not read (the redux family reads none of them, neo and
+/// neo-dark only `cScaleLabel`). The drawing ignores them; the message suggests the default
+/// theme, which reads all three (D766, #1326).
+pub const TIMELINE_PALETTE_IGNORED: &str = "TIMELINE_PALETTE_IGNORED";
+
+const SCALE_PALETTES: [&str; 3] = ["cScale", "cScaleInv", "cScaleLabel"];
+
+/// The `cScale` palettes the paint does not read, from the same theme variables that pick its
+/// branch: none in the classic themes, `cScale` and `cScaleInv` under a gradient (neo), all
+/// three where boxes take `mainBkg` / `nodeBorder` (redux).
+fn unread_palettes(theme: &Theme) -> &'static [&'static str] {
+    if !scale_colors(theme) {
+        return &SCALE_PALETTES;
+    }
+    if theme.gradient() {
+        &SCALE_PALETTES[..2]
+    } else {
+        &[]
+    }
+}
+
+/// An author's numbered `cScale` entry (`cScaleLabel3`), as core reads one (no leading zero):
+/// its palette and slot. `^(cScale(?:Inv|Label)?)(0|[1-9]\d?)$`.
+fn scale_slot(key: &str) -> Option<(&str, usize)> {
+    let digits = key.find(|c: char| c.is_ascii_digit())?;
+    let (palette, slot) = key.split_at(digits);
+    if !SCALE_PALETTES.contains(&palette) {
+        return None;
+    }
+    let ok = match slot.as_bytes() {
+        [b'0'] => true,
+        [a] | [a, _] => (b'1'..=b'9').contains(a) && slot.bytes().all(|c| c.is_ascii_digit()),
+        _ => false,
+    };
+    ok.then(|| (palette, slot.parse().unwrap_or(usize::MAX)))
+}
+
+/// One `TIMELINE_PALETTE_IGNORED` warning per render naming the author's `cScale<n>`,
+/// `cScaleInv<n>` and `cScaleLabel<n>` that the paint does not read (D766). `Theme` resolves an
+/// author's value but does not say whose a value is, so this reads the author's colours
+/// (`themeVariables` holding a colour the theme accepts, as venn does). A slot past the palette
+/// or a value the theme dropped is not counted.
+pub fn unread_palettes_warning(
+    theme: &Theme,
+    variables: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> Option<Diagnostic> {
+    let unread = unread_palettes(theme);
+    if unread.is_empty() {
+        return None;
+    }
+    let keys: Vec<&str> = variables?
+        .iter()
+        .filter(|(_, v)| v.as_str().is_some_and(|v| check_css_color(v).is_some()))
+        .map(|(k, _)| k.as_str())
+        .filter(|k| scale_slot(k).is_some_and(|(p, n)| unread.contains(&p) && n < PALETTE_SLOTS))
+        .collect();
+    if keys.is_empty() {
+        return None;
+    }
+    let them = if keys.len() == 1 { "it" } else { "them" };
+    Some(Diagnostic::warning(
+        TIMELINE_PALETTE_IGNORED,
+        format!(
+            "The active theme's timeline does not read {}, so the timeline ignores {them}. \
+             Set theme: default to use {them}.",
+            keys.join(", ")
+        ),
+        Range::default(),
+    ))
+}
 /// v12 `.eventWrapper { filter: brightness(120%) }`, computed into the colours.
 const EVENT_BRIGHTNESS: f64 = 1.2;
 /// v12 `svgDraw.js`: an event's label starts half its padding below the top, plus a shift.

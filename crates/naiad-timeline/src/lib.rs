@@ -19,7 +19,7 @@ pub use layout::{
 };
 pub use model::{Direction, Event, Period, Section, TimelineModel};
 pub use parser::{detect, parse, parse_with_limits};
-pub use render::{RenderContext, render_timeline};
+pub use render::{RenderContext, TIMELINE_PALETTE_IGNORED, render_timeline};
 
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
@@ -73,17 +73,17 @@ pub fn render_preprocessed(
     src: &str,
     pre: &Preprocessed,
     config: &TimelineConfig,
-    theme: &ThemeConfig,
+    theme_config: &ThemeConfig,
     measurer: &dyn Measurer,
     id: &str,
 ) -> Result<Rendered, Error> {
-    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme.limits);
+    let (model, mut diagnostics) = parser::parse_with_limits(src, Some(pre), &theme_config.limits);
     diagnostics.splice(0..0, pre.diagnostics.iter().cloned());
     if diagnostics.iter().any(|d| d.severity == Severity::Error) {
         return Err(Error::Parse { diagnostics });
     }
     let theme = Theme::with_tables(
-        theme,
+        theme_config,
         &[&naiad_core::theme::tables::TIMELINE],
         id,
         &mut diagnostics,
@@ -91,6 +91,10 @@ pub fn render_preprocessed(
     let mut warnings = diagnostics;
     let laid = layout_timeline(&model, config, &theme, measurer, &mut warnings);
     warnings.extend(theme.inline().take());
+    warnings.extend(render::unread_palettes_warning(
+        &theme,
+        theme_config.variables.as_ref(),
+    ));
     let ctx = RenderContext {
         theme: &theme,
         config,
