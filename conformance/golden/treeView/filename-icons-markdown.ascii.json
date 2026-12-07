@@ -1,0 +1,14 @@
+{
+  "columns": 25,
+  "rows": 8,
+  "warnings": [
+    {
+      "code": "MARKDOWN_NOT_READ",
+      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no icons (names kept); dropped."
+    }
+  ]
+}

@@ -31,7 +31,7 @@ pub use parser::{
 };
 pub use render::{ICON_NOT_RENDERED, render_tree_view};
 
-use naiad_core::ascii::{AsciiOptions, TextRendered};
+use naiad_core::ascii::{AsciiOptions, CellMeasurer, TextRendered};
 use naiad_core::preprocess::Preprocessed;
 use naiad_core::text::Measurer;
 use naiad_core::theme::{Theme, ThemeConfig, tables};
@@ -110,6 +110,8 @@ pub fn render_preprocessed(
     let family = theme.value("fontFamily");
     let size = theme.number("treeViewLabelFontSize");
     let laid = layout_tree_view(&model, &options, &theme, &family, size, measurer);
+    // The labels' warnings, before the render's.
+    warnings.extend(theme.inline().take());
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width, b.height]
         .into_iter()
@@ -142,8 +144,14 @@ pub fn render_ascii_preprocessed(
     ascii: &AsciiOptions,
     id: &str,
 ) -> Result<TextRendered, Error> {
-    let (model, _theme, mut warnings) = prepare(src, pre, theme, id)?;
-    config.options(Some(&mut warnings));
+    let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
+    let options = config.options(Some(&mut warnings));
+    // Upstream lays the tree out in cells before the text hook, which does not read the layout;
+    // the layout's label reading warns there (#1368).
+    let family = theme.value("fontFamily");
+    let size = theme.number("treeViewLabelFontSize");
+    layout_tree_view(&model, &options, &theme, &family, size, &CellMeasurer);
+    warnings.extend(theme.inline().take());
     let (text, dropped) = ascii::ascii(&model, config, ascii);
     warnings.extend(dropped);
     Ok(TextRendered::new(text, warnings))
