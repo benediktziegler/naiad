@@ -6,6 +6,7 @@
 //! parts of d3 (Copyright 2010-2026 Mike Bostock, ISC License). See `THIRD_PARTY_NOTICES` at
 //! the repository root.
 
+mod clear;
 mod config;
 mod layout;
 mod lexer;
@@ -97,6 +98,7 @@ pub fn render_preprocessed(
         &theme.value("fontFamily"),
         measurer,
         theme.inline(),
+        theme.markdown_always_on(),
         &mut diagnostics,
     );
     diagnostics.extend(theme.inline().take());

@@ -38,12 +38,18 @@ struct AxisPaint {
     line: String,
 }
 
+/// Whether data label `t` sits on the canvas outside its bar (D749, D857).
+fn is_data_label_outside(t: &XyText, plot_outside: bool) -> bool {
+    t.outside.unwrap_or(plot_outside)
+}
+
 /// Every paint the chart uses.
 struct Paints {
     palette: Vec<String>,
     background: String,
     title: String,
     data_label: String,
+    data_label_outside: String,
     legend_text: String,
     x_axis: AxisPaint,
     y_axis: AxisPaint,
@@ -80,10 +86,18 @@ fn axis_paints(theme: &Theme, a: &AxisLayout, names: [&str; 4]) -> AxisPaint {
 /// aliases: only the ones something drawn uses.
 fn paints(theme: &Theme, layout: &XyChartLayout) -> Paints {
     let palette = theme.palette("xyChartPlotColorPalette");
-    let labelled = layout
-        .plots
-        .iter()
-        .any(|p| matches!(p, PlotLayout::Bar { data_labels, .. } if !data_labels.is_empty()));
+    let labelled = |outside: bool| {
+        layout.plots.iter().any(|p| match p {
+            PlotLayout::Bar {
+                data_labels,
+                data_labels_outside,
+                ..
+            } => data_labels
+                .iter()
+                .any(|t| is_data_label_outside(t, *data_labels_outside) == outside),
+            PlotLayout::Line { .. } => false,
+        })
+    };
     let when = |drawn: bool, name: &str| {
         if drawn {
             theme.color(name)
@@ -93,7 +107,8 @@ fn paints(theme: &Theme, layout: &XyChartLayout) -> Paints {
     };
     let background = theme.color("xyChartBackgroundColor");
     let title = when(layout.title.is_some(), "xyChartTitleColor");
-    let data_label = when(labelled, "xyChartDataLabelColor");
+    let data_label = when(labelled(false), "xyChartDataLabelColor");
+    let data_label_outside = when(labelled(true), "xyChartDataLabelOutsideColor");
     let legend_text = when(!layout.legend.is_empty(), "xyChartLegendTextColor");
     let x_axis = axis_paints(
         theme,
@@ -120,6 +135,7 @@ fn paints(theme: &Theme, layout: &XyChartLayout) -> Paints {
         background,
         title,
         data_label,
+        data_label_outside,
         legend_text,
         x_axis,
         y_axis,
@@ -200,6 +216,7 @@ fn draw_plots(w: &mut SvgWriter, layout: &XyChartLayout, paint: &Paints) {
                 ast,
                 bars,
                 data_labels,
+                data_labels_outside,
             } => {
                 let fill = paint.plot(*index);
                 w.open(
@@ -226,11 +243,12 @@ fn draw_plots(w: &mut SvgWriter, layout: &XyChartLayout, paint: &Paints) {
                     );
                 }
                 for t in data_labels {
-                    draw_text(
-                        w,
-                        t,
-                        &[("fill", st(&paint.data_label)), ("data-id", st(ast))],
-                    );
+                    let ink = if is_data_label_outside(t, *data_labels_outside) {
+                        &paint.data_label_outside
+                    } else {
+                        &paint.data_label
+                    };
+                    draw_text(w, t, &[("fill", st(ink)), ("data-id", st(ast))]);
                 }
                 w.close();
             }

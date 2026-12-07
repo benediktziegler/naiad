@@ -148,4 +148,11 @@ pub struct XyChartModel {
     pub y_axis: YAxis,
     /// The plots, in statement order.
     pub plots: Vec<Plot>,
+    /// The texts above written as a quoted markdown string (`"`…`"`), as the model holds them:
+    /// with their backticks, as v12's DB kept them. The layout reads the text inside the
+    /// backticks as markdown. Unquoted text cannot hold a backtick (a lexical error, as in
+    /// v12), so a text wholly in backticks was quoted. Empty when there is none; never the
+    /// front-matter title.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub markdown_strings: Vec<String>,
 }
