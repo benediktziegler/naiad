@@ -1,0 +1,14 @@
+{
+  "columns": 16,
+  "rows": 3,
+  "warnings": [
+    {
+      "code": "STYLE_VALUE_DROPPED",
+      "message": "Value \"#fff a b\" for color is not allowed and was dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, linkStyle); dropped."
+    }
+  ]
+}

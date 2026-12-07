@@ -254,12 +254,12 @@ pub fn prepare<'a>(
         w if w == 0.0 || w.is_nan() => units.builder.wrap_width,
         w => w,
     };
-    let mut class_defs = HashMap::new();
-    for c in &model.classes {
-        let mut list = c.styles.clone();
-        list.extend(c.text_styles.iter().cloned());
-        class_defs.insert(c.id.clone(), list);
-    }
+    // A class's declarations as written: its text styles are drawn from the same ones.
+    let class_defs: HashMap<String, Vec<String>> = model
+        .classes
+        .iter()
+        .map(|c| (c.id.clone(), c.styles.clone()))
+        .collect();
     let mut m = Measure {
         font,
         pads: pads_of(theme, pad),
