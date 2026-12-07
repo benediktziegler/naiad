@@ -18,8 +18,8 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe.
 
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
-    source_view, string,
+    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, display_text, kind,
+    significant_tokens, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -206,10 +206,19 @@ struct DraftNode {
     ty: Ty,
     range: Span,
     text: String,
+    /// A special made from tokens, which draws as written (D710).
+    literal: bool,
     min: f64,
     max: f64,
     children: Vec<Draft>,
     height: usize,
+}
+
+/// A special made from tokens, which draws as written (D710): PEG's `&X`, `!X` and `.`.
+fn literal_special(text: String, range: Span) -> Draft {
+    let mut d = leaf(Ty::Special, text, range);
+    d.literal = true;
+    d
 }
 
 fn leaf(ty: Ty, text: String, range: Span) -> Draft {
@@ -217,6 +226,7 @@ fn leaf(ty: Ty, text: String, range: Span) -> Draft {
         ty,
         range,
         text,
+        literal: false,
         min: 0.0,
         max: 0.0,
         children: Vec::new(),
@@ -244,6 +254,7 @@ fn list(ty: Ty, mut items: Vec<Draft>, range: Option<Span>) -> Draft {
         ty,
         range: range.unwrap_or_else(|| span_of(&items)),
         text: String::new(),
+        literal: false,
         min: 0.0,
         max: 0.0,
         height: above(&items),
@@ -256,6 +267,7 @@ fn optional(item: Draft, range: Span) -> Draft {
         ty: Ty::Optional,
         range,
         text: String::new(),
+        literal: false,
         min: 0.0,
         max: 0.0,
         height: item.height + 1,
@@ -268,6 +280,7 @@ fn repetition(item: Draft, min: f64, max: f64, range: Span) -> Draft {
         ty: Ty::Repetition,
         range,
         text: String::new(),
+        literal: false,
         min,
         max,
         height: item.height + 1,
@@ -296,6 +309,7 @@ fn build(d: DraftNode, id: String) -> Node {
         Ty::Special => Node::Special {
             ast_id,
             text: d.text,
+            literal: d.literal,
         },
         Ty::Sequence => Node::Sequence {
             ast_id,
@@ -552,6 +566,19 @@ impl<'a> Parser<'a> {
 
     fn raw(&self) -> String {
         self.raw_at(Some(self.i))
+    }
+
+    /// Token `j`'s text as a terminal, nonterminal or rule name draws it, which is as written
+    /// (D710, amending D563): each `#name;` code is its character, as v12 drew it, and an
+    /// `&name;` the author typed stays as written. `convert` is a string's value conversion.
+    fn written(&self, j: usize, convert: impl Fn(&str) -> String) -> String {
+        let (s, e) = self.range_at(Some(j));
+        display_text(self.src, s, e, &self.view, convert)
+    }
+
+    /// [`Self::written`] of a name.
+    fn written_name(&self, j: usize) -> String {
+        self.written(j, str::to_owned)
     }
 
     /// Whether token `j` is a name followed by the notation's `=`.
@@ -976,7 +1003,7 @@ impl<'a> Parser<'a> {
     fn rule(&mut self) -> R {
         let n = self.i;
         self.i += 1;
-        let name = self.raw_at(Some(n));
+        let name = self.written_name(n);
         let name_range = self.range_at(Some(n));
         if !self.defines.contains(&self.kind()) {
             let defines = self.defines;
@@ -1056,7 +1083,14 @@ impl<'a> Parser<'a> {
                 t::KW_SPECIAL => Ty::Special,
                 _ => Ty::Terminal,
             };
-            let text = string_value(Notation::Ir, &self.raw_at(Some(s)));
+            // A special's text follows the label rule (D710), which decodes its references; a
+            // terminal's or nonterminal's is as written.
+            let value = |c: &str| string_value(Notation::Ir, c);
+            let text = if ty == Ty::Special {
+                value(&self.raw_at(Some(s)))
+            } else {
+                self.written(s, value)
+            };
             return Ok(leaf(ty, text, self.span(kw, close)));
         }
         if matches!(k, t::KW_OPTIONAL | t::KW_ONE_OR_MORE | t::KW_ZERO_OR_MORE) {
@@ -1158,9 +1192,9 @@ impl<'a> Parser<'a> {
         let (ty, text) = match k {
             t::STRING => (
                 Ty::Terminal,
-                string_value(Notation::Ebnf, &self.raw_at(Some(j))),
+                self.written(j, |c| string_value(Notation::Ebnf, c)),
             ),
-            t::ID => (Ty::Nonterminal, self.raw_at(Some(j))),
+            t::ID => (Ty::Nonterminal, self.written_name(j)),
             t::SPECIAL => (Ty::Special, special_value(&self.raw_at(Some(j)))),
             _ => return None,
         };
@@ -1246,17 +1280,16 @@ impl<'a> Parser<'a> {
         let range = self.range();
         if k == t::STRING || k == t::NUM_VAL {
             self.i += 1;
-            let raw = self.raw_at(Some(j));
             let text = if k == t::STRING {
-                string_value(Notation::Abnf, &raw)
+                self.written(j, |c| string_value(Notation::Abnf, c))
             } else {
-                raw
+                self.written_name(j)
             };
             return Ok(leaf(Ty::Terminal, text, range));
         }
         if k == t::ID {
             self.i += 1;
-            return Ok(leaf(Ty::Nonterminal, self.raw_at(Some(j)), range));
+            return Ok(leaf(Ty::Nonterminal, self.written_name(j), range));
         }
         if k != t::LPAREN && k != t::LBRACKET {
             return self.fail(ABNF_PRIMARY, None, None);
@@ -1315,7 +1348,7 @@ impl<'a> Parser<'a> {
         };
         let text = format!("{}{label}", if k == t::AMP { '&' } else { '!' });
         let end = self.range_at(self.i.checked_sub(1)).1;
-        Ok(leaf(Ty::Special, text, (op.0, end)))
+        Ok(literal_special(text, (op.0, end)))
     }
 
     fn peg_suffix(&mut self) -> R<Draft> {
@@ -1344,16 +1377,16 @@ impl<'a> Parser<'a> {
         match k {
             t::STRING => {
                 self.i += 1;
-                let text = string_value(Notation::Peg, &self.raw_at(Some(j)));
+                let text = self.written(j, |c| string_value(Notation::Peg, c));
                 Ok(leaf(Ty::Terminal, text, range))
             }
             t::ID => {
                 self.i += 1;
-                Ok(leaf(Ty::Nonterminal, self.raw_at(Some(j)), range))
+                Ok(leaf(Ty::Nonterminal, self.written_name(j), range))
             }
             t::DOT => {
                 self.i += 1;
-                Ok(leaf(Ty::Special, ".".into(), range))
+                Ok(literal_special(".".into(), range))
             }
             t::LPAREN => {
                 self.i += 1;

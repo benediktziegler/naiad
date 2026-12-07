@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-railroad 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -209,8 +209,16 @@ fn draw_expression(paints: &Paints, w: &mut SvgWriter, e: &Placed, translated: b
     w.close();
 }
 
+/// A text on its anchor: a box's centred both ways (v12's CSS), a rule name on its baseline.
+/// A special that draws formatting (D710) is drawn from its laid-out lines, centred on the
+/// anchor.
 fn draw_text(w: &mut SvgWriter, t: &Text, id: &str, attrs: &[Attr]) {
     let mut all: Vec<Attr> = attrs.to_vec();
+    if let Some(label) = &t.label {
+        all.push(("data-id", s(id)));
+        w.label(label, t.x, t.y, &all);
+        return;
+    }
     all.extend([
         ("data-id", s(id)),
         ("x", n(t.x)),

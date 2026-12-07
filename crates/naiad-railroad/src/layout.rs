@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-railroad 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/geometry.ts`, `src/layout/metrics.ts` and `src/layout/cells.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -8,7 +8,11 @@
 
 use std::collections::HashMap;
 
-use naiad_core::text::{Font, Measurer, Style, VerticalMetrics};
+use naiad_core::text::{
+    Font, LabelBox, LabelOptions, Markup, Measurer, RunAttrs, Style, VerticalMetrics,
+    layout_label_with,
+};
+use naiad_core::theme::Theme;
 
 use crate::config::{Checked, Lengths};
 use crate::model::{Node, RailroadModel, Rule};
@@ -248,6 +252,8 @@ pub struct Text {
     pub centred: bool,
     /// The box it covers.
     pub rect: Rect,
+    /// A special that draws formatting (D710): its laid-out lines, centred on the anchor.
+    pub label: Option<LabelBox>,
 }
 
 /// A laid-out expression, at (x, y) in its parent.
@@ -491,6 +497,7 @@ pub fn layout_railroad(
     fonts: &Fonts,
     measurer: &dyn Measurer,
     cells: Option<bool>,
+    theme: &Theme,
 ) -> RailroadLayout {
     let mut config = checked.clone();
     if let Some(roomy) = cells {
@@ -528,6 +535,7 @@ pub fn layout_railroad(
         rule_room: cells.map(|_| CELL_RULE_ROOM),
         widths: HashMap::new(),
         line_height: measurer.metrics(&fonts.text).line_height,
+        theme,
     };
     let mut rules = Vec::with_capacity(model.rules.len());
     let mut y = o.padding;
@@ -596,6 +604,33 @@ fn drawn_text(text: &str) -> String {
     text.replace(['\t', '\n', '\r'], " ")
 }
 
+/// `text` on one line: each tab and line break a space, as the SVG draws a special's text.
+fn one_line(text: &str) -> String {
+    text.replace(['\t', '\n', '\r'], " ")
+}
+
+/// Whether a laid-out label draws formatting (D710): more than one line, or a run with a style
+/// (bold, italic, underline, strike, sub- or superscript) or attributes of its own.
+fn is_formatted(label: &LabelBox) -> bool {
+    match label.lines.as_slice() {
+        [line] => line
+            .iter()
+            .any(|r| r.style != Style::NONE || r.attrs != RunAttrs::default()),
+        _ => true,
+    }
+}
+
+/// A laid-out label's text with its markup gone, its lines joined by a space (the text
+/// output).
+fn plain_text(label: &LabelBox) -> String {
+    label
+        .lines
+        .iter()
+        .map(|runs| runs.iter().map(|r| r.text.as_str()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Whether a terminal's text draws nothing: only spaces, tabs and line breaks (#774).
 pub fn is_blank_text(text: &str) -> bool {
     text.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r'))
@@ -621,6 +656,8 @@ struct Placer<'a> {
     rule_room: Option<f64>,
     widths: HashMap<String, f64>,
     line_height: f64,
+    /// What core's label handler reads, and the render's inline spans.
+    theme: &'a Theme,
 }
 
 impl Placer<'_> {
@@ -636,7 +673,7 @@ impl Placer<'_> {
     fn rule(&mut self, rule: &Rule, y: f64) -> RuleLayout {
         let padding = self.o.padding;
         let mr = self.o.marker_radius;
-        let name = format!("{} =", naiad_core::text::decode_entities(&rule.name));
+        let name = format!("{} =", rule.name);
         let name_width = self.measurer.width(&name, self.rule_font, Style::NONE);
         let marker_x = name_width + self.m.name_gap;
         let def_x = marker_x + self.m.definition_gap;
@@ -661,6 +698,7 @@ impl Placer<'_> {
                 y: baseline,
                 centred: false,
                 rect: rect(0.0, baseline - ascent, name_width, ascent + descent),
+                label: None,
             },
             start: Marker {
                 cx: marker_x,
@@ -684,15 +722,16 @@ impl Placer<'_> {
         match node {
             Node::Terminal { ast_id, value } => {
                 let r = self.m.terminal_corner_radius;
-                self.leaf("terminal", ast_id, value.clone(), r, None)
+                self.leaf("terminal", ast_id, value.clone(), r, None, None)
             }
             Node::Nonterminal { ast_id, name } => {
-                self.leaf("nonterminal", ast_id, name.clone(), 0.0, None)
+                self.leaf("nonterminal", ast_id, name.clone(), 0.0, None, None)
             }
-            Node::Special { ast_id, text } => {
-                let dash = Some(self.m.special_dash);
-                self.leaf("special", ast_id, format!("? {text} ?"), 0.0, dash)
-            }
+            Node::Special {
+                ast_id,
+                text,
+                literal,
+            } => self.special(ast_id, text, *literal),
             Node::Sequence { ast_id, elements } => {
                 let items = elements.iter().map(|e| self.expression(e)).collect();
                 self.sequence(ast_id, items)
@@ -720,6 +759,51 @@ impl Placer<'_> {
         }
     }
 
+    /// A special, `? text ?` in a dashed box (L473-499). Its text is read by core's label
+    /// handler (#1368): `<br>`, a written `\n`, the drawn tags and character references, and
+    /// Markdown only in a quoted markdown string or with `markdownAlwaysOn`; any other tag is
+    /// drawn as written (#1440). A text that draws formatting is laid out in lines and its box
+    /// sized from them (in px; the text output draws its plain text). Any other is drawn as one
+    /// string, the label's text. A plain text with no `<`, which holds no tag, is drawn as
+    /// before: as written, its entities decoded. The SVG draws a special on one line, so a
+    /// line break or tab written in it is a space. A special made from tokens (PEG's `&X`,
+    /// `!X` and `.`, `literal`) is drawn as written, as a token is.
+    fn special(&mut self, ast: &str, text: &str, literal: bool) -> Placed {
+        let dash = Some(self.m.special_dash);
+        if literal {
+            let written = format!("? {} ?", one_line(text));
+            return self.leaf("special", ast, written, 0.0, dash, None);
+        }
+        let source = self.theme.read_label(text, false);
+        let written = format!("? {} ?", source.text);
+        let label = layout_label_with(
+            &one_line(&written),
+            self.font,
+            f64::INFINITY,
+            self.measurer,
+            LabelOptions {
+                inline: Some(self.theme.inline()),
+                tags_only: true,
+                markup: source.markup,
+                ..LabelOptions::default()
+            },
+        );
+        let formatted = is_formatted(&label);
+        let as_written = !formatted && source.markup == Markup::Plain && !source.text.contains('<');
+        let drawn = if as_written {
+            naiad_core::text::decode_entities(&written)
+        } else {
+            plain_text(&label)
+        };
+        let label = (formatted && self.rule_room.is_none()).then_some(label);
+        self.leaf("special", ast, drawn, 0.0, dash, label)
+    }
+
+    /// A terminal, nonterminal or special: its text padded on every side (L98-162, L473-499).
+    /// A token is drawn as written (D710, amending D563): the parser has already turned each
+    /// `#name;` code into its character, and a tag, an `&name;` or Markdown the author typed
+    /// is text. A special's text is laid out by the label rule, `label` when it draws
+    /// formatting.
     fn leaf(
         &mut self,
         kind: &'static str,
@@ -727,23 +811,13 @@ impl Placer<'_> {
         text: String,
         corner_radius: f64,
         dash: Option<[f64; 2]>,
+        label: Option<LabelBox>,
     ) -> Placed {
         let padding = self.o.padding;
-        // Entity codes are decoded (D563), so the box is sized for, and the SVG and the text
-        // output draw, the characters.
-        let text = naiad_core::text::decode_entities(&text);
-        // A terminal in px is measured as the SVG draws it (#774): a blank one as nothing, so
-        // its box is the padding alone (v12's empty bbox). The text output keeps its cell.
-        let literal = kind == "terminal" && self.rule_room.is_none();
-        let blank = literal && is_blank_text(&text);
-        let tw = if blank {
-            0.0
-        } else if literal {
-            self.width(&drawn_text(&text))
-        } else {
-            self.width(&text)
+        let (tw, th) = match &label {
+            Some(l) => (l.width, l.height),
+            None => self.text_size(kind, &text),
         };
-        let th = if blank { 0.0 } else { self.line_height };
         let width = tw + 2.0 * padding;
         let h = th + 2.0 * padding;
         Placed {
@@ -768,8 +842,25 @@ impl Placer<'_> {
                 y: h / 2.0,
                 centred: true,
                 rect: rect(width / 2.0 - tw / 2.0, h / 2.0 - th / 2.0, tw, th),
+                label,
             }),
         }
+    }
+
+    /// A one-line text's width and height. A terminal in px is measured as the SVG draws it
+    /// (#774): a blank one as nothing, so its box is the padding alone (v12's empty bbox). The
+    /// text output keeps its cell of room.
+    fn text_size(&mut self, kind: &str, text: &str) -> (f64, f64) {
+        let literal = kind == "terminal" && self.rule_room.is_none();
+        if literal && is_blank_text(text) {
+            return (0.0, 0.0);
+        }
+        let w = if literal {
+            self.width(&drawn_text(text))
+        } else {
+            self.width(text)
+        };
+        (w, self.line_height)
     }
 
     fn node(kind: &'static str, ast: &str, width: f64, up: f64, down: f64) -> Placed {
