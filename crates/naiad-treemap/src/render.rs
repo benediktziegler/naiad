@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -113,6 +113,12 @@ fn text_styles(checked: &CheckedStyle) -> Attrs {
 
 /// One line of text at the layout's point, anchor, baseline and size.
 fn text(w: &mut SvgWriter, t: &Placed, attrs: Attrs) {
+    if let Some(block) = &t.block {
+        let b = t.rect;
+        let attrs = attrs.with("font-size", Value::from(t.font.size));
+        w.label(block, b.x + b.width / 2.0, b.y + b.height / 2.0, &attrs);
+        return;
+    }
     let attrs = attrs
         .with("x", Value::from(t.x))
         .with("y", Value::from(t.y))

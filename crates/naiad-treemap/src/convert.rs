@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-alpha.1, `src/parser/convert.ts`.
+// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/parser/convert.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Value conversion as v12 ran it: treemap's `valueConverter.ts` for names, values and
@@ -15,6 +15,16 @@ pub fn name_value(image: &str) -> String {
     chars.next();
     chars.next_back();
     chars.as_str().to_owned()
+}
+
+/// Whether a name as written (`image`, quotes included) is a markdown string (#1368):
+/// backticks just inside double quotes, with no backtick between them. Its name keeps the
+/// backticks; the layout reads the text between them as markdown.
+pub fn markdown_name(image: &str) -> bool {
+    image.len() >= 4
+        && image.starts_with("\"`")
+        && image.ends_with("`\"")
+        && !image[2..image.len() - 2].contains('`')
 }
 
 /// A value: `parseFloat` with every comma removed (`1,234` is 1234, `.` is NaN).
