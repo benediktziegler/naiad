@@ -21,6 +21,7 @@
 use naiad_core::limits::Limits;
 use std::collections::HashMap;
 
+use naiad_core::parser_kit::{SourceView, SourceViewOptions, Utf16, cook, source_view, string};
 use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
 use naiad_core::{Diagnostic, Range};
 
@@ -123,6 +124,9 @@ fn format_expected(names: &[&str]) -> String {
 
 struct Parser<'a> {
     src: &'a str,
+    /// The source as UTF-16 and the text v12's parser saw of it, for [`Parser::raw`].
+    utf: Utf16,
+    view: SourceView,
     t: Vec<Token>,
     i: usize,
     diagnostics: Vec<Diagnostic>,
@@ -139,17 +143,52 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn new(src: &'a str, pre: &Preprocessed) -> Self {
+        // Upstream removes directives before lexing, and an unclosed one takes the rest of
+        // the text, so tokens inside a directive's range are not there.
+        let in_directive = |at: usize| {
+            pre.directives
+                .iter()
+                .any(|d| d.range.start <= at && at < d.range.end)
+        };
         let mut t: Vec<Token> = lex(src, pre.body_start)
             .into_iter()
-            .filter(|t| !t.kind.is_trivia())
+            .filter(|t| !t.kind.is_trivia() && !in_directive(t.start))
+            .map(|mut t| {
+                // A string that runs into a directive loses its closing quote with the
+                // directive's text: it is an unclosed string, up to the directive.
+                if t.kind == Kind::String
+                    && let Some(d) = pre
+                        .directives
+                        .iter()
+                        .find(|d| t.start < d.range.start && d.range.start < t.end)
+                {
+                    t.kind = Kind::Error;
+                    t.end = d.range.start;
+                }
+                t
+            })
             .collect();
         t.push(Token {
             kind: Kind::Eof,
             start: src.len(),
             end: src.len(),
         });
+        let utf = Utf16::new(src);
+        let directives: Vec<(usize, usize)> = pre
+            .directives
+            .iter()
+            .map(|d| (utf.unit(d.range.start), utf.unit(d.range.end)))
+            .collect();
+        let view = source_view(
+            &utf.units,
+            utf.unit(pre.body_start),
+            &directives,
+            SourceViewOptions::default(),
+        );
         Self {
             src,
+            utf,
+            view,
             t,
             i: 0,
             diagnostics: Vec::new(),
@@ -174,9 +213,11 @@ impl<'a> Parser<'a> {
         Range::new(t.start, t.end)
     }
 
-    fn raw(&self, j: usize) -> &'a str {
+    /// Token `j`'s text as v12's lexer read it: removed spans dropped, entities decoded.
+    fn raw(&self, j: usize) -> String {
         let r = self.range(j);
-        &self.src[r.start..r.end]
+        let (start, end) = (self.utf.unit(r.start), self.utf.unit(r.end));
+        string(&cook(&self.utf.units, start, end, &self.view))
     }
 
     fn expect(&mut self, kind: Kind, hint: Option<&str>) -> Rule<usize> {
@@ -202,7 +243,8 @@ impl<'a> Parser<'a> {
             Kind::Eof => "the end of the text".into(),
             Kind::Newline => "a line break".into(),
             _ => {
-                let text = self.raw(self.i).trim();
+                let raw = self.raw(self.i);
+                let text = raw.trim();
                 let line = text.split('\n').next().unwrap_or("");
                 let short: String = line.chars().take(24).collect();
                 if line.chars().count() > 24 || line != text {
@@ -353,8 +395,8 @@ impl<'a> Parser<'a> {
         )?;
         let v = self.expect(Kind::Number, None)?;
         let raw = self.raw(s);
-        let label = label_value(raw);
-        let markdown = is_markdown_string(raw);
+        let label = label_value(&raw);
+        let markdown = is_markdown_string(&raw);
         let value: f64 = self.raw(v).parse().unwrap_or(f64::NAN);
         let range = Range::new(self.range(s).start, self.range(v).end);
         let id = self.id(format!("slice:{}", escape_id(&label)));
@@ -407,7 +449,8 @@ impl<'a> Parser<'a> {
     fn text(&mut self) -> Rule {
         let j = self.i;
         self.i += 1;
-        let image = self.raw(j);
+        let raw = self.raw(j);
+        let image = raw.as_str();
         match self.t[j].kind {
             Kind::Title => {
                 self.title = title_value(image);
@@ -459,7 +502,9 @@ fn is_markdown_string(image: &str) -> bool {
 
 /// A slice label: the string without its quotes, `\x` unescaped (Langium's converter).
 fn label_value(image: &str) -> String {
-    let body = &image[1..image.len() - 1];
+    let body = image
+        .get(1..image.len().saturating_sub(1))
+        .unwrap_or_default();
     if !body.contains('\\') {
         return body.to_owned();
     }
