@@ -1,0 +1,6 @@
+[
+  {
+    "code": "HTML_NOT_RENDERED",
+    "message": "HTML in labels is not rendered without an HTML labels extension (for <img>, set imageLabels: true): tags are shown as written. Use @mermaid-js/mermaid-max or see the v13 migration guide."
+  }
+]

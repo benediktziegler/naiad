@@ -1,10 +1,11 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/fonts.ts`.
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/text/fonts.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Font family resolution.
 
-/// v12's default `fontFamily`, which upstream's measurer falls back to.
-pub const DEFAULT_FONT_FAMILY: &str = "\"trebuchet ms\", verdana, arial, sans-serif";
+/// The default font stack of every built-in theme and of the `fontFamily` config (D895): fonts
+/// with Arial's advances, Arimo first, measured with one table.
+pub const DEFAULT_FONT_FAMILY: &str = "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif";
 
 /// Lower-case family names of a CSS `font-family` stack, without quotes.
 pub fn family_names(stack: &str) -> Vec<String> {

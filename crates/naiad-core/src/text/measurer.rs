@@ -1,4 +1,5 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/measurer.ts` and `src/text/table.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/measurer.ts` and `src/text/table.ts`,
+// 13.0.0-beta.6 (the sans table is Arimo's, glyphs are measured as one, D895, D901).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // The table measurer is based on Pele's metricsMeasurer (https://github.com/obsidianmd/pele),
 // Copyright (c) 2026 kepano. MIT License. See THIRD_PARTY_NOTICES.
@@ -81,7 +82,8 @@ pub trait Measurer {
     fn metrics(&self, font: &Font) -> VerticalMetrics;
 }
 
-const FALLBACK: &str = "arial";
+/// The sans table, read from Arimo (D895): the fallback for a family with no table.
+const SANS_FACE: &str = "arimo";
 const SPACE: u32 = 0x20;
 const ASCII_MAX: u32 = 0x7f;
 const LATIN1_MAX: u32 = 0xff;
@@ -153,10 +155,16 @@ const MONO_ALIASES: &[&str] = &[
     "pt mono",
 ];
 
-/// The built-in face for a family name (lower case), through the monospace aliases.
+/// Names measured with Arimo's row, which has Arial's advances (D895, D897): Arial, Liberation
+/// Sans and Helvetica.
+const SANS_ALIASES: &[&str] = &["arial", "liberation sans", "helvetica"];
+
+/// The built-in face for a family name (lower case), through the aliases.
 fn face(name: &str) -> Option<&'static Unpacked> {
     let name = if MONO_ALIASES.contains(&name) {
         "courier new"
+    } else if SANS_ALIASES.contains(&name) {
+        SANS_FACE
     } else {
         name
     };
@@ -173,7 +181,7 @@ fn face_for(stack: &str) -> &'static Unpacked {
         family_names(stack).iter().find_map(|name| face(name))
     };
     found
-        .or_else(|| face(FALLBACK))
+        .or_else(|| face(SANS_FACE))
         .expect("the fallback face is embedded")
 }
 
@@ -185,9 +193,92 @@ fn is_wide(c: u32) -> bool {
         || (0xfe30..=0xfe4f).contains(&c)
         || (0xff00..=0xff60).contains(&c)
         || (0xffe0..=0xffe6).contains(&c)
-        // Upstream counts UTF-16 code units: an astral character (emoji, CJK extensions) is a
-        // high surrogate, one em, and a low surrogate, nothing.
-        || c > 0xffff
+}
+
+const ZWJ: u32 = 0x200d;
+const VS16: u32 = 0xfe0f;
+const KEYCAP: u32 = 0x20e3;
+
+fn is_regional(cp: u32) -> bool {
+    (0x1f1e6..=0x1f1ff).contains(&cp)
+}
+
+fn is_tone(cp: u32) -> bool {
+    (0x1f3fb..=0x1f3ff).contains(&cp)
+}
+
+/// The symbols (♀ ⚕ ❤ ✈ ☝) that emoji sequences use.
+fn is_symbol(cp: u32) -> bool {
+    (0x2100..=0x2bff).contains(&cp)
+}
+
+/// An emoji: a pictograph (astral, neither half a flag nor a skin tone), or one of the symbols.
+fn is_emoji(cp: u32) -> bool {
+    ((0x1f000..=0x1ffff).contains(&cp) && !is_regional(cp) && !is_tone(cp)) || is_symbol(cp)
+}
+
+/// The UTF-8 length of `cp`.
+fn char_len(cp: u32) -> usize {
+    char::from_u32(cp).map_or(0, char::len_utf8)
+}
+
+/// Whether `cp` at `end` joins the glyph that starts at `i` in `s` (upstream's `joins`).
+/// `prev` is the code point before `end`, and `before_zwj` whether the glyph ended in an emoji
+/// before its last ZWJ.
+fn joins(s: &str, i: usize, end: usize, cp: u32, prev: u32, before_zwj: bool) -> bool {
+    if is_tone(cp) {
+        return is_emoji(prev);
+    }
+    if cp == KEYCAP {
+        // A keycap joins a key (a digit, `#` or `*`) with at most one U+FE0F after it.
+        let want = if prev == VS16 { 2 } else { 1 };
+        let key = s[i..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_digit() || c == '#' || c == '*');
+        return key && s[i..end].chars().count() == want;
+    }
+    if is_emoji(cp) {
+        return prev == ZWJ && before_zwj;
+    }
+    if cp > 0xffff {
+        cp >> 12 == 0xe0
+    } else {
+        is_zero_width(cp)
+    }
+}
+
+/// Where the glyph that starts at `i` ends within `text[..to]` (upstream's `glyphEnd`, D895,
+/// D901): a code point, or a pair of regional indicators (a flag), and what joins it: zero-width
+/// characters and tags, a keycap mark after its key, a skin tone right after an emoji, and an
+/// emoji after a ZWJ that follows an emoji (past one skin tone and one U+FE0F). Label wrapping
+/// breaks between glyphs, so an emoji sequence is never broken.
+pub(crate) fn glyph_end(text: &str, i: usize, to: usize) -> usize {
+    let s = &text[..to];
+    let cp_at = |p: usize| s[p..].chars().next().map(u32::from);
+    let mut cp = cp_at(i).expect("a glyph starts inside the text");
+    let mut end = i + char_len(cp);
+    if is_regional(cp) && end < to && cp_at(end).is_some_and(is_regional) {
+        end += char_len(cp_at(end).unwrap_or(0));
+    }
+    // The code point before `end`; whether the glyph so far ends in an emoji, past one skin tone
+    // and one U+FE0F; and whether it did before the last ZWJ.
+    let mut prev = cp;
+    let mut emoji = is_emoji(cp);
+    let mut before_zwj = false;
+    while end < to {
+        cp = cp_at(end).expect("end is inside the text");
+        if !joins(s, i, end, cp, prev, before_zwj) {
+            break;
+        }
+        if cp == ZWJ {
+            before_zwj = emoji;
+        }
+        emoji = is_emoji(cp) || ((is_tone(cp) || (cp == VS16 && prev != VS16)) && emoji);
+        end += char_len(cp);
+        prev = cp;
+    }
+    end
 }
 
 fn is_zero_width(c: u32) -> bool {
@@ -200,12 +291,96 @@ fn is_zero_width(c: u32) -> bool {
         || c == 0xfeff
 }
 
-/// Sums advance widths from tables embedded in the crate (Trebuchet MS, Verdana and Arial,
-/// regular and bold, ASCII and Latin-1). Other characters count as the mean lower-case
-/// advance, or one em for wide (CJK, emoji) ones. A family that is not in the tables is
-/// measured as Arial.
+/// Sums advance widths from tables embedded in the crate (Arimo, which has Arial's advances,
+/// and Courier New; regular and bold, ASCII and Latin-1). Other characters count as the mean
+/// lower-case advance, or one em for wide (CJK, emoji) ones, and an emoji sequence as one glyph.
+/// A family that is not in the tables is measured as Arimo (the sans table).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TableMeasurer;
+
+/// The advance of `table`'s entry for code point `c` (`other` past the table), in units.
+fn at(table: &[u16], other: u32, c: u32) -> u32 {
+    table.get(c as usize).map_or(other, |w| u32::from(*w))
+}
+
+/// The advance of a wide glyph: one em, or two monospace cells.
+fn wide_units(mono: bool) -> u64 {
+    if mono { 1200 } else { 1000 }
+}
+
+/// The advance of `c` on its own, outside the zero-width characters (upstream's `charAdvance`).
+fn char_advance(c: u32, mono: bool, table: &[u16], other: u32) -> u64 {
+    if is_wide(c) {
+        wide_units(mono)
+    } else if mono {
+        600
+    } else if c < ASCII_MAX {
+        u64::from(at(table, other, c.wrapping_sub(SPACE)))
+    } else if c <= LATIN1_MAX {
+        u64::from(at(table, other, c.wrapping_sub(0xa0) + LATIN1_AT))
+    } else {
+        u64::from(other)
+    }
+}
+
+/// The advances of `text[from..]`, glyph by glyph (upstream's `glyphsUnits`): each glyph's
+/// first character's advance, or one wide glyph for an emoji, a flag, a key with its keycap
+/// mark, or a symbol with U+FE0F or a skin tone after it. A zero-width glyph counts nothing.
+fn glyphs_units(text: &str, from: usize, mono: bool, table: &[u16], other: u32) -> u64 {
+    let mut units = 0;
+    let mut i = from;
+    while i < text.len() {
+        let end = glyph_end(text, i, text.len());
+        let cp = text[i..].chars().next().map_or(0, u32::from);
+        // The code point after the first, when the glyph is longer than it.
+        let first = i + char_len(cp);
+        let next = if end > first {
+            text[first..].chars().next().map_or(0, u32::from)
+        } else {
+            0
+        };
+        // Where the code point after `cp` (past one U+FE0F) is: a keycap there makes a wide glyph.
+        let mark = if next == VS16 { first + 3 } else { first };
+        let zero = if cp > 0xffff {
+            cp >> 12 == 0xe0
+        } else {
+            is_zero_width(cp)
+        };
+        if !zero {
+            let keycap = mark < end && text[mark..].chars().next().map(u32::from) == Some(KEYCAP);
+            let wide = cp > 0xffff || (is_symbol(cp) && (next == VS16 || is_tone(next))) || keycap;
+            units += if wide {
+                wide_units(mono)
+            } else {
+                char_advance(cp, mono, table, other)
+            };
+        }
+        i = end;
+    }
+    units
+}
+
+/// The advance units `text` sums to, in thousandths of an em (upstream's `tableUnits`): printable
+/// ASCII by its table entry, and from the first other character on, glyph by glyph. The
+/// character before it is measured with it, as a keycap's key.
+fn table_units(text: &str, mono: bool, table: &[u16], other: u32) -> u64 {
+    let mut units = 0;
+    let mut last = 0;
+    for (i, &c) in text.as_bytes().iter().enumerate() {
+        if (SPACE as u8..ASCII_MAX as u8).contains(&c) {
+            last = if mono {
+                600
+            } else {
+                u64::from(at(table, other, u32::from(c) - SPACE))
+            };
+            units += last;
+        } else {
+            let from = i.saturating_sub(1);
+            return units - last + glyphs_units(text, from, mono, table, other);
+        }
+    }
+    units
+}
 
 impl Measurer for TableMeasurer {
     fn id(&self) -> &str {
@@ -226,25 +401,7 @@ impl Measurer for TableMeasurer {
         } else {
             (&f.regular, f.regular_default)
         };
-        let at = |i: u32| table.get(i as usize).map_or(other, |w| u32::from(*w));
-        let mut units: u64 = 0;
-        for ch in text.chars() {
-            let c = u32::from(ch);
-            let w = if (SPACE..ASCII_MAX).contains(&c) {
-                if mono { 600 } else { at(c - SPACE) }
-            } else if is_zero_width(c) {
-                0
-            } else if is_wide(c) {
-                if mono { 1200 } else { 1000 }
-            } else if mono {
-                600
-            } else if c <= LATIN1_MAX {
-                at(c - 0xa0 + LATIN1_AT)
-            } else {
-                other
-            };
-            units += u64::from(w);
-        }
+        let units = table_units(text, mono, table, other);
         (units as f64 * size) / 1000.0
     }
 

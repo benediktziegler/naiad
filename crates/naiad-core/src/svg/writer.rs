@@ -11,7 +11,10 @@
 
 use super::escape::{esc, esc_attr, esc_attr_into, esc_into, num_into};
 use super::hops::HopStyle;
-use crate::text::{LabelBox, Run, Style};
+use std::rc::Rc;
+
+use super::fragment::{Child, Fragment};
+use crate::text::{LabelBox, Link, Run, Style};
 
 /// An attribute value.
 #[derive(Debug, Clone, PartialEq)]
@@ -469,36 +472,44 @@ impl SvgWriter {
     }
 
     /// Writes a laid-out label centred on (`cx`, `cy`), or starting at its left edge when the
-    /// box is left-aligned. `attrs` go on the `<text>` element.
+    /// box is left-aligned. `attrs` go on the `<text>` element. Inside an open `<a>`, the
+    /// label's own links are flattened and its `NESTED_LINK` warning given.
     pub fn label(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr]) {
+        let in_anchor = self.stack.contains(&"a");
         let lines = &label.lines;
         if lines.is_empty() {
             return;
         }
-        if lines.iter().any(|l| l.iter().any(Run::is_box)) {
-            self.label_boxed(label, cx, cy, attrs);
-            return;
-        }
-        let top = cy - label.height / 2.0;
         let left = label.left.then(|| cx - label.width / 2.0);
         let anchor = if left.is_none() { "middle" } else { "start" };
         let x_of = |i: usize| left.map_or(cx, |l| l + label.indents.get(i).copied().unwrap_or(0.0));
         let only = (lines.len() == 1 && lines[0].len() == 1).then(|| &lines[0][0]);
-        if let Some(run) = only.filter(|r| r.style == Style::NONE) {
+        if let Some(run) = only.filter(|r| {
+            !r.is_box() && span_attrs(r, None).is_empty() && (r.link.is_none() || in_anchor)
+        }) {
+            if run.link.is_some() {
+                nested_link(label);
+            }
             // As upstream spreads them over `attrs`: a key `attrs` has keeps its place.
             let mut a = Attrs(attrs.to_vec());
             a.set("x", Value::from(x_of(0)));
-            a.set("y", Value::from(top + label.baseline));
+            a.set("y", Value::from(cy - label.height / 2.0 + label.baseline));
             a.set("text-anchor", Value::from(anchor));
             self.open("text", &a);
             self.text(&run.text);
             self.close();
             return;
         }
+        if lines.iter().any(|l| l.iter().any(Run::is_box)) {
+            self.label_boxed(label, cx, cy, attrs, in_anchor);
+            return;
+        }
+        let top = cy - label.height / 2.0;
         let mut a = Attrs(attrs.to_vec());
         a.set("text-anchor", Value::from(anchor));
         a.set("xml:space", Value::from("preserve"));
         self.open("text", &a);
+        let mut nested = false;
         for (i, line) in lines.iter().enumerate() {
             let y = top + i as f64 * label.line_height + label.baseline;
             let x = x_of(i);
@@ -508,14 +519,116 @@ impl SvgWriter {
                 self.close();
                 continue;
             }
+            let mut state = LinkState::default();
             for (j, run) in line.iter().enumerate() {
                 let pos = if j == 0 { Some((x, y)) } else { None };
-                self.open("tspan", &span_attrs(run, pos));
-                self.text(&run.text);
+                self.linked_tspan(run, pos, in_anchor, &mut state);
+            }
+            if state.anchor.is_some() {
                 self.close();
             }
+            nested |= state.nested;
         }
         self.close();
+        if nested {
+            nested_link(label);
+        }
+    }
+
+    /// Opens the inline `<a>` of `link` (upstream's `openLink`).
+    fn open_link(&mut self, link: &Link, underline: bool) {
+        self.open(
+            "a",
+            &[
+                ("href", Some(link.href.as_str().into())),
+                ("target", Some(link.target.as_str().into())),
+                ("text-decoration", underline.then(|| "underline".into())),
+                ("cursor", Some("pointer".into())),
+            ],
+        );
+        if let Some(title) = &link.title {
+            self.open("title", &[]);
+            self.text(title);
+            self.close();
+        }
+    }
+
+    /// Switches the open inline `<a>` to `link` (upstream's `switchLink`).
+    fn switch_link(&mut self, open: Option<Rc<Link>>, link: Option<&Rc<Link>>) -> Option<Rc<Link>> {
+        if match (&open, link) {
+            (None, None) => true,
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b) || **a == **b,
+            _ => false,
+        } {
+            return open;
+        }
+        if open.is_some() {
+            self.close();
+        }
+        if let Some(l) = link {
+            self.open_link(l, true);
+        }
+        link.cloned()
+    }
+
+    /// A text run as a `<tspan>`, inside its link's `<a>` (upstream's `writeLinkedTspan`).
+    fn linked_tspan(
+        &mut self,
+        run: &Run,
+        pos: Option<(f64, f64)>,
+        in_anchor: bool,
+        state: &mut LinkState,
+    ) {
+        if in_anchor {
+            state.nested |= run.link.is_some();
+        } else {
+            state.anchor = self.switch_link(state.anchor.take(), run.link.as_ref());
+        }
+        self.open("tspan", &span_attrs(run, pos));
+        self.text(&run.text);
+        self.close();
+    }
+
+    /// Replays `node`, dropping its `<a>` elements when `flatten` (upstream's
+    /// `writeFragmentInner`): a dropped `<a>` keeps its other attributes on a `<tspan>` (in
+    /// text) or `<g>`. Returns whether it dropped one.
+    fn fragment_flat(&mut self, node: &Fragment, flatten: bool, in_text: bool) -> bool {
+        let drop = flatten && node.tag == "a";
+        if node.children.is_empty() {
+            if !drop {
+                self.leaf(node.tag, &node.attrs);
+            }
+            return drop;
+        }
+        let wrapped = if drop {
+            let kept: Vec<Attr> = node
+                .attrs
+                .iter()
+                .filter(|(k, v)| v.is_some() && !matches!(*k, "href" | "target" | "rel" | "cursor"))
+                .cloned()
+                .collect();
+            if kept.is_empty() {
+                false
+            } else {
+                self.open(if in_text { "tspan" } else { "g" }, &kept);
+                true
+            }
+        } else {
+            self.open(node.tag, &node.attrs);
+            true
+        };
+        let in_text = in_text || matches!(node.tag, "text" | "tspan" | "title" | "desc");
+        let mut nested = false;
+        for child in &node.children {
+            match child {
+                Child::Text(t) => self.text(t),
+                Child::Node(n) => nested |= self.fragment_flat(n, flatten, in_text),
+            }
+        }
+        if wrapped {
+            self.close();
+        }
+        drop || nested
     }
 
     /// A label with inline boxes: every line is placed from its measured widths, with
@@ -523,11 +636,12 @@ impl SvgWriter {
     /// `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline
     /// on the line's, carrying the label's paint (`class`, `fill`, `style`) for its node to
     /// inherit.
-    fn label_boxed(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr]) {
+    fn label_boxed(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr], in_anchor: bool) {
         let top = cy - label.height / 2.0;
         let left = label.left.then(|| cx - label.width / 2.0);
         let mut boxes: Vec<(f64, f64, &Run)> = Vec::new();
         let mut open = false;
+        let mut state = LinkState::default();
         for (i, line) in label.lines.iter().enumerate() {
             let y = top + label.baseline_of(i);
             let width: f64 = line.iter().map(|r| r.width).sum();
@@ -536,8 +650,10 @@ impl SvgWriter {
                 Some(l) => l + label.indents.get(i).copied().unwrap_or(0.0),
             };
             let mut placed = false;
+            state.anchor = None;
             for run in line {
                 if let Some(b) = &run.inline {
+                    state.anchor = self.switch_link(state.anchor.take(), None);
                     boxes.push((x, y - b.baseline, run));
                     placed = false;
                 } else {
@@ -548,12 +664,13 @@ impl SvgWriter {
                         self.open("text", &a);
                         open = true;
                     }
-                    self.open("tspan", &span_attrs(run, (!placed).then_some((x, y))));
-                    self.text(&run.text);
-                    self.close();
+                    self.linked_tspan(run, (!placed).then_some((x, y)), in_anchor, &mut state);
                     placed = true;
                 }
                 x += run.width;
+            }
+            if state.anchor.is_some() {
+                self.close();
             }
         }
         if open {
@@ -565,6 +682,7 @@ impl SvgWriter {
                 .find(|(n, _)| *n == name)
                 .and_then(|(_, v)| v.clone())
         };
+        let mut nested = state.nested;
         for (x, y, run) in boxes {
             let at = super::path::translate(x, y);
             let transform = match get("transform") {
@@ -581,8 +699,20 @@ impl SvgWriter {
                     ("transform", Some(Value::Str(transform))),
                 ],
             );
-            self.fragment(&run.inline.as_ref().expect("a box run").node);
+            let linked = run.link.is_some() && !in_anchor;
+            if let Some(l) = run.link.as_ref().filter(|_| linked) {
+                self.open_link(l, false);
+            }
+            let node = &run.inline.as_ref().expect("a box run").node;
+            let inner = self.fragment_flat(node, in_anchor || linked, false);
+            if linked {
+                self.close();
+            }
             self.close();
+            nested |= inner || (run.link.is_some() && in_anchor);
+        }
+        if nested {
+            nested_link(label);
         }
     }
 
@@ -639,6 +769,20 @@ fn with_defs(svg: String, g: Option<&crate::theme::Gradient>, user: Option<&str>
     defs.push_str(user.unwrap_or(""));
     defs.push_str("</defs>");
     format!("{}{defs}{}", &svg[..=end], &svg[end + 1..])
+}
+
+/// The open inline `<a>` of a line and whether a link was flattened.
+#[derive(Default)]
+struct LinkState {
+    anchor: Option<Rc<Link>>,
+    nested: bool,
+}
+
+/// Gives `label`'s `NESTED_LINK` warning, when it has one.
+fn nested_link(label: &LabelBox) {
+    if let Some(n) = &label.nested_link {
+        n.warn();
+    }
 }
 
 fn span_attrs(run: &Run, pos: Option<(f64, f64)>) -> Vec<Attr> {

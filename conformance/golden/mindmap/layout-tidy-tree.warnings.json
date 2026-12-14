@@ -1,0 +1,6 @@
+[
+  {
+    "code": "TIDY_TREE_NOT_INSTALLED",
+    "message": "Layout \"tidy-tree\" needs @mermaid-js/layout-tidy-tree, which is not registered; using the built-in tree engine."
+  }
+]

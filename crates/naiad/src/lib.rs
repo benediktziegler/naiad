@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each diagram type is a crate behind a cargo feature, so a build carries only the diagrams it
-//! needs. This version reproduces `mermaid@13.0.0-beta.5` ([`UPSTREAM_MERMAID_VERSION`]).
+//! needs. This version reproduces `mermaid@13.0.0-beta.6` ([`UPSTREAM_MERMAID_VERSION`]).
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
@@ -46,7 +46,7 @@ pub struct Options {
     /// theme. `null` is unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_size: Option<serde_json::Value>,
-    /// Mermaid's `theme`: one of [`THEME_NAMES`] (default `redux-color`), or `auto`, the
+    /// Mermaid's `theme`: one of [`THEME_NAMES`] (default `default`), or `auto`, the
     /// default theme with `dark` under `prefers-color-scheme: dark` (a scoped style sheet in
     /// the SVG). An unknown name falls back to the default with a `THEME_UNAVAILABLE` warning;
     /// a value that is not a string is ignored, as upstream ignores it.
@@ -65,7 +65,7 @@ pub struct Options {
     /// Mermaid's `layout`: the layout engine of graph diagrams (flowchart, class, state, er,
     /// mindmap). naiad has upstream's built-in ones, `layered` (also called `dagre`) and
     /// `compass` (any graph diagram may pick it), and the `tree` mindmaps lay out with by
-    /// default (also called `cose-bilkent` and `tidy-tree`);
+    /// default (also called `cose-bilkent`; `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED`);
     /// any other name lays out with the diagram's default, with an `ELK_NOT_INSTALLED`
     /// warning for `elk` and `elk.*`, as Mermaid without `@mermaid-js/layout-elk`, or
     /// `LAYOUT_UNKNOWN`. `flowchart-elk` asks for `elk`.
@@ -1290,7 +1290,10 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(options);
     warnings.append(&mut rendered.warnings);
-    hint_packages(&mut warnings);
+    hint_packages(
+        &mut warnings,
+        theme.inline.as_ref().is_some_and(|i| i.icons().is_some()),
+    );
     rendered.warnings = warnings;
     Ok(rendered)
 }
@@ -1299,8 +1302,11 @@ pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Er
 /// ends with it while no registered plugin declares the key that package owns. naiad has no
 /// HTML labels plugin, so a removed `htmlLabels` key names
 /// `@mermaid-js/plugin-html-labels`. (`LOOK_REMOVED` names its package where core writes it.)
-fn hint_packages(warnings: &mut [Diagnostic]) {
+/// A `*_NOT_RENDERED` warning names `@mermaid-js/mermaid-max` (beta.6), except an icon one while
+/// the icons extension is on (`icons`).
+fn hint_packages(warnings: &mut [Diagnostic], icons: bool) {
     const HINT: &str = " For HTML labels, register @mermaid-js/plugin-html-labels.";
+    const MAX: &str = " Use @mermaid-js/mermaid-max or see the v13 migration guide.";
     for w in warnings {
         if w.code == "CONFIG_REMOVED_KEY"
             && !w.message.ends_with(HINT)
@@ -1310,6 +1316,14 @@ fn hint_packages(warnings: &mut [Diagnostic]) {
                 .is_some_and(|(path, _)| path.ends_with("htmlLabels"))
         {
             w.message.push_str(HINT);
+        }
+        // Missing HTML labels, math or icons name mermaid-max, unless the render draws them:
+        // naiad draws icons with the icons extension on, and never math.
+        if w.code.ends_with("_NOT_RENDERED")
+            && !(icons && w.code.starts_with('I'))
+            && !w.message.ends_with(MAX)
+        {
+            w.message.push_str(MAX);
         }
     }
 }
@@ -1489,7 +1503,7 @@ pub fn render_ascii_with_overrides(
             Range::default(),
         ));
     }
-    hint_packages(&mut warnings);
+    hint_packages(&mut warnings, false);
     rendered.warnings = warnings;
     Ok(rendered)
 }
@@ -1645,7 +1659,10 @@ fn render_literal<'a>(
     limit_error(theme.limits.check_output(&rendered.svg))?;
     let mut warnings = option_warnings(&options);
     warnings.append(&mut rendered.warnings);
-    hint_packages(&mut warnings);
+    hint_packages(
+        &mut warnings,
+        theme.inline.as_ref().is_some_and(|i| i.icons().is_some()),
+    );
     rendered.warnings = warnings;
     Ok((rendered, options))
 }
@@ -1672,7 +1689,7 @@ fn option_warnings(options: &Options) -> Vec<Diagnostic> {
         })
         .collect();
     // The same text a render reports, so callers can match the two.
-    hint_packages(&mut warnings);
+    hint_packages(&mut warnings, false);
     warnings
 }
 
@@ -2360,6 +2377,7 @@ mod tests {
         // The tree by default and for its aliases; the layered engine when asked for.
         let tree = render(src, &Options::default()).unwrap();
         for name in ["tree", "cose-bilkent", "tidy-tree", "elk", "x"] {
+            // `tidy-tree` warns TIDY_TREE_NOT_INSTALLED and draws the tree.
             let o = Options::from_json(&format!(r#"{{"layout":"{name}"}}"#)).unwrap();
             assert_eq!(render(src, &o).unwrap(), tree, "{name}");
         }

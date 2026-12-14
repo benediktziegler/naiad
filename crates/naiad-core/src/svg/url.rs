@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/svg/url.ts`. The stripping of characters
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/svg/url.ts`. The stripping of characters
 // that could hide a scheme is a port of @braintree/sanitize-url
 // (https://github.com/braintree/sanitize-url, MIT, (c) 2017 Braintree) as Pele reimplements it
 // (src/util/url.ts @ 3a2f075).
@@ -335,6 +335,14 @@ fn unwrap(url: &str, deep: bool) -> Option<String> {
     None
 }
 
+/// Schemes that can run script or read local files: refused even when `linkSchemes` lists them
+/// (`/^(?:javascript|vbscript|data|file)$/i`).
+fn forbidden(scheme: &str) -> bool {
+    ["javascript", "vbscript", "data", "file"]
+        .iter()
+        .any(|f| scheme.eq_ignore_ascii_case(f))
+}
+
 fn allowed(url: &str, schemes: &[&str]) -> bool {
     let b = url.as_bytes();
     let slash = |c: u8| c == b'/' || c == b'\\';
@@ -348,7 +356,7 @@ fn allowed(url: &str, schemes: &[&str]) -> bool {
         });
         if b.get(n) == Some(&b':') {
             let scheme = url[..n].to_ascii_lowercase();
-            return schemes.contains(&scheme.as_str());
+            return !forbidden(&scheme) && schemes.contains(&scheme.as_str());
         }
     }
     true
@@ -370,7 +378,11 @@ pub fn check_url(
     let schemes: &[&str] = match (level, link_schemes) {
         (SecurityLevel::Stricter, _) => &[],
         (_, Some(list)) => {
-            custom = list.iter().map(String::as_str).collect();
+            custom = list
+                .iter()
+                .map(String::as_str)
+                .filter(|s| !forbidden(s))
+                .collect();
             &custom
         }
         _ => DEFAULT_SCHEMES,
@@ -384,7 +396,7 @@ pub fn check_url(
     {
         return kept;
     }
-    let why = if level == SecurityLevel::Stricter {
+    let why = if level == SecurityLevel::Stricter || schemes.is_empty() {
         "only relative links are allowed".to_owned()
     } else {
         format!("only {} and relative links are allowed", schemes.join(", "))

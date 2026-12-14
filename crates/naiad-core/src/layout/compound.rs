@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/layout/layered/compound.ts`, which is itself
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/layout/layered/compound.ts`, which is itself
 // ported from Pele (https://github.com/obsidianmd/pele), `src/layout/compound.ts` at 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // Pele: Copyright (c) 2026 kepano. MIT License.
@@ -695,6 +695,13 @@ fn own_edges_of(
     out
 }
 
+// Whether a vertical run at an offset from the group's centre touches its top title.
+fn under_top_title(group: &CNode, width: f64, offset: f64, clearance: f64) -> bool {
+    let title = 0f64.max(group.min_w - 2.0 * group.pad_x) / 2.0;
+    let mid = group.title_side * (width / 2.0 - group.pad_x - title);
+    !group.title_low && title > 0.0 && (offset - mid).abs() < title + clearance
+}
+
 // The height a band of `labelled` edges' labels, one a row `gap_y` apart from `band_top` below the
 // group's top, adds below the group's top padding.
 fn own_band_height(labelled: &[&CEdge], band_top: f64, gap_y: f64, pad_top: f64) -> f64 {
@@ -1335,7 +1342,18 @@ impl Compound<'_> {
                     let mut bx = route[at];
                     let mut by = route[at + 1];
                     match port.side {
-                        Side::Top => by = if port.below { pad_top } else { 0.0 },
+                        Side::Top => {
+                            let blocked = port.below
+                                && group.as_ref().is_some_and(|g| {
+                                    under_top_title(
+                                        g,
+                                        box_w,
+                                        bx - box_w / 2.0,
+                                        self.mm.end_label_across,
+                                    )
+                                });
+                            by = if blocked { pad_top } else { 0.0 };
+                        }
                         Side::Bottom => by = box_h,
                         Side::Left => bx = 0.0,
                         Side::Right => bx = box_w,
@@ -1977,10 +1995,7 @@ pub fn compound_layout(
                 .collect();
             x = free_across(member.x + o.offset, &taken, mm.port_pitch, member);
             let mut f = group.y - group.h / 2.0;
-            let title = 0f64.max(group.min_w - 2.0 * group.pad_x) / 2.0;
-            // The title's middle: the group's, or `title` in from the padding of its side.
-            let mid = group.x + group.title_side * (group.w / 2.0 - group.pad_x - title);
-            if !group.title_low && title > 0.0 && (x - mid).abs() < title + mm.end_label_across {
+            if under_top_title(group, group.w, x - group.x, mm.end_label_across) {
                 f += group.pad_top;
             }
             frame = f;

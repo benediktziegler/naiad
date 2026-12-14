@@ -12,6 +12,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
     ("agentflow", Node::Tree(&[
         ("curve", Node::Key),
         ("diagramPadding", Node::Key),
+        ("groupTitlePosition", Node::Key),
         ("layout", Node::Key),
         ("look", Node::Key),
         ("markdownAlwaysOn", Node::Key),
@@ -223,6 +224,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("curve", Node::Key),
         ("diagramPadding", Node::Key),
         ("dividerMargin", Node::Key),
+        ("groupTitlePosition", Node::Key),
         ("hideEmptyMembersBox", Node::Key),
         ("hierarchicalNamespaces", Node::Key),
         ("htmlLabels", Node::Removed),
@@ -262,6 +264,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("entityPadding", Node::Key),
         ("fill", Node::Key),
         ("fontSize", Node::Key),
+        ("groupTitlePosition", Node::Key),
         ("layout", Node::Key),
         ("layoutDirection", Node::Key),
         ("look", Node::Key),
@@ -292,6 +295,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("arrowMarkerAbsolute", Node::Key),
         ("curve", Node::Key),
         ("diagramPadding", Node::Key),
+        ("groupTitlePosition", Node::Key),
         ("htmlLabels", Node::Removed),
         ("inheritDir", Node::Key),
         ("layout", Node::Key),
@@ -307,7 +311,6 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
             ("bottom", Node::Key),
             ("top", Node::Key),
         ])),
-        ("subGraphTitlePosition", Node::Key),
         ("theme", Node::Key),
         ("titleTopMargin", Node::Key),
         ("useMaxWidth", Node::Key),
@@ -363,8 +366,9 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("useMaxWidth", Node::Key),
         ("useWidth", Node::Key),
     ])),
-    ("grid", Node::Open),
+    ("groupTitlePosition", Node::Key),
     ("htmlLabels", Node::Removed),
+    ("imageLabels", Node::Key),
     ("ishikawa", Node::Tree(&[
         ("diagramPadding", Node::Key),
         ("layout", Node::Key),
@@ -638,6 +642,7 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("fontSizeFactor", Node::Key),
         ("forkHeight", Node::Key),
         ("forkWidth", Node::Key),
+        ("groupTitlePosition", Node::Key),
         ("labelHeight", Node::Key),
         ("layout", Node::Key),
         ("look", Node::Key),
@@ -838,6 +843,13 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
             ("titlePadding", Node::Key),
         ])),
     ])),
+    ("zenuml", Node::Tree(&[
+        ("actorMargin", Node::Key),
+        ("markdownAlwaysOn", Node::Key),
+        ("mirrorActors", Node::Key),
+        ("showSequenceNumbers", Node::Key),
+        ("useMaxWidth", Node::Key),
+    ])),
 ]);
 
 /// What a removed or moved key turned into, by dotted path, sorted (`KEY_NOTES`).
@@ -855,4 +867,4 @@ pub(super) static KEY_NOTES: &[(&str, Note)] = &[
 /// Keys diagram text can never set: `INTEGRATOR_ONLY_KEYS` and the default `secure` list,
 /// sorted.
 #[rustfmt::skip]
-pub(super) static SECURE_KEYS: &[&str] = &["cdnBase", "deterministic", "idPrefix", "limits", "linkSchemes", "maxEdges", "maxTextSize", "measurer", "output", "secure", "securityLevel", "startOnLoad", "suppressErrorRendering"];
+pub(super) static SECURE_KEYS: &[&str] = &["cdnBase", "deterministic", "idPrefix", "imageLabels", "limits", "linkSchemes", "maxEdges", "maxTextSize", "measurer", "output", "secure", "securityLevel", "startOnLoad", "suppressErrorRendering"];

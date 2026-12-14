@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/preprocess/{preprocess,frontmatter,
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/preprocess/{preprocess,frontmatter,
 // directives,diagram-start}.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -196,6 +196,10 @@ fn scan_front_matter(
     }
     let opener = Range::new(dash, dash + 3);
     let yaml_start = open_end + newline_at(src, open_end);
+    // The closing fence. One directly after the opener closes an empty block only when no fence
+    // follows it; when one does, that one closes, and the line after the opener is the YAML's
+    // document-start marker (D894).
+    let mut closer = None;
     // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
     // without reading the block; remember the first such line in case no fence has the indent.
     let mut unindented = None;
@@ -203,30 +207,36 @@ fn scan_front_matter(
     while at < src.len() {
         let end = line_end(src, at);
         if is_fence(src, at, end, indent) {
-            let body_start = end + newline_at(src, end);
-            let mut yaml_end = at;
-            if yaml_end > yaml_start && src.as_bytes()[yaml_end - 1] == b'\n' {
-                yaml_end -= 1;
+            closer = Some(at);
+            if at != yaml_start {
+                break;
             }
-            if yaml_end > yaml_start && src.as_bytes()[yaml_end - 1] == b'\r' {
-                yaml_end -= 1;
-            }
-            let fm = interpret(
-                src,
-                Range::new(line_start, body_start),
-                Range::new(yaml_start, yaml_end),
-                indent,
-                diagnostics,
-            );
-            return (body_start, line_start, Some(fm));
-        }
-        if unindented.is_none() && !indent.is_empty() && is_fence(src, at, end, "") {
+        } else if unindented.is_none() && !indent.is_empty() && is_fence(src, at, end, "") {
             unindented = Some(at);
         }
         if end >= src.len() {
             break;
         }
         at = end + newline_at(src, end);
+    }
+    if let Some(at) = closer {
+        let end = line_end(src, at);
+        let body_start = end + newline_at(src, end);
+        let mut yaml_end = at;
+        if yaml_end > yaml_start && src.as_bytes()[yaml_end - 1] == b'\n' {
+            yaml_end -= 1;
+        }
+        if yaml_end > yaml_start && src.as_bytes()[yaml_end - 1] == b'\r' {
+            yaml_end -= 1;
+        }
+        let fm = interpret(
+            src,
+            Range::new(line_start, body_start),
+            Range::new(yaml_start, yaml_end),
+            indent,
+            diagnostics,
+        );
+        return (body_start, line_start, Some(fm));
     }
     if let Some(u) = unindented {
         // The block is skipped whole: no YAML and no directive in it is read.
@@ -464,7 +474,7 @@ fn read_directive(
             directive.args = Some(value);
         }
         Err(e) => {
-            diagnostics.append(&mut unsafe_keys);
+            // Unsafe keys are only reported once the value reads (beta.6).
             // An unclosed directive has its warning already, and what it took is rarely JSON.
             if close.is_some() {
                 let to = src[e.at..]

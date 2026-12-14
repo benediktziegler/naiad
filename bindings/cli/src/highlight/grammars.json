@@ -418,9 +418,13 @@
       ["\\{","delimiter","@text",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -471,9 +475,13 @@
       ["\\[(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|[^\\[\\]\\r\\n]+)\\]","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -647,9 +655,13 @@
       ["[^\\}]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -790,9 +802,13 @@
       ["[^\\}]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -1438,9 +1454,13 @@
       ["\\s","",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -1478,9 +1498,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -1606,9 +1630,13 @@
       [";","delimiter",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -1682,9 +1710,13 @@
       ["\\/\\/[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2135,9 +2167,13 @@
       ["\\{","delimiter","@text",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2238,9 +2274,13 @@
       ["[^)]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2296,9 +2336,13 @@
       ["\\w(?:[-.\\/\\w]*[-\\w])?","variable",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2332,9 +2376,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2360,9 +2408,13 @@
       ["[^\\n]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2412,9 +2464,13 @@
       ["[^}]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2549,9 +2605,13 @@
       ["null(?![\\w-])","constant",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2655,9 +2715,13 @@
       ["(?:<\\w+\\b(?:[^<>\"=]|=(?!\")|=\"[^<>\"]*\")*>|[^\"])+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2732,9 +2796,13 @@
       ["[`][\"]","string","@pop",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2773,9 +2841,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2812,9 +2884,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2924,9 +3000,13 @@
       ["1|0(?:.\\d+)?","number","@pop",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -2978,9 +3058,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3032,9 +3116,13 @@
       ["\\/\\*","comment","@spanRule24",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3160,9 +3248,13 @@
       [",","delimiter",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3201,9 +3293,13 @@
       ["(?:[\\x20-\\x21\\x23-\\x2B\\x2D-\\x7E]|,|\\r|\\n|\"\")+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3355,9 +3451,13 @@
       ["(?:)","","@pop",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3560,9 +3660,13 @@
       ["@\\{[^}\\n]*\\}","annotation",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3613,9 +3717,13 @@
       ["[^}]+","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3651,9 +3759,13 @@
       ["(?!:::|icon\\(|##)[^\\t\\n\\r \"'](?:(?![\\t ]+:::[\\t ]*[A-Z_a-z]|[\\t ]+icon\\(|[\\t ]+##)[^\\n\\r])*","variable",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3691,9 +3803,13 @@
       ["\"[^\"]*\"|'[^']*'","string",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3806,9 +3922,13 @@
       ["(?!(?=(?:(?!>>)[^\\n])*?(?!>>)\\S)(?:(?!>>)[^\\n])+>>)[^\\n]+","string","@pop",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3914,9 +4034,13 @@
       ["\"?\\s*\\]","string","@pop",null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -3982,9 +4106,13 @@
       ["[\\t ]*%%[^\\n\\r]*","comment",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],
@@ -4215,9 +4343,13 @@
       [";","",null,null]
     ],
     "frontMatterStart": [
-      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatterFirst"],
       ["[^\\S\\n]*(?:\\n|$)","",null,null],
       ["","",null,"@root"]
+    ],
+    "frontMatterFirst": [
+      ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@frontMatter"],
+      ["","",null,"@frontMatter"]
     ],
     "frontMatter": [
       ["^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)","annotation",null,"@root"],

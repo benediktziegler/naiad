@@ -1,6 +1,6 @@
 [
   {
     "code": "THEME_UNAVAILABLE",
-    "message": "Theme \"nope\" is not available; using redux-color."
+    "message": "Theme \"nope\" is not available; using default."
   }
 ]

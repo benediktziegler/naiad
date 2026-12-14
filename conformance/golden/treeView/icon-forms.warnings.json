@@ -1,6 +1,6 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: \"pack:name\", \"mermaid-treeview:x-y_z\". TreeView draws only its own file and folder icons, and a \"?\" square in their place."
+    "message": "Icons are not rendered without an icons extension: \"pack:name\", \"mermaid-treeview:x-y_z\". TreeView draws only its own file and folder icons, and a \"?\" square in their place. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   }
 ]

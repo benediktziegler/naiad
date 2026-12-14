@@ -11561,10 +11561,10 @@
        "children": []
       }
      ],
+     "colorIndex": 0,
      "directions": [
       "right"
      ],
-     "colorIndex": 0,
      "columns": -1
     }
    ],
@@ -17315,10 +17315,10 @@
      "classes": [],
      "styles": [],
      "children": [],
+     "colorIndex": 0,
      "directions": [
       "right"
      ],
-     "colorIndex": 0,
      "columns": -1
     },
     {

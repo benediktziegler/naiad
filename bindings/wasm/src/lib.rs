@@ -22,8 +22,8 @@ export interface Options {
    */
   fontSize?: number | null;
   /**
-   * Mermaid's `theme`: `redux-color` (default), `redux`, `redux-dark`, `redux-dark-color`,
-   * `default`, `dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`, or `auto` (`dark`
+   * Mermaid's `theme`: `default` (default), `dark`, `redux-color`, `redux`, `redux-dark`,
+   * `redux-dark-color`, `classic`, `classic-dark`, `forest`, `neutral`, `base`, `neo`, `neo-dark`, or `auto` (`dark`
    * under `prefers-color-scheme: dark`). An unknown name warns `THEME_UNAVAILABLE`.
    */
   theme?: string | null;

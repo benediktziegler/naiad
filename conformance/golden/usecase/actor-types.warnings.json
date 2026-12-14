@@ -1,6 +1,6 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: usecase icon actors draw their frame alone."
+    "message": "Icons are not rendered without an icons extension: usecase icon actors draw their frame alone. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   }
 ]

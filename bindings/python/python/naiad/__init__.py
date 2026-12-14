@@ -326,8 +326,8 @@ def render(
     nothing reads; ``json`` takes ``maxValueWidth``, ``collapseDepth`` and
     ``useMaxWidth``).
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
-    with it. ``theme`` picks one of Mermaid's themes (``"redux-color"`` by default,
-    ``"default"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,
+    with it. ``theme`` picks one of Mermaid's themes (``"default"`` by default,
+    ``"classic"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,
     …), ``themeVariables`` overrides its values (``{"primaryColor": "#ffd6a5"}``), and
     ``fontFamily`` sets ``themeVariables.fontFamily`` unless that is set. ``layout`` names the
     layout of flowcharts, class, state and ER diagrams and mindmaps (``"layered"``, alias

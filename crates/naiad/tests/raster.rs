@@ -183,14 +183,14 @@ fn draws_theme_colours() {
     );
     let (cx, cy) = (p.width() / 2, p.height() / 2 - 12);
     assert_eq!(pixel(&p, cx - 50, cy), [255, 0, 0, 255]);
-    // `auto` draws the light colours: a white node on white.
+    // `auto` draws the light colours: the default theme's pale indigo node (`#f0f1fe`).
     let (p, _) = png(
         src,
         &options(r#"{"theme":"auto","raster":{"background":"transparent"}}"#),
     );
     assert_eq!(
         pixel(&p, p.width() / 2 - 40, p.height() / 2 - 6),
-        [255, 255, 255, 255]
+        [0xf0, 0xf1, 0xfe, 255]
     );
     // A dark theme's node is dark.
     let (p, _) = png(src, &options(r#"{"theme":"dark"}"#));

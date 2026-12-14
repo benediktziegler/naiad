@@ -2,6 +2,7 @@
 //! which moved it out of the diagram packages).
 
 pub mod arrowheads;
+pub mod config;
 pub mod document;
 pub mod generic_types;
 pub mod graph;

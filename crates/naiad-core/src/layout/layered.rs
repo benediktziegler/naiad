@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/layout/layered/layered.ts`, which is itself
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/layout/layered/layered.ts`, which is itself
 // ported from Pele (https://github.com/obsidianmd/pele), `src/layout/layered.ts` at 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // Pele: Copyright (c) 2026 kepano. MIT License.
@@ -1063,6 +1063,12 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         mm.level_pitch
     };
     let mut below = vec![0usize; max_rank + 1];
+    // Only an outer track next to a marked endpoint needs extra room. Reserve the graph's
+    // theme-independent headRoom (D154) on that side of the gap.
+    let mut marked: Option<Vec<u8>> =
+        (opt.tracks && grid == 0.0 && opt.head_room.is_some_and(|h| h != 0.0 && !h.is_nan()))
+            .then(|| vec![0u8; max_rank + 1]);
+    let head_room = opt.head_room.unwrap_or(0.0);
     if let Some(pieces) = pieces.as_mut() {
         let mut room = vec![0.0; max_rank + 1];
         for r in 0..max_rank {
@@ -1083,10 +1089,16 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
         }
         let mut tall = vec![0.0; max_rank + 1];
         assign_tracks(pieces, &mut track_count, !opt.tracks, &room, &mut tall, &mm);
+        if let Some(marked) = marked.as_mut() {
+            mark_outer_heads(marked, pieces, &piece_start, edges, &track_count);
+        }
         for r in 0..max_rank {
             if track_count[r] > 0 {
-                gap_under[r] +=
-                    (2.0 * margin + (track_count[r] - 1) as f64 * least_pitch - room[r]).max(0.0);
+                let ends = marked.as_ref().map_or(0, |m| m[r]);
+                let extra = f64::from((ends & 1) + (ends >> 1)) * head_room;
+                gap_under[r] += (2.0 * margin + extra + (track_count[r] - 1) as f64 * least_pitch
+                    - room[r])
+                    .max(0.0);
             } else if tall[r] > 0.0 {
                 gap_under[r] += ((MAX_GAP * opt.rank_sep).min(tall[r]) - room[r]).max(0.0);
             }
@@ -1125,12 +1137,21 @@ pub fn layered(nodes: &mut [LNode], edges: &mut [LEdge], opt: &LayeredOptions) -
     let track_at = |r: usize, count: i64, on_track: i64| {
         let top = band_bottom[r];
         let bottom = band_top[below[r]];
+        let ends = marked.as_ref().map_or(0, |m| m[r]);
+        let min = top + margin + f64::from(ends & 1) * head_room;
+        let max = bottom - margin - f64::from(ends >> 1) * head_room;
         let pitch = if count > 1 {
-            most_pitch.min((bottom - top - 2.0 * margin) / (count - 1) as f64)
+            most_pitch.min((max - min).max(0.0) / (count - 1) as f64)
         } else {
             0.0
         };
-        (top + bottom) / 2.0 + (on_track as f64 - (count - 1) as f64 / 2.0) * pitch
+        let track_width = (count - 1) as f64 * pitch;
+        let first = min.max((max - track_width).min((top + bottom - track_width) / 2.0));
+        if ends != 0 {
+            first + on_track as f64 * pitch
+        } else {
+            (top + bottom) / 2.0 + (on_track as f64 - (count - 1) as f64 / 2.0) * pitch
+        }
     };
     // In grid mode each track of a gap takes a row of its own, clear of the rows the ends use.
     let mut rows: HashMap<(usize, i64), Vec<f64>> = HashMap::new();
@@ -2397,6 +2418,38 @@ fn empty_ranks(g: &G) -> Option<Vec<u8>> {
         }
     }
     any.then_some(empty)
+}
+
+// A gap can contain pieces of long edges. Count a marker only at the piece touching its node,
+// and only if its track is the one nearest that node.
+fn mark_outer_heads(
+    marked: &mut [u8],
+    pieces: &Pieces,
+    starts: &[usize],
+    edges: &[LEdge],
+    counts: &[i64],
+) {
+    for (i, edge) in edges.iter().enumerate() {
+        let first = starts[i];
+        let last = starts[i + 1];
+        if last <= first {
+            continue;
+        }
+        let last = last - 1;
+        let top = pieces.rank[first];
+        let bottom = pieces.rank[last];
+        let top_bit = if edge.reversed { 1 } else { 2 };
+        if counts[top] > 1 && pieces.track[first] == 0 && edge.heads & top_bit != 0 {
+            marked[top] |= 1;
+        }
+        let bottom_bit = if edge.reversed { 2 } else { 1 };
+        if counts[bottom] > 1
+            && pieces.track[last] == counts[bottom] - 1
+            && edge.heads & bottom_bit != 0
+        {
+            marked[bottom] |= 2;
+        }
+    }
 }
 
 // Gives every piece that does not run straight down a track across its gap, and counts the

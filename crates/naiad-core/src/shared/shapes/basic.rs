@@ -1,14 +1,14 @@
-// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/basic.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.3, `src/shapes/basic.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The shapes more than one diagram draws: v12's bracket shapes and a few more.
 
 use super::Shape;
 use super::kit::{
-    Barrel, CORNER, Pads, RULE, Size, WAVE_DEPTH, box_size, bulge, cap_inset, cap_ry, centred,
-    cylinder_path, cylinder_rim, cylinder_size, draw_circle, draw_rect, flat, flat_across,
-    frame_lines, grown, lines, padded, path, poly, ring, round_inset, round_span, sz, wave,
-    wave_dip,
+    Barrel, CORNER, Pads, RULE, Size, TIP_STEPS, WAVE_DEPTH, box_size, bulge, cap_inset, cap_ry,
+    centred, cylinder_path, cylinder_rim, cylinder_size, draw_circle, draw_poly, draw_rect, flat,
+    flat_across, frame_lines, grown, lines, outline_inset, padded, path, poly, ring, round_inset,
+    round_span, rounded_polygon, sz, wave, wave_dip,
 };
 use crate::svg::{Attrs, SvgWriter, Value};
 
@@ -142,17 +142,73 @@ pub fn rhombus_inset(w: f64, h: f64, side: u8, t: f64, _: &Pads) -> f64 {
     }
 }
 
+/// Whether the theme rounds a diamond's tips: a `diamondRadius` above 0.
+fn rounds(p: &Pads) -> bool {
+    p.diamond_r > 0.0
+}
+
+/// The diamond as drawn: its tips rounded by the theme's `diamondRadius` (D909), sharp at 0.
+pub fn diamond_outline(w: f64, h: f64, p: &Pads) -> Vec<Vec<f64>> {
+    let points = rhombus_points(w, h, p);
+    vec![if rounds(p) {
+        rounded_polygon(&points, p.diamond_r, TIP_STEPS)
+    } else {
+        points
+    }]
+}
+
+/// [`rhombus_inset`] for rounded tips: what [`outline_inset`] finds on [`diamond_outline`],
+/// without building the polygon for each end. Along a straight side it is the rhombus's own
+/// inset. Across the near tip it is the chord of the tip's curve the end falls on
+/// (`rounded_polygon` draws the curve in `TIP_STEPS` chords). An end over one of the two far
+/// tips, which the layouts' span never reaches, is left to [`outline_inset`].
+fn rounded_rhombus_inset(w: f64, h: f64, side: u8, t: f64, p: &Pads) -> f64 {
+    // `along` the side from its middle to a far tip, `deep` from the side to the centre.
+    let (along, deep) = if side & 1 == 1 {
+        (h / 2.0, w / 2.0)
+    } else {
+        (w / 2.0, h / 2.0)
+    };
+    let k = (p.diamond_r / crate::jsnum::hypot(along, deep)).min(0.5);
+    let at = t.abs();
+    if at > along * (1.0 - k) {
+        return outline_inset(&diamond_outline(w, h, p), w, h, side, t);
+    }
+    if at >= along * k {
+        return (at * deep) / along;
+    }
+    // The curve's parameter at `t` (the curve is linear in it along the side), and its chord.
+    let steps = TIP_STEPS as f64;
+    let u = (t / (along * k) + 1.0) / 2.0;
+    let i = (u * steps).floor().min(steps - 1.0);
+    let depth = |v: f64| deep * k * (1.0 - 2.0 * v + 2.0 * v * v);
+    let (d0, d1) = (depth(i / steps), depth((i + 1.0) / steps));
+    d0 + (d1 - d0) * (u * steps - i)
+}
+
+/// [`rhombus_inset`] as the theme draws the diamond's tips.
+fn diamond_inset(w: f64, h: f64, side: u8, t: f64, p: &Pads) -> f64 {
+    if rounds(p) {
+        rounded_rhombus_inset(w, h, side, t, p)
+    } else {
+        rhombus_inset(w, h, side, t, p)
+    }
+}
+
 /// v12 `question` (`{ }`): a square rhombus, side = label width + label height + 2 × padding.
+/// Its tips are rounded by the theme's `diamondRadius` (D909): they stand back from the box, so
+/// an end at a tip meets the curve.
 pub const DIAMOND: Shape = Shape {
-    inset: Some(rhombus_inset),
+    inset: Some(diamond_inset),
     span: Some(round_span),
     points: Some(rhombus_points),
+    outline: Some(diamond_outline),
     ..Shape::new(
         |tw, th, p| {
             let s = tw + th + 2.0 * p.pad;
             sz(s, s, 0.0)
         },
-        |w, ww, hh, a, _, p| poly(w, rhombus_points(ww, hh, p), a),
+        |w, ww, hh, a, _, p| draw_poly(w, "node", rhombus_points(ww, hh, p), p.diamond_r, a),
     )
 };
 

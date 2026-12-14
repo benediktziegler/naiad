@@ -1,6 +1,6 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: \"star\". Kanban icons are drawn as a \"?\" square."
+    "message": "Icons are not rendered without an icons extension: \"star\". Kanban icons are drawn as a \"?\" square. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   }
 ]
