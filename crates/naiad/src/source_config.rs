@@ -26,7 +26,7 @@ const GRAPH_DIAGRAMS: [(&str, OwnEngine); 11] = [
     ("usecase", None),
     ("agentflow", None),
     ("json", None),
-    ("mindmap", Some(("tree", &["cose-bilkent", "tidy-tree"]))),
+    ("mindmap", Some(("tree", &["cose-bilkent"]))),
     ("architecture", Some(("compass", &[]))),
 ];
 
@@ -137,7 +137,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         plugin.insert("layout".into(), "swimlane".into());
     }
     let mut defaults = Object::new();
-    defaults.insert("theme".into(), "redux-color".into());
+    defaults.insert("theme".into(), "default".into());
     defaults.insert("layout".into(), "layered".into());
     let layers = [&text, &site, &plugin, &defaults];
 
@@ -315,11 +315,21 @@ fn layout_warning(name: &str, own: OwnEngine) -> Option<Diagnostic> {
         }
         None => "layered",
     };
-    Some(if name == "elk" || name.starts_with("elk.") {
+    // D888, D914: `tidy-tree` and `grid` name their own packages, as ELK does.
+    let package = if name == "elk" || name.starts_with("elk.") {
+        Some(("ELK_NOT_INSTALLED", "elk"))
+    } else if name == "tidy-tree" {
+        Some(("TIDY_TREE_NOT_INSTALLED", "tidy-tree"))
+    } else if name == "grid" {
+        Some(("GRID_NOT_INSTALLED", "grid"))
+    } else {
+        None
+    };
+    Some(if let Some((code, package)) = package {
         Diagnostic::warning(
-            "ELK_NOT_INSTALLED",
+            code,
             format!(
-                "Layout \"{name}\" needs @mermaid-js/layout-elk, which is not registered; using the built-in {engine} engine."
+                "Layout \"{name}\" needs @mermaid-js/layout-{package}, which is not registered; using the built-in {engine} engine."
             ),
             Range::default(),
         )

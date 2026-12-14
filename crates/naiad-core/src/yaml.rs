@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
 // which upstream ported from Pele's `src/util/yaml.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -688,7 +688,9 @@ impl<'a> Reader<'a> {
         while self.i < self.lines.len() {
             let line = self.line(self.i);
             let t = js_trim(line);
-            if !t.is_empty() && !t.starts_with('#') && line != "---" {
+            // `---` is a document marker only at the start of a line, with at most blanks after
+            // it (13.0.0-beta.6); indented, it is text.
+            if !t.is_empty() && !t.starts_with('#') && js_trim_end(line) != "---" {
                 break;
             }
             self.i += 1;
@@ -1353,7 +1355,17 @@ impl<'a> Reader<'a> {
     }
 
     fn read(&mut self) -> R<YamlValue> {
-        let from = self.skip(self.start, self.end);
+        let mut from = self.skip(self.start, self.end);
+        // A document-start marker is not the document: what follows it says whether this is a
+        // root flow document (D894, 13.0.0-beta.6). `skip_blank` passes the marker for a block
+        // document.
+        let l = self.line_of(from, 0);
+        if self.at.get(l) == Some(&from)
+            && l < self.lines.len()
+            && js_trim_end(self.line(l)) == "---"
+        {
+            from = self.skip(from + 3, self.end);
+        }
         if from < self.end && matches!(byte(self.src, from), Some(b'{' | b'[')) {
             self.root_flow = Some(from);
             let (value, end) = self.flow(from, self.end, "", 0)?;

@@ -17,6 +17,6 @@
   },
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written."
+    "message": "Icons are not rendered without an icons extension: mindmap ::icon() references are shown as written. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   }
 ]

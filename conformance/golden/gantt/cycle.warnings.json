@@ -1,0 +1,6 @@
+[
+  {
+    "code": "GANTT_UNRESOLVED_TASK",
+    "message": "No dates could be worked out for task(s) \"a\", \"b\": check their \"after\" and \"until\" ids for tasks that wait for each other."
+  }
+]

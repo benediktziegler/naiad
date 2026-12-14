@@ -1,4 +1,5 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/text/inline.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/text/inline.ts`, and 13.0.0-beta.6 (its
+// link and image options are read in `label.rs`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Inline spans (`$$…$$` math and `fa:fa-…` icons) of one render.
@@ -16,7 +17,7 @@ use std::rc::Rc;
 use super::measurer::{Font, Measurer};
 use crate::error::{Diagnostic, Range};
 use crate::icons::{IconNotes, IconPackList};
-use crate::svg::Fragment;
+use crate::svg::{Fragment, SecurityLevel};
 
 /// A feature core knows: its warning in SVG output and in text output.
 struct Feature {
@@ -92,7 +93,39 @@ pub struct Extracted {
 pub struct Inline {
     ascii: bool,
     icons: Option<IconPackList>,
-    state: RefCell<State>,
+    state: Rc<RefCell<State>>,
+}
+
+/// A label's `NESTED_LINK` warning (upstream's `LabelBox.onNestedLink`): the writer gives it
+/// when the label's inline links are flattened inside an enclosing `<a>`. It gives the warning
+/// to the render's [`Inline`], once.
+#[derive(Clone)]
+pub struct NestedLink(Rc<RefCell<State>>);
+
+impl std::fmt::Debug for NestedLink {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NestedLink")
+    }
+}
+
+impl PartialEq for NestedLink {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl NestedLink {
+    /// Gives the warning.
+    pub fn warn(&self) {
+        give(
+            &mut self.0.borrow_mut(),
+            Diagnostic::warning(
+                "NESTED_LINK",
+                "Inline label link was flattened inside an enclosing node link.",
+                Range::default(),
+            ),
+        );
+    }
 }
 
 #[derive(Debug, Default)]
@@ -105,6 +138,10 @@ struct State {
     warnings: Vec<Diagnostic>,
     /// What the icons extension noted (upstream's scratch).
     notes: IconNotes,
+    /// The security level inline links are checked at.
+    link_level: SecurityLevel,
+    /// The integrator's link schemes, when set.
+    link_schemes: Option<Vec<String>>,
 }
 
 impl PartialEq for Inline {
@@ -120,7 +157,7 @@ impl Inline {
         Self {
             ascii,
             icons: None,
-            state: RefCell::default(),
+            state: Rc::default(),
         }
     }
 
@@ -129,7 +166,7 @@ impl Inline {
         Self {
             ascii: false,
             icons: Some(packs),
-            state: RefCell::default(),
+            state: Rc::default(),
         }
     }
 
@@ -138,25 +175,34 @@ impl Inline {
         self.icons.as_ref()
     }
 
+    /// Whether the spans are for text output, which draws no boxes or links.
+    pub(super) fn is_ascii(&self) -> bool {
+        self.ascii
+    }
+
     /// Gives `warning` once per render: a feature's warning (its SVG code, or its
     /// `ASCII_DROPPED` message) once per feature, any other once per code and message.
     pub fn warn(&self, warning: Diagnostic) {
+        give(&mut self.state.borrow_mut(), warning);
+    }
+
+    /// Sets the security level and link schemes the labels' inline links are checked with
+    /// (upstream passes the render's `securityLevel` and `linkSchemes` to `inlineSpans`).
+    pub fn set_links(&self, level: SecurityLevel, schemes: Option<Vec<String>>) {
         let mut s = self.state.borrow_mut();
-        let mut key = format!("{}\n{}", warning.code, warning.message);
-        for f in &FEATURES {
-            let dropped = warning.code == ASCII_DROPPED && warning.message == f.ascii;
-            if dropped || warning.code == f.code {
-                if !s.not_drawn.contains(&f.name) {
-                    s.not_drawn.push(f.name);
-                }
-                f.name.clone_into(&mut key);
-            }
-        }
-        if s.given.contains(&key) {
-            return;
-        }
-        s.given.push(key);
-        s.warnings.push(warning);
+        s.link_level = level;
+        s.link_schemes = schemes;
+    }
+
+    /// The security level and link schemes inline links are checked with.
+    pub(super) fn links(&self) -> (SecurityLevel, Option<Vec<String>>) {
+        let s = self.state.borrow();
+        (s.link_level, s.link_schemes.clone())
+    }
+
+    /// The `NESTED_LINK` warning of a label laid out with these spans.
+    pub(super) fn nested_link(&self) -> NestedLink {
+        NestedLink(Rc::clone(&self.state))
     }
 
     /// Whether a feature (`"math"` or `"icon"`) is shown as written: its warning was given.
@@ -235,6 +281,25 @@ impl Inline {
     pub fn take(&self) -> Vec<Diagnostic> {
         std::mem::take(&mut self.state.borrow_mut().warnings)
     }
+}
+
+/// Gives `warning` once per render (see [`Inline::warn`]).
+fn give(s: &mut State, warning: Diagnostic) {
+    let mut key = format!("{}\n{}", warning.code, warning.message);
+    for f in &FEATURES {
+        let dropped = warning.code == ASCII_DROPPED && warning.message == f.ascii;
+        if dropped || warning.code == f.code {
+            if !s.not_drawn.contains(&f.name) {
+                s.not_drawn.push(f.name);
+            }
+            f.name.clone_into(&mut key);
+        }
+    }
+    if s.given.contains(&key) {
+        return;
+    }
+    s.given.push(key);
+    s.warnings.push(warning);
 }
 
 /// `/\$\$([^]*?)\$\$/g` from byte `at`: two `$$` pairs.

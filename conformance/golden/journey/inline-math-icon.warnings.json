@@ -1,6 +1,6 @@
 [
   {
     "code": "MATH_NOT_RENDERED",
-    "message": "Math ($$…$$) is not rendered without a math extension: the TeX is shown as written."
+    "message": "Math ($$…$$) is not rendered without a math extension: the TeX is shown as written. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   }
 ]

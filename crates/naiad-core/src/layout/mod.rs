@@ -49,15 +49,35 @@ impl GraphEngine {
     }
 }
 
-/// Lays out `graph` with `engine`.
+/// Lays out `graph` with `engine`, a group whose title is at the bottom having its title's room
+/// below the content (upstream's `layoutTitles` without a ladder: the engine after
+/// `withTitleRoom`).
 ///
 /// # Errors
 ///
 /// [`LayoutError`] when the graph is malformed.
 pub fn layout_with(engine: GraphEngine, graph: &LayoutGraph) -> Result<LayoutModel, LayoutError> {
+    let roomed = with_title_room(graph);
+    let graph = roomed.as_ref().unwrap_or(graph);
     match engine {
         GraphEngine::Layered => layout(graph),
         GraphEngine::Compass => compass::layout_compass(graph),
         GraphEngine::Swimlane(tuning) => swimlane::layout_swimlane(graph, tuning),
     }
+}
+
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/layout/title-room.ts`.
+/// The graph as the engines take it (upstream's `withTitleRoom`, D899): a group whose title is at
+/// the bottom has its top and bottom padding swapped, so that its title's room, which a diagram
+/// sets in `padding.top`, is below the content. This is the one place that swaps. `None` when no
+/// group has a bottom title.
+pub fn with_title_room(graph: &LayoutGraph) -> Option<LayoutGraph> {
+    if !graph.groups.iter().any(title_low) {
+        return None;
+    }
+    let mut out = graph.clone();
+    for g in out.groups.iter_mut().filter(|g| title_low(g)) {
+        std::mem::swap(&mut g.padding.top, &mut g.padding.bottom);
+    }
+    Some(out)
 }

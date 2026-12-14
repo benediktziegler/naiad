@@ -4,7 +4,7 @@
     "message": "`{group}` after `web` is ignored: `web` is in no group, so the edge has no group border to meet. Put `web` in a group with `in`, or drop the `{group}`."
   },
   {
-    "code": "LAYOUT_UNKNOWN",
-    "message": "Unknown layout \"tidy-tree\"; using the built-in compass engine."
+    "code": "TIDY_TREE_NOT_INSTALLED",
+    "message": "Layout \"tidy-tree\" needs @mermaid-js/layout-tidy-tree, which is not registered; using the built-in compass engine."
   }
 ]

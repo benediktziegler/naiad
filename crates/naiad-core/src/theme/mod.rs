@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/theme/theme.ts` (a render's theme),
+// Ported from @mermaid-js/core 13.0.0-beta.6, `src/theme/theme.ts` (a render's theme),
 // `src/theme/registry.ts` (theme names), `src/theme/vocabulary.ts` (palettes) and
 // `src/theme/diagram.ts` (theme families); the theme specs themselves are generated from
 // `src/theme/spec.ts` and `src/theme/specs/*.ts`, the diagrams' theme tables from each
@@ -14,12 +14,12 @@
 //! `themeVariables` value, or the theme's derivation rule written as CSS over other aliases
 //! (`color-mix(in srgb,var(--_p) 85%,black)`), so derived colours follow a page's overrides.
 //!
-//! A theme is one of the 11 built-in specs (`redux-color` by default), or `auto`: the default
+//! A theme is one of the 13 built-in specs (`default` by default), or `auto`: the default
 //! theme with `dark` under `prefers-color-scheme: dark`, written as a scoped style sheet.
 //!
 //! Variables only one diagram reads (`pie1`, `actorBkg`, …) are not core's: each diagram has
 //! a theme table ([`tables`]) with its variables, their derivation and their values by theme
-//! family (`classic`, `redux`, `neo`), and builds its theme with [`Theme::with_tables`].
+//! family (`classic`, `redux`, `neo`, `indigo`), and builds its theme with [`Theme::with_tables`].
 
 pub mod color;
 #[cfg(test)]
@@ -72,7 +72,7 @@ pub(crate) struct Def {
 /// replace the shared derivation, and palettes (each entry a rule).
 pub(crate) struct Spec {
     name: &'static str,
-    /// Its family (`classic`, `redux`, `neo`), which picks a diagram table's family entries.
+    /// Its family (`classic`, `redux`, `neo`, `indigo`), which picks a diagram table's family entries.
     family: &'static str,
     dark: bool,
     base: &'static [(&'static str, &'static str)],
@@ -122,12 +122,14 @@ pub struct DiagramTable {
 
 /// The themes upstream ships, in its order.
 pub const THEME_NAMES: &[&str] = &[
+    "default",
+    "dark",
     "redux-color",
     "redux",
     "redux-dark",
     "redux-dark-color",
-    "default",
-    "dark",
+    "classic",
+    "classic-dark",
     "forest",
     "neutral",
     "base",
@@ -135,8 +137,11 @@ pub const THEME_NAMES: &[&str] = &[
     "neo-dark",
 ];
 
-/// The theme used when none is set.
-pub const DEFAULT_THEME: &str = "redux-color";
+/// The theme used when none is set (D909).
+pub const DEFAULT_THEME: &str = "default";
+
+/// The theme `auto` uses under `prefers-color-scheme: dark` (D909).
+const AUTO_DARK_THEME: &str = "dark";
 
 /// Palettes: lists of colours a theme carries as data (`PALETTE_VARIABLES`). The series colours
 /// and tints and the chart palette are shared inputs that name no diagram.
@@ -1580,13 +1585,13 @@ impl std::fmt::Debug for Theme {
 
 impl Default for Theme {
     fn default() -> Self {
-        Self::redux_color()
+        Self::default_theme()
     }
 }
 
 impl Theme {
-    /// The default theme, `redux-color`, without overrides.
-    pub fn redux_color() -> Self {
+    /// The default theme, `default`, without overrides.
+    pub fn default_theme() -> Self {
         Self::new(&ThemeConfig::default(), "mermaid", &mut Vec::new())
     }
 
@@ -1654,7 +1659,7 @@ impl Theme {
         warnings.extend(config.warnings.iter().cloned());
         let (name, night) = match config.theme.as_deref() {
             None | Some("") => (DEFAULT_THEME, None),
-            Some("auto") => (DEFAULT_THEME, Some("dark")),
+            Some("auto") => (DEFAULT_THEME, Some(AUTO_DARK_THEME)),
             Some(n) if THEME_NAMES.contains(&n) => (n, None),
             Some(n) => {
                 let name = if n == "null" { "base" } else { DEFAULT_THEME };
@@ -1695,6 +1700,12 @@ impl Theme {
         // Upstream's render context resolves the level right after the theme.
         let security_level =
             crate::svg::resolve_security_level(config.security_level.as_ref(), warnings);
+        let inline = config
+            .inline
+            .clone()
+            .unwrap_or_else(|| Rc::new(crate::text::Inline::new(config.text_output)));
+        // The labels' inline links are checked with the render's level and schemes.
+        inline.set_links(security_level, config.link_schemes.clone());
         Theme {
             main: Resolver::new(spec, Rc::clone(&defs), dark, overrides, palettes),
             night,
@@ -1712,10 +1723,7 @@ impl Theme {
             markdown_always_on: config.markdown_always_on,
             curve: config.curve.clone(),
             defs,
-            inline: config
-                .inline
-                .clone()
-                .unwrap_or_else(|| std::rc::Rc::new(crate::text::Inline::new(config.text_output))),
+            inline,
         }
     }
 
@@ -1827,6 +1835,12 @@ impl Theme {
     /// is off).
     pub fn font(&self) -> String {
         self.value_or_reference("fontFamily", None)
+    }
+
+    /// Font variable `name` (upstream's `font(name)`), as `var(--_alias)` (its value when
+    /// `output.cssVariables` is off).
+    pub fn font_named(&self, name: &str) -> String {
+        self.value_or_reference(name, None)
     }
 
     /// A filter, as `var(--_alias)` (its value when `output.cssVariables` is off).
@@ -2065,12 +2079,12 @@ mod tests {
             t.root_style_text(),
             "--_ptc:var(--mermaid-pieTitleTextColor,var(--_tx));\
              --_tx:var(--mermaid-textColor,var(--_pt));\
-             --_pt:var(--mermaid-primaryTextColor,#28253d);\
+             --_pt:var(--mermaid-primaryTextColor,#1f2240);\
              --_plc:var(--mermaid-pieLegendTextColor,var(--_tx))"
         );
         assert_eq!(
             t.value("fontFamily"),
-            "\"Recursive Variable\", arial, sans-serif"
+            "Arimo, Arial, \"Liberation Sans\", Helvetica, sans-serif"
         );
     }
 
@@ -2129,12 +2143,12 @@ mod tests {
             &mut Vec::new(),
         );
         t.color("pieTitleTextColor");
-        assert_eq!(t.root_style_text(), "--_ptc:#28253d");
+        assert_eq!(t.root_style_text(), "--_ptc:#1f2240");
     }
 
     #[test]
     fn inks_on_fills() {
-        let t = Theme::redux_color();
+        let t = Theme::default_theme();
         assert_eq!(t.ink("#f9f"), None);
         assert_eq!(t.ink("#000"), Some("#ffffff"));
         assert_eq!(t.ink("navy"), Some("#ffffff"));

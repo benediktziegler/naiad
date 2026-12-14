@@ -3681,7 +3681,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      1,
      1
@@ -14035,7 +14035,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      1,
      1
@@ -20120,7 +20120,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      13,
      13
@@ -26591,7 +26591,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      1,
      1
@@ -26738,7 +26738,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      0,
      0
@@ -27442,7 +27442,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      0,
      0
@@ -34907,7 +34907,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got a line break.",
+    "message": "Expected `C4Context`, `C4Container`, `C4Component`, `C4Dynamic` or `C4Deployment`, got the end of the text.",
     "range": [
      1,
      1

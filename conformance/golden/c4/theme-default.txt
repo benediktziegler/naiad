@@ -20,11 +20,10 @@
 ┆                ▼        │                                                   ┆
 ┆      ╭──────────────────┴──────╮            ╒═════════════════════════╕     ┆
 ┆      │           App           │            │                         │     ┆
-┆      │    [Software System]    │            │                         │     ┆
-┆      │     The main system     ├───────────►│          Store          │     ┆
-┆      ╰─────────────────────────╯            │    [Software System]    │     ┆
-┆                            Reads and writes │     Keeps the data      │     ┆
-┆                                             │                         │     ┆
+┆      │    [Software System]    │            │          Store          │     ┆
+┆      │     The main system     ├───────────►│    [Software System]    │     ┆
+┆      ╰─────────────────────────╯            │     Keeps the data      │     ┆
+┆                            Reads and writes │                         │     ┆
 ┆                                             ╘═════════════════════════╛     ┆
 ┆                                                                             ┆
 ┆                                                                             ┆

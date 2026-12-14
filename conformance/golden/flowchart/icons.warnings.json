@@ -1,7 +1,7 @@
 [
   {
     "code": "ICON_NOT_RENDERED",
-    "message": "Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form."
+    "message": "Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form. Use @mermaid-js/mermaid-max or see the v13 migration guide."
   },
   {
     "code": "ICON_UNAVAILABLE",

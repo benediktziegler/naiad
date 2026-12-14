@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/shared 13.0.0-beta.5, `src/shapes/kit.ts`.
+// Ported from @mermaid-js/shared 13.0.0-beta.3, `src/shapes/kit.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The pieces the shapes are built from: the theme's paddings, sizers, insets and drawers.
@@ -43,6 +43,8 @@ pub struct Pads {
     pub ring_pad: f64,
     pub circle_pad: f64,
     pub circle_min: f64,
+    /// The radius of a diamond's rounded tips (`diamondRadius`); 0 draws them sharp.
+    pub diamond_r: f64,
     /// The frame the shape's size gave, where it gave one.
     pub frame: Option<Frame>,
 }
@@ -79,6 +81,7 @@ pub fn theme_pads(theme: &Theme, pad: f64) -> Pads {
         ring_pad: pad_of("doubleCirclePadding"),
         circle_pad: pad_of("circlePadding"),
         circle_min: theme.number("circleMinDiameter"),
+        diamond_r: theme.number("diamondRadius"),
         frame: None,
     }
 }
@@ -355,6 +358,80 @@ pub fn centred(w: &mut SvgWriter, ww: f64, hh: f64, a: &Attrs, rx: Option<f64>) 
 pub fn poly(w: &mut SvgWriter, points: Vec<f64>, a: &Attrs) {
     let attrs = Attrs::new().with("points", Value::Points(points)).spread(a);
     w.outline("node", "polygon", &attrs);
+}
+
+/// Each corner of the closed polygon `points` as the three points of its rounding: where the
+/// outline leaves the side before it, the corner itself, and where it joins the side after it.
+/// The two are `r` from the corner along its sides, and never past a side's middle.
+fn rounded_corners(points: &[f64], r: f64) -> Vec<[f64; 6]> {
+    let n = points.len();
+    let mut out = Vec::with_capacity(n / 2);
+    for i in (0..n).step_by(2) {
+        let (x, y) = (points[i], points[i + 1]);
+        let mut corner = [x, y, 0.0, 0.0, 0.0, 0.0];
+        for (slot, j) in [(2, (i + n - 2) % n), (4, (i + 2) % n)] {
+            let (dx, dy) = (points[j] - x, points[j + 1] - y);
+            let len = crate::jsnum::hypot(dx, dy);
+            // A side of no length has no direction to round along: the corner stays where it is.
+            let k = if len > 0.0 {
+                (r.max(0.0) / len).min(0.5)
+            } else {
+                0.0
+            };
+            corner[slot] = x + dx * k;
+            corner[slot + 1] = y + dy * k;
+        }
+        out.push([corner[2], corner[3], x, y, corner[4], corner[5]]);
+    }
+    out
+}
+
+/// The closed polygon `points` with every corner rounded by `r` (a theme's `diamondRadius`,
+/// D909), as path data: each corner is a quadratic curve between the points `r` from it along
+/// its two sides, with the corner as its control point.
+pub fn rounded_poly_path(points: &[f64], r: f64) -> String {
+    let mut b = PathBuilder::new();
+    for (i, [sx, sy, cx, cy, ex, ey]) in rounded_corners(points, r).into_iter().enumerate() {
+        b = if i == 0 {
+            b.move_to(sx, sy)
+        } else {
+            b.line_to(sx, sy)
+        };
+        b = b.quad_to(cx, cy, ex, ey);
+    }
+    b.close().done()
+}
+
+/// The straight pieces [`rounded_polygon`] draws each rounded corner in.
+pub const TIP_STEPS: usize = 4;
+
+/// What [`rounded_poly_path`] draws as a closed polygon, each curve in `steps` straight pieces:
+/// the outline edges end on.
+pub fn rounded_polygon(points: &[f64], r: f64, steps: usize) -> Vec<f64> {
+    let mut out = Vec::new();
+    for [sx, sy, cx, cy, ex, ey] in rounded_corners(points, r) {
+        for i in 0..=steps {
+            let u = i as f64 / steps as f64;
+            let (a, b, c) = ((1.0 - u) * (1.0 - u), 2.0 * u * (1.0 - u), u * u);
+            out.push(a * sx + b * cx + c * ex);
+            out.push(a * sy + b * cy + c * ey);
+        }
+    }
+    out
+}
+
+/// A polygon as `role`, its corners rounded by `r`: the `polygon` element itself while `r` is
+/// not above 0, so a theme without rounding draws what it always drew.
+pub fn draw_poly(w: &mut SvgWriter, role: &'static str, points: Vec<f64>, r: f64, a: &Attrs) {
+    if r > 0.0 {
+        let attrs = Attrs::new()
+            .with("d", Value::Str(rounded_poly_path(&points, r)))
+            .spread(a);
+        w.outline(role, "path", &attrs);
+    } else {
+        let attrs = Attrs::new().with("points", Value::Points(points)).spread(a);
+        w.outline(role, "polygon", &attrs);
+    }
 }
 
 /// A circle as an outline of `role`.

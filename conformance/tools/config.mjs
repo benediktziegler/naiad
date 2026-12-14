@@ -17,7 +17,7 @@ const mod = (p) => import(pathToFileURL(join(here, 'node_modules', p)).href);
 const { KEY_TREE, KEY_NOTES } = await mod('@mermaid-js/core/dist/config/generated/keys.js');
 const { CORE_DEFAULTS, INTEGRATOR_ONLY_KEYS, resolveConfig } = await mod('@mermaid-js/core/dist/config/index.js');
 const { preprocess } = await mod('@mermaid-js/core/dist/preprocess/index.js');
-const { directiveConfig } = await mod('mermaid/dist/config-snapshot.js');
+const { directiveConfig } = await mod('@mermaid-js/mermaid-base/dist/config-snapshot.js');
 
 const str = (s) => JSON.stringify(s);
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

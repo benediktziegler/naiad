@@ -43,8 +43,8 @@ defmodule Naiad do
 
   `:id` is the render id, the prefix of element ids inside the SVG (default `"naiad"`).
   `:font_size` is Mermaid's root `fontSize` (default 16); only timelines read it, for their
-  box heights. `:theme` picks one of Mermaid's themes (`"redux-color"` by default,
-  `"default"`, `"dark"`, `"forest"`, `"neutral"`, `"base"`, `"neo"`, `"auto"`, …),
+  box heights. `:theme` picks one of Mermaid's themes (`"default"` by default,
+  `"classic"`, `"dark"`, `"forest"`, `"neutral"`, `"base"`, `"neo"`, `"auto"`, …),
   `:theme_variables` overrides its values (`[primary_color: "#ffd6a5"]`), and `:font_family`
   sets the theme's font unless `:theme_variables` does. `:layout` names the layout of
   flowcharts, class, state and ER diagrams and mindmaps (`"layered"`, alias `"dagre"`, and `"compass"` are

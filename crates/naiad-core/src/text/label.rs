@@ -1,7 +1,8 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.2, `src/text/label.ts` and `src/text/entities.ts`,
 // 13.0.0-alpha.3 (inline boxes) and 13.0.0-alpha.4 (markup modes, hyphen breaks, kept
-// zero-width spaces, `<script>` and `<style>` contents) and 13.0.0-beta.5 (references without
-// `;`).
+// zero-width spaces, `<script>` and `<style>` contents), 13.0.0-beta.5 (references without
+// `;`) and 13.0.0-beta.6 (inline `<a>` and Markdown links, glyph-wise wrapping and marks after
+// CJK characters, D901).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // `label.ts` is based on Pele (https://github.com/obsidianmd/pele), Copyright (c) 2026 kepano.
 // MIT License. See THIRD_PARTY_NOTICES.
@@ -15,8 +16,11 @@
 
 use std::rc::Rc;
 
-use super::inline::{Inline, InlineBox, PLACEHOLDER};
-use super::measurer::{Font, Measurer, Style};
+use super::inline::{Inline, InlineBox, NestedLink, PLACEHOLDER};
+use super::link_label::{
+    Link, LinkCtx, Marks, anchor_close, anchor_open, is_escapable, open_anchor, read_md_link,
+};
+use super::measurer::{Font, Measurer, Style, glyph_end};
 use crate::preprocess::{is_space, js_trim};
 
 /// One run of text in one style, measured.
@@ -33,6 +37,8 @@ pub struct Run {
     pub inline: Option<Rc<InlineBox>>,
     /// The `font-size` and `dy` a sub- or superscript run is drawn with.
     pub attrs: RunAttrs,
+    /// The inline link the run is in.
+    pub link: Option<Rc<Link>>,
 }
 
 /// The size and shift a run is drawn with besides its style (upstream's run `attrs`).
@@ -53,6 +59,7 @@ impl Run {
             width,
             inline: None,
             attrs: RunAttrs::default(),
+            link: None,
         }
     }
 
@@ -84,6 +91,10 @@ pub struct LabelBox {
     /// Each line's baseline below the top when inline boxes grew a line; `height` then is
     /// the sum of the grown lines.
     pub baselines: Option<Vec<f64>>,
+    /// The `NESTED_LINK` warning the writer gives when it flattens the label's inline links
+    /// inside an enclosing `<a>` (upstream's `onNestedLink`): set when the label has inline
+    /// links or provider boxes.
+    pub nested_link: Option<NestedLink>,
 }
 
 impl LabelBox {
@@ -171,6 +182,7 @@ pub fn layout_label_with(
             baseline: m.ascent,
             left,
             baselines: baselines.map(|b| b.0),
+            nested_link: None,
         }
     };
     let text = js_trim(src);
@@ -183,7 +195,9 @@ pub fn layout_label_with(
         options.markup
     };
     let markdown = markup == Markup::Markdown;
-    if spans.is_none() && !is_slow(text) && !(markdown && bullet_at(text).is_some()) {
+    // A markdown label with a bullet or a `](` (a link) goes the general way.
+    let md_syntax = bullet_at(text).is_some() || text.contains("](");
+    if spans.is_none() && !is_slow(text) && !(markdown && md_syntax) {
         let width = measurer.width(text, font, base);
         if width <= max_width {
             let run = Run::text(text, base, width);
@@ -194,13 +208,26 @@ pub fn layout_label_with(
     let mut indents = Vec::new();
     let mut widths = Vec::new();
     let mut tags = Tags::default();
+    // The label's link state: `<a>` links and Markdown links, not with `tags_only`.
+    let mut link = options.inline.filter(|_| !options.tags_only).map(|i| {
+        let (level, schemes) = i.links();
+        LinkCtx::new(i.is_ascii(), level, schemes)
+    });
     let sources: Vec<(String, Option<usize>)> = if markdown {
         markdown_lines(src)
     } else {
         source_lines(text).into_iter().map(|l| (l, None)).collect()
     };
     for (source, bullet) in sources {
-        let pieces = tidy(inline(&source, base, &mut tags, markup, boxes));
+        let pieces = tidy(inline(
+            &source,
+            base,
+            &mut tags,
+            markup,
+            boxes,
+            link.as_mut(),
+            None,
+        ));
         let mut indent = 0.0;
         let mut hang = 0.0;
         if let Some(b) = bullet {
@@ -229,6 +256,7 @@ pub fn layout_label_with(
                         text: BULLETS[b].to_owned(),
                         style: base,
                         boxed: None,
+                        link: None,
                     },
                 );
             }
@@ -239,7 +267,20 @@ pub fn layout_label_with(
             lines.push(runs);
         }
     }
-    boxed(lines, indents, widths, left)
+    // The links' warnings, given once each as the render gives them.
+    let mut nested = None;
+    if let (Some(inline), Some(l)) = (options.inline, link) {
+        if l.used || spans.is_some() {
+            nested = Some(inline.nested_link());
+        }
+        for w in l.warnings {
+            inline.warn(w);
+        }
+    }
+    LabelBox {
+        nested_link: nested,
+        ..boxed(lines, indents, widths, left)
+    }
 }
 
 /// Baselines of lines grown around boxes taller than the font, with the label's height, or
@@ -431,7 +472,7 @@ pub fn plain_lines(text: &str) -> Vec<&str> {
 }
 
 /// The length of `<br\s*/?>` at `i` (a `<`), or 0. `\s` is JavaScript's white space.
-fn br_at(text: &str, i: usize) -> usize {
+pub(super) fn br_at(text: &str, i: usize) -> usize {
     let b = text.as_bytes();
     if b.len() < i + 3 || !b[i + 1..i + 3].eq_ignore_ascii_case(b"br") {
         return 0;
@@ -455,7 +496,7 @@ fn br_at(text: &str, i: usize) -> usize {
 }
 
 /// How many of each style tag are open, by the bit of the style it sets.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Tags {
     open: [u32; 8],
 }
@@ -477,15 +518,16 @@ struct Piece {
     style: Style,
     /// An inline box: `text` is its placeholder character.
     boxed: Option<Rc<InlineBox>>,
+    /// The link the piece's text is in.
+    link: Option<Rc<Link>>,
 }
 
-impl Piece {
-    fn new(text: String, style: Style) -> Self {
-        Piece {
-            text,
-            style,
-            boxed: None,
-        }
+/// Whether two pieces are in the same link (upstream compares the link objects).
+fn same_link(a: &Option<Rc<Link>>, b: &Option<Rc<Link>>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(x), Some(y)) => Rc::ptr_eq(x, y),
+        _ => false,
     }
 }
 
@@ -494,28 +536,6 @@ fn box_at(boxes: &[Rc<InlineBox>], ch: char) -> Option<&Rc<InlineBox>> {
     (ch as u32)
         .checked_sub(PLACEHOLDER)
         .and_then(|i| boxes.get(i as usize))
-}
-
-/// Pushes `src` in one style, its box placeholders as box pieces (upstream's `pushSource`).
-fn push_source(out: &mut Vec<Piece>, src: &str, style: Style, boxes: &[Rc<InlineBox>]) {
-    let mut chunk = String::new();
-    for ch in src.chars() {
-        let Some(b) = box_at(boxes, ch) else {
-            chunk.push(ch);
-            continue;
-        };
-        if !chunk.is_empty() {
-            out.push(Piece::new(std::mem::take(&mut chunk), style));
-        }
-        out.push(Piece {
-            text: ch.to_string(),
-            style,
-            boxed: Some(Rc::clone(b)),
-        });
-    }
-    if !chunk.is_empty() {
-        out.push(Piece::new(chunk, style));
-    }
 }
 
 /// The tags that are drawn, with the style each sets (`TAG_STYLE`). `br` is a tag too, which
@@ -657,6 +677,17 @@ fn is_word(c: u8) -> bool {
 /// [`layout_label_with`] (upstream's `decodeEntities`). A reference [`entity_at`] does not know
 /// stays as written.
 pub fn decode_entities(text: &str) -> String {
+    decode(text, false)
+}
+
+/// `text` with the character references XML reads decoded: every one ends in `;`, and a name is
+/// read whole (upstream's `decodeXmlEntities`, used for URL query parameters in links).
+pub fn decode_xml_entities(text: &str) -> String {
+    decode(text, true)
+}
+
+/// [`decode_entities`] and [`decode_xml_entities`].
+fn decode(text: &str, xml: bool) -> String {
     if !text.contains('&') {
         return text.to_owned();
     }
@@ -683,7 +714,7 @@ pub fn decode_entities(text: &str) -> String {
         }
         let all = &text[i..j];
         out.push_str(&text[from..i]);
-        match entity_at(all, 0) {
+        match entity_at_with(all, 0, xml) {
             Some((decoded, len)) => {
                 out.push_str(&decoded);
                 out.push_str(&all[len..]);
@@ -772,120 +803,325 @@ fn named_at(name: &str, length: usize, semi: bool, xml: bool) -> Option<(String,
     None
 }
 
-/// Splits one line into styled pieces: HTML subset tags and character references, and in
-/// markdown strings emphasis, inline code and backslash escapes. Emphasis stays in its line.
+/// One line of a label as [`inline`] reads it: its pieces so far, the style and link they are
+/// in, and the label's state that carries from line to line.
+struct Scan<'a> {
+    source: &'a str,
+    base: Style,
+    markup: Markup,
+    boxes: &'a [Rc<InlineBox>],
+    /// The link this line is the text of, when it is a Markdown link's text.
+    md_link: Option<Rc<Link>>,
+    /// The label's link state (`None` without inline links): an open `<a>` carries on.
+    link: Option<&'a mut LinkCtx>,
+    tags: &'a mut Tags,
+    marks: Marks,
+    out: Vec<Piece>,
+    text: String,
+    style: Style,
+    marked: Style,
+}
+
+impl Scan<'_> {
+    /// The style the text is in now: the base, the emphasis marks and the open tags.
+    fn current(&self) -> Style {
+        self.base | self.marked | self.tags.style()
+    }
+
+    /// The link the text is in now (upstream's `curLink`).
+    fn active(&self) -> Option<Rc<Link>> {
+        self.md_link
+            .clone()
+            .or_else(|| self.link.as_ref().and_then(|l| l.link.clone()))
+    }
+
+    /// Pushes the text read so far as a piece.
+    fn flush(&mut self) {
+        if self.text.is_empty() {
+            return;
+        }
+        let piece = Piece {
+            text: std::mem::take(&mut self.text),
+            style: self.style,
+            boxed: None,
+            link: self.active(),
+        };
+        self.out.push(piece);
+    }
+
+    /// Ends the text in the current style when the style changes.
+    fn restyle(&mut self) {
+        let next = self.current();
+        if next == self.style {
+            return;
+        }
+        self.flush();
+        self.style = next;
+    }
+
+    /// Pushes `src` in `style`, its box placeholders as box pieces (upstream's `pushSource`).
+    fn push_source(&mut self, src: &str, style: Style) {
+        let link = self.active();
+        let boxes = self.boxes;
+        let mut chunk = String::new();
+        for ch in src.chars() {
+            let Some(b) = box_at(boxes, ch) else {
+                chunk.push(ch);
+                continue;
+            };
+            if !chunk.is_empty() {
+                self.out.push(Piece {
+                    text: std::mem::take(&mut chunk),
+                    style,
+                    boxed: None,
+                    link: link.clone(),
+                });
+            }
+            self.out.push(Piece {
+                text: ch.to_string(),
+                style,
+                boxed: Some(Rc::clone(b)),
+                link: link.clone(),
+            });
+        }
+        if !chunk.is_empty() {
+            self.out.push(Piece {
+                text: chunk,
+                style,
+                boxed: None,
+                link: link.clone(),
+            });
+        }
+    }
+
+    /// An HTML tag of the subset at `i`: its style sets the tags open; the index after it, or 0.
+    fn scan_tag(&mut self, i: usize) -> usize {
+        let Some((closing, set, len)) = tag_at(self.source, i) else {
+            return 0;
+        };
+        if set != Style::NONE {
+            let n = &mut self.tags.open[set.0.trailing_zeros() as usize];
+            *n = if closing { n.saturating_sub(1) } else { *n + 1 };
+        }
+        self.restyle();
+        i + len
+    }
+
+    /// An `<a …>` or `</a>` at `i` (upstream's `scanAnchorAt`): the link state changes after the
+    /// text before it is pushed. The index after it, or 0.
+    fn scan_anchor(&mut self, i: usize) -> usize {
+        let Some(open) = self.link.as_ref().map(|l| l.open) else {
+            return 0;
+        };
+        if open {
+            let Some(end) = anchor_close(self.source, i) else {
+                return 0;
+            };
+            self.flush();
+            if let Some(l) = self.link.as_deref_mut() {
+                l.open = false;
+                l.link = None;
+            }
+            return end;
+        }
+        let Some((end, attrs)) = anchor_open(self.source, i, &mut self.marks) else {
+            return 0;
+        };
+        self.flush();
+        if let Some(l) = self.link.as_deref_mut() {
+            open_anchor(&attrs, l);
+        }
+        end
+    }
+
+    /// A Markdown `[text](url)` at `i`: its text is read in the link (in a child line, without
+    /// link state of its own). The index after it, or 0.
+    fn scan_md_link(&mut self, i: usize) -> usize {
+        let Some((label, link, next)) =
+            read_md_link(self.source, i, &mut self.marks, self.link.as_deref_mut())
+        else {
+            return 0;
+        };
+        self.flush();
+        // A copy of the open tags: a tag in the link's text does not reach past its end.
+        let mut tags = (*self.tags).clone();
+        let inner = inline(
+            &label,
+            self.base | self.marked,
+            &mut tags,
+            self.markup,
+            self.boxes,
+            None,
+            link,
+        );
+        self.out.extend(inner);
+        next
+    }
+
+    /// Markdown brackets at `i` (markdown only). `![` is text, since images are off; `[` starts a
+    /// link. The index after what is read, or 0.
+    fn scan_bracket(&mut self, i: usize, ch: char) -> usize {
+        if self.markup != Markup::Markdown {
+            return 0;
+        }
+        if ch == '!' && self.source[i + 1..].starts_with('[') {
+            self.text.push_str("![");
+            return i + 2;
+        }
+        if ch == '[' {
+            return self.scan_md_link(i);
+        }
+        0
+    }
+
+    /// A backslash escape or a character reference at `i`, in markdown for the escape. The index
+    /// after it, or 0.
+    fn scan_plain(&mut self, i: usize, ch: char) -> usize {
+        if ch == '&' {
+            let Some((decoded, len)) = entity_at(self.source, i) else {
+                return 0;
+            };
+            self.text.push_str(&decoded);
+            return i + len;
+        }
+        if ch == '\\'
+            && self.markup == Markup::Markdown
+            && let Some(next) = self.source[i + 1..].chars().next()
+            && is_escapable(next)
+        {
+            self.text.push(next);
+            return i + 1 + next.len_utf8();
+        }
+        0
+    }
+
+    /// Inline code and emphasis marks at `i`. The index after what is read, or 0.
+    fn scan_md(&mut self, i: usize, ch: char) -> usize {
+        let markdown = self.markup == Markup::Markdown;
+        let emphasis = markdown || self.markup == Markup::Emphasis;
+        if ch == '`' {
+            if markdown
+                && let Some(end) = self.source[i + 1..].find('`').map(|e| e + i + 1)
+                && end > i + 1
+            {
+                self.flush();
+                let style = self.style | Style::MONO;
+                let source = self.source;
+                self.push_source(&source[i + 1..end], style);
+                return end + 1;
+            }
+            return 0;
+        }
+        if !(emphasis && (ch == '*' || ch == '_')) {
+            return 0;
+        }
+        let source = self.source;
+        let double = source[i + 1..].starts_with(ch);
+        let bit = if double { Style::BOLD } else { Style::ITALIC };
+        let len = if double { 2 } else { 1 };
+        let prev = source[..i].chars().next_back().unwrap_or(' ');
+        let next = source[i + len..].chars().next().unwrap_or(' ');
+        let opening = !self.marked.has(bit);
+        let can = if opening {
+            // The text after the next character, where a closing mark must come.
+            let after = i + len + source[i + len..].chars().next().map_or(0, char::len_utf8);
+            let mark = if double {
+                format!("{ch}{ch}")
+            } else {
+                ch.to_string()
+            };
+            !is_space(next) && source[after..].contains(&mark)
+        } else {
+            !is_space(prev)
+        };
+        let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        let intra_word = ch == '_' && word(prev) && word(next);
+        if !(can && !intra_word) {
+            return 0;
+        }
+        self.marked = if opening {
+            self.marked | bit
+        } else {
+            Style(self.marked.0 & !bit.0)
+        };
+        self.restyle();
+        i + len
+    }
+
+    /// What is read at `i` (a `ch` that is not a box), in upstream's order: tags and anchors for
+    /// `<`, then the brackets, escapes and references, then code and emphasis. 0 when nothing.
+    fn special(&mut self, i: usize, ch: char) -> usize {
+        if ch == '<' {
+            let next = self.scan_tag(i);
+            if next > 0 {
+                return next;
+            }
+            return self.scan_anchor(i);
+        }
+        let next = self.scan_bracket(i, ch);
+        if next > 0 {
+            return next;
+        }
+        let next = self.scan_plain(i, ch);
+        if next > 0 {
+            return next;
+        }
+        self.scan_md(i, ch)
+    }
+}
+
+/// Splits one line into styled pieces (upstream's `inline`): HTML subset tags, character
+/// references and `<a>` links, and in markdown strings emphasis, inline code, Markdown links and
+/// backslash escapes. Emphasis stays in its line. `link` is the label's link state, `None`
+/// without inline links, and `md_link` the link this line is the text of.
 fn inline(
     source: &str,
     base: Style,
     tags: &mut Tags,
     markup: Markup,
     boxes: &[Rc<InlineBox>],
+    link: Option<&mut LinkCtx>,
+    md_link: Option<Rc<Link>>,
 ) -> Vec<Piece> {
-    let markdown = markup == Markup::Markdown;
-    let emphasis = markup != Markup::Plain;
-    let mut out = Vec::new();
-    let mut text = String::new();
-    let mut marked = Style::NONE;
-    let current = |tags: &Tags, marked: Style| base | marked | tags.style();
-    let mut style = current(tags, marked);
-    let restyle = |out: &mut Vec<Piece>, text: &mut String, style: &mut Style, next: Style| {
-        if next == *style {
-            return;
-        }
-        if !text.is_empty() {
-            out.push(Piece::new(std::mem::take(text), *style));
-        }
-        *style = next;
+    let mut scan = Scan {
+        source,
+        base,
+        markup,
+        boxes,
+        md_link,
+        link,
+        tags,
+        marks: Marks::default(),
+        out: Vec::new(),
+        text: String::new(),
+        style: base,
+        marked: Style::NONE,
     };
-    let chars: Vec<(usize, char)> = source.char_indices().collect();
-    let char_at = |k: usize| chars.get(k).map(|&(_, c)| c);
-    let mut k = 0;
-    while k < chars.len() {
-        let (i, ch) = chars[k];
+    scan.style = scan.current();
+    let mut i = 0;
+    while let Some(ch) = source[i..].chars().next() {
         if let Some(b) = box_at(boxes, ch) {
-            if !text.is_empty() {
-                out.push(Piece::new(std::mem::take(&mut text), style));
-            }
-            out.push(Piece {
+            scan.flush();
+            let piece = Piece {
                 text: ch.to_string(),
-                style,
+                style: scan.style,
                 boxed: Some(Rc::clone(b)),
-            });
-            k += 1;
-            continue;
-        }
-        if ch == '<'
-            && let Some((closing, set, len)) = tag_at(source, i)
-        {
-            if set != Style::NONE {
-                let n = &mut tags.open[set.0.trailing_zeros() as usize];
-                *n = if closing { n.saturating_sub(1) } else { *n + 1 };
-            }
-            let next = current(tags, marked);
-            restyle(&mut out, &mut text, &mut style, next);
-            k = chars.partition_point(|&(b, _)| b < i + len);
-            continue;
-        } else if ch == '&'
-            && let Some((decoded, len)) = entity_at(source, i)
-        {
-            text.push_str(&decoded);
-            k = chars.partition_point(|&(b, _)| b < i + len);
-            continue;
-        } else if markdown && ch == '\\' && char_at(k + 1).is_some_and(|c| c.is_ascii_punctuation())
-        {
-            text.push(char_at(k + 1).expect("checked"));
-            k += 2;
-            continue;
-        } else if markdown && ch == '`' {
-            if let Some(end) = source[i + 1..].find('`').map(|e| e + i + 1)
-                && end > i + 1
-            {
-                if !text.is_empty() {
-                    out.push(Piece::new(std::mem::take(&mut text), style));
-                }
-                push_source(&mut out, &source[i + 1..end], style | Style::MONO, boxes);
-                k = chars.partition_point(|&(b, _)| b < end + 1);
-                continue;
-            }
-        } else if emphasis && (ch == '*' || ch == '_') {
-            let double = char_at(k + 1) == Some(ch);
-            let bit = if double { Style::BOLD } else { Style::ITALIC };
-            let len = if double { 2 } else { 1 };
-            let prev = if k == 0 { ' ' } else { chars[k - 1].1 };
-            let next = char_at(k + len).unwrap_or(' ');
-            let opening = !marked.has(bit);
-            let can = if opening {
-                let after = chars.get(k + len + 1).map_or(source.len(), |&(b, _)| b);
-                let mark = if double {
-                    format!("{ch}{ch}")
-                } else {
-                    ch.to_string()
-                };
-                !is_space(next) && after <= source.len() && source[after..].contains(&mark)
-            } else {
-                !is_space(prev)
+                link: scan.active(),
             };
-            let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-            let intra_word = ch == '_' && word(prev) && word(next);
-            if can && !intra_word {
-                marked = if opening {
-                    marked | bit
-                } else {
-                    Style(marked.0 & !bit.0)
-                };
-                let next_style = current(tags, marked);
-                restyle(&mut out, &mut text, &mut style, next_style);
-                k += len;
-                continue;
-            }
+            scan.out.push(piece);
+            i += ch.len_utf8();
+            continue;
         }
-        text.push(ch);
-        k += 1;
+        let next = scan.special(i, ch);
+        if next > 0 {
+            i = next;
+        } else {
+            scan.text.push(ch);
+            i += ch.len_utf8();
+        }
     }
-    if !text.is_empty() {
-        out.push(Piece::new(text, style));
-    }
-    out
+    scan.flush();
+    scan.out
 }
 
 /// Collapses runs of spaces and tabs within and across pieces and trims the line.
@@ -918,7 +1154,12 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
             continue;
         }
         space = text.ends_with(' ');
-        out.push(Piece::new(text, piece.style));
+        out.push(Piece {
+            text,
+            style: piece.style,
+            boxed: None,
+            link: piece.link,
+        });
     }
     if let Some(last) = out.last_mut()
         && last.boxed.is_none()
@@ -932,6 +1173,11 @@ fn tidy(pieces: Vec<Piece>) -> Vec<Piece> {
 
 const CLOSE: &str = "、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)]}";
 const OPEN: &str = "（［｛「『【〔〈《〘〖([{";
+
+/// The variation selectors and the combining diacritics, which stay with the character before them.
+fn is_mark(c: char) -> bool {
+    matches!(c, '\u{fe00}'..='\u{fe0f}' | '\u{300}'..='\u{36f}')
+}
 
 fn is_cjk(c: char) -> bool {
     matches!(c, '\u{2e80}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{ff00}'..='\u{ff60}')
@@ -960,11 +1206,18 @@ fn word_pieces(text: &str) -> Vec<&str> {
             opens += 1;
         }
         let mut core_end = None;
+        // Variation selectors and combining marks stay with the character before them (D901).
+        let skip_marks = |mut e: usize| {
+            while at(e).is_some_and(is_mark) {
+                e += 1;
+            }
+            e
+        };
         for o in (j..=opens).rev() {
             if at(o).is_some_and(is_cjk) {
-                let mut e = o + 1;
+                let mut e = skip_marks(o + 1);
                 while at(e).is_some_and(|ch| CLOSE.contains(ch)) {
-                    e += 1;
+                    e = skip_marks(e + 1);
                 }
                 core_end = Some(e);
                 break;
@@ -1137,6 +1390,7 @@ fn wrap(
             continue;
         }
         let style = piece.style;
+        let link = piece.link.clone();
         let parts = line_breaks(word_pieces(&piece.text));
         for p in 0..parts.len() {
             let mut part: &str = parts[p];
@@ -1181,12 +1435,22 @@ fn wrap(
                 lead = 0.0;
             }
             if !keep && width == 0.0 && lead + core_width > max {
-                let rest = split(part, style, &measure, max, &mut out);
+                let rest = split(part, style, &measure, max, &mut out, &link);
                 width += measure(&rest, style);
-                current.push(Piece::new(rest, style));
+                current.push(Piece {
+                    text: rest,
+                    style,
+                    boxed: None,
+                    link: link.clone(),
+                });
                 continue;
             }
-            current.push(Piece::new(part.to_owned(), style));
+            current.push(Piece {
+                text: part.to_owned(),
+                style,
+                boxed: None,
+                link: link.clone(),
+            });
             width += lead + core_width + trail;
         }
     }
@@ -1196,28 +1460,40 @@ fn wrap(
     out
 }
 
-/// Splits a piece wider than the whole line at characters, pushing every full line to `out`
-/// and returning the rest. Zero-width characters and the character after a ZWJ stay attached.
+/// Splits a piece wider than the whole line between glyphs (`glyph_end`: an emoji sequence, a
+/// flag or a character with its marks is one), pushing every full line to `out` and returning
+/// the rest. Zero-width glyphs and the glyph after a ZWJ stay attached (upstream's `split`, D901).
 fn split(
     part: &str,
     style: Style,
     measure: &dyn Fn(&str, Style) -> f64,
     max: f64,
     out: &mut Vec<Vec<Piece>>,
+    link: &Option<Rc<Link>>,
 ) -> String {
     let mut chunk = String::new();
     let mut chunk_width = 0.0;
-    let mut prev = None;
-    for ch in part.chars() {
-        let w = measure(ch.encode_utf8(&mut [0; 4]), style);
-        let joined = chunk.is_empty() || prev == Some(ZWJ) || w == 0.0 || is_space(ch);
+    let mut prev = "";
+    let mut i = 0;
+    while i < part.len() {
+        let end = glyph_end(part, i, part.len());
+        let ch = &part[i..end];
+        let w = measure(ch, style);
+        let joined =
+            chunk.is_empty() || prev.ends_with(ZWJ) || w == 0.0 || ch.chars().all(is_space);
         if !joined && chunk_width + w > max {
-            out.push(vec![Piece::new(std::mem::take(&mut chunk), style)]);
+            out.push(vec![Piece {
+                text: std::mem::take(&mut chunk),
+                style,
+                boxed: None,
+                link: link.clone(),
+            }]);
             chunk_width = 0.0;
         }
-        chunk.push(ch);
+        chunk.push_str(ch);
         chunk_width += w;
-        prev = Some(ch);
+        prev = ch;
+        i = end;
     }
     chunk
 }
@@ -1229,7 +1505,10 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
     for piece in pieces {
         match merged.last_mut() {
             Some(last)
-                if last.boxed.is_none() && piece.boxed.is_none() && last.style == piece.style =>
+                if last.boxed.is_none()
+                    && piece.boxed.is_none()
+                    && last.style == piece.style
+                    && same_link(&last.link, &piece.link) =>
             {
                 last.text.push_str(&piece.text);
             }
@@ -1262,6 +1541,7 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
                 width: b.width,
                 inline: Some(b),
                 attrs: RunAttrs::default(),
+                link: p.link,
             });
             shift = 0.0;
             continue;
@@ -1272,7 +1552,10 @@ fn finish(pieces: Vec<Piece>, broken: bool, font: &Font, measurer: &dyn Measurer
             continue;
         }
         let width = measurer.width(&text, font, p.style);
-        runs.push(run(text, p.style, width, font.size, shift));
+        runs.push(Run {
+            link: p.link,
+            ..run(text, p.style, width, font.size, shift)
+        });
         shift = shift_of(p.style);
     }
     runs
