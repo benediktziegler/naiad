@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-beta.4, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,27 +31,50 @@ struct Paints {
     kinds: [(&'static str, String, String); 5],
     lane_fill: String,
     lane_stroke: String,
+    /// The lane label's ink: the text's own, unless the theme sets another.
+    lane_text: String,
+    /// The boxes' stroke width, when it is not the default 1.
+    box_stroke: Option<f64>,
     relation: String,
+    relation_stroke: f64,
     arrowhead: String,
     text: String,
 }
 
 impl Paints {
     fn of(theme: &Theme) -> Self {
+        // In the order upstream reads them: the root declares the variables in that order.
         let pair = |k: &'static str, f: &str, s: &str| (k, theme.color(f), theme.color(s));
+        let kinds = [
+            pair("ui", "emUiFill", "emUiStroke"),
+            pair("pcr", "emProcessorFill", "emProcessorStroke"),
+            pair("rmo", "emReadModelFill", "emReadModelStroke"),
+            pair("cmd", "emCommandFill", "emCommandStroke"),
+            pair("evt", "emEventFill", "emEventStroke"),
+        ];
+        let lane_fill = theme.color("emSwimlaneBackgroundOdd");
+        let lane_stroke = theme.color("emSwimlaneBackgroundStroke");
+        let relation = theme.color("emRelationStroke");
+        let arrowhead = theme.color("emArrowhead");
+        let text = theme.color("emTextColor");
+        // The text's ink where the lane label resolves to the same ink, so a theme with no lane
+        // label ink of its own declares and reads one variable, as before the label had its own.
+        let lane_text = if theme.value("emSwimlaneLabelColor") == theme.value("emTextColor") {
+            text.clone()
+        } else {
+            theme.color("emSwimlaneLabelColor")
+        };
+        let box_stroke = theme.number("emBoxStrokeWidth");
         Self {
-            kinds: [
-                pair("ui", "emUiFill", "emUiStroke"),
-                pair("pcr", "emProcessorFill", "emProcessorStroke"),
-                pair("rmo", "emReadModelFill", "emReadModelStroke"),
-                pair("cmd", "emCommandFill", "emCommandStroke"),
-                pair("evt", "emEventFill", "emEventStroke"),
-            ],
-            lane_fill: theme.color("emSwimlaneBackgroundOdd"),
-            lane_stroke: theme.color("emSwimlaneBackgroundStroke"),
-            relation: theme.color("emRelationStroke"),
-            arrowhead: theme.color("emArrowhead"),
-            text: theme.color("emTextColor"),
+            kinds,
+            lane_fill,
+            lane_stroke,
+            lane_text,
+            box_stroke: (box_stroke != 1.0).then_some(box_stroke),
+            relation,
+            relation_stroke: theme.number("emRelationStrokeWidth"),
+            arrowhead,
+            text,
         }
     }
 
@@ -82,6 +105,9 @@ pub fn render_event_model(
     let height = b.height.ceil().max(1.0);
     let title = naiad_core::preprocess::js_trim(&model.acc_title);
     let desc = naiad_core::preprocess::js_trim(&model.acc_descr);
+    // Read before the root is written, so that it declares the weights' aliases.
+    let lane_font = lane_label_attrs(layout, theme);
+    let name_weight = weight_attr(layout.name_weight, theme, "emNameFontWeight");
     let font = theme.font();
     open_root(
         &mut w,
@@ -100,10 +126,10 @@ pub fn render_event_model(
     );
     let size = layout.font.size;
     for lane in &layout.lanes {
-        draw_lane(&mut w, lane, layout.radius, &paint, size);
+        draw_lane(&mut w, lane, layout.lane_radius, &paint, &lane_font);
     }
     for b in &layout.boxes {
-        draw_box(&mut w, b, layout.radius, &paint, size);
+        draw_box(&mut w, b, layout.radius, &paint, name_weight.clone(), size);
     }
     for r in &layout.relations {
         draw_relation(&mut w, r, &paint, curve);
@@ -122,8 +148,32 @@ fn label(w: &mut SvgWriter, p: &PlacedLabel, attrs: &[Attr]) {
     );
 }
 
-/// A lane: the rect from x 0, then the bold label from (30, y + 30).
-fn draw_lane(w: &mut SvgWriter, lane: &LaneLayout, radius: f64, paint: &Paints, size: f64) {
+/// The weight as the `font-weight` attribute, where it is not the normal weight the text was
+/// measured at (nothing otherwise).
+fn weight_attr(weight: Option<u16>, theme: &Theme, name: &str) -> Option<Value> {
+    weight.map(|_| Value::Str(theme.font_named(name)))
+}
+
+/// The lane label's text attributes (upstream's `laneLabelFont`): its size, and its weight and
+/// letter spacing where the theme sets them.
+fn lane_label_attrs(layout: &EventModelLayout, theme: &Theme) -> Vec<Attr> {
+    vec![
+        ("font-size", num(layout.lane_size)),
+        (
+            "font-weight",
+            weight_attr(layout.lane_weight, theme, "emSwimlaneLabelFontWeight"),
+        ),
+        (
+            "letter-spacing",
+            (layout.lane_spacing != 0.0)
+                .then_some(layout.lane_spacing)
+                .and_then(num),
+        ),
+    ]
+}
+
+/// A lane: the rect from x 0, then the label from (30, y + 30) in the lane label's ink and font.
+fn draw_lane(w: &mut SvgWriter, lane: &LaneLayout, radius: f64, paint: &Paints, font: &[Attr]) {
     let id = lane.id.as_str();
     w.open("g", &[("class", st("em-swimlane")), ("data-id", st(id))]);
     let r = lane.rect;
@@ -147,21 +197,26 @@ fn draw_lane(w: &mut SvgWriter, lane: &LaneLayout, radius: f64, paint: &Paints, 
         left: true,
         ..text.clone()
     };
+    let mut attrs = vec![("data-id", st(id)), ("fill", st(&paint.lane_text))];
+    attrs.extend_from_slice(font);
     w.label(
         &left,
         lane.label_at.x + text.width / 2.0,
         lane.label.rect.y + text.height / 2.0,
-        &[
-            ("data-id", st(id)),
-            ("fill", st(&paint.text)),
-            ("font-size", num(size)),
-        ],
+        &attrs,
     );
     w.close();
 }
 
-/// A box: the rect in its kind's colours, the bold name, then the data.
-fn draw_box(w: &mut SvgWriter, b: &BoxLayout, radius: f64, paint: &Paints, size: f64) {
+/// A box: the rect in its kind's colours, the name in its weight, then the data.
+fn draw_box(
+    w: &mut SvgWriter,
+    b: &BoxLayout,
+    radius: f64,
+    paint: &Paints,
+    name_weight: Option<Value>,
+    size: f64,
+) {
     let id = b.ast.as_str();
     let (fill, stroke) = paint.kind(b.kind);
     w.open(
@@ -185,6 +240,7 @@ fn draw_box(w: &mut SvgWriter, b: &BoxLayout, radius: f64, paint: &Paints, size:
             ("height", num(r.height)),
             ("fill", st(fill)),
             ("stroke", st(stroke)),
+            ("stroke-width", paint.box_stroke.and_then(num)),
         ],
     );
     let ink = [
@@ -192,7 +248,9 @@ fn draw_box(w: &mut SvgWriter, b: &BoxLayout, radius: f64, paint: &Paints, size:
         ("fill", st(&paint.text)),
         ("font-size", num(size)),
     ];
-    label(w, &b.name, &ink);
+    let mut name = ink.to_vec();
+    name.push(("font-weight", name_weight));
+    label(w, &b.name, &name);
     if let Some(d) = &b.data {
         label(w, d, &ink);
     }
@@ -252,7 +310,7 @@ fn draw_relation(w: &mut SvgWriter, r: &RelationLayout, paint: &Paints, curve: O
             ("d", st(&path)),
             ("fill", st("none")),
             ("stroke", st(&paint.relation)),
-            ("stroke-width", num(1.0)),
+            ("stroke-width", num(paint.relation_stroke)),
         ],
     );
     let points: Vec<f64> = head.iter().flat_map(|p| [p.x, p.y]).collect();

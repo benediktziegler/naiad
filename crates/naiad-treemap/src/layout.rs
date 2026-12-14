@@ -294,6 +294,17 @@ pub struct TreemapLayout<'m> {
     pub title: Option<Placed>,
     /// Everything drawn, grown by `diagramPadding`.
     pub bounds: Rect,
+    /// The section and leaf rects' stroke widths, from the theme (v12's, or the tinted family's).
+    pub strokes: Strokes,
+}
+
+/// The stroke widths of the section and leaf rects, in px.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Strokes {
+    /// A section rect's stroke width.
+    pub section: f64,
+    /// A leaf rect's stroke width.
+    pub leaf: f64,
 }
 
 impl TreemapLayout<'_> {
@@ -725,6 +736,7 @@ fn truncate_block(
         baseline: label.baseline,
         left: false,
         baselines: None,
+        nested_link: None,
     })
 }
 
@@ -892,16 +904,20 @@ pub fn layout_treemap<'m>(
             Baseline::Middle,
         ),
     });
+    let strokes = Strokes {
+        section: theme.number("treemapSectionStrokeWidth"),
+        leaf: theme.number("treemapLeafStrokeWidth"),
+    };
     let mut bounds = Bounds::new();
     for s in &sections {
-        bounds.add(&s.rect.grow(m::SECTION_STROKE / 2.0));
+        bounds.add(&s.rect.grow(strokes.section / 2.0));
         bounds.add(&s.header);
         for p in [&s.label, &s.value_text].into_iter().flatten() {
             bounds.add(&p.rect);
         }
     }
     for l in &leaves {
-        bounds.add(&l.rect.grow(m::LEAF_STROKE / 2.0));
+        bounds.add(&l.rect.grow(strokes.leaf / 2.0));
         for p in [&l.label, &l.value_text].into_iter().flatten() {
             bounds.add(&p.rect);
         }
@@ -926,6 +942,7 @@ pub fn layout_treemap<'m>(
         leaves,
         title,
         bounds: bounds.rect().grow(options.diagram_padding),
+        strokes,
     }
 }
 

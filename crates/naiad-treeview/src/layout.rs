@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.4, `src/layout/layout.ts`,
 // `src/layout/metrics.ts` and `src/layout/extent.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -226,6 +226,13 @@ impl Frame<'_> {
     /// line after it adds the label layout's line height.
     fn runs_text(&self, laid: LabelBox, font: &Font, style: Style) -> Text {
         let lines = laid.lines.len();
+        let height = if lines == 0 {
+            0.0
+        } else if laid.baselines.is_some() {
+            laid.height
+        } else {
+            self.line_height + (lines - 1) as f64 * laid.line_height
+        };
         Text {
             text: laid
                 .lines
@@ -238,11 +245,7 @@ impl Frame<'_> {
             x: 0.0,
             y: 0.0,
             width: laid.width,
-            height: if lines == 0 {
-                0.0
-            } else {
-                self.line_height + (lines - 1) as f64 * laid.line_height
-            },
+            height,
             runs: Some(laid),
         }
     }
@@ -254,11 +257,11 @@ fn reads(name: &str) -> bool {
     name.contains(['<', '\\', '\n', '\r'])
 }
 
-/// A name the label rule reads nothing in, in either mode: no tag, backslash or line break, no
-/// emphasis or code mark and no list marker at its start. It is drawn as written without asking
-/// the handler.
+/// A name the label rule reads nothing in, in either mode (when it also holds no `](`): no tag,
+/// backslash or line break, no emphasis or code mark and no list marker at its start. It is drawn
+/// as written without asking the handler (and gives no warning, which needs an emphasis or link).
 fn nothing_read(name: &str) -> bool {
-    if name.contains(['<', '\\', '\n', '\r', '*', '_', '`']) {
+    if name.contains(['<', '\\', '\n', '\r', '*', '_', '`']) || name.contains("](") {
         return false;
     }
     // `^(?!\s*[-+*]\s)`: no list marker at its start.
@@ -297,7 +300,7 @@ fn collapsed(text: &str) -> String {
 
 /// The width of the one run of `laid` when the label rule read nothing in `text` (the name, its
 /// entities decoded): one line of one run in the base style. Else `None`: a tag, a markdown
-/// string or a line break changed what is drawn.
+/// string, a link or a line break changed what is drawn.
 fn as_written(laid: &LabelBox, text: &str, style: Style) -> Option<f64> {
     if laid.lines.len() > 1 {
         return None;
@@ -309,7 +312,7 @@ fn as_written(laid: &LabelBox, text: &str, style: Style) -> Option<f64> {
     }
     match line.first() {
         Some(run) => {
-            if run.style != style || run.is_box() {
+            if run.style != style || run.is_box() || run.link.is_some() {
                 return None;
             }
             (run.text == collapsed(text)).then_some(run.width)

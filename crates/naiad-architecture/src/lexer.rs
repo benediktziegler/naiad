@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-alpha.1, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.4, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Architecture lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`,
@@ -104,6 +104,9 @@ struct ArchitectureLexer<'a> {
     yaml_fails: usize,
     /// A directive whose body starts at or after this has no closing `}%%`.
     directive_fails: usize,
+    /// Whether anything but line breaks, blanks and trivia was scanned (an unmatched character
+    /// counts): only before that is `architecture` the header (D902).
+    started: bool,
 }
 
 impl<'a> ArchitectureLexer<'a> {
@@ -128,6 +131,7 @@ impl<'a> ArchitectureLexer<'a> {
             brace: None,
             yaml_fails: usize::MAX,
             directive_fails: usize::MAX,
+            started: false,
         }
     }
 
@@ -166,6 +170,21 @@ impl<'a> ArchitectureLexer<'a> {
 
     /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
     fn scan(&mut self, p: usize) -> Option<usize> {
+        let e = self.rules(p);
+        if e.is_none() || !self.blank() {
+            self.started = true;
+        }
+        e
+    }
+
+    /// Whether the last match is a line break, blanks or trivia: what may come before the header.
+    fn blank(&self) -> bool {
+        let k = self.kind;
+        k == SKIP || k == kind::NEWLINE || t::TRIVIA.has(k)
+    }
+
+    /// The rules in their order, the first that matches at `p` winning.
+    fn rules(&mut self, p: usize) -> Option<usize> {
         let c = self.ch(p);
         let mut e = self.keywords(p, c);
         if e.is_none() && is_direction(c) {
@@ -248,6 +267,11 @@ impl<'a> ArchitectureLexer<'a> {
             }
             let q = p + word.len();
             let end = self.id(p);
+            // `architecture` is the header only as the first word of the text; after it, the id
+            // v12 lexed (D902).
+            if k == t::ARCHITECTURE && self.started {
+                return self.matched(t::ID, end.max(q));
+            }
             return if end > q {
                 self.matched(t::ID, end)
             } else {

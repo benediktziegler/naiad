@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.6, `src/render/render.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,7 +31,8 @@ use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
 use prepare::prepare;
 pub use prepare::{EdgeView, Prepared};
 use shapes::{
-    Pads, draw_shape, is_symbol, shape_filled, shape_inset, shape_outline, shape_size, uses_plain,
+    Pads, draw_shape, is_solid, is_symbol, shape_filled, shape_inset, shape_outline, shape_size,
+    uses_plain,
 };
 
 /// The `flowchart` config section, read as upstream reads it. Lengths are numbers or numeric
@@ -78,10 +79,10 @@ pub struct FlowchartConfig {
     /// agentflows do.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sub_graph_title_margin: Option<Json>,
-    /// `subGraphTitlePosition`, as written: where every subgraph's title sits
-    /// (`top-left` … `bottom-right`); any other value warns and is ignored.
+    /// `groupTitlePosition`, as written: where every subgraph's title sits (`top-left` …
+    /// `bottom-right`, or `auto`); any other value warns and is ignored.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sub_graph_title_position: Option<Json>,
+    pub group_title_position: Option<Json>,
 }
 
 /// [`FlowchartConfig`] as written: every key optional, `null` the same as missing.
@@ -101,7 +102,7 @@ struct RawConfig {
     step_numbers: Option<Json>,
     step_duration: Option<Json>,
     sub_graph_title_margin: Option<Json>,
-    sub_graph_title_position: Option<Json>,
+    group_title_position: Option<Json>,
 }
 
 /// JavaScript truthiness.
@@ -148,7 +149,7 @@ impl From<RawConfig> for FlowchartConfig {
             step_numbers: raw.step_numbers.filter(|v| !v.is_null()),
             step_duration: raw.step_duration.filter(|v| !v.is_null()),
             sub_graph_title_margin: raw.sub_graph_title_margin.filter(|v| !v.is_null()),
-            sub_graph_title_position: raw.sub_graph_title_position.filter(|v| !v.is_null()),
+            group_title_position: raw.group_title_position.filter(|v| !v.is_null()),
         }
     }
 }
@@ -171,7 +172,7 @@ impl Default for FlowchartConfig {
             step_numbers: None,
             step_duration: None,
             sub_graph_title_margin: None,
-            sub_graph_title_position: None,
+            group_title_position: None,
         }
     }
 }
@@ -457,6 +458,8 @@ struct ClusterPaint {
 struct Paint {
     heads: Heads,
     node: NodePaint,
+    /// The solid symbols' ink (`flowchartSymbolColor`), set only where the theme paints them.
+    symbol: Option<String>,
     cluster: Option<ClusterPaint>,
     collapsed_line: Option<String>,
     lane_stroke: Option<String>,
@@ -520,9 +523,16 @@ fn paints(theme: &Theme, flow: &Prepared<'_>, lanes: bool) -> Paint {
             theme.color("flowchartEdgeLabelColor"),
         )
     });
+    // Read last, after the edge label's colours, as upstream's `paints` reads it (D909).
+    // The solid symbols (filled and framed circles, fork bars) take the edges' colour where the
+    // theme sets `flowchartSymbolColor` (D909): `currentColor` is unset.
+    let symbol = (flow.nodes.iter().any(|v| is_solid(&v.shape))
+        && theme.value("flowchartSymbolColor") != "currentColor")
+        .then(|| theme.color("flowchartSymbolColor"));
     Paint {
         heads,
         node,
+        symbol,
         cluster,
         collapsed_line,
         lane_stroke,
@@ -1071,6 +1081,10 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
             ],
         );
     }
+    // A solid symbol's outline is the theme's symbol ink, unless a slot or the author's style
+    // paints the node (upstream's `themeOwn`).
+    let own = sc.paint.symbol.as_deref().filter(|_| is_solid(&view.shape));
+    let bare = slot.is_none() && view.style.shape.is_empty();
     let shape_attrs = Attrs::new()
         .with(
             "fill",
@@ -1083,7 +1097,9 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
             "stroke",
             s(slot
                 .as_ref()
-                .map_or_else(|| sc.paint.node.stroke.clone(), |x| x.stroke.clone())),
+                .map(|x| x.stroke.clone())
+                .or_else(|| own.map(str::to_owned))
+                .unwrap_or_else(|| sc.paint.node.stroke.clone())),
         )
         .with("stroke-width", s(sc.paint.node.stroke_width.clone()))
         .with("filter", sc.paint.node.shadow.clone().map(Value::Str))
@@ -1091,19 +1107,28 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &View<'_>, tip: Option<&str>) {
     let mut line_attrs = Attrs::new()
         .with("stroke", shape_attrs.get("stroke").cloned())
         .with("stroke-width", shape_attrs.get("stroke-width").cloned());
-    if let Some(cl) = &sc.paint.collapsed_line
-        && view.shape == "collapsedGroup"
+    if let Some(ink) = own
+        && bare
     {
-        line_attrs = match &slot {
-            Some(x) => Attrs::new().with("stroke", s(x.stroke.clone())),
-            None => Attrs::new().with("stroke", s(cl.clone())),
-        };
-    }
-    if let Some(plain) = &sc.paint.node.plain_stroke
-        && line_attrs.str("stroke") == Some(sc.paint.node.stroke.as_str())
-        && uses_plain(&view.shape)
-    {
-        line_attrs.set("stroke", s(plain.clone()));
+        // A solid symbol's inner lines are ink too (upstream's `nodeAttrs`, which returns here).
+        line_attrs = Attrs::new()
+            .with("stroke", s(ink))
+            .with("stroke-width", s(sc.paint.node.stroke_width.clone()));
+    } else {
+        if let Some(cl) = &sc.paint.collapsed_line
+            && view.shape == "collapsedGroup"
+        {
+            line_attrs = match &slot {
+                Some(x) => Attrs::new().with("stroke", s(x.stroke.clone())),
+                None => Attrs::new().with("stroke", s(cl.clone())),
+            };
+        }
+        if let Some(plain) = &sc.paint.node.plain_stroke
+            && line_attrs.str("stroke") == Some(sc.paint.node.stroke.as_str())
+            && uses_plain(&view.shape)
+        {
+            line_attrs.set("stroke", s(plain.clone()));
+        }
     }
     let img = v.and_then(|v| v.img.as_deref());
     let icon = v.and_then(|v| v.icon.as_deref());

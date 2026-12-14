@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-xychart 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-xychart 13.0.0-beta.5, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -46,6 +46,8 @@ fn is_data_label_outside(t: &XyText, plot_outside: bool) -> bool {
 /// Every paint the chart uses.
 struct Paints {
     palette: Vec<String>,
+    /// A bar's outline colour and width, where the theme gives bars one (D909).
+    bar_stroke: Option<(String, f64)>,
     background: String,
     title: String,
     data_label: String,
@@ -56,6 +58,15 @@ struct Paints {
 }
 
 impl Paints {
+    /// A bar's stroke colour and width: its fill and no width, or the theme's outline (v12's
+    /// `BarPlot` strokes a bar in its fill at width 0).
+    fn bar_outline<'a>(&'a self, fill: &'a str) -> (&'a str, f64) {
+        match &self.bar_stroke {
+            Some((color, width)) => (color, *width),
+            None => (fill, 0.0),
+        }
+    }
+
     fn plot(&self, index: usize) -> &str {
         if self.palette.is_empty() {
             CURRENT_COLOR
@@ -86,6 +97,17 @@ fn axis_paints(theme: &Theme, a: &AxisLayout, names: [&str; 4]) -> AxisPaint {
 /// aliases: only the ones something drawn uses.
 fn paints(theme: &Theme, layout: &XyChartLayout) -> Paints {
     let palette = theme.palette("xyChartPlotColorPalette");
+    // Read only where a bar is drawn and the theme gives bars an outline (`xyChartBarStrokeWidth`).
+    let has_bars = layout
+        .plots
+        .iter()
+        .any(|p| matches!(p, PlotLayout::Bar { .. }));
+    let bar_width = if has_bars {
+        theme.number("xyChartBarStrokeWidth")
+    } else {
+        0.0
+    };
+    let bar_stroke = (bar_width > 0.0).then(|| (theme.color("xyChartBarStrokeColor"), bar_width));
     let labelled = |outside: bool| {
         layout.plots.iter().any(|p| match p {
             PlotLayout::Bar {
@@ -132,6 +154,7 @@ fn paints(theme: &Theme, layout: &XyChartLayout) -> Paints {
     );
     Paints {
         palette,
+        bar_stroke,
         background,
         title,
         data_label,
@@ -226,6 +249,7 @@ fn draw_plots(w: &mut SvgWriter, layout: &XyChartLayout, paint: &Paints) {
                         ("data-ast", st(ast)),
                     ],
                 );
+                let (stroke, width) = paint.bar_outline(fill);
                 for b in bars {
                     let r = b.rect;
                     w.leaf(
@@ -236,8 +260,8 @@ fn draw_plots(w: &mut SvgWriter, layout: &XyChartLayout, paint: &Paints) {
                             ("width", num(r.width)),
                             ("height", num(r.height)),
                             ("fill", st(fill)),
-                            ("stroke", st(fill)),
-                            ("stroke-width", num(0.0)),
+                            ("stroke", st(stroke)),
+                            ("stroke-width", num(width)),
                             ("data-id", st(ast)),
                         ],
                     );
@@ -301,6 +325,7 @@ fn draw_legend(w: &mut SvgWriter, rows: &[LegendRow], paint: &Paints) {
     for row in rows {
         let Some(s) = row.swatch else { continue };
         let fill = paint.plot(row.index);
+        let (stroke, width) = paint.bar_outline(fill);
         w.leaf(
             "rect",
             &[
@@ -309,8 +334,8 @@ fn draw_legend(w: &mut SvgWriter, rows: &[LegendRow], paint: &Paints) {
                 ("width", num(s.width)),
                 ("height", num(s.height)),
                 ("fill", st(fill)),
-                ("stroke", st(fill)),
-                ("stroke-width", num(0.0)),
+                ("stroke", st(stroke)),
+                ("stroke-width", num(width)),
                 ("data-id", st(&row.ast)),
             ],
         );

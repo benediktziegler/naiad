@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-xychart 13.0.0-alpha.2, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-xychart 13.0.0-beta.5, `src/layout/layout.ts`,
 // `src/layout/axis.ts`, `src/layout/legend.ts`, `src/layout/text.ts`, `src/layout/scale.ts`,
 // `src/layout/walk.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -43,7 +43,6 @@ pub(crate) mod metrics {
     pub const LEGEND_MARKER_SPACING: f64 = 0.35;
     pub const POINT_LABEL_FONT_SIZE: f64 = 12.0;
     pub const POINT_LABEL_OFFSET: f64 = 10.0;
-    pub const LINE_STROKE_WIDTH: f64 = 2.0;
     pub const DATA_LABEL_CHAR_WIDTH: f64 = 0.7;
     pub const DATA_LABEL_MARGIN: f64 = 10.0;
     pub const DATA_LABEL_START: f64 = 0.7;
@@ -1035,10 +1034,12 @@ struct Legend {
     marker: f64,
     marker_spacing: f64,
     item_spacing: f64,
+    /// A line marker's stroke width: the theme's `xyChartLineWidth`, as the line's own.
+    line_width: f64,
 }
 
 impl Legend {
-    fn new(model: &XyChartModel, o: &Options, texts: &Texts<'_>) -> Self {
+    fn new(model: &XyChartModel, o: &Options, texts: &Texts<'_>, line_width: f64) -> Self {
         let size = o.legend_font_size;
         let named = if o.show_legend {
             model
@@ -1057,6 +1058,7 @@ impl Legend {
             marker: size * LEGEND_MARKER,
             marker_spacing: size * LEGEND_MARKER_SPACING,
             item_spacing: size * LEGEND_ITEM_SPACING,
+            line_width,
         }
     }
 
@@ -1126,7 +1128,7 @@ impl Legend {
                                 x2: x + self.marker,
                                 y2: mid,
                             },
-                            LINE_STROKE_WIDTH,
+                            self.line_width,
                         )),
                     )
                 };
@@ -1348,6 +1350,7 @@ fn line_plot(
     y_axis: &Axis,
     horizontal: bool,
     texts: &Texts<'_>,
+    line_width: f64,
     missing: &mut bool,
 ) -> BuiltLine {
     let all: Vec<Option<(usize, Point)>> = plot
@@ -1400,10 +1403,10 @@ fn line_plot(
             ast: plot.ast.clone(),
             points: all.into_iter().flatten().map(|(_, p)| p).collect(),
             path,
-            stroke_width: LINE_STROKE_WIDTH,
+            stroke_width: line_width,
             point_labels: Vec::new(),
         },
-        obstacles: line_obstacles(&points, LINE_STROKE_WIDTH),
+        obstacles: line_obstacles(&points, line_width),
         pending,
     }
 }
@@ -1483,6 +1486,8 @@ struct PlotsEnv<'a> {
     from_zero: bool,
     y_inverted: bool,
     texts: &'a Texts<'a>,
+    /// A line plot's stroke width (`xyChartLineWidth`).
+    line_width: f64,
 }
 
 /// Builds the bar and line plots, then attaches the bar data labels and the line point labels
@@ -1510,7 +1515,15 @@ fn build_plots(
                 missing,
             )),
             PlotKind::Line => {
-                let built = line_plot(p, x_axis, y_axis, env.horizontal, env.texts, missing);
+                let built = line_plot(
+                    p,
+                    x_axis,
+                    y_axis,
+                    env.horizontal,
+                    env.texts,
+                    env.line_width,
+                    missing,
+                );
                 lines.extend(built.obstacles);
                 if !built.pending.is_empty() {
                     for pl in &built.pending {
@@ -1701,10 +1714,12 @@ fn with_data_labels(
 
 /// Lays out an XY chart in px. `warnings` gets the layout's warnings, one per code, and
 /// the inline span warnings of its labels (`inline`) in the order given.
+#[allow(clippy::too_many_arguments)]
 pub fn layout_xy_chart(
     model: &XyChartModel,
     o: &Options,
     family: &str,
+    line_width: f64,
     measurer: &dyn Measurer,
     inline: &Inline,
     markdown_always_on: bool,
@@ -1764,7 +1779,7 @@ pub fn layout_xy_chart(
         o.y_axis,
         &texts,
     );
-    let mut legend = Legend::new(model, o, &texts);
+    let mut legend = Legend::new(model, o, &texts, line_width);
     let title_text = model
         .title
         .as_deref()
@@ -1800,6 +1815,7 @@ pub fn layout_xy_chart(
         from_zero: spans_zero(y_domain),
         y_inverted: y_domain.0 > y_domain.1,
         texts: &texts,
+        line_width,
     };
     let plots = build_plots(&model.plots, &env, &x_axis, &y_axis, &mut missing);
     if missing {

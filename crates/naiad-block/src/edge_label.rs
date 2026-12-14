@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/layout/edge-label.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/layout/edge-label.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Where an edge label's tag goes (#1362). The tag is centred on the centres' midpoint, where
@@ -14,7 +14,7 @@ use naiad_core::shared::arrowheads::{Heads, Reach, marker_reach, marker_trim};
 
 use crate::layout::{Placed, PlacedEdge, Rect};
 use crate::model::BlockEdge;
-use crate::shapes::{Point, clip_outline};
+use crate::shapes::{Against, Point, rect_against_outline};
 
 /// The clearance a slid tag keeps from every border, px.
 const LABEL_CLEARANCE: f64 = 2.0;
@@ -23,85 +23,38 @@ const LABEL_RIM_STEP: f64 = 1.0;
 /// Every this many spots along the edge is tried first.
 const LABEL_SLIDE_STRIDE: f64 = 4.0;
 
-/// Whether `p` is inside `b`'s outline: every block shape is star-shaped about its centre, so
-/// the centre itself is inside.
-fn inside(b: &Placed, p: Point) -> bool {
-    let Some(outline) = &b.outline else {
-        return false;
-    };
-    let dx = p.x - b.centre.x;
-    let dy = p.y - b.centre.y;
-    if dx == 0.0 && dy == 0.0 {
-        return true;
-    }
-    let exit = clip_outline(outline, dx, dy);
-    hypot(dx, dy) < hypot(exit.x, exit.y)
-}
+/// The slack a tag's test against a block's bounding box keeps, px.
+const BORDER_EPS: f64 = 1e-6;
 
-fn meets(a: &Rect, b: &Rect) -> bool {
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-}
-
-/// Whether `a` lies within `b`.
-fn within(a: &Rect, b: &Rect) -> bool {
-    a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
-}
-
-/// The points around `r`'s rim, at most `step` apart.
-fn rim(r: &Rect, step: f64) -> Vec<Point> {
-    let nx = (r.width / step).ceil().max(1.0) as usize;
-    let ny = (r.height / step).ceil().max(1.0) as usize;
-    let mut out = Vec::with_capacity(2 * (nx + ny));
-    for i in 0..=nx {
-        let x = r.x + (r.width * i as f64) / nx as f64;
-        out.push(Point { x, y: r.y });
-        out.push(Point {
-            x,
-            y: r.y + r.height,
-        });
-    }
-    for j in 1..ny {
-        let y = r.y + (r.height * j as f64) / ny as f64;
-        out.push(Point { x: r.x, y });
-        out.push(Point {
-            x: r.x + r.width,
-            y,
-        });
-    }
-    out
-}
-
-#[derive(PartialEq, Eq)]
-enum Against {
-    Cross,
-    In,
-    Out,
-}
-
-/// Where `r` is against `b`'s outline: `Cross` when part of its rim is inside and part
-/// outside, or the whole block is under it; `In` when all of its rim is inside; `Out`
-/// otherwise.
+/// Where `r` is against `b`'s outline: `Cross` when part of it is inside and part outside, or
+/// the whole block is under it; `In` when all of it is strictly inside; `Out` otherwise.
 fn against(b: &Placed, r: &Rect) -> Against {
-    if b.outline.is_none() || !meets(r, &b.bbox) {
+    let Some(outline) = &b.outline else {
+        return Against::Out;
+    };
+    let bx0 = b.bbox.x;
+    let by0 = b.bbox.y;
+    let bx1 = bx0 + b.bbox.width;
+    let by1 = by0 + b.bbox.height;
+    let (rx0, ry0) = (r.x, r.y);
+    let (rx1, ry1) = (r.x + r.width, r.y + r.height);
+    if !(rx0 < bx1 - BORDER_EPS
+        && bx0 < rx1 - BORDER_EPS
+        && ry0 < by1 - BORDER_EPS
+        && by0 < ry1 - BORDER_EPS)
+    {
         return Against::Out;
     }
-    if within(&b.bbox, r) {
+    if bx0 >= rx0 && by0 >= ry0 && bx1 <= rx1 && by1 <= ry1 {
         return Against::Cross;
     }
-    let mut seen = None;
-    for p in rim(r, LABEL_RIM_STEP) {
-        let now = inside(b, p);
-        match seen {
-            None => seen = Some(now),
-            Some(s) if s != now => return Against::Cross,
-            _ => {}
-        }
-    }
-    if seen == Some(true) {
-        Against::In
-    } else {
-        Against::Out
-    }
+    rect_against_outline(
+        outline,
+        rx0 - b.centre.x,
+        ry0 - b.centre.y,
+        rx1 - b.centre.x,
+        ry1 - b.centre.y,
+    )
 }
 
 /// `r` grown by `g` on every side.

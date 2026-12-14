@@ -3,10 +3,11 @@
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The gantt schedule: v12's `ganttDb.js` `getTasks()` as a pure function of the raw tasks,
-//! the settings and `now`, quirks included: up to eleven passes over every task, `after` takes
-//! the latest end and `until` the earliest start of the tasks it names (last definition wins),
-//! unknown ids fall back to midnight of `now`, excluded days push an end out one day each (at
-//! most 10,000), and an end written as `YYYY-MM-DD` is never pushed.
+//! the settings and `now`, quirks included: `after` takes the latest end and `until` the earliest
+//! start of the tasks it names (last definition wins), unknown ids fall back to midnight of `now`,
+//! excluded days push an end out one day each (at most 10,000), and an end written as
+//! `YYYY-MM-DD` is never pushed. A task that refers forward is resolved in dependency-driven
+//! waves until no more can be (#4424), not in a fixed number of passes.
 
 use std::collections::{HashMap, HashSet};
 
@@ -16,7 +17,6 @@ use crate::dates::{self, Unit};
 use crate::model::{Click, GanttModel, Task};
 use crate::time::{self, Time};
 
-const MAX_PASSES: usize = 11;
 const MAX_PUSHED_DAYS: f64 = 10_000.0;
 const MANUAL_END_FORMAT: &str = "YYYY-MM-DD";
 
@@ -132,6 +132,8 @@ pub struct Plan {
     pub tasks: Vec<Scheduled>,
     /// Ids `after` or `until` named that no task has, in order.
     pub unknown_ids: Vec<String>,
+    /// Ids of the tasks that were never scheduled (dependency cycles), in order, once each.
+    pub unresolved_ids: Vec<String>,
     /// One entry per statement and unknown id, in order.
     pub unknown_refs: Vec<UnknownRef>,
     /// Ends that are neither dates nor durations, in order.
@@ -277,6 +279,14 @@ fn refs<'s>(s: &'s str, word: &str) -> Option<&'s str> {
     (blanks.chars().count() > 1 && blanks.ends_with(' ')).then_some(" ")
 }
 
+/// The table a waiting task is registered in: tasks waiting for a task's start (`until`) or its
+/// end (`after`, and a task's previous task).
+#[derive(Clone, Copy)]
+enum Wait {
+    Start,
+    End,
+}
+
 #[derive(Default, Clone)]
 struct State {
     start: Option<Time>,
@@ -306,6 +316,14 @@ struct Scheduler<'a> {
     milestone_bad: Vec<String>,
     milestone_bad_seen: HashSet<String>,
     cost: f64,
+    /// Task index → tasks waiting for its start.
+    wait_start: HashMap<usize, Vec<usize>>,
+    /// Task index → tasks waiting for its end.
+    wait_end: HashMap<usize, Vec<usize>>,
+    /// Waiting task index → the number of dependencies it still waits for.
+    remaining: HashMap<usize, usize>,
+    /// Tasks whose dependencies are all resolved, to compile in the next wave.
+    next_wave: Vec<usize>,
 }
 
 /// Schedules the model's tasks against `now` as v12's `getTasks()` did.
@@ -334,14 +352,30 @@ pub fn schedule(model: &GanttModel, now: Time, steps: &mut Steps) -> Result<Plan
         bad_seen: HashSet::new(),
         milestone_bad: Vec::new(),
         milestone_bad_seen: HashSet::new(),
+        wait_start: HashMap::new(),
+        wait_end: HashMap::new(),
+        remaining: HashMap::new(),
+        next_wave: Vec::new(),
     };
-    for _ in 0..MAX_PASSES {
-        let mut all = true;
-        for i in 0..model.tasks.len() {
-            all = s.compile(i)? && all;
+    // Pass 1 in source order (preserves first-seen errors and warnings).
+    for i in 0..model.tasks.len() {
+        s.compile(i)?;
+    }
+    // Resolve forward-referencing tasks in dependency-driven waves until no more can be.
+    while !s.next_wave.is_empty() {
+        let mut wave = std::mem::take(&mut s.next_wave);
+        if wave.len() > 1 {
+            wave.sort_unstable();
         }
-        if all {
-            break;
+        for i in wave {
+            s.compile(i)?;
+        }
+    }
+    let mut unresolved: Vec<String> = Vec::new();
+    let mut unresolved_seen: HashSet<&str> = HashSet::new();
+    for (i, task) in model.tasks.iter().enumerate() {
+        if !s.state[i].processed && unresolved_seen.insert(task.id.as_str()) {
+            unresolved.push(task.id.clone());
         }
     }
     let mut order = 0;
@@ -370,6 +404,7 @@ pub fn schedule(model: &GanttModel, now: Time, steps: &mut Steps) -> Result<Plan
     Ok(Plan {
         tasks,
         unknown_ids: s.unknown,
+        unresolved_ids: unresolved,
         unknown_refs: s.unknown_refs,
         bad_durations: s.bad,
         milestone_bad_durations: s.milestone_bad,
@@ -385,8 +420,53 @@ impl Scheduler<'_> {
         }
     }
 
-    /// v12 `compileTask`: whether the task is processed after this pass.
-    fn compile(&mut self, i: usize) -> Result<bool, ScheduleError> {
+    /// The table `wait` names.
+    fn table(&mut self, wait: Wait) -> &mut HashMap<usize, Vec<usize>> {
+        match wait {
+            Wait::Start => &mut self.wait_start,
+            Wait::End => &mut self.wait_end,
+        }
+    }
+
+    /// Registers `waiter` on each unique dependency in `deps` inside `wait`'s table.
+    fn defer(&mut self, waiter: usize, deps: &[usize], wait: Wait) {
+        let mut seen: HashSet<usize> = HashSet::new();
+        for &dep in deps {
+            if !seen.insert(dep) {
+                continue;
+            }
+            self.table(wait).entry(dep).or_default().push(waiter);
+        }
+        self.remaining.insert(waiter, seen.len());
+    }
+
+    /// Notifies the tasks waiting on `target` in `wait`'s table, queueing those with no pending
+    /// dependencies left.
+    fn wake(&mut self, target: usize, wait: Wait) {
+        let Some(waiters) = self.table(wait).remove(&target) else {
+            return;
+        };
+        for w in waiters {
+            let left = self
+                .remaining
+                .get(&w)
+                .copied()
+                .unwrap_or(0)
+                .saturating_sub(1);
+            if left == 0 {
+                self.remaining.remove(&w);
+                self.next_wave.push(w);
+            } else {
+                self.remaining.insert(w, left);
+            }
+        }
+    }
+
+    /// v12 `compileTask`: resolves `start` and `end` once their dependencies are ready.
+    fn compile(&mut self, i: usize) -> Result<(), ScheduleError> {
+        if self.state[i].processed {
+            return Ok(());
+        }
         let task = &self.model.tasks[i];
         if task.fields.len() > 3 {
             return Err(self.fail(
@@ -398,35 +478,18 @@ impl Scheduler<'_> {
                 ),
             ));
         }
-        match &task.start {
-            None => {
-                let prev = task
-                    .prev_id
-                    .as_deref()
-                    .and_then(|p| self.by_id.get(p).copied());
-                let Some(prev) = prev else {
-                    return Err(self.fail(
-                        ScheduleErrorKind::NoStart,
-                        i,
-                        format!(
-                            "Task \"{}\" has no start: the first task needs a start date or \"after <id>\".",
-                            js_trim(&task.text)
-                        ),
-                    ));
-                };
-                self.state[i].start = self.state[prev].end;
-            }
-            Some(raw) => {
-                if let Some(start) = self.start_date(i, raw)? {
-                    self.state[i].start = Some(start);
-                }
-            }
+        if self.state[i].start.is_none() {
+            let Some(start) = self.resolve_start(i)? else {
+                return Ok(());
+            };
+            self.state[i].start = Some(start);
+            self.wake(i, Wait::Start);
         }
         let Some(start) = self.state[i].start else {
-            return Ok(self.state[i].processed);
+            return Ok(());
         };
         let Some(end) = self.end_date(i, start, &task.end) else {
-            return Ok(self.state[i].processed);
+            return Ok(());
         };
         let manual = dates::parse_strict(&task.end, MANUAL_END_FORMAT, self.now).is_some();
         let st = &mut self.state[i];
@@ -436,7 +499,35 @@ impl Scheduler<'_> {
         if !self.excludes.is_empty() && !manual {
             self.push_end(i)?;
         }
-        Ok(self.state[i].processed)
+        self.wake(i, Wait::End);
+        Ok(())
+    }
+
+    /// The start of task `i`, or `None` while it waits for a task it depends on.
+    fn resolve_start(&mut self, i: usize) -> Result<Option<Time>, ScheduleError> {
+        let task = &self.model.tasks[i];
+        if let Some(raw) = &task.start {
+            return self.start_date(i, raw);
+        }
+        let prev = task
+            .prev_id
+            .as_deref()
+            .and_then(|p| self.by_id.get(p).copied());
+        let Some(prev) = prev else {
+            return Err(self.fail(
+                ScheduleErrorKind::NoStart,
+                i,
+                format!(
+                    "Task \"{}\" has no start: the first task needs a start date or \"after <id>\".",
+                    js_trim(&task.text)
+                ),
+            ));
+        };
+        let end = self.state[prev].end;
+        if end.is_none() {
+            self.defer(i, &[prev], Wait::End);
+        }
+        Ok(end)
     }
 
     /// The tasks `list` names (space-separated), unknown ones noted.
@@ -478,48 +569,82 @@ impl Scheduler<'_> {
         }
     }
 
-    /// v12 `getStartDate`: `Ok(None)` for an `after` whose first task is unresolved.
-    fn start_date(&mut self, i: usize, raw: &str) -> Result<Option<Time>, ScheduleError> {
-        let s = js_trim(raw);
-        if let Some(list) = refs(s, "after") {
-            let mut latest: Option<Time> = None;
-            let mut found = false;
-            for at in self.referenced(list, RefKind::After, i) {
-                let end = self.state[at].end;
-                if !found || matches!((end, latest), (Some(e), Some(l)) if e > l) {
-                    latest = end;
-                }
-                found = true;
-            }
-            return Ok(if found { latest } else { Some(self.today) });
+    /// The start a `after` (latest end) or `until` (earliest start) reference list gives, once
+    /// every task it names has that date: `None` while one is still pending (#4424).
+    fn resolve_ref_date(
+        &mut self,
+        i: usize,
+        list: &str,
+        kind: RefKind,
+        wait: Wait,
+        latest: bool,
+    ) -> Option<Time> {
+        let refs = self.referenced(list, kind, i);
+        if refs.is_empty() {
+            return Some(self.today);
         }
-        match dates::read_start_date(s, self.format, self.now) {
+        let mut best: Option<Time> = None;
+        let mut pending = Vec::new();
+        for at in refs {
+            let value = match wait {
+                Wait::Start => self.state[at].start,
+                Wait::End => self.state[at].end,
+            };
+            match value {
+                None => pending.push(at),
+                Some(v) => {
+                    best = Some(match best {
+                        None => v,
+                        Some(b) if latest => {
+                            if v > b {
+                                v
+                            } else {
+                                b
+                            }
+                        }
+                        Some(b) => {
+                            if v < b {
+                                v
+                            } else {
+                                b
+                            }
+                        }
+                    });
+                }
+            }
+        }
+        if !pending.is_empty() {
+            // Waits for the referenced tasks' `wait` dates, under the table that wakes it.
+            self.defer(i, &pending, wait);
+            return None;
+        }
+        best
+    }
+
+    /// v12 `getStartDate`: waits for every referenced `after` task to have an end date (#4424).
+    fn start_date(&mut self, i: usize, raw: &str) -> Result<Option<Time>, ScheduleError> {
+        let str = js_trim(raw);
+        if let Some(list) = refs(str, "after") {
+            return Ok(self.resolve_ref_date(i, list, RefKind::After, Wait::End, true));
+        }
+        match dates::read_start_date(str, self.format, self.now) {
             Some(d) if dates::is_valid(d) => Ok(Some(d)),
             _ => Err(self.fail(
                 ScheduleErrorKind::InvalidDate,
                 i,
                 format!(
-                    "Invalid date:{s} (it is not a date in the \"{}\" format, nor one JavaScript can read).",
+                    "Invalid date:{str} (it is not a date in the \"{}\" format, nor one JavaScript can read).",
                     self.format
                 ),
             )),
         }
     }
 
-    /// v12 `getEndDate`.
+    /// v12 `getEndDate`: waits for every referenced `until` task to have a start date (#4424).
     fn end_date(&mut self, i: usize, start: Time, raw: &str) -> Option<Time> {
         let s = js_trim(raw);
         if let Some(list) = refs(s, "until") {
-            let mut earliest: Option<Time> = None;
-            let mut found = false;
-            for at in self.referenced(list, RefKind::Until, i) {
-                let begin = self.state[at].start;
-                if !found || matches!((begin, earliest), (Some(b), Some(e)) if b < e) {
-                    earliest = begin;
-                }
-                found = true;
-            }
-            return if found { earliest } else { Some(self.today) };
+            return self.resolve_ref_date(i, list, RefKind::Until, Wait::Start, false);
         }
         if let Some(d) = dates::read_end_date(s, self.format, self.now) {
             return Some(if self.model.inclusive_end_dates {

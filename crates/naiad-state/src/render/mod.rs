@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.6, `src/render/render.ts` and
 // `src/render/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -25,6 +25,7 @@ use naiad_core::shared::arrowheads::{
 };
 use naiad_core::shared::graph::{TagPaint, edge_label};
 use naiad_core::shared::route::{Curve, route_path};
+use naiad_core::shared::shapes::kit::draw_poly;
 
 // v12 `.note-edge { stroke-dasharray: 5 }` and `rect.divider { stroke-dasharray: 10,10 }`.
 const NOTE_DASH: &str = "5";
@@ -82,6 +83,8 @@ struct NotePaint {
 
 struct Paint {
     head: Head,
+    /// The rounding of a choice's tips (`stateChoiceRadius`).
+    choice_radius: f64,
     font: String,
     font_size: String,
     stroke_width: String,
@@ -121,10 +124,14 @@ fn is_styled(st: &crate::model::State, declares: &[&str], p: &Prepared<'_>) -> b
 }
 
 /// Per-composite palette colour (v12 `colorSlotFor`): on only when the theme carries a
-/// `borderColorArray`. Each composite takes the next slot in declaration order; a styled one
+/// `borderColorArray` and `stateCompositePalette` is not `false`. Each composite takes the next slot in declaration order; a styled one
 /// spends its slot but is not painted; its regions share its slot.
 fn palette_slots(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> HashMap<String, Slot> {
     let mut slots = HashMap::new();
+    // Composites take the box colours where the theme turns the palette off (D909).
+    if theme.value("stateCompositePalette") == "false" {
+        return slots;
+    }
     let palette = naiad_core::shared::document::palette_slots(theme, false);
     let declares: Vec<&str> = model
         .classes
@@ -198,6 +205,7 @@ fn paints(theme: &Theme, model: &StateModel, p: &Prepared<'_>) -> Paint {
     });
     Paint {
         head,
+        choice_radius: theme.number("stateChoiceRadius"),
         font,
         font_size,
         stroke_width,
@@ -590,6 +598,7 @@ struct ShapePaint {
     solid: Attrs,
     ring: Option<Value>,
     line: Attrs,
+    choice_radius: f64,
 }
 
 fn draw_node(sc: &mut Scene<'_, '_>, view: &NodeView<'_>, link: Option<&Link>) {
@@ -672,6 +681,7 @@ fn draw_node(sc: &mut Scene<'_, '_>, view: &NodeView<'_>, link: Option<&Link>) {
         solid,
         ring,
         line,
+        choice_radius: sc.paint.choice_radius,
     };
     draw_shape(&mut sc.w, view, &sp);
     let fill = view.style.shape.str("fill").filter(|f| !f.is_empty());
@@ -731,13 +741,13 @@ fn draw_shape(w: &mut SvgWriter, view: &NodeView<'_>, paint: &ShapePaint) {
         }
         Shape::Choice => {
             let h = width / 2.0;
-            let attrs = Attrs::new()
-                .with(
-                    "points",
-                    Value::Points(vec![0.0, -h, h, 0.0, 0.0, h, -h, 0.0]),
-                )
-                .spread(&paint.shape);
-            w.outline("mark", "polygon", &attrs);
+            draw_poly(
+                w,
+                "mark",
+                vec![0.0, -h, h, 0.0, 0.0, h, -h, 0.0],
+                paint.choice_radius,
+                &paint.shape,
+            );
         }
         Shape::Fork | Shape::Join => {
             let attrs = Attrs::new()

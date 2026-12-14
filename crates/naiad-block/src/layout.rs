@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/layout/layout.ts`,
 // `src/layout/grid.ts`, `src/layout/kinds.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -706,7 +706,7 @@ fn placed_block(item: &Item<'_>, nodes: &[GNode], padding: f64, pads: &Pads) -> 
             // natural size holds the polygon's reach past its body (#1193); the body is drawn
             // without it.
             let directions = block.directions.clone().unwrap_or_default();
-            let reach = 2.0 * block_arrow_reach(&directions, lw, lh, padding).0;
+            let reach = 2.0 * block_arrow_reach(&directions, padding).0;
             let width = if f64::from(block.span) > 1.0 && grid.w > nat.w {
                 grid.w - reach
             } else {

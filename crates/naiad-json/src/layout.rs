@@ -206,6 +206,7 @@ pub fn wrapped_lines<S: AsRef<str>>(
         baseline: metrics.ascent,
         left: true,
         baselines: None,
+        nested_link: None,
     }
 }
 

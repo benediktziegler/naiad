@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-beta.5: the `state` config keys that
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.6: the `state` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -33,6 +33,10 @@ pub struct StateConfig {
     /// `curved` apply (D733). A value that is not a string is drawn as an unknown name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub curve: Option<String>,
+    /// `groupTitlePosition`, as written: where each composite's title sits (`top-left` …
+    /// `top-right`, or `auto`); any other value warns and is ignored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_title_position: Option<Value>,
 }
 
 impl Default for StateConfig {
@@ -52,6 +56,7 @@ struct RawConfig {
     rank_spacing: Option<Value>,
     title_top_margin: Option<Value>,
     curve: Option<Value>,
+    group_title_position: Option<Value>,
 }
 
 /// Mermaid 12's reading of `titleTopMargin`: a number or a string read with `parseFloat`, kept
@@ -79,6 +84,7 @@ impl From<RawConfig> for StateConfig {
                 Some(Value::String(s)) => Some(s),
                 Some(_) => Some(String::new()),
             },
+            group_title_position: r.group_title_position.filter(|v| !v.is_null()),
         }
     }
 }

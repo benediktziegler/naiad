@@ -12,20 +12,64 @@ use naiad_core::theme::Theme;
 use crate::layout::{PacketLayout, PieceLayout};
 use crate::model::PacketModel;
 
+/// The palette slots a field cycles through (`PALETTE_LIMIT` in `@mermaid-js/core/theme`).
+const PALETTE_LIMIT: usize = 12;
+
+/// A block paint: the same for every field, or one per palette slot that fields cycle through
+/// (D909, `packetSlotColors`).
+enum BlockPaint {
+    One(String),
+    Slots(Vec<String>),
+}
+
+impl BlockPaint {
+    /// The paint of field `field`.
+    fn at(&self, field: usize) -> &str {
+        match self {
+            BlockPaint::One(c) => c,
+            BlockPaint::Slots(list) => &list[field % PALETTE_LIMIT],
+        }
+    }
+}
+
 /// The paints a render draws with, each read where upstream reads it.
 struct Paints {
-    block_fill: String,
-    block_stroke: String,
+    block_fill: BlockPaint,
+    block_stroke: BlockPaint,
     label: String,
     start_byte: String,
     end_byte: String,
     title: Option<String>,
 }
 
-fn paints(theme: &Theme, titled: bool) -> Paints {
+/// Reads a block paint of `fields` fields. Where the theme sets `packetSlotColors`, each palette
+/// slot the fields use reads its own variable (`slot(n)`), else the one variable `one` is read.
+fn block_paint(
+    theme: &Theme,
+    fields: usize,
+    one: &str,
+    slot: impl Fn(usize) -> String,
+) -> BlockPaint {
+    let slots = if theme.value("packetSlotColors") == "true" {
+        fields.min(PALETTE_LIMIT)
+    } else {
+        0
+    };
+    if slots == 0 {
+        return BlockPaint::One(theme.color(one));
+    }
+    BlockPaint::Slots((0..slots).map(|n| theme.color(&slot(n))).collect())
+}
+
+/// Reads the paints a render of `fields` fields draws with, before the root is written.
+fn paints(theme: &Theme, fields: usize, titled: bool) -> Paints {
     Paints {
-        block_fill: theme.color("packetBlockFillColor"),
-        block_stroke: theme.color("packetBlockStrokeColor"),
+        block_fill: block_paint(theme, fields, "packetBlockFillColor", |n| {
+            format!("packetBlockFill{n}")
+        }),
+        block_stroke: block_paint(theme, fields, "packetBlockStrokeColor", |n| {
+            format!("packetBlockStroke{n}")
+        }),
         label: theme.color("packetLabelColor"),
         start_byte: theme.color("packetStartByteColor"),
         end_byte: theme.color("packetEndByteColor"),
@@ -49,7 +93,7 @@ pub fn render_packet(
     use_max_width: bool,
     id: &str,
 ) -> String {
-    let paint = paints(theme, layout.title.is_some());
+    let paint = paints(theme, model.fields.len(), layout.title.is_some());
     // Read before the root style is written, so it declares its alias.
     let font = theme.font();
     let b = layout.bounds;
@@ -123,8 +167,8 @@ fn draw_piece(w: &mut SvgWriter, model: &PacketModel, paint: &Paints, p: &PieceL
         ("y", n(r.y)),
         ("width", n(r.width)),
         ("height", n(r.height)),
-        ("fill", s(&paint.block_fill)),
-        ("stroke", s(&paint.block_stroke)),
+        ("fill", s(paint.block_fill.at(p.field))),
+        ("stroke", s(paint.block_stroke.at(p.field))),
     ];
     let full_text = p.label.full_text.as_deref();
     if let Some(full) = full_text {

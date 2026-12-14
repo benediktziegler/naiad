@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/prepare.ts`, which upstream bases on
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.6, `src/render/prepare.ts`, which upstream bases on
 // Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLengths;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
@@ -19,16 +20,23 @@ use naiad_core::text::{
     Font, LabelBox, LabelOptions, Measurer, Style, font_size_px, layout_label_with,
 };
 use naiad_core::theme::Theme;
-use naiad_core::yaml::{YamlValue, get};
-use naiad_core::{Diagnostic, Range};
-use serde_json::Value as Json;
+use naiad_core::yaml::get;
 
 use super::assets::asset_size;
 use super::nesting::{Nesting, dir_of, nesting};
 use super::shapes::{Pads, canonical_shape, shape_has_label, shape_size, shape_span};
 use super::{FlowchartConfig, View, defaults};
 use crate::model::{Edge, FlowModel, LabelType, Vertex};
+use naiad_core::shared::config::group_title_position::{GroupTitles, Rule};
 use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
+
+/// Where a subgraph's title sits, read as `groupTitlePosition` of the flowchart section; a
+/// subgraph's own `titlePosition` overrides it (mermaid-js/mermaid#2977, D624, D899).
+const SUBGRAPH_TITLES: Rule = Rule {
+    ty: "flowchart",
+    bottom: true,
+    own: true,
+};
 
 /// One drawn edge.
 #[allow(missing_docs)]
@@ -546,69 +554,6 @@ fn edge_views<'a>(
     out
 }
 
-// Where a subgraph's title sits (mermaid-js/mermaid#2977): `flowchart.subGraphTitlePosition`
-// for every subgraph, `id@{ titlePosition: … }` for one.
-const TITLE_POSITIONS: [&str; 6] = [
-    "top-left",
-    "top-center",
-    "top-right",
-    "bottom-left",
-    "bottom-center",
-    "bottom-right",
-];
-
-fn title_position(v: &str) -> Option<&'static str> {
-    TITLE_POSITIONS.iter().find(|&&p| p == v).copied()
-}
-
-/// The config's title position, warning (once) for a value that is not one.
-fn config_title_position(
-    config: Option<&Json>,
-    warnings: &mut Vec<Diagnostic>,
-) -> Option<&'static str> {
-    let config = config?;
-    let fallback = config.as_str().and_then(title_position);
-    if fallback.is_none() {
-        let path = "flowchart.subGraphTitlePosition";
-        warnings.push(Diagnostic::warning(
-            "FLOWCHART_CONFIG_IGNORED",
-            format!(
-                "Ignored {path}: it is not one of {}; using the default",
-                TITLE_POSITIONS.join(", ")
-            ),
-            Range::default(),
-        ));
-    }
-    fallback
-}
-
-/// A subgraph's own title position, else the config's; a value that is not one warns.
-fn own_title_position(
-    own: Option<&YamlValue>,
-    id: &str,
-    fallback: Option<&'static str>,
-    warnings: &mut Vec<Diagnostic>,
-) -> Option<&'static str> {
-    let Some(own) = own else {
-        return fallback;
-    };
-    if let YamlValue::String(s) = own
-        && let Some(at) = title_position(s)
-    {
-        return Some(at);
-    }
-    let instead = fallback.unwrap_or("the default");
-    warnings.push(Diagnostic::warning(
-        "FLOWCHART_TITLE_POSITION",
-        format!(
-            "Ignored titlePosition of subgraph \"{id}\": it is not one of {}; using {instead}",
-            TITLE_POSITIONS.join(", ")
-        ),
-        Range::default(),
-    ));
-    fallback
-}
-
 #[allow(clippy::too_many_arguments)]
 fn layout_graph(
     model: &FlowModel,
@@ -664,27 +609,27 @@ fn layout_graph(
         super::config_curve(model, config),
     ]);
     warnings.append(&mut curves.reporter.warnings);
-    let fallback = if units.grid.is_none() {
-        config_title_position(config.sub_graph_title_position.as_ref(), warnings)
-    } else {
-        None
-    };
-    let title_at = |g: &View<'_>, titled: bool, warnings: &mut Vec<Diagnostic>| {
-        // Text output keeps the title on the top border (D82).
-        (titled && units.grid.is_none())
-            .then(|| {
-                let own = nest
-                    .subgraphs
-                    .get(g.id.as_str())
-                    .and_then(|s| s.metadata.as_ref())
-                    .and_then(|m| get(m, "titlePosition"));
-                own_title_position(own, &g.id, fallback, warnings)
-            })
-            .flatten()
-    };
+    // Text output keeps the title on the top border (D82), so it reads no position and warns of none.
+    let titles = units.grid.is_none().then(|| {
+        GroupTitles::new(
+            config.group_title_position.as_ref(),
+            SUBGRAPH_TITLES,
+            warnings,
+        )
+    });
     let positions: Vec<Option<&'static str>> = groups
         .iter()
-        .map(|g| title_at(g, g.label.height > 0.0, warnings))
+        .map(|g| {
+            let own = nest
+                .subgraphs
+                .get(g.id.as_str())
+                .and_then(|s| s.metadata.as_ref())
+                .and_then(|m| get(m, "titlePosition"));
+            match &titles {
+                Some(titles) if g.label.height > 0.0 => titles.of(own, &g.id, warnings),
+                _ => None,
+            }
+        })
         .collect();
     LayoutGraph {
         align: Vec::new(),
@@ -708,14 +653,11 @@ fn layout_graph(
             .zip(&positions)
             .map(|(g, &at)| {
                 let titled = g.label.height > 0.0;
-                // The title's room goes with it: a title at the bottom has it below the content.
-                let low = at.is_some_and(|at| at.starts_with("bottom"));
                 let (top, bottom) = if titled {
                     (b.title_pad, b.group_pad)
                 } else {
                     (b.group_pad, b.group_pad)
                 };
-                let (top, bottom) = if low { (bottom, top) } else { (top, bottom) };
                 LayoutGroup {
                     title_position: at.and_then(TitlePosition::parse),
                     id: g.id.clone(),

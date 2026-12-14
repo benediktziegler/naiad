@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/shapes/leaf.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/shapes/leaf.ts`,
 // `src/shapes/outline.ts` and `src/shapes/block-arrow.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -659,7 +659,7 @@ fn arrow_points(directions: &[String], m: &ArrowMetrics) -> Vec<Point> {
 /// v12 `block_arrow`'s natural size about a label box, with the block padding.
 pub fn block_arrow_size(directions: &[String], tw: f64, th: f64, padding: f64) -> Size {
     let m = arrow_metrics(tw, th, padding, None);
-    let (rx, ry) = block_arrow_reach(directions, tw, th, padding);
+    let (rx, ry) = block_arrow_reach(directions, padding);
     Size {
         w: m.width + 2.0 * rx,
         h: m.height + 2.0 * ry,
@@ -670,14 +670,36 @@ pub fn block_arrow_size(directions: &[String], tw: f64, th: f64, padding: f64) -
 /// How far the polygon for `directions` reaches past its body (the box `arrowMetrics` gives) on
 /// each side, across and down. Only the four-way arrow reaches out (its heads, `2 · padding`);
 /// every other polygon fits its body, and reaches 0.
-pub fn block_arrow_reach(directions: &[String], tw: f64, th: f64, padding: f64) -> (f64, f64) {
-    let m = arrow_metrics(tw, th, padding, None);
-    let (mut x, mut y) = (0.0f64, 0.0f64);
-    for p in arrow_points(directions, &m) {
-        x = jsnum::max(jsnum::max(x, -p.x), p.x - m.width);
-        y = jsnum::max(jsnum::max(y, p.y), -p.y - m.height);
+/// Whether `directions` covers all four sides (the only arrow shape that reaches past its body).
+fn is_four_way(directions: &[String]) -> bool {
+    let (mut right, mut left, mut up, mut down) = (false, false, false, false);
+    for d in directions {
+        match d.as_str() {
+            "x" => {
+                right = true;
+                left = true;
+            }
+            "y" => {
+                up = true;
+                down = true;
+            }
+            "right" => right = true,
+            "left" => left = true,
+            "up" => up = true,
+            "down" => down = true,
+            _ => {}
+        }
     }
-    (x, y)
+    right && left && up && down
+}
+
+/// How far an arrow reaches past its body on each axis: the padding on both for a four-way
+/// arrow, nothing for the others (or with no positive padding).
+pub fn block_arrow_reach(directions: &[String], padding: f64) -> (f64, f64) {
+    if !is_four_way(directions) || padding.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+        return (0.0, 0.0);
+    }
+    (padding, padding)
 }
 
 /// The arrow's polygon about the block's centre, `width` wide.
@@ -698,4 +720,288 @@ pub fn block_arrow_polygon(
             })
             .collect(),
     )
+}
+
+/// Where a rectangle is against an outline: `Cross` when part of it is inside and part outside
+/// (or the outline is wholly under it), `In` when all of it is strictly inside, `Out` when none
+/// of it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Against {
+    /// Part inside, part outside.
+    Cross,
+    /// All strictly inside.
+    In,
+    /// None strictly inside.
+    Out,
+}
+
+/// The slack the outline tests keep, px.
+const OUTLINE_EPS: f64 = 1e-6;
+
+/// Whether `(px, py)` lies strictly inside the simple polygon `pts` (even-odd ray cast).
+fn point_in_polygon(px: f64, py: f64, pts: &[Point]) -> bool {
+    let mut inside = false;
+    let mut j = pts.len().saturating_sub(1);
+    for i in 0..pts.len() {
+        let a = pts[i];
+        let b = pts[j];
+        if (a.y > py) != (b.y > py) && px < ((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x {
+            inside = !inside;
+        }
+        j = i;
+    }
+    inside
+}
+
+/// Whether segment `a–b`'s bounding box is completely disjoint from the rectangle.
+fn segment_misses_box(a: Point, b: Point, x0: f64, y0: f64, x1: f64, y1: f64) -> bool {
+    a.x.max(b.x) < x0 || a.x.min(b.x) > x1 || a.y.max(b.y) < y0 || a.y.min(b.y) > y1
+}
+
+fn axis_enter(a: f64, d: f64, lo: f64, hi: f64) -> f64 {
+    if d > 0.0 { (lo - a) / d } else { (hi - a) / d }
+}
+
+fn axis_exit(a: f64, d: f64, lo: f64, hi: f64) -> f64 {
+    if d > 0.0 { (hi - a) / d } else { (lo - a) / d }
+}
+
+fn axis_open(a: f64, d: f64, lo: f64, hi: f64) -> bool {
+    d != 0.0 || (a > lo && a < hi)
+}
+
+/// Whether segment `a–b` misses (`0`), touches only the boundary of (`1`), or enters the open
+/// interior of (`2`) the rectangle `[x0, x1] × [y0, y1]`.
+fn segment_rect_hit(a: Point, b: Point, x0: f64, y0: f64, x1: f64, y1: f64) -> u8 {
+    if segment_misses_box(a, b, x0, y0, x1, y1) {
+        return 0;
+    }
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    let t0 = jsnum::max(
+        jsnum::max(
+            0.0,
+            if dx != 0.0 {
+                axis_enter(a.x, dx, x0, x1)
+            } else {
+                0.0
+            },
+        ),
+        if dy != 0.0 {
+            axis_enter(a.y, dy, y0, y1)
+        } else {
+            0.0
+        },
+    );
+    let t1 = jsnum::min(
+        jsnum::min(
+            1.0,
+            if dx != 0.0 {
+                axis_exit(a.x, dx, x0, x1)
+            } else {
+                1.0
+            },
+        ),
+        if dy != 0.0 {
+            axis_exit(a.y, dy, y0, y1)
+        } else {
+            1.0
+        },
+    );
+    if t0 > t1 {
+        return 0;
+    }
+    if t0 < t1 && axis_open(a.x, dx, x0, x1) && axis_open(a.y, dy, y0, y1) {
+        2
+    } else {
+        1
+    }
+}
+
+/// The smallest absolute value in the closed interval `[lo, hi]`.
+fn min_abs(lo: f64, hi: f64) -> f64 {
+    if lo > 0.0 {
+        lo
+    } else if hi < 0.0 {
+        -hi
+    } else {
+        0.0
+    }
+}
+
+/// Whether `(a, b, c, d)` are a centred axis-aligned diamond with `a` and `c` on the y axis.
+fn is_axis_diamond(a: Point, b: Point, c: Point, d: Point) -> bool {
+    a.x == 0.0 && c.x == 0.0 && b.y == 0.0 && d.y == 0.0 && a.y == -c.y && b.x == -d.x
+}
+
+/// The fast path for a four-vertex centred diamond; `None` when `pts` is not one.
+fn diamond_against(pts: &[Point], x0: f64, y0: f64, x1: f64, y1: f64) -> Option<Against> {
+    if pts.len() != 4 {
+        return None;
+    }
+    let (p0, p1, p2, p3) = (pts[0], pts[1], pts[2], pts[3]);
+    let (hw, hh) = if is_axis_diamond(p0, p1, p2, p3) {
+        (p1.x.abs(), p0.y.abs())
+    } else if is_axis_diamond(p1, p2, p3, p0) {
+        (p2.x.abs(), p1.y.abs())
+    } else {
+        return None;
+    };
+    if !(hw > 0.0 && hh > 0.0) {
+        return Some(Against::Out);
+    }
+    let lim = 1.0 - OUTLINE_EPS * hypot(1.0 / hw, 1.0 / hh);
+    let max_ax = jsnum::max(x0.abs(), x1.abs());
+    let max_ay = jsnum::max(y0.abs(), y1.abs());
+    if max_ax / hw + max_ay / hh < lim {
+        return Some(Against::In);
+    }
+    Some(if min_abs(x0, x1) / hw + min_abs(y0, y1) / hh >= lim {
+        Against::Out
+    } else {
+        Against::Cross
+    })
+}
+
+fn polygon_against(pts: &[Point], x0: f64, y0: f64, x1: f64, y1: f64) -> Against {
+    if pts.len() < 3 {
+        return Against::Out;
+    }
+    if let Some(diamond) = diamond_against(pts, x0, y0, x1, y1) {
+        return diamond;
+    }
+    let (ix0, iy0) = (x0 + OUTLINE_EPS, y0 + OUTLINE_EPS);
+    let (ix1, iy1) = (x1 - OUTLINE_EPS, y1 - OUTLINE_EPS);
+    let shrunk = ix0 < ix1 && iy0 < iy1;
+    let mut hits_boundary = false;
+    let mut j = pts.len() - 1;
+    for i in 0..pts.len() {
+        let (a, b) = (pts[j], pts[i]);
+        j = i;
+        let hit = segment_rect_hit(a, b, x0, y0, x1, y1);
+        if hit == 0 {
+            continue;
+        }
+        hits_boundary = true;
+        if hit == 2 && (!shrunk || segment_rect_hit(a, b, ix0, iy0, ix1, iy1) == 2) {
+            return Against::Cross;
+        }
+    }
+    if !point_in_polygon((x0 + x1) / 2.0, (y0 + y1) / 2.0, pts) {
+        return Against::Out;
+    }
+    if hits_boundary {
+        Against::Cross
+    } else {
+        Against::In
+    }
+}
+
+fn rounded_rect_against(w: f64, h: f64, rx: f64, x0: f64, y0: f64, x1: f64, y1: f64) -> Against {
+    let hw = w / 2.0;
+    let hh = h / 2.0;
+    let max_ax = jsnum::max(x0.abs(), x1.abs());
+    let max_ay = jsnum::max(y0.abs(), y1.abs());
+    let in_hw = hw - OUTLINE_EPS;
+    let in_hh = hh - OUTLINE_EPS;
+    if min_abs(x0, x1) >= in_hw || min_abs(y0, y1) >= in_hh {
+        return Against::Out;
+    }
+    let inside_box = || {
+        if max_ax < in_hw && max_ay < in_hh {
+            Against::In
+        } else {
+            Against::Cross
+        }
+    };
+    if rx <= 0.0 {
+        return inside_box();
+    }
+    let rad = jsnum::min(jsnum::min(rx, hw), hh);
+    if rad <= OUTLINE_EPS {
+        return inside_box();
+    }
+    let cx = hw - rad;
+    let cy = hh - rad;
+    let r2 = (rad - OUTLINE_EPS) * (rad - OUTLINE_EPS);
+    let max_qx = jsnum::max(0.0, max_ax - cx);
+    let max_qy = jsnum::max(0.0, max_ay - cy);
+    if max_qx * max_qx + max_qy * max_qy < r2 {
+        return Against::In;
+    }
+    let min_qx = jsnum::max(0.0, min_abs(x0, x1) - cx);
+    let min_qy = jsnum::max(0.0, min_abs(y0, y1) - cy);
+    if min_qx * min_qx + min_qy * min_qy >= r2 {
+        Against::Out
+    } else {
+        Against::Cross
+    }
+}
+
+fn ellipse_against(rx: f64, ry: f64, x0: f64, y0: f64, x1: f64, y1: f64) -> Against {
+    let rx = rx - OUTLINE_EPS;
+    let ry = ry - OUTLINE_EPS;
+    if rx <= 0.0 || ry <= 0.0 {
+        return Against::Out;
+    }
+    let ux = jsnum::max(x0.abs(), x1.abs()) / rx;
+    let uy = jsnum::max(y0.abs(), y1.abs()) / ry;
+    if ux * ux + uy * uy < 1.0 {
+        return Against::In;
+    }
+    let lx = min_abs(x0, x1) / rx;
+    let ly = min_abs(y0, y1) / ry;
+    if lx * lx + ly * ly >= 1.0 {
+        Against::Out
+    } else {
+        Against::Cross
+    }
+}
+
+fn cylinder_against(w: f64, h: f64, ry: f64, x0: f64, y0: f64, x1: f64, y1: f64) -> Against {
+    let hw = w / 2.0;
+    let hh = h / 2.0;
+    let in_hw = hw - OUTLINE_EPS;
+    if in_hw <= 0.0 || hh <= OUTLINE_EPS {
+        return Against::Out;
+    }
+    let max_ax = jsnum::max(x0.abs(), x1.abs());
+    let max_ay = jsnum::max(y0.abs(), y1.abs());
+    let ry = jsnum::min(ry, hh);
+    let cap_y = hh - ry;
+    let in_ry = ry - OUTLINE_EPS;
+    if in_ry <= 0.0 {
+        return if max_ax < in_hw && max_ay < hh - OUTLINE_EPS {
+            Against::In
+        } else {
+            Against::Cross
+        };
+    }
+    let ux = max_ax / in_hw;
+    let uy = jsnum::max(0.0, max_ay - cap_y) / in_ry;
+    if ux * ux + uy * uy < 1.0 {
+        return Against::In;
+    }
+    let lx = min_abs(x0, x1) / in_hw;
+    let ly = jsnum::max(0.0, min_abs(y0, y1) - cap_y) / in_ry;
+    if lx * lx + ly * ly >= 1.0 {
+        Against::Out
+    } else {
+        Against::Cross
+    }
+}
+
+/// Where the rectangle `[x0, x1] × [y0, y1]`, in the outline's frame and known to overlap its
+/// bounding box, is against `o` (upstream's `rectAgainstOutline`).
+pub fn rect_against_outline(o: &Outline, x0: f64, y0: f64, x1: f64, y1: f64) -> Against {
+    match o {
+        Outline::Rect { width, height, rx } => {
+            rounded_rect_against(*width, *height, *rx, x0, y0, x1, y1)
+        }
+        Outline::Ellipse { rx, ry } => ellipse_against(*rx, *ry, x0, y0, x1, y1),
+        Outline::Cylinder { width, height, ry } => {
+            cylinder_against(*width, *height, *ry, x0, y0, x1, y1)
+        }
+        Outline::Polygon(points) => polygon_against(points, x0, y0, x1, y1),
+    }
 }

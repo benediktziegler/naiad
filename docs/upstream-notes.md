@@ -2,9 +2,10 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well. naiad is pinned to `13.0.0-beta.5` (2026-12-04)
-since; what alpha.2, alpha.3, alpha.4 and beta.5 changed is under "Mermaid 13.0.0-alpha.2",
-"Mermaid 13.0.0-alpha.3", "Mermaid 13.0.0-alpha.4" and "Mermaid 13.0.0-beta.5" below.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0-beta.6` (2026-12-11)
+since; what alpha.2, alpha.3, alpha.4, beta.5 and beta.6 changed is under "Mermaid 13.0.0-alpha.2",
+"Mermaid 13.0.0-alpha.3", "Mermaid 13.0.0-alpha.4", "Mermaid 13.0.0-beta.5" and "Mermaid
+13.0.0-beta.6" below.
 
 ## Pipeline
 
@@ -191,6 +192,57 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   though every case upstream rejects but five is rejected by naiad too. Each is now ported from
   v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
+
+## Mermaid 13.0.0-beta.6
+
+Released 2026-12-11 (`v13-beta`). The plugins do not follow core's number: `mermaid` 13.0.0-beta.6
+pins, for example, `diagram-c4` at beta.4 and `diagram-gitgraph`, `diagram-kanban` and
+`diagram-mindmap` at beta.5, so a plugin's change is read from its own previous version. New
+packages: `@mermaid-js/mermaid-base` (the API and registry without bundled diagrams; the
+detectors and `config-snapshot.js` moved there) and `@mermaid-js/diagram-zenuml`. About 2,900
+goldens changed, most of them through the new default theme. The changes, in naiad:
+
+- **Theme (D909).** `default` is a new theme of a new family, `indigo`, and the default theme;
+  an `indigo` table entry states `fallback: 'redux'` and holds only what differs. The old
+  `default` is renamed `classic`, with `classic-dark`; `auto` uses `dark` under
+  `prefers-color-scheme: dark`. Diagrams tint their nodes and boxes under the indigo family
+  (mindmap, timeline, treemap and others) and read new per-slot variables (packet fills and
+  strokes, pie strokes, gitGraph inks, kanban column inks, c4 element colours, which moved from
+  the c4 config into the theme). Diamonds have rounded corners (`diamondRadius`), as do state
+  choices (`stateChoiceRadius`).
+- **Font (D895).** The default font stack is `Arimo, Arial, "Liberation Sans", Helvetica,
+  sans-serif`, measured with Arimo's widths (Arial's advances); the metrics table now holds
+  Arimo and Courier New, and Arial, Liberation Sans and Helvetica map to Arimo. Emoji, flags,
+  keycaps and ZWJ sequences measure as one glyph, and a combining mark after a CJK character
+  stays with it (D901).
+- **Inline links.** Labels read `<a href>` and Markdown `[text](url "title")` links, checked
+  with the render's `securityLevel` and `linkSchemes`; the writer draws them as `<a>` around
+  their runs and flattens them inside an enclosing node link, with `NESTED_LINK`. Text output
+  drops them with `ASCII_DROPPED`. `javascript`, `vbscript`, `data` and `file` links are refused
+  even when `linkSchemes` lists them.
+- **Warnings.** Every `*_NOT_RENDERED` warning ends with "Use @mermaid-js/mermaid-max or see
+  the v13 migration guide." (except an icon one while the icons extension draws). Layout
+  `tidy-tree` warns `TIDY_TREE_NOT_INSTALLED` and `grid` `GRID_NOT_INSTALLED`, as ELK does.
+  A directive's unsafe keys are reported only when its JSON reads.
+- **Preprocess.** A `---` directly after the front-matter opener closes an empty block only
+  when no other fence follows (D894). The YAML reader skips a document-start marker line.
+- **Layered engine.** Ends at a node's top or bottom get head room (`headRoom`,
+  `markOuterHeads`), and a port under a group's top title is routed below it (`underTopTitle`).
+- **Config.** New `groupTitlePosition` (root and per diagram, D899) replaces
+  `flowchart.subGraphTitlePosition`; `imageLabels` and `zenuml` are new; `grid` is gone with
+  core's grid engine.
+- Diagram fixes: gantt resolves forward references in dependency waves and warns
+  `GANTT_UNRESOLVED_TASK` (#4424); class's `hideEmptyMembersBox` omits only empty
+  compartments; sequence's first-row bump reads only visible participants (#1680);
+  architecture reads `architecture` as the header only as the first word (D902); c4 skips
+  blank lines before its header (#1697); block places edge labels against exact outlines.
+- Not ported (no corpus case uses them, and the defaults draw the same):
+  - image labels (`imageLabels`, off by default) and `text/image-label.js`;
+  - the title ladder of `groupTitlePosition: auto` (`layout/title-ladder.js`,
+    `title-room.js`) and the root `groupTitlePosition`;
+  - the embed panel of framed blocks (`svg/framed.js`), since naiad draws no embedded blocks;
+  - font tables in format 2 (`fontTables`, not implemented);
+  - performance-only rewrites (treemap's fit probes and lean parse, block's spatial index).
 
 ## Mermaid 13.0.0-beta.5
 

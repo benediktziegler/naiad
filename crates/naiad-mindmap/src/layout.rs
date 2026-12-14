@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-mindmap 13.0.0-alpha.1, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-mindmap 13.0.0-beta.5, `src/layout/prepare.ts`,
 // `src/layout/metrics.ts` and `src/layout/layout.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -23,7 +23,7 @@ pub enum Engine {
     /// The swimlane engine (`swimlane`), which any graph diagram may pick, with the `swimlane`
     /// section's tuning.
     Swimlane(naiad_core::layout::swimlane::Tuning),
-    /// Core's two-sided tree (the default, and `cose-bilkent` and `tidy-tree`).
+    /// Core's two-sided tree (the default, and its alias `cose-bilkent`).
     #[default]
     Tree,
     /// The layered engine (`layered`, `dagre`).
@@ -97,7 +97,9 @@ const RANK_SPACING: f64 = 40.0;
 /// The px builder's edge spacing.
 const EDGE_SPACING: f64 = 20.0;
 const MIN_WRAP: f64 = 1.0;
-const FONT_WEIGHT: u16 = 400;
+pub(crate) const FONT_WEIGHT: u16 = 400;
+/// The weight of a `bold` root label (`MINDMAP_METRICS.boldFontWeight`).
+const BOLD_FONT_WEIGHT: u16 = 700;
 /// JavaScript `Number.MAX_SAFE_INTEGER`: wrap nowhere.
 const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
@@ -180,6 +182,8 @@ struct Builder<'a> {
     theme: &'a Theme,
     measurer: &'a dyn Measurer,
     font: Font,
+    /// The font the root's label is measured in: `mindmapRootFontWeight`.
+    root_font: Font,
     wrap: f64,
     padding: f64,
     rounded: bool,
@@ -245,9 +249,14 @@ impl Builder<'_> {
         // Markdown is read in a markdown string only (#1368): the parser marks one written in a
         // shape, and core's label handler finds one written as a whole node line.
         let source = self.theme.read_label(&node.label, node.markdown);
+        let font = if node.section.is_none() {
+            &self.root_font
+        } else {
+            &self.font
+        };
         let label = layout_label_with(
             &source.text,
-            &self.font,
+            font,
             self.wrap,
             self.measurer,
             LabelOptions {
@@ -386,6 +395,20 @@ impl Builder<'_> {
     }
 }
 
+/// The weight the root's label is measured and drawn at: the theme's `mindmapRootFontWeight`
+/// (`bold` is 700), or the other labels' normal weight where the theme gives none (`rootFontWeight`).
+pub fn root_font_weight(theme: &Theme) -> u16 {
+    let value = theme.value("mindmapRootFontWeight");
+    if value == "bold" {
+        return BOLD_FONT_WEIGHT;
+    }
+    // A `weight` variable also takes the two keywords; JavaScript's `Number` reads the rest.
+    match value.trim().parse::<f64>() {
+        Ok(n) if n.is_finite() && n > 0.0 => n as u16,
+        _ => FONT_WEIGHT,
+    }
+}
+
 /// Measures the model, builds its graph and lays it out with `engine`.
 ///
 /// # Errors
@@ -399,14 +422,19 @@ pub fn layout_mindmap(
     theme: &Theme,
     measurer: &dyn Measurer,
 ) -> Result<MindmapLayout, LayoutError> {
+    let font = Font {
+        family: theme.value("fontFamily"),
+        size: theme.number("fontSize"),
+        weight: FONT_WEIGHT,
+    };
     let b = Builder {
         theme,
         measurer,
-        font: Font {
-            family: theme.value("fontFamily"),
-            size: theme.number("fontSize"),
-            weight: FONT_WEIGHT,
+        root_font: Font {
+            weight: root_font_weight(theme),
+            ..font.clone()
         },
+        font,
         wrap: jsnum::max(max_width, MIN_WRAP),
         padding,
         rounded: theme.value("mindmapRoundedNodes") == "true",

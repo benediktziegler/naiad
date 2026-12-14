@@ -470,6 +470,7 @@ fn draw_section(s: &mut Scene<'_>, t: &SectionTitle, i: usize) {
         line_height: pitch,
         baseline: pitch / 2.0 + text.baseline - text.line_height / 2.0,
         left: true,
+        nested_link: None,
     };
     let attrs = [
         (

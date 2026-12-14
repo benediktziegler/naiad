@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/render/shapes.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.6, `src/render/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Flowchart's node shapes by name: the shared shapes (`naiad_core::shared::shapes`) under
@@ -119,6 +119,12 @@ pub fn shape_size(shape: &str, tw: f64, th: f64, p: &Pads) -> Size {
     (def(shape).size)(tw, th, p)
 }
 
+/// Whether the shape is a solid symbol (a filled circle, a framed circle or a fork bar), which a
+/// theme with `flowchartSymbolColor` draws in the edges' ink.
+pub fn is_solid(shape: &str) -> bool {
+    matches!(shape, "f-circ" | "fr-circ" | "fork")
+}
+
 /// How far along the flow the shape's straight middle runs (the engine's `span`).
 pub fn shape_span(shape: &str, w: f64, h: f64, s: bool) -> f64 {
     def(shape).span_of(w, h, s)
@@ -210,6 +216,8 @@ mod tests {
             ring_pad: f("ringPad"),
             circle_pad: f("circlePad"),
             circle_min: f("circleMin"),
+            // The fixture predates `diamondRadius`: its diamonds are sharp.
+            diamond_r: 0.0,
             frame: None,
         };
         let mut why = Vec::new();

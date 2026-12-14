@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-beta.5, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-timeline 13.0.0-beta.6, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -91,7 +91,7 @@ pub fn unread_palettes_warning(
         TIMELINE_PALETTE_IGNORED,
         format!(
             "The active theme's timeline does not read {}, so the timeline ignores {them}. \
-             Set theme: default to use {them}.",
+             Set theme: classic to use {them}.",
             keys.join(", ")
         ),
         Range::default(),
@@ -137,6 +137,14 @@ fn brighter(c: &str, rgba: Option<Rgba>) -> String {
     check_color(&hex).unwrap_or_else(|| c.to_owned())
 }
 
+/// Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
+/// take the `cScale` palettes, the theme colours per item and no gradient outlines them.
+fn tinted(theme: &Theme) -> bool {
+    theme.value("timelineTintedBoxes") == "true"
+        && !theme.gradient()
+        && !theme.palette("borderColorArray").is_empty()
+}
+
 /// One box's paint.
 struct BoxPaint {
     fill: String,
@@ -161,6 +169,10 @@ struct Paint<'t> {
     shift: f64,
     shadow: Option<String>,
     label_weight: Option<String>,
+    /// "Tint and outline" boxes (D909): each slot reads its own fill and outline variables.
+    tinted: bool,
+    /// The number of border palette entries the tinted slots wrap at.
+    tint_count: usize,
 }
 
 impl Paint<'_> {
@@ -204,6 +216,18 @@ impl Paint<'_> {
     }
 
     fn paint_of(&self, slot: usize, bright: bool) -> BoxPaint {
+        if self.tinted {
+            // An event is painted as its period, and nothing is brightened.
+            let n = (slot % PALETTE_SLOTS) % self.tint_count;
+            return BoxPaint {
+                fill: self.named(&format!("timelineSlotFill{n}"), false),
+                stroke: Some(self.named(&format!("timelineSlotBorder{n}"), false)),
+                stroke_width: self.stroke_width.clone().map(Value::Str),
+                text: self.named("textColor", false),
+                rule: None,
+                color_id: Some(format!("color-{n}")),
+            };
+        }
         if self.scale {
             let tint = if self.gradient {
                 None
@@ -252,12 +276,15 @@ impl Paint<'_> {
 }
 
 /// Every theme variable the drawing reads, in upstream's order, before the root is written.
-fn paints<'t>(theme: &'t Theme, titled: bool) -> Paint<'t> {
+/// `slots` lists the palette slot of every box drawn, so a tinted render declares only the
+/// fills and outlines it uses.
+fn paints<'t>(theme: &'t Theme, titled: bool, slots: &[usize]) -> Paint<'t> {
     let gradient = theme.gradient();
     let widths = box_strokes(theme);
     let weight = weight_of(&theme.value("fontWeight"));
     let label_weight = (weight != 400).then(|| weight.to_string());
     let scale = scale_colors(theme);
+    let tints = !scale && tinted(theme);
     let mut p = Paint {
         theme,
         scale,
@@ -272,6 +299,8 @@ fn paints<'t>(theme: &'t Theme, titled: bool) -> Paint<'t> {
         shift: 0.0,
         shadow: None,
         label_weight,
+        tinted: tints,
+        tint_count: theme.palette("borderColorArray").len(),
     };
     if scale {
         let fill = theme.palette("cScale");
@@ -288,6 +317,16 @@ fn paints<'t>(theme: &'t Theme, titled: bool) -> Paint<'t> {
             p.named("nodeBorder", false);
         }
         p.outline = gradient.then(|| theme.outline("nodeBorder"));
+    } else if tints {
+        // D909, tint and outline: the line and text read the theme's own colours.
+        p.line = p.named("lineColor", false);
+        p.shadow = (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow"));
+        p.stroke_width = Some(theme.length("strokeWidth"));
+        p.named("textColor", false);
+        // The slots in use, read now so the root declares them.
+        for &slot in slots {
+            p.paint_of(slot, false);
+        }
     } else {
         let border = theme.palette("borderColorArray");
         let solid = !theme.palette("bkgColorArray").is_empty();
@@ -332,7 +371,18 @@ pub fn render_timeline(
     layout: &TimelineLayout,
     ctx: &RenderContext<'_>,
 ) -> String {
-    let paint = paints(ctx.theme, layout.title.is_some());
+    let slots: Vec<usize> = layout
+        .sections
+        .iter()
+        .map(|s| s.node.slot)
+        .chain(
+            layout
+                .periods
+                .iter()
+                .flat_map(|p| std::iter::once(p.node.slot).chain(p.events.iter().map(|e| e.slot))),
+        )
+        .collect();
+    let paint = paints(ctx.theme, layout.title.is_some(), &slots);
     let mut sc = Scene {
         w: SvgWriter::new(),
         layout,

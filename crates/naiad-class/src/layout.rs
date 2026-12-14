@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-beta.5, `src/layout/box.ts`,
+// Ported from @mermaid-js/diagram-class 13.0.0-beta.6, `src/layout/box.ts`,
 // `src/layout/prepare.ts` and `src/layout/index.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -360,43 +360,45 @@ fn measure_box(
     let none = node.attributes.is_empty() && node.methods.is_empty();
     let mut compartments = Vec::new();
     let mut dividers = Vec::new();
-    if !none || !metrics.hide_empty {
-        for (methods, list) in [(false, &node.attributes), (true, &node.methods)] {
-            dividers.push(y);
-            let top = y;
-            let mut rows: Vec<Row> = Vec::new();
-            // D822: P above the rows and below them, under an empty attributes one too.
-            let mut at = top + p;
-            for member in list {
-                let text = member_label(member);
-                let style = classifier_style(member);
-                let label = m.lay(&read_member(&text, m), &m.font, f64::INFINITY, style);
-                if !rows.is_empty() {
-                    at += metrics.row_gap;
-                }
-                let h = tall(&label);
-                widest = widest.max(label.width);
-                rows.push(Row {
-                    text,
-                    label,
-                    x: metrics.pad.0,
-                    y: at,
-                    centred: false,
-                    style,
-                    ast: Some(member.ast.clone()),
-                });
-                at += h;
-            }
-            let empty = if none { 1.5 * p } else { 2.0 * p };
-            let height = if rows.is_empty() { empty } else { at + p - top };
-            compartments.push(Compartment {
-                methods,
-                top,
-                height,
-                rows,
-            });
-            y = top + height;
+    for (methods, list) in [(false, &node.attributes), (true, &node.methods)] {
+        // `hideEmptyMembersBox`: every empty compartment (attributes, methods, or both) is omitted.
+        if metrics.hide_empty && list.is_empty() {
+            continue;
         }
+        dividers.push(y);
+        let top = y;
+        let mut rows: Vec<Row> = Vec::new();
+        // D822: P above the rows and below them, under an empty attributes one too.
+        let mut at = top + p;
+        for member in list {
+            let text = member_label(member);
+            let style = classifier_style(member);
+            let label = m.lay(&read_member(&text, m), &m.font, f64::INFINITY, style);
+            if !rows.is_empty() {
+                at += metrics.row_gap;
+            }
+            let h = tall(&label);
+            widest = widest.max(label.width);
+            rows.push(Row {
+                text,
+                label,
+                x: metrics.pad.0,
+                y: at,
+                centred: false,
+                style,
+                ast: Some(member.ast.clone()),
+            });
+            at += h;
+        }
+        let empty = if none { 1.5 * p } else { 2.0 * p };
+        let height = if rows.is_empty() { empty } else { at + p - top };
+        compartments.push(Compartment {
+            methods,
+            top,
+            height,
+            rows,
+        });
+        y = top + height;
     }
     let width = widest + 2.0 * metrics.pad.0;
     let centre = |mut r: Row| {

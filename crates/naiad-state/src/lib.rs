@@ -11,6 +11,7 @@ mod lexer;
 mod model;
 mod parser;
 mod render;
+mod symbol_ends;
 mod tokens;
 
 pub use config::StateConfig;

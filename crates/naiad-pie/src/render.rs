@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0-beta.6, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -16,10 +16,21 @@ use crate::model::{PieConfig, PieModel};
 /// A highlighted slice is opaque.
 const OPAQUE: f64 = 1.0;
 
+/// What a theme gives a colour variable it has no value or rule for (upstream's `UNSET`).
+const UNSET: &str = "currentColor";
+
+/// A slice's paint: its fill, and its own outline where the theme gives the slot one (D909).
+#[derive(Clone)]
+struct SlotPaint {
+    fill: String,
+    stroke: Option<String>,
+}
+
 /// Every paint the chart uses, read before the root is written so that it declares their
 /// aliases in upstream's order.
 struct Paints {
-    slots: BTreeMap<usize, String>,
+    slots: BTreeMap<usize, SlotPaint>,
+    legend_stroke_width: Option<String>,
     stroke: String,
     outer_stroke: String,
     opacity: f64,
@@ -28,17 +39,30 @@ struct Paints {
     legend: String,
 }
 
-fn paints(theme: &Theme, slots: impl Iterator<Item = usize>, title: bool) -> Paints {
-    let mut fills = BTreeMap::new();
+/// The paints a render reads. `empty` is a pie with no slice to draw, which takes the theme's
+/// `pieEmptyStrokeColor` for its outer circle where the theme sets one (D909).
+fn paints(theme: &Theme, slots: impl Iterator<Item = usize>, title: bool, empty: bool) -> Paints {
+    let mut fills: BTreeMap<usize, SlotPaint> = BTreeMap::new();
     for s in slots {
-        fills
-            .entry(s)
-            .or_insert_with(|| theme.color(&format!("pie{}", s % m::COLOURS + 1)));
+        fills.entry(s).or_insert_with(|| {
+            let at = s % m::COLOURS;
+            let fill = theme.color(&format!("pie{}", at + 1));
+            // `pieStroke1`…`pieStroke12`: read only where the theme sets it.
+            let name = format!("pieStroke{}", at + 1);
+            let stroke = (theme.value(&name) != UNSET).then(|| theme.color(&name));
+            SlotPaint { fill, stroke }
+        });
     }
+    let outlined = fills.values().any(|f| f.stroke.is_some());
     Paints {
         slots: fills,
+        legend_stroke_width: outlined.then(|| theme.length("pieLegendStrokeWidth")),
         stroke: theme.color("pieStrokeColor"),
-        outer_stroke: theme.color("pieOuterStrokeColor"),
+        outer_stroke: if empty && theme.value("pieEmptyStrokeColor") != UNSET {
+            theme.color("pieEmptyStrokeColor")
+        } else {
+            theme.color("pieOuterStrokeColor")
+        },
         opacity: theme.number("pieOpacity"),
         title: if title {
             theme.color("pieTitleTextColor")
@@ -67,6 +91,7 @@ pub fn render(
         theme,
         layout.legend.iter().map(|r| r.colour),
         layout.title.is_some(),
+        layout.slices.is_empty(),
     );
     open_root(model, layout, config, theme, id, &mut w);
     draw_pie(layout, &p, &mut w);
@@ -92,19 +117,24 @@ pub fn render(
                 a("data-ast", &row.ast),
             ],
         );
-        let fill = &p.slots[&row.colour];
+        // The swatch is outlined as its slice where the slot has an outline of its own (D909),
+        // else in its fill, at the SVG default width (v12).
+        let paint = &p.slots[&row.colour];
+        let fill = &paint.fill;
+        let stroke = paint.stroke.as_ref().unwrap_or(fill);
         let s = row.swatch;
-        w.leaf(
-            "rect",
-            &[
-                a("x", s.x),
-                a("y", s.y),
-                a("width", s.width),
-                a("height", s.height),
-                a("fill", fill),
-                a("stroke", fill),
-            ],
-        );
+        let mut rect = vec![
+            a("x", s.x),
+            a("y", s.y),
+            a("width", s.width),
+            a("height", s.height),
+            a("fill", fill),
+            a("stroke", stroke),
+        ];
+        if let Some(width) = &p.legend_stroke_width {
+            rect.push(a("stroke-width", width));
+        }
+        w.leaf("rect", &rect);
         // Left-aligned at the row's text start, as v12's start-anchored text.
         let mut text = row.label.text.clone();
         text.left = true;
@@ -146,6 +176,7 @@ fn draw_pie(layout: &PieLayout, p: &Paints, w: &mut SvgWriter) {
         "pieCircle highlighted"
     };
     for s in &layout.slices {
+        let slot = &p.slots[&s.colour];
         let class = if layout.hover || s.highlighted {
             marked
         } else {
@@ -165,8 +196,8 @@ fn draw_pie(layout: &PieLayout, p: &Paints, w: &mut SvgWriter) {
                     s.highlighted
                         .then(|| scale(m::HIGHLIGHT_SCALE, m::HIGHLIGHT_SCALE).into()),
                 ),
-                a("fill", &p.slots[&s.colour]),
-                a("stroke", &p.stroke),
+                a("fill", &slot.fill),
+                a("stroke", slot.stroke.as_ref().unwrap_or(&p.stroke)),
                 a("stroke-width", layout.stroke_width),
                 a("opacity", if s.highlighted { OPAQUE } else { p.opacity }),
             ],

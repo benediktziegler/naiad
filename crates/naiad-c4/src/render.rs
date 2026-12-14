@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.4, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/relations.ts`,
 // `src/render/text.ts` and `src/render/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -9,15 +9,14 @@
 use std::collections::HashMap;
 
 use naiad_core::svg::{
-    Attr, Attrs, PathBuilder, Root, SvgWriter, Value, check_color, check_css_color, check_style,
-    open_root,
+    Attr, Attrs, PathBuilder, Root, SvgWriter, Value, check_css_color, check_style, open_root,
 };
 use naiad_core::theme::Theme;
 use naiad_core::theme::color::{composite, contrast_ratio, parse_color};
 use naiad_core::{Diagnostic, Range};
 use serde_json::Value as Json;
 
-use crate::config::{C4Config, default_color};
+use crate::config::C4Config;
 use crate::layout::{BoundaryOut, C4Layout, ElementOut, Placed, RelationOut};
 use crate::model::{C4_RELATION_KINDS, C4Model, is_external};
 use crate::shapes::{Cmd, End, Form, cap_ry, js_max, js_min, m, queue_rx, relation_path};
@@ -101,31 +100,53 @@ impl<'a> Colours<'a> {
     /// of the theme's `background` and `textColor` reads better on it (D592, D853). With no
     /// fill (or one that is not a colour that can be measured) the theme's `name` stands.
     pub(crate) fn text_on(&mut self, fill: Option<&str>, name: &'static str) -> String {
-        let given = fill.and_then(parse_color);
-        // A translucent fill shows the page through it: the text sits on the two together.
-        let page = given
-            .filter(|g| g[3] < 1.0)
-            .and_then(|_| self.theme_rgba("background"));
-        let on = match (given, page) {
-            (Some(g), Some(p)) => Some(composite(g, p)),
-            (g, _) => g,
-        };
-        let Some(on) = on else {
+        let Some(on) = self.fill_on(fill) else {
             return self.theme(name);
         };
-        let ink = |n: &str| {
-            self.theme_rgba(n)
-                .map_or(f64::INFINITY, |c| contrast_ratio(c, on))
-        };
-        if ink(name) >= TEXT_CONTRAST {
+        if self.contrast(name, on) >= TEXT_CONTRAST {
             return self.theme(name);
         }
-        let pick = if ink("background") >= ink("textColor") {
+        let pick = if self.contrast("background", on) >= self.contrast("textColor", on) {
             "background"
         } else {
             "textColor"
         };
         self.theme(pick)
+    }
+
+    /// A legacy C4 element's text with no `fontColor`: the theme's `c4ElementTextColor`; on a
+    /// fill an author chose (`chosen`) where that does not reach `TEXT_CONTRAST`, whichever of
+    /// it and `c4ElementAltTextColor` reads better.
+    fn element_text(&mut self, chosen: Option<&str>) -> String {
+        let own = "c4ElementTextColor";
+        let Some(on) = self.fill_on(chosen) else {
+            return self.theme(own);
+        };
+        let own_ratio = self.contrast(own, on);
+        if own_ratio >= TEXT_CONTRAST || own_ratio >= self.contrast("c4ElementAltTextColor", on) {
+            return self.theme(own);
+        }
+        self.theme("c4ElementAltTextColor")
+    }
+
+    /// The colour a text sits on: `fill`, composited over the page's `background` when
+    /// translucent; undefined with no fill, or one that is not a colour that can be measured.
+    fn fill_on(&self, fill: Option<&str>) -> Option<[f64; 4]> {
+        let given = fill.and_then(parse_color);
+        // A translucent fill shows the page through it: the text sits on the two together.
+        let page = given
+            .filter(|g| g[3] < 1.0)
+            .and_then(|_| self.theme_rgba("background"));
+        match (given, page) {
+            (Some(g), Some(p)) => Some(composite(g, p)),
+            (g, _) => g,
+        }
+    }
+
+    /// The contrast of the theme variable `name` on `on`; infinite when it is not a colour.
+    fn contrast(&self, name: &str, on: [f64; 4]) -> f64 {
+        self.theme_rgba(name)
+            .map_or(f64::INFINITY, |c| contrast_ratio(c, on))
     }
 
     /// Notes a dropped value once per place.
@@ -225,8 +246,30 @@ fn named(name: &str, owner: &str) -> String {
     format!("${name} of {owner}")
 }
 
-fn default_paint(key: &str) -> String {
-    check_color(default_color(key)).unwrap_or_else(|| default_color(key).to_owned())
+/// The theme variable a kind's `part` (`bg` or `border`) is drawn with when the config sets no
+/// colour for it: `c4<Group>BgColor` or `c4<Group>BorderColor`, the group being the kind's words
+/// capitalised, without a `_db` or `_queue` suffix (a `_db` and a `_queue` kind take their
+/// group's colours, as v12's defaults gave the three one colour).
+fn palette_variable(kind: &str, part: &str) -> String {
+    let base = kind
+        .strip_suffix("_db")
+        .or_else(|| kind.strip_suffix("_queue"))
+        .unwrap_or(kind);
+    let group: String = base
+        .split('_')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars.next().map_or_else(String::new, |f| {
+                f.to_uppercase().collect::<String>() + chars.as_str()
+            })
+        })
+        .collect();
+    let suffix = if part == "bg" {
+        "BgColor"
+    } else {
+        "BorderColor"
+    };
+    format!("c4{group}{suffix}")
 }
 
 fn paints(
@@ -249,31 +292,40 @@ fn paints(
         let text = header.then(|| colours.text_on(bg.as_deref(), "c4BoundaryColor"));
         boundaries.insert(b.index, BoundaryPaint { fill, stroke, text });
     }
-    let mut palette: HashMap<&str, (String, String)> = HashMap::new();
+    // Each kind's palette: a config key the author set wins; else the theme's colour for the kind.
+    let mut palette: HashMap<&str, (String, String, Option<String>)> = HashMap::new();
     let mut elements = HashMap::new();
     for e in &layout.elements {
         let bag = &model.elements[e.index];
         let kind = bag.kind.as_str();
         if !palette.contains_key(kind) {
-            let mut paint = |part: &str| {
-                let key = format!("{kind}_{part}_color");
-                colours
-                    .checked_json(ctx.config.palette(&key), format!("c4.{key}"))
-                    .unwrap_or_else(|| default_paint(&key))
+            let key_bg = format!("{kind}_bg_color");
+            let chosen_bg =
+                colours.checked_json(ctx.config.palette(&key_bg), format!("c4.{key_bg}"));
+            let key_border = format!("{kind}_border_color");
+            let chosen_border =
+                colours.checked_json(ctx.config.palette(&key_border), format!("c4.{key_border}"));
+            let bg = match &chosen_bg {
+                Some(c) => c.clone(),
+                None => colours.theme.color(&palette_variable(kind, "bg")),
             };
-            let got = (paint("bg"), paint("border"));
-            palette.insert(kind, got);
+            let border = match chosen_border {
+                Some(c) => c,
+                None => colours.theme.color(&palette_variable(kind, "border")),
+            };
+            palette.insert(kind, (bg, border, chosen_bg));
         }
-        let (bg, border) = palette[kind].clone();
-        let fill = colours
-            .checked_str(bag.field("bgColor"), named("bgColor", &bag.alias))
-            .unwrap_or(bg);
+        let (bg, border, chosen_bg) = palette[kind].clone();
+        let styled = colours.checked_str(bag.field("bgColor"), named("bgColor", &bag.alias));
+        let fill = styled.clone().unwrap_or(bg);
         let stroke = colours
             .checked_str(bag.field("borderColor"), named("borderColor", &bag.alias))
             .unwrap_or(border);
-        let text = colours
-            .checked_str(bag.field("fontColor"), named("fontColor", &bag.alias))
-            .unwrap_or_else(|| "#FFFFFF".to_owned());
+        let text = match colours.checked_str(bag.field("fontColor"), named("fontColor", &bag.alias))
+        {
+            Some(t) => t,
+            None => colours.element_text(styled.or(chosen_bg).as_deref()),
+        };
         elements.insert(e.index, ElementPaint { fill, stroke, text });
     }
     let mut relations = HashMap::new();
@@ -812,6 +864,7 @@ fn stacked(parts: &[&Placed]) -> LabelBox {
         baseline: first.baseline,
         left: false,
         baselines: grown.then_some(baselines),
+        nested_link: None,
     }
 }
 
