@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.4, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/glyphs.ts` and `src/render/assets.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -42,6 +42,7 @@ fn st(v: &str) -> Option<Value> {
 /// Every paint the treeView uses, read before the root is written so that it declares them.
 struct Paints {
     label: String,
+    dir_label: String,
     line: String,
     icon: String,
     description: String,
@@ -66,8 +67,19 @@ impl Paints {
         let description = pick(has(|r| r.description.is_some()), "treeViewDescriptionColor");
         let highlight_bg = pick(highlight, "treeViewHighlightBg");
         let highlight_stroke = pick(highlight, "treeViewHighlightStroke");
+        // The label's paint where a directory resolves to the same ink, so a theme with no
+        // directory ink of its own declares and reads one variable, as before directories had
+        // their own.
+        let own_dir = has(|r| r.directory)
+            && theme.value("treeViewDirLabelColor") != theme.value("treeViewLabelColor");
+        let dir_label = if own_dir {
+            theme.color("treeViewDirLabelColor")
+        } else {
+            label.clone()
+        };
         Self {
             label,
+            dir_label,
             line,
             icon,
             description,
@@ -216,7 +228,14 @@ fn draw_row(
         &[
             ("class", Some(Value::Str(class))),
             ("data-id", id.clone()),
-            ("fill", st(&paint.label)),
+            (
+                "fill",
+                st(if row.directory {
+                    &paint.dir_label
+                } else {
+                    &paint.label
+                }),
+            ),
         ],
     );
     if let Some(d) = &row.description {

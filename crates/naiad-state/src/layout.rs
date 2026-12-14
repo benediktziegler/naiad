@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0-beta.6, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -10,10 +10,10 @@ use std::rc::Rc;
 
 use naiad_core::Diagnostic;
 use naiad_core::config::ConfigLengths;
-use naiad_core::layout::units::{PX_PROFILE, UnitProfile, from_px};
+use naiad_core::layout::units::{BuilderMetrics, PX_PROFILE, UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutError, LayoutGraph, LayoutGroup, LayoutModel,
-    LayoutModelGroup, LayoutNode, LayoutSpacing, Padding, Size,
+    LayoutModelGroup, LayoutNode, LayoutSpacing, Padding, Size, TitlePosition,
 };
 use naiad_core::preprocess::js_trim;
 use naiad_core::shared::route::{Curve, CurveResolver, curve_routing};
@@ -26,9 +26,19 @@ use naiad_core::theme::Theme;
 
 use crate::config::StateConfig;
 use crate::model::{Note, State, StateModel, Transition};
+use crate::symbol_ends::{Ends, Pseudo, ends_on_pseudo_states};
+use naiad_core::shared::config::group_title_position::{GroupTitles, Rule};
 
-/// The curve a state transition is drawn with when neither `state.curve` nor `curve` is set.
-pub const STATE_CURVE: Curve = Curve::Curved;
+/// The curve a state transition is drawn with when neither `state.curve` nor `curve` is set
+/// (`rounded` since 13.0.0-beta.6).
+pub const STATE_CURVE: Curve = Curve::Rounded;
+
+/// Where a composite's title sits, read as `groupTitlePosition` of the state section.
+const STATE_TITLES: Rule = Rule {
+    ty: "state",
+    bottom: false,
+    own: false,
+};
 /// Room around a state's label, across and down.
 pub const STATE_PAD: (f64, f64) = (8.0, 8.0);
 /// Between a described state's title and its description lines.
@@ -212,8 +222,28 @@ pub fn layout_state<'a>(
     }
     let mut laid = naiad_core::layout::layout_with(theme.engine(), &prepared.graph)
         .map_err(StateLayoutError::Layout)?;
+    let views: Vec<Pseudo<'_>> = prepared
+        .nodes
+        .iter()
+        .map(|n| Pseudo {
+            id: &n.id,
+            shape: n.shape,
+            w: n.w,
+            h: n.h,
+        })
+        .collect();
+    let ends: Vec<Ends<'_>> = prepared
+        .edges
+        .iter()
+        .map(|e| Ends {
+            id: &e.id,
+            source: &e.source,
+            target: &e.target,
+        })
+        .collect();
+    ends_on_pseudo_states(&mut laid, &views, &ends, theme.number("stateChoiceRadius"));
     if prepared.graph.grid.is_none() {
-        seat_titles(&prepared, &mut laid.groups, PX_PROFILE.builder.title_pad);
+        seat_titles(&prepared, &mut laid.groups, &PX_PROFILE.builder);
     }
     let dividers = stretch_regions(&prepared, &mut laid.groups);
     Ok(StateLayout {
@@ -223,17 +253,21 @@ pub fn layout_state<'a>(
     })
 }
 
-/// Seats each composite's title `titlePad / 2` below its frame's top. The engine centres the
-/// title in the room above the content, which also holds the gap below the title strip (D732,
-/// the group padding), so it would sit low in its strip. On the grid the title stays on the
-/// border row.
-fn seat_titles(prepared: &Prepared<'_>, groups: &mut [LayoutModelGroup], title_pad: f64) {
+/// Seats each composite's title `titlePad / 2` below its frame's top, and at least `groupPad` in
+/// from its left and right borders. The engine centres the title in the room above the content,
+/// which also holds the gap below the title strip (D732, the group padding), so it would sit low
+/// in its strip; and a composite split into regions has zero side padding, so its regions tile
+/// border to border, which would otherwise leave a side title flush on the frame. On the grid
+/// the title stays on the border row.
+fn seat_titles(prepared: &Prepared<'_>, groups: &mut [LayoutModelGroup], b: &BuilderMetrics) {
     for g in &prepared.graph.groups {
         let Some(title) = g.title else { continue };
         let Some(laid) = groups.iter_mut().find(|l| l.id == g.id) else {
             continue;
         };
-        laid.title.y = laid.y - laid.height / 2.0 + title_pad / 2.0 + title.height / 2.0;
+        laid.title.y = laid.y - laid.height / 2.0 + b.title_pad / 2.0 + title.height / 2.0;
+        let reach = (laid.width / 2.0 - b.group_pad - title.width / 2.0).max(0.0);
+        laid.title.x = (laid.x - reach).max((laid.x + reach).min(laid.title.x));
     }
 }
 
@@ -583,6 +617,12 @@ pub fn prepare<'a>(
     for c in &model.classes {
         class_defs.insert(c.id.as_str(), c.styles.as_slice());
     }
+    // Each composite's title position: `groupTitlePosition`, read once (top positions only).
+    // Text output keeps the title on the top border, so it reads no position and warns of none.
+    let titles = units
+        .grid
+        .is_none()
+        .then(|| GroupTitles::new(config.group_title_position.as_ref(), STATE_TITLES, warnings));
     let mut m = Measure {
         font: Font {
             family: theme.value("fontFamily"),
@@ -698,10 +738,19 @@ pub fn prepare<'a>(
     warnings.append(&mut curves.reporter.warnings);
     let node_spacing = length.get("nodeSpacing", &config.node_spacing, None, warnings);
     let rank_spacing = length.get("rankSpacing", &config.rank_spacing, None, warnings);
+    let title_at: Vec<Option<&'static str>> = groups
+        .iter()
+        .map(|g| {
+            (g.label.height > 0.0)
+                .then(|| titles.as_ref().and_then(|t| t.of(None, &g.id, warnings)))
+                .flatten()
+        })
+        .collect();
     let graph = layout_graph(
         model,
         &nodes,
         &groups,
+        &title_at,
         &edges,
         &sc,
         &units,
@@ -792,10 +841,12 @@ fn measure_state<'a>(
     view
 }
 
+#[allow(clippy::too_many_arguments)]
 fn layout_graph(
     model: &StateModel,
     nodes: &[NodeView<'_>],
     groups: &[GroupView<'_>],
+    title_at: &[Option<&'static str>],
     edges: &[EdgeView<'_>],
     sc: &Scopes<'_>,
     units: &UnitProfile,
@@ -852,7 +903,8 @@ fn layout_graph(
             .collect(),
         groups: groups
             .iter()
-            .map(|g| {
+            .zip(title_at)
+            .map(|(g, &at)| {
                 let titled = g.label.height > 0.0;
                 let split = !g.region && has_regions(&g.id) && !mixed.contains(g.id.as_str());
                 // The title strip (D732): half of `titlePad` above the title, a quarter of it
@@ -882,7 +934,7 @@ fn layout_graph(
                     }
                 };
                 LayoutGroup {
-                    title_position: None,
+                    title_position: at.and_then(TitlePosition::parse),
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: sc.group_dir.get(&g.id).copied().flatten(),

@@ -34,8 +34,8 @@ pub const MINDMAP_CONFIG_IGNORED: &str = "MINDMAP_CONFIG_IGNORED";
 
 /// The engine a `layout` name lays a mindmap out with: the layered engine for `layered` and
 /// `dagre`, the compass engine for `compass`, the swimlane engine for `swimlane` (with the
-/// default tuning), else the tree (the default, its aliases `cose-bilkent` and `tidy-tree`, and the
-/// stand-in for ELK and unknown names).
+/// default tuning), else the tree (the default, its alias `cose-bilkent`, and the stand-in for
+/// `tidy-tree`, which is not registered, ELK and unknown names).
 pub fn engine_for(layout: Option<&str>) -> Engine {
     match layout {
         Some("layered" | "dagre") => Engine::Layered,

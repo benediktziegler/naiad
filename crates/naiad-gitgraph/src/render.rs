@@ -32,6 +32,11 @@ const NODE_DASH: &str = "4 2";
 const UNSET: &str = "currentColor";
 /// v12's cherry-pick ink where a theme sets none.
 const CHERRY_INK: &str = "#ffffff";
+/// The first branch's ink, the texts' ink, and the stem of the seven label box colours
+/// (`render/variables.ts`, `GIT_PAINT`).
+const GIT_INK: &str = "gitInk";
+const GIT_TEXT_INK: &str = "gitTextInk";
+const GIT_BRANCH_LABEL_BKG: &str = "gitBranchLabelBkg";
 
 /// v12 `drawCommitBullet`'s cherry-pick mark: two dots at (∓3, +2) from the centre and two
 /// strokes from (±3, +1) up to (0, −5).
@@ -82,7 +87,10 @@ struct Paints {
     bordered: bool,
     palette_colors: bool,
     border: Vec<String>,
-    node_border: String,
+    /// The ink of the first branch, its bullets and arrows (`gitInk`).
+    main_ink: String,
+    /// The ink of the branch names and, under the node colours, the commit labels (`gitTextInk`).
+    text_ink: String,
     main_bkg: String,
     stroke_width: String,
     dark: bool,
@@ -124,6 +132,8 @@ fn color_or(theme: &Theme, name: &str, fallback: String) -> String {
 }
 
 impl Paints {
+    /// Reads the paints in upstream's order (`paints` in `render/paint.ts`): the order is the
+    /// order the root style declares the aliases in.
     fn new(theme: &Theme, titled: bool) -> Self {
         let flag = |name: &str| theme.value(name) == "true";
         let node_colors = flag("gitNodeColors");
@@ -131,12 +141,22 @@ impl Paints {
         let border = theme.palette("borderColorArray");
         let bordered = !border.is_empty();
         let node_border = theme.color("nodeBorder");
+        // The ink of the first branch and of the texts: `nodeBorder` where the theme sets neither.
+        let main_ink = color_or(theme, GIT_INK, node_border.clone());
+        let text_ink = color_or(theme, GIT_TEXT_INK, node_border);
         let main_bkg = theme.color("mainBkg");
         let stroke_width = theme.length("strokeWidth");
-        let box_outline = node_colors.then(|| theme.outline("nodeBorder"));
+        let box_outline = node_colors.then(|| {
+            let source = if theme.value(GIT_INK) == UNSET {
+                "nodeBorder"
+            } else {
+                GIT_INK
+            };
+            theme.outline(source)
+        });
         let shadow = (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow"));
         let (label_text, label_fill, label_opacity) = if node_colors {
-            (node_border.clone(), "none".to_owned(), None)
+            (text_ink.clone(), "none".to_owned(), None)
         } else {
             (
                 theme.color("commitLabelColor"),
@@ -145,7 +165,7 @@ impl Paints {
             )
         };
         let (tag_fill, tag_stroke, tag_filter) = if node_colors {
-            (main_bkg.clone(), node_border.clone(), shadow.clone())
+            (main_bkg.clone(), main_ink.clone(), shadow.clone())
         } else {
             (
                 theme.color("tagLabelBackground"),
@@ -164,7 +184,7 @@ impl Paints {
             Value::Num(CLASSIC_CROSS_WIDTH)
         };
         let cherry_fill = if node_colors {
-            node_border.clone()
+            main_ink.clone()
         } else {
             theme.color("textColor")
         };
@@ -187,7 +207,8 @@ impl Paints {
             bordered,
             palette_colors,
             border,
-            node_border,
+            main_ink,
+            text_ink,
             main_bkg,
             stroke_width,
             dark: theme.dark(),
@@ -237,7 +258,7 @@ impl Paints {
             .entry(name)
             .or_insert_with(|| theme.palette(name));
         if list.is_empty() {
-            self.node_border.clone()
+            self.main_ink.clone()
         } else {
             list[slot % list.len()].clone()
         }
@@ -254,29 +275,35 @@ impl Paints {
         let sw = self.stroke_width.clone();
         if plain {
             return LanePaint {
-                ink: self.node_border.clone(),
+                ink: self.main_ink.clone(),
                 highlight: (
                     if self.bordered {
                         self.main_bkg.clone()
                     } else {
-                        self.node_border.clone()
+                        self.main_ink.clone()
                     },
-                    self.node_border.clone(),
+                    self.main_ink.clone(),
                 ),
                 box_fill: self.main_bkg.clone(),
                 box_stroke: Some(
                     self.box_outline
                         .clone()
-                        .unwrap_or_else(|| self.node_border.clone()),
+                        .unwrap_or_else(|| self.main_ink.clone()),
                 ),
                 stroke_width: sw,
-                name: self.node_border.clone(),
+                name: self.text_ink.clone(),
             };
         }
         if self.bordered {
             let c = self.border[slot % self.border.len()].clone();
-            let fill = if self.node_colors && self.dark {
-                self.main_bkg.clone()
+            let fill = if self.node_colors {
+                // The label box of a branch in border slot 1 to 7: `gitBranchLabelBkg<slot>`.
+                let fallback = if self.dark {
+                    self.main_bkg.clone()
+                } else {
+                    c.clone()
+                };
+                color_or(theme, &format!("{GIT_BRANCH_LABEL_BKG}{slot}"), fallback)
             } else {
                 c.clone()
             };
@@ -286,7 +313,7 @@ impl Paints {
                 box_fill: fill,
                 box_stroke: Some(c),
                 stroke_width: sw,
-                name: self.node_border.clone(),
+                name: self.text_ink.clone(),
             };
         }
         let ink = self.at(theme, "git", slot);
@@ -341,6 +368,7 @@ fn draw_text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
                     style: Style::NONE,
                     width: 0.0,
                     attrs: Default::default(),
+                    link: None,
                 }]
             })
             .collect(),
@@ -351,6 +379,7 @@ fn draw_text(w: &mut SvgWriter, t: &Text, attrs: &[Attr]) {
         line_height: t.line_height,
         baseline: t.baseline,
         left: true,
+        nested_link: None,
     };
     w.label(&label, t.x + t.width / 2.0, t.y + t.height / 2.0, attrs);
 }

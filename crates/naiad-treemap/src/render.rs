@@ -12,7 +12,7 @@ use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attrs, CheckedStyle, Root, SvgWriter, Value, check_style, open_root};
 use naiad_core::theme::Theme;
 
-use crate::layout::{Leaf, Placed, Section, TreemapLayout, metrics as m};
+use crate::layout::{Leaf, Placed, Section, Strokes, TreemapLayout, metrics as m};
 use crate::model::TreemapModel;
 
 /// `currentColor`: past the end of a palette.
@@ -21,28 +21,107 @@ const CURRENT_COLOR: &str = "currentColor";
 /// v12's first fill and stroke colour, which the hidden root's `''` takes.
 const TRANSPARENT: &str = "transparent";
 
+/// The colour of each fill slot, `0` (the hidden root's) transparent, read once per slot.
+type SlotColours = HashMap<usize, String>;
+
 /// Every paint the treemap uses, read before the root is written so that it declares them.
 struct Paints {
     scale: Vec<String>,
     labels: Vec<String>,
-    peers: HashMap<usize, String>,
+    peers: SlotColours,
+    /// The section and leaf rects' fills and the leaf's stroke: v12's `cScale` slots (`plain`),
+    /// or the tinted family's per-slot variables.
+    rects: Rects,
+    strokes: Strokes,
+    section_fill_opacity: Option<f64>,
+    section_stroke_opacity: Option<f64>,
+    leaf_fill_opacity: Option<f64>,
+    /// The section label and value ink, where a tinted family sets one.
+    section_ink: Option<String>,
+    leaf_inks: SlotColours,
     title: String,
+}
+
+/// Where a rect's colours come from.
+enum Rects {
+    /// v12's rects: the `cScale` slot's colour for the fill and the stroke.
+    Plain,
+    /// The tinted family: each slot's own section fill and leaf fill; a leaf's stroke is its
+    /// slot's peer colour.
+    Tinted {
+        section_fill: SlotColours,
+        leaf_fill: SlotColours,
+    },
+}
+
+/// `Some(opacity)` unless it is 1, which the SVG leaves out.
+fn opacity(theme: &Theme, name: &str) -> Option<f64> {
+    let o = theme.number(name);
+    (o != 1.0).then_some(o)
 }
 
 impl Paints {
     fn read(theme: &Theme, layout: &TreemapLayout<'_>) -> Self {
+        let tinted = theme.value("treemapTinted") == "true";
         let scale = theme.palette("cScale");
         let labels = theme.palette("cScaleLabel");
-        let mut peers = HashMap::new();
-        for s in &layout.sections {
-            if s.fill > 0 && !peers.contains_key(&s.fill) {
-                peers.insert(s.fill, theme.color(&format!("cScalePeer{}", s.fill - 1)));
+        // `<name><slot - 1>` for each coloured fill slot of `fills`, read once.
+        let per_slot = |fills: &[usize], name: &str, into: &mut SlotColours| {
+            for &fill in fills {
+                if fill > 0 && !into.contains_key(&fill) {
+                    into.insert(fill, theme.color(&format!("{name}{}", fill - 1)));
+                }
+            }
+        };
+        let section_fills: Vec<usize> = layout.sections.iter().map(|s| s.fill).collect();
+        let leaf_fills: Vec<usize> = layout.leaves.iter().map(|l| l.fill).collect();
+        let mut peers = SlotColours::new();
+        per_slot(&section_fills, "cScalePeer", &mut peers);
+        let rects = if tinted {
+            let mut section_fill = SlotColours::new();
+            per_slot(&section_fills, "treemapSectionFill", &mut section_fill);
+            let mut leaf_fill = SlotColours::new();
+            per_slot(&leaf_fills, "treemapLeafFill", &mut leaf_fill);
+            // A leaf's stroke is its slot's peer colour, read into the same table as the sections'.
+            per_slot(&leaf_fills, "cScalePeer", &mut peers);
+            Rects::Tinted {
+                section_fill,
+                leaf_fill,
+            }
+        } else {
+            Rects::Plain
+        };
+        let section_ink = (tinted
+            && layout
+                .sections
+                .iter()
+                .any(|s| s.label.is_some() || s.value_text.is_some()))
+        .then(|| theme.color("treemapSectionLabelColor"));
+        // A leaf too small for text declares no ink: each one is a contrast rule in the CSS.
+        let mut leaf_inks = SlotColours::new();
+        for l in &layout.leaves {
+            if (l.label.is_some() || l.value_text.is_some()) && !leaf_inks.contains_key(&l.fill) {
+                leaf_inks.insert(
+                    l.fill,
+                    if l.fill == 0 {
+                        theme.color("treemapLeafLabelColor")
+                    } else {
+                        theme.color(&format!("cScaleLeafLabel{}", l.fill - 1))
+                    },
+                );
             }
         }
         Self {
             scale,
             labels,
             peers,
+            rects,
+            strokes: layout.strokes,
+            section_fill_opacity: opacity(theme, "treemapSectionFillOpacity"),
+            section_stroke_opacity: opacity(theme, "treemapSectionStrokeOpacity"),
+            leaf_fill_opacity: opacity(theme, "treemapLeafFillOpacity"),
+            section_ink,
+            leaf_inks,
             title: if layout.title.is_some() {
                 theme.color("treemapTitleColor")
             } else {
@@ -51,7 +130,31 @@ impl Paints {
         }
     }
 
-    fn fill(&self, slot: usize) -> &str {
+    /// A section rect's fill.
+    fn section_fill(&self, slot: usize) -> &str {
+        match &self.rects {
+            Rects::Plain => self.plain_fill(slot),
+            Rects::Tinted { section_fill, .. } => of(section_fill, slot),
+        }
+    }
+
+    /// A leaf rect's fill.
+    fn leaf_fill(&self, slot: usize) -> &str {
+        match &self.rects {
+            Rects::Plain => self.plain_fill(slot),
+            Rects::Tinted { leaf_fill, .. } => of(leaf_fill, slot),
+        }
+    }
+
+    /// A leaf rect's stroke.
+    fn leaf_stroke(&self, slot: usize) -> &str {
+        match &self.rects {
+            Rects::Plain => self.plain_fill(slot),
+            Rects::Tinted { .. } => of(&self.peers, slot),
+        }
+    }
+
+    fn plain_fill(&self, slot: usize) -> &str {
         if slot == 0 {
             return TRANSPARENT;
         }
@@ -61,15 +164,30 @@ impl Paints {
     }
 
     fn peer(&self, slot: usize) -> &str {
-        if slot == 0 {
-            return TRANSPARENT;
-        }
-        self.peers.get(&slot).map_or(CURRENT_COLOR, String::as_str)
+        of(&self.peers, slot)
     }
 
     fn label(&self, slot: usize) -> &str {
-        self.labels.get(slot).map_or(CURRENT_COLOR, String::as_str)
+        match &self.section_ink {
+            Some(ink) => ink,
+            None => self.labels.get(slot).map_or(CURRENT_COLOR, String::as_str),
+        }
     }
+
+    fn leaf_label(&self, slot: usize) -> &str {
+        self.leaf_inks
+            .get(&slot)
+            .map_or(CURRENT_COLOR, String::as_str)
+    }
+}
+
+/// A slot's colour in `colours`: transparent for the hidden root's slot 0, `currentColor` past
+/// the table.
+fn of(colours: &SlotColours, slot: usize) -> &str {
+    if slot == 0 {
+        return TRANSPARENT;
+    }
+    colours.get(&slot).map_or(CURRENT_COLOR, String::as_str)
 }
 
 /// A class's checked styles, once per class and render (so a dropped style warns once).
@@ -231,11 +349,14 @@ fn draw_section(w: &mut SvgWriter, sec: &Section<'_>, paint: &Paints, checked: &
         .with("y", Value::from(r.y))
         .with("width", Value::from(r.width))
         .with("height", Value::from(r.height))
-        .with("fill", Value::from(paint.fill(sec.fill)))
-        .with("fill-opacity", Value::from(m::SECTION_FILL_OPACITY))
+        .with("fill", Value::from(paint.section_fill(sec.fill)))
+        .with("fill-opacity", paint.section_fill_opacity.map(Value::from))
         .with("stroke", Value::from(paint.peer(sec.fill)))
-        .with("stroke-width", Value::from(m::SECTION_STROKE))
-        .with("stroke-opacity", Value::from(m::SECTION_STROKE_OPACITY))
+        .with("stroke-width", Value::from(paint.strokes.section))
+        .with(
+            "stroke-opacity",
+            paint.section_stroke_opacity.map(Value::from),
+        )
         .spread(&checked.shape);
     w.leaf("rect", &rect);
     let ink = Attrs::new()
@@ -287,7 +408,6 @@ fn draw_leaf(w: &mut SvgWriter, leaf: &Leaf<'_>, paint: &Paints, checked: &Check
             ("data-ast", s(id)),
         ],
     );
-    let colour = paint.fill(leaf.fill);
     let r = leaf.rect;
     let rect = Attrs::new()
         .with("class", Value::from("treemapLeaf"))
@@ -296,33 +416,36 @@ fn draw_leaf(w: &mut SvgWriter, leaf: &Leaf<'_>, paint: &Paints, checked: &Check
         .with("y", Value::from(r.y))
         .with("width", Value::from(r.width))
         .with("height", Value::from(r.height))
-        .with("fill", Value::from(colour))
-        .with("fill-opacity", Value::from(m::LEAF_FILL_OPACITY))
-        .with("stroke", Value::from(colour))
-        .with("stroke-width", Value::from(m::LEAF_STROKE))
+        .with("fill", Value::from(paint.leaf_fill(leaf.fill)))
+        .with("fill-opacity", paint.leaf_fill_opacity.map(Value::from))
+        .with("stroke", Value::from(paint.leaf_stroke(leaf.fill)))
+        .with("stroke-width", Value::from(paint.strokes.leaf))
         .spread(&checked.shape);
     w.leaf("rect", &rect);
-    let ink = Attrs::new()
-        .with("data-id", Value::from(id))
-        .with("fill", Value::from(paint.label(leaf.label_color)))
-        .spread(&text_styles(checked));
-    if let Some(l) = &leaf.label {
-        text(
-            w,
-            l,
-            Attrs::new()
-                .with("class", Value::from("treemapLabel"))
-                .spread(&ink),
-        );
-    }
-    if let Some(v) = &leaf.value_text {
-        text(
-            w,
-            v,
-            Attrs::new()
-                .with("class", Value::from("treemapValue"))
-                .spread(&ink),
-        );
+    if leaf.label.is_some() || leaf.value_text.is_some() {
+        // The label and the value share the leaf's ink (D898).
+        let ink = Attrs::new()
+            .with("data-id", Value::from(id))
+            .with("fill", Value::from(paint.leaf_label(leaf.fill)))
+            .spread(&text_styles(checked));
+        if let Some(l) = &leaf.label {
+            text(
+                w,
+                l,
+                Attrs::new()
+                    .with("class", Value::from("treemapLabel"))
+                    .spread(&ink),
+            );
+        }
+        if let Some(v) = &leaf.value_text {
+            text(
+                w,
+                v,
+                Attrs::new()
+                    .with("class", Value::from("treemapValue"))
+                    .spread(&ink),
+            );
+        }
     }
     w.close();
 }

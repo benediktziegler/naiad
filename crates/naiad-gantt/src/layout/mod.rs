@@ -35,6 +35,8 @@ use crate::time::Time;
 pub const GANTT_UNKNOWN_TASK: &str = "GANTT_UNKNOWN_TASK";
 /// A task end is neither a date nor a duration.
 pub const GANTT_BAD_DURATION: &str = "GANTT_BAD_DURATION";
+/// No dates could be worked out for a task: its `after` and `until` ids wait for each other.
+pub const GANTT_UNRESOLVED_TASK: &str = "GANTT_UNRESOLVED_TASK";
 
 /// A laid-out gantt chart.
 #[derive(Debug, Clone, PartialEq)]
@@ -232,7 +234,7 @@ fn unknown_task_message(model: &GanttModel, plan: &Plan) -> Option<String> {
 }
 
 /// D276, D727, D826: one warning for unknown ids (`after`, `until`, `click`), one for bad
-/// durations.
+/// durations; also one for the tasks whose dates cycle (#4424).
 fn plan_warnings(model: &GanttModel, plan: &Plan, warnings: &mut Vec<Diagnostic>) {
     if let Some(message) = unknown_task_message(model, plan) {
         warnings.push(Diagnostic::warning(
@@ -252,6 +254,16 @@ fn plan_warnings(model: &GanttModel, plan: &Plan, warnings: &mut Vec<Diagnostic>
             format!(
                 "{}: neither a date in the dateFormat nor a duration such as \"3d\", so the task gets no duration.{hint}",
                 quoted(plan.bad_durations.iter().map(String::as_str))
+            ),
+            Range::default(),
+        ));
+    }
+    if !plan.unresolved_ids.is_empty() {
+        warnings.push(Diagnostic::warning(
+            GANTT_UNRESOLVED_TASK,
+            format!(
+                "No dates could be worked out for task(s) {}: check their \"after\" and \"until\" ids for tasks that wait for each other.",
+                quoted(plan.unresolved_ids.iter().map(String::as_str))
             ),
             Range::default(),
         ));

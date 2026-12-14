@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.5, `src/layout/prepare.ts`, a copy of
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.4, `src/layout/prepare.ts`, a copy of
 // @mermaid-js/diagram-flowchart's builder, which upstream bases on Pele
 // (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -13,7 +13,7 @@ use naiad_core::Diagnostic;
 use naiad_core::layout::units::{UnitProfile, from_px};
 use naiad_core::layout::{
     Dir, EdgeRouting, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode, LayoutSpacing, Padding,
-    Size as LSize,
+    Size as LSize, TitlePosition,
 };
 use naiad_core::svg::{CheckedStyle, check_style};
 use naiad_core::text::{
@@ -23,8 +23,16 @@ use naiad_core::text::{
 use naiad_core::theme::Theme;
 
 use super::shapes::{Pads, Xy, shape_size, shape_span};
+
+/// Where a frame's title sits, read as `groupTitlePosition` of the agentflow section.
+const AGENTFLOW_TITLES: Rule = Rule {
+    ty: "agentflow",
+    bottom: false,
+    own: false,
+};
 use crate::config::{AgentflowConfig, Lengths, defaults};
 use crate::model::{AgentflowModel, Edge, Flow, LabelType, Vertex};
+use naiad_core::shared::config::group_title_position::{GroupTitles, Rule};
 use naiad_core::shared::route::{Curve, CurveReporter, CurveResolver, curve_routing};
 
 /// The curve an agentflow edge is drawn with when no `linkStyle`, `agentflow.curve` or `curve`
@@ -239,6 +247,7 @@ fn pads_of(theme: &Theme, pad: f64) -> Pads {
         node: xy("node"),
         r: theme.number("radius"),
         pad,
+        diamond_r: theme.number("diamondRadius"),
         hexagon: xy("hexagon"),
         hexagon_slant: naiad_core::jsnum::max(theme.number("hexagonSlant"), MIN_SLANT),
         subroutine: xy("subroutine"),
@@ -701,6 +710,14 @@ fn layout_graph(
     // An LR/RL drawing the engine turns to TB for `availableWidth` runs its ranks down.
     let down = spacing_on(false, true);
     let turned = down.node != spacing.node || down.rank != spacing.rank;
+    // Text output keeps the title on the top border, so it reads no position and warns of none.
+    let titles = (!m.cells).then(|| {
+        GroupTitles::new(
+            section.group_title_position.as_ref(),
+            AGENTFLOW_TITLES,
+            warnings,
+        )
+    });
     // In cells a flow's title sits on its top border.
     let title_room = if m.cells {
         0.0
@@ -745,8 +762,12 @@ fn layout_graph(
             .iter()
             .map(|g| {
                 let titled = g.label.height > 0.0;
+                let at = titles
+                    .as_ref()
+                    .filter(|_| titled)
+                    .and_then(|t| t.of(None, &g.id, warnings));
                 LayoutGroup {
-                    title_position: None,
+                    title_position: at.and_then(TitlePosition::parse),
                     id: g.id.clone(),
                     parent: g.parent.clone(),
                     direction: layout_dir(g.flow.dir.as_deref()),

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-mindmap 13.0.0-alpha.1, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-mindmap 13.0.0-beta.5, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/edges.ts` and
 // `src/render/assets.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -60,14 +60,24 @@ struct NodePaint {
     filter: Option<String>,
     text: String,
     rule: Option<String>,
+    /// The root label's weight, when it is not the normal one.
+    font_weight: Option<String>,
 }
 
 /// Every paint the mindmap uses, read before the root so that its style declares them.
 struct Paints {
-    nodes: Vec<NodePaint>,
+    /// Per palette slot; under the tint only the root's and the slots in use are read.
+    nodes: Vec<Option<NodePaint>>,
     edges: Vec<String>,
     radius: f64,
     outlined: bool,
+}
+
+impl Paints {
+    /// The paint of a node in `section`, when it was read.
+    fn node(&self, section: Option<usize>) -> Option<&NodePaint> {
+        self.nodes[slot_of(section)].as_ref()
+    }
 }
 
 /// Reads theme colours once each, in upstream's order.
@@ -102,7 +112,8 @@ impl Reader<'_> {
 }
 
 impl Paints {
-    fn read(theme: &Theme) -> Self {
+    /// Reads the paints in upstream's order. `sections` lists the section of every node drawn.
+    fn read(theme: &Theme, sections: &[Option<usize>]) -> Self {
         let flag = |name: &str| theme.value(name) == "true";
         let rounded = flag("mindmapRoundedNodes");
         let outlined = flag("mindmapOutlinedNodes");
@@ -111,6 +122,11 @@ impl Paints {
         // v12 redux and redux-dark exactly: the redux rules where the theme colours nothing
         // per item.
         let mono = outlined && rounded && theme.palette("borderColorArray").is_empty();
+        // Tint and outline (D909): over the redux rules, and only where the theme colours per item.
+        let tinted = outlined && rounded && !mono && !gradient && flag("mindmapTintedNodes");
+        // The weight the layout measured the root's label at; no attribute at the normal weight.
+        let root_weight = (crate::layout::root_font_weight(theme) != crate::layout::FONT_WEIGHT)
+            .then(|| theme.font_named("mindmapRootFontWeight"));
         let mut r = Reader {
             theme,
             named: HashMap::new(),
@@ -120,8 +136,14 @@ impl Paints {
         let stroke_width = outlined.then(|| theme.length("strokeWidth"));
         let filter =
             (outlined && theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow"));
+        // Under the tint, a node's slot is read only where a node draws with it.
+        let used: Vec<usize> = sections.iter().map(|&s| slot_of(s)).collect();
         let mut nodes = Vec::with_capacity(SLOTS);
         for k in 0..SLOTS {
+            if tinted && k != 0 && !used.contains(&k) {
+                nodes.push(None);
+                continue;
+            }
             let root = k == 0;
             let rule = (!gradient).then(|| r.slot("cScaleInv", k, "nodeBorder"));
             if !outlined {
@@ -135,14 +157,43 @@ impl Paints {
                 } else {
                     r.slot("cScaleLabel", k, "nodeBorder")
                 };
-                nodes.push(NodePaint {
+                nodes.push(Some(NodePaint {
                     fill,
                     stroke: None,
                     stroke_width: None,
                     filter: None,
                     text,
                     rule,
-                });
+                    font_weight: None,
+                }));
+                continue;
+            }
+            if tinted {
+                let fill = if root {
+                    r.named("mainBkg")
+                } else {
+                    r.named(section_fill(k))
+                };
+                let stroke = if root {
+                    r.named("lineColor")
+                } else {
+                    r.named(section_border(k))
+                };
+                let width = if root {
+                    theme.length("mindmapRootStrokeWidth")
+                } else {
+                    stroke_width.clone().unwrap_or_default()
+                };
+                let text = r.named("textColor");
+                nodes.push(Some(NodePaint {
+                    fill,
+                    stroke: Some(stroke),
+                    stroke_width: Some(width),
+                    filter: filter.clone(),
+                    text,
+                    rule,
+                    font_weight: None,
+                }));
                 continue;
             }
             let plain = if root { rounded } else { mono };
@@ -163,18 +214,24 @@ impl Paints {
             } else {
                 r.slot("cScaleLabel", k, "nodeBorder")
             };
-            nodes.push(NodePaint {
+            nodes.push(Some(NodePaint {
                 fill,
                 stroke: Some(stroke),
                 stroke_width: stroke_width.clone(),
                 filter: filter.clone(),
                 text,
                 rule,
-            });
+                font_weight: None,
+            }));
+        }
+        if let Some(Some(root)) = nodes.first_mut() {
+            root.font_weight = root_weight;
         }
         let edges = (0..SLOTS)
             .map(|k| {
-                if border_edges {
+                if tinted {
+                    r.named("lineColor")
+                } else if border_edges {
                     r.named("nodeBorder")
                 } else {
                     r.slot("cScale", k, "mainBkg")
@@ -189,6 +246,44 @@ impl Paints {
         }
     }
 }
+
+/// The fill variable of section slot `k` under the tint (D909).
+fn section_fill(k: usize) -> &'static str {
+    SECTION_FILLS[k - 1]
+}
+
+/// The outline variable of section slot `k` under the tint (D909).
+fn section_border(k: usize) -> &'static str {
+    SECTION_BORDERS[k - 1]
+}
+
+/// `mindmapSectionFill1` to `mindmapSectionFill11`, and the borders, by slot.
+const SECTION_FILLS: [&str; SLOTS - 1] = [
+    "mindmapSectionFill1",
+    "mindmapSectionFill2",
+    "mindmapSectionFill3",
+    "mindmapSectionFill4",
+    "mindmapSectionFill5",
+    "mindmapSectionFill6",
+    "mindmapSectionFill7",
+    "mindmapSectionFill8",
+    "mindmapSectionFill9",
+    "mindmapSectionFill10",
+    "mindmapSectionFill11",
+];
+const SECTION_BORDERS: [&str; SLOTS - 1] = [
+    "mindmapSectionBorder1",
+    "mindmapSectionBorder2",
+    "mindmapSectionBorder3",
+    "mindmapSectionBorder4",
+    "mindmapSectionBorder5",
+    "mindmapSectionBorder6",
+    "mindmapSectionBorder7",
+    "mindmapSectionBorder8",
+    "mindmapSectionBorder9",
+    "mindmapSectionBorder10",
+    "mindmapSectionBorder11",
+];
 
 fn s(v: &str) -> Option<Value> {
     Some(Value::Str(v.to_owned()))
@@ -222,7 +317,8 @@ pub fn render_mindmap(
     use_max_width: bool,
     id: &str,
 ) -> (String, Option<String>) {
-    let paint = Paints::read(theme);
+    let sections: Vec<Option<usize>> = model.nodes.iter().map(|n| n.section).collect();
+    let paint = Paints::read(theme, &sections);
     let width = jsmax1(layout.laid.width.ceil());
     let height = jsmax1(layout.laid.height.ceil());
     let font = theme.font();
@@ -421,7 +517,7 @@ fn draw_node(
 ) -> Option<String> {
     let node = &model.nodes[v.index];
     let section = node.section.map_or(-1, |s| s as i64);
-    let p = &paint.nodes[slot_of(node.section)];
+    let p = paint.node(node.section)?;
     let class = format!(
         "mindmap-node {}section-{section}{}",
         if node.section.is_none() {
@@ -484,7 +580,11 @@ fn draw_node(
         &v.label,
         x + v.label_at.x,
         y + v.label_at.y,
-        &[("class", s("mindmap-node-label")), ("fill", s(&p.text))],
+        &[
+            ("class", s("mindmap-node-label")),
+            ("fill", s(&p.text)),
+            ("font-weight", p.font_weight.as_deref().and_then(s)),
+        ],
     );
     w.close();
     as_written

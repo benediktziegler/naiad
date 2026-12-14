@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.4, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -45,6 +45,8 @@ use crate::normalise::{
 use crate::tokens as t;
 
 const HEADER: &str = "architecture";
+/// The message for a second header, or `architecture` where a statement starts.
+const ONE_HEADER: &str = "a diagram has one `architecture` (or `architecture-beta`), at its start";
 
 /// Whether `src` is an architecture diagram, as v12's detector saw the text
 /// (`/^\s*architecture/`, case-sensitive, no boundary): after the front matter, with
@@ -119,9 +121,9 @@ const AFTER_ARROW: [u16; 2] = [t::ARROW_INTO, t::DIRECTION];
 const AFTER_RHS_ID: [u16; 3] = [t::ARROW_GROUP, kind::NEWLINE, kind::EOF];
 const AFTER_MEMBER: [u16; 3] = [t::ID, kind::NEWLINE, kind::EOF];
 const JUNCTION_PARENT: [u16; 3] = [t::IN, kind::NEWLINE, kind::EOF];
-/// Word keywords: none of them can be an id (a longer word can).
-const KEYWORD_KINDS: [u16; 9] = [
-    t::ARCHITECTURE,
+/// Word keywords: none of them can be an id (a longer word can). `architecture` is one only as
+/// the first word of the text, so it is never met where an id is meant (D902).
+const KEYWORD_KINDS: [u16; 8] = [
     t::ARCHITECTURE_BETA,
     t::JUNCTION,
     t::SERVICE,
@@ -647,10 +649,8 @@ impl<'a> ArchitectureParser<'a> {
     /// Why the current token does not fit, when there is something to say.
     fn explain(&self, want: &[u16]) -> Option<String> {
         let k = self.kind();
-        if k == t::ARCHITECTURE || k == t::ARCHITECTURE_BETA {
-            return Some(
-                "a diagram has one `architecture` (or `architecture-beta`), at its start".into(),
-            );
+        if k == t::ARCHITECTURE_BETA {
+            return Some(ONE_HEADER.into());
         }
         if want == DOC {
             return if k == t::DIRECTION {
@@ -765,6 +765,11 @@ impl<'a> ArchitectureParser<'a> {
         None
     }
 
+    /// Whether the token at `j` is a line break or the end of the text.
+    fn ends_line(&self, j: usize) -> bool {
+        matches!(self.kind_at(j), kind::NEWLINE | kind::EOF)
+    }
+
     /// Whether the token at `j` ends where the next one starts.
     fn glued(&self, j: usize) -> bool {
         j + 1 < self.tokens.kind.len()
@@ -824,7 +829,13 @@ impl<'a> ArchitectureParser<'a> {
                 t::SERVICE => p.service(),
                 t::JUNCTION => p.junction(),
                 t::ALIGN => p.alignment(),
-                t::ID => p.edge(),
+                t::ID => {
+                    // `architecture` alone on its line is an id (D902), but reads as a second header.
+                    if p.raw(p.i) == "architecture" && p.ends_line(p.i + 1) {
+                        return p.fail(&DOC, Some(ONE_HEADER));
+                    }
+                    p.edge()
+                }
                 _ => p.fail(&DOC, None),
             });
         }

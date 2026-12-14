@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/edges.ts`, `src/render/arrowheads.ts`,
 // `src/render/metrics.ts` and `src/shapes/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -58,8 +58,26 @@ struct EdgePaint {
     width: String,
     arrow: String,
     heads: Heads,
-    label_fill: String,
-    label_text: String,
+    /// The label's paint, read only when an edge has a label.
+    label_fill: Option<String>,
+    label_text: Option<String>,
+}
+
+/// What a laid-out diagram draws, so a render reads only the theme variables it refers to: a
+/// variable nothing drawn uses is not declared in the root's style.
+#[derive(Clone, Copy)]
+struct Usage {
+    has_edges: bool,
+    has_edge_label: bool,
+}
+
+impl Usage {
+    fn of(layout: &BlockLayout) -> Self {
+        Self {
+            has_edges: !layout.edges.is_empty(),
+            has_edge_label: layout.edges.iter().any(|e| e.label.is_some()),
+        }
+    }
 }
 
 struct Slot {
@@ -116,7 +134,7 @@ struct Paint<'a> {
     font: String,
     font_size: String,
     node: NodePaint,
-    edge: EdgePaint,
+    edge: Option<EdgePaint>,
     border: Vec<String>,
     bkg: Vec<String>,
     class_defs: HashMap<&'a str, &'a [String]>,
@@ -166,7 +184,7 @@ impl Paint<'_> {
     }
 }
 
-fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
+fn paints<'a>(theme: &Theme, model: &'a BlockModel, usage: Usage) -> Paint<'a> {
     let font = theme.font();
     let font_size = theme.length("fontSize");
     let node = NodePaint {
@@ -177,7 +195,7 @@ fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
         shadow: (theme.value("dropShadow") != "none").then(|| theme.filter("dropShadow")),
         ring_gap: theme.number("doubleCircleGap"),
     };
-    let edge = EdgePaint {
+    let edge = usage.has_edges.then(|| EdgePaint {
         line: theme.color("lineColor"),
         width: node.stroke_width.clone(),
         arrow: theme.color("arrowheadColor"),
@@ -191,9 +209,13 @@ fn paints<'a>(theme: &Theme, model: &'a BlockModel) -> Paint<'a> {
             cross_gap: theme.number("crossArrowheadGap"),
             cross_stroke_width: theme.number("crossArrowheadStrokeWidth"),
         },
-        label_fill: theme.color("blockEdgeLabelBackground"),
-        label_text: theme.color("blockEdgeLabelColor"),
-    };
+        label_fill: usage
+            .has_edge_label
+            .then(|| theme.color("blockEdgeLabelBackground")),
+        label_text: usage
+            .has_edge_label
+            .then(|| theme.color("blockEdgeLabelColor")),
+    });
     let border = theme.palette("borderColorArray");
     let bkg = theme.palette("bkgColorArray");
     let mut class_defs: HashMap<&str, &[String]> = HashMap::new();
@@ -232,7 +254,8 @@ pub fn render_block(
     ctx: &RenderContext<'_>,
     warnings: &mut Vec<Diagnostic>,
 ) -> String {
-    let mut paint = paints(ctx.theme, model);
+    let usage = Usage::of(layout);
+    let mut paint = paints(ctx.theme, model, usage);
     let by_id = model_blocks(model);
     let mut w = SvgWriter::new();
     let b = layout.bounds;
@@ -259,12 +282,16 @@ pub fn render_block(
             draw_node(&mut w, ctx.theme, &mut paint, p, block, warnings);
         }
     }
-    for e in &layout.edges {
-        draw_edge(&mut w, &paint, e, &model.edges[e.edge]);
-    }
-    for e in &layout.edges {
-        if let Some(label) = &e.label {
-            draw_edge_label(&mut w, &paint, &model.edges[e.edge], label);
+    if let Some(edge) = &paint.edge {
+        for e in &layout.edges {
+            draw_edge(&mut w, edge, e, &model.edges[e.edge]);
+        }
+        if usage.has_edge_label {
+            for e in &layout.edges {
+                if let Some(label) = &e.label {
+                    draw_edge_label(&mut w, edge, &model.edges[e.edge], label);
+                }
+            }
         }
     }
     w.close();
@@ -693,8 +720,7 @@ fn marker(w: &mut SvgWriter, kind: &str, end: End, fill: &str, g: &Heads) {
     }
 }
 
-fn draw_edge(w: &mut SvgWriter, paint: &Paint<'_>, e: &PlacedEdge, edge: &BlockEdge) {
-    let p = &paint.edge;
+fn draw_edge(w: &mut SvgWriter, p: &EdgePaint, e: &PlacedEdge, edge: &BlockEdge) {
     let (d, start, end) = edge_path(
         e,
         marker_trim(&edge.arrow_type_start, &p.heads),
@@ -731,19 +757,20 @@ fn draw_edge(w: &mut SvgWriter, paint: &Paint<'_>, e: &PlacedEdge, edge: &BlockE
     marker(w, &edge.arrow_type_end, end, &p.arrow, &p.heads);
 }
 
-fn draw_edge_label(w: &mut SvgWriter, paint: &Paint<'_>, edge: &BlockEdge, label: &PlacedLabel) {
+fn draw_edge_label(w: &mut SvgWriter, p: &EdgePaint, edge: &BlockEdge, label: &PlacedLabel) {
     // The shared tag, centred in the room the layout gave it; block has no edge style, so the
     // border takes the line colour every edge is drawn in.
-    let p = &paint.edge;
     let r = label.rect;
-    let text = naiad_core::svg::Attrs::new().with("fill", Value::Str(p.label_text.clone()));
+    let label_text = p.label_text.clone().unwrap_or_default();
+    let label_fill = p.label_fill.clone().unwrap_or_default();
+    let text = naiad_core::svg::Attrs::new().with("fill", Value::Str(label_text));
     naiad_core::shared::graph::edge_label(
         w,
         &label.text,
         (r.x + r.width / 2.0, r.y + r.height / 2.0),
         &edge.id,
         &naiad_core::shared::graph::TagPaint {
-            fill: Some(Value::Str(p.label_fill.clone())),
+            fill: Some(Value::Str(label_fill)),
             stroke: Some(Value::Str(p.line.clone())),
             text: &text,
             patch: naiad_core::layout::units::PX_BUILDER.label_patch,

@@ -1,9 +1,10 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/render/shapes.ts`.
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.4, `src/render/shapes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Draws each shape centred on the origin, from the layout's outlines, and a collapsed flow's
 //! card trimmings.
 
+use naiad_core::shared::shapes::kit::draw_poly;
 use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value};
 
 use crate::layout::shapes::{Pads, corner_radius, metrics as m, shape_outline};
@@ -72,7 +73,12 @@ pub fn draw_shape(
                 line,
             );
         }
-        "lean-r" | "diam" | "hex" => polygon(w, shape, ww, hh, outline, g),
+        "lean-r" | "hex" => polygon(w, shape, ww, hh, outline, g),
+        // v12 question: a square rhombus, its tips rounded by `diamondRadius` (D909).
+        "diam" => {
+            let points = vec![0.0, -hh / 2.0, ww / 2.0, 0.0, 0.0, hh / 2.0, -ww / 2.0, 0.0];
+            draw_poly(w, "node", points, g.diamond_r, outline);
+        }
         // The wave is the outline's two quadratic halves: control points `control` off the base.
         "lin-doc" => {
             let x = ww / 2.0;

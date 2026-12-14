@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/generated/config-defaults.ts`,
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.4, `src/generated/config-defaults.ts`,
 // `src/layout/config-length.ts` and `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -70,6 +70,10 @@ pub struct AgentflowSection {
     /// Where vertex labels wrap, in px (120).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrapping_width: Option<Value>,
+    /// Where each frame's title sits (`top-left` … `top-right`, or `auto`); any other value
+    /// warns and is ignored.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_title_position: Option<Value>,
 }
 
 /// The config an agentflow reads, as written.

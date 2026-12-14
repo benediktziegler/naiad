@@ -1,10 +1,11 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/layout/shapes.ts` and
+// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.4, `src/layout/shapes.ts` and
 // `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The size, edge span, corner radius and outline of each shape agentflow draws, and the px
 //! metrics they are built from.
 
+use naiad_core::shared::shapes::kit::{TIP_STEPS, rounded_polygon};
 use naiad_core::{jsmath, jsnum};
 
 /// Agentflow's px metrics (v12's lengths, as flowchart's builder took them).
@@ -50,6 +51,8 @@ pub struct Pads {
     pub node: Xy,
     pub r: f64,
     pub pad: f64,
+    /// The radius of a diamond's rounded tips (`diamondRadius`); 0 draws them sharp.
+    pub diamond_r: f64,
     pub hexagon: Xy,
     pub hexagon_slant: f64,
     pub subroutine: Xy,
@@ -196,12 +199,16 @@ pub fn shape_outline(shape: &str, w: f64, h: f64, g: &Pads) -> Vec<P> {
                 p(-w / 2.0, h / 2.0),
             ]
         }
-        "diam" => vec![
-            p(0.0, -h / 2.0),
-            p(w / 2.0, 0.0),
-            p(0.0, h / 2.0),
-            p(-w / 2.0, 0.0),
-        ],
+        // The diamond's outline: its tips rounded by `diamondRadius` (D909), sharp at 0.
+        "diam" => {
+            let points = [0.0, -h / 2.0, w / 2.0, 0.0, 0.0, h / 2.0, -w / 2.0, 0.0];
+            let flat = if g.diamond_r > 0.0 {
+                rounded_polygon(&points, g.diamond_r, TIP_STEPS)
+            } else {
+                points.to_vec()
+            };
+            flat.chunks_exact(2).map(|c| p(c[0], c[1])).collect()
+        }
         "lin-doc" => {
             let x = w / 2.0;
             let base = h / 2.0 - m::WAVE_DEPTH;

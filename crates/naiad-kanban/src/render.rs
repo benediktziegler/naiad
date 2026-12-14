@@ -171,36 +171,81 @@ fn st(v: &str) -> Option<Value> {
 /// The colours, read in upstream's order (columns as drawn, the text, the card).
 struct Paints {
     columns: Vec<(usize, String)>,
+    strokes: Vec<(usize, String)>,
+    labels: Vec<(usize, String)>,
+    low: Option<String>,
     text: String,
     card: Option<(String, String)>,
 }
 
 impl Paints {
     fn new(theme: &Theme, layout: &KanbanLayout) -> Self {
+        let outlined = theme.value("kanbanColumnOutlined") == "true";
         let mut columns: Vec<(usize, String)> = Vec::new();
+        let mut strokes: Vec<(usize, String)> = Vec::new();
+        let mut labels: Vec<(usize, String)> = Vec::new();
         for c in &layout.columns {
             let n = column_slot(c.ordinal);
             if !columns.iter().any(|(m, _)| *m == n) {
-                columns.push((n, theme.color(&format!("kanbanColumn{n}"))));
+                let fill = theme.color(&format!("kanbanColumn{n}"));
+                let stroke = if outlined {
+                    theme.color(&format!("kanbanColumnStroke{n}"))
+                } else {
+                    fill.clone()
+                };
+                columns.push((n, fill));
+                strokes.push((n, stroke));
+            }
+            if (c.title.is_some() || c.icon.is_some()) && !labels.iter().any(|(m, _)| *m == n) {
+                labels.push((n, theme.color(&format!("kanbanColumnLabel{n}"))));
             }
         }
+        let low = (layout
+            .cards
+            .iter()
+            .any(|c| c.bar.as_ref().is_some_and(|b| b.priority == "Low"))
+            && theme.value("kanbanLowPriorityColor") != "currentColor")
+            .then(|| theme.color("kanbanLowPriorityColor"));
         let text = theme.color("textColor");
         let card = (!layout.cards.is_empty())
             .then(|| (theme.color("background"), theme.color("nodeBorder")));
         Self {
             columns,
+            strokes,
+            labels,
+            low,
             text,
             card,
         }
     }
 
     fn column(&self, ordinal: usize) -> &str {
-        let n = column_slot(ordinal);
-        self.columns
-            .iter()
-            .find(|(m, _)| *m == n)
-            .map_or("", |(_, c)| c.as_str())
+        lookup(&self.columns, column_slot(ordinal))
     }
+
+    fn column_stroke(&self, ordinal: usize) -> &str {
+        lookup(&self.strokes, column_slot(ordinal))
+    }
+
+    fn column_label(&self, ordinal: usize) -> &str {
+        lookup(&self.labels, column_slot(ordinal))
+    }
+
+    /// A bar's colour: the theme's `kanbanLowPriorityColor` for `Low` where the theme sets one.
+    fn priority(&self, priority: &str) -> String {
+        match &self.low {
+            Some(low) if priority == "Low" => low.clone(),
+            _ => priority_color(priority),
+        }
+    }
+}
+
+/// The colour kept for slot `n`, or nothing.
+fn lookup(colors: &[(usize, String)], n: usize) -> &str {
+    colors
+        .iter()
+        .find(|(m, _)| *m == n)
+        .map_or("", |(_, c)| c.as_str())
 }
 
 fn centre(p: &Placed) -> (f64, f64) {
@@ -333,17 +378,18 @@ pub fn render_kanban(
                     ("rx", num(layout.radius)),
                     ("ry", num(layout.radius)),
                     ("fill", st(fill)),
-                    ("stroke", st(fill)),
-                    ("stroke-width", num(layout.stroke)),
+                    ("stroke", st(paint.column_stroke(c.ordinal))),
+                    ("stroke-width", num(layout.column_stroke)),
                 ],
             );
+            let ink = paint.column_label(c.ordinal);
             if let Some(icon) = &c.icon
-                && draw_icon(&mut w, theme, icon, &paint.text)
+                && draw_icon(&mut w, theme, icon, ink)
             {
                 unwarned_icons.push(icon.reference.clone());
             }
             if let Some(t) = &c.title {
-                draw_label(&mut w, t, "cluster-label", &paint.text, false);
+                draw_label(&mut w, t, "cluster-label", ink, false);
             }
             w.close();
         }
@@ -385,7 +431,7 @@ pub fn render_kanban(
                         ("y1", num(bar.y1)),
                         ("x2", num(bar.x)),
                         ("y2", num(bar.y2)),
-                        ("stroke", Some(Value::Str(priority_color(&bar.priority)))),
+                        ("stroke", Some(Value::Str(paint.priority(&bar.priority)))),
                         ("stroke-width", num(bar.width)),
                     ],
                 );

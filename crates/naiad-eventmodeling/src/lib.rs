@@ -21,8 +21,8 @@ mod view;
 
 pub use config::{DEFAULT_PADDING, EVENTMODELING_CONFIG_INVALID, EventModelingConfig};
 pub use layout::{
-    BoxLayout, EventModelLayout, LaneLayout, PlacedLabel, Point, Rect, RelationLayout, Route,
-    layout_event_model, metrics,
+    BoxLayout, EventModelLayout, LaneLayout, Look, PlacedLabel, Point, Rect, RelationLayout, Route,
+    Weighted, layout_event_model, metrics,
 };
 pub use model::{Data, DataBlock, Entity, EventModel, Frame, Gwt, Note, Step};
 pub use parser::{
@@ -125,6 +125,7 @@ pub fn render_preprocessed(
         padding,
         measurer,
         Some(theme.inline()),
+        &layout::Look::of(&theme),
     );
     let b = laid.bounds;
     if let Some(bad) = [b.x, b.y, b.width.ceil(), b.height.ceil()]

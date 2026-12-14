@@ -96,6 +96,8 @@ pub fn render_preprocessed(
         &model,
         &options,
         &theme.value("fontFamily"),
+        // A line's stroke width is the theme's (`xyChartLineWidth`, v12's 2 unless a theme sets it).
+        theme.number("xyChartLineWidth"),
         measurer,
         theme.inline(),
         theme.markdown_always_on(),

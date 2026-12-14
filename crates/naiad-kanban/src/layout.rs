@@ -218,8 +218,11 @@ pub struct KanbanLayout {
     pub title_row: f64,
     /// The corner radius.
     pub radius: f64,
-    /// The outline width.
+    /// The outline width of a card.
     pub stroke: f64,
+    /// The outline width of a column: the theme's `kanbanColumnStrokeWidth` in px, a cell in
+    /// cells.
+    pub column_stroke: f64,
     /// The columns, left to right.
     pub columns: Vec<ColumnLayout>,
     /// The cards, column by column.
@@ -583,6 +586,11 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
             icon,
         });
     }
+    let column_stroke = if env.cells {
+        l.stroke
+    } else {
+        env.theme.number("kanbanColumnStrokeWidth")
+    };
     let mut laid = KanbanLayout {
         cells: env.cells,
         font: env.font.clone(),
@@ -590,6 +598,7 @@ fn lay_out(env: &Env<'_>, model: &KanbanModel) -> KanbanLayout {
         title_row,
         radius: l.radius,
         stroke: l.stroke,
+        column_stroke,
         columns,
         cards,
         bounds: Rect::default(),
@@ -679,9 +688,10 @@ fn card_of(
 /// Every drawn part's box, outlines included.
 fn drawn_rects(layout: &KanbanLayout) -> Vec<Rect> {
     let half = layout.stroke / 2.0;
+    let column_half = layout.column_stroke / 2.0;
     let mut out = Vec::new();
     for c in &layout.columns {
-        out.push(c.rect.inflate(half));
+        out.push(c.rect.inflate(column_half));
         if let Some(t) = &c.title {
             out.push(t.rect);
         }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0-beta.4, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,7 +6,7 @@
 //! diagnostics. The grammar:
 //!
 //! ```text
-//! diagram   = header NEWLINE statement { separator statement } [ NEWLINE ] EOF
+//! diagram   = { NEWLINE } header NEWLINE statement { separator statement } [ NEWLINE ] EOF
 //! separator = NEWLINE | (nothing, between an other statement and a diagram statement)
 //! statement = other | element | relation | style | boundary
 //! boundary  = macro arguments ( "{" NEWLINE | NEWLINE "{" [ NEWLINE ] )
@@ -631,6 +631,10 @@ impl<'a> C4Parser<'a> {
 
     /// `header NEWLINE`.
     fn header(&mut self) -> Rule {
+        // A header may start at a line break an empty `%%` comment leaves before it (#1697).
+        while self.kind() == kind::NEWLINE {
+            self.next();
+        }
         let k = self.kind();
         if t::is_header(k) {
             self.c4_type = Some(self.text(self.pos));

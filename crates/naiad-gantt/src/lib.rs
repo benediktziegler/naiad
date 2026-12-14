@@ -24,8 +24,9 @@ mod v8date;
 pub use config::GanttConfig;
 pub use layout::{
     Anchor, Axis, Band, Bar, BarKind, Domain, GANTT_BAD_DURATION, GANTT_CONFIG_IGNORED,
-    GANTT_EXCLUDES_NOT_DRAWN, GANTT_TICK_INTERVAL_IGNORED, GANTT_UNKNOWN_TASK, GanttLayout, Label,
-    LayoutError, Rect, SectionTitle, Side, Tick, Title, Today, layout_gantt,
+    GANTT_EXCLUDES_NOT_DRAWN, GANTT_TICK_INTERVAL_IGNORED, GANTT_UNKNOWN_TASK,
+    GANTT_UNRESOLVED_TASK, GanttLayout, Label, LayoutError, Rect, SectionTitle, Side, Tick, Title,
+    Today, layout_gantt,
 };
 pub use model::{Call, Click, GanttModel, Section, Task};
 pub use parser::{detect, parse, parse_with_limits};

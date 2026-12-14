@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.5, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.6, `src/layout/layout.ts`,
 // `src/layout/env.ts`, `src/layout/metrics.ts`, `src/layout/columns.ts`,
 // `src/layout/geometry.ts`, `src/layout/rows.ts` and `src/layout/bounds.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -2959,7 +2959,16 @@ fn layout_once(
     }
     let boxes = place_columns(&mut env, &sizes, &mut b, grow);
     let row_height = env.columns.first().map_or(m.height, |c| c.height);
-    b.bump(row_height);
+    // The first row holds the label of every participant drawn in it. Under v12's classic geometry
+    // a symbol's name hangs below its box, and v12 started the content at the box's height, over
+    // the name (mermaid-js/mermaid-v13#1680). Under the band model every label is inside the row
+    // already. A hidden participant, or one a message creates further down, is not in the row.
+    let in_row = env
+        .columns
+        .iter()
+        .filter(|c| c.visible && c.p.created_by.is_none())
+        .map(|c| labels_of(&m, c).0 + m.half(c.label.height));
+    b.bump(in_row.fold(row_height, f64::max));
     // The columns of the box borders, which labels keep clear of in cells.
     let pad = 2.0 * m.box_margin.x;
     let borders: Vec<f64> = if m.cells {

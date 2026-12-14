@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-beta.4, `src/layout/layout.ts`,
 // `src/layout/metrics.ts` and `src/layout/types.ts`; routes under a row from 13.0.0-alpha.4.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -7,6 +7,7 @@
 
 use naiad_core::jsnum;
 use naiad_core::text::{Font, Inline, LabelBox, LabelOptions, Measurer, Style, layout_label_with};
+use naiad_core::theme::Theme;
 
 use crate::convert::expand_tabs;
 use crate::detour::detour_routes;
@@ -45,8 +46,6 @@ pub mod metrics {
     pub const LANE_LABEL_X: f64 = 30.0;
     /// A lane label's first baseline, below the lane's top.
     pub const LANE_LABEL_Y: f64 = 30.0;
-    /// Corner radius of lanes and boxes.
-    pub const RADIUS: f64 = 3.0;
     /// The arrowhead's length.
     pub const HEAD_LENGTH: f64 = 10.0;
     /// The arrowhead's width.
@@ -118,6 +117,69 @@ use metrics as m;
 /// Text is measured at the theme font's normal weight.
 const FONT_WEIGHT: u16 = 400;
 
+/// A weight a theme gives a name or a lane label: `bold` is v12's bold run style in the normal
+/// font, a number the font's weight (upstream's `weighted`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Weighted {
+    /// The style every run of the label starts with.
+    pub style: Style,
+    /// The CSS weight the label is measured and drawn at.
+    pub weight: u16,
+}
+
+impl Weighted {
+    fn of(value: &str) -> Self {
+        if value == "bold" {
+            return Self {
+                style: Style::BOLD,
+                weight: FONT_WEIGHT,
+            };
+        }
+        let weight = value
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite())
+            .map_or(FONT_WEIGHT, |n| n as u16);
+        Self {
+            style: Style::NONE,
+            weight,
+        }
+    }
+}
+
+/// The theme's settings of one layout: the corner radii, the name and lane label weights, and
+/// the lane label's size and letter spacing (upstream's `environment` and `look`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Look {
+    /// Corner radius of boxes.
+    pub radius: f64,
+    /// Corner radius of lanes.
+    pub lane_radius: f64,
+    /// The name's weight.
+    pub name: Weighted,
+    /// The lane label's weight.
+    pub lane: Weighted,
+    /// The lane label's size in px.
+    pub lane_size: f64,
+    /// The lane label's letter spacing in px.
+    pub lane_spacing: f64,
+}
+
+impl Look {
+    /// The look the theme sets.
+    pub fn of(theme: &Theme) -> Self {
+        Self {
+            radius: theme.number("emBoxRadius"),
+            lane_radius: theme.number("emSwimlaneRadius"),
+            name: Weighted::of(&theme.value("emNameFontWeight")),
+            lane: Weighted::of(&theme.value("emSwimlaneLabelFontWeight")),
+            lane_size: theme.number("emSwimlaneLabelFontSize"),
+            lane_spacing: theme.number("emSwimlaneLabelLetterSpacing"),
+        }
+    }
+}
+
 /// A point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Point {
@@ -164,7 +226,7 @@ pub struct LaneLayout {
     pub id: String,
     /// The label's left edge and first baseline.
     pub label_at: Point,
-    /// The label, bold, not wrapped.
+    /// The label, in the lane label's weight, not wrapped.
     pub label: PlacedLabel,
 }
 
@@ -181,7 +243,7 @@ pub struct BoxLayout {
     pub kind: &'static str,
     /// Index into the lanes.
     pub lane: usize,
-    /// The bold name.
+    /// The name, in the name's weight.
     pub name: PlacedLabel,
     /// The data in mono, left-aligned, under the name.
     pub data: Option<PlacedLabel>,
@@ -232,8 +294,18 @@ pub struct RelationLayout {
 pub struct EventModelLayout {
     /// The font every text was measured in.
     pub font: Font,
-    /// Corner radius of lanes and boxes.
+    /// Corner radius of boxes.
     pub radius: f64,
+    /// Corner radius of lanes.
+    pub lane_radius: f64,
+    /// The name's weight, when it is not the normal one the text was measured at.
+    pub name_weight: Option<u16>,
+    /// The lane label's size in px.
+    pub lane_size: f64,
+    /// The lane label's weight, when it is not the normal one the text was measured at.
+    pub lane_weight: Option<u16>,
+    /// The lane label's letter spacing in px.
+    pub lane_spacing: f64,
     /// Top to bottom.
     pub lanes: Vec<LaneLayout>,
     /// One per frame, left to right.
@@ -250,13 +322,20 @@ struct Env<'a> {
     font: &'a Font,
     measurer: &'a dyn Measurer,
     inline: Option<&'a Inline>,
+    look: &'a Look,
+    name_font: Font,
+    lane_font: Font,
 }
 
 impl Env<'_> {
     fn label(&self, text: &str, wrap: f64, style: Style) -> LabelBox {
+        self.label_in(self.font, text, wrap, style)
+    }
+
+    fn label_in(&self, font: &Font, text: &str, wrap: f64, style: Style) -> LabelBox {
         layout_label_with(
             text,
-            self.font,
+            font,
             wrap,
             self.measurer,
             LabelOptions {
@@ -266,6 +345,17 @@ impl Env<'_> {
                 ..LabelOptions::default()
             },
         )
+    }
+
+    /// A box's name, in the theme's name weight.
+    fn name(&self, text: &str, wrap: f64) -> LabelBox {
+        self.label_in(&self.name_font, text, wrap, self.look.name.style)
+    }
+
+    /// A lane label, unwrapped, in the theme's lane weight and letter spacing.
+    fn lane_label(&self, text: &str) -> LabelBox {
+        let label = self.label_in(&self.lane_font, text, f64::INFINITY, self.look.lane.style);
+        spaced(label, self.look.lane_spacing)
     }
 
     fn mono_width(&self, text: &str) -> f64 {
@@ -299,8 +389,34 @@ fn placed(text: LabelBox, x: f64, y: f64) -> PlacedLabel {
     }
 }
 
+/// `label` with `spacing` after each of its characters in its widths, as `letter-spacing`
+/// draws it. The label itself when there is no spacing.
+fn spaced(label: LabelBox, spacing: f64) -> LabelBox {
+    if spacing == 0.0 {
+        return label;
+    }
+    let widths: Vec<f64> = label
+        .widths
+        .iter()
+        .enumerate()
+        .map(|(k, w)| {
+            let chars: usize = label
+                .lines
+                .get(k)
+                .map_or(0, |runs| runs.iter().map(|r| r.text.chars().count()).sum());
+            w + spacing * chars as f64
+        })
+        .collect();
+    let width = widths.iter().fold(0.0, |m, w| jsnum::max(m, *w));
+    LabelBox {
+        widths,
+        width,
+        ..label
+    }
+}
+
 /// Lays out an event model in px; `padding` is the checked `eventmodeling.padding`; `inline`
-/// collects the tags labels drop.
+/// collects the tags labels drop; `look` is the theme's text and shape settings.
 pub fn layout_event_model(
     model: &EventModel,
     family: &str,
@@ -308,6 +424,7 @@ pub fn layout_event_model(
     padding: f64,
     measurer: &dyn Measurer,
     inline: Option<&Inline>,
+    look: &Look,
 ) -> EventModelLayout {
     let font = Font {
         family: family.to_owned(),
@@ -318,6 +435,17 @@ pub fn layout_event_model(
         font: &font,
         measurer,
         inline,
+        look,
+        name_font: Font {
+            family: family.to_owned(),
+            size: font_size,
+            weight: look.name.weight,
+        },
+        lane_font: Font {
+            family: family.to_owned(),
+            size: look.lane_size,
+            weight: look.lane.weight,
+        },
     };
     let structure = event_model_structure(model);
     let mut lane_right: Vec<Option<f64>> = vec![None; structure.lanes.len()];
@@ -386,7 +514,7 @@ pub fn layout_event_model(
         let fit = jsnum::max(m::LANE_MIN_HEIGHT, lane_tallest[k]) + 2.0 * m::LANE_PADDING;
         // A lane holding a route under its row or a self loop reaches `LANE_PADDING` below it.
         let height = jsnum::max(fit, under.depth[k] + m::LANE_PADDING);
-        let text = env.label(&lane.label, f64::INFINITY, Style::BOLD);
+        let text = env.lane_label(&lane.label);
         let label_at = Point {
             x: m::LANE_LABEL_X,
             y: y + m::LANE_LABEL_Y,
@@ -471,7 +599,12 @@ pub fn layout_event_model(
     let bounds = inflate(union(&drawn(&lanes, &boxes, &relations)), padding);
     EventModelLayout {
         font,
-        radius: m::RADIUS,
+        radius: look.radius,
+        lane_radius: look.lane_radius,
+        name_weight: (look.name.weight != FONT_WEIGHT).then_some(look.name.weight),
+        lane_size: look.lane_size,
+        lane_weight: (look.lane.weight != FONT_WEIGHT).then_some(look.lane.weight),
+        lane_spacing: look.lane_spacing,
         lanes,
         boxes,
         relations,
@@ -480,11 +613,11 @@ pub fn layout_event_model(
     }
 }
 
-/// The name (bold) and data (mono), each wrapped at 430, and lines past what the greatest box
+/// The name (in its weight) and data (mono), each wrapped at 430, and lines past what the greatest box
 /// holds left out: the data's from the end first, then the name's.
 fn box_text(env: &Env<'_>, name: &str, data: Option<&str>) -> BoxText {
     let room = m::BOX_MAX_HEIGHT - 2.0 * m::BOX_TEXT_PADDING;
-    let full_name = env.label(name, m::TEXT_WRAP, Style::BOLD);
+    let full_name = env.name(name, m::TEXT_WRAP);
     let name_label = up_to(&full_name, room);
     let gap = name_label.line_height;
     let full_data = data.filter(|d| !d.is_empty()).map(|d| data_label(env, d));
@@ -586,6 +719,7 @@ fn measured(
         baseline,
         left,
         baselines: None,
+        nested_link: None,
     }
 }
 
