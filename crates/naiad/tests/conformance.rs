@@ -143,6 +143,9 @@ fn corpus_matches_goldens() {
                             .iter()
                             .filter(|d| d.severity == naiad::Severity::Error)
                             .map(|d| d.code.as_str())
+                            // A diagnostic coded as the error itself (`SYNTAX`) stands for
+                            // upstream's error with no diagnostic: the registry's `---` check.
+                            .filter(|c| expected["code"] != *c)
                             .collect();
                         if got != want {
                             failures.push(format!("{label}: expected {want:?}, got {got:?}"));
@@ -328,6 +331,8 @@ fn check_ascii(
                     .iter()
                     .filter(|d| d.severity == naiad::Severity::Error)
                     .map(|d| d.code.as_str())
+                    // A diagnostic coded as the error itself stands for upstream's error with none.
+                    .filter(|c| expected["code"] != *c)
                     .collect();
                 let want: Vec<&str> = expected["diagnostics"]
                     .as_array()
@@ -402,6 +407,7 @@ fn enabled(diagram: &str) -> bool {
         "agentflow" => cfg!(feature = "agentflow"),
         "eventmodeling" => cfg!(feature = "eventmodeling"),
         "json" => cfg!(feature = "json"),
+        "zenuml" => cfg!(feature = "zenuml"),
         _ => true,
     }
 }

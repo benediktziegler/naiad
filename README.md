@@ -2620,6 +2620,7 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | usecase    | Renders, as SVG and text (`usecase-beta`); matches upstream byte for byte on the corpus, on 714 generated parse cases and on 3,500 generated diagrams (SVG and text); icon actors draw their frame alone with a warning |
 | agentflow  | Renders, as SVG and text (`agentflow-beta`); matches upstream byte for byte on the corpus, on 697 generated parse cases and on 2,500 generated diagrams (SVG and text) |
 | json       | Renders, as SVG and text (`json`, `json-beta`, `yaml`, `yaml-beta`; new in Mermaid 13.0.0-beta.5, config section `json`); matches upstream byte for byte on the corpus, on 881 JSON and 849 YAML generated parse cases and on 15,000 generated JSON and 9,500 generated YAML diagrams (SVG, text and warnings) |
+| zenuml     | Renders as SVG (`zenuml`, no `-beta` form; no text output, as upstream; config section `zenuml`); matches upstream byte for byte on the 47-case corpus and 23 configured cases, and on the 189 generated parse cases |
 | architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |
 | swimlane   | Renders, as SVG and text (`swimlane-beta`: a flowchart on core's `swimlane` layout, which any graph diagram may pick with `layout: swimlane`); matches upstream byte for byte on the corpus; past 200 nodes and edge labels or 120 edges the layout fails (upstream takes minutes well below that) |
 
@@ -2680,6 +2681,7 @@ crates/
   naiad-usecase/    use case diagrams (@mermaid-js/diagram-usecase, as SVG and text)
   naiad-agentflow/  agentflow diagrams (@mermaid-js/diagram-agentflow, as SVG and text)
   naiad-json/       JSON diagrams (@mermaid-js/diagram-json, as SVG and text)
+  naiad-zenuml/     ZenUML sequence diagrams (@mermaid-js/diagram-zenuml, as SVG)
   naiad-raster/ PNG and JPEG output: draws the SVG with resvg (naiad's own, not a port)
   naiad/        facade: detects the diagram type and renders; one cargo feature per diagram
 bindings/

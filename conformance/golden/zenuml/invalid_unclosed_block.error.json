@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "ZENUML_UNCLOSED_BLOCK"
+  ]
+}

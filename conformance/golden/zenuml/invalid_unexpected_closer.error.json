@@ -1,0 +1,6 @@
+{
+  "code": "SYNTAX",
+  "diagnostics": [
+    "ZENUML_UNEXPECTED_CLOSER"
+  ]
+}

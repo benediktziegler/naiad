@@ -151,6 +151,11 @@ pub const KEYWORDS: &[Keyword] = &[
     k("json", "json", "A JSON document drawn as linked boxes."),
     k("yaml", "json", "A YAML document drawn as linked boxes."),
     k(
+        "zenuml",
+        "zenuml",
+        "A ZenUML sequence diagram: participants, calls, fragments and groups.",
+    ),
+    k(
         "ishikawa-beta",
         "ishikawa",
         "An Ishikawa (fishbone) diagram.",

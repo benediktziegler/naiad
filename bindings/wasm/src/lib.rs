@@ -730,6 +730,17 @@ export interface Options {
     useMaxWidth?: boolean | null;
   } | null;
   /**
+   * The `zenuml` config section, read by ZenUML diagrams: `actorMargin` (50), `mirrorActors`
+   * and `showSequenceNumbers` (false), `useMaxWidth` (true) and `markdownAlwaysOn`.
+   */
+  zenuml?: {
+    actorMargin?: number | string | null;
+    mirrorActors?: boolean | string | null;
+    showSequenceNumbers?: boolean | string | null;
+    useMaxWidth?: boolean | string | null;
+    markdownAlwaysOn?: boolean | string | null;
+  } | null;
+  /**
    * The `treeView` config section: `rowIndent` (10), `paddingX` (5), `paddingY` (5) and
    * `lineThickness` (1), numbers of 0 or more (or strings that read as one); `showIcons`
    * (false) draws a folder or file icon before every name, `filenameIcons` and

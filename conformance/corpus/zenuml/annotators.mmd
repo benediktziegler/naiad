@@ -1,0 +1,11 @@
+zenuml
+@Actor User
+@Database DB
+@Boundary UI
+@Control Ctl
+@Entity Ent
+@Queue Q
+@Cloud Net
+User->UI: open
+UI->Ctl.run()
+Ctl->DB.query()

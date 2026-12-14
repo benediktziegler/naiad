@@ -47,6 +47,7 @@ naiad-railroad = { path = "../crates/naiad-railroad" }
 naiad-usecase = { path = "../crates/naiad-usecase" }
 naiad-agentflow = { path = "../crates/naiad-agentflow" }
 naiad-json = { path = "../crates/naiad-json" }
+naiad-zenuml = { path = "../crates/naiad-zenuml" }
 naiad-eventmodeling = { path = "../crates/naiad-eventmodeling" }
 naiad-treeview = { path = "../crates/naiad-treeview" }
 naiad-cli = { path = "../bindings/cli" }
@@ -335,6 +336,13 @@ bench = false
 [[bin]]
 name = "json"
 path = "fuzz_targets/json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "zenuml"
+path = "fuzz_targets/zenuml.rs"
 test = false
 doc = false
 bench = false

@@ -495,6 +495,10 @@ is Pele's `placeOnGrid` plus a pixel pass, deterministic, integers on the grid.
 - Render-time warnings (`URL_REFUSED`, `LINK_TARGET_DROPPED` from `svg/url.js`) carry no
   source range: the renderer's `warn` callback gets only a code and a message. naiad keeps
   them rangeless (`Range::default()`) to match.
+- Before any type is tried, the registry throws a `SYNTAX` error with no code for a body that
+  starts with `---` (after trivia and directives), such as `---{` or `------`, which are not
+  front matter. naiad returns `Error::Parse` with one `SYNTAX` error diagnostic carrying
+  upstream's message, for every diagram type.
 - Every diagram plugin writes the same root `<svg>` (xmlns, class, viewBox, width/height or
   `max-width`, role, aria attributes, `data-mermaid-version`, style, fonts, then `<title>` and
   `<desc>`); naiad shares it as `naiad_core::svg::open_root`.
@@ -1773,3 +1777,32 @@ and `removeBorderNodes`, which sizes each cluster to its border nodes.
   plugin-icons installed in `conformance/tools` every render would have the extension.
   `generate.mjs` turns discovery off (`initialize({ discovery: false })`) and registers the
   extension only on the instance for cases whose config has `iconPacks`.
+
+## ZenUML diagrams (`@mermaid-js/diagram-zenuml`, 13.0.0-beta.1 in the beta.6 pin)
+
+- naiad nests blocks at most 200 deep even when `limits.maxDepth` is lifted (default 100):
+  parsing and layout recurse, and upstream's own stack overflow becomes a `LIMIT` error there.
+- One plugin, id `zenuml`, detected by `zenuml` as a whole word (`/^\s*zenuml(?![\w-])/`); there
+  is no `zenuml-beta` form. SVG only: upstream has no text output, so `naiad-zenuml` renders no
+  ASCII, and cell (ASCII) units in the theme are dropped.
+- The source is a ZenUML script: participants and calls (`A->B.method()`, `new`, assignments,
+  `return` lines, `async` messages), nested call blocks, `if`/`else`, `opt`, `loop`, `par`,
+  `critical`, `break`, `try`/`catch`/`finally`, `group`, `ref`, dividers, `accTitle`/`accDescr`
+  and comments. Parse diagnostics and their byte ranges come from the upstream parser; the
+  parser fixture `conformance/parse/zenuml.json` checks 189 sources against it.
+- Upstream looks up keywords in a plain object, so inherited names (`constructor`, `__proto__`,
+  `toString` and the like) are read as an end-of-input token rather than an identifier. The
+  lexer keeps that list (`INHERITED` in `lexer.rs`) so these sources produce upstream's output.
+- Annotators such as `@Actor` and `@Database` pick the participant shape. `annotatorKind`
+  looks the lowercased name up in a plain object, so `@constructor` and `@__proto__` find an
+  inherited property instead of a shape. The participant's kind is then not a shape, and the
+  render throws (`SHAPE_DRAWERS[p.kind] is not a function`, `INTERNAL`). The parse succeeds.
+  Only those two names are inherited in lowercase form. The last declaration that sets a kind
+  decides: a later plain declaration keeps it, and a later declaration with a built-in
+  annotator (or `@Starter`) replaces it. Within one declaration, `@starter` after `@constructor`
+  leaves the kind alone, so the render still fails. naiad keeps a per-participant flag
+  (`inherited_kind`) and returns `INTERNAL`.
+- The theme `role` argument is dropped.
+- Not ported: the AST, spans, symbols and probe exports of the upstream package (naiad renders
+  SVG only), and the Monaco grammar, since `@mermaid-js/language-service-monaco` has no ZenUML
+  grammar to mirror.
