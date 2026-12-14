@@ -206,6 +206,15 @@ pub const DIAGRAMS: &[Diagram] = &[
     }),
     // Upstream's `json` and `yaml` types, both drawn by the `json` plugin.
     v13("json", |b| beta_word(b, "json") || beta_word(b, "yaml")),
+    // Upstream's `zenuml` type, last of all: `zenuml` as a whole word, with no `-beta`.
+    v13("zenuml", |b| {
+        b.strip_prefix("zenuml").is_some_and(|rest| {
+            !rest
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+    }),
 ];
 
 /// The diagram type of a preprocessed source.
@@ -275,6 +284,7 @@ mod tests {
             "gantt",
             "wardley",
             "json",
+            "zenuml",
         ] {
             assert!(v13.contains(&id), "{id}");
         }

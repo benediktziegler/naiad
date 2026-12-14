@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ZENUML_DUPLICATE_STARTER",
+    "message": "Starter `A` was already declared; `B` replaces it."
+  }
+]

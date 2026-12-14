@@ -324,7 +324,8 @@ def render(
     ``subGraphTitleMargin`` from the ``flowchart`` section;
     ``eventmodeling`` takes ``useMaxWidth`` and ``padding``, and ``rowHeight``, which
     nothing reads; ``json`` takes ``maxValueWidth``, ``collapseDepth`` and
-    ``useMaxWidth``).
+    ``useMaxWidth``); ``zenuml`` takes ``actorMargin``, ``mirrorActors``,
+    ``showSequenceNumbers``, ``useMaxWidth`` and ``markdownAlwaysOn``.
     ``fontSize`` (top level, default 16) only changes timelines, whose box heights scale
     with it. ``theme`` picks one of Mermaid's themes (``"default"`` by default,
     ``"classic"``, ``"dark"``, ``"forest"``, ``"neutral"``, ``"base"``, ``"neo"``, ``"auto"``,

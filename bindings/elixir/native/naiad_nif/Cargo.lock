@@ -306,6 +306,7 @@ dependencies = [
  "naiad-venn",
  "naiad-wardley",
  "naiad-xychart",
+ "naiad-zenuml",
  "serde",
  "serde_ignored",
  "serde_json",
@@ -621,6 +622,15 @@ dependencies = [
 
 [[package]]
 name = "naiad-xychart"
+version = "0.0.0"
+dependencies = [
+ "naiad-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "naiad-zenuml"
 version = "0.0.0"
 dependencies = [
  "naiad-core",

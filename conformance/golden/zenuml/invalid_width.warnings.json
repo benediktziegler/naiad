@@ -1,0 +1,10 @@
+[
+  {
+    "code": "ZENUML_INVALID_WIDTH",
+    "message": "Participant width `0` is outside the allowed range (1–2000) and was ignored."
+  },
+  {
+    "code": "ZENUML_INVALID_WIDTH",
+    "message": "Participant width `5000` is outside the allowed range (1–2000) and was ignored."
+  }
+]

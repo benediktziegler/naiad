@@ -1,0 +1,6459 @@
+[
+ {
+  "src": "zenuml",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@constructor Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "annotator": "constructor",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@__proto__ Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": {},
+     "annotator": "__proto__",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@constructor Bob\n@starter Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "starter": "Bob",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "starter",
+     "annotator": "constructor",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@actor Bob\n@constructor Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "annotator": "constructor",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nBob\n@constructor Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "annotator": "constructor",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@constructor Bob\nBob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "annotator": "constructor",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Constructor Bob\nAlice->Bob.hi()\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "annotator": "Constructor",
+     "explicit": true,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hi",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenumlx\nA->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "zenumlx",
+     "label": "zenumlx",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:zenumlx"
+    },
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `zenuml` to start the diagram, got `zenumlx`.",
+    "range": [
+     0,
+     7
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml-x\nA->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "zenuml-x",
+     "label": "zenuml-x",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:zenuml-x"
+    },
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `zenuml` to start the diagram, got `zenuml-x`.",
+    "range": [
+     0,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml A->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a line break after `zenuml`, got `A`.",
+    "range": [
+     7,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nAlice->Bob: Hello",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    },
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bob"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "label": "Hello"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice->Bob: Hello\nBob-->Alice: Hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    },
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bob"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "label": "Hello"
+    },
+    {
+     "kind": "return",
+     "ast": "m:Bob>Alice",
+     "from": "Bob",
+     "to": "Alice",
+     "label": "Hi",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice->Bob.hello()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    },
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bob"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "",
+     "method": "hello",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice->Bob.hello(1, \"x\")",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    },
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bob"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "1, \"x\"",
+     "method": "hello",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice->Bob.hello(1, \"x\") {\n  Bob->Carl: hey\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Alice"
+    },
+    {
+     "id": "Bob",
+     "label": "Bob",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bob"
+    },
+    {
+     "id": "Carl",
+     "label": "Carl",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Carl"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Alice>Bob",
+     "from": "Alice",
+     "to": "Bob",
+     "args": "1, \"x\"",
+     "method": "hello",
+     "statements": [
+      {
+       "kind": "async",
+       "ast": "m:Bob>Carl",
+       "from": "Bob",
+       "to": "Carl",
+       "label": "hey"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {\n  B.n()\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>B",
+       "from": "A",
+       "to": "B",
+       "args": "",
+       "method": "n",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m(",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unclosed `(` in method arguments; expected `)`.",
+    "range": [
+     10,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m\n",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B.m(1); C->D.n(2)",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:D"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "1",
+     "method": "m",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:C>D",
+     "from": "C",
+     "to": "D",
+     "args": "2",
+     "method": "n",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nres = Svc.get(1)",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "1",
+     "assignee": "res",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nString res = Svc.get(1)",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "1",
+     "assignee": "res",
+     "assigneeType": "String",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nString res = Svc.get(1) {\n  Svc.inner()\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "1",
+     "assignee": "res",
+     "assigneeType": "String",
+     "method": "get",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:Svc>Svc",
+       "from": "Svc",
+       "to": "Svc",
+       "args": "",
+       "method": "inner",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nres = new Svc(1)",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "createdBy": "m:_STARTER_>Svc",
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "create",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "1",
+     "assignee": "res",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nnew Svc(1) {\n  Svc.a()\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "createdBy": "m:_STARTER_>Svc",
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "create",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "1",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:Svc>Svc",
+       "from": "Svc",
+       "to": "Svc",
+       "args": "",
+       "method": "a",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->new B(1)",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "createdBy": "m:A>B",
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "create",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "1",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->new B(1) {\n  B.a()\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "createdBy": "m:A>B",
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "create",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "1",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:B>B",
+       "from": "B",
+       "to": "B",
+       "args": "",
+       "method": "a",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nawait Svc.get()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nawait res = Svc.get()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method call or `new` expression, got `res`.",
+    "range": [
+     13,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nconst res = Svc.get()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "",
+     "assignee": "res",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nres = await Svc.get()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>Svc",
+     "from": "_STARTER_",
+     "to": "Svc",
+     "args": "",
+     "assignee": "res",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nres = A->B.m()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "",
+     "assignee": "res",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nres = A->B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `.` before method name, got the end of the text.",
+    "range": [
+     17,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nres = ",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method call or `new` expression, got the end of the text.",
+    "range": [
+     13,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nx",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "x",
+     "label": "x",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:x"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nfoo()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "args": "",
+     "method": "foo",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nfoo() {\n  Bar.x()\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "Bar",
+     "label": "Bar",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Bar"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "args": "",
+     "method": "foo",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:_STARTER_>Bar",
+       "from": "_STARTER_",
+       "to": "Bar",
+       "args": "",
+       "method": "x",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nreturn",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nreturn ok",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "label": "ok"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {\n  return 42\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "return",
+       "ast": "m:A>_STARTER_",
+       "from": "A",
+       "to": "_STARTER_",
+       "label": "42"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {\n  return \"done\"\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "return",
+       "ast": "m:A>_STARTER_",
+       "from": "A",
+       "to": "_STARTER_",
+       "label": "\"done\""
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: ping\nreturn pong",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "ping"
+    },
+    {
+     "kind": "return",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "label": "pong"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@return A->B: done",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "done",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@reply B --> A: done",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:B>A",
+     "from": "B",
+     "to": "A",
+     "label": "done",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@return A --> B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@return A",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `->` or `-->` in `@return` message, got the end of the text.",
+    "range": [
+     16,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA --> B: back",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "back",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA-->B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "return",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "",
+     "explicitArrow": true
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a target participant after `->`, got the end of the text.",
+    "range": [
+     10,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n-> B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `->`.",
+    "range": [
+     7,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B:",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: \"quoted label\"",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "\"quoted label\""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->\"B C\": x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B C",
+     "label": "B C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B C",
+     "from": "A",
+     "to": "B C",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n\"A B\"->\"C D\".m()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A B",
+     "label": "A B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A B"
+    },
+    {
+     "id": "C D",
+     "label": "C D",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C D"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A B>C D",
+     "from": "A B",
+     "to": "C D",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice as A",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "A",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice as \"The Alice\"",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "The Alice",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nAlice as",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a participant alias after `as`, got the end of the text.",
+    "range": [
+     15,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nAlice as Big Name Here",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Big Name Here",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Alice"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Actor User",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "User",
+     "label": "User",
+     "kind": "actor",
+     "annotator": "Actor",
+     "explicit": true,
+     "ast": "p:User"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Database DB as \"Data\"",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "DB",
+     "label": "Data",
+     "kind": "database",
+     "annotator": "Database",
+     "explicit": true,
+     "ast": "p:DB"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Starter(Client)\nClient->Server.get()",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    },
+    {
+     "id": "Server",
+     "label": "Server",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:Server"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Client>Server",
+     "from": "Client",
+     "to": "Server",
+     "args": "",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Starter(Client)\n@Starter(Other)\nClient->Other.x()",
+  "model": {
+   "starter": "Other",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    },
+    {
+     "id": "Other",
+     "label": "Other",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Other"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Client>Other",
+     "from": "Client",
+     "to": "Other",
+     "args": "",
+     "method": "x",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_DUPLICATE_STARTER",
+    "severity": "warning",
+    "message": "Starter `Client` was already declared; `Other` replaces it.",
+    "range": [
+     33,
+     38
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n@Starter(Client",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `)` after starter participant, got the end of the text.",
+    "range": [
+     22,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n@Starter Client",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Starter(Client) @Starter(Client)",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Bogus X",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "X",
+     "label": "X",
+     "kind": "participant",
+     "annotator": "Bogus",
+     "explicit": true,
+     "ast": "p:X"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@ACTOR User",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "User",
+     "label": "User",
+     "kind": "actor",
+     "annotator": "ACTOR",
+     "explicit": true,
+     "ast": "p:User"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Cloud Cloud",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Cloud",
+     "label": "Cloud",
+     "kind": "cloud",
+     "annotator": "Cloud",
+     "explicit": true,
+     "ast": "p:Cloud"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n<<stereo>> Svc",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "stereotype": "stereo",
+     "explicit": true,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Queue Q #ff0000",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Q",
+     "label": "Q",
+     "kind": "queue",
+     "annotator": "Queue",
+     "color": "#ff0000",
+     "explicit": true,
+     "ast": "p:Q"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nSvc #red 120",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "color": "#red",
+     "width": 120,
+     "explicit": true,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nSvc #red 0",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "color": "#red",
+     "explicit": true,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_INVALID_WIDTH",
+    "severity": "warning",
+    "message": "Participant width `0` is outside the allowed range (1–2000) and was ignored.",
+    "range": [
+     16,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nSvc 99999",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Svc"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_INVALID_WIDTH",
+    "severity": "warning",
+    "message": "Participant width `99999` is outside the allowed range (1–2000) and was ignored.",
+    "range": [
+     11,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nSvc 1e3",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `1e3` after participant declaration.",
+    "range": [
+     11,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nSvc 12abc",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `12abc` after participant declaration.",
+    "range": [
+     11,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nSvc #",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `#` after participant declaration.",
+    "range": [
+     11,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\ngroup Backend #ff00ff {\n  A\n  B as Bee\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "groupId": "g:1",
+     "explicit": true,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "Bee",
+     "kind": "participant",
+     "groupId": "g:1",
+     "explicit": true,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g:1",
+     "label": "Backend",
+     "color": "#ff00ff",
+     "participants": [
+      "A",
+      "B"
+     ],
+     "ast": "g:1"
+    }
+   ],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ngroup {\n  A\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "groupId": "g:1",
+     "explicit": true,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g:1",
+     "participants": [
+      "A"
+     ],
+     "ast": "g:1"
+    }
+   ],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ngroup G {\n  A\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "groupId": "g:1",
+     "explicit": true,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g:1",
+     "label": "G",
+     "participants": [
+      "A"
+     ],
+     "ast": "g:1"
+    }
+   ],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "severity": "error",
+    "message": "Unclosed `group` block; expected `}`.",
+    "range": [
+     15,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\ngroup G A",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `{` to open `group`, got the end of the text.",
+    "range": [
+     16,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\ngroup \"Quoted group\" {\n  A\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "groupId": "g:1",
+     "explicit": true,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g:1",
+     "label": "Quoted group",
+     "participants": [
+      "A"
+     ],
+     "ast": "g:1"
+    }
+   ],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif (x > 1) {\n  A->B: yes\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x > 1",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x > 1",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "yes"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif (x) {\n  A->B: yes\n} else {\n  A->C: no\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "yes"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "else",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>C",
+         "from": "A",
+         "to": "C",
+         "label": "no"
+        }
+       ],
+       "ast": "st:2"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif (x) {\n  A->B: yes\n} else if (y) {\n  A->C: maybe\n} else {\n  A->D: no\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:D"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "yes"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "else if",
+       "label": "y",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>C",
+         "from": "A",
+         "to": "C",
+         "label": "maybe"
+        }
+       ],
+       "ast": "st:2"
+      },
+      {
+       "kind": "else",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>D",
+         "from": "A",
+         "to": "D",
+         "label": "no"
+        }
+       ],
+       "ast": "st:3"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif (x) {\n  A->B: yes\n}\nelse {\n  A->C: no\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "yes"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "else",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>C",
+         "from": "A",
+         "to": "C",
+         "label": "no"
+        }
+       ],
+       "ast": "st:2"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif (x) {\n  A->B: yes\n}\nelse if (y) {\n}\nelse if (z) {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "yes"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "else if",
+       "label": "y",
+       "statements": [],
+       "ast": "st:2"
+      },
+      {
+       "kind": "else if",
+       "label": "z",
+       "statements": [],
+       "ast": "st:3"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nif x {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `{` to open a block, got `x`.",
+    "range": [
+     10,
+     11
+    ]
+   },
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     14,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nif (x) A->B: y",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `{` to open a block, got `A`.",
+    "range": [
+     14,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nelse {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `else`.",
+    "range": [
+     7,
+     11
+    ]
+   },
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     14,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nwhile (more) {\n  A->B: next\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "more",
+     "sections": [
+      {
+       "kind": "while",
+       "label": "more",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "next"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nfor (i < 10) {\n  A->B: go\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "i < 10",
+     "sections": [
+      {
+       "kind": "for",
+       "label": "i < 10",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "go"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nforEach (items) {\n  A->B: each\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "items",
+     "sections": [
+      {
+       "kind": "forEach",
+       "label": "items",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "each"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nforeach (items) {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "items",
+     "sections": [
+      {
+       "kind": "foreach",
+       "label": "items",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nloop \"every minute\" {\n  A->B: tick\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "every minute",
+     "sections": [
+      {
+       "kind": "loop",
+       "label": "every minute",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "tick"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nloop retry {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:loop#1",
+     "fragment": "loop",
+     "label": "retry",
+     "sections": [
+      {
+       "kind": "loop",
+       "label": "retry",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nopt (maybe) {\n  A->B: m\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:opt#1",
+     "fragment": "opt",
+     "label": "maybe",
+     "sections": [
+      {
+       "kind": "opt",
+       "label": "maybe",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "m"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nopt {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:opt#1",
+     "fragment": "opt",
+     "sections": [
+      {
+       "kind": "opt",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\npar {\n  A->B: one\n  A->C: two\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:par#1",
+     "fragment": "par",
+     "sections": [
+      {
+       "kind": "par",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "one"
+        },
+        {
+         "kind": "async",
+         "ast": "m:A>C",
+         "from": "A",
+         "to": "C",
+         "label": "two"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ncritical \"region\" {\n  A->B: lock\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:critical#1",
+     "fragment": "critical",
+     "label": "region",
+     "sections": [
+      {
+       "kind": "critical",
+       "label": "region",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "lock"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nsection \"Phase\" {\n  A->B: one\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:section#1",
+     "fragment": "section",
+     "label": "Phase",
+     "sections": [
+      {
+       "kind": "section",
+       "label": "Phase",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "one"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nframe Other {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:section#1",
+     "fragment": "section",
+     "label": "Other",
+     "sections": [
+      {
+       "kind": "frame",
+       "label": "Other",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntry {\n  A->B: try\n} catch (e) {\n  A->C: err\n} finally {\n  A->D: done\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:D"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:try#1",
+     "fragment": "try",
+     "sections": [
+      {
+       "kind": "try",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "try"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "catch",
+       "label": "e",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>C",
+         "from": "A",
+         "to": "C",
+         "label": "err"
+        }
+       ],
+       "ast": "st:2"
+      },
+      {
+       "kind": "finally",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>D",
+         "from": "A",
+         "to": "D",
+         "label": "done"
+        }
+       ],
+       "ast": "st:3"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntry {\n  A->B: try\n} catch {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:try#1",
+     "fragment": "try",
+     "sections": [
+      {
+       "kind": "try",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "try"
+        }
+       ],
+       "ast": "st:1"
+      },
+      {
+       "kind": "catch",
+       "statements": [],
+       "ast": "st:2"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntry {\n} finally {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:try#1",
+     "fragment": "try",
+     "sections": [
+      {
+       "kind": "try",
+       "statements": [],
+       "ast": "st:1"
+      },
+      {
+       "kind": "finally",
+       "statements": [],
+       "ast": "st:2"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntry {\n}\ncatch (e) {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:try#1",
+     "fragment": "try",
+     "sections": [
+      {
+       "kind": "try",
+       "statements": [],
+       "ast": "st:1"
+      },
+      {
+       "kind": "catch",
+       "label": "e",
+       "statements": [],
+       "ast": "st:2"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntry {\n  A->B: try",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:try#1",
+     "fragment": "try",
+     "sections": [
+      {
+       "kind": "try",
+       "statements": [
+        {
+         "kind": "async",
+         "ast": "m:A>B",
+         "from": "A",
+         "to": "B",
+         "label": "try"
+        }
+       ],
+       "ast": "st:1"
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "severity": "error",
+    "message": "Unclosed `{` block; expected `}`.",
+    "range": [
+     11,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nref(A, B) \"see below\"",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A",
+      "B"
+     ],
+     "label": "see below"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nref(A, B) see below",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A",
+      "B"
+     ],
+     "label": "see below"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nref(A, B)",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A",
+      "B"
+     ],
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nref (A B)",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A"
+     ],
+     "label": "B)"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `)` after `ref` participants, got `B`.",
+    "range": [
+     14,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nref(A, B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A",
+      "B"
+     ],
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `)` after `ref` participants, got the end of the text.",
+    "range": [
+     15,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nref \"label only\"",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [],
+     "label": "label only"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nref(A)\nref",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "ref",
+     "ast": "ref:1",
+     "participants": [
+      "A"
+     ],
+     "label": ""
+    },
+    {
+     "kind": "ref",
+     "ast": "ref:2",
+     "participants": [],
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n== Phase 2 ==",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "divider",
+     "ast": "div:1",
+     "label": "Phase 2"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n==Done==",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "divider",
+     "ast": "div:1",
+     "label": "Done"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n== ==",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "divider",
+     "ast": "div:1",
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: hi // trailing",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi // trailing"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n// a comment\nA->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi",
+     "comment": "a comment"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n// first\n// second\nA->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi",
+     "comment": "first\nsecond"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n// dangling",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n/* block */ A->B: hi",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n/* unclosed A->B",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntitle My Diagram\nA->B: hi",
+  "model": {
+   "title": "My Diagram",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "hi"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntitle\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "title",
+     "label": "title",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:title"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\naccTitle: Hello\naccDescr: World\nA->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ],
+   "accTitle": "Hello",
+   "accDescr": "World"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\naccDescr {\n  multi\n  line\n}\nA->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ],
+   "accDescr": "multi\nline"
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\naccDescr {\nA->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "severity": "error",
+    "message": "Unclosed `accDescr {` block: expected a closing `}`.",
+    "range": [
+     7,
+     25
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B: x\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     15,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m() {\n  B.n() {\n    C.o()\n  }\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>B",
+       "from": "A",
+       "to": "B",
+       "args": "",
+       "method": "n",
+       "statements": [
+        {
+         "kind": "sync",
+         "ast": "m:B>C",
+         "from": "B",
+         "to": "C",
+         "args": "",
+         "method": "o",
+         "statements": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {\n  B.n()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>B",
+       "from": "A",
+       "to": "B",
+       "args": "",
+       "method": "n",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "severity": "error",
+    "message": "Unclosed `{` block; expected `}`.",
+    "range": [
+     13,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m() {",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "severity": "error",
+    "message": "Unclosed `{` block; expected `}`.",
+    "range": [
+     13,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m() {\n  C.o()\n}\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>C",
+       "from": "A",
+       "to": "C",
+       "args": "",
+       "method": "o",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     25,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m() { B.n() }",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>B",
+       "from": "A",
+       "to": "B",
+       "args": "",
+       "method": "n",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {\n  B.n(); C.o()\n}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": [
+      {
+       "kind": "sync",
+       "ast": "m:A>B",
+       "from": "A",
+       "to": "B",
+       "args": "",
+       "method": "n",
+       "statements": []
+      },
+      {
+       "kind": "sync",
+       "ast": "m:A>C",
+       "from": "A",
+       "to": "C",
+       "args": "",
+       "method": "o",
+       "statements": []
+      }
+     ]
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n\"unclosed\nA->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "unclosed",
+     "label": "unclosed",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:unclosed"
+    },
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unclosed string literal; add a closing `\"` before the end of the line.",
+    "range": [
+     7,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B: \"unclosed",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "\"unclosed"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m(\"unclosed)\n",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "\"unclosed)",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unclosed string literal; add a closing `\"` before the end of the line.",
+    "range": [
+     11,
+     21
+    ]
+   },
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unclosed `(` in method arguments; expected `)`.",
+    "range": [
+     10,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m(\"esc \\\" quote\")",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "\"esc \\\" quote\"",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m(\"line\\\\\")",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "\"line\\\\\"",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: a\\b",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "a\\b"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: one; C->D: two",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "one; C->D: two"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: x\n\n\nC->D: y",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    },
+    {
+     "id": "D",
+     "label": "D",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:D"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    },
+    {
+     "kind": "async",
+     "ast": "m:C>D",
+     "from": "C",
+     "to": "D",
+     "label": "y"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\r\nA->B: crlf\r\nB->A: back",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "crlf"
+    },
+    {
+     "kind": "async",
+     "ast": "m:B>A",
+     "from": "B",
+     "to": "A",
+     "label": "back"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n%% percent comment\nA->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@startuml\nA->B: x\n@enduml",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@startzenuml\nA->B: x\n@endzenuml",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: x\n@enduml",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.a()\nA.a()\nA.a()\nA->A: self",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "a",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A#2",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "a",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A#3",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "a",
+     "statements": []
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>A",
+     "from": "A",
+     "to": "A",
+     "label": "self"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->A.loop()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>A",
+     "from": "A",
+     "to": "A",
+     "args": "",
+     "method": "loop",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B.x()\nA->B.x()\nA->B: y\nB->A: z",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "",
+     "method": "x",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:A>B#2",
+     "from": "A",
+     "to": "B",
+     "args": "",
+     "method": "x",
+     "statements": []
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>B#3",
+     "from": "A",
+     "to": "B",
+     "label": "y"
+    },
+    {
+     "kind": "async",
+     "ast": "m:B>A",
+     "from": "B",
+     "to": "A",
+     "label": "z"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: 😀 Ü 日本",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "😀 Ü 日本"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n😀->B: emoji",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `😀`.",
+    "range": [
+     7,
+     9
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.m('x')",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "'x'",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.1()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method name after `.`, got `1`.",
+    "range": [
+     9,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA.read()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "read",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.if()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "if",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.new()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "new",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.group()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "group",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.return()",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "return",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.constructor()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method name after `.`, got the end of the text.",
+    "range": [
+     9,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nconstructor->B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->constructor: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a target participant after `->`, got the end of the text.",
+    "range": [
+     10,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nconstructor",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n__proto__ -> B: x",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\ntoString()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.toString()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method name after `.`, got the end of the text.",
+    "range": [
+     9,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B.hasOwnProperty()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method name after `.`, got the end of the text.",
+    "range": [
+     12,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nvalueOf = A.x()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA -> B -> C",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": ""
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `->`.",
+    "range": [
+     14,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B.m().n()",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `.`.",
+    "range": [
+     15,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B.m() extra",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "extra",
+     "label": "extra",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:extra"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() extra",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "extra",
+     "label": "extra",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:extra"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m() {}",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: x {\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x {"
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     17,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n}",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     7,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA\n}\nB",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_UNEXPECTED_CLOSER",
+    "severity": "error",
+    "message": "Unexpected `}` with no matching `{`.",
+    "range": [
+     9,
+     10
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B: x\nB->C.m()\nC->A: z",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    },
+    {
+     "id": "C",
+     "label": "C",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:C"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    },
+    {
+     "kind": "sync",
+     "ast": "m:B>C",
+     "from": "B",
+     "to": "C",
+     "args": "",
+     "method": "m",
+     "statements": []
+    },
+    {
+     "kind": "async",
+     "ast": "m:C>A",
+     "from": "C",
+     "to": "A",
+     "label": "z"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n%% nothing\n",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n;;\nA->B: x;;",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x;;"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA ->B: spacing",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "spacing"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA-> B : spaced",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "spaced"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA->B: x\n  A->B: indented",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>B#2",
+     "from": "A",
+     "to": "B",
+     "label": "indented"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n\tA->B: tab",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "tab"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m(1,2,3)",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "1,2,3",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m(((1))) ",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "((1))",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nA.m((1)",
+  "model": {
+   "hasImplicitStarter": true,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "args": "(1)",
+     "method": "m",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unclosed `(` in method arguments; expected `)`.",
+    "range": [
+     10,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n   ",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nS1 #red\nS2 #blue\nS1->S2: colored",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "S1",
+     "label": "S1",
+     "kind": "participant",
+     "color": "#red",
+     "explicit": true,
+     "ast": "p:S1"
+    },
+    {
+     "id": "S2",
+     "label": "S2",
+     "kind": "participant",
+     "color": "#blue",
+     "explicit": true,
+     "ast": "p:S2"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:S1>S2",
+     "from": "S1",
+     "to": "S2",
+     "label": "colored"
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Starter(Client)\n@Actor Server\nClient->Server.get()",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    },
+    {
+     "id": "Server",
+     "label": "Server",
+     "kind": "actor",
+     "annotator": "Actor",
+     "explicit": true,
+     "ast": "p:Server"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Client>Server",
+     "from": "Client",
+     "to": "Server",
+     "args": "",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\n@Starter(Client) Server\nClient->Server.get()",
+  "model": {
+   "starter": "Client",
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "Client",
+     "label": "Client",
+     "kind": "starter",
+     "isStarter": true,
+     "explicit": true,
+     "ast": "p:Client"
+    },
+    {
+     "id": "Server",
+     "label": "Server",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Server"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Client>Server",
+     "from": "Client",
+     "to": "Server",
+     "args": "",
+     "method": "get",
+     "statements": []
+    }
+   ]
+  },
+  "diagnostics": []
+ },
+ {
+  "src": "zenuml\nx = 1",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method call or `new` expression, got `1`.",
+    "range": [
+     11,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nx = \"a\" + b",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected a method call or `new` expression, got `\"a\"`.",
+    "range": [
+     11,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\n+A",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [],
+   "groups": [],
+   "statements": []
+  },
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Unexpected `+`.",
+    "range": [
+     7,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "src": "zenuml\nA->B: x\nA->B: y\nA->B: z",
+  "model": {
+   "hasImplicitStarter": false,
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
+   "groups": [],
+   "statements": [
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "x"
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>B#2",
+     "from": "A",
+     "to": "B",
+     "label": "y"
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>B#3",
+     "from": "A",
+     "to": "B",
+     "label": "z"
+    }
+   ]
+  },
+  "diagnostics": []
+ }
+]

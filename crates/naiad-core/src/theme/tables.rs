@@ -1541,6 +1541,57 @@ pub static JSON: DiagramTable = DiagramTable {
     ],
 };
 
+/// The theme table of `@mermaid-js/diagram-zenuml` (`src/theme/table.ts`).
+#[rustfmt::skip]
+pub static ZENUML: DiagramTable = DiagramTable {
+    vars: &[
+        Def { name: "zenumlActivationBkg", alias: "zab", kind: Kind::Color },
+        Def { name: "zenumlActivationBorder", alias: "zar", kind: Kind::Color },
+        Def { name: "zenumlActorRadius", alias: "zrx", kind: Kind::Length },
+        Def { name: "zenumlActorTextColor", alias: "zat", kind: Kind::Color },
+        Def { name: "zenumlDividerBkg", alias: "zdb", kind: Kind::Color },
+        Def { name: "zenumlDividerBorder", alias: "zdr", kind: Kind::Color },
+        Def { name: "zenumlFragmentBkg", alias: "zfb", kind: Kind::Color },
+        Def { name: "zenumlFragmentBorder", alias: "zfr", kind: Kind::Color },
+        Def { name: "zenumlFragmentTextColor", alias: "zft", kind: Kind::Color },
+        Def { name: "zenumlGlyphBand", alias: "zgb", kind: Kind::Length },
+        Def { name: "zenumlLifelineColor", alias: "zlc", kind: Kind::Color },
+        Def { name: "zenumlMessageColor", alias: "zmc", kind: Kind::Color },
+        Def { name: "zenumlMessageTextColor", alias: "zmt", kind: Kind::Color },
+        Def { name: "zenumlStarterColor", alias: "zsc", kind: Kind::Color },
+    ],
+    section: None,
+    nested: &[],
+    light: &[("zenumlActorTextColor", "inline(scaleLabelColor)"), ("zenumlLifelineColor", "actorBorder"), ("zenumlMessageColor", "inline(linkInkColor)"), ("zenumlMessageTextColor", "inline(linkInkColor)"), ("zenumlActivationBkg", "inline(mutedBkg)"), ("zenumlActivationBorder", "inline(mutedBorder)"), ("zenumlFragmentBkg", "actorBkg"), ("zenumlFragmentBorder", "inline(frameBorder, actorBorder)"), ("zenumlFragmentTextColor", "zenumlActorTextColor"), ("zenumlDividerBkg", "clusterBkg"), ("zenumlDividerBorder", "clusterBorder"), ("zenumlStarterColor", "lineColor")],
+    dark: &[],
+    families: &[
+        Family {
+            name: "classic",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("zenumlActorRadius", "3"), ("zenumlGlyphBand", "0")] },
+            dark: Level { rules: &[("zenumlActivationBkg", "lightenHsl(mainBkg, 16%)")], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "redux",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("zenumlActorRadius", "6"), ("zenumlGlyphBand", "44")] },
+            dark: Level { rules: &[], values: &[("zenumlMessageColor", "#ffffff")], tokens: &[] },
+        },
+        Family {
+            name: "indigo",
+            fallback: Some("redux"),
+            own: Level { rules: &[], values: &[], tokens: &[] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+        Family {
+            name: "neo",
+            fallback: None,
+            own: Level { rules: &[], values: &[], tokens: &[("zenumlActorRadius", "6"), ("zenumlGlyphBand", "44")] },
+            dark: Level { rules: &[], values: &[], tokens: &[] },
+        },
+    ],
+};
+
 /// The table of the diagram plugin `name` (`pie`, `sequence`, …), if it has one.
 pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
     Some(match name {
@@ -1574,6 +1625,7 @@ pub fn by_name(name: &str) -> Option<&'static DiagramTable> {
         "block" => &BLOCK,
         "flowchart" => &FLOWCHART,
         "json" => &JSON,
+        "zenuml" => &ZENUML,
         _ => return None,
     })
 }

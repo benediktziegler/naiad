@@ -18,7 +18,7 @@
 mod detect;
 mod source_config;
 
-use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
+use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, preprocess};
 use serde::{Deserialize, Serialize};
 
 pub use detect::{DIAGRAMS, Diagram};
@@ -271,6 +271,10 @@ pub struct Options {
     #[cfg(feature = "json")]
     #[serde(deserialize_with = "null_is_default")]
     pub json: naiad_json::JsonConfig,
+    /// The `zenuml` config section.
+    #[cfg(feature = "zenuml")]
+    #[serde(deserialize_with = "null_is_default")]
+    pub zenuml: naiad_zenuml::ZenumlConfig,
     /// The `wardley-beta` config section.
     #[cfg(feature = "wardley")]
     #[serde(rename = "wardley-beta", deserialize_with = "null_is_default")]
@@ -580,6 +584,8 @@ impl Default for Options {
             venn: naiad_venn::VennConfig::default(),
             #[cfg(feature = "json")]
             json: naiad_json::JsonConfig::default(),
+            #[cfg(feature = "zenuml")]
+            zenuml: naiad_zenuml::ZenumlConfig::default(),
             #[cfg(feature = "wardley")]
             wardley: naiad_wardley::WardleyConfig::default(),
             #[cfg(feature = "railroad")]
@@ -1063,6 +1069,17 @@ fn renderer(id: &str) -> Option<RenderFn> {
                 &o.id,
             )
         }),
+        #[cfg(feature = "zenuml")]
+        naiad_zenuml::ID => Some(|src, pre, o, theme| {
+            naiad_zenuml::render_preprocessed(
+                src,
+                pre,
+                &o.zenuml,
+                theme,
+                &naiad_core::text::TableMeasurer,
+                &o.id,
+            )
+        }),
         #[cfg(feature = "wardley")]
         naiad_wardley::ID => Some(|src, pre, o, theme| {
             naiad_wardley::render_preprocessed(
@@ -1410,6 +1427,19 @@ fn prepare<R>(
     {
         return Err(Error::Parse {
             diagnostics: pre.diagnostics,
+        });
+    }
+    // Upstream's registry throws a `SYNTAX` error, with no diagnostic of its own, for a body
+    // that starts with `---` (a front matter that never opened or closed), before it tries any
+    // type. naiad gives it as one `SYNTAX` error diagnostic.
+    let start = diagram_start(src, &pre);
+    if src[start..].trim_start_matches(is_space).starts_with("---") {
+        return Err(Error::Parse {
+            diagnostics: vec![Diagnostic::error(
+                "SYNTAX",
+                "Diagrams beginning with --- are not valid. If you were trying to use a YAML front-matter, please ensure that you've correctly opened and closed the YAML front-matter with un-indented `---` blocks",
+                Range::new(start, start + 3),
+            )],
         });
     }
     let diagram = detect::detect_in(src, &pre).ok_or(Error::UnknownDiagram)?;
@@ -2677,6 +2707,27 @@ mod tests {
         assert_eq!(o.unknown_keys(), ["json.nope"]);
         let text = render_ascii(src, &Options::default()).unwrap();
         assert!(text.contains("naiad"), "{text}");
+    }
+
+    #[cfg(feature = "zenuml")]
+    #[test]
+    fn zenuml_diagrams_render_as_in_mermaid_v13() {
+        let src = "zenuml\nAlice->Bob: Hello\n";
+        assert!(
+            DIAGRAMS
+                .iter()
+                .any(|d| d.id == "zenuml" && d.in_mermaid_v13 && d.supported())
+        );
+        assert_eq!(detect(src).unwrap(), "zenuml");
+        assert_eq!(detect("zenuml-beta\nA->B: x"), None);
+        assert_eq!(detect("zenumlx\nA->B: x"), None);
+        let r = render_with_warnings(src, &Options::default()).unwrap();
+        assert!(r.svg.contains(">Alice</text>"), "{}", r.svg);
+        assert!(r.svg.contains(">Hello</text>"), "{}", r.svg);
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        let o = Options::from_json(r#"{"zenuml":{"actorMargin":80,"nope":1}}"#).unwrap();
+        assert_eq!(o.zenuml.actor_margin, Some(serde_json::json!(80)));
+        assert_eq!(o.unknown_keys(), ["zenuml.nope"]);
     }
 
     #[cfg(feature = "wardley")]

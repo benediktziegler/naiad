@@ -1,0 +1,11 @@
+zenuml
+opt (cache) {
+  A->B: hit
+}
+par {
+  A->B: one
+  A->C: two
+}
+critical "lock" {
+  A->B: guarded
+}
