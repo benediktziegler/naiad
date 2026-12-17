@@ -1,7 +1,7 @@
 // Times the renderers that run in Node, in-process, on the inputs of bench/out/cases.json.
 //
 //   node node.mjs mermaid13 out/cases.json out/mermaid13.json   # mermaid@13, DOM-free
-//   node node.mjs naiad-wasm out/cases.json out/naiad-wasm.json # @naiad/web (bindings/wasm/pkg)
+//   node node.mjs naiad-wasm out/cases.json out/naiad-wasm.json # @naiad-rs/web (bindings/wasm/pkg)
 //
 // mermaid@13 renders with `deterministic: true`, so it measures text with the same font tables
 // as naiad and its SVG is what naiad reproduces byte for byte.

@@ -1,6 +1,6 @@
 # Releasing naiad
 
-Every package shares one version: the crates, `pynaiad` (PyPI), `@naiad/web` (npm), `naiad`
+Every package shares one version: the crates, `pynaiad` (PyPI), `@naiad-rs/web` (npm), `naiad`
 (Hex) and its NIF, and the C ABI archives. `scripts/version.sh` prints it, checks it and sets it.
 
 ## A release
@@ -15,7 +15,7 @@ Every package shares one version: the crates, `pynaiad` (PyPI), `@naiad/web` (np
 | Workflow | File | Publishes | Needs |
 | --- | --- | --- | --- |
 | Release wheels | `release-wheels.yml` | `pynaiad` wheels + sdist to PyPI | environment `pypi`, PyPI trusted publisher |
-| Release npm | `release-npm.yml` | `@naiad/web` to npm | environment `npm`, npm trusted publisher |
+| Release npm | `release-npm.yml` | `@naiad-rs/web` to npm | environment `npm`, npm trusted publisher |
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
 
@@ -35,8 +35,12 @@ publishing anything.
 - The repository must be public: Hex users download the NIF from the GitHub release, which a
   private repository does not serve, and GitHub Actions minutes are free only for public
   repositories.
-- npm sets a trusted publisher on the package's settings page, which exists only after the
-  first publish. If Release npm fails at `npm publish`, download its `npm-package` artifact,
-  run `npm publish naiad-web-X.Y.Z.tgz --access public` once, then add the trusted publisher.
+- npm publishes `@naiad-rs/web` into the `naiad-rs` organization, which must exist on
+  npmjs.com with your account as a member. npm sets a trusted publisher on the package's
+  settings page, which exists only after the first publish. If Release npm fails at
+  `npm publish`, download its `npm-package` artifact, run
+  `npm publish naiad-rs-web-X.Y.Z.tgz --access public` once, then add the trusted publisher
+  (organization or user `benediktziegler`, repository `naiad`, workflow `release-npm.yml`,
+  environment `npm`).
 - PyPI takes a pending publisher before the project exists; Hex creates the package on the
   first `mix hex.publish`.

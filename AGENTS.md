@@ -57,7 +57,7 @@ bindings/
                      `naiad check` (diagrams in Mermaid and documentation files, with a
                      cache) and `naiad lsp` (diagnostics, completion, hover, highlighting)
   python/            PyO3 abi3 + maturin, PyPI `pynaiad`, import `naiad`
-  wasm/              wasm-bindgen + wasm-pack, npm `@naiad/web`
+  wasm/              wasm-bindgen + wasm-pack, npm `@naiad-rs/web`
   elixir/            Rustler NIF (own cargo workspace in native/naiad_nif) + rustler_precompiled, Hex `naiad`
   ffi/               C ABI, cbindgen header in include/naiad.h (checked in CI)
 conformance/         upstream fixtures and the Node tools that regenerate them (see below)

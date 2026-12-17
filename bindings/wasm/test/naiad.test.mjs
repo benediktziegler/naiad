@@ -1,4 +1,4 @@
-// Tests for @naiad/web, run against the built package in pkg/ with `node --test test/`.
+// Tests for @naiad-rs/web, run against the built package in pkg/ with `node --test test/`.
 // Every test runs twice: through the Node entry and through the web build, initialized
 // from bytes, so both builds the package ships are covered.
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ function thrown(fn) {
 }
 
 for (const [entry, naiad] of [["node", node], ["web", web]]) {
-  describe(`@naiad/web (${entry})`, () => {
+  describe(`@naiad-rs/web (${entry})`, () => {
     // Only in builds with the `raster` feature (NAIAD_WASM_FEATURES=raster ./build.sh).
     it("draws images", { skip: !naiad.renderImage && "built without raster" }, () => {
       const png = naiad.renderImage(PETS, "png");

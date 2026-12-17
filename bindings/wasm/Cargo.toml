@@ -1,6 +1,6 @@
 [package]
 name = "naiad-wasm"
-description = "WebAssembly bindings for naiad, a Rust port of Mermaid v13 (npm: @naiad/web)."
+description = "WebAssembly bindings for naiad, a Rust port of Mermaid v13 (npm: @naiad-rs/web)."
 readme = "README.md"
 version.workspace = true
 edition.workspace = true

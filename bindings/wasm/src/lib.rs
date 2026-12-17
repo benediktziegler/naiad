@@ -1,4 +1,4 @@
-//! WebAssembly bindings for naiad, published to npm as `@naiad/web`.
+//! WebAssembly bindings for naiad, published to npm as `@naiad-rs/web`.
 //!
 //! The JavaScript API mirrors the Rust facade: `render(source, options?)` returns an SVG
 //! string and throws a `NaiadError`, `renderAscii(source, options?)` draws text, and

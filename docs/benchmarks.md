@@ -10,7 +10,7 @@ renderers draw their own layouts.
 | renderer | version | how it runs here |
 | --- | --- | --- |
 | naiad (Rust) | this repo | `naiad::render` in-process, release build with LTO |
-| naiad (WASM, Node) | this repo | `@naiad/web` (`bindings/wasm`) in Node 22, built without wasm-opt |
+| naiad (WASM, Node) | this repo | `@naiad-rs/web` (`bindings/wasm`) in Node 22, built without wasm-opt |
 | naiad (Python) | this repo | `naiad.render` (`bindings/python`, release build) in CPython, timed with `perf_counter_ns` |
 | naiad (Elixir) | this repo | `Naiad.render/2` (`bindings/elixir`, NIF built with `MIX_ENV=prod`) on OTP 27 |
 | mermaid 13 | 13.0.0-alpha.1 | `mermaid.render` in Node, DOM-free, `deterministic: true` (the font tables naiad uses) |
