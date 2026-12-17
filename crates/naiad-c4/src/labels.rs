@@ -75,7 +75,7 @@ impl Taken {
         let t = &self.boxes;
         work.charge(t.len() as f64 / 4.0);
         let mut area = 0.0;
-        for c in t.chunks_exact(4) {
+        for c in t.as_chunks::<4>().0 {
             let w = js_min(b.x1, c[2]) - js_max(b.x0, c[0]);
             if w > 0.0 {
                 let h = js_min(b.y1, c[3]) - js_max(b.y0, c[1]);
@@ -166,7 +166,7 @@ fn forbidden_parts(keep: &mut Keep<'_>, b: Sides) -> (f64, f64) {
     let mut area = keep.blocked.covered(keep.work, b);
     let h = keep.heads;
     keep.work.charge(h.len() as f64 / 2.0);
-    for c in h.chunks_exact(2) {
+    for c in h.as_chunks::<2>().0 {
         let w = js_min(b.x1, c[0] + m::ARROW) - js_max(b.x0, c[0] - m::ARROW);
         let t = js_min(b.y1, c[1] + m::ARROW) - js_max(b.y0, c[1] - m::ARROW);
         if w > 0.0 && t > 0.0 {
