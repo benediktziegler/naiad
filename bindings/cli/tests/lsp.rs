@@ -111,11 +111,19 @@ fn temp(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("naiad-lsp-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    dir.canonicalize().unwrap()
+    let dir = dir.canonicalize().unwrap();
+    // Windows canonicalizes to a verbatim `\\?\C:\...` path, which has no `file:` URI.
+    match dir.to_str().and_then(|d| d.strip_prefix(r"\\?\")) {
+        Some(plain) => plain.into(),
+        None => dir,
+    }
 }
 
+/// The `file:` URI of `name` in `dir`: `file:///tmp/x/name`, `file:///C:/x/name` on Windows.
 fn uri(dir: &std::path::Path, name: &str) -> String {
-    format!("file://{}/{name}", dir.display())
+    let dir = dir.display().to_string().replace('\\', "/");
+    let slash = if dir.starts_with('/') { "" } else { "/" };
+    format!("file://{slash}{dir}/{name}")
 }
 
 const BAD_MD: &str = "# 😀 Pets\n\n```mermaid\npie\n  \"😀\" 386\n```\n";

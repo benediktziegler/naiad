@@ -779,12 +779,13 @@ fn uri_path(uri: &lsp::Uri) -> Option<PathBuf> {
         return None;
     }
     let decoded = percent_decode(path)?;
-    // `file:///C:/x` on Windows.
+    // `file:///C:/x` on Windows, read as the native `C:\x`.
     #[cfg(windows)]
     let decoded = decoded
         .strip_prefix('/')
         .filter(|p| p.as_bytes().get(1) == Some(&b':'))
-        .map_or(decoded.clone(), str::to_owned);
+        .map_or(decoded.clone(), str::to_owned)
+        .replace('/', "\\");
     Some(PathBuf::from(decoded))
 }
 
@@ -888,6 +889,13 @@ mod tests {
         {
             let back = path_uri(Path::new("/home/a b/c.md")).unwrap();
             assert_eq!(back.as_str(), "file:///home/a%20b/c.md");
+        }
+        #[cfg(windows)]
+        {
+            let uri: lsp::Uri = "file:///C:/a%20b/c.md".parse().unwrap();
+            assert_eq!(uri_path(&uri), Some(PathBuf::from(r"C:\a b\c.md")));
+            let back = path_uri(Path::new(r"C:\a b\c.md")).unwrap();
+            assert_eq!(back.as_str(), "file:///C:/a%20b/c.md");
         }
     }
 }
