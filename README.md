@@ -2227,11 +2227,11 @@ See [bindings/python](bindings/python/README.md).
 ### JavaScript (WebAssembly)
 
 ```sh
-npm install @naiad/web
+npm install @naiad-rs/web
 ```
 
 ```js
-import init, { render } from "@naiad/web";
+import init, { render } from "@naiad-rs/web";
 
 await init(); // loads the .wasm; a no-op in Node
 const svg = render(source, { pie: { legendPosition: "bottom" } });
@@ -2706,7 +2706,7 @@ crates/
 bindings/
   cli/          the `naiad` command-line tool
   python/       Python bindings (PyO3 + maturin), published to PyPI as `pynaiad`
-  wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad/web`
+  wasm/         WebAssembly bindings (wasm-bindgen + wasm-pack), published to npm as `@naiad-rs/web`
   elixir/       Elixir bindings (Rustler NIF + rustler_precompiled), published to Hex as `naiad`
   ffi/          C ABI (cdylib + staticlib) with a cbindgen header
 bench/          render benchmarks against mermaid and other renderers (docs/benchmarks.md)

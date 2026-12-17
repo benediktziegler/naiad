@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the npm package @naiad/web into bindings/wasm/pkg.
+# Builds the npm package @naiad-rs/web into bindings/wasm/pkg.
 #
 # The package holds two wasm-pack builds of the same crate: `web` (ES module, for browsers,
 # bundlers and Deno; call `await init()` first) and `nodejs` (loaded synchronously). The
@@ -37,4 +37,4 @@ node -e '
   pkg.version = process.argv[1];
   fs.writeFileSync("pkg/package.json", JSON.stringify(pkg, null, 2) + "\n");
 ' "$version"
-echo "built @naiad/web $version in $(pwd)/pkg"
+echo "built @naiad-rs/web $version in $(pwd)/pkg"

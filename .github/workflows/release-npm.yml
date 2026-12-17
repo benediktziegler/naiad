@@ -1,9 +1,9 @@
-# Builds the `@naiad/web` WebAssembly package and publishes it to npm.
+# Builds the `@naiad-rs/web` WebAssembly package and publishes it to npm.
 #
 # Runs on a `v*` tag. Publishing uses npm trusted publishing (OIDC): add this repository and
-# this workflow file as a trusted publisher of `@naiad/web` on npmjs.com, which needs the
-# `naiad` npm organization. The trusted publisher is set on the package's settings page, so the
-# first version is published by hand (see docs/releasing.md). Run it by hand
+# this workflow file as a trusted publisher of `@naiad-rs/web` on npmjs.com, which needs the
+# `naiad-rs` npm organization. The trusted publisher is set on the package's settings page, so
+# the first version is published by hand (see docs/releasing.md). Run it by hand
 # (workflow_dispatch) to build and test the package without publishing.
 name: Release npm
 
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@naiad/web
+      url: https://www.npmjs.com/package/@naiad-rs/web
     permissions:
       contents: read
       id-token: write

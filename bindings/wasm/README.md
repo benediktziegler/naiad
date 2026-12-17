@@ -1,7 +1,7 @@
-# @naiad/web
+# @naiad-rs/web
 
 Render [Mermaid](https://mermaid.js.org) diagrams to SVG with WebAssembly, in the browser, in
-Node, Deno or Bun, without a DOM or the Mermaid runtime. `@naiad/web` is the WebAssembly build
+Node, Deno or Bun, without a DOM or the Mermaid runtime. `@naiad-rs/web` is the WebAssembly build
 of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v13** that aims
 for byte-identical SVG output.
 
@@ -9,11 +9,11 @@ for byte-identical SVG output.
 > Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts and venn diagrams. Mermaid v13 itself is an alpha.
 
 ```sh
-npm install @naiad/web
+npm install @naiad-rs/web
 ```
 
 ```js
-import init, { render, renderWithWarnings, renderAscii, detect } from "@naiad/web";
+import init, { render, renderWithWarnings, renderAscii, detect } from "@naiad-rs/web";
 
 await init(); // loads the .wasm; a no-op in Node
 
@@ -43,7 +43,7 @@ Rendering is synchronous. `options` takes the same keys as naiad's JSON options,
 Mermaid's config in camelCase; `id` is the render id, the prefix of element ids inside the
 SVG. In bundlers that do not handle `new URL("…wasm", import.meta.url)`, pass the wasm
 yourself: `await init({ module_or_path: wasmUrl })`, with `wasmUrl` from
-`@naiad/web/naiad_bg.wasm`. `initSync({ module: bytes })` initializes from bytes you already
+`@naiad-rs/web/naiad_bg.wasm`. `initSync({ module: bytes })` initializes from bytes you already
 have.
 
 The integrator's `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`,

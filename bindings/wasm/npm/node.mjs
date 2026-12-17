@@ -1,4 +1,4 @@
-// The Node entry of @naiad/web: the synchronous `nodejs` build, with the web build's API.
+// The Node entry of @naiad-rs/web: the synchronous `nodejs` build, with the web build's API.
 // `init` and `initSync` are no-ops, so code written for the browser runs unchanged.
 import { createRequire } from "node:module";
 

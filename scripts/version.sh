@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The release version of naiad, which every package shares (crates, pynaiad, @naiad/web, the
+# The release version of naiad, which every package shares (crates, pynaiad, @naiad-rs/web, the
 # Hex package and its NIF).
 #
 #   scripts/version.sh             # print the version (from the root Cargo.toml)
