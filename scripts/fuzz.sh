@@ -129,7 +129,10 @@ dictionary() {
   echo "$out"
 }
 
-(cd fuzz && cargo +nightly fuzz build --debug-assertions)
+# Build for the toolchain's host: a cargo-fuzz binary built for musl (as cargo-binstall
+# installs it on Linux) would otherwise target musl, whose sanitizer std is not installed.
+host=$(rustc +nightly -vV | sed -n 's/^host: //p')
+(cd fuzz && cargo +nightly fuzz build --target "$host" --debug-assertions)
 
 run() {
   local target=$1 dict log="fuzz/target/logs/$1.log"
@@ -137,7 +140,7 @@ run() {
   mkdir -p fuzz/target/logs "fuzz/artifacts/$target"
   # -timeout: one input may take 10 s (a release build renders any corpus case in
   # milliseconds); -rss_limit_mb: 2 GiB; -max_len: inputs up to 16 KiB.
-  if (cd fuzz && cargo +nightly fuzz run --debug-assertions "$target" "corpus/$target" -- \
+  if (cd fuzz && cargo +nightly fuzz run --target "$host" --debug-assertions "$target" "corpus/$target" -- \
     -dict="$root/$dict" -max_total_time="$seconds" -timeout=10 -rss_limit_mb=2048 \
     -max_len=16384 -print_final_stats=1) >"$log" 2>&1; then
     printf '%-10s ok    %s\n' "$target" "$(grep -m1 -o 'stat::number_of_executed_units: *[0-9]*' "$log" | grep -o '[0-9]*$') execs"
