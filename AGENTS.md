@@ -64,7 +64,7 @@ conformance/         upstream fixtures and the Node tools that regenerate them (
 bench/               render benchmarks against mermaid and other renderers; bench/rust is its
                      own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
-docs/releasing.md        how to release (one version for every package: scripts/version.sh)
+docs/releasing.md        how to release (`cz bump`; one version for every package: scripts/version.sh)
 examples/            example diagrams rendered into the README gallery (examples/generate.sh)
 fuzz/                cargo-fuzz targets (own cargo workspace, nightly), run with scripts/fuzz.sh
 ```
@@ -348,7 +348,11 @@ cd bindings/elixir && mix deps.get && mix test
 ## Conventions
 
 - **Commits**: Conventional Commits (`feat(class): ...`, `fix(core): ...`, `docs: ...`,
-  `test(...)`, `refactor(...)`, `chore: ...`), enforced by a commit-msg hook.
+  `test(...)`, `refactor(...)`, `chore: ...`), enforced by commitizen's commit-msg hook. They
+  decide the next release: `cz bump` turns `fix`, `perf` and `refactor` into a patch, `feat`
+  into a minor version and, before 1.0, a breaking change (`!` or a `BREAKING CHANGE:` footer)
+  into a minor version too, and lists `feat`, `fix`, `refactor` and `perf` commits in
+  CHANGELOG.md. Write titles for that changelog.
 - **Hooks**: prek (`prek install --install-hooks`), which runs whitespace fixers,
   `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D
   warnings`. Run `prek run --all-files` before pushing; CI runs it too.

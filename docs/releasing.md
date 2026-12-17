@@ -5,12 +5,38 @@ Every package shares one version: the crates, `pynaiad` (PyPI), `@naiad-rs/web` 
 
 ## A release
 
-1. On a branch: `scripts/version.sh --set X.Y.Z` (Cargo.toml, the NIF crate, mix.exs,
-   npm/package.json and the four lock files), then `scripts/ci-local.sh`. Merge the PR.
-2. Tag the merged commit on `main` and push the tag:
-   `git tag -a vX.Y.Z -m "naiad X.Y.Z" && git push origin vX.Y.Z`.
-3. The tag starts four workflows. Each first runs `scripts/version.sh --check`, which fails
+The version and the changelog come from the commit messages (Conventional Commits) through
+[commitizen](https://commitizen-tools.github.io/commitizen/), configured in `.cz.toml`. Since the
+last `v*` tag, any `fix`, `perf` or `refactor` commit bumps the patch version and any `feat`
+the minor version. Before 1.0 (`major_version_zero`), a breaking change (`!` after the type,
+as in `feat(cli)!:`, or a `BREAKING CHANGE:` footer) bumps the minor version too. Other types
+(`docs`, `test`, `build`, `chore`, ...) bump nothing on their own and stay out of the changelog.
+
+Install commitizen once: `uv tool install commitizen` (or `pipx install commitizen`).
+
+1. On an up-to-date `main` with a clean tree, preview the release:
+   `cz bump --dry-run` prints the next version and its changelog entry. Until the first tag
+   exists, add `--yes` (commitizen asks otherwise); the first release is 0.1.0, because `main`
+   has `feat` commits.
+2. `cz bump` (`cz bump --yes` the first time). It:
+   - runs `scripts/version.sh --set X.Y.Z`, which writes the version to Cargo.toml, the NIF
+     crate, mix.exs, npm/package.json and the four lock files and then checks them,
+   - adds the release to `CHANGELOG.md`,
+   - commits everything as `chore(release): naiad X.Y.Z` and creates the annotated tag `vX.Y.Z`.
+
+   Look at the commit and `CHANGELOG.md`. To change something, undo it with
+   `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix it and bump again.
+3. Push the commit and the tag together: `git push --atomic origin main vX.Y.Z`. Push the
+   release commit straight to `main`, not through a pull request: GitHub's "Rebase and merge"
+   gives the commit a new hash, so the tag would point at a commit that is not on `main`.
+4. The tag starts four workflows. Each first runs `scripts/version.sh --check`, which fails
    when the tag is not `v<version>`.
+
+Other bumps: `cz bump --prerelease rc` makes `X.Y.Z-rc.0` (then `-rc.1`, ...), `cz bump
+--increment PATCH` forces the increment, and `cz bump 1.0.0` sets a version by hand. For 1.0,
+remove `major_version_zero` from `.cz.toml` in the same change. `scripts/version.sh --set
+X.Y.Z` still works on its own; tag the merged commit by hand then
+(`git tag -a vX.Y.Z -m "naiad X.Y.Z"`).
 
 | Workflow | File | Publishes | Needs |
 | --- | --- | --- | --- |
@@ -19,7 +45,7 @@ Every package shares one version: the crates, `pynaiad` (PyPI), `@naiad-rs/web` 
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
 
-4. Publish the crates (no workflow yet) from the tagged commit, with a crates.io token in
+5. Publish the crates (no workflow yet) from the tagged commit, with a crates.io token in
    `CARGO_REGISTRY_TOKEN`: `cargo publish --workspace` publishes the 39 crates in dependency
    order (`naiad-core`, the diagram crates and `naiad-raster`, `naiad-marked`, `naiad`,
    `naiad-cli`). crates.io takes 5 new crates at once and then one every 10 minutes, and

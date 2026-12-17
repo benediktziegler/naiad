@@ -1,0 +1,21 @@
+# commitizen (https://commitizen-tools.github.io/commitizen/): `cz bump` reads the Conventional
+# Commits since the last v* tag, picks the next version, writes it everywhere with
+# scripts/version.sh, updates CHANGELOG.md, commits and tags. docs/releasing.md has the steps.
+[tool.commitizen]
+name = "cz_conventional_commits"
+# The version lives in the root Cargo.toml's [workspace.package]; the pre-bump hook copies it
+# to the NIF crate, mix.exs, npm/package.json and the lock files.
+version_provider = "cargo"
+# X.Y.Z-rc.N pre-releases, which scripts/version.sh accepts and maturin turns into PEP 440.
+version_scheme = "semver2"
+tag_format = "v$version"
+annotated_tag = true
+# Before 1.0 a breaking change bumps the minor version, not the major one.
+major_version_zero = true
+update_changelog_on_bump = true
+changelog_file = "CHANGELOG.md"
+bump_message = "chore(release): naiad $new_version"
+# Set the version everywhere before commitizen commits the bump.
+pre_bump_hooks = [
+  "scripts/version.sh --set $CZ_PRE_NEW_VERSION",
+]
