@@ -207,7 +207,11 @@ pub fn shape_outline(shape: &str, w: f64, h: f64, g: &Pads) -> Vec<P> {
             } else {
                 points.to_vec()
             };
-            flat.chunks_exact(2).map(|c| p(c[0], c[1])).collect()
+            flat.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|c| p(c[0], c[1]))
+                .collect()
         }
         "lin-doc" => {
             let x = w / 2.0;
