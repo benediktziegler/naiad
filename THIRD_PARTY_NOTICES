@@ -14,7 +14,7 @@ Mermaid
 
 naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the npm packages
 `mermaid`, `@mermaid-js/core` and `@mermaid-js/diagram-*` at the version pinned in
-conformance/UPSTREAM_VERSION (currently 13.0.0-alpha.2). Ported so far:
+conformance/UPSTREAM_VERSION (currently 13.0.0-beta.6). Ported so far:
 
   @mermaid-js/core           src/preprocess (including the YAML reader), src/parser-kit,
                              src/text (measuring, label wrapping and markdown labels),
@@ -98,7 +98,7 @@ The embedded font metric tables (crates/naiad-core/src/text/metrics.rs) are copi
 @mermaid-js/core's generated src/text/metrics.ts. The SVG files in conformance/golden are
 output of the pinned Mermaid release, and so are the parse fixtures in conformance/parse,
 the label fixtures in conformance/text and the generated theme table
-(crates/naiad-core/src/theme/redux_color.rs).
+(crates/naiad-core/src/theme/specs.rs).
 Mermaid is used under the MIT License:
 
 The MIT License (MIT)
