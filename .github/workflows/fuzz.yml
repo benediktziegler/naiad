@@ -1,0 +1,40 @@
+name: Fuzz
+
+# A longer search than CI's: every target for 30 s, four at a time (about 5 minutes). CI's fuzz job
+# is a 15-second smoke run.
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds per target
+        default: "30"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - run: scripts/fuzz.sh -t "${{ inputs.seconds || '30' }}"
+        env:
+          NAIAD_FUZZ_JOBS: 4
+      - name: Failing inputs
+        if: failure()
+        run: tail -n 60 fuzz/target/logs/*.log || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts/

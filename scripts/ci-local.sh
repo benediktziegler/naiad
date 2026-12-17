@@ -98,8 +98,8 @@ python() {
 }
 
 fuzz() {
-  step "fuzz (30 s per target)"
-  scripts/fuzz.sh -t "${NAIAD_FUZZ_SECONDS:-30}"
+  step "fuzz (${NAIAD_FUZZ_SECONDS:-15} s per target)"
+  NAIAD_FUZZ_JOBS="${NAIAD_FUZZ_JOBS:-4}" scripts/fuzz.sh -t "${NAIAD_FUZZ_SECONDS:-15}"
 }
 
 goldens() {
