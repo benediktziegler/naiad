@@ -1,6 +1,6 @@
 {
   "name": "@naiad-rs/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Render Mermaid v13 diagrams to SVG with WebAssembly: no browser DOM, no Mermaid runtime. A Rust port of Mermaid.",
   "license": "MIT",
   "author": "Benedikt Ziegler",
