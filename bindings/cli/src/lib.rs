@@ -230,6 +230,9 @@ fn parse_format(name: &str) -> Result<DocFormat, String> {
 pub(crate) const EXIT_INVALID_DIAGRAM: u8 = 1;
 pub(crate) const EXIT_USAGE: u8 = 2;
 
+/// The stack size of the threads the CLI runs on: 8 MiB, the main thread's on Linux and macOS.
+pub const STACK_SIZE: usize = 8 << 20;
+
 /// Runs the command line on `args` (the program name first, as `std::env::args_os` gives
 /// it) and returns the process exit code: 0 on success, 1 for a diagram that does not render
 /// or a source with no diagram type, 2 for a usage error. Output, errors and warnings go to

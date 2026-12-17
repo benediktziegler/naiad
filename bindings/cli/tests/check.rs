@@ -23,8 +23,15 @@ fn naiad_in(dir: &Path, args: &[&str], stdin: &str) -> Output {
     child.wait_with_output().unwrap()
 }
 
+/// Output text with Windows' path separators written as `/`, so one expectation fits every
+/// platform: naiad check prints paths with the platform's separator.
 fn text(bytes: &[u8]) -> String {
-    String::from_utf8(bytes.to_vec()).unwrap()
+    let text = String::from_utf8(bytes.to_vec()).unwrap();
+    if cfg!(windows) {
+        text.replace('\\', "/")
+    } else {
+        text
+    }
 }
 
 /// A fresh, empty folder.
@@ -36,10 +43,18 @@ fn temp(name: &str) -> PathBuf {
 }
 
 /// The JSON findings `naiad check --output-format json` prints.
+/// Their `file` paths have `/` separators on every platform, as in [`text`].
 fn findings(out: &Output) -> Vec<Value> {
-    text(&out.stdout)
+    String::from_utf8(out.stdout.clone())
+        .unwrap()
         .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
+        .map(|l| {
+            let mut f: Value = serde_json::from_str(l).unwrap();
+            if let Some(file) = f["file"].as_str().filter(|_| cfg!(windows)) {
+                f["file"] = Value::from(file.replace('\\', "/"));
+            }
+            f
+        })
         .collect()
 }
 
@@ -238,7 +253,7 @@ fn reads_only_bounded_files_inside_the_project() {
     );
     unreadable(
         lines[3],
-        &secret.display().to_string(),
+        &text(secret.display().to_string().as_bytes()),
         "it is outside the project",
     );
     unreadable(lines[4], "docs/big.mmd", "it is larger than 4 MiB");
