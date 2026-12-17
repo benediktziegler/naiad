@@ -26,10 +26,13 @@ Install commitizen once: `uv tool install commitizen` (or `pipx install commitiz
 
    Look at the commit and `CHANGELOG.md`. To change something, undo it with
    `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix it and bump again.
-3. Push the commit and the tag together: `git push --atomic origin main vX.Y.Z`. Push the
-   release commit straight to `main`, not through a pull request: GitHub's "Rebase and merge"
-   gives the commit a new hash, so the tag would point at a commit that is not on `main`.
-4. The tag starts four workflows. Each first runs `scripts/version.sh --check`, which fails
+3. Let CI check the release commit: push it to a branch (`git push origin HEAD:release/vX.Y.Z`)
+   and open a pull request for it. `main` only accepts commits whose CI jobs passed.
+4. Once CI is green, push the same commit and the tag together:
+   `git push --atomic origin HEAD:main vX.Y.Z`. Push it straight to `main` rather than with
+   "Rebase and merge", which gives the commit a new hash, so the tag would point at a commit
+   that is not on `main`. GitHub then marks the pull request as merged.
+5. The tag starts four workflows. Each first runs `scripts/version.sh --check`, which fails
    when the tag is not `v<version>`.
 
 Other bumps: `cz bump --prerelease rc` makes `X.Y.Z-rc.0` (then `-rc.1`, ...), `cz bump
@@ -45,7 +48,7 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
 
-5. Publish the crates (no workflow yet) from the tagged commit, with a crates.io token in
+6. Publish the crates (no workflow yet) from the tagged commit, with a crates.io token in
    `CARGO_REGISTRY_TOKEN`: `cargo publish --workspace` publishes the 39 crates in dependency
    order (`naiad-core`, the diagram crates and `naiad-raster`, `naiad-marked`, `naiad`,
    `naiad-cli`). crates.io takes 5 new crates at once and then one every 10 minutes, and
