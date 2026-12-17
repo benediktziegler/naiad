@@ -296,7 +296,8 @@ ranges outside the source or inside a character; see `naiad_fuzz::check`). Seeds
   60 s; `-t <seconds>` and target names narrow it, `NAIAD_FUZZ_JOBS=<n>` runs targets in
   parallel. Needs `rustup toolchain install nightly` and `cargo install cargo-fuzz`.
 - Run the affected targets for ten minutes or more when a PR changes a lexer, a parser, a
-  layout or the facade's options. CI's `fuzz` job runs each target for 30 s.
+  layout or the facade's options. CI's `fuzz` job runs each target for 15 s, four at a
+  time; the weekly `Fuzz` workflow (`fuzz.yml`, also started by hand) runs each for 30 s.
 - A finding is fixed with a regression case: a conformance case (corpus case or parse fixture)
   when upstream defines the behaviour, a Rust test when it does not. Minimize the input first
   (`cargo +nightly fuzz tmin`, see `fuzz/README.md`).

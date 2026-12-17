@@ -160,8 +160,9 @@ jobs:
         with:
           extra-args: --all-files --hook-stage pre-commit
 
+  # A short smoke run; fuzz.yml searches longer every week.
   fuzz:
-    name: fuzz (30 s per target)
+    name: fuzz
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -172,7 +173,9 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-fuzz
-      - run: scripts/fuzz.sh -t 30
+      - run: scripts/fuzz.sh -t 15
+        env:
+          NAIAD_FUZZ_JOBS: 4
       - name: Failing inputs
         if: failure()
         run: tail -n 60 fuzz/target/logs/*.log || true
