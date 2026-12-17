@@ -329,9 +329,9 @@ Error kinds are the same everywhere: `parse`, `unknown_diagram`, `unsupported_di
 - Binding crates are workspace members; the CI wasm job excludes the ones that cannot target
   wasm32.
 
-**Test locally before merging.** GitHub Actions minutes are limited, so do not wait on CI:
-run `scripts/ci-local.sh`, which runs every job of `.github/workflows/ci.yml` on this machine,
-and merge when it passes. A job whose toolchain you cannot install (say Elixir) may be
+**Merge when GitHub CI is green.** Every pull request runs `.github/workflows/ci.yml` on
+Linux, macOS and Windows; wait for all of its jobs to pass before merging. Before pushing, run
+`scripts/ci-local.sh`, which runs the same jobs on this machine. A job whose toolchain you cannot install (say Elixir) may be
 skipped with `NAIAD_SKIP="elixir"`; name the skipped jobs in the PR. Single jobs:
 `scripts/ci-local.sh rust lint`. Distribution packages often ship an Elixir that is too old
 (mix.exs needs 1.15+, Rustler more); prebuilt OTP 27 and Elixir 1.18 come from
