@@ -79,15 +79,19 @@ seed() {
       with_options "$case" "$dir/$diagram-$(basename "$case")"
     done
   elif [[ "$target" == docs ]]; then
-    # Documentation files: every corpus case in a Markdown fence, an RST directive, an
-    # AsciiDoc block and an Org block.
+    # Documentation files: every corpus case in one of a Markdown fence, an RST directive, an
+    # AsciiDoc block and an Org block, in turn. One file per case keeps libFuzzer's first pass
+    # over the seeds, which -max_total_time does not bound, to minutes.
+    local n=0 name
     for case in conformance/corpus/*/*.mmd; do
-      local name
-      name="$(basename "$(dirname "$case")")-$(basename "$case" .mmd)"
-      { printf '# Doc\n\n```mermaid\n'; cat "$case"; printf '```\n'; } >"$dir/$name.md"
-      { printf 'Doc\n===\n\n.. mermaid::\n\n'; sed 's/^/   /' "$case"; } >"$dir/$name.rst"
-      { printf '[mermaid]\n....\n'; cat "$case"; printf '....\n'; } >"$dir/$name.adoc"
-      { printf '#+begin_src mermaid\n'; cat "$case"; printf '#+end_src\n'; } >"$dir/$name.org"
+      name="$dir/$(basename "$(dirname "$case")")-$(basename "$case" .mmd)"
+      case $((n % 4)) in
+        0) { printf '# Doc\n\n```mermaid\n'; cat "$case"; printf '```\n'; } >"$name.md" ;;
+        1) { printf 'Doc\n===\n\n.. mermaid::\n\n'; sed 's/^/   /' "$case"; } >"$name.rst" ;;
+        2) { printf '[mermaid]\n....\n'; cat "$case"; printf '....\n'; } >"$name.adoc" ;;
+        3) { printf '#+begin_src mermaid\n'; cat "$case"; printf '#+end_src\n'; } >"$name.org" ;;
+      esac
+      n=$((n + 1))
     done
   elif [[ "$target" == marked ]]; then
     # Markdown labels: the inputs of the markdownToHTML and label HTML fixtures.
