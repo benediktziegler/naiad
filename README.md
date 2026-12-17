@@ -1,12 +1,14 @@
 # naiad
 
 Render [Mermaid](https://mermaid.js.org) diagrams in pure Rust: no browser, no DOM, no
-JavaScript. naiad is a port of **Mermaid v13** (currently `13.0.0-beta.6`), aiming for
-byte-identical SVG and text output, plus PNG and JPEG images, for use from Rust backends, the browser (WebAssembly), the terminal
-and native code, with Python and Elixir bindings.
+JavaScript. naiad is an AI-assisted translation of **Mermaid 13** to Rust, based on
+`mermaid@13.0.0-beta.6` (pinned in [`conformance/UPSTREAM_VERSION`](conformance/UPSTREAM_VERSION)).
+Its SVG and text output is byte-identical to what that release renders, and it adds PNG and
+JPEG images, for use from Rust backends, the browser (WebAssembly), the terminal and native
+code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is an alpha.
+> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is still a beta.
 
 ```rust
 let svg = naiad::render(
@@ -14,6 +16,23 @@ let svg = naiad::render(
     &naiad::Options::default(),
 )?;
 ```
+
+## Why naiad
+
+Mermaid needs a JavaScript engine and a DOM, or a headless browser, to draw a diagram. naiad
+exists to draw every diagram type Mermaid supports from plain Rust, in a server, a command
+line tool, an editor or a language binding, and to draw it exactly as Mermaid does, not as a
+look-alike:
+
+- **Pixel-perfect copies.** For the same source and options, naiad writes the same SVG and
+  text, byte for byte, as the pinned Mermaid release. The conformance suite in
+  [`conformance/`](conformance) checks every diagram type against goldens and parse fixtures
+  produced by Mermaid itself, and each port was also compared with upstream on thousands of
+  generated diagrams (see [Status](#status)).
+- **An AI-assisted translation.** naiad was translated from Mermaid 13's TypeScript sources
+  to Rust, file by file, with AI coding assistants, and checked against upstream's output at
+  every step. Each ported file names the upstream file it comes from, so a new Mermaid
+  release is ported by translating its diff.
 
 ## Examples
 
@@ -2731,6 +2750,17 @@ To fuzz the parsers and the render pipeline (nightly Rust and `cargo install car
 ```sh
 scripts/fuzz.sh -t 600 flowchart   # one target for ten minutes; no names: every target
 ```
+
+## Thanks
+
+naiad would not exist without the work of the Mermaid team and its contributors: Knut
+Sveidqvist, who created Mermaid, and everyone who has built, maintained and documented it
+since. Mermaid 13's deterministic text measurement and its split into small diagram packages
+are what made a faithful port possible. Thanks also to kepano and the Pele contributors, whose
+layout and text code Mermaid 13 builds on.
+
+naiad is an independent project, not affiliated with or endorsed by the Mermaid project.
+Please report naiad bugs here, not upstream.
 
 ## License and attribution
 
