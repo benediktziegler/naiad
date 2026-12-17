@@ -238,16 +238,19 @@ fn check_files(inputs: &[&Input], settings: &Settings, threads: usize) -> Vec<Fr
     let mut done: Vec<(usize, Fresh)> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
-                scope.spawn(|| {
-                    let mut done = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(input) = inputs.get(i) else {
-                            return done;
-                        };
-                        done.push((i, check_file(input, settings)));
-                    }
-                })
+                std::thread::Builder::new()
+                    .stack_size(crate::STACK_SIZE)
+                    .spawn_scoped(scope, || {
+                        let mut done = Vec::new();
+                        loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            let Some(input) = inputs.get(i) else {
+                                return done;
+                            };
+                            done.push((i, check_file(input, settings)));
+                        }
+                    })
+                    .expect("start a check thread")
             })
             .collect();
         workers
