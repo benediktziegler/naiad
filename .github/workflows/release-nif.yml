@@ -53,6 +53,9 @@ jobs:
           targets: ${{ matrix.job.target }}
       - uses: philss/rustler-precompiled-action@v1.1.5
         id: build
+        env:
+          # Mounted into cross's container (see the NIF crate's Cross.toml).
+          NAIAD_REPO: ${{ github.workspace }}
         with:
           project-name: naiad_nif
           project-version: ${{ steps.version.outputs.version }}

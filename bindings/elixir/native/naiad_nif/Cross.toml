@@ -1,0 +1,5 @@
+# cross builds this crate in a container that mounts only this folder and its path
+# dependencies, so the workspace root (whose [workspace.package] the naiad crates inherit
+# from) is missing. Release NIF sets NAIAD_REPO to the checkout, and cross mounts it.
+[build.env]
+volumes = ["NAIAD_REPO"]
