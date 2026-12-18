@@ -1,3 +1,10 @@
+## v0.1.1 (2026-12-18)
+
+### Fix
+
+- **elixir**: build the musl NIFs without a static C runtime
+- **elixir**: mount the repository into cross's container for the NIF builds
+
 ## v0.1.0 (2026-12-17)
 
 ### Feat
