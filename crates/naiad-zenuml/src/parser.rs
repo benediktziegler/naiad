@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/parser/parser.ts`,
 // `src/parser/parser-base.ts` and `src/parser/builder.ts`, with the id escaping of
 // `@mermaid-js/shared/parser/support` (`idEscaper`) and `mentionId` from
 // `@mermaid-js/shared/parser/document`.
@@ -9,7 +9,7 @@
 //! the next line break, `;` or `}`. Not kept: the typed AST, its spans, the symbol occurrences
 //! and the probe of the language services, which nothing in the render reads.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use naiad_core::limits::{Limits, check_limit, depth_breach};
 use naiad_core::parser_kit::{TokenStream, Utf16, kind, string};
@@ -18,8 +18,8 @@ use naiad_core::{Diagnostic, Range};
 
 use crate::lexer::lex;
 use crate::model::{
-    AsyncMessage, CallKind, Divider, Group, IMPLICIT_STARTER, Participant, ReturnMessage,
-    Statement, ZenumlModel,
+    AsyncMessage, CallKind, CoreRecovery, Divider, Group, IMPLICIT_STARTER, LateAlias, Participant,
+    ReturnMessage, Statement, ZenumlModel,
 };
 use crate::tokens::*;
 use crate::values::{acc_descr_value, acc_title_value};
@@ -34,6 +34,11 @@ pub const ZENUML_PARSE: &str = "ZENUML_PARSE";
 pub const ZENUML_UNCLOSED_BLOCK: &str = "ZENUML_UNCLOSED_BLOCK";
 /// A closing `}` has no matching `{`.
 pub const ZENUML_UNEXPECTED_CLOSER: &str = "ZENUML_UNEXPECTED_CLOSER";
+/// A line still being typed that ZenUML draws anyway, such as a fragment header with no body
+/// (`if(x)`, `par`): drawn as far as it goes, with this warning.
+pub const ZENUML_INCOMPLETE: &str = "ZENUML_INCOMPLETE";
+/// A group colour that is not a CSS hex colour.
+pub const ZENUML_INVALID_GROUP_COLOR: &str = "ZENUML_INVALID_GROUP_COLOR";
 /// More than one `@Starter` declaration appeared; the latest one is used.
 pub const ZENUML_DUPLICATE_STARTER: &str = "ZENUML_DUPLICATE_STARTER";
 /// A participant width was non-finite, non-positive, or above the supported maximum.
@@ -177,6 +182,11 @@ pub(crate) struct BuildState {
     pub has_implicit_starter: bool,
     pub participants: Vec<Participant>,
     pub by_id: HashMap<String, usize>,
+    pub emoji_by_id: HashMap<String, String>,
+    pub late_aliases: Vec<LateAlias>,
+    pub creation_labels: Vec<(String, String)>,
+    /// The AST id of the last finished top-level statement.
+    pub last_top_ast: Option<String>,
     pub groups: Vec<Group>,
     pub participant_mentions: HashMap<String, usize>,
     pub edge_counts: HashMap<String, usize>,
@@ -231,6 +241,8 @@ pub(crate) struct CallSpec {
     pub initial_end: usize,
     pub depth: usize,
     pub mark_created: bool,
+    pub targets_virtual_starter: bool,
+    pub core_creation_label: Option<String>,
 }
 
 /// A return message's fields before it is emitted.
@@ -264,6 +276,10 @@ pub(crate) struct Parser<'a> {
     pub diags: Vec<Diagnostic>,
     pub b: BuildState,
     pending: Vec<String>,
+    matched_parens: Option<HashSet<usize>>,
+    explicit_starter_ends_head: bool,
+    root_closers: Option<Vec<usize>>,
+    next_root_closer: usize,
     pub max_nodes: f64,
     pub max_edges: f64,
     pub max_depth: f64,
@@ -307,6 +323,10 @@ pub fn parse(
         // (upstream's stack overflows into a LIMIT error instead).
         max_depth: limits.max_depth.min(HARD_DEPTH),
         depth_reported: false,
+        matched_parens: None,
+        explicit_starter_ends_head: false,
+        root_closers: None,
+        next_root_closer: 0,
     };
     p.parse_header();
     let mut top = Vec::new();
@@ -314,11 +334,21 @@ pub fn parse(
     diags.append(&mut p.diags);
     let front_title = pre.front_matter.as_ref().and_then(|f| f.title.clone());
     let b = p.b;
+    let mut participants = b.participants;
+    for participant in &mut participants {
+        participant.emoji = b.emoji_by_id.get(&participant.id).cloned();
+    }
+    let core_recovery =
+        (!b.late_aliases.is_empty() || !b.creation_labels.is_empty()).then_some(CoreRecovery {
+            late_aliases: b.late_aliases,
+            creation_labels: b.creation_labels,
+        });
     let model = ZenumlModel {
         title: b.title.or(front_title),
         starter: b.starter,
         has_implicit_starter: b.has_implicit_starter,
-        participants: b.participants,
+        core_recovery,
+        participants,
         groups: b.groups,
         statements: top,
         acc_title: b.acc_title,
@@ -396,6 +426,34 @@ pub(crate) fn decode_string(raw: &str) -> Decoded {
     }
 }
 
+/// Whether `text` is one `"…"` string: `/^"(?:[^"\\]|\\.|"")*"$/`.
+fn is_quoted_string(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let n = chars.len();
+    if n < 2 || chars[0] != '"' || chars[n - 1] != '"' {
+        return false;
+    }
+    let mut i = 1;
+    while i < n - 1 {
+        match chars[i] {
+            '\\' => {
+                if i + 1 >= n || matches!(chars[i + 1], '\n' | '\r' | '\u{2028}' | '\u{2029}') {
+                    return false;
+                }
+                i += 2;
+            }
+            '"' => {
+                if chars[i + 1] != '"' {
+                    return false;
+                }
+                i += 2;
+            }
+            _ => i += 1,
+        }
+    }
+    i == n - 1
+}
+
 /// A ZenUML comment's text without its `//` and one leading space.
 pub(crate) fn decode_comment(raw: &str) -> String {
     let body = raw.strip_prefix("//").unwrap_or(raw);
@@ -435,6 +493,23 @@ fn annotator_kind(name: &str) -> &'static str {
         "starter" => "starter",
         "cloud" => "cloud",
         _ => "participant",
+    }
+}
+
+/// Sections ZenUML rejects without a `{ … }` body, unlike `if(x)` or `par`.
+fn is_body_required(span_kind: &str) -> bool {
+    matches!(span_kind, "try" | "catch" | "finally")
+}
+
+/// The AST id of a statement.
+fn statement_ast(stmt: &Statement) -> String {
+    match stmt {
+        Statement::Call(c) => c.ast.clone(),
+        Statement::Async(a) => a.ast.clone(),
+        Statement::Return(r) => r.ast.clone(),
+        Statement::Fragment(f) => f.ast.clone(),
+        Statement::Ref(r) => r.ast.clone(),
+        Statement::Divider(d) => d.ast.clone(),
     }
 }
 
@@ -651,19 +726,80 @@ impl<'a> Parser<'a> {
         );
     }
 
+    /// The `[emoji]` token right before the current token, as written.
+    pub(crate) fn emoji_before(&self) -> Option<String> {
+        let idx = self.c.pos.checked_sub(1)?;
+        if self.c.tokens.kind.get(idx).copied() != Some(EMOJI) {
+            return None;
+        }
+        Some(self.text_at(
+            self.c.tokens.start[idx] as usize,
+            self.c.tokens.end[idx] as usize,
+        ))
+    }
+
+    /// Preserves source shortcodes skipped as trivia without adding skipped comments to a label.
+    pub(crate) fn leading_label_emoji(&self) -> String {
+        let tokens = &self.c.tokens;
+        let mut glyphs = Vec::new();
+        let mut i = self.c.pos;
+        while i > 0 && TRIVIA.has(tokens.kind[i - 1]) {
+            i -= 1;
+            if tokens.kind[i] == EMOJI {
+                glyphs.push(self.text_at(tokens.start[i] as usize, tokens.end[i] as usize));
+            }
+        }
+        glyphs.reverse();
+        glyphs.join(" ")
+    }
+
+    /// Whether the current statement reaches the end, allowing trailing blank lines.
+    pub(crate) fn at_editable_end(&self, pos: usize) -> bool {
+        let tokens = &self.c.tokens;
+        for &k in tokens.kind.iter().take(tokens.len()).skip(pos) {
+            if k == kind::EOF {
+                return true;
+            }
+            if k != kind::NEWLINE && !TRIVIA.has(k) {
+                return false;
+            }
+        }
+        true
+    }
+
     /// A name: an identifier or a string.
     pub(crate) fn read_name(&mut self, what: &str) -> R<Named> {
-        if self.c.at(IDENT) {
+        self.read_name_for(what, true)
+    }
+
+    /// Reads a name; a `[emoji]` before it is recorded for a participant unless `participant` is
+    /// false.
+    pub(crate) fn read_name_for(&mut self, what: &str, participant: bool) -> R<Named> {
+        let emoji = self.emoji_before();
+        let read = if self.c.at(IDENT) {
             let span = self.c.span();
             let name = self.cur_text();
             self.c.next();
-            return Ok(Named { name, span });
+            Named { name, span }
+        } else if self.c.at(STRING) {
+            self.read_string_token()
+        } else {
+            let f = self.found();
+            return self.fail(format!("Expected {what}, got {f}."), self.c.span());
+        };
+        if participant && let Some(emoji) = emoji {
+            self.note_emoji(&read.name, &emoji);
         }
-        if self.c.at(STRING) {
-            return Ok(self.read_string_token());
-        }
-        let f = self.found();
-        self.fail(format!("Expected {what}, got {f}."), self.c.span())
+        Ok(read)
+    }
+
+    /// Records the `[emoji]` written before a participant name; the first one wins.
+    pub(crate) fn note_emoji(&mut self, id: &str, emoji: &str) {
+        let inner = emoji.get(1..emoji.len().saturating_sub(1)).unwrap_or("");
+        self.b
+            .emoji_by_id
+            .entry(id.to_owned())
+            .or_insert_with(|| js_trim(inner).to_owned());
     }
 
     fn read_method_name(&mut self) -> R<String> {
@@ -674,51 +810,90 @@ impl<'a> Parser<'a> {
                 self.c.span(),
             );
         }
+        let emoji = self.emoji_before().unwrap_or_default();
         if self.c.at(STRING) {
-            return Ok(self.read_string_token().name);
+            return Ok(emoji + &self.read_string_token().name);
         }
         let name = self.cur_text();
         self.c.next();
-        Ok(name)
+        Ok(emoji + &name)
+    }
+
+    fn has_closing_paren(&mut self, open: usize) -> bool {
+        if self.matched_parens.is_none() {
+            let mut stack = Vec::new();
+            let mut matched = HashSet::new();
+            let kinds = &self.c.tokens.kind;
+            for (i, &k) in kinds.iter().enumerate().skip(open) {
+                if k == LPAREN {
+                    stack.push(i);
+                }
+                if k == RPAREN
+                    && let Some(o) = stack.pop()
+                {
+                    matched.insert(o);
+                }
+            }
+            self.matched_parens = Some(matched);
+        }
+        self.matched_parens
+            .as_ref()
+            .is_some_and(|set| set.contains(&open))
     }
 
     /// A `(…)` with balanced parentheses and its text, trimmed.
     pub(crate) fn read_paren_text(&mut self, what: &str) -> R<ParenText> {
+        self.read_paren_text_with(what, false)
+    }
+
+    pub(crate) fn read_paren_text_with(
+        &mut self,
+        what: &str,
+        reject_open_at_eof: bool,
+    ) -> R<ParenText> {
         if !self.c.at(LPAREN) {
             let f = self.found();
             return self.fail(format!("Expected `(` for {what}, got {f}."), self.c.span());
         }
+        let matched = self.has_closing_paren(self.c.pos);
         let open_end = self.c.end();
         let open_span = self.c.span();
         self.c.next();
         let mut depth = 1usize;
+        let mut first_line_break = None;
         while !self.c.at(kind::EOF) && depth > 0 {
+            if self.c.at(kind::NEWLINE) && !matched {
+                first_line_break = Some(self.c.pos);
+                break;
+            }
+            if self.c.at(RPAREN) && depth == 1 {
+                let close_start = self.c.start();
+                let close_end = self.c.end();
+                self.c.next();
+                return Ok(ParenText {
+                    text: js_trim(&self.text_at(open_end, close_start)).to_owned(),
+                    end: close_end,
+                });
+            }
             if self.c.at(LPAREN) {
                 depth += 1;
             } else if self.c.at(RPAREN) {
                 depth -= 1;
-                if depth == 0 {
-                    let close_start = self.c.start();
-                    let close_end = self.c.end();
-                    self.c.next();
-                    return Ok(ParenText {
-                        text: js_trim(&self.text_at(open_end, close_start)).to_owned(),
-                        end: close_end,
-                    });
-                }
-            } else if self.c.at(STRING) {
-                let decoded = decode_string(&self.cur_text());
-                if decoded.unclosed {
-                    self.report_unclosed_string(self.c.span());
-                }
+            } else if self.c.at(STRING) && decode_string(&self.cur_text()).unclosed {
+                self.report_unclosed_string(self.c.span());
             }
             self.c.next();
         }
-        self.error(
-            format!("Unclosed `(` in {what}; expected `)`."),
-            open_span,
-            ZENUML_PARSE,
-        );
+        // A missing closing parenthesis cannot consume all subsequent statements.
+        if let Some(at) = first_line_break {
+            self.c.pos = at;
+        }
+        let message = format!("Unclosed `(` in {what}; expected `)`.");
+        if reject_open_at_eof && first_line_break.is_none() {
+            self.error(message, open_span, ZENUML_PARSE);
+        } else {
+            self.warning(message, open_span, ZENUML_INCOMPLETE);
+        }
         Ok(ParenText {
             text: js_trim(&self.text_at(open_end, self.c.start())).to_owned(),
             end: self.c.start(),
@@ -845,6 +1020,9 @@ impl<'a> Parser<'a> {
                 self.c.next();
                 continue;
             }
+            if ctx.depth == 0 && !stop_at_rbrace {
+                self.b.last_top_ast = out.last().map(statement_ast);
+            }
             if self.parse_one_statement(ctx, out).is_err() {
                 self.clear_comments();
                 self.recover_statement();
@@ -874,7 +1052,9 @@ impl<'a> Parser<'a> {
             GROUP => self.parse_group(ctx.depth),
             IF => self.parse_if_fragment(ctx, out),
             WHILE | FOR | FOR_EACH | LOOP => self.parse_single_section_fragment(ctx, out, true),
-            OPT | PAR | CRITICAL | SECTION => self.parse_single_section_fragment(ctx, out, false),
+            OPT | PAR | CRITICAL | SECTION | LBRACE => {
+                self.parse_single_section_fragment(ctx, out, false)
+            }
             TRY => self.parse_try_fragment(ctx, out),
             REF => self.parse_ref_statement(out),
             RETURN => self.parse_return(ctx.caller.clone(), ctx.parent_caller.clone(), out),
@@ -886,8 +1066,10 @@ impl<'a> Parser<'a> {
                 },
                 out,
             ),
-            ANNOTATOR => self.parse_annotator_statement(out),
-            STEREOTYPE => self.parse_participant_decl(None).map(|_| ()),
+            ANNOTATOR => self.parse_annotator_statement(ctx.depth == 0, out),
+            STEREOTYPE => self
+                .parse_participant_decl(None, false, ctx.depth == 0)
+                .map(|_| ()),
             MODIFIER => self.parse_modifier_statement(ctx, out),
             IDENT | STRING => self.parse_ident_or_string_statement(ctx, out),
             _ => {
@@ -897,22 +1079,28 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// A `{ … }` block whose `{` is the current token (upstream's `parseBlock`).
+    /// A `{ … }` block whose `{` is the current token (upstream's `parseBlock`). A missing `{`
+    /// is a warning for fragments that may still be typed, and an error for `try` and `catch`.
     pub(crate) fn parse_block(
         &mut self,
         caller: Option<String>,
         parent: Option<String>,
         depth: usize,
+        span_kind: &str,
+        span_start: Option<usize>,
     ) -> R<Block> {
-        if !self.c.at(LBRACE) {
-            let f = self.found();
-            return self.fail(
-                format!("Expected `{{` to open a block, got {f}."),
-                self.c.span(),
-            );
+        let has_opener = self.c.at(LBRACE);
+        if !has_opener
+            && !(depth == 0 && is_body_required(span_kind) && self.can_recover_root_block())
+        {
+            return Ok(self.missing_block(span_kind, span_start));
         }
         let open = self.c.span();
-        self.c.next();
+        if has_opener {
+            self.c.next();
+        } else {
+            self.report_missing_opener();
+        }
         if (depth + 1) as f64 > self.max_depth {
             self.report_depth_limit(depth + 1, open);
             self.skip_balanced_block();
@@ -928,15 +1116,66 @@ impl<'a> Parser<'a> {
         };
         self.parse_statements(&inner, &mut statements, true);
         if self.c.at(RBRACE) {
+            if !has_opener {
+                self.warning(
+                    "Recovered `}` after a missing block opener.",
+                    self.c.span(),
+                    ZENUML_UNEXPECTED_CLOSER,
+                );
+            }
             self.c.next();
             return Ok(Block { statements });
         }
-        self.error(
+        self.warning(
             "Unclosed `{` block; expected `}`.",
             open,
             ZENUML_UNCLOSED_BLOCK,
         );
         Ok(Block { statements })
+    }
+
+    fn report_missing_opener(&mut self) {
+        let f = self.found();
+        self.error(
+            format!("Expected `{{` to open a block, got {f}."),
+            self.c.span(),
+            ZENUML_PARSE,
+        );
+    }
+
+    fn missing_block(&mut self, span_kind: &str, span_start: Option<usize>) -> Block {
+        let end = self.c.start();
+        let span = Span {
+            start: span_start.unwrap_or(end),
+            end,
+        };
+        if is_body_required(span_kind) {
+            self.report_missing_opener();
+        } else {
+            self.warning(
+                format!("`{span_kind}` has no `{{ … }}` body yet; it is drawn empty."),
+                span,
+                ZENUML_INCOMPLETE,
+            );
+        }
+        Block {
+            statements: Vec::new(),
+        }
+    }
+
+    /// A surviving, unpaired closer is evidence of a deleted opening brace.
+    fn can_recover_root_block(&mut self) -> bool {
+        if self.root_closers.is_none() {
+            self.root_closers = Some(unmatched_closing_braces(&self.c.tokens, self.c.pos));
+        }
+        let pos = self.c.pos;
+        let closers = self.root_closers.as_deref().unwrap_or(&[]);
+        while self.next_root_closer < closers.len() && closers[self.next_root_closer] < pos {
+            self.next_root_closer += 1;
+        }
+        closers
+            .get(self.next_root_closer)
+            .is_some_and(|&next| self.c.tokens.kind[next] == RBRACE)
     }
 
     fn parse_title(&mut self) {
@@ -990,15 +1229,16 @@ impl<'a> Parser<'a> {
         }));
     }
 
-    fn parse_annotator_statement(&mut self, out: &mut Vec<Statement>) -> R<()> {
+    fn parse_annotator_statement(&mut self, top: bool, out: &mut Vec<Statement>) -> R<()> {
         let raw = self.cur_text();
         if is_return_annotator(&raw) {
             return self.parse_annotated_return(out);
         }
         if is_starter_annotator(&raw) && self.c.peek_kind(1) == LPAREN {
+            self.explicit_starter_ends_head = true;
             return self.parse_starter_call();
         }
-        self.parse_participant_decl(None).map(|_| ())
+        self.parse_participant_decl(None, false, top).map(|_| ())
     }
 
     fn parse_annotated_return(&mut self, out: &mut Vec<Statement>) -> R<()> {
@@ -1006,14 +1246,26 @@ impl<'a> Parser<'a> {
         self.c.next();
         self.skip_separators(true);
         let comment = self.take_comment();
+        if self.c.at(kind::EOF) {
+            // ZenUML rejects a bare `@return` too, so this one stays an error.
+            let f = self.found();
+            self.error(
+                format!("Expected a sender participant after `@return`, got {f}."),
+                self.c.span(),
+                ZENUML_PARSE,
+            );
+            return Err(Stop);
+        }
         let sender = self.read_name("a sender participant after `@return`")?;
         self.ref_participant(&sender.name, sender.span);
         if !self.c.eat(ARROW) && !self.c.eat(RETURN_ARROW) {
             let f = self.found();
-            return self.fail(
+            self.error(
                 format!("Expected `->` or `-->` in `@return` message, got {f}."),
                 self.c.span(),
+                ZENUML_PARSE,
             );
+            return Err(Stop);
         }
         self.finish_explicit_return(&sender.name, start, "a target participant", comment, out)
     }
@@ -1022,7 +1274,9 @@ impl<'a> Parser<'a> {
         self.clear_comments();
         self.c.next(); // @Starter
         self.c.next(); // (
+        self.skip_newlines();
         let target = self.read_name("a starter participant name")?;
+        self.skip_newlines();
         if self.c.at(RPAREN) {
             self.c.next();
         } else {
@@ -1123,15 +1377,44 @@ impl<'a> Parser<'a> {
         if (self.c.at(IDENT) || self.c.at(STRING)) && self.c.peek_kind(1) == DOT {
             return self.parse_sync_call(call, out);
         }
-        let comment = self.take_comment();
-        let msg = self.read_arrow_target(
+        if self.c.at(kind::NEWLINE) {
+            self.error(
+                "Expected a target participant after `->`, got a line break.",
+                self.c.span(),
+                ZENUML_PARSE,
+            );
+            return Ok(());
+        }
+        self.finish_async(
             &sender.name,
             sender.span.start,
             "a target participant after `->`",
-        )?;
+            out,
+        )
+    }
+
+    /// `C: text`: an async message from the active participant (ZenUML's implied sender).
+    fn parse_implied_async(&mut self, ctx: &Ctx, out: &mut Vec<Statement>) -> R<()> {
+        let sender = match &ctx.caller {
+            Some(c) => c.clone(),
+            None => self.top_level_caller(),
+        };
+        let start = self.c.start();
+        self.finish_async(&sender, start, "a target participant", out)
+    }
+
+    fn finish_async(
+        &mut self,
+        sender: &str,
+        start: usize,
+        target_what: &str,
+        out: &mut Vec<Statement>,
+    ) -> R<()> {
+        let comment = self.take_comment();
+        let msg = self.read_arrow_target(sender, start, target_what)?;
         out.push(Statement::Async(AsyncMessage {
             ast: msg.ast,
-            from: sender.name,
+            from: sender.to_owned(),
             to: msg.to,
             label: msg.label,
             comment,
@@ -1149,6 +1432,7 @@ impl<'a> Parser<'a> {
         let start = self.c.start();
         let mut end = self.c.end();
         self.c.next();
+        let prefix = self.leading_label_emoji();
         let expr_start = self.c.start();
         let mut expr_end = expr_start;
         while !is_stmt_end(self.c.kind()) {
@@ -1162,10 +1446,13 @@ impl<'a> Parser<'a> {
             end = self.c.end();
             self.c.next();
         }
-        let label = if expr_end > expr_start {
-            js_trim(&self.text_at(expr_start, expr_end)).to_owned()
+        let value = self.return_label(expr_start, expr_end);
+        let label = if !prefix.is_empty() && !value.is_empty() {
+            format!("{prefix} {value}")
+        } else if !prefix.is_empty() {
+            prefix
         } else {
-            String::new()
+            value
         };
         let from = match caller {
             Some(c) => c,
@@ -1187,6 +1474,20 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
+    /// The text of a return value; a value that is one quoted string is drawn without its quotes.
+    fn return_label(&self, start: usize, end: usize) -> String {
+        let text = if end > start {
+            js_trim(&self.text_at(start, end)).to_owned()
+        } else {
+            String::new()
+        };
+        if is_quoted_string(&text) {
+            decode_string(&text).value
+        } else {
+            text
+        }
+    }
+
     fn emit_return(&mut self, info: ReturnInfo, out: &mut Vec<Statement>) {
         out.push(Statement::Return(ReturnMessage {
             ast: info.ast,
@@ -1202,8 +1503,18 @@ impl<'a> Parser<'a> {
         let comment = self.take_comment();
         let start = call.assign.start.unwrap_or(self.c.start());
         self.c.next(); // new
-        let target = self.read_name("a participant name after `new`")?;
-        self.ref_participant(&target.name, target.span);
+        let emoji = self.emoji_before();
+        let target = self.read_name_for("a participant name after `new`", false)?;
+        // ZenUML names an assigned creation `name:Type`, so two objects of one type get two
+        // lifelines.
+        let to = match &call.assign.assignee {
+            None => target.name.clone(),
+            Some(assignee) => format!("{assignee}:{}", target.name),
+        };
+        if let Some(emoji) = &emoji {
+            self.note_emoji(&to, emoji);
+        }
+        self.ref_participant(&to, target.span);
         let (args, end) =
             self.read_optional_paren_args("constructor arguments", target.span.end)?;
         let from = match call.caller {
@@ -1214,7 +1525,7 @@ impl<'a> Parser<'a> {
             CallSpec {
                 kind: CallKind::Create,
                 from,
-                to: target.name,
+                to,
                 args,
                 assign: call.assign,
                 comment,
@@ -1222,6 +1533,8 @@ impl<'a> Parser<'a> {
                 initial_end: end,
                 depth: call.depth,
                 mark_created: true,
+                targets_virtual_starter: false,
+                core_creation_label: emoji.map(|e| format!("{e} {}", target.name)),
             },
             out,
         )
@@ -1239,14 +1552,7 @@ impl<'a> Parser<'a> {
                 self.c.span(),
             );
         }
-        let method = self.read_method_name()?;
-        let method_end = self
-            .c
-            .tokens
-            .end
-            .get(self.c.pos.saturating_sub(1))
-            .map_or(target.span.end, |&v| v as usize);
-        let (args, end) = self.read_optional_paren_args("method arguments", method_end)?;
+        let (method, args, end) = self.read_call_chain(target.span.end)?;
         let from = match call.caller {
             Some(c) => c,
             None => self.top_level_caller(),
@@ -1263,6 +1569,73 @@ impl<'a> Parser<'a> {
                 initial_end: end,
                 depth: call.depth,
                 mark_created: false,
+                targets_virtual_starter: false,
+                core_creation_label: None,
+            },
+            out,
+        )
+    }
+
+    /// `m`, `m(args)` or a chain such as `m1().m2(x)`: ZenUML draws a chain as one call labelled
+    /// with the whole chain, so the text before the last call joins the method name.
+    fn read_call_chain(&mut self, fallback_end: usize) -> R<(String, Option<String>, usize)> {
+        if self.at_editable_end(self.c.pos) {
+            self.warning(
+                "Expected a method name after `.`.",
+                self.c.span(),
+                ZENUML_INCOMPLETE,
+            );
+            return Ok((String::new(), None, self.last_end(fallback_end)));
+        }
+        let mut method = self.read_method_name()?;
+        let end = self.last_end(fallback_end);
+        let (mut args, mut end) = self.read_optional_paren_args("method arguments", end)?;
+        while self.c.at(DOT) {
+            self.c.next();
+            let head = match &args {
+                None => method,
+                Some(a) => format!("{method}({a})"),
+            };
+            method = format!("{head}.{}", self.read_method_name()?);
+            let last = self.last_end(fallback_end);
+            (args, end) = self.read_optional_paren_args("method arguments", last)?;
+        }
+        Ok((method, args, end))
+    }
+
+    fn last_end(&self, fallback: usize) -> usize {
+        self.c
+            .tokens
+            .end
+            .get(self.c.pos.saturating_sub(1))
+            .map_or(fallback, |&v| v as usize)
+    }
+
+    /// `doWork` or `doWork { … }`: a self call written without parentheses.
+    fn parse_bare_self_call(&mut self, call: CallCtx, out: &mut Vec<Statement>) -> R<()> {
+        let comment = self.take_comment();
+        let emoji = self.emoji_before().unwrap_or_default();
+        let name = self.read_name_for("a method name", false)?;
+        let active = match call.caller {
+            Some(c) => c,
+            None => self.top_level_caller(),
+        };
+        self.finish_call(
+            CallSpec {
+                kind: CallKind::Sync {
+                    method: emoji + &name.name,
+                },
+                from: active.clone(),
+                to: active,
+                args: None,
+                assign: call.assign,
+                comment,
+                start: name.span.start,
+                initial_end: name.span.end,
+                depth: call.depth,
+                mark_created: false,
+                targets_virtual_starter: call.depth == 0 && self.explicit_starter_ends_head,
+                core_creation_label: None,
             },
             out,
         )
@@ -1289,6 +1662,8 @@ impl<'a> Parser<'a> {
                 initial_end: paren.end,
                 depth: call.depth,
                 mark_created: false,
+                targets_virtual_starter: call.depth == 0 && self.explicit_starter_ends_head,
+                core_creation_label: None,
             },
             out,
         )
@@ -1307,8 +1682,24 @@ impl<'a> Parser<'a> {
         if spec.mark_created {
             self.mark_created(&spec.to, &ast);
         }
-        let block = if self.c.at(LBRACE) {
-            self.parse_block(Some(spec.to.clone()), Some(spec.from.clone()), spec.depth)?
+        let has_block = self.c.at(LBRACE);
+        if let Some(label) = spec.core_creation_label
+            && !has_block
+        {
+            self.b.creation_labels.push((ast.clone(), label));
+        }
+        let kind_name = match spec.kind {
+            CallKind::Sync { .. } => "sync",
+            CallKind::Create => "create",
+        };
+        let block = if has_block {
+            self.parse_block(
+                Some(spec.to.clone()),
+                Some(spec.from.clone()),
+                spec.depth,
+                kind_name,
+                Some(spec.start),
+            )?
         } else {
             Block {
                 statements: Vec::new(),
@@ -1323,6 +1714,8 @@ impl<'a> Parser<'a> {
             assignee: spec.assign.assignee,
             assignee_type: spec.assign.assignee_type,
             comment: spec.comment,
+            has_block,
+            targets_virtual_starter: spec.targets_virtual_starter,
             statements: block.statements,
         }));
         Ok(())
@@ -1341,6 +1734,9 @@ impl<'a> Parser<'a> {
             depth: ctx.depth,
             assign: Assign::default(),
         };
+        if k1 == COLON {
+            return self.parse_implied_async(ctx, out);
+        }
         if k1 == DOT {
             return self.parse_sync_call(call, out);
         }
@@ -1350,7 +1746,20 @@ impl<'a> Parser<'a> {
         if self.try_parse_assignment(ctx, k1, out)? {
             return Ok(());
         }
-        self.parse_participant_decl(None).map(|_| ())
+        if self.starts_participant_decl(k1, ctx.depth, out.is_empty()) {
+            self.parse_participant_decl(None, ctx.depth == 0, ctx.depth == 0)
+                .map(|_| ())
+        } else {
+            self.parse_bare_self_call(call, out)
+        }
+    }
+
+    fn starts_participant_decl(&self, next: u16, depth: usize, no_statements: bool) -> bool {
+        // Alias and styling syntax make the declaration explicit even after a message.
+        next == AS
+            || next == COLOR
+            || next == NUMBER
+            || (depth == 0 && !self.explicit_starter_ends_head && no_statements)
     }
 
     fn try_parse_assignment(&mut self, ctx: &Ctx, k1: u16, out: &mut Vec<Statement>) -> R<bool> {
@@ -1459,6 +1868,9 @@ impl<'a> Parser<'a> {
             if k1 == LPAREN {
                 return self.parse_self_sync_call(call, out);
             }
+            if is_stmt_end(k1) {
+                return self.parse_bare_self_call(call, out);
+            }
         }
         let f = self.found();
         self.fail(
@@ -1486,21 +1898,51 @@ impl<'a> Parser<'a> {
         self.parse_sync_call(next, out)
     }
 
-    fn parse_participant_decl(&mut self, group_id: Option<String>) -> R<String> {
+    fn parse_participant_decl(
+        &mut self,
+        group_id: Option<String>,
+        allow_anonymous_section: bool,
+        top: bool,
+    ) -> R<String> {
         self.clear_comments();
         let prefixes = self.read_participant_prefixes();
         let name = self.read_name("a participant name")?;
         let alias = if self.c.eat(AS) {
-            Some(self.read_alias()?)
+            self.read_alias_or_incomplete()?
         } else {
             None
         };
         let style = self.read_participant_style();
-        self.assert_stmt_end("participant declaration")?;
+        if self.cur_text() == "-" && self.at_editable_end(self.c.pos + 1) {
+            self.warning(
+                "Incomplete message arrow.",
+                self.c.span(),
+                ZENUML_INCOMPLETE,
+            );
+            self.c.next();
+        }
+        let starts_participant = matches!(self.c.kind(), IDENT | STRING | ANNOTATOR | STEREOTYPE);
+        if !starts_participant && !(allow_anonymous_section && self.c.at(LBRACE)) {
+            self.assert_stmt_end("participant declaration")?;
+        }
         let id = name.name.clone();
-        self.declare_participant(DeclInfo {
+        let after = if group_id.is_none() && top {
+            self.b.last_top_ast.clone()
+        } else {
+            None
+        };
+        let late_alias = match (&after, &alias) {
+            (Some(after), Some(_))
+                if !prefixes.is_starter && style.color.is_none() && style.width.is_none() =>
+            {
+                Some((after.clone(), self.participant_before_declaration(&id)))
+            }
+            _ => None,
+        };
+        let alias_text = alias.map(|a| a.0);
+        let ast = self.declare_participant(DeclInfo {
             id: id.clone(),
-            label: alias.map(|a| a.0),
+            label: alias_text.clone(),
             kind: Some(prefixes.kind),
             annotator: prefixes.annotator,
             stereotype: prefixes.stereotype,
@@ -1511,7 +1953,39 @@ impl<'a> Parser<'a> {
             inherited_kind: prefixes.inherited,
             name_span: name.span,
         });
+        if let (Some((after, previous)), Some(label)) = (late_alias, alias_text) {
+            self.b.late_aliases.push(LateAlias {
+                after,
+                previous,
+                ast,
+                name: id.clone(),
+                label,
+            });
+        }
         Ok(id)
+    }
+
+    /// The participant as it stood before a declaration, with its `[emoji]`.
+    fn participant_before_declaration(&self, id: &str) -> Option<Participant> {
+        let mut previous = self.b.participants[*self.b.by_id.get(id)?].clone();
+        if let Some(emoji) = self.b.emoji_by_id.get(id) {
+            previous.emoji = Some(emoji.clone());
+        }
+        Some(previous)
+    }
+
+    /// `A as` at the end of the text: the alias is still being typed, so `A` is declared as is.
+    fn read_alias_or_incomplete(&mut self) -> R<Option<(String, usize)>> {
+        if !self.at_editable_end(self.c.pos) {
+            return self.read_alias().map(Some);
+        }
+        let f = self.found();
+        self.warning(
+            format!("Expected a participant alias after `as`, got {f}."),
+            self.c.span(),
+            ZENUML_INCOMPLETE,
+        );
+        Ok(None)
     }
 
     /// An alias after `as`: its text and where it ends.
@@ -1527,14 +2001,10 @@ impl<'a> Parser<'a> {
                 self.c.span(),
             );
         }
-        let start = self.c.start();
-        let mut end = self.c.end();
+        let text = self.cur_text();
+        let end = self.c.end();
         self.c.next();
-        while self.c.at(IDENT) {
-            end = self.c.end();
-            self.c.next();
-        }
-        Ok((js_trim(&self.text_at(start, end)).to_owned(), end))
+        Ok((text, end))
     }
 
     fn read_participant_prefixes(&mut self) -> Prefixes {
@@ -1632,57 +2102,109 @@ impl<'a> Parser<'a> {
             self.skip_balanced_block();
             return Ok(());
         }
-        let (participants, _end) = self.parse_group_body(&group_id, open);
-        self.b.groups.push(Group {
-            id: group_id.clone(),
-            label: header.label,
-            color: header.color,
-            participants,
-            ast: group_id,
-        });
+        let (participants, closed) = self.parse_group_body(&group_id, open, depth);
+        if closed || !participants.is_empty() {
+            self.b.groups.push(Group {
+                id: group_id.clone(),
+                label: header.label,
+                color: header.color,
+                participants,
+                ast: group_id,
+            });
+        }
         Ok(())
     }
 
     fn read_group_header(&mut self) -> R<GroupHeader> {
         let mut header = GroupHeader::default();
-        while self.c.at(IDENT) || self.c.at(STRING) || self.c.at(COLOR) {
-            if self.c.at(COLOR) {
-                header.color = Some(self.cur_text());
-                self.c.next();
+        while self.c.at(IDENT) || self.c.at(STRING) || self.c.at(COLOR) || self.cur_text() == "#" {
+            if self.c.at(COLOR) || self.cur_text() == "#" {
+                if let Some(color) = self.read_group_color() {
+                    header.color = Some(color);
+                }
             } else {
-                let read = self.read_name("a group name")?;
-                header.label = Some(match header.label {
+                let emoji = self.emoji_before();
+                let read = self.read_name_for("a group name", false)?;
+                let part = match emoji {
                     None => read.name,
-                    Some(l) => format!("{l} {}", read.name),
+                    Some(e) => format!("{e} {}", read.name),
+                };
+                header.label = Some(match header.label {
+                    None => part,
+                    Some(l) => format!("{l} {part}"),
                 });
             }
         }
         Ok(header)
     }
 
-    fn parse_group_body(&mut self, group_id: &str, open: Span) -> (Vec<String>, usize) {
+    fn read_group_color(&mut self) -> Option<String> {
+        let start = self.c.start();
+        let mut end = self.c.end();
+        self.c.next();
+        while self.c.start() == end && (self.c.at(IDENT) || self.c.at(NUMBER)) {
+            end = self.c.end();
+            self.c.next();
+        }
+        let color = self.text_at(start, end);
+        if is_hex_color(&color) {
+            return Some(color);
+        }
+        self.warning(
+            "invalid group color: expected a CSS hex color",
+            Span { start, end },
+            ZENUML_INVALID_GROUP_COLOR,
+        );
+        None
+    }
+
+    fn parse_group_body(
+        &mut self,
+        group_id: &str,
+        open: Span,
+        depth: usize,
+    ) -> (Vec<String>, bool) {
         let mut participants = Vec::new();
+        let mut nested = false;
         loop {
             self.skip_separators(false);
             if self.c.at(kind::EOF) || self.c.at(RBRACE) {
                 break;
             }
-            match self.parse_participant_decl(Some(group_id.to_owned())) {
-                Ok(name) => participants.push(name),
-                Err(Stop) => self.recover_statement(),
+            let group = self.c.at(GROUP);
+            nested |= group;
+            let result = if group {
+                self.parse_group(depth + 1)
+            } else {
+                let owner = (!nested).then(|| group_id.to_owned());
+                self.parse_participant_decl(owner.clone(), false, false)
+                    .map(|id| {
+                        if owner.is_some() {
+                            participants.push(id);
+                        }
+                    })
+            };
+            if result.is_err() {
+                self.recover_statement();
             }
         }
         if self.c.at(RBRACE) {
-            let end = self.c.end();
+            if nested {
+                self.warning(
+                    "Participant groups cannot nest. Recovered the nested declaration as a separate group.",
+                    self.c.span(),
+                    ZENUML_INCOMPLETE,
+                );
+            }
             self.c.next();
-            return (participants, end);
+            return (participants, !nested);
         }
-        self.error(
+        self.warning(
             "Unclosed `group` block; expected `}`.",
             open,
-            ZENUML_UNCLOSED_BLOCK,
+            ZENUML_INCOMPLETE,
         );
-        (participants, self.c.start())
+        (participants, false)
     }
 
     // ---- the model's builder ------------------------------------------------------------
@@ -1740,6 +2262,7 @@ impl<'a> Parser<'a> {
             annotator: None,
             stereotype: None,
             color: None,
+            emoji: None,
             width: None,
             group_id: None,
             is_starter: None,
@@ -1786,6 +2309,7 @@ impl<'a> Parser<'a> {
                     annotator: None,
                     stereotype: None,
                     color: None,
+                    emoji: None,
                     width: None,
                     group_id: None,
                     is_starter: None,
@@ -1854,6 +2378,13 @@ impl<'a> Parser<'a> {
             }
         }
     }
+}
+
+/// Whether `text` is a CSS hex colour of 3, 4, 6 or 8 digits.
+fn is_hex_color(text: &str) -> bool {
+    text.strip_prefix('#').is_some_and(|hex| {
+        matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|b| b.is_ascii_hexdigit())
+    })
 }
 
 /// A group's header: its label and colour.

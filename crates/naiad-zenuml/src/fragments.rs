@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/parser/fragments.ts`.
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/parser/fragments.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Fragment (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`)
@@ -29,9 +29,18 @@ impl<'a> Parser<'a> {
             ));
         }
         if self.c.at(STRING) {
-            return Ok(Some(self.read_string_token().name));
+            let prefix = self.leading_label_emoji();
+            let name = self.read_string_token().name;
+            return Ok(Some(
+                [prefix, name]
+                    .into_iter()
+                    .filter(|part| !part.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            ));
         }
         if self.c.at(IDENT) {
+            let prefix = self.leading_label_emoji();
             let start = self.c.start();
             let mut end = self.c.end();
             self.c.next();
@@ -39,7 +48,12 @@ impl<'a> Parser<'a> {
                 end = self.c.end();
                 self.c.next();
             }
-            return Ok(Some(js_trim(&self.text_at(start, end)).to_owned()));
+            let label = js_trim(&self.text_at(start, end)).to_owned();
+            return Ok(Some(if prefix.is_empty() {
+                label
+            } else {
+                format!("{prefix} {label}")
+            }));
         }
         Ok(None)
     }
@@ -52,8 +66,16 @@ impl<'a> Parser<'a> {
         kind: &str,
         label: Option<String>,
         ctx: &Ctx,
+        block_kind: &str,
+        start: usize,
     ) -> R<()> {
-        let block = self.parse_block(ctx.caller.clone(), ctx.parent_caller.clone(), ctx.depth)?;
+        let block = self.parse_block(
+            ctx.caller.clone(),
+            ctx.parent_caller.clone(),
+            ctx.depth,
+            block_kind,
+            Some(start),
+        )?;
         let ast = self.stmt_ast_id();
         sections.push(FragmentSection {
             kind: kind.to_owned(),
@@ -86,15 +108,28 @@ impl<'a> Parser<'a> {
     /// An `if` fragment with its `else if` and `else` branches.
     pub(crate) fn parse_if_fragment(&mut self, ctx: &Ctx, out: &mut Vec<Statement>) -> R<()> {
         let comment = self.take_comment();
+        let start = self.c.start();
         self.c.next(); // if
         let cond = if self.c.at(LPAREN) {
-            Some(self.read_paren_text("`if` condition")?.text)
+            Some(
+                self.read_paren_text_with("`if` condition", ctx.depth > 0)?
+                    .text,
+            )
         } else {
             None
         };
+        // ZenUML needs `(` after `if`; only `if()` and `if(x)` may have their body still to come.
+        if cond.is_none() && !self.c.at(LBRACE) {
+            let f = self.found();
+            self.error(
+                format!("Expected `(` after `if`, got {f}."),
+                self.c.span(),
+                ZENUML_PARSE,
+            );
+        }
         self.skip_newlines();
         let mut sections = Vec::new();
-        self.append_section(&mut sections, "if", cond.clone(), ctx)?;
+        self.append_section(&mut sections, "if", cond.clone(), ctx, "if", start)?;
         // The first block was parsed with the `if` kind; the branches follow it.
         loop {
             self.skip_newlines();
@@ -112,6 +147,7 @@ impl<'a> Parser<'a> {
 
     /// One `else` or `else if` branch; `true` when it was an `else if`.
     fn parse_else_branch(&mut self, ctx: &Ctx, sections: &mut Vec<FragmentSection>) -> R<bool> {
+        let sec_start = self.c.start();
         self.c.next(); // else
         let is_else_if = self.c.eat(IF);
         let kind = if is_else_if { "else if" } else { "else" };
@@ -121,7 +157,7 @@ impl<'a> Parser<'a> {
             None
         };
         self.skip_newlines();
-        self.append_section(sections, kind, label, ctx)?;
+        self.append_section(sections, kind, label, ctx, kind, sec_start)?;
         Ok(is_else_if)
     }
 
@@ -134,17 +170,29 @@ impl<'a> Parser<'a> {
         is_loop: bool,
     ) -> R<()> {
         let comment = self.take_comment();
+        let start = self.c.start();
         let fragment = if is_loop {
             "loop"
         } else {
             fragment_kind_of(self.c.kind())
         };
-        let keyword = self.cur_text();
-        self.c.next();
-        let label = self.read_optional_fragment_label(&keyword)?;
+        let anonymous = self.c.at(LBRACE);
+        let keyword = if anonymous {
+            "section".to_owned()
+        } else {
+            self.cur_text()
+        };
+        if !anonymous {
+            self.c.next();
+        }
+        let label = if anonymous {
+            None
+        } else {
+            self.read_optional_fragment_label(&keyword)?
+        };
         self.skip_newlines();
         let mut sections = Vec::new();
-        self.append_section(&mut sections, &keyword, label.clone(), ctx)?;
+        self.append_section(&mut sections, &keyword, label.clone(), ctx, fragment, start)?;
         self.emit_fragment(out, fragment, label, comment, sections);
         Ok(())
     }
@@ -152,15 +200,17 @@ impl<'a> Parser<'a> {
     /// A `try` fragment with its `catch` and `finally` sections.
     pub(crate) fn parse_try_fragment(&mut self, ctx: &Ctx, out: &mut Vec<Statement>) -> R<()> {
         let comment = self.take_comment();
+        let start = self.c.start();
         self.c.next(); // try
         self.skip_newlines();
         let mut sections = Vec::new();
-        self.append_section(&mut sections, "try", None, ctx)?;
+        self.append_section(&mut sections, "try", None, ctx, "try", start)?;
         loop {
             self.skip_newlines();
             if !self.c.at(CATCH) {
                 break;
             }
+            let sec_start = self.c.start();
             self.c.next();
             let label = if self.c.at(LPAREN) {
                 Some(self.read_paren_text("`catch` parameter")?.text)
@@ -168,76 +218,76 @@ impl<'a> Parser<'a> {
                 None
             };
             self.skip_newlines();
-            self.append_section(&mut sections, "catch", label, ctx)?;
+            self.append_section(&mut sections, "catch", label, ctx, "catch", sec_start)?;
         }
         self.skip_newlines();
         if self.c.at(FINALLY) {
+            let sec_start = self.c.start();
             self.c.next();
             self.skip_newlines();
-            self.append_section(&mut sections, "finally", None, ctx)?;
+            self.append_section(&mut sections, "finally", None, ctx, "finally", sec_start)?;
         }
         self.emit_fragment(out, "try", None, comment, sections);
         Ok(())
     }
 
-    /// The `(A, B)` participants of a `ref`, each one referenced; returns them with the end.
-    fn read_ref_participants(&mut self, initial_end: usize) -> R<(Vec<String>, usize)> {
-        let mut participants = Vec::new();
-        if !self.c.eat(LPAREN) {
-            return Ok((participants, initial_end));
+    fn read_ref_argument(&mut self, what: &str) -> R<crate::parser::Named> {
+        if let Some(emoji) = self.emoji_before() {
+            let f = format!("Expected {what} in `ref(...)`, got `{emoji}`.");
+            return self.fail(f, self.c.span());
         }
-        while !self.c.at(RPAREN) && !self.c.at(naiad_core::parser_kit::kind::EOF) {
-            let read = self.read_name("a participant name in `ref(...)`")?;
-            self.ref_participant(&read.name, read.span);
-            participants.push(read.name);
-            if !self.c.eat(COMMA) {
-                break;
-            }
-        }
-        if self.c.at(RPAREN) {
-            let end = self.c.end();
-            self.c.next();
-            return Ok((participants, end));
-        }
-        let f = self.found();
-        self.error(
-            format!("Expected `)` after `ref` participants, got {f}."),
-            self.c.span(),
-            ZENUML_PARSE,
-        );
-        Ok((participants, initial_end))
+        self.read_name_for(&format!("{what} in `ref(...)`"), false)
     }
 
-    /// The label of a `ref`: a string, or the text up to the end of the statement.
-    fn read_ref_label(&mut self, initial_end: usize) -> (String, usize) {
-        if self.c.at(STRING) {
-            let s = self.read_string_token();
-            return (s.name, s.span.end);
+    fn reject_ref_tail(&mut self) -> R<()> {
+        if is_stmt_end(self.c.kind()) || (!self.c.at(STRING) && self.emoji_before().is_none()) {
+            return Ok(());
         }
-        if is_stmt_end(self.c.kind()) {
-            return (String::new(), initial_end);
+        // A caption is ambiguous with a bare self call only when it has no statement syntax.
+        if matches!(
+            self.c.peek_kind(1),
+            DOT | LPAREN | LBRACE | ARROW | RETURN_ARROW | COLON | EQUALS | AS | COLOR | NUMBER
+        ) {
+            return Ok(());
         }
-        let label_start = self.c.start();
-        let mut end = initial_end;
-        let mut label_end = label_start;
-        while !is_stmt_end(self.c.kind()) {
-            label_end = self.c.end();
-            end = self.c.end();
-            self.c.next();
-        }
-        (
-            js_trim(&self.text_at(label_start, label_end)).to_owned(),
-            end,
+        self.fail(
+            "Write the reference title as the first argument of `ref(...)`.",
+            self.c.span(),
         )
     }
 
-    /// A `ref(…) label` statement.
+    /// A `ref(title, A, B)` statement.
     pub(crate) fn parse_ref_statement(&mut self, out: &mut Vec<Statement>) -> R<()> {
         let comment = self.take_comment();
-        let init_end = self.c.end();
         self.c.next(); // ref
-        let (participants, part_end) = self.read_ref_participants(init_end)?;
-        let (label, _end) = self.read_ref_label(part_end);
+        if !self.c.eat(LPAREN) {
+            let f = self.found();
+            return self.fail(format!("Expected `(` after `ref`, got {f}."), self.c.span());
+        }
+        self.skip_newlines();
+        let label = self.read_ref_argument("a title")?.name;
+        let mut covered = Vec::new();
+        self.skip_newlines();
+        while self.c.eat(COMMA) {
+            self.skip_newlines();
+            if self.c.at(RPAREN) {
+                break;
+            }
+            covered.push(self.read_ref_argument("a participant name")?);
+            self.skip_newlines();
+        }
+        if !self.c.at(RPAREN) {
+            let f = self.found();
+            return self.fail(
+                format!("Expected `)` after `ref` arguments, got {f}."),
+                self.c.span(),
+            );
+        }
+        self.c.next();
+        for read in &covered {
+            self.ref_participant(&read.name, read.span);
+        }
+        let participants = covered.into_iter().map(|read| read.name).collect();
         let ast = self.ref_ast_id();
         out.push(Statement::Ref(Reference {
             ast,
@@ -245,6 +295,6 @@ impl<'a> Parser<'a> {
             label,
             comment,
         }));
-        Ok(())
+        self.reject_ref_tail()
     }
 }

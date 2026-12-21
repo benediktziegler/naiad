@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/index.ts` and `src/plugin.ts`.
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/index.ts` and `src/plugin.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! ZenUML sequence diagrams for naiad, a Rust port of [Mermaid](https://mermaid.js.org) v13
@@ -9,6 +9,7 @@
 //! at the repository root.
 
 mod config;
+mod emoji;
 mod fragments;
 mod layout;
 mod lexer;
@@ -21,8 +22,8 @@ mod values;
 pub use config::ZenumlConfig;
 pub use model::*;
 pub use parser::{
-    ZENUML_DUPLICATE_STARTER, ZENUML_INVALID_WIDTH, ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK,
-    ZENUML_UNEXPECTED_CLOSER, parse,
+    ZENUML_DUPLICATE_STARTER, ZENUML_INCOMPLETE, ZENUML_INVALID_GROUP_COLOR, ZENUML_INVALID_WIDTH,
+    ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER, parse,
 };
 
 use naiad_core::preprocess::Preprocessed;
@@ -96,13 +97,25 @@ pub fn render_preprocessed(
         });
     }
     let theme = Theme::with_tables(theme, &[&tables::ZENUML], id, &mut diagnostics);
-    let ctx = layout::Ctx {
-        theme: &theme,
-        measurer,
+    let ctx = layout::Ctx::new(&theme, measurer);
+    let (laid, metrics) = match layout::layout_zenuml(&model, config, &ctx) {
+        Ok(laid) => laid,
+        Err(layout::LayoutError::TooMuchWork) => {
+            diagnostics.push(Diagnostic::error(
+                "LAYOUT_LIMIT",
+                "The diagram is too large to lay out: naiad stops the layout after a bounded \
+                 amount of work.",
+                naiad_core::Range::default(),
+            ));
+            return Err(Error::Parse { diagnostics });
+        }
+        Err(layout::LayoutError::Limit(d)) => {
+            diagnostics.push(d);
+            return Err(Error::Parse { diagnostics });
+        }
     };
-    let laid = layout::layout_zenuml(&model, config, &ctx);
-    let m = layout::Metrics::new(config, &theme);
     let mut warnings = diagnostics;
-    let svg = render::render(&model, &laid, config, &theme, &m, id, &mut warnings);
+    warnings.extend(theme.inline().take());
+    let svg = render::render(&model, &laid, &metrics, config, &theme, id, &mut warnings);
     Ok(Rendered { svg, warnings })
 }

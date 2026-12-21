@@ -1,9 +1,9 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The ZenUML token kinds, numbered from `FIRST_DIAGRAM_KIND` as upstream numbers them.
 
-use naiad_core::parser_kit::{FIRST_DIAGRAM_KIND, KindSet, kind};
+use naiad_core::parser_kit::{FIRST_DIAGRAM_KIND, KindSet, TokenStream, kind};
 
 const F: u16 = FIRST_DIAGRAM_KIND;
 
@@ -101,6 +101,43 @@ pub const STRING: u16 = F + 44;
 pub const NUMBER: u16 = F + 45;
 /// Identifier (participant, method, variable, type).
 pub const IDENT: u16 = F + 46;
+/// `[rocket]` emoji shortcode before a name (skipped as trivia; the parser looks it up).
+pub const EMOJI: u16 = F + 47;
 
-/// Trivia skipped by the parser: `%%` comments, directives and spaces.
-pub const TRIVIA: KindSet = KindSet::of(&[kind::COMMENT, kind::DIRECTIVE, kind::SPACE]);
+/// Trivia skipped by the parser: `%%` comments, directives, spaces and emoji shortcodes.
+pub const TRIVIA: KindSet = KindSet::of(&[kind::COMMENT, kind::DIRECTIVE, kind::SPACE, EMOJI]);
+
+/// Unpaired braces and exception boundaries from `start` on, excluding tokens inside arguments
+/// (`unmatchedClosingBraces`): a `catch`, `finally` or `}` outside every open `{`.
+pub fn unmatched_closing_braces(tokens: &TokenStream, start: usize) -> Vec<usize> {
+    let mut closers = Vec::new();
+    let (mut depth, mut parens) = (0usize, 0usize);
+    for (index, &k) in tokens
+        .kind
+        .iter()
+        .enumerate()
+        .take(tokens.len())
+        .skip(start)
+    {
+        if k == LPAREN {
+            parens += 1;
+        }
+        if parens > 0 {
+            if k == RPAREN {
+                parens -= 1;
+            }
+            continue;
+        }
+        if depth == 0 && matches!(k, CATCH | FINALLY | RBRACE) {
+            closers.push(index);
+            continue;
+        }
+        if k == LBRACE {
+            depth += 1;
+        }
+        if k == RBRACE {
+            depth = depth.saturating_sub(1);
+        }
+    }
+    closers
+}

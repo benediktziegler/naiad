@@ -1,0 +1,6 @@
+[
+  {
+    "code": "ZENUML_UNCLOSED_BLOCK",
+    "message": "Unclosed `{` block; expected `}`."
+  }
+]

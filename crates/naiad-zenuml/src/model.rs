@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The ZenUML model: participants, groups and the statements that draw messages, fragments,
@@ -43,6 +43,8 @@ pub struct Participant {
     pub stereotype: Option<String>,
     /// The colour as written, such as `#E0F7FA`.
     pub color: Option<String>,
+    /// The `[shortcode]` written before its name (without the brackets); the first one wins.
+    pub emoji: Option<String>,
     /// The explicit width, when written and in range.
     pub width: Option<f64>,
     /// The enclosing group's id.
@@ -103,6 +105,10 @@ pub struct Call {
     pub assignee_type: Option<String>,
     /// The comment above the statement.
     pub comment: Option<String>,
+    /// Whether a `{` block followed it, even an empty one.
+    pub has_block: bool,
+    /// Whether it is a self call on the explicit `@Starter` written at the top level.
+    pub targets_virtual_starter: bool,
     /// The statements in its block.
     pub statements: Vec<Statement>,
 }
@@ -220,6 +226,8 @@ pub struct ZenumlModel {
     pub starter: Option<String>,
     /// Whether top-level calls use [`IMPLICIT_STARTER`].
     pub has_implicit_starter: bool,
+    /// What the ZenUML Core compatibility projection needs to redraw recovered syntax.
+    pub core_recovery: Option<CoreRecovery>,
     /// The participants, in order of first appearance.
     pub participants: Vec<Participant>,
     /// The groups, in source order.
@@ -230,4 +238,65 @@ pub struct ZenumlModel {
     pub acc_title: Option<String>,
     /// `accDescr`, when written.
     pub acc_descr: Option<String>,
+}
+
+/// A participant alias written after other statements (`A as Alias` once messages exist):
+/// ZenUML Core reads it as two self calls instead.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LateAlias {
+    /// The AST id of the top-level statement the alias follows.
+    pub after: String,
+    /// The participant as it stood before the declaration.
+    pub previous: Option<Participant>,
+    /// The AST id of the declaration.
+    pub ast: String,
+    /// The participant's name.
+    pub name: String,
+    /// The alias.
+    pub label: String,
+}
+
+/// The recovery data of `coreRecovery`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CoreRecovery {
+    /// The late aliases, in source order.
+    pub late_aliases: Vec<LateAlias>,
+    /// The label ZenUML Core draws for a `new [emoji] Type` message, by message AST id.
+    pub creation_labels: Vec<(String, String)>,
+}
+
+impl Statement {
+    /// Its AST id.
+    pub fn ast(&self) -> &str {
+        match self {
+            Statement::Call(s) => &s.ast,
+            Statement::Async(s) => &s.ast,
+            Statement::Return(s) => &s.ast,
+            Statement::Fragment(s) => &s.ast,
+            Statement::Ref(s) => &s.ast,
+            Statement::Divider(s) => &s.ast,
+        }
+    }
+
+    /// The comment above it.
+    pub fn comment(&self) -> Option<&str> {
+        match self {
+            Statement::Call(s) => s.comment.as_deref(),
+            Statement::Async(s) => s.comment.as_deref(),
+            Statement::Return(s) => s.comment.as_deref(),
+            Statement::Fragment(s) => s.comment.as_deref(),
+            Statement::Ref(s) => s.comment.as_deref(),
+            Statement::Divider(s) => s.comment.as_deref(),
+        }
+    }
+
+    /// Its sender and receiver, for the statements that have them (`'from' in stmt`).
+    pub fn endpoints(&self) -> Option<(&str, &str)> {
+        match self {
+            Statement::Call(s) => Some((&s.from, &s.to)),
+            Statement::Async(s) => Some((&s.from, &s.to)),
+            Statement::Return(s) => Some((&s.from, &s.to)),
+            _ => None,
+        }
+    }
 }

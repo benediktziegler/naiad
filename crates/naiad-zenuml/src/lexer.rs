@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/parser/lexer.ts` (the hand-written
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/parser/lexer.ts` (the hand-written
 // linear-time lexer), with the character classes of `@mermaid-js/core/parser-kit`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -39,6 +39,8 @@ const C_GT: u32 = 62;
 const C_AT: u32 = 64;
 const C_BACKSLASH: u32 = 92;
 const C_UNDERSCORE: u32 = 95;
+const C_LBRACKET: u32 = 91;
+const C_RBRACKET: u32 = 93;
 const LBRACE_C: u32 = 123;
 const RBRACE_C: u32 = 125;
 
@@ -71,10 +73,6 @@ enum LineMode {
 
 fn is_blank(c: u32) -> bool {
     c == C_SPACE || c == C_TAB
-}
-
-fn is_paren_space(c: u32) -> bool {
-    c == C_SPACE || c == C_TAB || c == C_LF || c == C_CR
 }
 
 fn is_letter(c: u32) -> bool {
@@ -198,17 +196,50 @@ fn block_comment_end(src: &[u16], i: usize) -> usize {
     }
 }
 
-/// Where a `<<…>>` stereotype starting at `i` ends, if it has a non-empty body on its line.
-fn stereotype_end(src: &[u16], i: usize) -> Option<usize> {
-    let stop = line_end(src, i);
-    let mut j = i + 2;
-    while j < stop {
-        if cu(src, j) == C_GT && cu(src, j + 1) == C_GT {
-            return (j > i + 2).then_some(j + 2);
+/// The end of a `[name]` shortcode on one line that a name follows (`[rocket]Prod`, `[x] q`).
+/// ZenUML reads brackets only there, so any other `[` stays an error.
+fn emoji_end(src: &[u16], pos: usize) -> Option<usize> {
+    let mut i = pos + 1;
+    while i < src.len() {
+        let c = cu(src, i);
+        if c == C_RBRACKET {
+            break;
         }
-        j += 1;
+        if c == C_LBRACKET || c == C_LF || c == C_CR {
+            return None;
+        }
+        i += 1;
     }
-    None
+    if i >= src.len() || i == pos + 1 {
+        return None;
+    }
+    let end = i + 1;
+    let mut next = end;
+    while cu(src, next) == C_SPACE || cu(src, next) == C_TAB {
+        next += 1;
+    }
+    let c = cu(src, next);
+    (is_ident_start(c) || c == C_DQUOTE).then_some(end)
+}
+
+/// JavaScript's `\s` for one UTF-16 code unit.
+fn js_space(c: u32) -> bool {
+    matches!(
+        c,
+        9 | 10
+            | 11
+            | 12
+            | 13
+            | 32
+            | 0xa0
+            | 0x1680
+            | 0x2028
+            | 0x2029
+            | 0x202f
+            | 0x205f
+            | 0x3000
+            | 0xfeff
+    ) || (0x2000..=0x200a).contains(&c)
 }
 
 fn ident_end(src: &[u16], i: usize) -> usize {
@@ -250,17 +281,21 @@ fn number_or_digit_ident(src: &[u16], i: usize) -> (u16, usize) {
     (NUMBER, digits_end)
 }
 
-/// Whether `title` ending at `end` starts a diagram title line (`title Demo`).
+/// Whether `title` ending at `end` starts a diagram title line (`title Demo`). A bare `title`
+/// line is an empty title, as in ZenUML.
 fn is_title_line(src: &[u16], end: usize) -> bool {
-    if !is_blank(cu(src, end)) {
-        return false;
-    }
     let next = scan_while(src, end, is_blank);
     if next >= src.len() {
-        return false;
+        return true;
     }
     let c = cu(src, next);
-    if matches!(c, C_LF | C_CR | C_EQUALS | C_DOT | C_LPAREN | C_COLON) {
+    if c == C_LF || c == C_CR {
+        return true;
+    }
+    if next == end {
+        return false;
+    }
+    if matches!(c, C_EQUALS | C_DOT | C_LPAREN | C_COLON) {
         return false;
     }
     if c != C_DASH {
@@ -331,6 +366,8 @@ struct Lexer<'a> {
     line_mode: Option<LineMode>,
     at_line_start: bool,
     directive_end: HashMap<usize, usize>,
+    stereotype_line_end: isize,
+    stereotype_close: isize,
     w: TokenWriter,
 }
 
@@ -354,9 +391,6 @@ impl Lexer<'_> {
     }
 
     fn step_whitespace(&mut self, pos: usize, ch: u32) -> Option<usize> {
-        if self.paren_depth > 0 {
-            return is_paren_space(ch).then(|| scan_while(self.src, pos, is_paren_space));
-        }
         if is_blank(ch) {
             return Some(scan_while(self.src, pos, is_blank));
         }
@@ -450,6 +484,7 @@ impl Lexer<'_> {
             C_LT => self.scan_stereotype(pos),
             C_AT => self.scan_annotator(pos),
             C_HASH => self.scan_color(pos),
+            C_LBRACKET => self.scan_emoji(pos),
             _ => None,
         }
     }
@@ -466,8 +501,29 @@ impl Lexer<'_> {
         if cu(self.src, pos + 1) != C_LT {
             return None;
         }
-        let end = stereotype_end(self.src, pos)?;
-        Some(self.emit(pos, end, STEREOTYPE))
+        // A run of '<' without a matching delimiter must scan the line only once.
+        let open = (pos + 2) as isize;
+        if pos as isize >= self.stereotype_line_end {
+            self.stereotype_line_end = line_end(self.src, pos) as isize;
+            self.stereotype_close = pos as isize;
+        }
+        if self.stereotype_close < open {
+            let mut at = open;
+            while at < self.stereotype_line_end
+                && !(cu(self.src, at as usize) == C_GT && cu(self.src, at as usize + 1) == C_GT)
+            {
+                at += 1;
+            }
+            self.stereotype_close = at;
+        }
+        if self.stereotype_close < self.stereotype_line_end && self.stereotype_close > open {
+            return Some(self.emit(pos, self.stereotype_close as usize + 2, STEREOTYPE));
+        }
+        let mut next = open;
+        while next < self.stereotype_line_end && js_space(cu(self.src, next as usize)) {
+            next += 1;
+        }
+        (next == self.stereotype_line_end).then(|| self.emit(pos, open as usize, STEREOTYPE))
     }
 
     fn scan_annotator(&mut self, pos: usize) -> Option<usize> {
@@ -483,6 +539,11 @@ impl Lexer<'_> {
             ANNOTATOR
         };
         Some(self.emit(pos, end, k))
+    }
+
+    fn scan_emoji(&mut self, pos: usize) -> Option<usize> {
+        let end = emoji_end(self.src, pos)?;
+        Some(self.emit(pos, end, EMOJI))
     }
 
     fn scan_color(&mut self, pos: usize) -> Option<usize> {
@@ -609,6 +670,8 @@ pub(crate) fn lex(src: &[u16], from: usize, directives: &[(usize, usize)]) -> To
         line_mode: None,
         at_line_start: true,
         directive_end: directives.iter().copied().collect(),
+        stereotype_line_end: -1,
+        stereotype_close: -1,
         w: TokenWriter::new(src.len() / 4),
     };
     let mut pos = from;
