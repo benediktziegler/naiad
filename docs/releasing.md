@@ -44,7 +44,7 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
 | Workflow | File | Publishes | Needs |
 | --- | --- | --- | --- |
 | Release wheels | `release-wheels.yml` | `pynaiad` wheels + sdist to PyPI | environment `pypi`, PyPI trusted publisher |
-| Release npm | `release-npm.yml` | `@naiad-rs/web` to npm | environment `npm`, npm trusted publisher |
+| Release npm | `release-npm.yml` | `@naiad-rs/web` staged on npm; approve it on npmjs.com | environment `npm`, npm trusted publisher (stage publish only) |
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
 
