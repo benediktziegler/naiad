@@ -841,7 +841,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      7,
      8
@@ -6767,7 +6767,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 3 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      19,
      20
@@ -8165,7 +8165,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      14,
      15
@@ -8694,7 +8694,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 8 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      87,
      88
@@ -8990,7 +8990,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      7,
      8
@@ -13272,7 +13272,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 4 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      27,
      28
@@ -15205,7 +15205,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 6 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      64,
      65
@@ -15463,7 +15463,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 8 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      72,
      73
@@ -15658,7 +15658,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 7 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      66,
      67
@@ -16690,7 +16690,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"`. Add `\"` after the field's text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text.",
     "range": [
      9,
      10

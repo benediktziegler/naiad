@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/direction/labelAnchoring.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/direction/labelAnchoring.ts`, with
+// @mermaid-js/core 13.0.0's changes (bend clearance, straight joins, sampled label positions).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `anchorLabelsToPolyline`: puts each edge's label node on a segment of its route.
@@ -8,6 +9,7 @@ use std::cmp::Ordering;
 
 use crate::jsnum;
 
+use super::super::edge_routing;
 use super::super::lanes::LaneModel;
 use super::super::phases::js_sort;
 use super::super::{LEdge, LNode, P, Rect};
@@ -24,6 +26,39 @@ const LABEL_PLACEMENT_BUFFER: f64 = 3.0;
 const LABEL_LANE_MARGIN: f64 = 1.0;
 const LABEL_ENDPOINT_CLEARANCE: f64 = 12.0;
 const ALONG_SEGMENT_TS: [f64; 9] = [0.5, 0.25, 0.75, 0.05, 0.95, 0.15, 0.85, 0.1, 0.9];
+/// The fractions of a leg a label is sampled at once the fixed positions miss: middle first.
+const RANGE_TS: [f64; 5] = [0.5, 0.25, 0.75, 0.1, 0.9];
+/// The fractions a label is tried at when the middle of a leg is taken: its middle, then ends.
+const OFF_MIDDLE: [f64; 3] = [0.5, 0.0, 1.0];
+/// Bend clearance around a rounded corner: `drawRoute` uses a circular arc of tangent length
+/// `CORNER_RADIUS` (5 px), and `CORNER_RADIUS * sqrt(2)` (~7.07 px) is v12's bend-clearance
+/// margin kept for parity.
+const LABEL_BEND_CLEARANCE: f64 = edge_routing::CORNER_RADIUS * std::f64::consts::SQRT_2;
+
+/// Whether `b` lies on a straight run from `a` to `c`: the line neither turns there nor doubles
+/// back.
+fn is_straight_join(a: P, b: P, c: P) -> bool {
+    let first = (b.x - a.x, b.y - a.y);
+    let second = (c.x - b.x, c.y - b.y);
+    // The cross product over the chord is how far `b` lies off the line from `a` to `c`.
+    let chord = jsnum::hypot(c.x - a.x, c.y - a.y);
+    first.0 * second.0 + first.1 * second.1 > 0.0
+        && (first.0 * second.1 - first.1 * second.0).abs() < EPS * chord
+}
+
+/// The route without consecutive duplicates or straight-through joins, so each segment ends at
+/// a bend.
+fn without_straight_joins(route: &[P]) -> Vec<P> {
+    let points = dedupe(route, EPS);
+    (0..points.len())
+        .filter(|&i| {
+            i == 0
+                || i + 1 == points.len()
+                || !is_straight_join(points[i - 1], points[i], points[i + 1])
+        })
+        .map(|i| points[i])
+        .collect()
+}
 
 fn sign(v: f64) -> f64 {
     if v > 0.0 {
@@ -165,9 +200,11 @@ pub fn anchor_labels_to_polyline(edges: &[LEdge], nodes: &mut [LNode], map: &Nod
         let Some(li) = map.get(label_id) else {
             continue;
         };
-        let Some(pts) = edge.points.as_deref() else {
+        let Some(route) = edge.points.as_deref() else {
             continue;
         };
+        let pts_owned = without_straight_joins(route);
+        let pts = pts_owned.as_slice();
         if pts.len() < 2 {
             continue;
         }
@@ -198,10 +235,7 @@ pub fn anchor_labels_to_polyline(edges: &[LEdge], nodes: &mut [LNode], map: &Nod
             continue;
         }
         let middle: Vec<Cand> = if segs.len() >= 3 {
-            segs.iter()
-                .copied()
-                .filter(|s| s.idx > 0 && s.idx < segs.len() - 1)
-                .collect()
+            segs[1..segs.len() - 1].to_vec()
         } else {
             segs.clone()
         };
@@ -270,40 +304,78 @@ pub fn anchor_labels_to_polyline(edges: &[LEdge], nodes: &mut [LNode], map: &Nod
             let cr = rect_from_center_size(clamped.x, clamped.y, lw, lh);
             inside_inclusive(anchor, &cr).then(|| (lane_id.clone(), clamped, cr))
         };
+        let label_half = |s: &Cand| if s.horizontal { lw / 2.0 } else { lh / 2.0 };
+        let distance = |s: &Cand, anchor: P, e: P| {
+            if s.horizontal {
+                (anchor.x - e.x).abs()
+            } else {
+                (anchor.y - e.y).abs()
+            }
+        };
+        // A label keeps its box off the bends at either end of its segment, where the line turns.
+        let clears_bends = |s: &Cand, anchor: P| {
+            let bends = [
+                (s.pos != first_pos).then(|| pts[s.idx]),
+                (s.pos != last_pos).then(|| pts[s.idx + 1]),
+            ];
+            bends
+                .into_iter()
+                .flatten()
+                .all(|bend| distance(s, anchor, bend) + EPS >= label_half(s) + LABEL_BEND_CLEARANCE)
+        };
         let clears_endpoints = |s: &Cand, anchor: P| {
-            let half = if s.horizontal { lw / 2.0 } else { lh / 2.0 };
-            let required = half + LABEL_ENDPOINT_CLEARANCE;
-            let dist = |e: P| {
-                if s.horizontal {
-                    (anchor.x - e.x).abs()
+            let required = label_half(s) + LABEL_ENDPOINT_CLEARANCE;
+            if s.pos == first_pos && distance(s, anchor, pts[s.idx]) + EPS < required {
+                return false;
+            }
+            if s.pos == last_pos && distance(s, anchor, pts[s.idx + 1]) + EPS < required {
+                return false;
+            }
+            clears_bends(s, anchor)
+        };
+        // Where along a leg the label clears both ends: the fixed positions can all miss a narrow
+        // range, so the range itself is sampled. `end_clearance` is what the box keeps from a
+        // route end; a bend always gets its own.
+        let clear_range_ts = |s: &Cand, end_clearance: f64, fractions: &[f64]| -> Vec<f64> {
+            if fractions.is_empty() {
+                return Vec::new();
+            }
+            let bend_clearance = label_half(s) + LABEL_BEND_CLEARANCE;
+            let low = (if s.pos == first_pos {
+                end_clearance
+            } else {
+                bend_clearance
+            }) / s.length;
+            let high = 1.0
+                - (if s.pos == last_pos {
+                    end_clearance
                 } else {
-                    (anchor.y - e.y).abs()
-                }
-            };
-            if s.pos == first_pos && dist(pts[s.idx]) + EPS < required {
-                return false;
+                    bend_clearance
+                }) / s.length;
+            if low > high + EPS {
+                return Vec::new();
             }
-            if s.pos == last_pos && dist(pts[s.idx + 1]) + EPS < required {
-                return false;
+            if high - low <= EPS {
+                return vec![(low + high) / 2.0];
             }
-            true
+            fractions.iter().map(|f| low + (high - low) * f).collect()
         };
         let overlaps_placed = |placed: &[(String, Rect)], rect: &Rect| {
             placed
                 .iter()
                 .any(|(id, r)| id != label_id && rects_overlap(rect, r))
         };
-        let try_pool = |placed: &[(String, Rect)], pool: &[Cand]| -> Option<(String, P)> {
-            for s in rank(pool) {
-                for t in ALONG_SEGMENT_TS {
-                    let anchor = at_t(&s, t);
-                    if !clears_endpoints(&s, anchor) {
-                        continue;
-                    }
-                    let Some((lane, a, rect)) = placement(anchor) else {
+        // The first place along `s` at one of `ts` that the label clears.
+        let try_segment =
+            |placed: &[(String, Rect)], s: &Cand, ts: &[f64]| -> Option<(String, P)> {
+                for &t in ts {
+                    let Some((lane, a, rect)) = placement(at_t(s, t)) else {
                         continue;
                     };
-                    if overlaps_own_marker(&rect, pts) || overlaps_placed(placed, &rect) {
+                    if !clears_endpoints(s, a)
+                        || overlaps_own_marker(&rect, pts)
+                        || overlaps_placed(placed, &rect)
+                    {
                         continue;
                     }
                     if !(overlaps_foreign_node(label_id, &rect)
@@ -312,26 +384,49 @@ pub fn anchor_labels_to_polyline(edges: &[LEdge], nodes: &mut [LNode], map: &Nod
                         return Some((lane, a));
                     }
                 }
+                None
+            };
+        let try_pool = |placed: &[(String, Rect)], pool: &[Cand]| -> Option<(String, P)> {
+            for s in rank(pool) {
+                let sampled =
+                    clear_range_ts(&s, label_half(&s) + LABEL_ENDPOINT_CLEARANCE, &RANGE_TS);
+                if let Some(found) = try_segment(placed, &s, &ALONG_SEGMENT_TS)
+                    .or_else(|| try_segment(placed, &s, &sampled))
+                {
+                    return Some(found);
+                }
             }
             None
         };
         let fallback = |placed: &[(String, Rect)],
                         pool: &[Cand],
                         require: bool,
-                        allow_edge: bool|
+                        allow_edge: bool,
+                        off_middle: &[f64]|
          -> Option<(String, P)> {
             for s in rank(pool) {
-                let anchor = s.mid;
-                if require && !clears_endpoints(&s, anchor) {
-                    continue;
-                }
-                if let Some((lane, a, rect)) = placement(anchor)
-                    && !overlaps_own_marker(&rect, pts)
-                    && !overlaps_placed(placed, &rect)
-                    && !overlaps_foreign_node(label_id, &rect)
-                    && (allow_edge || !overlaps_foreign_edge(&edge.id, &rect))
-                {
-                    return Some((lane, a));
+                let offs = if off_middle.is_empty() {
+                    Vec::new()
+                } else {
+                    clear_range_ts(&s, 0.0, off_middle)
+                };
+                for anchor in std::iter::once(s.mid).chain(offs.iter().map(|&t| at_t(&s, t))) {
+                    let Some((lane, a, rect)) = placement(anchor) else {
+                        continue;
+                    };
+                    let clears = if require {
+                        clears_endpoints(&s, a)
+                    } else {
+                        clears_bends(&s, a)
+                    };
+                    if clears
+                        && !overlaps_own_marker(&rect, pts)
+                        && !overlaps_placed(placed, &rect)
+                        && !overlaps_foreign_node(label_id, &rect)
+                        && (allow_edge || !overlaps_foreign_edge(&edge.id, &rect))
+                    {
+                        return Some((lane, a));
+                    }
                 }
             }
             None
@@ -344,15 +439,20 @@ pub fn anchor_labels_to_polyline(edges: &[LEdge], nodes: &mut [LNode], map: &Nod
                     None
                 }
             })
-            .or_else(|| fallback(&placed, &segs, true, false))
-            .or_else(|| fallback(&placed, &segs, false, false))
-            .or_else(|| fallback(&placed, &segs, false, true));
+            .or_else(|| fallback(&placed, &segs, true, false, &[]))
+            .or_else(|| fallback(&placed, &segs, false, false, &[]))
+            .or_else(|| fallback(&placed, &segs, false, true, &[]))
+            // Last, so a label placed by the stages above stays there: the ends of what the bends leave.
+            .or_else(|| fallback(&placed, &segs, false, false, &OFF_MIDDLE));
         if let Some((lane, a)) = chosen {
             let n = &mut nodes[li];
             n.x = Some(a.x);
             n.y = Some(a.y);
             n.parent_id = Some(lane);
-            let rect = rect_from_center_size(a.x, a.y, lw, lh);
+        }
+        // A label with no place keeps its box where it was, and later labels keep off it.
+        if let (Some(x), Some(y)) = (nodes[li].x, nodes[li].y) {
+            let rect = rect_from_center_size(x, y, lw, lh);
             if let Some(p) = placed.iter_mut().find(|(id, _)| id == label_id) {
                 p.1 = rect;
             } else {

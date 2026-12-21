@@ -105,7 +105,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `WARDLEY-BETA`; a Wardley map starts with `wardley-beta`, in lower case.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `WARDLEY-BETA`; a Wardley map starts with `wardley` (or `wardley-beta`), in lower case.",
     "range": [
      0,
      12
@@ -625,7 +625,7 @@
    {
     "code": "UNCLOSED_PIPELINE",
     "severity": "error",
-    "message": "Unclosed pipeline: the `{` of `pipeline A` at line 2 has no `}`. Add a line with `}` after its components.",
+    "message": "Unclosed pipeline: the `{` of `pipeline A` has no `}`. Add a line with `}` after its components.",
     "range": [
      26,
      27
@@ -790,7 +790,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      15,
      23
@@ -1681,7 +1681,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `anchor`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `anchor`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      0,
      6
@@ -1828,7 +1828,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `evolution`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `evolution`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      11
@@ -2927,7 +2927,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `size`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `size`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      6
@@ -4203,7 +4203,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got the end of the text; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got the end of the text; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      0,
      0
@@ -4757,7 +4757,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `-.->`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `-.->`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      3,
      7
@@ -5798,7 +5798,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `deaccelerator`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `deaccelerator`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      3,
      16
@@ -5824,7 +5824,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `component`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `component`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      11
@@ -6980,7 +6980,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley-beta`, at its start.",
+    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley` (or `wardley-beta`), at its start.",
     "range": [
      126,
      138
@@ -8384,7 +8384,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `anchor`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `anchor`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      8
@@ -13852,7 +13852,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `deaccelerator`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `deaccelerator`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      0,
      13
@@ -14641,7 +14641,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `size`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `size`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      4,
      8
@@ -14834,7 +14834,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley-beta`, at its start.",
+    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley` (or `wardley-beta`), at its start.",
     "range": [
      43,
      55
@@ -18813,7 +18813,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `title x`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `title x`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      9
@@ -19553,7 +19553,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `x_y`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `x_y`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      5
@@ -20053,7 +20053,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `size`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `size`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      6
@@ -20271,7 +20271,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `-.->`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `-.->`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      4,
      8
@@ -21618,7 +21618,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `title`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `title`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      7
@@ -22920,7 +22920,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley-beta`, at its start.",
+    "message": "Expected `[`, got `wardley-beta`; a map has one `wardley` (or `wardley-beta`), at its start.",
     "range": [
      40,
      52
@@ -23963,7 +23963,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `accDescr {…`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `accDescr {…`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      24
@@ -25777,7 +25777,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `build`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `build`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      7
@@ -28046,7 +28046,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `wardley-beta`, got `accelerator`; a Wardley map starts with `wardley-beta`.",
+    "message": "Expected `wardley` (or `wardley-beta`), got `accelerator`; a Wardley map starts with `wardley` (or `wardley-beta`).",
     "range": [
      2,
      13

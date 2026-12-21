@@ -8,7 +8,7 @@
     },
     {
       "code": "ASCII_DROPPED",
-      "message": "Text output has no bold and italic text; dropped."
+      "message": "Text output has no support for some inline label styles; dropped."
     }
   ]
 }

@@ -1,5 +1,10 @@
 {
   "columns": 27,
   "rows": 3,
-  "warnings": []
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge animation; dropped."
+    }
+  ]
 }

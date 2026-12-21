@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/layered/ports.ts` and
+// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/layered/ports.ts`, and 13.0.0,
 // `src/layout/layered/titles.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -441,6 +441,9 @@ pub(crate) fn grow(model: &mut LayoutModel, drawn: &[Point], margin: f64) {
 
 /// Moves each group's title that a route crosses along its band, to the nearest place no route
 /// crosses within the group's padding (`clearTitles`).
+/// The slack `titleCrossings` allows: a centre this close past a route counts as uncrossed.
+const SLACK: f64 = 0.5;
+
 pub(crate) fn clear_titles(graph: &LayoutGraph, mut model: LayoutModel) -> LayoutModel {
     let gap = graph
         .metrics
@@ -449,6 +452,9 @@ pub(crate) fn clear_titles(graph: &LayoutGraph, mut model: LayoutModel) -> Layou
     let mut cut: Option<Vec<(Vec<Point>, f64, f64)>> = None;
     for (j, g) in graph.groups.iter().enumerate() {
         let Some(size) = g.title else { continue };
+        if size.width <= 2.0 * SLACK || size.height <= 2.0 * SLACK {
+            continue;
+        }
         let gi = model
             .groups
             .get(j)
@@ -460,14 +466,16 @@ pub(crate) fn clear_titles(graph: &LayoutGraph, mut model: LayoutModel) -> Layou
         let (x, y) = (b.title.x, b.title.y);
         let half = size.width / 2.0;
         let cut = cut.get_or_insert_with(|| pieces(&model));
-        let taken = spans(cut, y, size.height / 2.0, gap + half);
-        // Covered, `d` inside a span's ends: d = gap where a route runs through the title itself.
+        let mut taken = spans(cut, y, size.height / 2.0, gap + half);
+        // Covered, `d` inside a span's ends: d = gap + SLACK matches `titleCrossings` slack.
         let hit = |c: f64, d: f64| taken.iter().any(|&(lo, hi)| c > lo + d && c < hi - d);
-        // Only a crossed title looks for a place: that checks every span end against every span.
-        if !hit(x, gap) {
+        if !hit(x, gap + SLACK) {
             continue;
         }
         let room = b.width / 2.0 - jsnum::max(g.padding.left, g.padding.right) - half;
+        if room < 0.0 {
+            continue;
+        }
         // The nearest end of a span that no span covers, left side on a tie.
         let mut fits: Vec<f64> = taken
             .iter()
@@ -479,10 +487,64 @@ pub(crate) fn clear_titles(graph: &LayoutGraph, mut model: LayoutModel) -> Layou
             let d = if d == 0.0 || d.is_nan() { a - c } else { d };
             d.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
         });
-        let nx = fits.first().copied().unwrap_or(x);
+        let nx = match fits.first() {
+            Some(&f) => f,
+            None => {
+                let bx = b.x;
+                best_clearance_x(&mut taken, gap, bx - room, bx + room, x)
+            }
+        };
         model.groups[gi].title.x = nx;
     }
     model
+}
+
+// D917: fall back to the uncrossed centre with the most clearance inside padding bounds.
+// Shrinking each span by `gap` gives the obstacle stretch `[a + gap, b - gap]`; sweeping in
+// start order puts a candidate at the midpoint of every gap (or touching point) between merged
+// obstacles, plus the padding bounds `lo` and `hi`.
+fn best_clearance_x(taken: &mut [(f64, f64)], gap: f64, lo: f64, hi: f64, x: f64) -> f64 {
+    taken.sort_by(|a, b| {
+        (a.0 - b.0)
+            .partial_cmp(&0.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut best_x = x;
+    let mut best_clr = f64::NEG_INFINITY;
+    let mut pick = |c: f64, clr: f64| {
+        if clr >= -SLACK {
+            let mut d = best_clr - clr;
+            if d == 0.0 || d.is_nan() {
+                d = (c - x).abs() - (best_x - x).abs();
+            }
+            if d == 0.0 || d.is_nan() {
+                d = c - best_x;
+            }
+            if d < 0.0 {
+                best_clr = clr;
+                best_x = c;
+            }
+        }
+    };
+    let bound_clr = |c: f64| {
+        let mut min = f64::INFINITY;
+        for &(a, b) in taken.iter() {
+            min = jsnum::min(min, jsnum::max(a + gap - c, c - b + gap));
+        }
+        min
+    };
+    pick(lo, bound_clr(lo));
+    pick(hi, bound_clr(hi));
+    let mut reach = taken[0].1 - gap;
+    for &(a, b) in taken.iter().skip(1) {
+        let start = a + gap;
+        let mid = (reach + start) / 2.0;
+        if mid > lo && mid < hi {
+            pick(mid, (start - reach) / 2.0);
+        }
+        reach = jsnum::max(reach, b - gap);
+    }
+    best_x
 }
 
 // The routes cut into pieces of up to 32 segments, each with the top and bottom it reaches.
@@ -508,10 +570,11 @@ fn pieces(model: &LayoutModel) -> Vec<(Vec<Point>, f64, f64)> {
 
 // The open spans of title centres that would put a title, `reach` wide either side of its
 // centre, over a route segment that runs in the band `half` above and below `y`, in route order.
-// A piece that misses the band has no segment in it.
+// A piece that misses the band has no segment in it. The band shrinks by SLACK at each side,
+// as the title box `titleCrossings` tests does, so a route in that outer sliver is no obstacle.
 fn spans(cut: &[(Vec<Point>, f64, f64)], y: f64, half: f64, reach: f64) -> Vec<(f64, f64)> {
     let mut out = Vec::new();
-    let band = |lo: f64, hi: f64| lo < y + half && hi > y - half;
+    let band = |lo: f64, hi: f64| lo < y + half - SLACK && hi > y - half + SLACK;
     for (p, top, bottom) in cut {
         if !band(*top, *bottom) {
             continue;

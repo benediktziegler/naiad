@@ -218,7 +218,6 @@ pub(super) static KEY_TREE: Node = Node::Tree(&[
         ("useMaxWidth", Node::Key),
         ("useWidth", Node::Key),
     ])),
-    ("cdnBase", Node::Key),
     ("class", Node::Tree(&[
         ("arrowMarkerAbsolute", Node::Key),
         ("curve", Node::Key),
@@ -867,4 +866,4 @@ pub(super) static KEY_NOTES: &[(&str, Note)] = &[
 /// Keys diagram text can never set: `INTEGRATOR_ONLY_KEYS` and the default `secure` list,
 /// sorted.
 #[rustfmt::skip]
-pub(super) static SECURE_KEYS: &[&str] = &["cdnBase", "deterministic", "idPrefix", "imageLabels", "limits", "linkSchemes", "maxEdges", "maxTextSize", "measurer", "output", "secure", "securityLevel", "startOnLoad", "suppressErrorRendering"];
+pub(super) static SECURE_KEYS: &[&str] = &["deterministic", "idPrefix", "imageLabels", "limits", "linkSchemes", "maxEdges", "maxTextSize", "measurer", "output", "secure", "securityLevel", "startOnLoad", "suppressErrorRendering"];

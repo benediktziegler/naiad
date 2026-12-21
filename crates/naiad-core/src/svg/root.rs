@@ -1,10 +1,11 @@
 // Ported from the root `<svg>` element that every @mermaid-js/diagram-* 13.0.0-alpha.2 plugin
-// writes in `dist/render/render.js` (the same attributes, title and desc in each).
+// writes in `dist/render/render.js` (the same attributes, title and desc in each), and from
+// @mermaid-js/shared 13.0.0, `src/svg/document.ts` (`openSvgRoot`: the `id`, `reducedMotion`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The root `<svg>` element with its accessible title and description.
 
-use super::style::theme_style_sheet;
+use super::style::{reduced_motion_style, theme_style_sheet};
 use super::writer::{Attr, SvgWriter, Value, px, style_text};
 use crate::theme::Theme;
 
@@ -45,6 +46,13 @@ pub fn open_root(w: &mut SvgWriter, root: &Root<'_>) {
 /// [`open_root`] with `extra` attributes after `font-size` (packet's inherited `fill`,
 /// `font-size` and `stroke-width`).
 pub fn open_root_with(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr]) {
+    open_root_full(w, root, extra, false);
+}
+
+/// [`open_root_with`] for a diagram that animates its edges step by step (upstream's
+/// `reducedMotion`, D948): the root gets its style scope and a `<style>` that stops the
+/// animation under `prefers-reduced-motion`.
+pub fn open_root_full(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr], reduced_motion: bool) {
     let [_, _, width, height] = root.view_box;
     let max_width = root.use_max_width;
     let size = if max_width {
@@ -57,6 +65,7 @@ pub fn open_root_with(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr]) {
     w.set_gradient(root.theme.gradient_def());
     let attrs: Vec<Attr> = vec![
         ("xmlns", s("http://www.w3.org/2000/svg")),
+        ("id", s(root.id)),
         ("class", Some(Value::Str(format!("mermaid {}", root.class)))),
         ("viewBox", Some(Value::Nums(root.view_box.to_vec()))),
         (
@@ -81,8 +90,7 @@ pub fn open_root_with(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr]) {
         ("data-mermaid-version", s(crate::UPSTREAM_MERMAID_VERSION)),
         (
             "data-p",
-            auto.as_ref()
-                .map(|_| Value::Str(root.theme.scope().to_owned())),
+            (auto.is_some() || reduced_motion).then(|| Value::Str(root.theme.scope().to_owned())),
         ),
         (
             "style",
@@ -93,8 +101,17 @@ pub fn open_root_with(w: &mut SvgWriter, root: &Root<'_>, extra: &[Attr]) {
     ];
     let attrs = [attrs.as_slice(), extra].concat();
     w.open("svg", &attrs);
-    if let Some((light, dark)) = &auto {
-        w.style_sheet(&theme_style_sheet(root.theme.scope(), light, dark));
+    let scope = root.theme.scope();
+    match &auto {
+        Some((light, dark)) => {
+            let mut css = theme_style_sheet(scope, light, dark);
+            if reduced_motion {
+                css.push_str(&reduced_motion_style(scope));
+            }
+            w.style_sheet(&css);
+        }
+        None if reduced_motion => w.style_sheet(&reduced_motion_style(scope)),
+        None => {}
     }
     for (tag, text) in [("title", root.title), ("desc", root.desc)] {
         if !text.is_empty() {

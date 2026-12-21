@@ -1,6 +1,6 @@
 [
   {
     "code": "REQUIREMENT_SHARED_NAME",
-    "message": "A requirement and an element are both named \"x\" (the other at line 2): both are drawn, and relations, `style` and `class` naming \"x\" reach the requirement."
+    "message": "A requirement and an element are both named \"x\": both are drawn, and relations, `style` and `class` naming \"x\" reach the requirement."
   }
 ]

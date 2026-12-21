@@ -719,7 +719,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      11,
      19
@@ -4373,7 +4373,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 7 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      126,
      134
@@ -5810,7 +5810,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 3 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      24,
      32
@@ -7996,7 +7996,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 11 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      164,
      172
@@ -9656,7 +9656,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 8 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      74,
      82
@@ -11211,7 +11211,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      11,
      19
@@ -13464,7 +13464,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      11,
      19
@@ -13545,7 +13545,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 5 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      73,
      81
@@ -16235,7 +16235,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      11,
      19

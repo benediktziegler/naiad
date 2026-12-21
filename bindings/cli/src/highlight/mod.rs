@@ -1,7 +1,7 @@
 // Ported from monaco-editor 0.52.2, `src/vs/editor/standalone/common/monarch/monarchLexer.ts`
 // and `monarchCompile.ts` (the parts the grammars below use).
 // Monaco: Copyright (c) Microsoft Corporation. MIT License (see THIRD_PARTY_NOTICES).
-// The grammars (`grammars.json`) are @mermaid-js/language-service-monaco 13.0.0-alpha.3's
+// The grammars (`grammars.json`) are @mermaid-js/language-service-monaco 13.0.0's
 // `dist/generated/*.monarch.js`, written by `conformance/tools/monarch.mjs`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 

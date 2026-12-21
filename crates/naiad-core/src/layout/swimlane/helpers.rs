@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/swimlane/helpers.ts` and
+// Ported from @mermaid-js/core 13.0.0, `src/layout/swimlane/helpers.ts` and
 // `edgeLabelNodes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -46,7 +46,12 @@ fn nested_side_inset(group: &LNode) -> f64 {
 }
 
 /// The inset of `group` and the groups above it up to its lane; none if it never reaches one.
-fn inset_to_lane(group: &LNode, by_id: &HashMap<&str, &LNode>, model: &LaneModel) -> Option<f64> {
+fn inset_to_lane(
+    group: &LNode,
+    by_id: &HashMap<&str, &LNode>,
+    model: &LaneModel,
+    inset_of: &dyn Fn(&LNode) -> f64,
+) -> Option<f64> {
     let mut seen: HashSet<&str> = HashSet::new();
     let mut inset = 0.0;
     let mut current = Some(group);
@@ -57,7 +62,7 @@ fn inset_to_lane(group: &LNode, by_id: &HashMap<&str, &LNode>, model: &LaneModel
         if !seen.insert(&c.id) {
             return None;
         }
-        inset += nested_side_inset(c);
+        inset += inset_of(c);
         current = c.parent_id.as_deref().and_then(|p| by_id.get(p).copied());
     }
     None
@@ -73,13 +78,36 @@ pub fn top_lane_gap(nodes: &[LNode], node_spacing: f64) -> f64 {
         .filter(|n| n.is_group && model.is_lane(&n.id))
         .map(top_lane_horizontal_padding)
         .fold(0.0, f64::max);
+    let inset = deepest_nested_inset(nodes, &model, &nested_side_inset);
+    (2.0 * node_spacing).max(2.0 * (padding + inset))
+}
+
+/// `deepestNestedInset`: how far the deepest group nested in any lane reaches past the nodes it
+/// holds, summed over the groups between it and its lane. A group that never reaches a lane
+/// counts for nothing.
+fn deepest_nested_inset(
+    nodes: &[LNode],
+    model: &LaneModel,
+    inset_of: &dyn Fn(&LNode) -> f64,
+) -> f64 {
     let by_id: HashMap<&str, &LNode> = nodes.iter().map(|n| (n.id.as_str(), n)).collect();
-    let inset = nodes
+    nodes
         .iter()
         .filter(|n| n.is_group && !model.is_lane(&n.id))
-        .map(|g| inset_to_lane(g, &by_id, &model).unwrap_or(0.0))
-        .fold(0.0, f64::max);
-    (2.0 * node_spacing).max(2.0 * (padding + inset))
+        .map(|g| inset_to_lane(g, &by_id, model, inset_of).unwrap_or(0.0))
+        .fold(0.0, f64::max)
+}
+
+/// `sideLaneGap`: the gap between the nodes of neighbouring lanes in LR and RL: twice the node
+/// spacing, but at least the reach of nested groups past their nodes, up (with their titles)
+/// and down.
+pub fn side_lane_gap(nodes: &[LNode], node_spacing: f64) -> f64 {
+    let model = LaneModel::build(nodes);
+    let up = deepest_nested_inset(nodes, &model, &nested_title_band);
+    let down = deepest_nested_inset(nodes, &model, &|g: &LNode| {
+        g.padding_box.map_or(0.0, |p| p.bottom)
+    });
+    (2.0 * node_spacing).max(up + down)
 }
 
 fn assign_top_lane_title_rect(lane: &mut LNode) {
@@ -346,19 +374,38 @@ pub type Coordinates = (HashMap<String, f64>, HashMap<String, f64>);
 /// Children's bounds: min x, max x, min y, max y.
 pub type Bounds = (f64, f64, f64, f64);
 
+/// The space between a nested group's title and its members.
+const NESTED_TITLE_GAP: f64 = 8.0;
+
+/// `nestedTitleRoom`: the room a nested group keeps beside its members for its title, gap
+/// included.
+pub fn nested_title_room(group: &LNode) -> f64 {
+    match group.title_size {
+        Some((_, h)) if h != 0.0 && !h.is_nan() => h + NESTED_TITLE_GAP,
+        _ => 0.0,
+    }
+}
+
+/// `nestedTitleBand`: the height of a nested group's title band, its top padding and its title
+/// room.
+pub fn nested_title_band(group: &LNode) -> f64 {
+    group.padding_box.map_or(0.0, |p| p.top) + nested_title_room(group)
+}
+
 /// `applyNestedGroupBounds`: sizes a nested group around its children's bounds. With a
-/// padding box each side grows by its own padding; without one, the single `padding` is split
-/// between the sides.
-pub fn apply_nested_group_bounds(group: &mut LNode, b: Bounds) {
+/// padding box each side grows by its own padding, so the title fits in the top (or the
+/// bottom, when `title_below`); without one, the single `padding` is split between the sides.
+pub fn apply_nested_group_bounds(group: &mut LNode, b: Bounds, title_below: bool) {
     let pad = group.padding.unwrap_or(20.0);
+    let room = nested_title_room(group);
     let (l, r, t, bo) = match group.padding_box {
         Some(p) => (p.left, p.right, p.top, p.bottom),
         None => (pad / 2.0, pad / 2.0, pad / 2.0, pad / 2.0),
     };
     let left = b.0 - l;
     let right = b.1 + r;
-    let top = b.2 - t;
-    let bottom = b.3 + bo;
+    let top = b.2 - t - if title_below { 0.0 } else { room };
+    let bottom = b.3 + bo + if title_below { room } else { 0.0 };
     group.x = Some((left + right) / 2.0);
     group.y = Some((top + bottom) / 2.0);
     group.width = Some(crate::jsnum::max(0.0, right - left));
@@ -529,6 +576,8 @@ pub fn write_back(
         }
     }
     let model = LaneModel::build(&layout.nodes);
+    // BT is mirrored later, so the title room goes below the members until then.
+    let title_below = layout.direction == "BT";
     let mut bounds: HashMap<String, Bounds> = HashMap::new();
     let mut top_level: Vec<usize> = Vec::new();
     for gi in groups_deepest_first(layout) {
@@ -551,7 +600,7 @@ pub fn write_back(
                 group.height = Some(group.height.unwrap_or(0.0));
             }
             Some(b) if group.parent_id.is_some() => {
-                apply_nested_group_bounds(group, b);
+                apply_nested_group_bounds(group, b, title_below);
                 bounds.insert(gid, b);
             }
             Some(b) => {

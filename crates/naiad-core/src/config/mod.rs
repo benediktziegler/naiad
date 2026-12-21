@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/config/resolve.ts`, and from mermaid
+// Ported from @mermaid-js/core 13.0.0, `src/config/resolve.ts`, and from mermaid
 // 13.0.0-alpha.2, `src/config-snapshot.ts` (`directiveConfig`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -232,10 +232,12 @@ pub fn resolve_text(sources: &[TextConfig], warnings: &mut Vec<Diagnostic>) -> O
     let mut text = Object::new();
     let mut look_warned = false;
     for source in sources {
-        let mut input = source.value.clone();
-        strip_look(&mut input, source.range, &mut look_warned, warnings);
+        // Secure keys go before `look` is stripped (13.0.0), so a secured key warns first.
         let mut allowed = Object::new();
-        for (key, value) in input {
+        for (key, value) in &source.value {
+            if POLLUTION_KEYS.contains(&key.as_str()) {
+                continue;
+            }
             if keys::SECURE_KEYS.binary_search(&key.as_str()).is_ok() {
                 warnings.push(Diagnostic::warning(
                     "CONFIG_SECURE_KEY",
@@ -245,9 +247,10 @@ pub fn resolve_text(sources: &[TextConfig], warnings: &mut Vec<Diagnostic>) -> O
                     source.range,
                 ));
             } else {
-                allowed.insert(key, value);
+                allowed.insert(key.clone(), value.clone());
             }
         }
+        strip_look(&mut allowed, source.range, &mut look_warned, warnings);
         let checked = Checker {
             range: source.range,
             warnings: &mut *warnings,

@@ -1,6 +1,6 @@
 [
   {
     "code": "VENN_DUPLICATE",
-    "message": "A set or overlap is declared more than once: `set A[\"Again\"]:8` at line 3 repeats an earlier one. Each copy is drawn, and the last size counts; declare each once."
+    "message": "A set or overlap is declared more than once: `set A[\"Again\"]:8` repeats an earlier one. Each copy is drawn, and the last size counts; declare each once."
   }
 ]

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/style.ts`.
+// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/style.ts`, and 13.0.0 (`reducedMotionStyle`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The style allow-list: `style`, `classDef` and `linkStyle` declarations are checked per
@@ -527,6 +527,15 @@ pub fn theme_style_sheet(
         "{}@media (prefers-color-scheme:dark){{{}}}",
         sheet_block(scope, light),
         sheet_block(scope, dark)
+    )
+}
+
+/// The fixed reduced-motion rule for diagrams with step-by-step edge animation (D948): hides
+/// travelling dots and active highlights under `prefers-reduced-motion: reduce`, scoped to
+/// `svg[data-p=<scope>]` (upstream's `reducedMotionStyle`).
+pub fn reduced_motion_style(scope: &str) -> String {
+    format!(
+        "@media (prefers-reduced-motion:reduce){{svg[data-p={scope}] .edge-step-dot[data-p={scope}],svg[data-p={scope}] .edge-step-highlight[data-p={scope}]{{display:none}}}}"
     )
 }
 

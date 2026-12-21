@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/swimlane/adapter.ts`.
+// Ported from @mermaid-js/core 13.0.0, `src/layout/swimlane/adapter.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The engine's own layout data built from a [`LayoutGraph`], and the [`LayoutModel`] built
@@ -14,7 +14,7 @@ use super::super::types::{
 };
 use super::direction::lr_transform::left_title_band_width;
 use super::end_labels::place_end_labels;
-use super::helpers::{top_lane_horizontal_padding, top_lane_title_band_height};
+use super::helpers::{nested_title_band, top_lane_horizontal_padding, top_lane_title_band_height};
 use super::lane_fit::{is_placed, shift_beyond};
 use super::lanes::LaneModel;
 use super::placeholder::{BoxC, placeholder_route};
@@ -375,7 +375,7 @@ fn title_of(g: &LNode, is_lane: bool) -> Point {
     let band = if is_lane {
         top_lane_title_band_height(g)
     } else {
-        g.padding_box.map_or(0.0, |p| p.top)
+        nested_title_band(g)
     };
     Point {
         x: g.x.unwrap_or(0.0),

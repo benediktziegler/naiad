@@ -1,5 +1,6 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/escape.ts`, itself ported from Pele
-// (https://github.com/obsidianmd/pele), src/svg/builder.ts at 3a2f075.
+// (https://github.com/obsidianmd/pele), src/svg/builder.ts at 3a2f075, and from
+// @mermaid-js/core 13.0.0, `src/svg/encode.ts` (`formatDuration`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License.
 // Pele: Copyright (c) 2026 kepano. MIT License. See THIRD_PARTY_NOTICES.
 
@@ -83,6 +84,64 @@ pub fn num(value: f64) -> String {
     out
 }
 
+/// `value.toFixed(digits)` without trailing zeros (upstream's `formatFixed`).
+fn format_fixed(value: f64, digits: usize) -> String {
+    if value == 0.0 || !value.is_finite() {
+        return "0".into();
+    }
+    // JavaScript's `toFixed`: exact, ties away from zero (Rust's `{:.N}` rounds ties to even).
+    let raw = crate::v12::format::to_fixed(value, digits);
+    if raw.contains('e') {
+        return raw;
+    }
+    let s = if raw.contains('.') {
+        raw.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        &raw
+    };
+    if s == "-0" || s.is_empty() {
+        "0".into()
+    } else {
+        s.to_owned()
+    }
+}
+
+/// A `dur` attribute's seconds (upstream's `formatDuration`, D948): six decimals, or as many as
+/// a very short one needs.
+pub fn format_duration(value: f64) -> String {
+    if value >= 1e21 {
+        return crate::jsnum::to_string(value);
+    }
+    let short = format_fixed(value, 6);
+    if short == "0" {
+        format_fixed(value, 16)
+    } else {
+        short
+    }
+}
+
+/// A `values`, `keyTimes` or `keyPoints` list (upstream's `formatKeyList`): six decimals, or 16
+/// for the whole list when rounding would collapse two different neighbours or move an interior
+/// value onto `0` or `1`.
+pub fn format_key_list(numbers: &[f64]) -> String {
+    let short: Vec<String> = numbers.iter().map(|&n| format_fixed(n, 6)).collect();
+    let collapsed = numbers.iter().enumerate().any(|(i, &n)| {
+        let s = &short[i];
+        let boundary = (n != 0.0 && s == "0") || (n != 1.0 && s == "1");
+        let pair = i > 0 && n != numbers[i - 1] && *s == short[i - 1];
+        boundary || pair
+    });
+    if collapsed {
+        numbers
+            .iter()
+            .map(|&n| format_fixed(n, 16))
+            .collect::<Vec<_>>()
+            .join(";")
+    } else {
+        short.join(";")
+    }
+}
+
 /// [`num`], appended to `out`.
 pub fn num_into(out: &mut String, value: f64) {
     if !value.is_finite() {
@@ -146,6 +205,22 @@ pub fn non_finite_error(value: f64) -> crate::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn durations_and_key_lists_round_as_javascript_does() {
+        // `toFixed` rounds the exact tie 0.0078125 up, not to even.
+        assert_eq!(format_duration(0.0078125), "0.007813");
+        assert_eq!(format_duration(0.0000001), "0.0000001");
+        assert_eq!(format_key_list(&[0.0, 0.5, 1.0]), "0;0.5;1");
+        // An interior value that rounds onto 1 switches the whole list to 16 decimals.
+        let t = 2_999_999.0 / 3_000_000.0;
+        assert_eq!(format_key_list(&[0.0, t, 1.0]), "0;0.9999996666666666;1");
+        // So do two different neighbours that round alike.
+        assert_eq!(
+            format_key_list(&[0.0, 0.5, 0.5000001, 1.0]),
+            "0;0.5;0.5000000999999999;1"
+        );
+    }
 
     #[test]
     fn formats_like_upstream() {

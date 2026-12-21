@@ -1,6 +1,6 @@
 [
   {
     "code": "VENN_INVALID_SIZE",
-    "message": "A size below 0 is laid out as 0: `set A:-5` at line 2. Use a size of 0 or more."
+    "message": "A size below 0 is laid out as 0: `set A:-5`. Use a size of 0 or more."
   }
 ]

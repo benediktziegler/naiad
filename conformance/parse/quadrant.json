@@ -115,6 +115,7 @@
     "ast": "ax:x",
     "start": {
      "text": "Low ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -1216,7 +1217,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      16,
      17
@@ -1269,7 +1270,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"`` at line 2 has no closing ``\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"`` has no closing ``\"`. Add it after the text.",
     "range": [
      16,
      18
@@ -1486,7 +1487,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      16,
      24
@@ -2926,6 +2927,7 @@
     "ast": "ax:x",
     "start": {
      "text": "md ⟶",
+     "trailingArrow": true,
      "markdown": true
     }
    },
@@ -2990,6 +2992,7 @@
     "ast": "ax:x",
     "start": {
      "text": "md ⟶",
+     "trailingArrow": true,
      "markdown": true
     }
    },
@@ -3343,6 +3346,7 @@
     "ast": "ax:x",
     "start": {
      "text": "a-b ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -4121,7 +4125,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 8 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      132,
      140
@@ -5727,7 +5731,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      78,
      79
@@ -6959,6 +6963,7 @@
     "ast": "ax:y",
     "start": {
      "text": "a-b ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -7452,6 +7457,7 @@
     "ast": "ax:y",
     "start": {
      "text": "a-b ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -7755,7 +7761,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 3 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      53,
      61
@@ -8456,7 +8462,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 6 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      134,
      142
@@ -9253,7 +9259,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      52,
      53
@@ -9622,6 +9628,7 @@
     "ast": "ax:x",
     "start": {
      "text": "é ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -10169,6 +10176,7 @@
     "ast": "ax:x",
     "start": {
      "text": "a-b ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -10580,6 +10588,7 @@
     "ast": "ax:x",
     "start": {
      "text": "Campaign A ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -10681,7 +10690,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 3 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      40,
      48
@@ -10932,6 +10941,7 @@
     "ast": "ax:x",
     "start": {
      "text": "quoted ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -13340,7 +13350,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 4 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      55,
      63
@@ -13528,6 +13538,7 @@
     "ast": "ax:y",
     "start": {
      "text": "é ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -15136,7 +15147,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 10 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      158,
      159
@@ -15638,7 +15649,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      16,
      24
@@ -16209,6 +16220,7 @@
     "ast": "ax:x",
     "start": {
      "text": "Point_1 ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -16216,6 +16228,7 @@
     "ast": "ax:y",
     "start": {
      "text": "A ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -16260,7 +16273,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      16,
      17
@@ -16502,7 +16515,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 3 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      30,
      31
@@ -17701,6 +17714,7 @@
     "ast": "ax:y",
     "start": {
      "text": "Campaign A ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -17863,7 +17877,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 5 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      70,
      78
@@ -19065,7 +19079,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 11 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      171,
      172
@@ -19777,6 +19791,7 @@
     "ast": "ax:y",
     "start": {
      "text": "Point_1 ⟶",
+     "trailingArrow": true,
      "markdown": false
     }
    },
@@ -20313,7 +20328,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add it after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add it after the text.",
     "range": [
      16,
      17
@@ -20339,6 +20354,7 @@
     "ast": "ax:y",
     "start": {
      "text": "Campaign A ⟶",
+     "trailingArrow": true,
      "markdown": false
     },
     "end": {

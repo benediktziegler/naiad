@@ -1,6 +1,0 @@
-[
-  {
-    "code": "TIMELINE_PALETTE_IGNORED",
-    "message": "The active theme's timeline does not read cScale1, so the timeline ignores it. Set theme: classic to use it."
-  }
-]

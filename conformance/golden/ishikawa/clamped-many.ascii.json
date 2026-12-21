@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "ISHIKAWA_INDENT_CLAMPED",
-      "message": "13 causes are indented less than the first cause (`First` at line 3), so they are read as top-level causes: `Cause 1` at line 4, `Cause 2` at line 5, `Cause 3` at line 6, `Cause 4` at line 7, `Cause 5` at line 8, `Cause 6` at line 9, `Cause 7` at line 10, `Cause 8` at line 11, `Cause 9` at line 12, `Cause 10` at line 13, and 3 more. Indent them at least as deep as the first cause to nest them."
+      "message": "13 causes are indented less than the first cause (`First`), so they are read as top-level causes: `Cause 1`, `Cause 2`, `Cause 3`, `Cause 4`, `Cause 5`, `Cause 6`, `Cause 7`, `Cause 8`, `Cause 9`, `Cause 10`, and 3 more. Indent them at least as deep as the first cause to nest them."
     }
   ]
 }

@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "C4BETA_STEP_IGNORED",
-      "message": "A step number counts in a `dynamic` diagram; it is not drawn: `1:` at line 4, `2:` at line 5."
+      "message": "A step number counts in a `dynamic` diagram; it is not drawn: `1:`, `2:`."
     },
     {
       "code": "ASCII_DROPPED",

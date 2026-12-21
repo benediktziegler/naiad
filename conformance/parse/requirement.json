@@ -990,7 +990,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 2 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      33,
      34
@@ -1029,7 +1029,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 2 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      33,
      34
@@ -1165,7 +1165,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      31,
      32
@@ -1780,7 +1780,7 @@
    {
     "code": "REQUIREMENT_DUPLICATE",
     "severity": "warning",
-    "message": "The element \"a\" is defined again: the definition at line 2 is kept, and this one is left out.",
+    "message": "The element \"a\" is defined again: the earlier definition is kept, and this one is left out.",
     "range": [
      33,
      46
@@ -1832,7 +1832,7 @@
    {
     "code": "REQUIREMENT_SHARED_NAME",
     "severity": "warning",
-    "message": "A requirement and an element are both named \"a\" (the other at line 2): both are drawn, and relations, `style` and `class` naming \"a\" reach the requirement.",
+    "message": "A requirement and an element are both named \"a\": both are drawn, and relations, `style` and `class` naming \"a\" reach the requirement.",
     "range": [
      33,
      50
@@ -1871,7 +1871,7 @@
    {
     "code": "REQUIREMENT_DUPLICATE",
     "severity": "warning",
-    "message": "The requirement \"a\" is defined again: the definition at line 2 is kept, and this one is left out.",
+    "message": "The requirement \"a\" is defined again: the earlier definition is kept, and this one is left out.",
     "range": [
      37,
      64
@@ -2565,7 +2565,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      19,
      29
@@ -2881,7 +2881,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed element: the `{` at line 2 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed element: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      29,
      30
@@ -4759,7 +4759,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r6\" (line 12) gets none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r6\" gets none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      130,
      158
@@ -5958,7 +5958,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      89,
      90
@@ -7430,7 +7430,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 4 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      81,
      82
@@ -8763,7 +8763,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 6 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      118,
      119
@@ -9619,7 +9619,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 4 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      84,
      85
@@ -9950,7 +9950,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      42,
      43
@@ -10032,7 +10032,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r5\" (line 10) gets none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r5\" gets none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      135,
      163
@@ -10187,7 +10187,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r 4\" (line 9) and 1 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r 4\" and 1 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      80,
      108
@@ -10353,7 +10353,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r4\" (line 8) and 2 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r4\" and 2 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      66,
      94
@@ -10493,7 +10493,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r6\" (line 12) and 1 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r6\" and 1 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      170,
      198
@@ -10543,7 +10543,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      22,
      23
@@ -11350,7 +11350,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r5\" (line 14) and 1 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r5\" and 1 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      163,
      191
@@ -11436,7 +11436,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 8 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      118,
      119
@@ -11927,7 +11927,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 9 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      300,
      301
@@ -12332,7 +12332,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 4 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      80,
      81
@@ -13580,7 +13580,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 5 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      41,
      42
@@ -15350,7 +15350,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r 3\" (line 8) and 1 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r 3\" and 1 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      80,
      108
@@ -15698,7 +15698,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 6 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      135,
      136
@@ -16414,7 +16414,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed requirement: the `{` at line 6 has no closing `}`. Add `}` on a line of its own after the last field.",
+    "message": "Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.",
     "range": [
      145,
      146
@@ -19094,7 +19094,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      33,
      34
@@ -19383,7 +19383,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      51,
      52
@@ -21167,7 +21167,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"e6\" (line 20) and 2 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"e6\" and 2 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      226,
      254
@@ -21835,7 +21835,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      50,
      51
@@ -22955,7 +22955,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 6 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      102,
      103
@@ -24837,7 +24837,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r3\" (line 8) and 2 more get none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r3\" and 2 more get none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      73,
      101
@@ -26317,7 +26317,7 @@
    {
     "code": "UNCLOSED_DESCRIPTION",
     "severity": "error",
-    "message": "Unclosed description: the `accDescr {` at line 7 has no closing `}`. Add `}` after the description.",
+    "message": "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.",
     "range": [
      77,
      87
@@ -27578,7 +27578,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 5 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      75,
      76
@@ -27831,7 +27831,7 @@
    {
     "code": "REQUIREMENT_STYLE_DROPPED",
     "severity": "warning",
-    "message": "The default class reaches only the boxes defined before it: \"r4\" (line 9) gets none of its styles. Move the `classDef default` after the last definition.",
+    "message": "The default class reaches only the boxes defined before it: \"r4\" gets none of its styles. Move the `classDef default` after the last definition.",
     "range": [
      82,
      110

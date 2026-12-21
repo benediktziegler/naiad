@@ -60,7 +60,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a line break or the end of the text, got `x`; a diagram starts with `usecase-beta` on a line of its own.",
+    "message": "Expected a line break or the end of the text, got `x`; a diagram starts with `usecase` (or `usecase-beta`) on a line of its own.",
     "range": [
      12,
      13
@@ -86,7 +86,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a line break or the end of the text, got `actor`; a diagram starts with `usecase-beta` on a line of its own.",
+    "message": "Expected a line break or the end of the text, got `actor`; a diagram starts with `usecase` (or `usecase-beta`) on a line of its own.",
     "range": [
      13,
      18
@@ -1179,7 +1179,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      39,
      39
@@ -2192,7 +2192,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 2 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      23,
      35
@@ -2218,7 +2218,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 3 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      23,
      23
@@ -2782,7 +2782,7 @@
    {
     "code": "USECASE_INVALID_JSON",
     "severity": "error",
-    "message": "Invalid JSON in `json cfg`: expected a value at line 2.",
+    "message": "Invalid JSON in `json cfg`: expected a value.",
     "range": [
      30,
      31
@@ -2808,7 +2808,7 @@
    {
     "code": "USECASE_UNCLOSED_JSON",
     "severity": "error",
-    "message": "Unclosed JSON object: the `{` at line 2 has no closing `}`. Close every `{` and `\"` of the object.",
+    "message": "Unclosed JSON object: the `{` has no closing `}`. Close every `{` and `\"` of the object.",
     "range": [
      23,
      31
@@ -3222,7 +3222,7 @@
    {
     "code": "USECASE_UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      13,
      23
@@ -3319,7 +3319,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"` on its line. Add `\"` after the text.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Add `\"` after the text.",
     "range": [
      13,
      14
@@ -3345,7 +3345,7 @@
    {
     "code": "USECASE_UNCLOSED_MARKDOWN",
     "severity": "error",
-    "message": "Unclosed Markdown text: the quote and backtick at line 2 have no closing backtick and quote. Close the text with a backtick and a quote.",
+    "message": "Unclosed Markdown text: the quote and backtick have no closing backtick and quote. Close the text with a backtick and a quote.",
     "range": [
      13,
      30
@@ -4652,7 +4652,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a statement such as `actor User` or `User --> Login`, `direction`, `accTitle: …` or `accDescr: …`, a name such as `Login` or a text in quotes, got `usecase-beta`; a diagram has one `usecase-beta`, at its start.",
+    "message": "Expected a statement such as `actor User` or `User --> Login`, `direction`, `accTitle: …` or `accDescr: …`, a name such as `Login` or a text in quotes, got `usecase-beta`; a diagram has one `usecase` (or `usecase-beta`), at its start.",
     "range": [
      13,
      25
@@ -6431,7 +6431,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      152,
      152
@@ -6923,7 +6923,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      219,
      219
@@ -7292,7 +7292,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `U1`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `U1`.",
     "range": [
      12,
      14
@@ -7739,7 +7739,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      133,
      133
@@ -7934,7 +7934,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      68,
      68
@@ -8427,7 +8427,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 6 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      84,
      85
@@ -8868,7 +8868,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      76,
      76
@@ -9128,7 +9128,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `..>`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `..>`.",
     "range": [
      0,
      3
@@ -9382,7 +9382,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 8 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      131,
      131
@@ -11432,7 +11432,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 8 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      150,
      151
@@ -11528,7 +11528,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 8 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      151,
      159
@@ -11733,7 +11733,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      95,
      95
@@ -11975,7 +11975,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `A`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `A`.",
     "range": [
      0,
      1
@@ -12165,7 +12165,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      169,
      169
@@ -12495,7 +12495,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `style`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `style`.",
     "range": [
      0,
      5
@@ -12874,7 +12874,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -13368,7 +13368,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `B`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `B`.",
     "range": [
      0,
      1
@@ -14454,7 +14454,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 7 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      139,
      139
@@ -15067,7 +15067,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      191,
      191
@@ -15299,7 +15299,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 8 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      166,
      168
@@ -15573,7 +15573,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `U2`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `U2`.",
     "range": [
      11,
      13
@@ -15790,7 +15790,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      68,
      68
@@ -15949,7 +15949,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 11 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      207,
      208
@@ -16832,7 +16832,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      81,
      81
@@ -17022,7 +17022,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      108,
      108
@@ -17358,7 +17358,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      114,
      114
@@ -17429,7 +17429,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      29,
      30
@@ -17483,7 +17483,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 10 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      100,
      101
@@ -18156,7 +18156,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      158,
      158
@@ -18354,7 +18354,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      90,
      90
@@ -18602,7 +18602,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 6 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      106,
      107
@@ -18754,7 +18754,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 4 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      28,
      32
@@ -19423,7 +19423,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      140,
      140
@@ -19474,7 +19474,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 3 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      30,
      37
@@ -19637,7 +19637,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 3 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      46,
      47
@@ -19709,7 +19709,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 10 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      227,
      227
@@ -20095,7 +20095,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 11 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      149,
      150
@@ -21076,7 +21076,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      134,
      134
@@ -21351,7 +21351,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      118,
      118
@@ -21687,7 +21687,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -22129,7 +22129,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `systemBoundary`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `systemBoundary`.",
     "range": [
      0,
      14
@@ -22228,7 +22228,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got a line break.",
+    "message": "Expected `usecase` (or `usecase-beta`), got a line break.",
     "range": [
      11,
      11
@@ -22509,7 +22509,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      49,
      49
@@ -23453,7 +23453,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      154,
      154
@@ -23523,7 +23523,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      51,
      51
@@ -23661,7 +23661,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 7 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      143,
      162
@@ -23670,7 +23670,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      163,
      163
@@ -23969,7 +23969,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 8 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      117,
      118
@@ -24030,7 +24030,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `A`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `A`.",
     "range": [
      22,
      23
@@ -24330,7 +24330,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got a line break.",
+    "message": "Expected `usecase` (or `usecase-beta`), got a line break.",
     "range": [
      0,
      0
@@ -24958,7 +24958,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      84,
      84
@@ -25173,7 +25173,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 10 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      186,
      186
@@ -26015,7 +26015,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 7 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      104,
      104
@@ -26100,7 +26100,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      53,
      53
@@ -26480,7 +26480,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `note`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `note`.",
     "range": [
      0,
      4
@@ -27143,7 +27143,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      108,
      108
@@ -27341,7 +27341,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 10 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      74,
      75
@@ -27616,7 +27616,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      56,
      56
@@ -28227,7 +28227,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `A`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `A`.",
     "range": [
      11,
      12
@@ -28351,7 +28351,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      48,
      49
@@ -28505,7 +28505,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 7 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      164,
      164
@@ -29068,7 +29068,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `systemBoundary`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `systemBoundary`.",
     "range": [
      0,
      14
@@ -29764,7 +29764,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 9 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      185,
      186
@@ -29782,7 +29782,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 2 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      215,
      215
@@ -30126,7 +30126,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `systemBoundary`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `systemBoundary`.",
     "range": [
      0,
      14
@@ -30250,7 +30250,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -30684,7 +30684,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 3 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      21,
      22
@@ -30729,7 +30729,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 7 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      155,
      155
@@ -31069,7 +31069,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -31263,7 +31263,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      46,
      47
@@ -31317,7 +31317,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 11 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      133,
      134
@@ -31710,7 +31710,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      192,
      192
@@ -32620,7 +32620,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `LR`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `LR`.",
     "range": [
      0,
      2
@@ -32674,7 +32674,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      115,
      115
@@ -32864,7 +32864,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 7 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      117,
      118
@@ -33553,7 +33553,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `)`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `)`.",
     "range": [
      0,
      1
@@ -33724,7 +33724,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      47,
      48
@@ -33778,7 +33778,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 10 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      198,
      198
@@ -33902,7 +33902,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 7 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      86,
      87
@@ -35583,7 +35583,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 11 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      244,
      244
@@ -35918,7 +35918,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      130,
      130
@@ -36226,7 +36226,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      78,
      78
@@ -36288,7 +36288,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 3 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      45,
      46
@@ -36990,7 +36990,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      171,
      171
@@ -37252,7 +37252,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` at line 5 has no `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      89,
      101
@@ -37297,7 +37297,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 3 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      205,
      205
@@ -37521,7 +37521,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 5 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      89,
      90
@@ -37557,7 +37557,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      173,
      173
@@ -38398,7 +38398,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -39161,7 +39161,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `:::`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `:::`.",
     "range": [
      0,
      3
@@ -39462,7 +39462,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 9 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      195,
      195
@@ -40333,7 +40333,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 9 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      101,
      102
@@ -40560,7 +40560,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      156,
      156
@@ -40720,7 +40720,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -40773,7 +40773,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 4 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      69,
      69
@@ -40922,7 +40922,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 6 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      53,
      54
@@ -41014,7 +41014,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 3 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      15,
      16
@@ -41131,7 +41131,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      37,
      38
@@ -41167,7 +41167,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      159,
      159
@@ -41263,7 +41263,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `C`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `C`.",
     "range": [
      0,
      1
@@ -42063,7 +42063,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 6 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      139,
      139
@@ -42477,7 +42477,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `classfill`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `classfill`.",
     "range": [
      0,
      9
@@ -42627,7 +42627,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 4 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      34,
      35
@@ -43171,7 +43171,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `actor`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `actor`.",
     "range": [
      0,
      5
@@ -43251,7 +43251,7 @@
    {
     "code": "USECASE_UNCLOSED_STEREOTYPE",
     "severity": "error",
-    "message": "Unclosed stereotype: the `<<` before line 8 has no text and `>>` on its line. Write `<<text>>` on one line.",
+    "message": "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.",
     "range": [
      100,
      101
@@ -43914,7 +43914,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got a line break.",
+    "message": "Expected `usecase` (or `usecase-beta`), got a line break.",
     "range": [
      0,
      0
@@ -44010,7 +44010,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 5 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      109,
      109
@@ -44247,7 +44247,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `type`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `type`.",
     "range": [
      0,
      4
@@ -44491,7 +44491,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `usecase-beta`, got `\"q\"`.",
+    "message": "Expected `usecase` (or `usecase-beta`), got `\"q\"`.",
     "range": [
      0,
      3
@@ -44946,7 +44946,7 @@
    {
     "code": "USECASE_UNCLOSED_BOUNDARY",
     "severity": "error",
-    "message": "Unclosed `systemBoundary`: the one at line 7 has no `end`. Add a line with `end` after its elements.",
+    "message": "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.",
     "range": [
      141,
      141

@@ -1,6 +1,6 @@
 [
   {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
-    "message": "`connector gh` replaces the node `gh` written at line 2: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id."
+    "message": "`connector gh` replaces the earlier node `gh`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id."
   }
 ]

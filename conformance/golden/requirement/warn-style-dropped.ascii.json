@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "REQUIREMENT_STYLE_DROPPED",
-      "message": "2 styling statements are lost to the order of the text (the first at line 2): `style`, `class` and `:::` reach only the boxes defined before them."
+      "message": "2 styling statements are lost to the order of the text: `style`, `class` and `:::` reach only the boxes defined before them."
     },
     {
       "code": "ASCII_DROPPED",

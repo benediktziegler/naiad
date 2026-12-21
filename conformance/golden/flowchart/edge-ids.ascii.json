@@ -5,6 +5,10 @@
     {
       "code": "ASCII_DROPPED",
       "message": "Text output has no edge curves; dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no edge animation; dropped."
     }
   ]
 }

@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "ISHIKAWA_INDENT_CLAMPED",
-      "message": "2 causes are indented less than the first cause (`A` at line 3), so they are read as top-level causes: `B` at line 4, `C` at line 5. Indent them at least as deep as the first cause to nest them."
+      "message": "2 causes are indented less than the first cause (`A`), so they are read as top-level causes: `B`, `C`. Indent them at least as deep as the first cause to nest them."
     }
   ]
 }

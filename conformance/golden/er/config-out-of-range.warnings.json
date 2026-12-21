@@ -5,7 +5,7 @@
   },
   {
     "code": "ER_CONFIG_IGNORED",
-    "message": "Ignored er.nodeSpacing: it is not a number from 0 up to 10000; using 140"
+    "message": "Ignored er.nodeSpacing: it is not a number from 0 up to 10000; using 40"
   },
   {
     "code": "ER_CONFIG_IGNORED",

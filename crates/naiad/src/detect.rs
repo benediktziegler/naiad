@@ -110,10 +110,38 @@ fn without_directives(body: &str, n: usize) -> String {
     text
 }
 
+/// `bare(?:-beta|(?![\w-]))` at the start of `body` (13.0.0, D946): the `-beta` header as before,
+/// or the bare word at a boundary.
+fn header(body: &str, bare: &str, ci: bool) -> bool {
+    let starts_with = |t: &str, w: &str| {
+        if ci {
+            starts_ci(t, w)
+        } else {
+            t.starts_with(w)
+        }
+    };
+    if starts_with(body, &format!("{bare}-beta")) {
+        return true;
+    }
+    starts_with(body, bare)
+        && !body[bare.len()..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+}
+
 /// A railroad notation's header, in either case, on the body as written or with its
-/// directives cut out, as upstream's `detectRailroad` reads it.
-fn railroad(body: &str, header: &str) -> bool {
-    starts_ci(body, header) || starts_ci(&without_directives(body, header.len()), header)
+/// directives cut out, as upstream's `detectRailroad` reads it (`matchesHeader`, D946): bare
+/// `railroad` is not followed by `%%{`, so a directive inside a notation's header falls
+/// through to the text with directives cut.
+fn railroad(body: &str, bare: &str) -> bool {
+    let matches = |t: &str| {
+        header(t, bare, true)
+            && !(bare == "railroad"
+                && !starts_ci(t, "railroad-beta")
+                && t[bare.len()..].starts_with("%%{"))
+    };
+    matches(body) || matches(&without_directives(body, bare.len() + "-beta".len() + 1))
 }
 
 /// Every diagram type upstream detects, in detection order: the first match wins.
@@ -163,7 +191,11 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("pie", |b| starts(b, "pie")),
     v13("requirement", |b| starts(b, "requirement")),
     v13("sequence", |b| starts(b, "sequenceDiagram")),
-    v13("swimlane", |b| starts_word(b, "swimlane-beta", false)),
+    // `^\s*swimlane(?:-beta\b|(?![\w-]))` (13.0.0).
+    v13("swimlane", |b| {
+        starts_word(b, "swimlane-beta", false)
+            || header(b, "swimlane", false) && !b.starts_with("swimlane-beta")
+    }),
     v13("flowchart", |b| {
         starts(b, "graph") || starts(b, "flowchart")
     }),
@@ -177,31 +209,30 @@ pub const DIAGRAMS: &[Diagram] = &[
     v13("xychart", |b| starts(b, "xychart")),
     v13("block", |b| starts(b, "block")),
     v13("eventmodeling", |b| starts(b, "eventmodeling")),
-    v13("treeView", |b| starts(b, "treeView-beta")),
-    v13("radar", |b| starts(b, "radar-beta")),
+    v13("treeView", |b| header(b, "treeView", false)),
+    v13("radar", |b| header(b, "radar", false)),
     v13("ishikawa", |b| {
         starts_word(b, "ishikawa", true) || starts_word(b, "ishikawa-beta", true)
     }),
     v13("treemap", |b| starts(b, "treemap")),
-    v13_in("railroad", "railroad", |b| railroad(b, "railroad-beta")),
-    v13_in("railroadEbnf", "railroad", |b| {
-        railroad(b, "railroad-ebnf-beta")
-    }),
-    v13_in("railroadAbnf", "railroad", |b| {
-        railroad(b, "railroad-abnf-beta")
-    }),
-    v13_in("railroadPeg", "railroad", |b| {
-        railroad(b, "railroad-peg-beta")
-    }),
-    v13("venn", |b| starts(b, "venn-beta")),
-    v13_in("wardley", "wardley-beta", |b| starts_ci(b, "wardley-beta")),
+    v13_in("railroad", "railroad", |b| railroad(b, "railroad")),
+    v13_in("railroadEbnf", "railroad", |b| railroad(b, "railroad-ebnf")),
+    v13_in("railroadAbnf", "railroad", |b| railroad(b, "railroad-abnf")),
+    v13_in("railroadPeg", "railroad", |b| railroad(b, "railroad-peg")),
+    v13("venn", |b| header(b, "venn", false)),
+    v13_in("wardley", "wardley-beta", |b| header(b, "wardley", true)),
+    // `^\s*cynefin(?:-beta)?(?:[\s:]|$)` (13.0.0).
     v13("cynefin", |b| {
-        b.strip_prefix("cynefin-beta").is_some_and(|rest| {
-            rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
-        })
+        b.strip_prefix("cynefin")
+            .map(|r| r.strip_prefix("-beta").unwrap_or(r))
+            .is_some_and(|rest| {
+                rest.is_empty() || rest.starts_with(':') || rest.starts_with(is_space)
+            })
     }),
+    // `^\s*usecase(?:-beta)?(?:\s|$)` (13.0.0: a bare `usecase` too).
     v13("usecase", |b| {
-        b.strip_prefix("usecase-beta")
+        b.strip_prefix("usecase")
+            .map(|rest| rest.strip_prefix("-beta").unwrap_or(rest))
             .is_some_and(|rest| rest.is_empty() || rest.starts_with(is_space))
     }),
     // Upstream's `json` and `yaml` types, both drawn by the `json` plugin.

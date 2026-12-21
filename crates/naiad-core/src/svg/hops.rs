@@ -1,5 +1,5 @@
 // Ported from @mermaid-js/core 13.0.0-alpha.3, `src/layout/hops/hops.ts` and
-// `src/layout/hops/style.ts`.
+// `src/layout/hops/style.ts`, and 13.0.0, `src/layout/hops/writer.ts` (`toOriginPath`).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Line hops (upstream D537): where two edges cross, the one that gives way draws a small arc
@@ -186,6 +186,42 @@ fn parse_path(d: &str) -> Option<Vec<Command>> {
         out.push(Command { op, args });
     }
     (!out.is_empty() && out[0].op == b'M').then_some(out)
+}
+
+/// `d` shifted so its initial point is at `(0, 0)`, as `<animateMotion path>` takes it
+/// (upstream's `toOriginPath`). Path data it cannot read stays as it is.
+pub(crate) fn to_origin_path(d: &str) -> String {
+    let Some(commands) = parse_path(d) else {
+        return d.to_owned();
+    };
+    let (x0, y0) = (commands[0].args[0], commands[0].args[1]);
+    let mut p = super::path::PathBuilder::new();
+    for Command { op, args: n } in &commands {
+        p = match op {
+            b'M' => p.move_to(n[0] - x0, n[1] - y0),
+            b'L' => p.line_to(n[0] - x0, n[1] - y0),
+            b'C' => p.curve_to(
+                n[0] - x0,
+                n[1] - y0,
+                n[2] - x0,
+                n[3] - y0,
+                n[4] - x0,
+                n[5] - y0,
+            ),
+            b'Q' => p.quad_to(n[0] - x0, n[1] - y0, n[2] - x0, n[3] - y0),
+            b'A' => p.arc_to(
+                n[0],
+                n[1],
+                n[2],
+                n[3] != 0.0,
+                n[4] != 0.0,
+                n[5] - x0,
+                n[6] - y0,
+            ),
+            _ => p.close(),
+        };
+    }
+    p.done()
 }
 
 /// `Number(t)` of a token: a letter is `NaN`.

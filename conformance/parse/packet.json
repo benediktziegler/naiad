@@ -585,7 +585,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      13,
      22
@@ -607,7 +607,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `'` at line 2 has no closing `'`. Add `'` after the label.",
+    "message": "Unclosed label: the `'` has no closing `'`. Add `'` after the label.",
     "range": [
      13,
      22
@@ -976,7 +976,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
     "range": [
      7,
      15

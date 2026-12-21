@@ -1,6 +1,6 @@
 [
   {
     "code": "VENN_INVALID_SIZE",
-    "message": "A size below 0, or too large to lay out, is laid out as 0: `set A:100000000000000000…` at line 2. Use a size of 0 or more, with at most 154 digits."
+    "message": "A size below 0, or too large to lay out, is laid out as 0: `set A:100000000000000000…`. Use a size of 0 or more, with at most 154 digits."
   }
 ]

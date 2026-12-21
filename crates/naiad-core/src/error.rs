@@ -67,6 +67,32 @@ impl Diagnostic {
     }
 }
 
+/// A zero-width range at the end of `src` moved to the end of the last line with text, before
+/// its line break, instead of a line after it (upstream's `clampEofRange`, D947). Blank input
+/// clamps to `0..0`; a source without a trailing break is unchanged.
+pub fn clamp_eof_range(src: &str, range: Range) -> Range {
+    if range.start != src.len() || range.end != src.len() {
+        return range;
+    }
+    let text = src.trim_end_matches(crate::preprocess::is_space);
+    if text.is_empty() {
+        return Range::new(0, 0);
+    }
+    let end = crate::preprocess::line_end(src, text.len());
+    if end == src.len() {
+        range
+    } else {
+        Range::new(end, end)
+    }
+}
+
+/// [`clamp_eof_range`] on every diagnostic (upstream's `clampDiagnosticEof`).
+pub fn clamp_eof(src: &str, diagnostics: &mut [Diagnostic]) {
+    for d in diagnostics {
+        d.range = clamp_eof_range(src, d.range);
+    }
+}
+
 /// Why a render failed. Serializable so bindings can pass it on as JSON.
 ///
 /// New kinds of failure may be added, so match it with a wildcard arm.
@@ -116,4 +142,20 @@ pub struct Rendered {
     pub svg: String,
     /// Warnings only; errors fail the render instead.
     pub warnings: Vec<Diagnostic>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn end_of_text_ranges_move_onto_the_last_line_with_text() {
+        let at = |src: &str| clamp_eof_range(src, Range::new(src.len(), src.len()));
+        assert_eq!(at("pie\n  \n\n"), Range::new(3, 3));
+        assert_eq!(at("pie"), Range::new(3, 3));
+        assert_eq!(at(" \n\n"), Range::new(0, 0));
+        assert_eq!(at("a\r\nb \r\n"), Range::new(5, 5));
+        // Only a zero-width range at the very end moves.
+        assert_eq!(clamp_eof_range("pie\n", Range::new(0, 4)), Range::new(0, 4));
+    }
 }

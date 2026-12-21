@@ -47,7 +47,7 @@ const ASCII = new Set(['flowchart', 'swimlane', 'sequence', 'er', 'info', 'packe
 // entry that discovers plugins, so the default instance never has the extension.
 function withIcons(packs) {
   const m = createMermaid();
-  m.registerExternalDiagrams([icons]);
+  m.registerPlugins([icons]);
   m.registerIconPacks(packs);
   return m;
 }

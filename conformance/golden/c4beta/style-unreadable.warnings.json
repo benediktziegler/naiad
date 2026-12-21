@@ -1,6 +1,6 @@
 [
   {
     "code": "C4_COLOR_INVALID",
-    "message": "These style lines are not drawn, as a value is not a colour (a colour is a CSS colour name, `currentColor`, `#` and 3, 4, 6 or 8 hex digits, or `rgb(…)`, `rgba(…)`, `hsl(…)` or `hsla(…)`): `fill:#12` at line 5, `fill:rgb(1, 2` at line 6."
+    "message": "These style lines are not drawn, as a value is not a colour (a colour is a CSS colour name, `currentColor`, `#` and 3, 4, 6 or 8 hex digits, or `rgb(…)`, `rgba(…)`, `hsl(…)` or `hsla(…)`): `fill:#12`, `fill:rgb(1, 2`."
   }
 ]
