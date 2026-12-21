@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-beta.5, `src/layout/layout.ts` and
+// Ported from @mermaid-js/diagram-pie 13.0.0, `src/layout/layout.ts` and
 // `src/layout/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -22,6 +22,8 @@ pub(crate) mod m {
     pub const SWATCH: f64 = 18.0;
     const LEGEND_SPACING: f64 = 4.0;
     pub const ROW: f64 = SWATCH + LEGEND_SPACING;
+    /// Between two legend columns, after the text of the first (v12's `columnGap`).
+    pub const COLUMN_GAP: f64 = SWATCH + LEGEND_SPACING;
     pub const LEGEND_TEXT_X: f64 = SWATCH + LEGEND_SPACING;
     pub const LEGEND_TEXT_Y: f64 = SWATCH - LEGEND_SPACING;
     pub const RIGHT_LEGEND_X: f64 = 12.0 * SWATCH;
@@ -246,9 +248,20 @@ pub fn layout(
         .iter()
         .map(|t| m::ROW + extra_lines(t))
         .collect();
-    let total: f64 = pitches.iter().sum();
+    // A legend taller than the pie circle breaks into columns of the circle's height, except
+    // over the pie (D942, amending D616), keeping every column below the title.
+    let columns = legend_columns(
+        &pitches,
+        if o.position == LegendPosition::Center {
+            f64::INFINITY
+        } else {
+            2.0 * m::RADIUS
+        },
+    );
+    let column_pitch = m::LEGEND_TEXT_X + longest + m::COLUMN_GAP;
+    let spread = (columns.count - 1) as f64 * column_pitch;
     let middle = m::WIDTH / 2.0;
-    let place = legend_place(o.position, total, longest);
+    let place = legend_place(o.position, columns.height, longest, spread);
     let center = (middle + place.shift.0, m::HEIGHT / 2.0 + place.shift.1);
 
     let values: Vec<f64> = sections.iter().map(|s| s.value).collect();
@@ -289,13 +302,18 @@ pub fn layout(
         })
         .collect();
 
-    let mut row_top = m::HEIGHT / 2.0 + place.row_y;
+    let top = m::HEIGHT / 2.0 + place.row_y;
+    let mut row_top = top;
     let legend: Vec<LegendRow> = sections
         .iter()
         .zip(legend_text)
         .enumerate()
         .map(|(index, (s, text))| {
-            let x = middle + place.row_x;
+            let column = columns.column[index];
+            if index == 0 || column != columns.column[index - 1] {
+                row_top = top;
+            }
+            let x = middle + place.row_x + column as f64 * column_pitch;
             let y = row_top;
             row_top += pitches[index];
             LegendRow {
@@ -312,10 +330,13 @@ pub fn layout(
         })
         .collect();
 
+    // The title stays on the canvas centre, whatever moved the pie; over legend columns it
+    // centres on the pie instead (D616).
+    let title_x = if columns.count > 1 { center.0 } else { middle };
     let title_width = title.as_ref().map_or(0.0, |t| t.width);
     let title = title.map(|t| {
         let baseline = m::HEIGHT / 2.0 - m::TITLE_Y - extra_lines(&t);
-        let x = middle - t.width / 2.0;
+        let x = title_x - t.width / 2.0;
         Placed::new(t, x, baseline)
     });
     let outer_radius = m::RADIUS + outer_stroke_width / 2.0;
@@ -328,7 +349,7 @@ pub fn layout(
         height: place.chart_height,
     });
     b.add(Rect {
-        x: middle - title_width / 2.0,
+        x: title_x - title_width / 2.0,
         y: 0.0,
         width: title_width,
         height: 0.0,
@@ -368,6 +389,39 @@ pub fn layout(
     }
 }
 
+/// Rows packed into legend columns (see [`legend_columns`]).
+struct Columns {
+    /// The column of each row.
+    column: Vec<usize>,
+    /// How many columns.
+    count: usize,
+    /// The tallest column, in px.
+    height: f64,
+}
+
+/// Rows `pitches` px tall, in order, into columns no taller than `limit` (D616); a row taller
+/// than `limit` has a column to itself. A legend that fits is one column, as v12 drew it.
+fn legend_columns(pitches: &[f64], limit: f64) -> Columns {
+    let mut column = Vec::with_capacity(pitches.len());
+    let mut count = 1;
+    let mut at = 0.0;
+    let mut height: f64 = 0.0;
+    for &p in pitches {
+        if at > 0.0 && at + p > limit {
+            count += 1;
+            at = 0.0;
+        }
+        column.push(count - 1);
+        at += p;
+        height = height.max(at);
+    }
+    Columns {
+        column,
+        count,
+        height,
+    }
+}
+
 struct Place {
     row_x: f64,
     row_y: f64,
@@ -377,10 +431,13 @@ struct Place {
 }
 
 /// v12's legend offsets per position for rows `total` px tall in all.
-fn legend_place(position: LegendPosition, total: f64, longest: f64) -> Place {
-    let centred = -longest / 2.0 - m::LEGEND_TEXT_X;
-    let side = m::WIDTH + m::MARGIN + m::LEGEND_TEXT_X + longest;
+fn legend_place(position: LegendPosition, total: f64, longest: f64, spread: f64) -> Place {
+    let centred = -(spread + longest) / 2.0 - m::LEGEND_TEXT_X;
+    let side = m::WIDTH + m::MARGIN + m::LEGEND_TEXT_X + longest + spread;
     let middle = -total / 2.0;
+    // A single row taller than the pie circle aligns to its top instead of rising into the
+    // title (D942).
+    let side_y = (-m::RADIUS).max(middle);
     let base = Place {
         row_x: 0.0,
         row_y: 0.0,
@@ -409,14 +466,14 @@ fn legend_place(position: LegendPosition, total: f64, longest: f64) -> Place {
         },
         LegendPosition::Left => Place {
             row_x: -m::RADIUS - m::LEGEND_TEXT_X,
-            row_y: middle,
-            shift: (longest + m::LEGEND_TEXT_X, 0.0),
+            row_y: side_y,
+            shift: (longest + m::LEGEND_TEXT_X + spread, 0.0),
             chart_width: side,
             ..base
         },
         LegendPosition::Right => Place {
             row_x: m::RIGHT_LEGEND_X,
-            row_y: middle,
+            row_y: side_y,
             chart_width: side,
             ..base
         },

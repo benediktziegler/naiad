@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/edges.ts`, `src/render/arrowheads.ts`,
 // `src/render/metrics.ts` and `src/shapes/draw.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -12,6 +12,7 @@ use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
 use naiad_core::jsnum::hypot;
+use naiad_core::shared::shapes::kit::rounded_poly_path;
 use naiad_core::svg::{
     Attrs, CheckedStyle, PathBuilder, Root, SvgWriter, Value, check_style, open_root, translate,
 };
@@ -452,7 +453,7 @@ fn outline_element(o: &Outline) -> (&'static str, Attrs) {
                 .with("height", Value::Num(*height))
                 .with("rx", (*rx > 0.0).then_some(Value::Num(*rx))),
         ),
-        Outline::Polygon(points) => (
+        Outline::Polygon(points, _) => (
             "polygon",
             Attrs::new().with(
                 "points",
@@ -475,6 +476,18 @@ fn outline_element(o: &Outline) -> (&'static str, Attrs) {
 }
 
 fn leaf_outline(w: &mut SvgWriter, o: &Outline, paint: &Attrs) {
+    // A rounded polygon is drawn as its path, the corners curved (`drawPoly`).
+    if let Outline::Polygon(points, r) = o
+        && *r > 0.0
+    {
+        let flat: Vec<f64> = points.iter().flat_map(|p| [p.x, p.y]).collect();
+        let attrs = Attrs::new()
+            .with("d", Value::Str(rounded_poly_path(&flat, *r)))
+            .with("class", Value::Str(CONTAINER.into()))
+            .spread(paint);
+        w.outline("node", "path", &attrs);
+        return;
+    }
     let (tag, geometry) = outline_element(o);
     let attrs = Attrs::new()
         .with("class", Value::Str(CONTAINER.into()))

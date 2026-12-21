@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.6, `src/render/prepare.ts`, which upstream bases on
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/render/prepare.ts`, which upstream bases on
 // Pele (https://github.com/obsidianmd/pele) @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -50,6 +50,8 @@ pub struct EdgeView<'a> {
     pub start: &'static str,
     pub end: &'static str,
     pub curve: Curve,
+    /// The half width of the step badge of a stepped edge (`stepBadgeHalfWidth`).
+    pub step_badge_half_width: Option<f64>,
 }
 
 /// The measured model and the graph for the layout engine.
@@ -539,6 +541,17 @@ fn edge_views<'a>(
             ],
             warnings,
         );
+        // `flowchart.stepNumbers` sets the badge's font, which is measured before layout.
+        let badge_font = super::truthy_config(config.step_numbers.as_ref()).then(|| Font {
+            family: m.font.family.clone(),
+            size: super::step::STEP_BADGE_FONT_SIZE,
+            weight: 400,
+        });
+        let step_badge_half_width = super::step::measure_badge_half_width(
+            super::step::safe_step(e.step),
+            badge_font.as_ref(),
+            m.measurer,
+        );
         out.push(EdgeView {
             edge: e,
             id,
@@ -549,6 +562,7 @@ fn edge_views<'a>(
             start,
             end,
             curve,
+            step_badge_half_width,
         });
     }
     out

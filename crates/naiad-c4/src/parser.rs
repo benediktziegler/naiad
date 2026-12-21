@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.4, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -23,8 +23,8 @@
 //! upstream's language services use.
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, cu, is_space,
-    kind, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, cu, is_space, kind,
+    source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -322,7 +322,6 @@ struct C4Parser<'a> {
     acc_descr: String,
     frames: Vec<Frame>,
     failed: Vec<(usize, usize)>,
-    lines: Option<LineIndex>,
     /// What the statements made, in source order.
     made: Vec<Made>,
 }
@@ -350,7 +349,6 @@ impl<'a> C4Parser<'a> {
             acc_descr: String::new(),
             frames: Vec::new(),
             failed: Vec::new(),
-            lines: None,
             made: Vec::new(),
         };
         p.pos = p.skip(0);
@@ -484,14 +482,6 @@ impl<'a> C4Parser<'a> {
         }
     }
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     // ---- diagnostics and recovery -------------------------------------------------------------
 
     /// Reports what was found where `names` were expected, then stops the statement.
@@ -542,11 +532,10 @@ impl<'a> C4Parser<'a> {
         open: (usize, usize),
         close: &str,
     ) -> Rule<T> {
-        let line = self.line_of(open.0);
         self.b.error(
             code,
             format!(
-                "Unclosed {what}: the one at line {line} has no closing `{close}`. Add `{close}` after it."
+                "Unclosed {what}: this {what} has no closing `{close}`. Add `{close}` after it."
             ),
             open,
         );
@@ -930,10 +919,9 @@ impl<'a> C4Parser<'a> {
                 };
                 // A `"` in an unquoted argument, which C4 text does not escape.
                 if arg.value.contains('"') {
-                    let line = self.line_of(arg.range.0);
                     self.b.warning(
                         "C4_QUOTE_IN_ARGUMENT",
-                        format!("The argument at line {line} holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."),
+                        "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.".to_owned(),
                         arg.range,
                     );
                 }
@@ -1125,12 +1113,9 @@ impl<'a> C4Parser<'a> {
     fn end_checks(&mut self) {
         for k in (0..self.frames.len()).rev() {
             let open = self.frames[k].open;
-            let line = self.line_of(open.0);
             self.b.error(
                 "UNCLOSED_BLOCK",
-                format!(
-                    "Unclosed boundary: the `{{` at line {line} has no closing `}}`. Add `}}` on a line after its statements."
-                ),
+                "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.".to_owned(),
                 open,
             );
         }

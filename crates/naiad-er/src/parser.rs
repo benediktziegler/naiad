@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-er 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use naiad_core::parser_kit::{AstIds, KindSet, LineIndex, Utf16, kind, node_id};
+use naiad_core::parser_kit::{AstIds, KindSet, Utf16, kind, node_id};
 use naiad_core::preprocess::{Preprocessed, diagram_start, is_space, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
@@ -283,8 +283,6 @@ struct Frame {
     title_markdown: bool,
     id: String,
     name_range: (usize, usize),
-    /// Where the `subgraph` keyword starts.
-    start: usize,
     items: Vec<ItemEntry>,
 }
 
@@ -296,7 +294,6 @@ const STYLE_NAMES: &str = "a style such as `fill:#f9f`";
 
 struct ErParser<'a> {
     src: &'a [u16],
-    lines: Option<LineIndex>,
     lx: Lexed,
     pos: usize,
     db: ErBuilder,
@@ -330,7 +327,6 @@ impl<'a> ErParser<'a> {
             diags: Vec::new(),
             has_errors: false,
             max_depth: options.max_depth,
-            lines: None,
             frames: Vec::new(),
             block: None,
             hint: None,
@@ -494,14 +490,6 @@ impl<'a> ErParser<'a> {
 
     // ---- errors and recovery ------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn fail<T>(&mut self, want: &[u16]) -> Rule<T> {
         self.fail_as(want, None)
     }
@@ -514,12 +502,10 @@ impl<'a> ErParser<'a> {
         if let Some(block) = self.block
             && (k == kind::EOF || k == t::END_OF_INPUT)
         {
-            let line = self.line_of(block.0);
             self.error(
                 "UNCLOSED_BLOCK",
-                format!(
-                    "Unclosed attribute block: the `{{` at line {line} has no closing `}}`. Add `}}` after the last attribute."
-                ),
+                "Unclosed attribute block: the `{` has no closing `}`. Add `}` after the last attribute."
+                    .into(),
                 block,
             );
             return Err(Stop);
@@ -632,12 +618,10 @@ impl<'a> ErParser<'a> {
         }
         while let Some(f) = self.frames.pop() {
             if f.name.is_some() {
-                let line = self.line_of(f.start);
                 self.error(
                     "UNCLOSED_SUBGRAPH",
-                    format!(
-                        "Unclosed subgraph: the subgraph opened at line {line} has no `end`. Add `end` after its last statement."
-                    ),
+                    "Unclosed subgraph: this subgraph has no `end`. Add `end` after its last statement."
+                        .into(),
                     f.name_range,
                 );
             }
@@ -674,12 +658,10 @@ impl<'a> ErParser<'a> {
                 self.src.get(v.range.1) != Some(&u16::from(b'}')) && v.range.1 >= self.text_end();
             if unclosed {
                 let r = self.multiline_range(v.range);
-                let line = self.line_of(r.0);
                 self.error(
                     "UNCLOSED_DESCRIPTION",
-                    format!(
-                        "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`. Add `}}` after the description."
-                    ),
+                    "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description."
+                        .into(),
                     (r.0, r.1.min(r.0 + 10)),
                 );
                 return Err(Stop);
@@ -1031,7 +1013,6 @@ impl<'a> ErParser<'a> {
             title_markdown: false,
             id: String::new(),
             name_range: keyword.range,
-            start: keyword.range.0,
             items: Vec::new(),
         });
         if self.frames.len() as f64 > self.max_depth {

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/model.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/beta/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The plain-data result of a c4-beta parse, and the input of its layout: elements in
@@ -69,8 +69,6 @@ pub struct BetaStyle {
     pub target: String,
     /// The entries kept, as written.
     pub entries: Vec<(String, String)>,
-    /// The statement's line, from 1.
-    pub line: usize,
     /// The AST id, `style:<n>`.
     pub ast: String,
 }
@@ -181,7 +179,6 @@ impl C4BetaModel {
                 json!({
                     "target": s.target,
                     "entries": s.entries.iter().map(|(k, v)| json!({"key": k, "value": v})).collect::<Vec<_>>(),
-                    "line": s.line,
                     "ast": s.ast,
                 })
             })

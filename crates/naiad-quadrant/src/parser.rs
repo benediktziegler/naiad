@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-quadrant 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -13,9 +13,7 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe that upstream's
 //! language services use.
 
-use naiad_core::parser_kit::{
-    KindSet, LineIndex, TokenStream, Utf16, cu, esc_name, is_space, kind, string,
-};
+use naiad_core::parser_kit::{KindSet, TokenStream, Utf16, cu, esc_name, is_space, kind, string};
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
@@ -239,7 +237,6 @@ struct QuadrantParser<'a> {
     /// The unclosed string reported last, so recovery does not report it again.
     reported: Option<usize>,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     nodes: Vec<Node>,
     max_nodes: f64,
     points: usize,
@@ -268,7 +265,6 @@ impl<'a> QuadrantParser<'a> {
             hint: None,
             reported: None,
             diags: Vec::new(),
-            lines: None,
             nodes: Vec::new(),
             max_nodes: naiad_core::limits::DEFAULT_LIMITS.max_nodes,
             points: 0,
@@ -359,14 +355,6 @@ impl<'a> QuadrantParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -512,11 +500,10 @@ impl<'a> QuadrantParser<'a> {
         } else {
             ("\"`", "`\"")
         };
-        let line = self.line_of(quote);
         self.error(
             "UNCLOSED_STRING",
             format!(
-                "Unclosed string: the `{mark}` at line {line} has no closing `{closing}`. Add it after the text."
+                "Unclosed string: the `{mark}` has no closing `{closing}`. Add it after the text."
             ),
             (quote, quote + mark.len()),
         );
@@ -607,12 +594,9 @@ impl<'a> QuadrantParser<'a> {
         if self.kind_after(first) != t::ACC_DESCR_MULTILINE_END {
             // The range starts at `accDescr {`, which counts towards the value.
             let at = self.outer_start[first];
-            let line = self.line_of(at);
             self.error(
                 "UNCLOSED_DESCRIPTION",
-                format!(
-                    "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`. Add `}}` after the description."
-                ),
+                "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.".to_string(),
                 (at, self.src.len().min(at + "accDescr".len())),
             );
             return Err(Stop);
@@ -810,11 +794,13 @@ fn outer_ranges(l: &Lexed) -> (Vec<usize>, Vec<usize>) {
     (os, oe)
 }
 
-/// `label(t, suffix)`: the text and suffix, trimmed.
-fn label(t: &Label, suffix: &str) -> Text {
+/// `label(t, trailingArrow)`: the text, with the axis arrow ` ⟶` after it when asked, trimmed.
+fn label(t: &Label, trailing_arrow: bool) -> Text {
+    let arrow = if trailing_arrow { " ⟶" } else { "" };
     Text {
-        text: js_trim(&format!("{}{suffix}", t.text)).to_owned(),
+        text: js_trim(&format!("{}{arrow}", t.text)).to_owned(),
         markdown: t.markdown,
+        trailing_arrow,
     }
 }
 
@@ -878,7 +864,7 @@ fn build_model(nodes: &[Node], front_title: Option<String>) -> QuadrantModel {
                 if kept_quadrant[*n] == i {
                     model.quadrants[*n - 1] = Some(QuadrantLabel {
                         ast: format!("q:{n}"),
-                        label: label(l, ""),
+                        label: label(l, false),
                     });
                 } else {
                     statement();
@@ -902,10 +888,9 @@ fn build_model(nodes: &[Node], front_title: Option<String>) -> QuadrantModel {
                     ast: format!("ax:{name}"),
                     ..Axis::default()
                 });
-                let suffix = if *arrow && end.is_none() { " ⟶ " } else { "" };
-                slot.start = Some(label(l, suffix));
+                slot.start = Some(label(l, *arrow && end.is_none()));
                 if let Some(e) = end {
-                    slot.end = Some(label(e, ""));
+                    slot.end = Some(label(e, false));
                 }
             }
             Node::Point {
@@ -925,7 +910,7 @@ fn build_model(nodes: &[Node], front_title: Option<String>) -> QuadrantModel {
                 };
                 model.points.push(Point {
                     ast,
-                    label: label(l, ""),
+                    label: label(l, false),
                     x: x.clone(),
                     y: y.clone(),
                     styles: styles_of(styles),

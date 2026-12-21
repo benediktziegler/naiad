@@ -149,13 +149,14 @@ pub fn render_ascii_preprocessed(
     id: &str,
 ) -> Result<naiad_core::ascii::TextRendered, Error> {
     let (model, mut diagnostics) = parsed(src, pre, theme)?;
-    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
     let theme = Theme::with_tables(
         theme,
         &[&naiad_core::theme::tables::USECASE],
         id,
         &mut diagnostics,
     );
+    // Upstream resolves the theme (and its warnings) before the diagram draws.
+    diagnostics.extend(naiad_core::ascii::layout_warning(layout));
     let mut warnings = diagnostics;
     let text = ascii::ascii(&model, config, &theme, ascii, &mut warnings)
         .map_err(|e| Error::Internal { message: e.0 })?;

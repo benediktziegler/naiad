@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/parser/model.ts`, which
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/parser/model.ts`, which
 // upstream ported from Pele's `src/diagrams/flowchart/db.ts` @ 3a2f075 and checked against
 // v12.2's `flowDb.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -562,6 +562,7 @@ impl FlowBuilder {
                 if let Some(YamlValue::Number(step)) = get(doc, "step")
                     && step.fract() == 0.0
                     && *step > 0.0
+                    && step.abs() <= 9_007_199_254_740_991.0
                 {
                     self.edges[ei].step = Some(*step);
                 }

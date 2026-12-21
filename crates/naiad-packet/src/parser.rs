@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-packet 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-packet 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -24,8 +24,8 @@
 
 use naiad_core::jsnum;
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    significant_tokens, skip_to, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -215,7 +215,6 @@ struct PacketParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<(&'static str, Severity, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     /// Mentions per AST id base (`field:0-15`), for the `@n` suffixes.
     mentions: std::collections::BTreeMap<String, usize>,
     bits_per_row: f64,
@@ -261,7 +260,6 @@ impl<'a> PacketParser<'a> {
             tokens,
             i: 0,
             diags,
-            lines: None,
             mentions: std::collections::BTreeMap::new(),
             bits_per_row: options.bits_per_row,
             last_bit: -1.0,
@@ -316,14 +314,6 @@ impl<'a> PacketParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -371,12 +361,11 @@ impl<'a> PacketParser<'a> {
     /// stray characters. `want` is what the parser expected there.
     fn bad_characters(&mut self, at: (usize, usize), want: &[u16]) {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed label: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                    "Unclosed label: the `{q}` has no closing `{q}`. Add `{q}` \
                      after the label."
                 ),
                 at,
@@ -387,11 +376,10 @@ impl<'a> PacketParser<'a> {
         if word.starts_with("accDescr") {
             self.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
-                     closing `}}`, and `accDescr` without `{{` takes a `:`. Write `accDescr: …` \
-                     or `accDescr {{ … }}`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no \
+                     closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` \
+                     or `accDescr { … }`."
+                    .to_string(),
                 at,
             );
             return;

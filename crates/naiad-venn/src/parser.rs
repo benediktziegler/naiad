@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-venn 13.0.0, `src/parser/parser.ts`,
 // `src/parser/warnings.ts`, `src/parser/detect.ts`, `src/codes.ts` and `src/sizes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -30,8 +30,8 @@ use std::collections::{HashMap, HashSet};
 use naiad_core::jsnum;
 use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    significant_tokens, skip_to, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -54,10 +54,18 @@ pub const VENN_INVALID_SIZE: &str = "VENN_INVALID_SIZE";
 /// Warning: no `set` or `union`; only the title is drawn.
 pub const VENN_EMPTY: &str = "VENN_EMPTY";
 
-/// Whether `src` is a venn diagram, as v12's detector saw it (`/^\s*venn-beta/`,
-/// case-sensitive, with no word boundary).
+/// Whether `src` is a venn diagram (`/^\s*venn(?:-beta|(?![\w-]))/`, case-sensitive, D946):
+/// `venn-beta` with no word boundary, as v12 had it, and bare `venn` with one.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    src[diagram_start(src, pre)..].starts_with("venn-beta")
+    let rest = &src[diagram_start(src, pre)..];
+    if rest.starts_with("venn-beta") {
+        return true;
+    }
+    rest.starts_with("venn")
+        && !rest[4..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 /// Whether `size` is laid out as 0 although it was not written as 0: below 0, or so large its
@@ -95,7 +103,7 @@ const VALUE_KINDS: KindSet = KindSet::of(&[
     t::RGBA_COLOR,
 ]);
 
-const HEADER: &[&str] = &["`venn-beta`"];
+const HEADER: &[&str] = &["`venn` (or `venn-beta`)"];
 const STATEMENT: &[&str] = &["`set`", "`union`", "`text`", "`style`", "`title`"];
 const SET_ID: &[&str] = &["a set id such as `A` or `\"A b\"`"];
 const SIZE: &[&str] = &["a size such as `10`"];
@@ -104,8 +112,8 @@ const STYLE_TARGET: &[&str] = &["a set, overlap or text node id such as `A`"];
 const STYLE_KEY: &[&str] = &["a style such as `fill: #f00`"];
 const COLON: &[&str] = &["`:`"];
 const STYLE_VALUE: &[&str] = &["a value such as `red`, `#f00`, `2px` or `\"…\"`"];
-const HEADER_HINT: &str = "a venn diagram starts with `venn-beta`";
-const ONE_HEADER: &str = "`venn-beta` starts the diagram and comes only once";
+const HEADER_HINT: &str = "a venn diagram starts with `venn` (or `venn-beta`)";
+const ONE_HEADER: &str = "`venn` (or `venn-beta`) starts the diagram and comes only once";
 const ONE_SET: &str = "a `set` names one set; write an overlap as `union A,B`";
 const LABEL_HINT: &str = "a label goes right after its id, as in `set A[\"Alpha\"]`";
 const NUMBER_LABEL: &str =
@@ -253,7 +261,6 @@ struct VennParser<'a> {
     t: TokenStream,
     i: usize,
     diags: Vec<Diag>,
-    lines: Option<LineIndex>,
     body_start: usize,
     /// Mentions per id base, for the `@n` suffixes.
     mentions: HashMap<String, usize>,
@@ -292,7 +299,6 @@ impl<'a> VennParser<'a> {
             t: tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             body_start: body,
             mentions: HashMap::new(),
             style_count: 0,
@@ -365,14 +371,6 @@ impl<'a> VennParser<'a> {
         }
         let r = self.range();
         k == kind::NEWLINE && r.0 == r.1
-    }
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
     }
 
     /// `base`, then `base@2`, `base@3`, …
@@ -488,14 +486,11 @@ impl<'a> VennParser<'a> {
         }
         let src = self.src;
         let text = self.slice(at.0, end);
-        let line = self.line_of(at.0);
         let unit = |k: usize| src.get(k).copied().map(u32::from);
         if text.starts_with('"') {
             return self.error(
                 "UNCLOSED_STRING",
-                format!(
-                    "Unclosed string: the `\"` at line {line} has no closing `\"`. Add `\"` after the text."
-                ),
+                "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.".into(),
                 at,
             );
         }
@@ -521,9 +516,7 @@ impl<'a> VennParser<'a> {
             } else {
                 self.error(
                     "UNCLOSED_LABEL",
-                    format!(
-                        "Unclosed label: the `[` at line {line} has no closing `]`. Add `]` after the label."
-                    ),
+                    "Unclosed label: the `[` has no closing `]`. Add `]` after the label.".into(),
                     at,
                 );
             }
@@ -898,6 +891,7 @@ impl<'a> VennParser<'a> {
                 ast,
                 sets,
                 size: tail.size.unwrap_or(10.0 / (n * n)),
+                default_size: tail.size.is_none(),
                 label: tail.label.clone(),
                 markdown: drawn,
             },
@@ -910,7 +904,7 @@ impl<'a> VennParser<'a> {
 
     // ---- warnings ---------------------------------------------------------------------------
 
-    /// How a message names an entry: what it is, its quoted text and its line.
+    /// How a message names an entry: what it is and its quoted text.
     fn at<T>(&mut self, p: &Placed<T>) -> String {
         let mut shown: Vec<String> = Vec::new();
         if let Some(w) = p.what {
@@ -919,8 +913,7 @@ impl<'a> VennParser<'a> {
         if let Some(q) = p.quote {
             shown.push(self.shown(q));
         }
-        let line = self.line_of(p.range.0);
-        format!("{} at line {line}", shown.join(" "))
+        shown.join(" ")
     }
 
     /// The four warnings of one parse.

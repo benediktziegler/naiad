@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Radar token kinds. They mirror the terminals and keywords of v12's Langium `radar.langium`
@@ -56,6 +56,8 @@ pub const STRING: u16 = F + 21;
 pub const ID: u16 = F + 22;
 /// A `---` … `---` block in the body: trivia, like comments.
 pub const YAML: u16 = F + 23;
+/// The bare `radar` header keyword at the diagram start (D946); an ID after it.
+pub const RADAR: u16 = F + 24;
 
 /// Trivia for the parser: comments, directives, blanks and YAML blocks.
 pub const TRIVIA: KindSet = KindSet::of(&[kind::COMMENT, kind::DIRECTIVE, kind::SPACE, YAML]);

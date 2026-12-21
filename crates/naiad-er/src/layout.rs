@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-beta.5, `src/layout/prepare.ts`,
+// Ported from @mermaid-js/diagram-er 13.0.0, `src/layout/prepare.ts`,
 // `src/layout/layout.ts` and `src/layout/ends.ts`, in px and in text cells.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -408,6 +408,18 @@ fn size_key(units: &UnitProfile, value: Option<f64>, default: f64) -> Option<f64
     value
 }
 
+/// `sizeKey` for `er.nodeSpacing` (`layout/size-keys.ts`, D921): in px an unset value, or one
+/// equal to the section default, is v12's gap; in cells it is [`size_key`].
+fn node_spacing_key(units: &UnitProfile, value: Option<f64>) -> Option<f64> {
+    if units.grid.is_none() {
+        return Some(match value {
+            Some(px) if px != defaults::NODE_SPACING => px,
+            _ => defaults::V12_NODE_GAP,
+        });
+    }
+    size_key(units, value, defaults::NODE_SPACING)
+}
+
 /// The width the name of an entity with no attributes wraps at (`name-wrap.ts`, #1226, D751):
 /// `er.wrappingWidth` in px. In cells only a value the author set converts; the default
 /// (120 px) gives the cell profile's own wrap width, and a value equal to the default counts
@@ -560,10 +572,15 @@ pub fn prepare<'a>(
     // The labels' warnings come before the spacings' (upstream warns as it reads them).
     warnings.extend(theme.inline().take());
     let lengths = GraphLengths {
+        // In px an invalid `nodeSpacing` draws v12's gap, and the warning says so (D921).
         node_spacing: length.get(
             "nodeSpacing",
             &config.node_spacing,
-            Some(defaults::NODE_SPACING),
+            Some(if units.grid.is_none() {
+                defaults::V12_NODE_GAP
+            } else {
+                defaults::NODE_SPACING
+            }),
             warnings,
         ),
         rank_spacing: length.get(
@@ -763,7 +780,7 @@ fn layout_graph(
     // In cells a relationship's two ends take END_CELLS cells each, with a line cell between
     // them, so the rank gap is at least that.
     let end_room = if units.grid.is_some() { ENDS_GAP } else { 0.0 };
-    let node_spacing = size_key(units, lengths.node_spacing, defaults::NODE_SPACING);
+    let node_spacing = node_spacing_key(units, lengths.node_spacing);
     let rank_spacing = size_key(units, lengths.rank_spacing, defaults::RANK_SPACING);
     let (spacing, turned) = graph_spacing(units, root, node_spacing, rank_spacing, end_room);
     LayoutGraph {

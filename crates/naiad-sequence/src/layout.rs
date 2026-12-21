@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.6, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0, `src/layout/layout.ts`,
 // `src/layout/env.ts`, `src/layout/metrics.ts`, `src/layout/columns.ts`,
 // `src/layout/geometry.ts`, `src/layout/rows.ts` and `src/layout/bounds.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -267,7 +267,7 @@ fn sequence_metrics_px(cfg: &SequenceConfig, theme: &Theme) -> Metrics {
         arrow_gap: 3.0,
         central_offset: 4.0,
         central_bidi_offset: 6.0,
-        activation_lead: 2.0,
+        activation_lead: 0.0,
         activation_min: 18.0,
         activation_short_lead: 6.0,
         activation_short_tail: 12.0,
@@ -2189,18 +2189,17 @@ impl Rows<'_, '_> {
         }
     }
 
-    /// The sequence number sits at the message's tail, or at its head for a reverse arrow.
+    /// The sequence number sits on the sender's lifeline, or the receiver's for a reverse arrow
+    /// (D924).
     fn number_x(&self, s: &MessageStmt, g: &MessageGeom) -> f64 {
-        let m = &self.env.m;
-        let left = g.from_bounds + m.lifeline_half;
-        if s.from == s.to {
-            return left;
-        }
-        let ltr = g.startx <= g.stopx;
-        if reverse_arrow(s.arrow) == ltr {
-            g.to_bounds - m.lifeline_half
+        let id = if s.from != s.to && reverse_arrow(s.arrow) {
+            &s.to
         } else {
-            left
+            &s.from
+        };
+        match self.env.col(id) {
+            Some(c) => self.env.center(c),
+            None => g.from_bounds + self.env.m.lifeline_half,
         }
     }
 

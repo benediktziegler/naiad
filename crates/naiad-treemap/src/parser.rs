@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treemap 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-treemap 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -27,7 +27,7 @@ use std::collections::HashMap;
 
 use naiad_core::limits::{Limits, depth_breach, limit_breach};
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, local_offset,
+    SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, local_offset,
     significant_tokens, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
@@ -212,7 +212,6 @@ struct TreemapParser<'a> {
     /// Where the statement that failed stopped.
     failed_at: usize,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     /// Mentions per id base (`classDef:a`, `title`, …), for the `@n` suffixes.
     mentions: HashMap<String, usize>,
     rows: Vec<Row>,
@@ -261,7 +260,6 @@ impl<'a> TreemapParser<'a> {
             i: 0,
             failed_at: 0,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             rows: Vec::new(),
             class_defs: Vec::new(),
@@ -345,14 +343,6 @@ impl<'a> TreemapParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     /// How an error message names the token at `j`.
     fn found(&self, j: usize) -> String {
         match self.kind_at(j as isize) {
@@ -399,12 +389,11 @@ impl<'a> TreemapParser<'a> {
     /// Text no token rule matched: an unclosed string, or stray characters.
     fn bad_characters<T>(&mut self, at: (usize, usize)) -> Rule<T> {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             return self.stop(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed name: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                    "Unclosed name: the `{q}` has no closing `{q}`. Add `{q}` \
                      after the name."
                 ),
                 at,
@@ -447,13 +436,11 @@ impl<'a> TreemapParser<'a> {
             && self.kind_at(j as isize) == kind::ERROR
             && self.raw(j).starts_with('{')
         {
-            let line = self.line_of(at.0);
             return self.stop(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
-                     closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no \
+                     closing `}`. Write `accDescr { … }` or `accDescr: …`."
+                    .to_string(),
                 at,
             );
         }
@@ -692,20 +679,19 @@ impl<'a> TreemapParser<'a> {
     /// row, and the token after it is no name.
     fn stray_blank(&mut self, blank: usize) -> Rule {
         let at = self.range(blank);
-        let line = self.line_of(at.0);
         let comment = self.src.get(at.1) == Some(&u16::from(b'%'));
         let own = self.starts_line(blank);
         let place = if own {
-            format!("line {line} holds only blanks")
+            "this line holds only blanks".to_owned()
         } else if comment {
-            format!("there is a blank before the `%%` comment on line {line}")
+            "there is a blank before the `%%` comment".to_owned()
         } else {
-            format!("there is a blank at the end of line {line}")
+            "there is a blank at the end of the line".to_owned()
         };
         let next = if self.kind() == kind::EOF {
             "and no row follows it".to_owned()
         } else if self.kind() == t::INDENTATION {
-            "and this row has an indent of its own".to_owned()
+            "and the next row has an indent of its own".to_owned()
         } else {
             format!("and {} is not a row", self.found(self.i))
         };
@@ -746,11 +732,10 @@ impl<'a> TreemapParser<'a> {
             && self.starts_line(head)
         {
             let at = self.range(b);
-            let line = self.line_of(at.0);
             let cause = if self.src.get(at.1) == Some(&u16::from(b'%')) {
-                format!("the blank before the `%%` comment on line {line}")
+                "the blank before the `%%` comment".to_owned()
             } else {
-                format!("the blank at the end of line {line}")
+                "the blank at the end of the line".to_owned()
             };
             self.warning(
                 TREEMAP_TRAILING_BLANK,

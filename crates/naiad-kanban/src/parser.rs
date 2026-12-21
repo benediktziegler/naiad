@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-kanban 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-kanban 13.0.0, `src/parser/parser.ts`,
 // `src/parser/text.ts`, `src/parser/limits.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -773,11 +773,10 @@ impl<'a> KanbanParser<'a> {
         j: usize,
     ) -> Rule<T> {
         let at = self.range(j);
-        let line = self.line_of(at.0);
         self.error(
             code,
             format!(
-                "Unclosed {what}: the `{open}` at line {line} has no closing `{close}`. Add `{close}` after its text."
+                "Unclosed {what}: the `{open}` has no closing `{close}`. Add `{close}` after its text."
             ),
             at,
         );
@@ -905,14 +904,14 @@ impl<'a> KanbanParser<'a> {
         let range = (self.start_of(from), self.end_of(last));
         let (a, b) = (self.line_of(range.0), self.line_of(range.1));
         let next = self.kind_at(self.next_significant(last));
-        let reach = if b > a {
-            if next == t::NODE_DEND {
-                format!("the closer on line {b}, taking in the items before it")
-            } else {
-                "the end of the board, taking in every item after it".to_owned()
-            }
+        let multiline = b > a;
+        let closed_later = multiline && next == t::NODE_DEND;
+        let reach = if !multiline {
+            "the end of its line"
+        } else if closed_later {
+            "a later closer, taking in the items before it"
         } else {
-            "the end of its line".to_owned()
+            "the end of the board, taking in every item after it"
         };
         let text = self.slice(range.0, range.1);
         let (head, long) = cut24(first_line(&text));

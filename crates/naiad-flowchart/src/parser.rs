@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`. The descent follows Pele's port of v12's `flow.jison`
 // (`src/diagrams/flowchart/parser.ts` @ 3a2f075).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -111,13 +111,9 @@ pub fn parse(
     let FlowParser { mut db, .. } = p;
     let diags = std::mem::take(&mut db.diags);
     let mut model = db.model();
-    // `detectFlowchart`: v12's `\b` after `swimlane-beta`.
+    // `detectFlowchart`: `/^swimlane(?:-beta\b|(?![\w-]))/` (D946).
     let start = naiad_core::preprocess::diagram_start(src, pre);
-    model.swimlane = src[start..].starts_with("swimlane-beta")
-        && !src[start + 13..]
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
+    model.swimlane = is_swimlane(&src[start..]);
     model.title = pre
         .front_matter
         .as_ref()
@@ -650,13 +646,11 @@ impl<'a> FlowParser<'a> {
         {
             let p = prev.unwrap_or(0);
             let q = (self.tok_start(p), self.start(p));
-            let line = self.line_of(q.0);
             let message = if prev_kind == t::MD_STR {
-                format!(
-                    "Unclosed markdown string: the string opened at line {line} has no closing backtick and quote."
-                )
+                "Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.".to_owned()
             } else {
-                format!("Unclosed string: the string opened at line {line} has no closing quote.")
+                "Unclosed string: this string has no closing quote. Add `\"` to close it."
+                    .to_owned()
             };
             self.error("UNCLOSED_STRING", message, q);
             let at = self.line_break_after(q.1);
@@ -669,12 +663,10 @@ impl<'a> FlowParser<'a> {
                 let got = if k == kind::EOF {
                     String::new()
                 } else {
-                    let line = self.line_of(where_.0);
-                    format!(" before {} at line {line}", self.found(self.i))
+                    format!(" before {}", self.found(self.i))
                 };
-                let line = self.line_of(open.start);
                 let message = format!(
-                    "Unclosed {}: the `{}` at line {line} has no closing {}{got}. Add {} to close it.",
+                    "Unclosed {}: the `{}` has no closing {}{got}. Add {} to close it.",
                     open.what,
                     self.slice(open.start, open.end),
                     open.closer,
@@ -1587,10 +1579,9 @@ impl<'a> FlowParser<'a> {
             }
         }
         while let Some(frame) = self.frames.pop() {
-            let line = self.line_of(frame.opener.0);
             self.error(
                 "UNCLOSED_SUBGRAPH",
-                format!("Unclosed subgraph: the subgraph opened at line {line} has no `end`. Add `end` to close it."),
+                "Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.".to_owned(),
                 frame.opener,
             );
             self.close_subgraph(frame);
@@ -1717,4 +1708,15 @@ fn is_entity(s: &str) -> bool {
         j += 1;
     }
     j > 1 && b.get(j) == Some(&b';')
+}
+
+/// Whether text starts a `swimlane` diagram: `swimlane-beta` not followed by a word character,
+/// or a bare `swimlane` not followed by a word character or `-` (upstream's `SWIMLANE`).
+fn is_swimlane(text: &str) -> bool {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    if let Some(rest) = text.strip_prefix("swimlane-beta") {
+        return !rest.chars().next().is_some_and(word);
+    }
+    text.strip_prefix("swimlane")
+        .is_some_and(|rest| !rest.chars().next().is_some_and(|c| word(c) || c == '-'))
 }

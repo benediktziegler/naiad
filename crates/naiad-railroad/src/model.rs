@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/model.ts`.
+// Ported from @mermaid-js/diagram-railroad 13.0.0, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The railroad model: what the four parsers produce and the layout and renderer read. One model
@@ -34,14 +34,19 @@ impl Notation {
         }
     }
 
-    /// The header keyword (`railroad-beta`, …).
+    /// The canonical header keyword (`railroad`, `railroad-ebnf`, …), which messages name.
     pub fn header(self) -> &'static str {
         match self {
-            Self::Ir => "railroad-beta",
-            Self::Ebnf => "railroad-ebnf-beta",
-            Self::Abnf => "railroad-abnf-beta",
-            Self::Peg => "railroad-peg-beta",
+            Self::Ir => "railroad",
+            Self::Ebnf => "railroad-ebnf",
+            Self::Abnf => "railroad-abnf",
+            Self::Peg => "railroad-peg",
         }
+    }
+
+    /// The `-beta` header keyword (`railroad-beta`, …), which v12 wrote and v13 still accepts.
+    pub fn beta_header(self) -> String {
+        format!("{}-beta", self.header())
     }
 
     /// Every notation, in v12's detector order.

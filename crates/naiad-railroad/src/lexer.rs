@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/parser/lexer.ts`,
+// Ported from @mermaid-js/diagram-railroad 13.0.0, `src/parser/lexer.ts`,
 // `src/parser/ir/lexer.ts`, `src/parser/ebnf/lexer.ts`, `src/parser/abnf/lexer.ts` and
 // `src/parser/peg/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -134,6 +134,9 @@ struct RailroadLexer<'a> {
     p: usize,
     /// The kind of the last match of `scan`.
     kind: u16,
+    /// Whether anything other than blanks, line breaks and trivia has been scanned yet (an
+    /// unmatched character counts). The bare header keyword is only a header before that.
+    seen_token: bool,
     /// A `"` (`[0]`) or `'` (`[1]`) string starting before this fails.
     string_fails: [usize; 2],
     /// Where the last `}` search started and what it found.
@@ -165,6 +168,7 @@ impl<'a> RailroadLexer<'a> {
             w: TokenWriter::new(len.saturating_sub(p).div_ceil(4) + 8),
             p,
             kind: SKIP,
+            seen_token: false,
             string_fails: [0, 0],
             brace: None,
             yaml_fails: usize::MAX,
@@ -189,6 +193,7 @@ impl<'a> RailroadLexer<'a> {
             let c = self.ch(p);
             match self.scan(p, c) {
                 None => {
+                    self.seen_token = true;
                     error.get_or_insert(p);
                     self.p = code_point_end(&self.text, p);
                 }
@@ -198,6 +203,9 @@ impl<'a> RailroadLexer<'a> {
                     }
                     if self.kind != SKIP {
                         self.emit(self.kind, p, end);
+                    }
+                    if self.kind != SKIP && !t::TRIVIA.has(self.kind) {
+                        self.seen_token = true;
                     }
                     self.p = end;
                 }
@@ -225,7 +233,7 @@ impl<'a> RailroadLexer<'a> {
 
     fn scan_ir(&mut self, p: usize, c: u32) -> Option<usize> {
         if is_id_start(c) {
-            if let Some(e) = self.header("railroad-beta", p) {
+            if let Some(e) = self.header("railroad", p) {
                 return Some(e);
             }
             for (word, k) in IR_KEYWORDS {
@@ -274,7 +282,7 @@ impl<'a> RailroadLexer<'a> {
 
     fn scan_ebnf(&mut self, p: usize, c: u32) -> Option<usize> {
         if is_id_start(c)
-            && let Some(e) = self.header("railroad-ebnf-beta", p)
+            && let Some(e) = self.header("railroad-ebnf", p)
         {
             return Some(e);
         }
@@ -362,7 +370,7 @@ impl<'a> RailroadLexer<'a> {
 
     fn scan_abnf(&mut self, p: usize, c: u32) -> Option<usize> {
         if is_letter(c)
-            && let Some(e) = self.header("railroad-abnf-beta", p)
+            && let Some(e) = self.header("railroad-abnf", p)
         {
             return Some(e);
         }
@@ -468,7 +476,7 @@ impl<'a> RailroadLexer<'a> {
 
     fn scan_peg(&mut self, p: usize, c: u32) -> Option<usize> {
         if is_id_start(c)
-            && let Some(e) = self.header("railroad-peg-beta", p)
+            && let Some(e) = self.header("railroad-peg", p)
         {
             return Some(e);
         }
@@ -515,8 +523,21 @@ impl<'a> RailroadLexer<'a> {
 
     // --- rules every grammar has --------------------------------------------------------------
 
+    /// The header keyword: `{bare}-beta(?:(?=%%)|(?!\S))`, or the bare `{bare}` the same way
+    /// only before any other token (D946, where the bare keyword is also an identifier).
+    fn header(&mut self, bare: &str, p: usize) -> Option<usize> {
+        let beta = format!("{bare}-beta");
+        if let Some(e) = self.header_word(&beta, p) {
+            return Some(e);
+        }
+        if self.seen_token {
+            return None;
+        }
+        self.header_word(bare, p)
+    }
+
     /// The header keyword `word(?:(?=%%)|(?!\S))`.
-    fn header(&mut self, word: &str, p: usize) -> Option<usize> {
+    fn header_word(&mut self, word: &str, p: usize) -> Option<usize> {
         if !starts_with(&self.text, p, word) {
             return None;
         }

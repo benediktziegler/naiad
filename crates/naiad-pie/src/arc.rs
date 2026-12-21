@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-pie 13.0.0-alpha.2, `src/layout/arc.ts`, a re-implementation
+// Ported from @mermaid-js/diagram-pie 13.0.0, `src/layout/arc.ts`, a re-implementation
 // of d3-shape 3's `pie()`, `arc()` and `centroid()`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -25,11 +25,14 @@ pub struct Angles {
 pub fn pie_angles(values: &[f64]) -> Vec<Angles> {
     let sum: f64 = values.iter().filter(|v| **v > 0.0).sum();
     let k = if sum != 0.0 { TAU / sum } else { 0.0 };
+    // A tiny positive sum can overflow the scale. Keep d3's rounding when it fits.
+    let finite_scale = k.is_finite();
     let mut a0 = 0.0;
     values
         .iter()
         .map(|v| {
-            let a1 = a0 + if *v > 0.0 { v * k } else { 0.0 };
+            let angle = if finite_scale { v * k } else { (v / sum) * TAU };
+            let a1 = a0 + if *v > 0.0 { angle } else { 0.0 };
             let a = Angles { start: a0, end: a1 };
             a0 = a1;
             a

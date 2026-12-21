@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-journey 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-journey 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -15,8 +15,8 @@
 use std::collections::{BTreeSet, HashMap};
 
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space,
-    kind, node_id, source_view, string,
+    AstIds, KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
+    node_id, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -147,7 +147,6 @@ struct JourneyParser<'a> {
     pos: usize,
     ids: AstIds,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     /// Mentions per actor name, for `a:<name>@<n>`.
     mentions: HashMap<String, usize>,
     model: JourneyModel,
@@ -174,7 +173,6 @@ impl<'a> JourneyParser<'a> {
             pos: 0,
             ids: AstIds::default(),
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             model: JourneyModel::default(),
             actors: BTreeSet::new(),
@@ -264,14 +262,6 @@ impl<'a> JourneyParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -438,14 +428,10 @@ impl<'a> JourneyParser<'a> {
         };
         let close = self.neighbour(j, false);
         if close.is_none_or(|c| self.kind_at(c) != t::ACC_DESCR_MULTILINE_END) {
-            let at = self.start(opener);
-            let line = self.line_of(at);
             let range = self.span(opener, opener);
             self.error(
                 "UNCLOSED_DESCRIPTION",
-                format!(
-                    "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`. Add `}}` after the description."
-                ),
+                "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.".to_string(),
                 range,
             );
             return Err(Stop);

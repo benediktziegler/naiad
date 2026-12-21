@@ -1,10 +1,12 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-agentflow 13.0.0, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: one `ASCII_DROPPED` per feature kind without a text form.
 
+use naiad_core::ascii::CellMeasurer;
 use naiad_core::svg::CheckedStyle;
-use naiad_core::text::{LabelBox, Style};
+use naiad_core::text::{Font, LabelBox, LabelOptions, Style, layout_label_with};
+use naiad_core::theme::Theme;
 use naiad_core::{Diagnostic, Range};
 use serde_json::Value;
 
@@ -13,13 +15,16 @@ use crate::layout::Prepared;
 use crate::layout::prepare::emphasis_bits;
 use crate::model::AgentflowModel;
 
+/// The message of the emphasis warning (`asciiDropped('emphasis', …)`).
+const EMPHASIS_MESSAGE: &str = "Text output has no support for some inline label styles; dropped.";
+
 const WHAT: [(&str, &str); 7] = [
     (
         "style",
         "colours and styles (style, classDef, class, linkStyle)",
     ),
     ("curve", "edge curves"),
-    ("emphasis", "bold and italic text"),
+    ("emphasis", "support for some inline label styles"),
     ("animation", "edge animation"),
     ("link", "links, tooltips and callbacks"),
     ("config", "options that only shape the SVG"),
@@ -62,13 +67,57 @@ fn styled(s: &CheckedStyle) -> bool {
     !s.shape.0.is_empty() || !s.text.0.is_empty()
 }
 
-/// Whether the label has bold or italic beyond what its style asked for.
+/// Formatting text output drops from a label (`graphStyleDrops` in plain text): a sub-, super-,
+/// strike or underline run, and bold or italic beyond what the style asked for.
 fn emphasised(label: &LabelBox, style: &CheckedStyle) -> bool {
-    let mask = (Style::BOLD.0 | Style::ITALIC.0) & !emphasis_bits(style).0;
+    let bits = (Style::BOLD.0 | Style::ITALIC.0) & !emphasis_bits(style).0;
+    let lost = Style::SUB.0 | Style::SUP.0 | Style::STRIKE.0 | Style::UNDERLINE.0;
     label
         .lines
         .iter()
-        .any(|line| line.iter().any(|run| run.style.0 & mask != 0))
+        .any(|line| line.iter().any(|run| run.style.0 & (bits | lost) != 0))
+}
+
+/// The emphasis warning of a front-matter title (`prepareTextTitle`, D82): a title whose text
+/// keeps formatting text output drops warns once, unless a diagram warning already did.
+pub fn title_emphasis(
+    title: Option<&str>,
+    theme: &Theme,
+    warnings: &[Diagnostic],
+) -> Option<Diagnostic> {
+    let text = title?.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let source = theme.read_label(text, false);
+    let font = Font {
+        family: "monospace".to_owned(),
+        size: 1.0,
+        weight: 400,
+    };
+    let label = layout_label_with(
+        &source.text,
+        &font,
+        f64::INFINITY,
+        &CellMeasurer,
+        LabelOptions {
+            markup: source.markup,
+            ..LabelOptions::default()
+        },
+    );
+    let lost = Style::BOLD.0
+        | Style::ITALIC.0
+        | Style::SUB.0
+        | Style::SUP.0
+        | Style::STRIKE.0
+        | Style::UNDERLINE.0;
+    let lost_in_title = label
+        .lines
+        .iter()
+        .any(|line| line.iter().any(|run| run.style.0 & lost != 0));
+    let warned = warnings.iter().any(|w| w.message == EMPHASIS_MESSAGE);
+    (lost_in_title && !warned)
+        .then(|| Diagnostic::warning("ASCII_DROPPED", EMPHASIS_MESSAGE, Range::default()))
 }
 
 /// The warnings for one drawing, in upstream's order.

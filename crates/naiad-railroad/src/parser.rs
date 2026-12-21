@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-railroad 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-railroad 13.0.0, `src/parser/parser.ts`,
 // `src/parser/parse.ts`, `src/parser/detect.ts`, `src/parser/tree.ts`, `src/parser/ir/parser.ts`,
 // `src/parser/ebnf/parser.ts`, `src/parser/abnf/parser.ts` and `src/parser/peg/parser.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -18,7 +18,7 @@
 //! Not ported: the typed AST, symbols, statement spans and the completion probe.
 
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, display_text, kind,
+    SourceView, SourceViewOptions, TokenStream, Utf16, cook, display_text, kind,
     significant_tokens, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
@@ -100,14 +100,32 @@ fn without_directives(body: &str, n: usize) -> String {
     text
 }
 
-/// The notation v12 reads `src` as (`/^\s*railroad-beta/i`, `…-ebnf-beta`, `…-abnf-beta`,
-/// `…-peg-beta`, in that order, on the body as written, then with directives cut out), or
+/// Whether `text` starts with the `-beta` header, or with the bare `bare` keyword at a word
+/// boundary (not before `%%{` for `railroad`), ignoring case (v13's `matchesHeader`, D946).
+fn matches_header(text: &str, bare: &str) -> bool {
+    if starts_ci(text, &format!("{bare}-beta")) {
+        return true;
+    }
+    if !starts_ci(text, bare) {
+        return false;
+    }
+    // `bare` is ASCII and matched, so its length is a character boundary.
+    let after = &text[bare.len()..];
+    !after
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && !(bare == "railroad" && after.starts_with("%%{"))
+}
+
+/// The notation v13 reads `src` as (`railroad`, `railroad-ebnf`, `railroad-abnf`,
+/// `railroad-peg`, in that order, on the body as written, then with directives cut out), or
 /// `None` when it is not a railroad diagram.
 pub fn detect(src: &str, pre: &Preprocessed) -> Option<Notation> {
     let body = &src[diagram_start(src, pre)..];
     Notation::ALL.into_iter().find(|n| {
         let h = n.header();
-        starts_ci(body, h) || starts_ci(&without_directives(body, h.len()), h)
+        matches_header(body, h) || matches_header(&without_directives(body, body.len()), h)
     })
 }
 
@@ -346,7 +364,7 @@ fn expected_table(n: Notation) -> &'static [(&'static str, &'static [u16])] {
     ];
     match n {
         Notation::Ir => &[
-            ("`railroad-beta`", &[t::HEADER]),
+            ("`railroad` (or `railroad-beta`)", &[t::HEADER]),
             ("a rule such as `name = terminal(\"a\") ;`", &[RULE_START]),
             ("`=`", &[t::EQUALS]),
             (
@@ -361,7 +379,7 @@ fn expected_table(n: Notation) -> &'static [(&'static str, &'static [u16])] {
             ("the end of the text", &[kind::EOF]),
         ],
         Notation::Ebnf => &[
-            ("`railroad-ebnf-beta`", &[t::HEADER]),
+            ("`railroad-ebnf` (or `railroad-ebnf-beta`)", &[t::HEADER]),
             ("a rule such as `name = \"a\" ;`", &[RULE_START]),
             ("`=` or `::=`", &[t::EQUALS, t::DEFINE]),
             (
@@ -389,7 +407,7 @@ fn expected_table(n: Notation) -> &'static [(&'static str, &'static [u16])] {
             ("the end of the text", &[kind::EOF]),
         ],
         Notation::Abnf => &[
-            ("`railroad-abnf-beta`", &[t::HEADER]),
+            ("`railroad-abnf` (or `railroad-abnf-beta`)", &[t::HEADER]),
             ("a rule such as `name = \"a\" ;`", &[RULE_START]),
             ("`=`", &[t::EQUALS]),
             (
@@ -408,7 +426,7 @@ fn expected_table(n: Notation) -> &'static [(&'static str, &'static [u16])] {
             ("the end of the text", &[kind::EOF]),
         ],
         Notation::Peg => &[
-            ("`railroad-peg-beta`", &[t::HEADER]),
+            ("`railroad-peg` (or `railroad-peg-beta`)", &[t::HEADER]),
             ("a rule such as `Name <- \"a\" ;`", &[RULE_START]),
             ("`<-`", &[t::ARROW]),
             (
@@ -474,10 +492,9 @@ struct Parser<'a> {
     t: TokenStream,
     i: usize,
     diags: Vec<Diag>,
-    lines: Option<LineIndex>,
     rules: Vec<Rule>,
     /// Rules per name so far: the count and the first one's line.
-    named: Vec<(String, usize, usize)>,
+    named: Vec<(String, usize)>,
     /// `maxDepth` rounded down, and as given (for the message).
     max_depth: usize,
     max_depth_given: f64,
@@ -509,7 +526,6 @@ impl<'a> Parser<'a> {
             t: tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             rules: Vec::new(),
             named: Vec::new(),
             max_depth: naiad_core::limits::count(options.max_depth),
@@ -662,14 +678,6 @@ impl<'a> Parser<'a> {
             severity: Severity::Error,
             range,
         });
-    }
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
     }
 
     #[cold]
@@ -847,19 +855,18 @@ impl<'a> Parser<'a> {
     #[inline(never)]
     fn bad_characters<T>(&mut self, at: Span) -> R<T> {
         let text = self.raw();
-        let line = self.line_of(at.0);
         let q = text.chars().next();
         if q == Some('"') || (q == Some('\'') && self.notation != Notation::Abnf) {
             let q = q.unwrap_or('"');
             let message = format!(
-                "Unclosed string: the `{q}` at line {line} has no closing `{q}`. Add `{q}` after the text."
+                "Unclosed string: the `{q}` has no closing `{q}`. Add `{q}` after the text."
             );
             self.error("UNCLOSED_STRING", message, at);
             return Err(Stop);
         }
         let open = &self.src[at.0.min(self.src.len())..(at.0 + 2).min(self.src.len())];
         if string(open) == "/*" {
-            let message = format!("Unclosed comment: the `/*` at line {line} has no closing `*/`.");
+            let message = "Unclosed comment: the `/*` has no closing `*/`.".to_string();
             self.error("UNCLOSED_COMMENT", message, at);
             return Err(Stop);
         }
@@ -933,11 +940,12 @@ impl<'a> Parser<'a> {
         let found = self.found();
         let at = self.range();
         let lower = text.to_lowercase();
-        if k == kind::EOF || lower.starts_with(word) {
+        let beta = self.notation.beta_header();
+        if k == kind::EOF || (!self.starts_rule() && lower.starts_with(word)) {
             if k != kind::EOF {
                 self.i += 1;
             }
-            let why = if text != word && lower == word {
+            let why = if text != word && text != beta && (lower == word || lower == beta) {
                 format!(
                     "mermaid@12 detects the diagram whatever the case, then its parser reads the keyword in lower case only: write `{word}`"
                 )
@@ -1016,27 +1024,24 @@ impl<'a> Parser<'a> {
             return self.fail(&[t::SEMI], None, Some(gap));
         }
         self.expect(t::SEMI)?;
-        let line = self.line_of(name_range.0);
-        let count = match self.named.iter_mut().find(|(n, _, _)| *n == name) {
-            Some((_, count, first)) => {
+        let count = match self.named.iter_mut().find(|(n, _)| *n == name) {
+            Some((_, count)) => {
                 *count += 1;
-                let first = *first;
-                let message = format!(
-                    "The rule `{name}` is already defined at line {first}: both definitions are drawn."
-                );
                 self.diags.push(Diag {
                     code: "RAILROAD_DUPLICATE_RULE".into(),
-                    message,
+                    message: format!(
+                        "The rule `{name}` is already defined: both definitions are drawn."
+                    ),
                     severity: Severity::Warning,
                     range: name_range,
                 });
                 self.named
                     .iter()
-                    .find(|(n, _, _)| *n == name)
+                    .find(|(n, _)| *n == name)
                     .map_or(1, |e| e.1)
             }
             None => {
-                self.named.push((name.clone(), 1, line));
+                self.named.push((name.clone(), 1));
                 1
             }
         };

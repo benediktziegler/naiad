@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gitgraph 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-gitgraph 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -28,8 +28,8 @@
 use std::collections::{HashMap, HashSet};
 
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
-    source_view, string,
+    SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens, source_view,
+    string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -266,7 +266,6 @@ struct GitParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     git: GitBuilder,
     /// `@n` mentions per id base (`c:A`, `b:dev`).
     mentions: HashMap<String, usize>,
@@ -297,7 +296,6 @@ impl<'a> GitParser<'a> {
             tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             git: GitBuilder::new(
                 options.main_branch_name.clone(),
                 options.main_branch_order,
@@ -368,14 +366,6 @@ impl<'a> GitParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -428,12 +418,11 @@ impl<'a> GitParser<'a> {
     /// Text no token rule matched: an unclosed string, or stray characters.
     fn bad_characters(&mut self, at: (usize, usize)) {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed text: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                    "Unclosed text: the `{q}` has no closing `{q}`. Add `{q}` \
                      after the text."
                 ),
                 at,

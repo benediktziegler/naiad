@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-alpha.2, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-venn 13.0.0, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Venn lexer: a state machine mirroring the start conditions and rule order of v12's
@@ -97,6 +97,9 @@ struct VennLexer<'a> {
     state: S,
     /// Indent mode: on from a `set` or `union` until a line starts with anything else.
     indent: bool,
+    /// Whether anything but blanks, comments and line breaks was scanned: only before that is
+    /// bare `venn` lexed as `VENN` (D946); after it, `venn` is an ordinary identifier.
+    started: bool,
     p: usize,
     /// The next `"` at or after the last lookup (-2: not looked up; -1: none).
     next_quote: i64,
@@ -121,6 +124,7 @@ impl<'a> VennLexer<'a> {
             w: TokenWriter::new(8),
             state: S::Initial,
             indent: false,
+            started: false,
             p: start,
             next_quote: -2,
             next_label_stop: -2,
@@ -432,6 +436,7 @@ impl<'a> VennLexer<'a> {
             let e = code_point_end(&self.text, p);
             self.emit(kind::ERROR, p, e);
         }
+        self.started = true;
     }
 
     /// The `<bol>` rules. False when none applies (a line break).
@@ -508,8 +513,8 @@ impl<'a> VennLexer<'a> {
             self.emit(t::TITLE, p, e);
             return true;
         }
-        if lc == 0x76 && self.keyword("venn-beta", p) {
-            return self.token(t::VENN, 9);
+        if lc == 0x76 && self.venn_header(p) {
+            return true;
         }
         if lc == 0x73 && self.keyword("set", p) {
             self.indent = true;
@@ -526,6 +531,14 @@ impl<'a> VennLexer<'a> {
             return self.token(t::STYLE, 5);
         }
         false
+    }
+
+    /// `venn-beta`, or bare `venn` before the first non-trivia token (D946).
+    fn venn_header(&mut self, p: usize) -> bool {
+        if self.keyword("venn-beta", p) {
+            return self.token(t::VENN, 9);
+        }
+        !self.started && self.keyword("venn", p) && self.ch(p + 4) != DASH && self.token(t::VENN, 4)
     }
 
     /// `\[\"[^\"]*\"\]`, then `\[[^\]\"]+\]`, at a `[`.

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/model.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The block model: the plain-data result of a block parse and the input of the layout. It
@@ -120,4 +120,8 @@ pub struct BlockModel {
     pub edges: Vec<BlockEdge>,
     /// In order of first definition.
     pub class_defs: Vec<BlockClassDef>,
+    /// Whether the source has a `classDef`, `class` or `style` statement, named blocks or not:
+    /// the text output drops them all (`ASCII_DROPPED`). Not part of the model's JSON form.
+    #[serde(skip)]
+    pub style_statements: bool,
 }

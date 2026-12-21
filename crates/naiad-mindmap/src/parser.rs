@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-mindmap 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-mindmap 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -21,8 +21,8 @@
 
 use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    source_view, string,
+    AstIds, KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, source_view,
+    string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -228,7 +228,6 @@ struct MindmapParser<'a> {
     pos: usize,
     ids: AstIds,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     nodes: Vec<Node>,
     /// The chain of open nodes: the root, …, the last node added.
     open: Vec<Open>,
@@ -265,7 +264,6 @@ impl<'a> MindmapParser<'a> {
             pos: 0,
             ids: AstIds::default(),
             diags: Vec::new(),
-            lines: None,
             nodes: Vec::new(),
             open: Vec::new(),
             base: 0,
@@ -425,14 +423,6 @@ impl<'a> MindmapParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -641,11 +631,10 @@ impl<'a> MindmapParser<'a> {
         j: usize,
     ) -> Rule<T> {
         let at = self.range(j);
-        let line = self.line_of(at.0);
         self.error(
             code,
             format!(
-                "Unclosed {what}: the `{open}` at line {line} has no closing `{close}`. Add `{close}` after its text."
+                "Unclosed {what}: the `{open}` has no closing `{close}`. Add `{close}` after its text."
             ),
             at,
         );

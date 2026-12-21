@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/layout/shapes.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/layout/shapes.ts`,
 // `src/layout/metrics.ts` and `src/layout/path.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The outlines and path are based on Pele's `src/diagrams/c4/route.ts`
@@ -103,6 +103,8 @@ pub enum Form {
     FrRect,
     /// A boundary's frame.
     Frame,
+    /// A boundary's header box: a plain box the lines keep off where they can (tags only).
+    Header,
 }
 
 impl Form {
@@ -116,6 +118,7 @@ impl Form {
             Form::HCyl => "h-cyl",
             Form::FrRect => "fr-rect",
             Form::Frame => "frame",
+            Form::Header => "header",
         }
     }
 }
@@ -379,7 +382,7 @@ pub fn shape_size(shape: Form, tw: f64, th: f64, room: &Room) -> Size {
             dx: 0.0,
             dy: 0.0,
         },
-        Form::Rounded | Form::Frame => Size {
+        Form::Rounded | Form::Frame | Form::Header => Size {
             w,
             h,
             dx: 0.0,
@@ -460,7 +463,7 @@ fn pieces_of(b: &Outline) -> Vec<Piece> {
             ]);
         }
         Form::Frame => rounded_pieces(x, y, w, h, m::BOUNDARY_RADIUS, &mut out),
-        Form::FrRect => out.push(rect(x, y, x + w, y + h)),
+        Form::FrRect | Form::Header => out.push(rect(x, y, x + w, y + h)),
         Form::Rounded => rounded_pieces(x, y, w, h, m::SHAPE_RADIUS, &mut out),
     }
     out

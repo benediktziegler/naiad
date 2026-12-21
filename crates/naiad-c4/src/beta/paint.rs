@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/paint.ts` and `src/beta/colour.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/beta/paint.ts` and `src/beta/colour.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! c4-beta's paints: the theme's colours, then the `style` statements of an item's kind and
@@ -42,7 +42,6 @@ struct Said {
     key: &'static str,
     value: String,
     target: String,
-    line: usize,
     ast: String,
 }
 
@@ -97,7 +96,6 @@ impl<'a> State<'a, '_> {
                         key: k,
                         value: value.clone(),
                         target: target.to_owned(),
-                        line: style.line,
                         ast: style.ast.clone(),
                     });
                     match k {
@@ -270,12 +268,7 @@ pub(crate) fn beta_paints(
             .checker
             .dropped
             .iter()
-            .map(|d| {
-                format!(
-                    "`{}:{}` in `style {}` at line {}",
-                    d.key, d.value, d.target, d.line
-                )
-            })
+            .map(|d| format!("`{}:{}` in `style {}`", d.key, d.value, d.target))
             .collect();
         Diagnostic::warning(
             C4_COLOR_INVALID,
@@ -312,18 +305,10 @@ fn tag_said(st: &State<'_, '_>, tag: &LegendTag, key: &'static str) -> Option<Sa
     let ast = from
         .as_ref()
         .map_or_else(|| tag.ast.clone(), |f| f.ast.clone());
-    let line = from.as_ref().map(|f| f.line).unwrap_or_else(|| {
-        st.model
-            .styles
-            .iter()
-            .find(|s| s.ast == ast)
-            .map_or(0, |s| s.line)
-    });
     Some(Said {
         key,
         value,
         target: tag.name.clone(),
-        line,
         ast,
     })
 }

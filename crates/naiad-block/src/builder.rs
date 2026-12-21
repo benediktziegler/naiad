@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/parser/builder.ts`, `src/codes.ts`
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/parser/builder.ts`, `src/codes.ts`
 // and the model helpers of `src/parser/text.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -134,6 +134,7 @@ pub(crate) struct ModelBuilder {
     by_id: HashMap<String, usize>,
     pending_classes: HashMap<String, Vec<String>>,
     class_defs: Vec<BlockClassDef>,
+    style_statements: bool,
     class_at: HashMap<String, usize>,
     styles: Vec<StyleStmt>,
     edges: Vec<BlockEdge>,
@@ -155,6 +156,7 @@ impl ModelBuilder {
             by_id: HashMap::new(),
             pending_classes: HashMap::new(),
             class_defs: Vec::new(),
+            style_statements: false,
             class_at: HashMap::new(),
             styles: Vec::new(),
             edges: Vec::new(),
@@ -417,6 +419,7 @@ impl ModelBuilder {
 
     /// v12 `addStyleClass`: a repeat adds to the first.
     pub fn class_def(&mut self, name: &str, css: &str) {
+        self.style_statements = true;
         let i = match self.class_at.get(name) {
             Some(&i) => i,
             None => {
@@ -436,6 +439,7 @@ impl ModelBuilder {
 
     /// v12 `setCssClass`, on ids declared later too.
     pub fn classes(&mut self, targets: &[(String, (usize, usize))], class_name: &str) {
+        self.style_statements = true;
         for (name, _) in targets {
             match self.by_id.get(name) {
                 Some(&i) => self.nodes[i].block.classes.push(class_name.to_owned()),
@@ -450,6 +454,7 @@ impl ModelBuilder {
 
     /// A `style` statement, applied after every statement.
     pub fn style(&mut self, targets: Vec<(String, (usize, usize))>, styles: String) {
+        self.style_statements = true;
         self.styles.push(StyleStmt { targets, styles });
     }
 
@@ -525,6 +530,7 @@ impl ModelBuilder {
             columns: self.columns,
             edges: std::mem::take(&mut self.edges),
             class_defs: std::mem::take(&mut self.class_defs),
+            style_statements: self.style_statements,
         }
     }
 }

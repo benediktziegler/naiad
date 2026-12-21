@@ -1,11 +1,11 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-beta.6, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-timeline 13.0.0, `src/render/render.ts` and
 // `src/render/paint.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Writes the `<svg>` document for a laid-out timeline: the axis (TD), the section boxes, each
 //! period with its connectors and events, the title, then the axis (LR).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use naiad_core::preprocess::js_trim;
 use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value, check_color, check_css_color};
@@ -26,25 +26,21 @@ use crate::model::{Direction, TimelineModel};
 /// v12's colour classes per palette.
 pub const PALETTE_SLOTS: usize = 12;
 
-/// Warning: author-set `cScale<n>`, `cScaleInv<n>` or `cScaleLabel<n>` theme variables that the
-/// active theme's timeline paint does not read (the redux family reads none of them, neo and
-/// neo-dark only `cScaleLabel`). The drawing ignores them; the message suggests the default
-/// theme, which reads all three (D766, #1326).
+/// Warning: author-set `cScaleInv<n>` theme variables on a theme whose timeline draws no bottom
+/// rule (`timelineScaleColors: false`, i.e. the indigo and outlined families). Author `cScale<n>`
+/// and `cScaleLabel<n>` overrides apply in every theme, and `cScaleInv<n>` applies in every theme
+/// that draws a bottom rule (D766, D949, #1326, #9377).
 pub const TIMELINE_PALETTE_IGNORED: &str = "TIMELINE_PALETTE_IGNORED";
 
 const SCALE_PALETTES: [&str; 3] = ["cScale", "cScaleInv", "cScaleLabel"];
 
-/// The `cScale` palettes the paint does not read, from the same theme variables that pick its
-/// branch: none in the classic themes, `cScale` and `cScaleInv` under a gradient (neo), all
-/// three where boxes take `mainBkg` / `nodeBorder` (redux).
+/// The `cScale` palettes the paint does not read (D766, D949): only `cScaleInv`, and only on a
+/// theme that draws no bottom rule.
 fn unread_palettes(theme: &Theme) -> &'static [&'static str] {
-    if !scale_colors(theme) {
-        return &SCALE_PALETTES;
-    }
-    if theme.gradient() {
-        &SCALE_PALETTES[..2]
-    } else {
+    if scale_colors(theme) {
         &[]
+    } else {
+        &["cScaleInv"]
     }
 }
 
@@ -64,11 +60,10 @@ fn scale_slot(key: &str) -> Option<(&str, usize)> {
     ok.then(|| (palette, slot.parse().unwrap_or(usize::MAX)))
 }
 
-/// One `TIMELINE_PALETTE_IGNORED` warning per render naming the author's `cScale<n>`,
-/// `cScaleInv<n>` and `cScaleLabel<n>` that the paint does not read (D766). `Theme` resolves an
-/// author's value but does not say whose a value is, so this reads the author's colours
-/// (`themeVariables` holding a colour the theme accepts, as venn does). A slot past the palette
-/// or a value the theme dropped is not counted.
+/// One `TIMELINE_PALETTE_IGNORED` warning per render naming any author `cScaleInv<n>` on a theme
+/// whose timeline draws no bottom rule (D766, D949). `Theme` resolves an author's value but does
+/// not say whose a value is, so this reads the author's colours (`themeVariables` holding a colour
+/// the theme accepts, as venn does). A slot past the palette is not counted.
 pub fn unread_palettes_warning(
     theme: &Theme,
     variables: Option<&serde_json::Map<String, serde_json::Value>>,
@@ -90,13 +85,117 @@ pub fn unread_palettes_warning(
     Some(Diagnostic::warning(
         TIMELINE_PALETTE_IGNORED,
         format!(
-            "The active theme's timeline does not read {}, so the timeline ignores {them}. \
+            "The active theme's timeline draws no bottom rule, so it ignores {}. \
              Set theme: classic to use {them}.",
             keys.join(", ")
         ),
         Range::default(),
     ))
 }
+
+/// The most entries an author's palette list may hold (D949).
+const MAX_PALETTE: usize = 64;
+
+/// Splits on top-level commas (outside parentheses), trims the parts and drops empty ones;
+/// `None` on unbalanced parentheses (core's `splitTopLevel(raw, 'comma')`).
+fn split_palette(raw: &str) -> Option<Vec<String>> {
+    fn push(out: &mut Vec<String>, item: &str) {
+        let item = item.trim();
+        if !item.is_empty() {
+            out.push(item.to_owned());
+        }
+    }
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0;
+    for (i, ch) in raw.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                push(&mut out, &raw[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    push(&mut out, &raw[start..]);
+    Some(out)
+}
+
+/// Whether `variables[name]` is a non-empty valid whole-list palette override (D949).
+fn has_authored_list(
+    variables: Option<&serde_json::Map<String, serde_json::Value>>,
+    name: &str,
+) -> bool {
+    let Some(raw) = variables.and_then(|v| v.get(name)) else {
+        return false;
+    };
+    let items: Option<Vec<String>> = match raw {
+        serde_json::Value::Array(a) => a.iter().map(|v| v.as_str().map(str::to_owned)).collect(),
+        serde_json::Value::String(s) => split_palette(s),
+        _ => None,
+    };
+    items.is_some_and(|items| {
+        !items.is_empty()
+            && items.len() <= MAX_PALETTE
+            && items.iter().all(|item| check_css_color(item).is_some())
+    })
+}
+
+/// The author's `cScale`, `cScaleLabel` and `cScaleInv` overrides, read as upstream's
+/// `scaleOverrides`: a whole list or a numbered entry (`cScale3`) that the theme's palette
+/// holds (D949).
+struct Overrides<'t> {
+    theme: &'t Theme,
+    variables: Option<&'t serde_json::Map<String, serde_json::Value>>,
+    /// The `themeVariables` names whose value is a colour the theme accepts.
+    authored: HashSet<String>,
+}
+
+impl Overrides<'_> {
+    fn has(&self, name: &str, slot: usize) -> bool {
+        !self.theme.palette(name).is_empty()
+            && (has_authored_list(self.variables, name)
+                || self
+                    .authored
+                    .contains(&format!("{name}{}", slot % PALETTE_SLOTS)))
+    }
+
+    fn color(&self, name: &str, slot: usize, bright: bool) -> Option<String> {
+        if !self.has(name, slot) {
+            return None;
+        }
+        let list = self.theme.palette(name);
+        let i = (slot % PALETTE_SLOTS) % list.len();
+        Some(if bright {
+            brighter(&list[i], self.theme.palette_rgba(name)[i])
+        } else {
+            list[i].clone()
+        })
+    }
+}
+
+fn scale_overrides<'t>(
+    theme: &'t Theme,
+    variables: Option<&'t serde_json::Map<String, serde_json::Value>>,
+) -> Overrides<'t> {
+    let authored = variables
+        .into_iter()
+        .flatten()
+        .filter(|(_, v)| v.as_str().is_some_and(|v| check_css_color(v).is_some()))
+        .map(|(k, _)| k.clone())
+        .collect();
+    Overrides {
+        theme,
+        variables,
+        authored,
+    }
+}
+
 /// v12 `.eventWrapper { filter: brightness(120%) }`, computed into the colours.
 const EVENT_BRIGHTNESS: f64 = 1.2;
 /// v12 `svgDraw.js`: an event's label starts half its padding below the top, plus a shift.
@@ -157,6 +256,7 @@ struct BoxPaint {
 
 struct Paint<'t> {
     theme: &'t Theme,
+    overrides: Overrides<'t>,
     scale: bool,
     gradient: bool,
     live: bool,
@@ -217,26 +317,43 @@ impl Paint<'_> {
 
     fn paint_of(&self, slot: usize, bright: bool) -> BoxPaint {
         if self.tinted {
-            // An event is painted as its period, and nothing is brightened.
-            let n = (slot % PALETTE_SLOTS) % self.tint_count;
+            // An event is painted as its period, and nothing is brightened. An author's `cScale`
+            // / `cScaleLabel` override by slot replaces the period's colours (D949).
+            let b = (slot % PALETTE_SLOTS) % self.tint_count;
+            let custom_fill = self.overrides.color("cScale", slot, false);
+            let custom_label = self.overrides.color("cScaleLabel", slot, false);
+            let text = custom_label.unwrap_or_else(|| {
+                if custom_fill.is_some() {
+                    self.on(true, "textColor", false)
+                } else {
+                    self.named("textColor", false)
+                }
+            });
             return BoxPaint {
-                fill: self.named(&format!("timelineSlotFill{n}"), false),
-                stroke: Some(self.named(&format!("timelineSlotBorder{n}"), false)),
+                fill: custom_fill
+                    .clone()
+                    .unwrap_or_else(|| self.named(&format!("timelineSlotFill{b}"), false)),
+                stroke: Some(
+                    custom_fill
+                        .unwrap_or_else(|| self.named(&format!("timelineSlotBorder{b}"), false)),
+                ),
                 stroke_width: self.stroke_width.clone().map(Value::Str),
-                text: self.named("textColor", false),
+                text,
                 rule: None,
-                color_id: Some(format!("color-{n}")),
+                color_id: Some(format!("color-{b}")),
             };
         }
         if self.scale {
             let tint = if self.gradient {
-                None
+                self.overrides.color("cScale", slot, bright)
             } else {
                 self.slotted("cScale", slot, bright)
             };
             let lit = tint.is_some();
             let rule = if self.gradient {
-                self.named("nodeBorder", bright)
+                self.overrides
+                    .color("cScaleInv", slot, bright)
+                    .unwrap_or_else(|| self.named("nodeBorder", bright))
             } else {
                 self.slotted("cScaleInv", slot, bright)
                     .unwrap_or_else(|| self.on(lit, "nodeBorder", bright))
@@ -254,11 +371,15 @@ impl Paint<'_> {
         }
         let border = self.theme.palette("borderColorArray");
         let solid = !self.theme.palette("bkgColorArray").is_empty();
-        let tint = self.slotted("borderColorArray", slot, bright);
-        let lit = solid && tint.is_some();
-        let fill = if solid { tint.clone() } else { None };
+        let custom = self.overrides.color("cScale", slot, bright);
+        let tint = custom
+            .clone()
+            .or_else(|| self.slotted("borderColorArray", slot, bright));
+        let solid_fill = custom.or_else(|| if solid { tint.clone() } else { None });
         BoxPaint {
-            fill: fill.unwrap_or_else(|| self.named("mainBkg", bright)),
+            fill: solid_fill
+                .clone()
+                .unwrap_or_else(|| self.named("mainBkg", bright)),
             stroke: Some(tint.unwrap_or_else(|| {
                 if self.gradient {
                     self.outline.clone().unwrap_or_default()
@@ -267,7 +388,10 @@ impl Paint<'_> {
                 }
             })),
             stroke_width: self.stroke_width.clone().map(Value::Str),
-            text: self.on(lit, "nodeBorder", bright),
+            text: self
+                .overrides
+                .color("cScaleLabel", slot, bright)
+                .unwrap_or_else(|| self.on(solid_fill.is_some(), "nodeBorder", bright)),
             rule: None,
             color_id: (!border.is_empty())
                 .then(|| format!("color-{}", (slot % PALETTE_SLOTS) % border.len())),
@@ -278,7 +402,12 @@ impl Paint<'_> {
 /// Every theme variable the drawing reads, in upstream's order, before the root is written.
 /// `slots` lists the palette slot of every box drawn, so a tinted render declares only the
 /// fills and outlines it uses.
-fn paints<'t>(theme: &'t Theme, titled: bool, slots: &[usize]) -> Paint<'t> {
+fn paints<'t>(
+    theme: &'t Theme,
+    variables: Option<&'t serde_json::Map<String, serde_json::Value>>,
+    titled: bool,
+    slots: &[usize],
+) -> Paint<'t> {
     let gradient = theme.gradient();
     let widths = box_strokes(theme);
     let weight = weight_of(&theme.value("fontWeight"));
@@ -287,6 +416,7 @@ fn paints<'t>(theme: &'t Theme, titled: bool, slots: &[usize]) -> Paint<'t> {
     let tints = !scale && tinted(theme);
     let mut p = Paint {
         theme,
+        overrides: scale_overrides(theme, variables),
         scale,
         gradient,
         live: theme.auto_declarations().is_some(),
@@ -356,6 +486,8 @@ pub struct RenderContext<'a> {
     pub config: &'a TimelineConfig,
     /// The SVG element's id, which scopes the styles.
     pub id: &'a str,
+    /// The author's `themeVariables`, which the `cScale` overrides read (D949).
+    pub variables: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }
 
 struct Scene<'b> {
@@ -382,7 +514,7 @@ pub fn render_timeline(
                 .flat_map(|p| std::iter::once(p.node.slot).chain(p.events.iter().map(|e| e.slot))),
         )
         .collect();
-    let paint = paints(ctx.theme, layout.title.is_some(), &slots);
+    let paint = paints(ctx.theme, ctx.variables, layout.title.is_some(), &slots);
     let mut sc = Scene {
         w: SvgWriter::new(),
         layout,

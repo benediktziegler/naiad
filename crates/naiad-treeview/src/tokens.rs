@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/tokens.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0, `src/parser/tokens.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! TreeView token kinds. They mirror the terminals of v12's Langium `treeView.langium` and its
@@ -8,8 +8,12 @@ use naiad_core::parser_kit::FIRST_DIAGRAM_KIND;
 
 const F: u16 = FIRST_DIAGRAM_KIND;
 
-/// The header: v12's one keyword, and the line its box-drawing pass looks for.
-pub const HEADER: &str = "treeView-beta";
+/// The header keyword (D946), and the line its box-drawing pass looks for.
+pub const HEADER: &str = "treeView";
+/// The backwards-compatible alias of [`HEADER`], v12's one keyword.
+pub const HEADER_BETA: &str = "treeView-beta";
+/// Both header keywords, the alias first.
+pub const HEADERS: [&str; 2] = [HEADER_BETA, HEADER];
 
 /// `treeView-beta` followed by `%%`, a `\s` character or the end (its longer alternative is
 /// the bare name).

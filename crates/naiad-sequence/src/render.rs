@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-beta.5, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/arrows.ts` and `src/render/symbols.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -739,7 +739,7 @@ struct Head {
 fn head(name: &str) -> Head {
     match name {
         "arrow" => Head {
-            paths: &[&[(-1.0, 0.0), (10.0, 5.0), (0.0, 10.0)]],
+            paths: &[&[(0.0, 0.0), (10.0, 5.0), (0.0, 10.0)]],
             reference: (7.9, 5.0),
             scale: 1.0,
             stroked: false,
@@ -881,8 +881,8 @@ fn line_ends(m: &MessageLayout, d: &Metrics) -> (f64, f64) {
         if m.central.is_some() {
             x2 += d.number_central_reverse_shift;
         }
-    } else {
-        x1 += d.number_shift;
+    } else if let Some((_, x)) = m.number {
+        x1 = x;
     }
     (x1, x2)
 }

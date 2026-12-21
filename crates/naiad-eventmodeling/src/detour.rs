@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-beta.5, `src/layout/detour.ts`.
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0, `src/layout/detour.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Relations between lanes that would meet a box other than their two (D743, amends D521). v12
@@ -20,7 +20,7 @@
 //! Relations that clear every box keep their segment, and so does one no detour fits. Every
 //! lookup reads only the boxes, columns and runs near the relation, so the layout stays linear.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use naiad_core::jsnum;
 
@@ -69,6 +69,9 @@ struct Taken {
     columns: HashMap<i64, Vec<Column>>,
     /// The x of the ends on each box side (`2 * box + side`).
     ends: HashMap<usize, Vec<f64>>,
+    /// Per arrival side (see [`arrival_side`]), the last segment of each up or down relation
+    /// (by its index) that enters it.
+    arrivals: BTreeMap<usize, BTreeMap<usize, (Point, Point)>>,
 }
 
 /// Everything the detours read.
@@ -146,27 +149,127 @@ pub fn detour_routes(
         add_end(&mut scene, r.source, r.points.first().copied());
         add_end(&mut scene, r.target, r.points.last().copied());
     }
+    // Only arrows entering the same side of a target can form a fan.
+    for (k, r) in routes.iter().enumerate() {
+        if matches!(r.route, Route::Up | Route::Down) {
+            arrive(&mut scene, k, r, &r.points);
+        }
+    }
     routes
         .iter()
-        .map(|r| {
-            if !matches!(r.route, Route::Up | Route::Down) || !meets_another(&scene, r) {
+        .enumerate()
+        .map(|(k, r)| {
+            if !matches!(r.route, Route::Up | Route::Down)
+                || !meets_another(&scene, r.source, r.target, r.points[0], r.points[1])
+            {
                 return Line {
                     points: r.points.clone(),
                     no_detour: false,
                 };
             }
-            match detour(&mut scene, r) {
-                Some(points) => Line {
-                    points,
-                    no_detour: false,
-                },
-                None => Line {
-                    points: r.points.clone(),
-                    no_detour: true,
-                },
-            }
+            reroute(&mut scene, k, r)
         })
         .collect()
+}
+
+/// `r`, which meets another box, redrawn: a fan's diagonal where one fits, else a detour.
+fn reroute(scene: &mut Scene<'_>, k: usize, r: &RelationLayout) -> Line {
+    let fan = scene
+        .taken
+        .arrivals
+        .get(&arrival_side(r))
+        .is_some_and(|list| list.len() > 1);
+    let points = if fan { fan_detour(scene, k, r) } else { None }.or_else(|| detour(scene, r));
+    match points {
+        Some(points) => {
+            arrive(scene, k, r, &points);
+            Line {
+                points,
+                no_detour: false,
+            }
+        }
+        None => Line {
+            points: r.points.clone(),
+            no_detour: true,
+        },
+    }
+}
+
+/// The target side an up or down relation enters: `2 × target`, plus 1 for the bottom.
+fn arrival_side(r: &RelationLayout) -> usize {
+    2 * r.target + usize::from(r.route == Route::Up)
+}
+
+/// Record `points`' last segment as the one relation `k` enters its target on.
+fn arrive(scene: &mut Scene<'_>, k: usize, r: &RelationLayout, points: &[Point]) {
+    let (Some(&a), Some(&b)) = (points.get(points.len().wrapping_sub(2)), points.last()) else {
+        return;
+    };
+    scene
+        .taken
+        .arrivals
+        .entry(arrival_side(r))
+        .or_default()
+        .insert(k, (a, b));
+}
+
+/// Two segments on one line that overlap for more than a point (D659): the other's ends lie
+/// within `tol` of this one's line and their spans along it overlap by more than `tol`.
+fn share_run(a: Point, b: Point, c: Point, d: Point, tol: f64) -> bool {
+    let (ux, uy) = (b.x - a.x, b.y - a.y);
+    let length = ux.hypot(uy);
+    if length <= tol {
+        return false;
+    }
+    // Both of the other segment's ends on this one's line …
+    let off = |p: Point| (ux * (p.y - a.y) - uy * (p.x - a.x)).abs() / length;
+    if off(c) > tol || off(d) > tol {
+        return false;
+    }
+    // … and their spans along it overlapping.
+    let along = |p: Point| (ux * (p.x - a.x) + uy * (p.y - a.y)) / length;
+    let lo = jsnum::max(0.0, jsnum::min(along(c), along(d)));
+    let hi = jsnum::min(length, jsnum::max(along(c), along(d)));
+    hi - lo > tol
+}
+
+/// A horizontal run across a fan cuts through its inner arrows (#9358). Step away from the
+/// source row, then go directly to the shared tip. Keep the ordinary detour when the diagonal
+/// would graze a box, run along another arrow into the same side, or there is another lane to
+/// cross (D743).
+fn fan_detour(scene: &mut Scene<'_>, k: usize, r: &RelationLayout) -> Option<Vec<Point>> {
+    let s = scene.boxes[r.source].lane;
+    let t = scene.boxes[r.target].lane;
+    if s.abs_diff(t) != 1 {
+        return None;
+    }
+    let from = r.points[0];
+    let to = r.points[1];
+    if (to.y - from.y).abs() <= m::DETOUR_CLEARANCE {
+        return None;
+    }
+    let step = (to.y - from.y).signum() * m::DETOUR_CLEARANCE;
+    let bend = Point {
+        x: from.x,
+        y: from.y + step,
+    };
+    let points = vec![from, bend, to];
+    if !verticals_free(scene, &points, &[from.x])
+        || meets_another(scene, r.source, r.target, bend, to)
+    {
+        return None;
+    }
+    // Diagonals from stepped sources can line up on the tip; one would hide the other (D659).
+    let side = arrival_side(r);
+    if let Some(list) = scene.taken.arrivals.get(&side) {
+        for (&other, &(c, d)) in list {
+            if other != k && share_run(bend, to, c, d, m::RELATION_GAP) {
+                return None;
+            }
+        }
+    }
+    take(scene, r, &[], &points);
+    Some(points)
 }
 
 /// 0 for an end on a box's top edge, 1 on its bottom; `None` for any other.
@@ -226,12 +329,11 @@ fn some_in_row(
     false
 }
 
-/// Whether the segment comes within `RELATION_GAP` of a box other than its two.
-fn meets_another(scene: &Scene<'_>, r: &RelationLayout) -> bool {
-    let p = r.points[0];
-    let q = r.points[1];
-    let s = &scene.boxes[r.source];
-    let t = &scene.boxes[r.target];
+/// Whether the segment from `p` to `q` comes within `RELATION_GAP` of a box other than its
+/// two (`source` and `target`).
+fn meets_another(scene: &Scene<'_>, source: usize, target: usize, p: Point, q: Point) -> bool {
+    let s = &scene.boxes[source];
+    let t = &scene.boxes[target];
     let gap = m::RELATION_GAP;
     for lane in s.lane.min(t.lane)..=s.lane.max(t.lane) {
         let (top, bottom) = scene.bands[lane];
@@ -239,7 +341,7 @@ fn meets_another(scene: &Scene<'_>, r: &RelationLayout) -> bool {
             continue;
         };
         let meets = |k: usize| {
-            k != r.source && k != r.target && segment_enters(p, q, scene.boxes[k].rect, -gap, 0.0)
+            k != source && k != target && segment_enters(p, q, scene.boxes[k].rect, -gap, 0.0)
         };
         if some_in_row(scene, lane, xs, gap, meets) {
             return true;

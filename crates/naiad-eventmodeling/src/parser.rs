@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-eventmodeling 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-eventmodeling 13.0.0, `src/parser/parser.ts`,
 // `src/parser/normalise.ts`, `src/parser/detect.ts`, `src/frames.ts` and `src/codes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -28,7 +28,7 @@ use std::collections::{HashMap, HashSet};
 
 use naiad_core::limits::{Limits, limit_breach};
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, TokenStream, Utf16, kind, significant_tokens, skip_to, string,
+    KindSet, SourceView, TokenStream, Utf16, kind, significant_tokens, skip_to, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -320,7 +320,6 @@ struct EventModelParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     /// Mentions per id base, for the `@n` suffixes.
     mentions: HashMap<String, usize>,
     frame_ids: HashSet<String>,
@@ -355,7 +354,6 @@ impl<'a> EventModelParser<'a> {
             tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             frame_ids: HashSet::new(),
             failed_ids: HashSet::new(),
@@ -433,14 +431,6 @@ impl<'a> EventModelParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: Span) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -486,7 +476,6 @@ impl<'a> EventModelParser<'a> {
     fn bad_characters<T>(&mut self) -> Rule<T> {
         let range = self.range(self.i);
         let text = self.displayed(self.i);
-        let line = self.line_of(range.0);
         let c = text.encode_utf16().next();
         if c == Some(u16::from(b'"')) || c == Some(u16::from(b'\'')) {
             let q = if c == Some(u16::from(b'"')) {
@@ -497,7 +486,7 @@ impl<'a> EventModelParser<'a> {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed quote: the `{q}` at line {line} has no closing `{q}` on its line. Inline data in quotes ends on the line it starts."
+                    "Unclosed quote: the `{q}` has no closing `{q}` on its line. Inline data in quotes ends on the line it starts."
                 ),
                 range,
             );
@@ -506,9 +495,7 @@ impl<'a> EventModelParser<'a> {
         if c == Some(u16::from(b'{')) {
             self.error(
                 "UNCLOSED_DATA",
-                format!(
-                    "Unclosed data: the `{{` at line {line} is not closed. Inline data ends with `}}` on its line; a data block starts a new line after `{{` and ends with `}}` on a line of its own."
-                ),
+                "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.".to_string(),
                 range,
             );
             return Err(Stop);
@@ -699,7 +686,7 @@ impl<'a> EventModelParser<'a> {
         let keyword = self.text();
         let frame = self.expect(t::FRAME_ID, None)?;
         self.pending = Some(frame.value.clone());
-        self.duplicate(&frame, keyword.range.0);
+        self.duplicate(&frame);
         let (kind_text, short) = self.kind_of()?;
         let name = self.qualified_name()?;
         let mut sources = Vec::new();
@@ -764,15 +751,14 @@ impl<'a> EventModelParser<'a> {
     }
 
     /// v12's thrown error: a frame id read before, tf and rf alike.
-    fn duplicate(&mut self, frame: &Text, start: usize) {
+    fn duplicate(&mut self, frame: &Text) {
         if !self.frame_ids.contains(&frame.value) {
             return;
         }
-        let line = self.line_of(start);
         self.error(
             EVENTMODELING_DUPLICATE_FRAME,
             format!(
-                "Duplicate event modeling frame ID \"{}\" on line {line}",
+                "Duplicate event modeling frame ID \"{}\". Give each frame its own id.",
                 frame.value
             ),
             frame.range,

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/build.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/beta/build.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Builds the c4-beta model from the parse: the last of each statement kind wins, elements in
@@ -65,12 +65,8 @@ struct Dropped {
     style: Vec<Place>,
 }
 
-/// Builds the model of `parsed`; `line_of` turns an offset into a line number for messages.
-pub(super) fn build_model(
-    parsed: &Parsed,
-    diags: &mut Diags,
-    line_of: &dyn Fn(usize) -> usize,
-) -> C4BetaModel {
+/// Builds the model of `parsed`.
+pub(super) fn build_model(parsed: &Parsed, diags: &mut Diags) -> C4BetaModel {
     let mut model = C4BetaModel {
         kind: "context",
         direction: Dir::TB,
@@ -102,9 +98,9 @@ pub(super) fn build_model(
             Statement::Legend(on) => model.legend = *on,
             Statement::Style {
                 ast,
-                start,
                 target,
                 entries,
+                ..
             } => {
                 let mut kept = Vec::new();
                 for e in entries {
@@ -123,7 +119,6 @@ pub(super) fn build_model(
                 model.styles.push(BetaStyle {
                     target: target.clone(),
                     entries: kept,
-                    line: line_of(*start),
                     ast: ast.clone(),
                 });
             }
@@ -135,15 +130,12 @@ pub(super) fn build_model(
     while let Some((e, parent)) = work.pop() {
         let node = &parsed.elements[e];
         let first = by_id.get(&node.name).copied();
-        if let Some(f) = first {
-            let first_node = &parsed.elements[f];
+        if first.is_some() {
             diags.error(
                 "C4BETA_DUPLICATE_ID",
                 format!(
-                    "The id `{}` is declared twice, at line {} and at line {}. Every element needs its own id.",
-                    node.name,
-                    line_of(first_node.range.0),
-                    line_of(node.range.0)
+                    "The id `{}` is already declared. Every element needs its own id.",
+                    node.name
                 ),
                 node.id_range,
             );
@@ -238,10 +230,7 @@ pub(super) fn build_model(
     }
     let mut warn = |code: &'static str, text: String, places: &[Place]| {
         let Some(first) = places.first() else { return };
-        let named: Vec<String> = places
-            .iter()
-            .map(|p| format!("{} at line {}", p.what, line_of(p.range.0)))
-            .collect();
+        let named: Vec<String> = places.iter().map(|p| p.what.clone()).collect();
         diags.warning(code, format!("{text}: {}.", named.join(", ")), first.range);
     };
     warn(

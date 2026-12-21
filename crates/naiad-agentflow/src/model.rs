@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/parser/model.ts`, which
+// Ported from @mermaid-js/diagram-agentflow 13.0.0, `src/parser/model.ts`, which
 // upstream wrote from a copy of v13 flowchart's builder, itself ported from Pele's
 // `src/diagrams/flowchart/db.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -482,7 +482,6 @@ struct Marks {
 struct Replaced {
     at: (usize, usize),
     id: String,
-    first: (usize, usize),
 }
 
 /// Collects one parse's model, in v12 AgentFlowDB order.
@@ -1368,12 +1367,7 @@ impl AgentflowBuilder {
                 return id;
             }
             Some(&vi) => {
-                let first = self.first_at.get(&id).copied().unwrap_or(at);
-                self.replaced.push(Replaced {
-                    at,
-                    id: id.clone(),
-                    first,
-                });
+                self.replaced.push(Replaced { at, id: id.clone() });
                 if let Some(mi) = self.mark_at.remove(&id) {
                     self.marks[mi] = None;
                 }
@@ -1397,7 +1391,7 @@ impl AgentflowBuilder {
         self.warn(code, text, first.at);
     }
 
-    fn drop_warnings(&mut self, line_of: &mut dyn FnMut(usize) -> usize) {
+    fn drop_warnings(&mut self) {
         let mut dropped: Vec<(Mark, String)> = Vec::new();
         let mut ignored: Vec<(Mark, String)> = Vec::new();
         for (id, marks) in self.marks.iter().flatten() {
@@ -1444,12 +1438,7 @@ impl AgentflowBuilder {
             .map(|r| {
                 (
                     Mark { at: r.at },
-                    format!(
-                        "`connector {}` replaces the node `{}` written at line {}.",
-                        r.id,
-                        r.id,
-                        line_of(r.first.0)
-                    ),
+                    format!("`connector {}` replaces the earlier node `{}`.", r.id, r.id),
                 )
             })
             .collect();
@@ -1460,7 +1449,7 @@ impl AgentflowBuilder {
 
     /// v12's `getData` rules, run once at the end: globals leave their flows, kinds, the
     /// collapsed flows, each id's parent (cycles cut and reported), and the drawn shapes.
-    pub fn finish(&mut self, line_of: &mut dyn FnMut(usize) -> usize) {
+    pub fn finish(&mut self) {
         if !self.global_set.is_empty() {
             let globals = &self.global_set;
             for flow in &mut self.flows {
@@ -1546,7 +1535,7 @@ impl AgentflowBuilder {
                 node_id: id,
             });
         }
-        self.drop_warnings(line_of);
+        self.drop_warnings();
     }
 
     pub fn model(self, title: Option<String>) -> AgentflowModel {

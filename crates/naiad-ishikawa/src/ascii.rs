@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-ishikawa 13.0.0-beta.5, `src/ascii.ts` and
+// Ported from @mermaid-js/diagram-ishikawa 13.0.0, `src/ascii.ts` and
 // `src/ascii/outline.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -138,7 +138,7 @@ pub fn ascii(
     let warnings = if dropped {
         vec![Diagnostic::warning(
             "ASCII_DROPPED",
-            "Text output has no bold and italic text; dropped.",
+            "Text output has no support for some inline label styles; dropped.",
             Range::default(),
         )]
     } else {

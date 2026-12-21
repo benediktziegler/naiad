@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-cynefin 13.0.0-alpha.2, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-cynefin 13.0.0, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Cynefin lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
@@ -191,18 +191,23 @@ impl<'a> CynefinLexer<'a> {
 
     // --- rules ------------------------------------------------------------------------------
 
-    /// `cynefin-beta:` (a plain literal), else `cynefin-beta(?:(?=%%)|(?!\S))`.
+    /// `cynefin(?:-beta)?:` (a plain literal), else `cynefin(?:-beta)?(?:(?=%%)|(?!\S))` (D946).
     fn header(&mut self, p: usize) -> Option<usize> {
-        if !starts_with(&self.text, p, "cynefin-beta") {
-            return None;
+        for word in ["cynefin-beta", "cynefin"] {
+            if !starts_with(&self.text, p, word) {
+                continue;
+            }
+            let q = p + word.len();
+            let c = self.ch(q);
+            if c == COLON {
+                return self.matched(t::HEADER_COLON, q + 1);
+            }
+            let ok = q >= self.n || is_space(c) || (c == PERCENT && self.ch(q + 1) == PERCENT);
+            if ok {
+                return self.matched(t::HEADER, q);
+            }
         }
-        let q = p + 12;
-        let c = self.ch(q);
-        if c == COLON {
-            return self.matched(t::HEADER_COLON, q + 1);
-        }
-        let ok = q >= self.n || is_space(c) || (c == PERCENT && self.ch(q + 1) == PERCENT);
-        if ok { self.matched(t::HEADER, q) } else { None }
+        None
     }
 
     /// DOMAIN_NAME: `complex|complicated|clear|chaotic|confusion`, with no boundary after it.

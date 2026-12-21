@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-state 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-state 13.0.0, `src/parser/parser.ts`,
 // `src/parser/tables.ts`, `src/parser/names.ts`, `src/parser/notices.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use naiad_core::parser_kit::{AstIds, KindSet, LineIndex, Utf16, cu, is_space, kind};
+use naiad_core::parser_kit::{AstIds, KindSet, Utf16, cu, is_space, kind};
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
@@ -371,7 +371,6 @@ struct StateParser<'a> {
     last_declared: Option<usize>,
     first_word: usize,
     clicks: Vec<(String, (usize, usize))>,
-    lines: Option<LineIndex>,
     dividers: usize,
     hint: Option<&'static str>,
     prev_hint: Option<&'static str>,
@@ -400,7 +399,6 @@ impl<'a> StateParser<'a> {
             last_declared: None,
             first_word: 0,
             clicks: Vec::new(),
-            lines: None,
             dividers: 0,
             hint: None,
             prev_hint: None,
@@ -487,14 +485,6 @@ impl<'a> StateParser<'a> {
     }
 
     // ---- errors and recovery ------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     /// How an error message names the token at `j`.
     fn found(&self, j: usize) -> String {
@@ -1022,11 +1012,10 @@ impl<'a> StateParser<'a> {
             self.i += 1;
         } else {
             let opener = self.own(open);
-            let line = self.line_of(opener.0);
             self.error(
                 "UNCLOSED_COMPOSITE",
                 format!(
-                    "Unclosed composite state: the `{{` of `{name}` at line {line} has no closing `}}`. Add `}}` after its last statement."
+                    "Unclosed composite state: the `{{` of `{name}` has no closing `}}`. Add `}}` after its last statement."
                 ),
                 opener,
             );
@@ -1090,11 +1079,10 @@ impl<'a> StateParser<'a> {
         let target = js_trim(self.text(j)).to_owned();
         if self.kind() == kind::ERROR {
             let r = self.own(from);
-            let line = self.line_of(r.0);
             self.error(
                 "UNCLOSED_NOTE",
                 format!(
-                    "Unclosed note: the note on `{target}` at line {line} has no text. Write it after `:` on the same line, or on the lines after it and end it with `end note`."
+                    "Unclosed note: the note on `{target}` has no text. Write it after `:` on the same line, or on the lines after it and end it with `end note`."
                 ),
                 r,
             );

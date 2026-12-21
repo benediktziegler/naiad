@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-timeline 13.0.0-alpha.2, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-timeline 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -14,8 +14,8 @@
 //! language services use.
 
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    source_view, string,
+    AstIds, KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, source_view,
+    string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -152,7 +152,6 @@ struct TimelineParser<'a> {
     pos: usize,
     ids: AstIds,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     model: TimelineModel,
     title: Option<String>,
     end_reported: bool,
@@ -180,7 +179,6 @@ impl<'a> TimelineParser<'a> {
             pos: 0,
             ids: AstIds::default(),
             diags: Vec::new(),
-            lines: None,
             model: TimelineModel::default(),
             title: None,
             end_reported: false,
@@ -249,14 +247,6 @@ impl<'a> TimelineParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -411,13 +401,10 @@ impl<'a> TimelineParser<'a> {
     /// `accDescr {` with no `}` after it.
     fn unclosed_description(&mut self, at: usize) {
         self.end_reported = true;
-        let line = self.line_of(at);
         let end = self.src.len().min(at + "accDescr".len());
         self.error(
             "UNCLOSED_DESCRIPTION",
-            format!(
-                "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`. Add `}}` after the description."
-            ),
+            "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.".into(),
             (at, end),
         );
     }

@@ -1,10 +1,10 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! TreeView lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
 //! from `treeView.langium`), in its order:
 //!
-//!   `treeView-beta` (longer alternative BARE_NAME), ACC_DESCR, ACC_TITLE, TITLE,
+//!   `treeView` or `treeView-beta` (longer alternative BARE_NAME), ACC_DESCR, ACC_TITLE, TITLE,
 //!   CLASS_ANNOTATION, ICON_ANNOTATION, DESC_ANNOTATION, INDENTATION, QUOTED_NAME,
 //!   WS (skipped, never reached), ML_COMMENT (hidden), NL (skipped), BARE_NAME.
 //!
@@ -26,7 +26,7 @@ use naiad_core::parser_kit::{
 
 use crate::boxdraw::{BoxDrawing, Rewrite, box_drawing};
 use crate::text::amp_entities;
-use crate::tokens::{self as t, HEADER};
+use crate::tokens::{self as t, HEADER, HEADER_BETA};
 
 const LF: u32 = 10;
 const CR: u32 = 13;
@@ -223,21 +223,35 @@ impl<'a> TreeViewLexer<'a> {
         Some(end)
     }
 
+    /// `treeView-beta(?:(?=%%)|(?!\S))` anywhere, or bare `treeView(?:(?=%%)|(?!\S))` (D946),
+    /// each giving way to a longer bare name. Upstream's `seenToken` guard is never set, so the
+    /// bare header is open wherever it is.
+    fn header_at(&mut self, p: usize) -> Option<usize> {
+        let word = if starts_with(&self.text, p, HEADER_BETA) {
+            HEADER_BETA
+        } else if starts_with(&self.text, p, HEADER) {
+            HEADER
+        } else {
+            return None;
+        };
+        let e = p + word.len();
+        let d = self.ch(e);
+        if e >= self.n || is_space(d) || (d == PERCENT && self.ch(e + 1) == PERCENT) {
+            let bare = self.bare_name(p);
+            return if bare > e {
+                self.matched(t::BARE_NAME, bare)
+            } else {
+                self.matched(t::TREEVIEW_BETA, e)
+            };
+        }
+        None
+    }
+
     /// The end of the rule that matches at `p` (its kind in `self.kind`), or `None`.
     fn scan(&mut self, p: usize) -> Option<usize> {
         let c = self.ch(p);
-        if starts_with(&self.text, p, HEADER) {
-            // `treeView-beta(?:(?=%%)|(?!\S))`, giving way to a longer bare name.
-            let e = p + HEADER.len();
-            let d = self.ch(e);
-            if e >= self.n || is_space(d) || (d == PERCENT && self.ch(e + 1) == PERCENT) {
-                let bare = self.bare_name(p);
-                return if bare > e {
-                    self.matched(t::BARE_NAME, bare)
-                } else {
-                    self.matched(t::TREEVIEW_BETA, e)
-                };
-            }
+        if let Some(end) = self.header_at(p) {
+            return Some(end);
         }
         let blank = is_blank(c);
         let q = if blank { self.blanks(p) } else { p };

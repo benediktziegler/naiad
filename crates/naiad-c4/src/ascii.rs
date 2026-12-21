@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-alpha.1, `src/ascii.ts`, `src/ascii/draw.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/ascii.ts`, `src/ascii/draw.ts`,
 // `src/ascii/route.ts`, `src/ascii/grid.ts` and `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -549,6 +549,8 @@ fn width_of(lines: &[String]) -> i64 {
 struct Label {
     at: Cell,
     lines: Vec<String>,
+    /// Cut narrower than its least width, to find a place (the `ASCII_DROPPED` for the room).
+    truncated: bool,
 }
 
 fn place_label(pen: &mut Pen<'_>, line: &Line<'_>, others: &CellSet, text: &[String]) -> Label {
@@ -643,7 +645,11 @@ fn place_label(pen: &mut Pen<'_>, line: &Line<'_>, others: &CellSet, text: &[Str
                     }
                 }
                 if let Some(at) = found {
-                    return Label { at, lines };
+                    return Label {
+                        at,
+                        lines,
+                        truncated: width < least,
+                    };
                 }
             }
         }
@@ -655,16 +661,22 @@ fn place_label(pen: &mut Pen<'_>, line: &Line<'_>, others: &CellSet, text: &[Str
             y: 0.max(m.y - (text.len() as i64 - 1).div_euclid(2)),
         },
         lines: text.to_vec(),
+        truncated: false,
     }
 }
 
-fn relation_label(pen: &mut Pen<'_>, line: &Line<'_>, line_cells: &CellSet) {
+/// Draws a relation's label; true when it was cut narrower than its least width.
+fn relation_label(pen: &mut Pen<'_>, line: &Line<'_>, line_cells: &CellSet) -> bool {
     let mut text = lines_of(line.rel.label.as_ref());
     text.extend(lines_of(line.rel.techn.as_ref()));
     if text.is_empty() {
-        return;
+        return false;
     }
-    let Label { at, lines } = place_label(pen, line, line_cells, &text);
+    let Label {
+        at,
+        lines,
+        truncated,
+    } = place_label(pen, line, line_cells, &text);
     let width = width_of(&lines) + 2;
     let height = lines.len() as i64;
     for j in 0..height {
@@ -681,6 +693,7 @@ fn relation_label(pen: &mut Pen<'_>, line: &Line<'_>, line_cells: &CellSet) {
             t,
         );
     }
+    truncated
 }
 
 struct Bounds {
@@ -1031,7 +1044,7 @@ fn box_form(shape: Form) -> BoxOptions {
         Form::Person | Form::PersonBox | Form::Rounded => BoxForm::Rounded,
         Form::Cyl => BoxForm::Caps,
         Form::FrRect => BoxForm::DoubleSide,
-        Form::HCyl | Form::Frame => BoxForm::Square,
+        Form::HCyl | Form::Frame | Form::Header => BoxForm::Square,
     };
     BoxOptions {
         form,
@@ -1046,6 +1059,28 @@ pub struct TooLarge;
 /// Draws a layout laid out on the cell profile: `\n` line ends, no trailing spaces, the empty
 /// margin round the drawing trimmed.
 pub fn draw_c4(layout: &C4Layout, glyphs: &Glyphs, budget: i64) -> Result<String, TooLarge> {
+    draw_c4_drawn(layout, glyphs, budget).map(|d| d.text)
+}
+
+/// A drawing: its text, and whether a relation label was cut narrower than it fits at.
+pub struct Drawn {
+    pub text: String,
+    pub truncated: bool,
+}
+
+/// The `ASCII_DROPPED` warning for relation labels cut to find them room, once for the drawing.
+pub fn truncated_labels_warning(truncated: bool) -> Option<Diagnostic> {
+    truncated.then(|| {
+        Diagnostic::warning(
+            "ASCII_DROPPED",
+            "Text output has no room for the full relation label beside its line; dropped.",
+            Range::default(),
+        )
+    })
+}
+
+/// `draw_c4`, also reporting whether a relation label was truncated.
+pub fn draw_c4_drawn(layout: &C4Layout, glyphs: &Glyphs, budget: i64) -> Result<Drawn, TooLarge> {
     let Some((sx, sy)) = layout.cell else {
         return Err(TooLarge);
     };
@@ -1212,10 +1247,14 @@ pub fn draw_c4(layout: &C4Layout, glyphs: &Glyphs, budget: i64) -> Result<String
     for t in &headers {
         draw_text(&mut pen.canvas, t.x, t.y, &t.text);
     }
+    let mut truncated = false;
     for line in &lines {
-        relation_label(&mut pen, line, &line_cells);
+        truncated |= relation_label(&mut pen, line, &line_cells);
     }
-    Ok(finish(&pen.canvas, None, None, None))
+    Ok(Drawn {
+        text: finish(&pen.canvas, None, None, None),
+        truncated,
+    })
 }
 
 const WHAT: [(&str, &str); 4] = [

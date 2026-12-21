@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-wardley 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-wardley 13.0.0, `src/parser/parser.ts`,
 // `src/parser/messages.ts`, `src/parser/tables.ts`, `src/parser/ids.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -37,8 +37,8 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    significant_tokens, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -53,12 +53,22 @@ use crate::normalise;
 use crate::normalise::arrow_flow;
 use crate::tokens as t;
 
-/// Whether `src` is a Wardley map, as v12's detector saw the text (`/^\s*wardley-beta/i`, no
-/// boundary): `Wardley-Beta` and `wardley-betax` are detected, and then rejected by the parser.
+/// Whether `src` is a Wardley map (`/^\s*wardley(?:-beta|(?![\w-]))/i`, D946): bare `wardley`
+/// needs a word/hyphen boundary, `wardley-beta` keeps v12's unguarded prefix match, and the test
+/// ignores case (`Wardley-Beta` and `wardley-betax` are detected, then rejected by the parser).
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    src.as_bytes()[diagram_start(src, pre)..]
+    let body = &src.as_bytes()[diagram_start(src, pre)..];
+    if body
         .get(..12)
         .is_some_and(|h| h.eq_ignore_ascii_case(b"wardley-beta"))
+    {
+        return true;
+    }
+    body.get(..7)
+        .is_some_and(|h| h.eq_ignore_ascii_case(b"wardley"))
+        && !body
+            .get(7)
+            .is_some_and(|c| c.is_ascii_alphanumeric() || *c == b'_' || *c == b'-')
 }
 
 // ---- tables ---------------------------------------------------------------------------------
@@ -179,7 +189,7 @@ type Table = [(&'static str, &'static [u16])];
 
 /// Human names for what the parser expects.
 const EXPECTED: &Table = &[
-    ("`wardley-beta`", &[t::WARDLEY_BETA]),
+    ("`wardley` (or `wardley-beta`)", &[t::WARDLEY_BETA]),
     (
         "a statement such as `component Tea [0.5, 0.5]` or `A -> B`",
         &KEYWORD_STARTS,
@@ -622,7 +632,6 @@ struct WardleyParser<'a> {
     /// An `accDescr {` with no `}`: recovery skips to a line that starts with a keyword.
     description: bool,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     /// Mentions per id base (`node:A`, `title`, …), for the `@n` suffixes.
     mentions: HashMap<String, usize>,
     notes: usize,
@@ -656,7 +665,6 @@ impl<'a> WardleyParser<'a> {
             in_pipeline: false,
             description: false,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             notes: 0,
             children: Vec::new(),
@@ -823,14 +831,6 @@ impl<'a> WardleyParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: Span) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -895,12 +895,11 @@ impl<'a> WardleyParser<'a> {
     /// Text no token rule matched: an unclosed string, or stray characters.
     fn bad_characters(&mut self, at: Span) {
         let text = self.displayed(self.i);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed quote: the `{q}` at line {line} has no closing `{q}`. Add `{q}` after the text."
+                    "Unclosed quote: the `{q}` has no closing `{q}`. Add `{q}` after the text."
                 ),
                 at,
             );
@@ -929,12 +928,9 @@ impl<'a> WardleyParser<'a> {
         let at = self.range(self.stmt);
         if word == "accDescr" && self.kind_at(self.stmt + 1) == t::LBRACE {
             self.description = true;
-            let line = self.line_of(at.0);
             self.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.".to_string(),
                 at,
             );
             return true;
@@ -987,7 +983,7 @@ impl<'a> WardleyParser<'a> {
             return Some("this is a whole number, without a `.`".into());
         }
         if k == t::WARDLEY_BETA {
-            return Some("a map has one `wardley-beta`, at its start".into());
+            return Some("a map has one `wardley` (or `wardley-beta`), at its start".into());
         }
         if self.in_pipeline {
             return pipeline_hint(k, want);
@@ -1106,10 +1102,10 @@ impl<'a> WardleyParser<'a> {
             } else {
                 String::new()
             };
-            let hint = if raw.to_ascii_lowercase().starts_with("wardley-beta") {
-                "a Wardley map starts with `wardley-beta`, in lower case"
+            let hint = if raw.to_ascii_lowercase().starts_with("wardley") {
+                "a Wardley map starts with `wardley` (or `wardley-beta`), in lower case"
             } else {
-                "a Wardley map starts with `wardley-beta`"
+                "a Wardley map starts with `wardley` (or `wardley-beta`)"
             };
             return self.fail(&[t::WARDLEY_BETA], Some(hint), None);
         }
@@ -1539,11 +1535,10 @@ impl<'a> WardleyParser<'a> {
         let of = parent
             .map(|p| format!(" of `pipeline {}`", p.value))
             .unwrap_or_default();
-        let line = self.line_of(brace.0);
         self.error(
             "UNCLOSED_PIPELINE",
             format!(
-                "Unclosed pipeline: the `{{`{of} at line {line} has no `}}`. Add a line with `}}` after its components."
+                "Unclosed pipeline: the `{{`{of} has no `}}`. Add a line with `}}` after its components."
             ),
             brace,
         );

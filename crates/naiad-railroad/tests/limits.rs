@@ -66,3 +66,11 @@ fn the_largest_diagram_is_quick() {
     assert!(svg.len() < 50_000_000);
     assert!(start.elapsed() < Duration::from_secs(10));
 }
+
+#[test]
+fn a_cut_off_header_before_multibyte_text_does_not_panic() {
+    // Found by the fuzzer: the header check sliced inside a multi-byte character.
+    let src = "railroa:-ebn\u{fffd}\u{fffd}f-beta\nx)- a   b ;";
+    assert!(codes(src).iter().any(|c| c == "UNEXPECTED"));
+    assert!(codes("railroa\u{e9}").iter().any(|c| c == "UNEXPECTED"));
+}

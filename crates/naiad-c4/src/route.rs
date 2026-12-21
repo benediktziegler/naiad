@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/layout/route.ts`.
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/layout/route.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Upstream ports it from Pele's `src/diagrams/c4/route.ts` (https://github.com/obsidianmd/pele),
 // Copyright (c) 2026 kepano. MIT License.
@@ -15,17 +15,21 @@ use naiad_core::jsnum::hypot;
 
 use crate::channels::{Port, Taken, channel_path};
 use crate::shapes::{
-    Outline, hit, hit_rect, inside_along, js_max, js_min, m, port_box, sides_of, sign,
+    Form, Outline, Sides, hit, hit_rect, inside_along, js_max, js_min, m, port_box, sides_of, sign,
 };
 
 /// Whether a polyline (x, y pairs) crosses the rectangle.
 pub fn crosses(points: &[f64], b: &Outline) -> bool {
-    let s = sides_of(b);
+    crosses_sides(points, &sides_of(b))
+}
+
+/// Whether a polyline (x, y pairs) crosses the rectangle given by its sides.
+fn crosses_sides(points: &[f64], s: &Sides) -> bool {
     let mut i = 2;
     while i < points.len() {
         let px = points[i - 2];
         let py = points[i - 1];
-        if hit_rect(&s, (px, py), (points[i] - px, points[i + 1] - py)) <= 1.0 {
+        if hit_rect(s, (px, py), (points[i] - px, points[i + 1] - py)) <= 1.0 {
             return true;
         }
         i += 2;
@@ -268,6 +272,62 @@ impl Lanes {
         !Self::near(&mut self.work, frames, m::FRAME_NEAR, at, lo, hi)
     }
 
+    /// Whether no upright or level stretch of a path takes another route's lane.
+    pub fn free_path(&mut self, points: &[f64]) -> bool {
+        let mut i = 2;
+        while i < points.len() {
+            let (px, py, qx, qy) = (points[i - 2], points[i - 1], points[i], points[i + 1]);
+            let clear = if px == qx {
+                self.free(true, px, py, qy)
+            } else {
+                py != qy || self.free(false, py, px, qx)
+            };
+            if !clear {
+                return false;
+            }
+            i += 2;
+        }
+        true
+    }
+
+    /// How far the lanes are filled, and the claims on the two ends of the next route.
+    pub fn mark(&self, ends: [usize; 2]) -> Mark {
+        Mark {
+            upright: self.upright.len(),
+            level: self.level.len(),
+            claims: ends.map(|b| (b, self.taken.get(&b).map_or(0, Vec::len))),
+        }
+    }
+
+    /// A copy of the lanes as they stood at `mark`, to try another way for the same relation.
+    /// One route claims places on its two ends alone, so the other claim lists are shared.
+    pub fn fork(&mut self, mark: &Mark) -> Lanes {
+        self.work
+            .charge((mark.upright + mark.level) as f64 / 3.0 + self.taken.len() as f64);
+        let mut taken = self.taken.clone();
+        for &(b, length) in &mark.claims {
+            let kept = self
+                .taken
+                .get(&b)
+                .map_or_else(Vec::new, |v| v.iter().take(length).copied().collect());
+            taken.insert(b, kept);
+        }
+        Lanes {
+            work: self.work.clone(),
+            upright: self.upright.iter().take(mark.upright).copied().collect(),
+            level: self.level.iter().take(mark.level).copied().collect(),
+            frames: self.frames.clone(),
+            taken,
+        }
+    }
+
+    /// Takes on what a fork of these lanes ended up with (its work is counted by the caller).
+    pub fn adopt(&mut self, fork: Lanes) {
+        self.upright = fork.upright;
+        self.level = fork.level;
+        self.taken = fork.taken;
+    }
+
     pub fn crossings(&mut self, points: &[f64]) -> usize {
         let mut count = 0;
         let mut i = 2;
@@ -347,6 +407,13 @@ impl Lanes {
     fn claim(&mut self, b: usize, side: Side, at: f64) {
         self.taken.entry(b).or_default().push((side, at));
     }
+}
+
+/// The lanes' fill and the claims on two ends, as they stood before a route (see `Lanes::mark`).
+pub struct Mark {
+    upright: usize,
+    level: usize,
+    claims: [(usize, usize); 2],
 }
 
 /// A routed relation.
@@ -450,6 +517,200 @@ struct Best {
     sides: [Side; 2],
 }
 
+/// The length of a path of upright and level stretches.
+fn manhattan(points: &[f64]) -> f64 {
+    let mut length = 0.0;
+    let mut i = 2;
+    while i < points.len() {
+        length += (points[i] - points[i - 2]).abs() + (points[i + 1] - points[i - 1]).abs();
+        i += 2;
+    }
+    length
+}
+
+/// Whether a path of upright and level stretches keeps `m::NEAR` from every one of `list`.
+fn keeps_apart(points: &[f64], boxes: &[Outline], list: &[usize], work: &mut Work) -> bool {
+    work.charge(list.len() as f64);
+    list.iter().all(|&o| {
+        let Sides { x0, y0, x1, y1 } = sides_of(&boxes[o]);
+        let mut i = 2;
+        while i < points.len() {
+            let (px, py, qx, qy) = (points[i - 2], points[i - 1], points[i], points[i + 1]);
+            let dx = js_max(js_max(x0 - js_max(px, qx), 0.0), js_min(px, qx) - x1);
+            let dy = js_max(js_max(y0 - js_max(py, qy), 0.0), js_min(py, qy) - y1);
+            if hypot(dx, dy) < m::NEAR {
+                return false;
+            }
+            i += 2;
+        }
+        true
+    })
+}
+
+/// The state of one elbow search: the best path so far, and whether the lanes must keep
+/// `m::NEAR` from the other elements (the first pass; see `elbow`).
+struct Elbow<'a> {
+    boxes: &'a [Outline],
+    others: &'a [usize],
+    ai: usize,
+    bi: usize,
+    best: Option<Best>,
+    version: usize,
+    apart: bool,
+    rest: Vec<usize>,
+}
+
+impl Elbow<'_> {
+    fn consider(&mut self, lanes: &mut Lanes, points: Vec<f64>, upright: bool, sides: [Side; 2]) {
+        // A spent budget ends the search: the line goes straight.
+        if lanes.work.done() {
+            return;
+        }
+        if !clear_of(
+            &points,
+            self.boxes,
+            self.others,
+            self.ai,
+            self.bi,
+            &mut lanes.work,
+        ) {
+            return;
+        }
+        if !lanes.free_path(&points)
+            || (self.apart && !keeps_apart(&points, self.boxes, &self.rest, &mut lanes.work))
+        {
+            return;
+        }
+        let cost = lanes.crossings(&points) as f64 * m::ELBOW_CROSSING_COST + manhattan(&points);
+        if self.best.as_ref().is_none_or(|b| cost < b.cost) {
+            self.best = Some(Best {
+                points,
+                cost,
+                upright,
+                sides,
+            });
+            self.version += 1;
+        }
+    }
+
+    /// Each pair of ports in turn, with each lane across the gap: the first pair with a clear
+    /// lane wins.
+    fn search(
+        &mut self,
+        lanes: &mut Lanes,
+        ports: (&[f64], &[f64]),
+        across: &[f64],
+        shape: (bool, [Side; 2]),
+        make: impl Fn(f64, f64, f64) -> Vec<f64>,
+    ) {
+        for &p0 in ports.0 {
+            for &p1 in ports.1 {
+                let before = self.version;
+                for &lane in across {
+                    let points = make(p0, p1, lane);
+                    self.consider(lanes, points, shape.0, shape.1);
+                    if self.version != before {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    fn side_to_side(&mut self, lanes: &mut Lanes, a: &Outline, b: &Outline) {
+        let (ax, ay, bx, by) = (cx(a), cy(a), cx(b), cy(b));
+        let right = bx > ax;
+        let down = sign(by - ay);
+        let sides = if right {
+            [Side::Right, Side::Left]
+        } else {
+            [Side::Left, Side::Right]
+        };
+        let ports0 = ports_on(
+            lanes,
+            self.boxes,
+            self.ai,
+            sides[0],
+            ay + (down * a.height) / 4.0,
+        );
+        let ports1 = ports_on(
+            lanes,
+            self.boxes,
+            self.bi,
+            sides[1],
+            by - (down * b.height) / 4.0,
+        );
+        let lanes_across = across(
+            if right { a.x + a.width } else { b.x + b.width },
+            if right { b.x } else { a.x },
+        );
+        self.search(
+            lanes,
+            (&ports0, &ports1),
+            &lanes_across,
+            (true, sides),
+            |y0, y1, lane| {
+                let x0 = lane + (ax - lane) * min1(hit(a, (lane, y0), (ax, y0)));
+                let x1 = lane + (bx - lane) * min1(hit(b, (lane, y1), (bx, y1)));
+                vec![x0, y0, lane, y0, lane, y1, x1, y1]
+            },
+        );
+    }
+
+    fn top_to_bottom(&mut self, lanes: &mut Lanes, a: &Outline, b: &Outline) {
+        let (ax, ay, bx, by) = (cx(a), cy(a), cx(b), cy(b));
+        let below = by > ay;
+        let sideways = sign(bx - ax);
+        let sides = if below {
+            [Side::Bottom, Side::Top]
+        } else {
+            [Side::Top, Side::Bottom]
+        };
+        let ports0 = ports_on(
+            lanes,
+            self.boxes,
+            self.ai,
+            sides[0],
+            ax + (sideways * a.width) / 4.0,
+        );
+        let ports1 = ports_on(
+            lanes,
+            self.boxes,
+            self.bi,
+            sides[1],
+            bx - (sideways * b.width) / 4.0,
+        );
+        let lanes_across = across(
+            if below {
+                a.y + a.height
+            } else {
+                b.y + b.height
+            },
+            if below { b.y } else { a.y },
+        );
+        self.search(
+            lanes,
+            (&ports0, &ports1),
+            &lanes_across,
+            (false, sides),
+            |x0, x1, lane| {
+                let y0 = lane + (ay - lane) * min1(hit(a, (x0, lane), (x0, ay)));
+                let y1 = lane + (by - lane) * min1(hit(b, (x1, lane), (x1, by)));
+                vec![x0, y0, x0, lane, x1, lane, x1, y1]
+            },
+        );
+    }
+
+    fn sweep(&mut self, lanes: &mut Lanes, a: &Outline, b: &Outline) {
+        if a.x + a.width <= b.x || b.x + b.width <= a.x {
+            self.side_to_side(lanes, a, b);
+        }
+        if a.y + a.height <= b.y || b.y + b.height <= a.y {
+            self.top_to_bottom(lanes, a, b);
+        }
+    }
+}
+
 fn elbow(
     ai: usize,
     bi: usize,
@@ -459,128 +720,29 @@ fn elbow(
 ) -> Option<Route> {
     let a = &boxes[ai];
     let b = &boxes[bi];
-    let ax = cx(a);
-    let ay = cy(a);
-    let bx = cx(b);
-    let by = cy(b);
-    let mut best: Option<Best> = None;
-    let mut version = 0usize;
-    let consider = |points: Vec<f64>,
-                    upright: bool,
-                    sides: [Side; 2],
-                    lanes: &mut Lanes,
-                    best: &mut Option<Best>,
-                    version: &mut usize| {
-        if lanes.work.done() {
-            return;
-        }
-        if !clear_of(&points, boxes, others, ai, bi, &mut lanes.work) {
-            return;
-        }
-        let mut i = 2;
-        while i < points.len() {
-            let up = points[i] == points[i - 2];
-            let ok = if up {
-                lanes.free(up, points[i], points[i - 1], points[i + 1])
-            } else {
-                lanes.free(up, points[i + 1], points[i - 2], points[i])
-            };
-            if !ok {
-                return;
-            }
-            i += 2;
-        }
-        let mut cost = lanes.crossings(&points) as f64 * m::ELBOW_CROSSING_COST;
-        let mut i = 2;
-        while i < points.len() {
-            cost += (points[i] - points[i - 2]).abs() + (points[i + 1] - points[i - 1]).abs();
-            i += 2;
-        }
-        if best.as_ref().is_none_or(|b| cost < b.cost) {
-            *best = Some(Best {
-                points,
-                cost,
-                upright,
-                sides,
-            });
-            *version += 1;
-        }
+    // The elements a stub or the lane keeps off; `across` keeps the lane off the two ends.
+    let rest: Vec<usize> = others
+        .iter()
+        .copied()
+        .filter(|&o| o != ai && o != bi)
+        .collect();
+    let mut el = Elbow {
+        boxes,
+        others,
+        ai,
+        bi,
+        best: None,
+        version: 0,
+        apart: true,
+        rest,
     };
-    if a.x + a.width <= b.x || b.x + b.width <= a.x {
-        let right = bx > ax;
-        let down = sign(by - ay);
-        let sides = if right {
-            [Side::Right, Side::Left]
-        } else {
-            [Side::Left, Side::Right]
-        };
-        let ports0 = ports_on(lanes, boxes, ai, sides[0], ay + (down * a.height) / 4.0);
-        let ports1 = ports_on(lanes, boxes, bi, sides[1], by - (down * b.height) / 4.0);
-        let lanes_across = across(
-            if right { a.x + a.width } else { b.x + b.width },
-            if right { b.x } else { a.x },
-        );
-        'search: for &y0 in &ports0 {
-            for &y1 in &ports1 {
-                let before = version;
-                for &lane in &lanes_across {
-                    let x0 = lane + (ax - lane) * min1(hit(a, (lane, y0), (ax, y0)));
-                    let x1 = lane + (bx - lane) * min1(hit(b, (lane, y1), (bx, y1)));
-                    consider(
-                        vec![x0, y0, lane, y0, lane, y1, x1, y1],
-                        true,
-                        sides,
-                        lanes,
-                        &mut best,
-                        &mut version,
-                    );
-                    if version != before {
-                        break 'search;
-                    }
-                }
-            }
-        }
+    // The elbows that keep `m::NEAR` from the elements first, else any clear one (#1177).
+    el.sweep(lanes, a, b);
+    if el.best.is_none() {
+        el.apart = false;
+        el.sweep(lanes, a, b);
     }
-    if a.y + a.height <= b.y || b.y + b.height <= a.y {
-        let below = by > ay;
-        let sideways = sign(bx - ax);
-        let sides = if below {
-            [Side::Bottom, Side::Top]
-        } else {
-            [Side::Top, Side::Bottom]
-        };
-        let ports0 = ports_on(lanes, boxes, ai, sides[0], ax + (sideways * a.width) / 4.0);
-        let ports1 = ports_on(lanes, boxes, bi, sides[1], bx - (sideways * b.width) / 4.0);
-        let lanes_across = across(
-            if below {
-                a.y + a.height
-            } else {
-                b.y + b.height
-            },
-            if below { b.y } else { a.y },
-        );
-        'search2: for &x0 in &ports0 {
-            for &x1 in &ports1 {
-                let before = version;
-                for &lane in &lanes_across {
-                    let y0 = lane + (ay - lane) * min1(hit(a, (x0, lane), (x0, ay)));
-                    let y1 = lane + (by - lane) * min1(hit(b, (x1, lane), (x1, by)));
-                    consider(
-                        vec![x0, y0, x0, lane, x1, lane, x1, y1],
-                        false,
-                        sides,
-                        lanes,
-                        &mut best,
-                        &mut version,
-                    );
-                    if version != before {
-                        break 'search2;
-                    }
-                }
-            }
-        }
-    }
-    let best = best?;
+    let best = el.best?;
     let points = best.points;
     lanes.take(&points);
     lanes.claim(
@@ -652,34 +814,154 @@ fn self_loop(a: &Outline, place: LoopPlace) -> Route {
     }
 }
 
+/// The shapes a route steers clear of: `others` (none skips the check, over the budget) and the
+/// boundary `headers`.
+#[derive(Clone, Copy)]
+pub struct Avoid<'a> {
+    pub others: Option<&'a [usize]>,
+    pub headers: &'a [usize],
+}
+
 /// Routes a relation from box `a` to box `b`. `shift` moves the line sideways, off the others
 /// between the same two shapes. `place` places a self-loop among the others on its shape.
-/// `others` are the shapes to steer clear of; none skips that check.
+/// `others` are the shapes to steer clear of; none skips that check. `headers` are the boundary
+/// headers a line keeps off where it can (tags only, #997; see `steers_clear`).
 pub fn route(
     ai: usize,
     bi: usize,
     boxes: &[Outline],
     shift: f64,
     place: Option<LoopPlace>,
-    others: Option<&[usize]>,
+    avoid: Avoid<'_>,
     lanes: &mut Lanes,
 ) -> Route {
-    let a = &boxes[ai];
-    let b = &boxes[bi];
+    let Avoid { others, headers } = avoid;
     if ai == bi {
-        return self_loop(a, place.unwrap_or(ONE_LOOP));
+        return self_loop(&boxes[ai], place.unwrap_or(ONE_LOOP));
     }
+    let mark = lanes.mark([ai, bi]);
+    let plain = route_along(ai, bi, boxes, shift, others, lanes);
+    let Some(others) = others else {
+        return plain;
+    };
+    if lanes.work.done() || clear_of(&plain.points, boxes, headers, ai, bi, &mut lanes.work) {
+        return plain;
+    }
+    // Steer round the headers in a fork of the lanes as they stood before the plain route, and
+    // keep that only where it is clear.
+    let mut trial = lanes.fork(&mark);
+    let both: Vec<usize> = others.iter().chain(headers).copied().collect();
+    let steered = route_along(ai, bi, boxes, shift, Some(&both), &mut trial);
+    lanes.work = trial.work.clone();
+    if !steers_clear(&steered, ai, bi, boxes, others, headers, &mut lanes.work) {
+        return plain;
+    }
+    lanes.adopt(trial);
+    steered
+}
+
+/// The route round `blocks` (or straight, when none are given) for the line from `ai` to `bi`.
+fn route_along(
+    ai: usize,
+    bi: usize,
+    boxes: &[Outline],
+    shift: f64,
+    blocks: Option<&[usize]>,
+    lanes: &mut Lanes,
+) -> Route {
+    let (a, b) = (&boxes[ai], &boxes[bi]);
     let line = connect(a, b, shift);
-    if let Some(others) = others
-        && let Some(r) = around(ai, bi, boxes, others, lanes, line)
+    if let Some(blocks) = blocks
+        && let Some(r) = around(ai, bi, boxes, blocks, lanes, line, shift)
     {
         return r;
     }
     straight(line, shift, lanes)
 }
 
+/// Whether a line steered round headers is worth taking: it crosses no header and no element, and
+/// where it bends it keeps `m::NEAR` from every element but its ends (#1177). A straight one has
+/// kept that already (`past_headers`).
+fn steers_clear(
+    r: &Route,
+    ai: usize,
+    bi: usize,
+    boxes: &[Outline],
+    others: &[usize],
+    headers: &[usize],
+    work: &mut Work,
+) -> bool {
+    if !clear_of(&r.points, boxes, headers, ai, bi, work)
+        || !clear_of(&r.points, boxes, others, ai, bi, work)
+    {
+        return false;
+    }
+    let rest: Vec<usize> = others
+        .iter()
+        .copied()
+        .filter(|&o| o != ai && o != bi)
+        .collect();
+    r.kind == "line" || keeps_apart(&r.points, boxes, &rest, work)
+}
+
+/// The sides of `b`, moved out by `by`.
+fn grown(b: &Outline, by: f64) -> Sides {
+    let Sides { x0, y0, x1, y1 } = sides_of(b);
+    Sides {
+        x0: x0 - by,
+        y0: y0 - by,
+        x1: x1 + by,
+        y1: y1 + by,
+    }
+}
+
+/// The straight line from a to b moved sideways past the headers in its way (#997), where they
+/// alone block it and it is not already one of a pair: the nearest to the middle, within the room
+/// the two shapes share, that keeps `m::NEAR` from every other box and off the lanes taken.
+fn past_headers(
+    ai: usize,
+    bi: usize,
+    boxes: &[Outline],
+    others: &[usize],
+    lanes: &mut Lanes,
+    shift: f64,
+    in_the_way: &dyn Fn(usize) -> bool,
+) -> Option<[f64; 4]> {
+    if shift != 0.0
+        || others
+            .iter()
+            .any(|&o| boxes[o].form != Form::Header && in_the_way(o))
+    {
+        return None;
+    }
+    let (a, b) = (&boxes[ai], &boxes[bi]);
+    let room = pair_room(a, b);
+    let rest: Vec<usize> = others
+        .iter()
+        .copied()
+        .filter(|&o| o != ai && o != bi)
+        .collect();
+    let mut k = 1;
+    while !lanes.work.done() && (k as f64 / 2.0).ceil() * m::LANE_STEP <= room {
+        let step = (k as f64 / 2.0).ceil() * m::LANE_STEP;
+        let line = connect(a, b, if k & 1 == 1 { step } else { -step });
+        lanes.work.charge(rest.len() as f64);
+        if rest
+            .iter()
+            .all(|&o| !crosses_sides(&line, &grown(&boxes[o], m::NEAR)))
+            && lanes.free_path(&line)
+        {
+            return Some(line);
+        }
+        k += 1;
+    }
+    None
+}
+
 /// The way round the shapes in the way of the straight line from a to b: a detour for an
 /// upright or level line, else an elbow, else a path through the channels between the shapes.
+/// None when nothing is in the way, when one holds the other, when no path is clear, or once the
+/// budget is spent.
 fn around(
     ai: usize,
     bi: usize,
@@ -687,6 +969,7 @@ fn around(
     others: &[usize],
     lanes: &mut Lanes,
     line: [f64; 4],
+    shift: f64,
 ) -> Option<Route> {
     let [sx, sy, ex, ey] = line;
     let a = &boxes[ai];
@@ -697,6 +980,9 @@ fn around(
     lanes.work.charge(others.len() as f64);
     if contains(a, b) || contains(b, a) || !others.iter().any(|&o| in_the_way(o)) {
         return None;
+    }
+    if let Some(past) = past_headers(ai, bi, boxes, others, lanes, shift, &in_the_way) {
+        return Some(straight(past, 0.0, lanes));
     }
     let upright = sx == ex;
     if upright || sy == ey {

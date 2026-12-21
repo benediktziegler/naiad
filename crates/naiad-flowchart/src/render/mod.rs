@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-beta.6, `src/render/render.ts` and
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/render/render.ts` and
 // `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -10,6 +10,7 @@ mod lanes;
 mod nesting;
 mod prepare;
 mod shapes;
+mod step;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -28,12 +29,14 @@ use serde_json::Value as Json;
 
 use crate::model::{FlowModel, Vertex};
 use edges::{End, Heads, arrowheads, marker, marker_trim, route_path};
+use naiad_core::shared::route::RoutePath;
 use prepare::prepare;
 pub use prepare::{EdgeView, Prepared};
 use shapes::{
     Pads, draw_shape, is_solid, is_symbol, shape_filled, shape_inset, shape_outline, shape_size,
     uses_plain,
 };
+use step::StepMarks;
 
 /// The `flowchart` config section, read as upstream reads it. Lengths are numbers or numeric
 /// strings (`"12"`) from 0 up to 10000; any other length draws with the default and warns
@@ -106,6 +109,11 @@ struct RawConfig {
 }
 
 /// JavaScript truthiness.
+/// Whether a config value is set and truthy (`flowchart.stepNumbers` and the like).
+pub(super) fn truthy_config(v: Option<&Json>) -> bool {
+    v.is_some_and(truthy)
+}
+
 fn truthy(v: &Json) -> bool {
     match v {
         Json::Null => false,
@@ -571,6 +579,20 @@ struct Scene<'a, 'b> {
     boxes: HashMap<&'b str, &'b LayoutModelNode>,
     /// The route of each edge id (the first, as a scan would find it).
     routes: HashMap<&'b str, &'b LayoutModelEdge>,
+    /// The highest `@{ step }` of the diagram; 0 when no edge is stepped.
+    step_count: u64,
+    /// `flowchart.stepDuration` in seconds.
+    step_duration: f64,
+    /// The `data-p` scope of the stepped edges' reduced-motion rules.
+    step_scope: String,
+    /// The drawn routes of every edge, when the step badges need them before drawing.
+    edge_geoms: Option<HashMap<String, EdgeGeom>>,
+}
+
+/// An edge's drawn route: its path and the points it runs through, both after the nodes' insets.
+pub(super) struct EdgeGeom {
+    path: RoutePath,
+    points: Vec<RoutePoint>,
 }
 
 /// The first item of each id: what `items.iter().find()` returns, without a scan per lookup
@@ -603,7 +625,17 @@ pub fn render_flowchart(
         subgraph_count: model.subgraphs.len(),
         boxes: first_by_id(&laid.model.nodes, |b| &b.id),
         routes: first_by_id(&laid.model.edges, |r| &r.id),
+        step_count: 0,
+        step_duration: 1.0,
+        step_scope: String::new(),
+        edge_geoms: None,
     };
+    let steps = step::step_count(model);
+    scene.step_count = steps;
+    scene.step_duration = step::step_duration(ctx.config.step_duration.as_ref());
+    if steps > 0 {
+        scene.step_scope = naiad_core::svg::style_scope(ctx.id);
+    }
     // v12's `flowchartTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing (D652).
     let top_margin = length_or(ctx.config.title_top_margin.as_ref(), 25.0);
     let title = naiad_core::shared::document::place_title(
@@ -628,6 +660,24 @@ pub fn render_flowchart(
         title.as_ref(),
         pad,
     );
+    // The step badges and the edge geometry they are placed by, drawn with the edges below.
+    let badges = if steps > 0 && truthy_config(ctx.config.step_numbers.as_ref()) {
+        let geoms = edge_geoms(&scene);
+        let badges = step::place_badges(
+            flow,
+            &scene.boxes,
+            &scene.routes,
+            &geoms,
+            &scene.paint.node.line,
+            ctx.theme,
+            PX_PROFILE.builder.label_patch,
+        );
+        scene.edge_geoms = Some(geoms);
+        badges
+    } else {
+        Vec::new()
+    };
+    let view_box = step::expand_view_box(view_box, &badges);
     open_root(&mut scene, model, view_box);
     if scene.paint.cluster.is_some() {
         draw_clusters(&mut scene);
@@ -665,6 +715,7 @@ pub fn render_flowchart(
         draw_node(&mut scene, view, tips.get(view.id.as_str()).copied());
     }
     scene.w.close();
+    step::draw_badges(&mut scene.w, &badges);
     if let (Some(title), Some(ink)) = (title, ink) {
         let attrs = Attrs::new()
             .with("class", s("flowchartTitleText"))
@@ -688,10 +739,56 @@ fn length_or(v: Option<&Json>, fallback: f64) -> f64 {
     }
 }
 
+/// Every drawn edge's route, with the insets its ends take (`precomputeEdgePaths`).
+fn edge_geoms(sc: &Scene<'_, '_>) -> HashMap<String, EdgeGeom> {
+    let mut out = HashMap::new();
+    for e in &sc.flow.edges {
+        if let Some(geom) = edge_geom(sc, e) {
+            out.insert(e.id.clone(), geom);
+        }
+    }
+    out
+}
+
+/// The route of one drawn edge, or `None` for an edge with no route or an invisible one.
+fn edge_geom(sc: &Scene<'_, '_>, e: &EdgeView<'_>) -> Option<EdgeGeom> {
+    let route = sc.routes.get(e.id.as_str()).copied()?;
+    if route.points.len() <= 1 || e.edge.stroke == "invisible" {
+        return None;
+    }
+    let mut points = route.points.clone();
+    let last = points.len() - 1;
+    let pads = &sc.flow.pads;
+    points[0] = inset(
+        points[0],
+        sc.flow.view(&e.source),
+        node_box(sc, &e.source),
+        pads,
+    );
+    points[last] = inset(
+        points[last],
+        sc.flow.view(&e.target),
+        node_box(sc, &e.target),
+        pads,
+    );
+    let curve = if e.source == e.target {
+        edges::Curve::Rounded
+    } else {
+        e.curve
+    };
+    let path = route_path(
+        &points,
+        curve,
+        marker_trim(e.start, &sc.paint.heads),
+        marker_trim(e.end, &sc.paint.heads),
+    );
+    Some(EdgeGeom { path, points })
+}
+
 fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel, view_box: [f64; 4]) {
     let font = sc.paint.node.font.clone();
     let font_size = sc.paint.node.font_size.clone();
-    naiad_core::svg::open_root(
+    naiad_core::svg::open_root_full(
         &mut sc.w,
         &naiad_core::svg::Root {
             class: "mermaid-flowchart",
@@ -705,6 +802,8 @@ fn open_root(sc: &mut Scene<'_, '_>, model: &FlowModel, view_box: [f64; 4]) {
             font_family: &font,
             font_size: Some(&font_size),
         },
+        &[],
+        sc.step_count > 0,
     );
 }
 
@@ -904,42 +1003,16 @@ fn edge_class(e: &crate::model::Edge) -> String {
 
 fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
     let edge = e.edge;
-    let route = sc.routes.get(e.id.as_str()).copied();
     let head = Attrs::new()
         .with("class", s(edge_class(edge)))
         .with("data-id", s(edge.id.clone()))
         .with("data-ast", s(edge.ast.clone()));
     sc.w.open("g", &head);
-    if let Some(route) = route
-        && route.points.len() > 1
-        && edge.stroke != "invisible"
-    {
-        let mut points = route.points.clone();
-        let last = points.len() - 1;
-        let pads = &sc.flow.pads;
-        points[0] = inset(
-            points[0],
-            sc.flow.view(&e.source),
-            node_box(sc, &e.source),
-            pads,
-        );
-        points[last] = inset(
-            points[last],
-            sc.flow.view(&e.target),
-            node_box(sc, &e.target),
-            pads,
-        );
-        let curve = if e.source == e.target {
-            edges::Curve::Rounded
-        } else {
-            e.curve
-        };
-        let path = route_path(
-            &points,
-            curve,
-            marker_trim(e.start, &sc.paint.heads),
-            marker_trim(e.end, &sc.paint.heads),
-        );
+    let geom = match &sc.edge_geoms {
+        Some(geoms) => geoms.get(e.id.as_str()).map(|g| &g.path).cloned(),
+        None => edge_geom(sc, e).map(|g| g.path),
+    };
+    if let Some(path) = geom {
         let animated = naiad_core::shared::document::animate_edge(
             &mut sc.w,
             edge.animate == Some(true),
@@ -1005,6 +1078,29 @@ fn draw_edge(sc: &mut Scene<'_, '_>, e: &EdgeView<'_>) {
             &heads,
             false,
         );
+        if sc.step_count > 0
+            && let Some(step) = step::safe_step(edge.step)
+        {
+            let color = e
+                .style
+                .shape
+                .str("stroke")
+                .unwrap_or(&sc.paint.node.line)
+                .to_owned();
+            step::draw_step_marks(
+                &mut sc.w,
+                &StepMarks {
+                    step,
+                    count: sc.step_count,
+                    step_duration: sc.step_duration,
+                    d: &path.d,
+                    color: &color,
+                    scope: &sc.step_scope,
+                    opacity: e.style.shape.str("opacity"),
+                    stroke_opacity: e.style.shape.str("stroke-opacity"),
+                },
+            );
+        }
     }
     sc.w.close();
 }

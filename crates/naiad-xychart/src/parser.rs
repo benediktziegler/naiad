@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-xychart 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-xychart 13.0.0, `src/parser/parser.ts`,
 // `src/parser/build.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -16,7 +16,7 @@
 
 use naiad_core::jsnum;
 use naiad_core::limits::limit_breach;
-use naiad_core::parser_kit::{KindSet, LineIndex, TokenStream, Utf16, cu, is_space, kind, string};
+use naiad_core::parser_kit::{KindSet, TokenStream, Utf16, cu, is_space, kind, string};
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
@@ -278,7 +278,6 @@ struct XyChartParser<'a> {
     /// Whether an unclosed `accDescr {` was reported (once).
     unclosed_description: bool,
     diags: Vec<Diag>,
-    lines: Option<LineIndex>,
     nodes: Vec<Node>,
     /// The end of the first header's span.
     header_end: Option<usize>,
@@ -307,7 +306,6 @@ impl<'a> XyChartParser<'a> {
             reported: None,
             unclosed_description: false,
             diags: Vec::new(),
-            lines: None,
             nodes: Vec::new(),
             header_end: None,
             max_nodes,
@@ -412,14 +410,6 @@ impl<'a> XyChartParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push(Diag {
@@ -583,12 +573,9 @@ impl<'a> XyChartParser<'a> {
         }
         self.reported = Some(p);
         let quote = self.outer_start.get(p).copied().unwrap_or(self.start(p));
-        let line = self.line_of(quote);
         self.error(
             "UNCLOSED_STRING",
-            format!(
-                "Unclosed string: the `\"` at line {line} has no closing `\"`. Add it after the text."
-            ),
+            "Unclosed string: the `\"` has no closing `\"`. Add it after the text.".to_string(),
             (quote, quote + 1),
         );
         true
@@ -707,12 +694,9 @@ impl<'a> XyChartParser<'a> {
         if self.kind_after(first) != t::ACC_DESCR_MULTILINE_END && !self.unclosed_description {
             self.unclosed_description = true;
             let at = self.outer_start.get(first).copied().unwrap_or(0);
-            let line = self.line_of(at);
             self.diags.push(Diag {
                 code: XYCHART_UNCLOSED_DESCRIPTION,
-                message: format!(
-                    "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`, so the chart has no description. Add `}}` after the description."
-                ),
+                message: "Unclosed description: the `accDescr {` has no closing `}`, so the chart has no description. Add `}` after the description.".to_string(),
                 severity: Severity::Warning,
                 range: (at, self.src.len().min(at + "accDescr".len())),
             });

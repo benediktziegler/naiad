@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-info 13.0.0-alpha.1, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-info 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -18,8 +18,8 @@
 //! language services use.
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    significant_tokens, skip_to, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -136,7 +136,6 @@ struct InfoParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     show_info: bool,
     /// The last in-text value of each (v12's Langium assignments: the last one wins).
     title: Option<String>,
@@ -161,7 +160,6 @@ impl<'a> InfoParser<'a> {
             tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             show_info: false,
             title: None,
             acc_title: String::new(),
@@ -197,14 +195,6 @@ impl<'a> InfoParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -252,16 +242,14 @@ impl<'a> InfoParser<'a> {
     /// Text no token rule matched: an unclosed `accDescr {`, `accTitle` without `:`, or a word.
     fn bad_characters(&mut self, at: (usize, usize)) {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         let word = text.trim_start_matches([' ', '\t']);
         if word.starts_with("accDescr") {
             self.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
-                     closing `}}`, and `accDescr` without `{{` takes a `:`. Write `accDescr: …` \
-                     or `accDescr {{ … }}`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no \
+                     closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` \
+                     or `accDescr { … }`."
+                    .to_string(),
                 at,
             );
             return;

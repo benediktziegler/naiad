@@ -23,7 +23,9 @@ mod route;
 mod shapes;
 mod tokens;
 
-pub use ascii::{MAX_TEXT_CELLS, ROUTE_BUDGET, ascii_warnings, ascii_warnings_beta, draw_c4};
+pub use ascii::{
+    MAX_TEXT_CELLS, ROUTE_BUDGET, ascii_warnings, ascii_warnings_beta, draw_c4, draw_c4_drawn,
+};
 pub use beta::{
     BetaElement, BetaRelation, BetaSetup, BetaStyle, C4BetaModel, LegendOut, LegendRow, LegendTag,
     detect_beta, layout_c4_beta, parse_beta, parse_beta_with_limits,
@@ -219,8 +221,9 @@ pub fn render_ascii_preprocessed(
             return Err(naiad_core::svg::non_finite_error(bad));
         }
         warnings.extend(ascii_warnings_beta(&model, &laid));
-        let text = draw_c4(&laid, ascii.glyphs(), budget(&theme)).map_err(too_large)?;
-        return Ok(naiad_core::ascii::TextRendered::new(text, warnings));
+        let drawn = draw_c4_drawn(&laid, ascii.glyphs(), budget(&theme)).map_err(too_large)?;
+        warnings.extend(ascii::truncated_labels_warning(drawn.truncated));
+        return Ok(naiad_core::ascii::TextRendered::new(drawn.text, warnings));
     }
     let (model, theme, mut warnings) = prepare(src, pre, theme, id)?;
     let units = CellUnits {
@@ -241,6 +244,7 @@ pub fn render_ascii_preprocessed(
         return Err(naiad_core::svg::non_finite_error(bad));
     }
     warnings.extend(ascii_warnings(&model, &laid));
-    let text = draw_c4(&laid, ascii.glyphs(), budget(&theme)).map_err(too_large)?;
-    Ok(naiad_core::ascii::TextRendered::new(text, warnings))
+    let drawn = draw_c4_drawn(&laid, ascii.glyphs(), budget(&theme)).map_err(too_large)?;
+    warnings.extend(ascii::truncated_labels_warning(drawn.truncated));
+    Ok(naiad_core::ascii::TextRendered::new(drawn.text, warnings))
 }

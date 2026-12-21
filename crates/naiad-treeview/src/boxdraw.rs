@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-alpha.1, `src/parser/box.ts`.
+// Ported from @mermaid-js/diagram-treeview 13.0.0, `src/parser/box.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! v12's box-drawing pass (`boxDrawingPreprocessor.ts`), which v12's treeView parser ran on its
@@ -6,7 +6,7 @@
 //! `┣━━`, `┗━━`, `┃`) becomes indented lines. The lexer lexes what it writes and maps every
 //! character back to the source.
 //!
-//! - The pass runs only when a line's `trim()` is exactly `treeView-beta` and a later content
+//! - The pass runs only when a line's `trim()` is exactly `treeView` or `treeView-beta` and a later content
 //!   line (not blank, a comment, a `title`/`accTitle`/`accDescr` line or `│`/`┃`-only) holds a
 //!   box glyph.
 //! - Tabs count four columns. The segment width is the column of the first branch glyph
@@ -23,7 +23,7 @@
 use naiad_core::parser_kit::{cu, is_space, starts_with};
 
 use crate::text::{entity_at, numeric_entity};
-use crate::tokens::HEADER;
+use crate::tokens::{HEADER, HEADER_BETA};
 
 /// Columns a tab counts, and the spaces v12 wrote for it.
 const TAB_WIDTH: usize = 4;
@@ -119,7 +119,10 @@ pub fn box_drawing(text: &[u16], from: usize) -> BoxDrawing {
     }
     let lines = split_lines(text, from);
     let at = |l: &Line| &text[l.start..l.end];
-    let Some(header) = lines.iter().position(|l| trimmed_is(at(l), HEADER)) else {
+    let Some(header) = lines
+        .iter()
+        .position(|l| trimmed_is(at(l), HEADER) || trimmed_is(at(l), HEADER_BETA))
+    else {
         return BoxDrawing::None;
     };
     let width = segment_width(lines[header + 1..].iter().map(at));

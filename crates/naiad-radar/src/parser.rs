@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-radar 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -29,8 +29,8 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
-    source_view, string,
+    SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens, source_view,
+    string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -43,10 +43,18 @@ use crate::model::RadarModel;
 use crate::normalise::{self, AxisNode, CurveNode, EntryNode, OptionNode, OptionValue, Parts};
 use crate::tokens as t;
 
-/// Whether `src` is a radar chart, as v12's detector saw the text (`/^\s*radar-beta/`,
-/// case-sensitive, no boundary): `radar-betax` is detected too, and then rejected by the parser.
+/// Whether `src` is a radar chart (`/^\s*radar(?:-beta|(?![\w-]))/`, case-sensitive, D946):
+/// `radar-betax` is detected too, and then rejected by the parser.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    src[diagram_start(src, pre)..].starts_with("radar-beta")
+    let body = &src[diagram_start(src, pre)..];
+    if body.starts_with("radar-beta") {
+        return true;
+    }
+    body.starts_with("radar")
+        && !body[5..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 const TEXT: [u16; 3] = [t::TITLE, t::ACC_TITLE, t::ACC_DESCR];
@@ -90,7 +98,10 @@ type Table = [(&'static str, &'static [u16])];
 
 /// Human names for what the parser expects.
 const EXPECTED: &Table = &[
-    ("`radar-beta`", &[t::HEADER, t::HEADER_COLON]),
+    (
+        "`radar` (or `radar-beta`)",
+        &[t::RADAR, t::HEADER, t::HEADER_COLON],
+    ),
     (
         "a statement such as `axis A, B` or `curve c{1, 2}`",
         &[t::AXIS, t::CURVE],
@@ -226,7 +237,6 @@ struct RadarParser<'a> {
     /// Inside the `{ … }` of the curve being read (recovery skips to its `}`).
     in_braces: bool,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     /// Mentions per id base (`axis:A`, `title`, …), for the `@n` suffixes.
     mentions: HashMap<String, usize>,
     axes: Vec<AxisNode>,
@@ -260,7 +270,6 @@ impl<'a> RadarParser<'a> {
             i: 0,
             in_braces: false,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             axes: Vec::new(),
             curves: Vec::new(),
@@ -341,14 +350,6 @@ impl<'a> RadarParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -399,12 +400,11 @@ impl<'a> RadarParser<'a> {
     /// Text no token rule matched: an unclosed string, or stray characters.
     fn bad_characters(&mut self, at: (usize, usize)) {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed label: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                    "Unclosed label: the `{q}` has no closing `{q}`. Add `{q}` \
                      after the label."
                 ),
                 at,
@@ -448,13 +448,11 @@ impl<'a> RadarParser<'a> {
             j += 1;
         }
         if word == "accDescr" && self.kind_at(j) == t::LBRACE {
-            let line = self.line_of(at.0);
             self.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
-                     closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no \
+                     closing `}`. Write `accDescr { … }` or `accDescr: …`."
+                    .to_string(),
                 at,
             );
             return true;
@@ -496,8 +494,8 @@ impl<'a> RadarParser<'a> {
         if self.in_braces {
             return self.explain_entries(want).map(str::to_owned);
         }
-        if k == t::HEADER || k == t::HEADER_COLON {
-            return Some("a chart has one `radar-beta`, at its start".into());
+        if self.is_header_token(k) {
+            return Some("a chart has one `radar` (or `radar-beta`), at its start".into());
         }
         None
     }
@@ -602,15 +600,26 @@ impl<'a> RadarParser<'a> {
 
     // ---- rules ------------------------------------------------------------------------------
 
-    /// `NEWLINE* ("radar-beta" | "radar-beta:" | "radar-beta" ":")`
+    /// Whether the current token is a repeated `radar` or `radar-beta` header keyword.
+    fn is_header_token(&self, k: u16) -> bool {
+        k == t::RADAR
+            || k == t::HEADER
+            || k == t::HEADER_COLON
+            || (k == t::ID && self.raw(self.i) == "radar")
+    }
+
+    /// `NEWLINE* ("radar" | "radar" ":" | "radar-beta" | "radar-beta:" | "radar-beta" ":")`
     fn header(&mut self) -> Rule {
         self.newlines();
         let k = self.kind();
-        if k != t::HEADER && k != t::HEADER_COLON {
-            return self.fail(&[t::HEADER], Some("a radar chart starts with `radar-beta`"));
+        if k != t::RADAR && k != t::HEADER && k != t::HEADER_COLON {
+            return self.fail(
+                &[t::RADAR],
+                Some("a radar chart starts with `radar` or `radar-beta`"),
+            );
         }
         self.i += 1;
-        if k == t::HEADER && self.kind() == t::COLON {
+        if (k == t::RADAR || k == t::HEADER) && self.kind() == t::COLON {
             self.i += 1;
         }
         Ok(())

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-sequence 13.0.0, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! What a sequence diagram's text drawing leaves out: one `ASCII_DROPPED` warning per kind of
@@ -16,7 +16,7 @@ use crate::model::{SequenceModel, Statement};
 
 const WHAT: [(&str, &str); 4] = [
     ("style", "colours (box colours, rect highlighting)"),
-    ("emphasis", "bold and italic text"),
+    ("emphasis", "support for some inline label styles"),
     ("link", "actor menus (links, properties, details)"),
     ("accessibility", "accTitle and accDescr"),
 ];
@@ -29,11 +29,22 @@ fn has_rect(statements: &[Statement]) -> bool {
     })
 }
 
+/// The styles text output cannot show (upstream's `losesLabelStyle` with `styled` off): bold,
+/// italic, subscript, superscript, underline and strike-through. Monospace is native to text.
+const LOST_STYLES: [Style; 6] = [
+    Style::BOLD,
+    Style::ITALIC,
+    Style::SUB,
+    Style::SUP,
+    Style::UNDERLINE,
+    Style::STRIKE,
+];
+
 fn emphasised(label: Option<&LabelBox>) -> bool {
     label.is_some_and(|l| {
         l.lines.iter().any(|line| {
             line.iter()
-                .any(|r| r.style.has(Style::BOLD) || r.style.has(Style::ITALIC))
+                .any(|r| LOST_STYLES.iter().any(|s| r.style.has(*s)))
         })
     })
 }
@@ -63,6 +74,7 @@ fn any_emphasis(layout: &SequenceLayout) -> bool {
             .boxes
             .iter()
             .any(|b| emphasised(b.label.as_ref().map(|l| &l.text)))
+        || emphasised(layout.title.as_ref().map(|t| &t.text))
 }
 
 /// The warnings for one drawing of `model`.

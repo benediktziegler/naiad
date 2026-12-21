@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/parser/lexer.ts`, which
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/parser/lexer.ts`, which
 // upstream ported from Pele's `src/diagrams/flowchart/lexer.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -512,6 +512,19 @@ impl<'a> FlowLexer<'a> {
         j > q + 1 && self.ch(j) == c(b';')
     }
 
+    /// Whether the text at the cursor is a bare `swimlane` followed by a blank, `;`, `<`, `>`,
+    /// `^` or the end.
+    fn bare_swimlane_header(&self) -> bool {
+        if !self.lit(self.p, "swimlane") {
+            return false;
+        }
+        let after = self.p + "swimlane".len();
+        after >= self.n
+            || is_space(self.ch(after))
+            || matches!(self.ch(after), LT | GT | CARET)
+            || self.ch(after) == c(b';')
+    }
+
     fn kw(&self, word: &str) -> bool {
         self.lit(self.p, word) && !is_word(self.ch(self.p + word.len()))
     }
@@ -722,6 +735,11 @@ impl<'a> FlowLexer<'a> {
     }
 
     fn initial(&mut self, ch: u32) -> bool {
+        // Bare `swimlane` is the header only once (before a direction state); after, node text
+        // (`/^swimlane(?=[\s;<>^]|$)/` while the header is still due, D946).
+        if self.first_graph && self.bare_swimlane_header() {
+            return self.graph_word(8);
+        }
         self.keyword(ch)
             || self.direction()
             || self.link_id(ch)
