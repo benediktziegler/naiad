@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "naiad"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-agentflow",
  "naiad-architecture",
@@ -589,7 +589,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-agentflow"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-architecture"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -607,7 +607,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-block"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -616,7 +616,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-c4"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -625,7 +625,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-class"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -634,7 +634,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "fancy-regex",
@@ -651,7 +651,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -661,7 +661,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-cynefin"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-er"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -679,7 +679,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-eventmodeling"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-ffi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad",
  "serde_json",
@@ -696,7 +696,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-flowchart"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -705,7 +705,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-gantt"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -714,7 +714,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-gitgraph"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -723,7 +723,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-info"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-ishikawa"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-journey"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -750,7 +750,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-json"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -759,7 +759,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-kanban"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-marked"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fancy-regex",
  "serde_json",
@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-mindmap"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -785,7 +785,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-packet"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -794,7 +794,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-pie"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -803,7 +803,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-python"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad",
  "naiad-cli",
@@ -813,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-quadrant"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -822,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-radar"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -831,7 +831,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-railroad"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -840,7 +840,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-raster"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jpeg-encoder",
  "naiad-core",
@@ -851,7 +851,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-requirement"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -860,7 +860,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-sankey"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -869,7 +869,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-sequence"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-state"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -887,7 +887,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-timeline"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-treemap"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -905,7 +905,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-treeview"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -914,7 +914,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-usecase"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -923,7 +923,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-venn"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -932,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-wardley"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-wasm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "js-sys",
  "naiad",
@@ -953,7 +953,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-xychart"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "naiad-zenuml"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "naiad-core",
  "serde",
