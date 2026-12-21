@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.6, `src/preprocess/{preprocess,frontmatter,
+// Ported from @mermaid-js/core 13.0.0, `src/preprocess/{preprocess,frontmatter,
 // directives,diagram-start}.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -196,21 +196,21 @@ fn scan_front_matter(
     }
     let opener = Range::new(dash, dash + 3);
     let yaml_start = open_end + newline_at(src, open_end);
-    // The closing fence. One directly after the opener closes an empty block only when no fence
-    // follows it; when one does, that one closes, and the line after the opener is the YAML's
-    // document-start marker (D894).
-    let mut closer = None;
+    // The closing fence. One after the opener with only blank lines before it closes an empty
+    // block only when no fence follows it; when one does, that one closes, and the earlier fence
+    // is the YAML's document-start marker (D894, D940).
+    let mut first = yaml_start;
+    let mut closer: Option<usize> = None;
     // An indented opener may only have a closing `---` at column 0. v12 drew such a diagram
     // without reading the block; remember the first such line in case no fence has the indent.
     let mut unindented = None;
     let mut at = yaml_start;
-    while at < src.len() {
+    while at < src.len() && closer.is_none_or(|c| c <= first) {
         let end = line_end(src, at);
         if is_fence(src, at, end, indent) {
             closer = Some(at);
-            if at != yaml_start {
-                break;
-            }
+        } else if at == first && src[at..end].bytes().all(|b| b == b' ' || b == b'\t') {
+            first = end + newline_at(src, end);
         } else if unindented.is_none() && !indent.is_empty() && is_fence(src, at, end, "") {
             unindented = Some(at);
         }
@@ -831,11 +831,10 @@ fn skip_trivia(src: &str, from: usize, directive_at: &[usize]) -> usize {
     }
 }
 
-/// Offset of the diagram keyword: after front matter, directives, `%%` comments and white
-/// space.
-pub fn diagram_start(src: &str, pre: &Preprocessed) -> usize {
+/// Past leading white space, `%%` comments and whole directives, as v12's detectors saw it.
+fn lead(src: &str, from: usize, pre: &Preprocessed) -> usize {
     let starts: Vec<usize> = pre.directives.iter().map(|d| d.range.start).collect();
-    let mut i = skip_trivia(src, pre.body_start, &starts);
+    let mut i = skip_trivia(src, from, &starts);
     for d in &pre.directives {
         if d.range.end <= i {
             continue;
@@ -846,6 +845,41 @@ pub fn diagram_start(src: &str, pre: &Preprocessed) -> usize {
         i = skip_trivia(src, d.range.end, &starts);
     }
     i
+}
+
+/// Offset just after a closed front-matter block whose opening `---` is at `at`.
+///
+/// v12's `detectType` runs `matchFrontMatter` once more on the text left after the first block
+/// (comments, directives and leading space already gone). A second block closed at column 0 is
+/// stripped for detection; its keys are not read. A stray or unclosed `---` does not match, so
+/// detection still rejects it. The closer is the first `---` line at column 0, and a line break
+/// has to follow it, as v12's regex requires.
+fn closed_front_matter_end(src: &str, at: usize) -> Option<usize> {
+    let open_end = line_end(src, at);
+    if !is_fence(src, at, open_end, "") {
+        return None;
+    }
+    let mut line = open_end + newline_at(src, open_end);
+    while line > open_end && line < src.len() {
+        let end = line_end(src, line);
+        if is_fence(src, line, end, "") {
+            let after = end + newline_at(src, end);
+            return (after != end).then_some(after);
+        }
+        line = end + newline_at(src, end);
+    }
+    None
+}
+
+/// Offset of the diagram keyword: after front matter, one further front-matter block (#8985),
+/// directives, `%%` comments and white space. Parsers still start at `body_start`.
+pub fn diagram_start(src: &str, pre: &Preprocessed) -> usize {
+    let i = lead(src, pre.body_start, pre);
+    // One block only. A third `---` is still rejected, as v12's single `matchFrontMatter` left it.
+    match closed_front_matter_end(src, i) {
+        Some(after) => lead(src, after, pre),
+        None => i,
+    }
 }
 
 #[cfg(test)]
@@ -865,6 +899,30 @@ mod tests {
         assert_eq!(pre.diagnostics[0].code, "FRONT_MATTER_CONFIG");
         let pre = preprocess("---\n- a\n---\npie");
         assert_eq!(pre.diagnostics[0].code, "FRONT_MATTER_NOT_A_MAPPING");
+    }
+
+    #[test]
+    fn blank_lines_before_a_second_fence_make_it_the_document_marker() {
+        // D940: a fence after the opener with only blank lines before it closes the block only
+        // when no other fence follows it.
+        let src = "---\n\n  \n---\ntitle: T\n---\npie\n";
+        let pre = preprocess(src);
+        assert_eq!(&src[pre.body_start..], "pie\n");
+        assert_eq!(pre.front_matter.unwrap().title.as_deref(), Some("T"));
+        let src = "---\n\n---\npie\n";
+        assert_eq!(&src[preprocess(src).body_start..], "pie\n");
+    }
+
+    #[test]
+    fn a_second_closed_front_matter_block_is_skipped_for_detection() {
+        // #8985: v12's detector strips one more block; its keys are not read.
+        let src = "---\ntitle: A\n---\n---\ntitle: B\n---\npie\n";
+        let pre = preprocess(src);
+        assert_eq!(&src[diagram_start(src, &pre)..], "pie\n");
+        assert_eq!(pre.front_matter.unwrap().title.as_deref(), Some("A"));
+        // An unclosed one is still in the way.
+        let src = "---\ntitle: A\n---\n---\npie\n";
+        assert!(src[diagram_start(src, &preprocess(src))..].starts_with("---"));
     }
 
     #[test]

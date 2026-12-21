@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/direction/lrTransform.ts`.
+// Ported from @mermaid-js/core 13.0.0, `src/layout/swimlane/direction/lrTransform.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Turning the canonical top-to-bottom layout into LR, RL or BT.
@@ -69,7 +69,7 @@ pub fn recompute_nested_group_bounds(layout: &mut Layout) {
             .filter(|n| n.parent_id.as_deref() == Some(&gid))
             .collect();
         if let Some(b) = bounds_for(&children) {
-            apply_nested_group_bounds(&mut layout.nodes[gi], b);
+            apply_nested_group_bounds(&mut layout.nodes[gi], b, false);
         }
     }
 }

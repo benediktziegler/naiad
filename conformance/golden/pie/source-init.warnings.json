@@ -1,10 +1,10 @@
 [
   {
-    "code": "LOOK_REMOVED",
-    "message": "Config key \"look\" is ignored: `look` was removed in v13. For handDrawn, register @mermaid-js/plugin-hand-drawn."
-  },
-  {
     "code": "CONFIG_SECURE_KEY",
     "message": "Config key \"securityLevel\" can only be set by the integrator, not by diagram text; ignored."
+  },
+  {
+    "code": "LOOK_REMOVED",
+    "message": "Config key \"look\" is ignored: `look` was removed in v13. For handDrawn, register @mermaid-js/plugin-hand-drawn."
   }
 ]

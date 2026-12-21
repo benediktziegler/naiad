@@ -4,15 +4,15 @@
   "warnings": [
     {
       "code": "C4_QUOTE_IN_ARGUMENT",
-      "message": "The argument at line 2 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
+      "message": "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
     },
     {
       "code": "C4_QUOTE_IN_ARGUMENT",
-      "message": "The argument at line 3 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
+      "message": "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
     },
     {
       "code": "C4_QUOTE_IN_ARGUMENT",
-      "message": "The argument at line 4 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
+      "message": "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text."
     }
   ]
 }

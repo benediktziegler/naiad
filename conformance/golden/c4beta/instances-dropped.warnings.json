@@ -1,6 +1,6 @@
 [
   {
     "code": "C4BETA_INSTANCES_DROPPED",
-    "message": "`instances` belongs to a deployment node; it is not drawn: `a` at line 2."
+    "message": "`instances` belongs to a deployment node; it is not drawn: `a`."
   }
 ]

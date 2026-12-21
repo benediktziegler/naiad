@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/direction/endpointClip.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/direction/endpointClip.ts`, with
+// @mermaid-js/core 13.0.0's endpoint preparation for a list of edges.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Clips routes to their nodes' borders and prepares the endpoints the renderer draws.
@@ -387,7 +388,20 @@ fn snap_and_collapse(points: Vec<P>, sr: Option<&Rect>, dr: Option<&Rect>) -> Ve
 /// `prepareEdgeEndpointsForRenderer`: snapped endpoints, each drawn twice for routes of three
 /// or more points.
 pub fn prepare_edge_endpoints(edges: &mut [LEdge], nodes: &[LNode], map: &NodeMap) {
-    for e in edges.iter_mut() {
+    let all: Vec<usize> = (0..edges.len()).collect();
+    prepare_edge_endpoints_at(edges, &all, nodes, map);
+}
+
+/// `prepareEdgeEndpointsForRenderer` over the edges at `which`: the endpoint preparation of
+/// `prepare_edge_endpoints`, for a list of edges.
+pub fn prepare_edge_endpoints_at(
+    edges: &mut [LEdge],
+    which: &[usize],
+    nodes: &[LNode],
+    map: &NodeMap,
+) {
+    for &k in which {
+        let e = &mut edges[k];
         if e.is_layout_only {
             continue;
         }

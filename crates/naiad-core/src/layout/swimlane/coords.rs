@@ -1,6 +1,6 @@
 // Ported from mermaid 12.3.0,
 // `src/rendering-util/layout-algorithms/swimlanes/phase4.coordinates.ts`, with
-// @mermaid-js/core 13.0.0-beta.5's changes (room beside self-loops).
+// @mermaid-js/core 13.0.0's changes (room beside self-loops and nested group titles).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Sugiyama phase 4: coordinates, with room for edge labels.
@@ -10,10 +10,10 @@ use std::collections::{HashMap, HashSet};
 use crate::jsnum;
 
 use super::direction::lr_transform::flow_axis_stretch;
-use super::helpers::{Coordinates, Graph};
+use super::helpers::{Coordinates, Graph, nested_title_room};
 use super::phases::TopLanes;
 use super::self_loops::self_loop_room_across;
-use super::{EDGE_LABEL_CLEARANCE, Layout};
+use super::{EDGE_LABEL_CLEARANCE, LNode, Layout};
 
 /// `CoordOptions`.
 #[derive(Debug, Clone, PartialEq)]
@@ -84,6 +84,199 @@ fn row_nodes_width(
         }
     }
     total
+}
+
+/// The groups around a node, innermost first, up to its lane (left out): `groupsOf` in
+/// `titleRoomBetween`.
+fn groups_of(nodes: &[LNode], node_at: &HashMap<String, usize>, id: &str) -> Vec<usize> {
+    let parent = |i: usize| {
+        nodes[i]
+            .parent_id
+            .as_deref()
+            .and_then(|p| node_at.get(p))
+            .copied()
+    };
+    let mut out: Vec<usize> = Vec::new();
+    let mut cur = node_at.get(id).copied().and_then(parent);
+    while let Some(c) = cur {
+        if nodes[c].parent_id.is_none() || out.contains(&c) {
+            break;
+        }
+        out.push(c);
+        cur = parent(c);
+    }
+    out
+}
+
+/// `titleRoomBetween`: for LR and RL, where a row is turned upright, the title room between
+/// `ids[i]` and the node below it, for the groups that open between the two.
+fn title_room_between(
+    nodes: &[LNode],
+    node_at: &HashMap<String, usize>,
+    ids: &[&String],
+    i: usize,
+) -> f64 {
+    let (Some(a), Some(b)) = (ids.get(i), ids.get(i + 1)) else {
+        return 0.0;
+    };
+    let above = groups_of(nodes, node_at, a);
+    groups_of(nodes, node_at, b)
+        .into_iter()
+        .filter(|n| !above.contains(n))
+        .fold(0.0, |sum, n| sum + nested_title_room(&nodes[n]))
+}
+
+/// The room a rank gap keeps free for nested group titles, and the groups whose titles open
+/// there.
+#[derive(Debug, Default)]
+struct TitleGap {
+    room: f64,
+    groups: HashSet<String>,
+}
+
+/// The state of `nestedTitleGaps`: the children of each node, the rank of each node, and the
+/// memos of the gap each group opens at and the room it needs there.
+struct TitleGaps<'a> {
+    nodes: &'a [LNode],
+    kids: HashMap<&'a str, Vec<usize>>,
+    rank_of: &'a HashMap<String, usize>,
+    bt: bool,
+    gap_cache: HashMap<&'a str, Option<i64>>,
+    room_cache: HashMap<&'a str, f64>,
+    visiting: HashSet<&'a str>,
+}
+
+impl<'a> TitleGaps<'a> {
+    /// `gapOf`: the rank gap a node's title opens at, from its members; none if it has none.
+    fn gap_of(&mut self, id: &'a str) -> Option<i64> {
+        if let Some(&cached) = self.gap_cache.get(id) {
+            return cached;
+        }
+        if self.visiting.contains(id) {
+            return None;
+        }
+        self.visiting.insert(id);
+        let nodes = self.nodes;
+        let kids = self.kids.get(id).cloned().unwrap_or_default();
+        let mut best: Option<i64> = None;
+        for k in kids {
+            let n = &nodes[k];
+            let g = if n.is_group {
+                self.gap_of(n.id.as_str())
+            } else {
+                self.rank_of.get(n.id.as_str()).map(|&r| r as i64)
+            };
+            let Some(g) = g else {
+                continue;
+            };
+            let gap = if n.is_group || self.bt { g } else { g - 1 };
+            best = match best {
+                Some(b) if (self.bt && gap > b) || (!self.bt && gap < b) => Some(gap),
+                None => Some(gap),
+                other => other,
+            };
+        }
+        self.visiting.remove(id);
+        self.gap_cache.insert(id, best);
+        best
+    }
+
+    /// `roomAt`: the room a group and the groups nested in it that open at `gap` need.
+    fn room_at(&mut self, group: usize, gap: i64) -> f64 {
+        let nodes = self.nodes;
+        let g = &nodes[group];
+        let gid = g.id.as_str();
+        if let Some(&cached) = self.room_cache.get(gid) {
+            return cached;
+        }
+        if self.visiting.contains(gid) {
+            return 0.0;
+        }
+        self.visiting.insert(gid);
+        let kids = self.kids.get(gid).cloned().unwrap_or_default();
+        let mut inner = 0.0;
+        for c in kids {
+            let child = &nodes[c];
+            if child.is_group && self.gap_of(child.id.as_str()) == Some(gap) {
+                inner = jsnum::max(inner, self.room_at(c, gap));
+            }
+        }
+        self.visiting.remove(gid);
+        let total = nested_title_room(g) + inner;
+        self.room_cache.insert(gid, total);
+        total
+    }
+}
+
+/// `nestedTitleGaps`: the room each rank gap needs for nested group titles, keyed by the gap
+/// after rank `i`. A title sits before its group's first rank, or past its last in BT, which is
+/// mirrored later. Groups nested in one another that open at the same gap stack their titles
+/// there.
+fn nested_title_gaps(
+    nodes: &[LNode],
+    rank_of: &HashMap<String, usize>,
+    bt: bool,
+) -> HashMap<i64, TitleGap> {
+    let mut kids: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (i, n) in nodes.iter().enumerate() {
+        if let Some(p) = n.parent_id.as_deref() {
+            kids.entry(p).or_default().push(i);
+        }
+    }
+    let mut state = TitleGaps {
+        nodes,
+        kids,
+        rank_of,
+        bt,
+        gap_cache: HashMap::new(),
+        room_cache: HashMap::new(),
+        visiting: HashSet::new(),
+    };
+    let mut gaps: HashMap<i64, TitleGap> = HashMap::new();
+    for (gi, group) in nodes.iter().enumerate() {
+        if !group.is_group || group.parent_id.is_none() {
+            continue;
+        }
+        let Some(gap) = state.gap_of(group.id.as_str()) else {
+            continue;
+        };
+        let room = state.room_at(gi, gap);
+        let at = gaps.entry(gap).or_default();
+        at.room = jsnum::max(at.room, room);
+        at.groups.insert(group.id.clone());
+    }
+    gaps
+}
+
+/// `labelOffTitles`: how far a label in a gap with titles stands off the gap's middle, to leave
+/// their room free: it lies inside the titled group, next to its members, or outside it, next to
+/// the other rank.
+fn label_off_titles(
+    titles: Option<&TitleGap>,
+    nodes: &[LNode],
+    node_at: &HashMap<String, usize>,
+    label_id: &str,
+    bt: bool,
+) -> f64 {
+    let Some(t) = titles else {
+        return 0.0;
+    };
+    let mut around: HashSet<&str> = HashSet::new();
+    let mut g = node_at
+        .get(label_id)
+        .and_then(|&i| nodes[i].parent_id.as_deref());
+    while let Some(gid) = g {
+        if around.contains(gid) {
+            break;
+        }
+        around.insert(gid);
+        g = node_at
+            .get(gid)
+            .and_then(|&i| nodes[i].parent_id.as_deref());
+    }
+    let inside = t.groups.iter().any(|id| around.contains(id.as_str()));
+    let room = if inside == bt { -t.room } else { t.room };
+    room / 2.0
 }
 
 /// How JavaScript writes a lane in a template string: its id, or `null`.
@@ -318,10 +511,16 @@ pub fn assign(
         }
     }
     let gap_for = |ids: &[&String], i: usize| {
-        if room.is_empty() {
+        let base = if room.is_empty() {
             node_gap
         } else {
             row_sibling_gap(ids, i, node_gap, &room, &cross_before, &cross_after)
+        };
+        // v13: a row turned upright keeps the title room of the groups that open between two.
+        base + if horizontal {
+            title_room_between(&layout.nodes, &label_index, ids, i)
+        } else {
+            0.0
         }
     };
     let mut lane_width: HashMap<String, f64> = HashMap::new();
@@ -422,6 +621,23 @@ pub fn assign(
     }
     let cx_of = |l: &Option<String>| center_x.iter().find(|c| c.0 == *l).map_or(0.0, |c| c.1);
 
+    // A nested group's title sits above its members: open the rank gap on that side for it.
+    let rank_of: HashMap<String, usize> = layers
+        .iter()
+        .enumerate()
+        .flat_map(|(li, layer)| layer.iter().map(move |id| (id.clone(), li)))
+        .collect();
+    let title_gaps = if horizontal {
+        HashMap::new()
+    } else {
+        nested_title_gaps(&layout.nodes, &rank_of, opts.direction == "BT")
+    };
+    for (gap, t) in &title_gaps {
+        // On top of a label's room: the label of an edge into the group lies inside it.
+        if *gap >= 0 && (*gap as usize) + 1 < layers.len() {
+            extra[*gap as usize] += t.room;
+        }
+    }
     let mut gap_center: Vec<f64> = vec![0.0; layers.len()];
     let mut y_offset = 0.0;
     for (li, layer) in layers.iter().enumerate() {
@@ -531,7 +747,14 @@ pub fn assign(
         for (i, &gi) in group.iter().enumerate() {
             let l = &gap_labels[gi];
             x.insert(l.label.clone(), placed[i] + shift);
-            y.insert(l.label.clone(), gap_center[l.gap]);
+            let off = label_off_titles(
+                title_gaps.get(&(l.gap as i64)),
+                &layout.nodes,
+                &label_index,
+                &l.label,
+                opts.direction == "BT",
+            );
+            y.insert(l.label.clone(), gap_center[l.gap] + off);
         }
     }
 

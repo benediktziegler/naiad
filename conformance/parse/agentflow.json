@@ -779,7 +779,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` --` at line 2 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` --` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      16,
      19
@@ -863,7 +863,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 2 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      16,
      20
@@ -3280,7 +3280,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      15,
      21
@@ -3750,7 +3750,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector C` replaces the node `C` written at line 2: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector C` replaces the earlier node `C`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      33,
      34
@@ -4916,7 +4916,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 2 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      16,
      17
@@ -4945,7 +4945,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `(-` at line 2 has no closing `-)`. Add `-)` to close it.",
+    "message": "Unclosed node label: the `(-` has no closing `-)`. Add `-)` to close it.",
     "range": [
      16,
      18
@@ -5034,7 +5034,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 2 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      16,
      17
@@ -5063,7 +5063,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the string opened at line 2 has no closing quote.",
+    "message": "Unclosed string: this string has no closing quote. Add `\"` to close it.",
     "range": [
      17,
      18
@@ -5225,7 +5225,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the `|` at line 2 has no closing `|`. Add `|` to close it.",
+    "message": "Unclosed edge label: the `|` has no closing `|`. Add `|` to close it.",
     "range": [
      20,
      21
@@ -7439,7 +7439,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 7 has no closing `]` before `\"https://e.x/4\"` at line 9. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `\"https://e.x/4\"`. Add `]` to close it.",
     "range": [
      153,
      154
@@ -7448,7 +7448,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 10 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      232,
      236
@@ -7867,7 +7867,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      107,
      113
@@ -8128,7 +8128,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      151,
      157
@@ -9535,7 +9535,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 5 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      110,
      114
@@ -9544,7 +9544,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      148,
      154
@@ -9562,7 +9562,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      164,
      170
@@ -10054,7 +10054,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 2 has no closing `]` before `{` at line 4. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `{`. Add `]` to close it.",
     "range": [
      28,
      29
@@ -10090,7 +10090,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      243,
      245
@@ -10605,7 +10605,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      16,
      22
@@ -11837,7 +11837,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 13 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      431,
      432
@@ -12075,7 +12075,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 8 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      187,
      191
@@ -12350,7 +12350,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      394,
      400
@@ -12865,7 +12865,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      18,
      24
@@ -12874,7 +12874,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 3 has no closing arrow such as `-->` before the character `-` at line 4. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before the character `-`. Add arrow such as `-->` to close it.",
     "range": [
      33,
      37
@@ -12919,7 +12919,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 10 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      281,
      285
@@ -15783,7 +15783,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 4 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      61,
      63
@@ -15792,7 +15792,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      86,
      101
@@ -16454,7 +16454,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      54,
      60
@@ -16472,7 +16472,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 9 has no closing `]` before `(-` at line 10. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `(-`. Add `]` to close it.",
     "range": [
      188,
      189
@@ -16801,7 +16801,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 6 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      65,
      67
@@ -17369,7 +17369,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      176,
      182
@@ -18890,7 +18890,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      26,
      32
@@ -18926,7 +18926,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      258,
      264
@@ -19674,7 +19674,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 5 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      187,
      191
@@ -20678,7 +20678,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 4 has no closing `]` before `[(` at line 5. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      123,
      124
@@ -21227,7 +21227,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      339,
      341
@@ -21669,7 +21669,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 7 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      183,
      187
@@ -23295,7 +23295,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 5 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      130,
      132
@@ -23431,7 +23431,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      57,
      63
@@ -24109,7 +24109,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      347,
      354
@@ -24708,7 +24708,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 2 has no closing arrow such as `-->` before the character `-` at line 5. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before the character `-`. Add arrow such as `-->` to close it.",
     "range": [
      36,
      40
@@ -24717,7 +24717,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 5 has no closing arrow such as `-->` before `\"q\"` at line 8. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before `\"q\"`. Add arrow such as `-->` to close it.",
     "range": [
      102,
      106
@@ -27800,7 +27800,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      257,
      263
@@ -28917,7 +28917,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 4 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      78,
      80
@@ -31117,7 +31117,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      75,
      81
@@ -31932,7 +31932,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 3 has no closing `]` before `[(` at line 5. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      82,
      83
@@ -32947,7 +32947,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      78,
      84
@@ -32965,7 +32965,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      134,
      136
@@ -33779,7 +33779,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      222,
      224
@@ -34146,7 +34146,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 5 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      136,
      138
@@ -34570,7 +34570,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      19,
      25
@@ -35180,7 +35180,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      95,
      122
@@ -35198,7 +35198,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 9 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      255,
      256
@@ -36525,7 +36525,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      201,
      207
@@ -36534,7 +36534,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      208,
      235
@@ -36672,7 +36672,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 2 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      19,
      21
@@ -37074,7 +37074,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      18,
      25
@@ -37530,7 +37530,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 5 has no closing arrow such as `-->` before the character `-` at line 6. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before the character `-`. Add arrow such as `-->` to close it.",
     "range": [
      99,
      103
@@ -38131,7 +38131,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 4 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      52,
      54
@@ -38410,7 +38410,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      80,
      107
@@ -39658,7 +39658,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      312,
      318
@@ -39836,7 +39836,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 3 has no closing arrow such as `-->` before `\"q\"` at line 6. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before `\"q\"`. Add arrow such as `-->` to close it.",
     "range": [
      69,
      73
@@ -39845,7 +39845,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 4 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      100,
      102
@@ -40803,7 +40803,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      188,
      215
@@ -41227,7 +41227,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 5 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      150,
      151
@@ -41445,7 +41445,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      163,
      169
@@ -41961,7 +41961,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      31,
      37
@@ -42024,7 +42024,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 8 has no closing `]` before `[` at line 9. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[`. Add `]` to close it.",
     "range": [
      331,
      332
@@ -42955,7 +42955,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 2 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      32,
      34
@@ -42964,7 +42964,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 4 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      61,
      63
@@ -43120,7 +43120,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      127,
      133
@@ -44226,7 +44226,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      59,
      65
@@ -44605,7 +44605,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      55,
      61
@@ -44614,7 +44614,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      62,
      68
@@ -44623,7 +44623,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      69,
      75
@@ -45213,7 +45213,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      71,
      77
@@ -45524,7 +45524,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 3: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      123,
      124
@@ -45851,7 +45851,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 6 has no closing `]` before `(` at line 7. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `(`. Add `]` to close it.",
     "range": [
      163,
      164
@@ -46962,7 +46962,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 4: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      140,
      141
@@ -46998,7 +46998,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 13 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      414,
      418
@@ -47410,7 +47410,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      128,
      134
@@ -47446,7 +47446,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 13 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      279,
      285
@@ -48488,7 +48488,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 7 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      172,
      174
@@ -48865,7 +48865,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 3 has no closing arrow such as `-->` before `\"L\"` at line 5. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before `\"L\"`. Add arrow such as `-->` to close it.",
     "range": [
      71,
      75
@@ -49784,7 +49784,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      143,
      149
@@ -49793,7 +49793,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      150,
      156
@@ -49829,7 +49829,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 13 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      347,
      349
@@ -50091,7 +50091,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      50,
      56
@@ -50769,7 +50769,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      203,
      230
@@ -51317,7 +51317,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 4 has no closing arrow such as `-->` before the character `-` at line 6. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before the character `-`. Add arrow such as `-->` to close it.",
     "range": [
      49,
      53
@@ -51344,7 +51344,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      170,
      172
@@ -51842,7 +51842,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 6 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      260,
      262
@@ -51860,7 +51860,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 10 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      357,
      361
@@ -52192,7 +52192,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 9 has no closing `]` before `[(` at line 10. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      150,
      151
@@ -54803,7 +54803,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      84,
      90
@@ -54830,7 +54830,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 10 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      290,
      292
@@ -54839,7 +54839,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 11 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      340,
      346
@@ -55120,7 +55120,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      139,
      145
@@ -55711,7 +55711,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 2 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      46,
      50
@@ -57207,7 +57207,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      99,
      106
@@ -58732,7 +58732,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 5 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      188,
      192
@@ -58741,7 +58741,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      212,
      218
@@ -59723,7 +59723,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      94,
      100
@@ -59741,7 +59741,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 8 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      201,
      203
@@ -59750,7 +59750,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 9 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      246,
      248
@@ -59777,7 +59777,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 11 has no closing `]` before `[(` at line 12. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      295,
      296
@@ -61648,7 +61648,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      31,
      37
@@ -61675,7 +61675,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      132,
      139
@@ -62406,7 +62406,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 3: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      195,
      196
@@ -62477,7 +62477,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      18,
      24
@@ -62504,7 +62504,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 4 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      108,
      109
@@ -62513,7 +62513,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      112,
      118
@@ -62984,7 +62984,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      67,
      73
@@ -63585,7 +63585,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 6 has no closing `]` before `{` at line 7. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `{`. Add `]` to close it.",
     "range": [
      154,
      155
@@ -63621,7 +63621,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 11 has no closing `]` before `([` at line 12. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `([`. Add `]` to close it.",
     "range": [
      251,
      252
@@ -63639,7 +63639,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 12 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      300,
      302
@@ -64328,7 +64328,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      243,
      270
@@ -64748,7 +64748,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 2 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      91,
      92
@@ -65434,7 +65434,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      149,
      155
@@ -65947,7 +65947,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      58,
      65
@@ -65965,7 +65965,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      138,
      145
@@ -66544,7 +66544,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      279,
      306
@@ -66562,7 +66562,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 12 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      345,
      347
@@ -67235,7 +67235,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      254,
      260
@@ -67550,7 +67550,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 5 has no closing `]` before `{` at line 7. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `{`. Add `]` to close it.",
     "range": [
      117,
      118
@@ -67559,7 +67559,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      120,
      126
@@ -68178,7 +68178,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      31,
      37
@@ -68800,7 +68800,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      156,
      162
@@ -69649,7 +69649,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      18,
      45
@@ -69676,7 +69676,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 4 has no closing `]` before `(-` at line 6. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `(-`. Add `]` to close it.",
     "range": [
      127,
      128
@@ -69874,7 +69874,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      89,
      96
@@ -69883,7 +69883,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      97,
      112
@@ -70090,7 +70090,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      19,
      34
@@ -72137,7 +72137,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      44,
      59
@@ -73120,7 +73120,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 6 has no closing `]` before `[` at line 9. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[`. Add `]` to close it.",
     "range": [
      202,
      203
@@ -73129,7 +73129,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      239,
      254
@@ -73711,7 +73711,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      29,
      35
@@ -73783,7 +73783,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 11 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      218,
      220
@@ -76209,7 +76209,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      177,
      183
@@ -77941,7 +77941,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      188,
      194
@@ -78488,7 +78488,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      271,
      298
@@ -78497,7 +78497,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 9 has no closing `]` before `[[` at line 10. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[[`. Add `]` to close it.",
     "range": [
      303,
      304
@@ -78506,7 +78506,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 10 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      345,
      346
@@ -80978,7 +80978,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      251,
      257
@@ -81005,7 +81005,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 12 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      425,
      427
@@ -81014,7 +81014,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 13 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      449,
      451
@@ -81424,7 +81424,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      80,
      107
@@ -81774,7 +81774,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      23,
      30
@@ -82485,7 +82485,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      47,
      53
@@ -82503,7 +82503,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 7 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      121,
      127
@@ -82764,7 +82764,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      60,
      66
@@ -82818,7 +82818,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 6 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      202,
      204
@@ -84349,7 +84349,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 2: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      373,
      374
@@ -84421,7 +84421,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      18,
      33
@@ -84842,7 +84842,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      69,
      76
@@ -85131,7 +85131,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 4 has no closing arrow such as `-->` before the character `-` at line 6. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before the character `-`. Add arrow such as `-->` to close it.",
     "range": [
      107,
      111
@@ -85140,7 +85140,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      125,
      131
@@ -85167,7 +85167,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 7 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      205,
      207
@@ -86248,7 +86248,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      126,
      133
@@ -86293,7 +86293,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 12 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      308,
      310
@@ -88297,7 +88297,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 6 has no closing arrow such as `-->` before `\"L\"` at line 11. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before `\"L\"`. Add arrow such as `-->` to close it.",
     "range": [
      113,
      117
@@ -88306,7 +88306,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      162,
      168
@@ -89110,7 +89110,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 3 has no closing `]` before `[[` at line 5. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[[`. Add `]` to close it.",
     "range": [
      67,
      68
@@ -89137,7 +89137,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 8 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      154,
      155
@@ -89286,7 +89286,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 2 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      26,
      30
@@ -89295,7 +89295,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      49,
      55
@@ -89860,7 +89860,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      78,
      84
@@ -90494,7 +90494,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      30,
      36
@@ -90521,7 +90521,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 7 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      138,
      140
@@ -91006,7 +91006,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      18,
      24
@@ -91653,7 +91653,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 4 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      141,
      142
@@ -92122,7 +92122,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 3 has no closing `]` before `([` at line 4. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `([`. Add `]` to close it.",
     "range": [
      70,
      71
@@ -92149,7 +92149,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 7: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      149,
      150
@@ -92194,7 +92194,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 11 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      322,
      328
@@ -93154,7 +93154,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 6 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      140,
      144
@@ -95374,7 +95374,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 6 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      216,
      218
@@ -96237,7 +96237,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      48,
      75
@@ -96246,7 +96246,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      165,
      192
@@ -96804,7 +96804,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 4 has no closing `]` before `[(` at line 5. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      86,
      87
@@ -96831,7 +96831,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      262,
      269
@@ -97427,7 +97427,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 3 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      51,
      58
@@ -99161,7 +99161,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 2: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      88,
      89
@@ -99179,7 +99179,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 7 has no closing `]` before `[(` at line 8. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `[(`. Add `]` to close it.",
     "range": [
      218,
      219
@@ -99233,7 +99233,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 13 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      404,
      406
@@ -103774,7 +103774,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 6 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      57,
      63
@@ -103801,7 +103801,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 9 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      168,
      172
@@ -104940,7 +104940,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      83,
      90
@@ -104976,7 +104976,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 11 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      267,
      273
@@ -105441,7 +105441,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      18,
      25
@@ -105459,7 +105459,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      86,
      113
@@ -106126,7 +106126,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 6 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      140,
      142
@@ -106792,7 +106792,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      18,
      24
@@ -107306,7 +107306,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 8 has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.",
     "range": [
      212,
      216
@@ -107315,7 +107315,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 9 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      226,
      232
@@ -109882,7 +109882,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 11 has no closing `]` before `([` at line 12. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `([`. Add `]` to close it.",
     "range": [
      395,
      396
@@ -110451,7 +110451,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 12 has no closing `]` before `(` at line 13. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `(`. Add `]` to close it.",
     "range": [
      261,
      262
@@ -110460,7 +110460,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 13 has no closing `]`. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]`. Add `]` to close it.",
     "range": [
      293,
      294
@@ -110698,7 +110698,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 2 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      18,
      24
@@ -112128,7 +112128,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 3 has no closing `]` before `\"https://e.x/2\"` at line 4. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `\"https://e.x/2\"`. Add `]` to close it.",
     "range": [
      56,
      57
@@ -112137,7 +112137,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      89,
      95
@@ -112554,7 +112554,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 3: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      104,
      105
@@ -114879,7 +114879,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      60,
      67
@@ -114906,7 +114906,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 8 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      172,
      178
@@ -115297,7 +115297,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 10 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      366,
      372
@@ -115664,7 +115664,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed node label: the `[` at line 6 has no closing `]` before `{` at line 8. Add `]` to close it.",
+    "message": "Unclosed node label: the `[` has no closing `]` before `{`. Add `]` to close it.",
     "range": [
      106,
      107
@@ -116713,7 +116713,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      76,
      82
@@ -117194,7 +117194,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed global: the `global` opened at line 12 has no `end`. Add `end` to close it.",
+    "message": "Unclosed global: this `global` has no `end`. Add `end` to close it.",
     "range": [
      400,
      406
@@ -117655,7 +117655,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed edge label: the ` -- ` at line 10 has no closing arrow such as `-->` before `\"q\"` at line 12. Add arrow such as `-->` to close it.",
+    "message": "Unclosed edge label: the ` -- ` has no closing arrow such as `-->` before `\"q\"`. Add arrow such as `-->` to close it.",
     "range": [
      173,
      177
@@ -117673,7 +117673,7 @@
    {
     "code": "UNCLOSED",
     "severity": "error",
-    "message": "Unclosed metadata: the `@{` at line 12 has no closing `}`. Add `}` to close it.",
+    "message": "Unclosed metadata: the `@{` has no closing `}`. Add `}` to close it.",
     "range": [
      270,
      272
@@ -118537,7 +118537,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 13 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      409,
      416
@@ -119433,7 +119433,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 5 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      111,
      126
@@ -119585,7 +119585,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      51,
      66
@@ -121015,7 +121015,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed flow: the `flow` opened at line 4 has no `end`. Add `end` to close it.",
+    "message": "Unclosed flow: this `flow` has no `end`. Add `end` to close it.",
     "range": [
      79,
      106
@@ -121681,7 +121681,7 @@
    {
     "code": "AGENTFLOW_CONNECTOR_REPLACED",
     "severity": "warning",
-    "message": "`connector A` replaces the node `A` written at line 3: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
+    "message": "`connector A` replaces the earlier node `A`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.",
     "range": [
      176,
      177

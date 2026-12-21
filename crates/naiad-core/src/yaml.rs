@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.6, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
+// Ported from @mermaid-js/core 13.0.0, `src/preprocess/{yaml,yaml-text,yaml-scalar}.ts`,
 // which upstream ported from Pele's `src/util/yaml.ts` @ 3a2f075.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // Pele: Copyright (c) 2026 kepano. MIT License (see THIRD_PARTY_NOTICES).
@@ -12,8 +12,17 @@
 //! ported.
 
 use crate::error::{Diagnostic, Range};
-use crate::preprocess::is_space;
-pub(crate) use crate::preprocess::js_trim;
+
+/// YAML's blanks and breaks (upstream's `isSpaceOrBreak`). Since 13.0.0 the reader trims and
+/// splits on these only: U+00A0, U+3000 and other Unicode spaces are text to js-yaml.
+fn is_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\r')
+}
+
+/// `s` without the YAML blanks around it (upstream's `trimBlanks`).
+pub(crate) fn js_trim(s: &str) -> &str {
+    s.trim_matches(is_space)
+}
 
 /// Maximum nesting of collections. Deeper input is an error instead of a stack overflow.
 pub const MAX_YAML_DEPTH: usize = 64;
@@ -355,10 +364,10 @@ fn fold(raw: &str) -> String {
     for (i, line) in lines.iter().enumerate() {
         let mut l: &str = line;
         if i > 0 {
-            l = l.trim_start_matches([' ', '\t']);
+            l = js_trim_start(l);
         }
         if i < last {
-            l = l.trim_end_matches([' ', '\t']);
+            l = js_trim_end(l);
         }
         trimmed.push(l);
     }
@@ -690,7 +699,7 @@ impl<'a> Reader<'a> {
             let t = js_trim(line);
             // `---` is a document marker only at the start of a line, with at most blanks after
             // it (13.0.0-beta.6); indented, it is text.
-            if !t.is_empty() && !t.starts_with('#') && js_trim_end(line) != "---" {
+            if !t.is_empty() && !t.starts_with('#') && (t != "---" || !line.starts_with('-')) {
                 break;
             }
             self.i += 1;
@@ -1091,7 +1100,7 @@ impl<'a> Reader<'a> {
     /// mapping (`k: &a` above `  x: 1`). `scalar` would reject the anchor, but the mapping's
     /// first line is read as the value's continuation and fails first, on its indentation (#774).
     fn anchors_mapping(&self, text: &str, indent: isize) -> bool {
-        // `^&\S+$`
+        // `^&[^ \t\n\r]+$`
         let anchor = text
             .strip_prefix('&')
             .is_some_and(|r| !r.is_empty() && !r.chars().any(is_space));
@@ -1360,10 +1369,7 @@ impl<'a> Reader<'a> {
         // root flow document (D894, 13.0.0-beta.6). `skip_blank` passes the marker for a block
         // document.
         let l = self.line_of(from, 0);
-        if self.at.get(l) == Some(&from)
-            && l < self.lines.len()
-            && js_trim_end(self.line(l)) == "---"
-        {
+        if self.at.get(l) == Some(&from) && l < self.lines.len() && js_trim(self.line(l)) == "---" {
             from = self.skip(from + 3, self.end);
         }
         if from < self.end && matches!(byte(self.src, from), Some(b'{' | b'[')) {
@@ -1405,16 +1411,15 @@ fn floor_char(s: &str, mut i: usize) -> usize {
     i
 }
 
-/// `^[|>][-+0-9]*\s*(?:#.*)?$`.
+/// `^[|>][-+0-9]*[ \t]*(?:#.*)?$` (dot-all).
 fn is_block_header(rest: &str) -> bool {
     let b = rest.as_bytes();
     let mut i = 1;
     while i < b.len() && (b[i] == b'-' || b[i] == b'+' || b[i].is_ascii_digit()) {
         i += 1;
     }
-    let tail = js_trim_start(&rest[i..]);
-    tail.is_empty()
-        || (tail.starts_with('#') && !tail.contains(['\n', '\r', '\u{2028}', '\u{2029}']))
+    let tail = rest[i..].trim_start_matches([' ', '\t']);
+    tail.is_empty() || tail.starts_with('#')
 }
 
 /// Reads the YAML in `src[start..end]` (lines with `indent` removed from their starts).

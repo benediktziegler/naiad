@@ -27,17 +27,7 @@
    "accTitle": "",
    "accDescr": ""
   },
-  "diagnostics": [
-   {
-    "code": "UNEXPECTED",
-    "severity": "error",
-    "message": "Expected `railroad-beta`, got `railroad`; a diagram starts with `railroad-beta`.",
-    "range": [
-     0,
-     8
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "railroad-betax\nx = terminal(\"a\");",
@@ -61,7 +51,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `railroad-betax`; put a blank or a line break after `railroad-beta`.",
+    "message": "Expected `railroad`, got `railroad-betax`; put a blank or a line break after `railroad`.",
     "range": [
      0,
      14
@@ -91,7 +81,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `RAILROAD-BETA`; mermaid@12 detects the diagram whatever the case, then its parser reads the keyword in lower case only: write `railroad-beta`.",
+    "message": "Expected `railroad`, got `RAILROAD-BETA`; mermaid@12 detects the diagram whatever the case, then its parser reads the keyword in lower case only: write `railroad`.",
     "range": [
      0,
      13
@@ -501,7 +491,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      27,
      28
@@ -540,7 +530,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `x` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `x` is already defined: both definitions are drawn.",
     "range": [
      33,
      34
@@ -632,7 +622,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title late`; `title` goes on its own line after `railroad-beta`, before the rules.",
+    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title late`; `title` goes on its own line after `railroad`, before the rules.",
     "range": [
      33,
      43
@@ -1357,7 +1347,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `x` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `x` is already defined: both definitions are drawn.",
     "range": [
      41,
      42
@@ -1884,7 +1874,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `x` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `x` is already defined: both definitions are drawn.",
     "range": [
      29,
      30
@@ -2293,7 +2283,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `x` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `x` is already defined: both definitions are drawn.",
     "range": [
      29,
      30
@@ -3207,7 +3197,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `[`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `[`; a diagram starts with `railroad`.",
     "range": [
      3,
      4
@@ -3320,7 +3310,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      43,
      45
@@ -4344,7 +4334,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `x`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `x`; a diagram starts with `railroad`.",
     "range": [
      0,
      1
@@ -4383,7 +4373,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -4434,7 +4424,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `accDescr: D`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `accDescr: D`; a diagram starts with `railroad`.",
     "range": [
      0,
      11
@@ -4700,7 +4690,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      46,
      48
@@ -4960,7 +4950,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      72,
      74
@@ -4969,7 +4959,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      130,
      132
@@ -5633,7 +5623,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 4: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      202,
      204
@@ -6162,7 +6152,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      478,
      480
@@ -6182,7 +6172,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `y`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `y`; a diagram starts with `railroad`.",
     "range": [
      3,
      4
@@ -6920,7 +6910,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -7165,7 +7155,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `]`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `]`; a diagram starts with `railroad`.",
     "range": [
      0,
      1
@@ -7284,7 +7274,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -7457,7 +7447,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 5: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      120,
      122
@@ -8458,7 +8448,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      62,
      64
@@ -9022,7 +9012,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      59,
      61
@@ -9311,7 +9301,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -9381,7 +9371,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -10509,7 +10499,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      147,
      149
@@ -10882,7 +10872,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      74,
      76
@@ -10952,7 +10942,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `y-z`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `y-z`; a diagram starts with `railroad`.",
     "range": [
      2,
      5
@@ -11869,7 +11859,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      34,
      36
@@ -11889,7 +11879,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `[`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `[`; a diagram starts with `railroad`.",
     "range": [
      1,
      2
@@ -12872,7 +12862,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -13111,7 +13101,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      34,
      36
@@ -13475,7 +13465,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -14084,7 +14074,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      88,
      90
@@ -14142,7 +14132,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -14759,7 +14749,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      115,
      117
@@ -15063,7 +15053,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      288,
      290
@@ -15818,7 +15808,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      489,
      491
@@ -15980,7 +15970,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got the end of the text; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got the end of the text; a diagram starts with `railroad`.",
     "range": [
      0,
      0
@@ -16103,7 +16093,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `*`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `*`; a diagram starts with `railroad`.",
     "range": [
      3,
      4
@@ -16937,7 +16927,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `accDescr: D`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `accDescr: D`; a diagram starts with `railroad`.",
     "range": [
      0,
      11
@@ -17343,7 +17333,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -17643,7 +17633,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = \"a\" ;` or the end of the text, got `title`; `title` goes on its own line after `railroad-ebnf-beta`, before the rules.",
+    "message": "Expected a rule such as `name = \"a\" ;` or the end of the text, got `title`; `title` goes on its own line after `railroad-ebnf`, before the rules.",
     "range": [
      97,
      102
@@ -18553,7 +18543,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `title T`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `title T`; a diagram starts with `railroad`.",
     "range": [
      0,
      7
@@ -18803,7 +18793,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `\"a\"`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `\"a\"`; a diagram starts with `railroad`.",
     "range": [
      2,
      5
@@ -19074,7 +19064,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      62,
      64
@@ -19702,7 +19692,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      74,
      76
@@ -20948,7 +20938,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      47,
      49
@@ -20968,7 +20958,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      17,
      18
@@ -21340,7 +21330,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 5: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      715,
      717
@@ -21420,7 +21410,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `=`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `=`; a diagram starts with `railroad`.",
     "range": [
      2,
      3
@@ -22064,7 +22054,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      133,
      135
@@ -22144,7 +22134,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -22311,7 +22301,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      68,
      70
@@ -22401,7 +22391,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      70,
      72
@@ -22475,7 +22465,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      38,
      40
@@ -22636,7 +22626,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      49,
      51
@@ -22891,7 +22881,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      31,
      33
@@ -23192,7 +23182,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title`; `title` goes on its own line after `railroad-beta`, before the rules.",
+    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title`; `title` goes on its own line after `railroad`, before the rules.",
     "range": [
      30,
      35
@@ -23570,7 +23560,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      263,
      265
@@ -23913,7 +23903,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got the end of the text; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got the end of the text; a diagram starts with `railroad`.",
     "range": [
      1,
      1
@@ -24003,7 +23993,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      92,
      94
@@ -24996,7 +24986,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title special`; `title` goes on its own line after `railroad-beta`, before the rules.",
+    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `title special`; `title` goes on its own line after `railroad`, before the rules.",
     "range": [
      17,
      30
@@ -25638,7 +25628,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      67,
      69
@@ -25872,7 +25862,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      49,
      51
@@ -25881,7 +25871,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      77,
      79
@@ -26597,7 +26587,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      100,
      102
@@ -26677,7 +26667,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got the end of the text; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got the end of the text; a diagram starts with `railroad`.",
     "range": [
      1,
      1
@@ -27317,7 +27307,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      100,
      102
@@ -27522,7 +27512,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      137,
      139
@@ -27878,7 +27868,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      34,
      36
@@ -27919,7 +27909,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -28244,7 +28234,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `)`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `)`; a diagram starts with `railroad`.",
     "range": [
      1,
      2
@@ -28396,7 +28386,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `oneOrMore`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `oneOrMore`; a diagram starts with `railroad`.",
     "range": [
      4,
      13
@@ -28463,7 +28453,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `accTitle:`; `accTitle` goes on its own line after `railroad-beta`, before the rules.",
+    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `accTitle:`; `accTitle` goes on its own line after `railroad`, before the rules.",
     "range": [
      34,
      43
@@ -28581,7 +28571,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `accTitle: = optional @`; `accTitle` goes on its own line after `railroad-beta`, before the rules.",
+    "message": "Expected a rule such as `name = terminal(\"a\") ;` or the end of the text, got `accTitle: = optional @`; `accTitle` goes on its own line after `railroad`, before the rules.",
     "range": [
      114,
      136
@@ -28946,7 +28936,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 5: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      47,
      49
@@ -29198,7 +29188,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -29728,7 +29718,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      34,
      36
@@ -30945,7 +30935,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -31286,7 +31276,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got the end of the text; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got the end of the text; a diagram starts with `railroad`.",
     "range": [
      1,
      1
@@ -31459,7 +31449,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `]`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `]`; a diagram starts with `railroad`.",
     "range": [
      0,
      1
@@ -31606,7 +31596,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -31869,7 +31859,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got the end of the text; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got the end of the text; a diagram starts with `railroad`.",
     "range": [
      0,
      0
@@ -31969,7 +31959,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      112,
      114
@@ -32082,7 +32072,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      50,
      52
@@ -32619,7 +32609,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      262,
      264
@@ -32628,7 +32618,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      318,
      320
@@ -33064,7 +33054,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      33,
      35
@@ -33344,7 +33334,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      15,
      16
@@ -33419,7 +33409,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 3: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      42,
      44
@@ -34324,7 +34314,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `railroad-beta`, got `r0`; a diagram starts with `railroad-beta`.",
+    "message": "Expected `railroad`, got `r0`; a diagram starts with `railroad`.",
     "range": [
      0,
      2
@@ -34669,7 +34659,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      84,
      86
@@ -34746,7 +34736,7 @@
    {
     "code": "RAILROAD_DUPLICATE_RULE",
     "severity": "warning",
-    "message": "The rule `r0` is already defined at line 2: both definitions are drawn.",
+    "message": "The rule `r0` is already defined: both definitions are drawn.",
     "range": [
      48,
      50

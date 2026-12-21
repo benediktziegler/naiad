@@ -9,6 +9,10 @@
     {
       "code": "ASCII_DROPPED",
       "message": "Text output has no label offsets ($offsetX, $offsetY); dropped."
+    },
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no room for the full relation label beside its line; dropped."
     }
   ]
 }

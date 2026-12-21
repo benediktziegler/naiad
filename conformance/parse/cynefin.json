@@ -166,7 +166,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a domain (`complex`, `complicated`, `clear`, `chaotic` or `confusion`), `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `cynefin-beta`; a diagram has one `cynefin-beta`, at its start.",
+    "message": "Expected a domain (`complex`, `complicated`, `clear`, `chaotic` or `confusion`), `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `cynefin-beta`; a diagram has one `cynefin` (or `cynefin-beta`), at its start.",
     "range": [
      13,
      25
@@ -234,7 +234,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -427,7 +427,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 3 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      27,
      33
@@ -694,7 +694,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 2. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex`. A transition goes from one domain to another.",
     "range": [
      15,
      34
@@ -715,7 +715,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 2 and `clear --> clear` at line 3. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex` and `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      15,
      43
@@ -986,7 +986,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.",
     "range": [
      15,
      23
@@ -1580,7 +1580,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 7 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      75,
      76
@@ -1642,7 +1642,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -1722,7 +1722,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 3 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      38,
      39
@@ -1858,7 +1858,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `clear` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `clear` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      20
@@ -2393,7 +2393,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      13,
      20
@@ -2468,7 +2468,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` at line 3. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion`. A transition goes from one domain to another.",
     "range": [
      49,
      77
@@ -2477,7 +2477,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 4 and the `confusion` block at line 8 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      80,
      89
@@ -2596,7 +2596,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `clear --> clear` at line 2. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      15,
      36
@@ -2653,7 +2653,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 9 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      154,
      155
@@ -2781,7 +2781,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2, the `complex` block at line 2, the `chaotic` block at line 3 and the `complex` block at line 5 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 4 blocks (`chaotic` and `complex`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      36,
      43
@@ -2935,7 +2935,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `clear` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `clear` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      20
@@ -3117,7 +3117,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 3 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      42,
      49
@@ -3208,7 +3208,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -3217,7 +3217,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` at line 15. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion`. A transition goes from one domain to another.",
     "range": [
      193,
      216
@@ -3516,7 +3516,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `chaotic --> chaotic` at line 3. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `chaotic --> chaotic`. A transition goes from one domain to another.",
     "range": [
      41,
      60
@@ -3525,7 +3525,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 6 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      119,
      130
@@ -3616,7 +3616,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `chaotic --> chaotic` at line 2 and `clear --> clear` at line 10. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `chaotic --> chaotic` and `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      15,
      34
@@ -3625,7 +3625,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 8 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `confusion` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      94,
      103
@@ -3803,7 +3803,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 3 and the `confusion` block at line 9 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complex` and `confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      29,
      36
@@ -3970,7 +3970,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 3 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      32,
      33
@@ -4069,7 +4069,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      26
@@ -4087,7 +4087,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 14 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      160,
      161
@@ -4177,7 +4177,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 and the `complicated` block at line 9 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complicated`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      26
@@ -4564,7 +4564,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 2 and the `confusion` block at line 10 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      24
@@ -4731,7 +4731,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 3, the `complicated` block at line 8 and the `complicated` block at line 18 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 3 blocks (`chaotic` and `complicated`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      47,
      54
@@ -4878,7 +4878,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` at line 10. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion`. A transition goes from one domain to another.",
     "range": [
      155,
      178
@@ -5269,7 +5269,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 18. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex`. A transition goes from one domain to another.",
     "range": [
      218,
      237
@@ -5328,7 +5328,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      16,
      23
@@ -5409,7 +5409,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated` at line 10. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated`. A transition goes from one domain to another.",
     "range": [
      135,
      162
@@ -5516,7 +5516,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 6 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      64,
      75
@@ -5600,7 +5600,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 and the `confusion` block at line 5 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`chaotic` and `confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -5650,7 +5650,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 4 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      25,
      26
@@ -5727,7 +5727,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -6010,7 +6010,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 26 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      331,
      332
@@ -6089,7 +6089,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      16,
      23
@@ -6174,7 +6174,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `clear` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `clear` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      20
@@ -6247,7 +6247,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 and the `confusion` block at line 8 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complex` and `confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      17,
      24
@@ -6283,7 +6283,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 5 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      73,
      74
@@ -6905,7 +6905,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 4 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      60,
      67
@@ -6982,7 +6982,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 and the `complex` block at line 6 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complex`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -7018,7 +7018,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` at line 15. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion`. A transition goes from one domain to another.",
     "range": [
      180,
      210
@@ -7081,7 +7081,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 5 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      42,
      43
@@ -7166,7 +7166,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 4 and `complicated --> complicated` at line 5. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex` and `complicated --> complicated`. A transition goes from one domain to another.",
     "range": [
      58,
      82
@@ -7207,7 +7207,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      25,
      26
@@ -7216,7 +7216,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 4 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      42,
      53
@@ -7467,7 +7467,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 7 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `confusion` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      61,
      70
@@ -7503,7 +7503,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `clear --> clear` at line 13. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      120,
      135
@@ -7863,7 +7863,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 2 and the `confusion` block at line 3 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      13,
      22
@@ -7990,7 +7990,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `clear --> clear` at line 2. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      15,
      30
@@ -8130,7 +8130,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 4, the `confusion` block at line 5 and the `confusion` block at line 7 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 3 blocks (`confusion`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      54,
      63
@@ -8157,7 +8157,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      14,
      25
@@ -8317,7 +8317,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 4. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex`. A transition goes from one domain to another.",
     "range": [
      32,
      51
@@ -8367,7 +8367,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 6 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      76,
      77
@@ -8469,7 +8469,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      26
@@ -8609,7 +8609,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 4 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      64,
      71
@@ -8665,7 +8665,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 and the `chaotic` block at line 7 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`chaotic`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -8803,7 +8803,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `confusion` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      24
@@ -8812,7 +8812,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated` at line 10. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated`. A transition goes from one domain to another.",
     "range": [
      107,
      134
@@ -9148,7 +9148,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2, the `complicated` block at line 4 and the `clear` block at line 5 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 3 blocks (`complicated` and `clear`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      13,
      24
@@ -9157,7 +9157,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 7 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      92,
      93
@@ -9193,7 +9193,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complex --> complex` at line 2. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complex --> complex`. A transition goes from one domain to another.",
     "range": [
      15,
      39
@@ -9385,7 +9385,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2, the `complex` block at line 2, the `clear` block at line 5 and the `clear` block at line 6 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 4 blocks (`complicated`, `complex` and `clear`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      17,
      28
@@ -9412,7 +9412,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 6 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      97,
      98
@@ -9703,7 +9703,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 and the `complex` block at line 13 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complex`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -9894,7 +9894,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      15,
      16
@@ -9988,7 +9988,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` at line 2 and `complicated --> complicated` at line 10. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `confusion --> confusion` and `complicated --> complicated`. A transition goes from one domain to another.",
     "range": [
      15,
      45
@@ -10250,7 +10250,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `clear --> clear` at line 7 and `complex --> complex` at line 9. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `clear --> clear` and `complex --> complex`. A transition goes from one domain to another.",
     "range": [
      61,
      76
@@ -10468,7 +10468,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 3 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      39,
      50
@@ -10545,7 +10545,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 8 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      84,
      85
@@ -10849,7 +10849,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 15 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      157,
      158
@@ -10858,7 +10858,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 16 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `confusion` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      161,
      170
@@ -10890,7 +10890,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      29,
      30
@@ -10908,7 +10908,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `clear` block at line 3 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `clear` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      36,
      41
@@ -10979,7 +10979,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `confusion` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `confusion` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      24
@@ -11051,7 +11051,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 5 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      71,
      72
@@ -11146,7 +11146,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `clear` block at line 2 and the `complicated` block at line 4 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`clear` and `complicated`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      20
@@ -11385,7 +11385,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 15 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      208,
      209
@@ -11690,7 +11690,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 14 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      202,
      203
@@ -11785,7 +11785,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 3 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      20,
      21
@@ -11979,7 +11979,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 3 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      21,
      28
@@ -12261,7 +12261,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -12270,7 +12270,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated` at line 5. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `complicated --> complicated`. A transition goes from one domain to another.",
     "range": [
      65,
      97
@@ -12356,7 +12356,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      15,
      16
@@ -12435,7 +12435,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `chaotic` block at line 3 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `chaotic` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      28,
      35
@@ -12502,7 +12502,7 @@
    {
     "code": "CYNEFIN_SELF_LOOP",
     "severity": "warning",
-    "message": "A transition from a domain to itself is not drawn: `clear --> clear` at line 9. A transition goes from one domain to another.",
+    "message": "A transition from a domain to itself is not drawn: `clear --> clear`. A transition goes from one domain to another.",
     "range": [
      139,
      154
@@ -12631,7 +12631,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 11 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      121,
      122
@@ -12745,7 +12745,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      16,
      27
@@ -12947,7 +12947,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 5 and the `chaotic` block at line 6 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: 2 blocks (`complicated` and `chaotic`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.",
     "range": [
      99,
      110
@@ -13024,7 +13024,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complex` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complex` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      22
@@ -13105,7 +13105,7 @@
    {
     "code": "CYNEFIN_DUPLICATE_DOMAIN",
     "severity": "warning",
-    "message": "Only the last block of a domain is drawn: the `complicated` block at line 2 is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
+    "message": "Only the last block of a domain is drawn: the `complicated` block is replaced by a later block, and its items are not drawn. Put all the items of a domain in one block.",
     "range": [
      15,
      26

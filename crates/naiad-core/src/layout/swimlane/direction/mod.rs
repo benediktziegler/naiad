@@ -1,5 +1,6 @@
 // Ported from mermaid 12.3.0,
-// `src/rendering-util/layout-algorithms/swimlanes/postProcessing.ts`.
+// `src/rendering-util/layout-algorithms/swimlanes/postProcessing.ts`, with @mermaid-js/core
+// 13.0.0's spike removal and edge-end cropping passes.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `postProcessSwimlaneLayout`: the direction transform and the clean-up passes after
@@ -7,6 +8,7 @@
 
 pub mod aligned;
 pub mod detour;
+pub mod edge_end_crop;
 pub mod endpoint;
 pub mod geometry;
 pub mod label;
@@ -15,6 +17,7 @@ pub mod lr_transform;
 pub mod materialized;
 pub mod nudge;
 pub mod sibling;
+pub mod spike_removal;
 pub mod terminal;
 pub mod terminal_geometry;
 pub mod terminal_leg;
@@ -233,9 +236,23 @@ pub fn post_process(layout: &mut Layout, direction: &str) {
         label::anchor_labels_to_polyline(edges, nodes, &map);
         endpoint::prepare_edge_endpoints(edges, nodes, &map);
     }
+    // Only now: a spike left between the cleanup rounds shows the next round a crossing to move
+    // the edge away from, and cutting it early leaves that edge running through a node.
+    if spike_removal::collapse_route_spikes(edges) {
+        label::anchor_labels_to_polyline(edges, nodes, &map);
+        endpoint::prepare_edge_endpoints(edges, nodes, &map);
+    }
     for _ in 0..2 {
         materialized::lift_top_lane_title_bands_above_rails(edges, nodes, &map, direction);
         materialized::shift_left_lane_title_bands_left_of_rails(edges, nodes, &map, direction);
+    }
+    let originals = edge_end_crop::crop_edge_ends_to_shapes(edges, nodes, &map);
+    if !originals.is_empty() {
+        let cut: Vec<usize> = originals.iter().map(|(k, _)| *k).collect();
+        endpoint::prepare_edge_endpoints_at(edges, &cut, nodes, &map);
+        edge_end_crop::revert_unsafe_crops(edges, &originals, nodes, &map);
+        label::anchor_labels_to_polyline(edges, nodes, &map);
+        edge_end_crop::restore_labelled_detours(edges, &originals, nodes, &map);
     }
 }
 

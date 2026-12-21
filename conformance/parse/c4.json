@@ -232,7 +232,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed `accDescr {`: the one at line 2 has no closing `}`. Add `}` after it.",
+    "message": "Unclosed `accDescr {`: this `accDescr {` has no closing `}`. Add `}` after it.",
     "range": [
      12,
      25
@@ -864,7 +864,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      29,
      30
@@ -1421,7 +1421,7 @@
    {
     "code": "UNCLOSED_ARGUMENTS",
     "severity": "error",
-    "message": "Unclosed `Person(`: the one at line 2 has no closing `)`. Add `)` after it.",
+    "message": "Unclosed `Person(`: this `Person(` has no closing `)`. Add `)` after it.",
     "range": [
      18,
      19
@@ -1443,7 +1443,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the one at line 2 has no closing `\"`. Add `\"` after it.",
+    "message": "Unclosed string: this string has no closing `\"`. Add `\"` after it.",
     "range": [
      21,
      23
@@ -1497,7 +1497,7 @@
    {
     "code": "UNCLOSED_ARGUMENTS",
     "severity": "error",
-    "message": "Unclosed `Person(`: the one at line 2 has no closing `)`. Add `)` after it.",
+    "message": "Unclosed `Person(`: this `Person(` has no closing `)`. Add `)` after it.",
     "range": [
      18,
      19
@@ -2425,7 +2425,7 @@
    {
     "code": "C4_QUOTE_IN_ARGUMENT",
     "severity": "warning",
-    "message": "The argument at line 2 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
+    "message": "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
     "range": [
      22,
      28
@@ -2434,7 +2434,7 @@
    {
     "code": "C4_QUOTE_IN_ARGUMENT",
     "severity": "warning",
-    "message": "The argument at line 3 holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
+    "message": "This argument holds a `\"`, which does not escape a quote: a quoted text ends at the next `\"`. Write `'` or `#quot;` for a quote inside the text.",
     "range": [
      42,
      45
@@ -2466,7 +2466,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the one at line 2 has no closing `\"`. Add `\"` after it.",
+    "message": "Unclosed string: this string has no closing `\"`. Add `\"` after it.",
     "range": [
      21,
      23
@@ -2498,7 +2498,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed named argument: the one at line 2 has no closing `\"`. Add `\"` after it.",
+    "message": "Unclosed named argument: this named argument has no closing `\"`. Add `\"` after it.",
     "range": [
      21,
      23
@@ -2807,7 +2807,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      40,
      41
@@ -2843,7 +2843,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      97,
      98
@@ -2942,7 +2942,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      49,
      50
@@ -2951,7 +2951,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      124,
      125
@@ -3110,7 +3110,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      113,
      114
@@ -3757,7 +3757,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      187,
      188
@@ -4571,7 +4571,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      67,
      68
@@ -4825,7 +4825,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      13,
      14
@@ -5236,7 +5236,7 @@
    {
     "code": "UNCLOSED_ARGUMENTS",
     "severity": "error",
-    "message": "Unclosed `Rel(`: the one at line 4 has no closing `)`. Add `)` after it.",
+    "message": "Unclosed `Rel(`: this `Rel(` has no closing `)`. Add `)` after it.",
     "range": [
      78,
      79
@@ -5484,7 +5484,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      120,
      121
@@ -5511,7 +5511,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      155,
      156
@@ -5547,7 +5547,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      237,
      238
@@ -6414,7 +6414,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      77,
      78
@@ -7467,7 +7467,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      152,
      153
@@ -7705,7 +7705,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 11 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      342,
      343
@@ -7854,7 +7854,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      37,
      38
@@ -8474,7 +8474,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      15,
      16
@@ -8483,7 +8483,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      16,
      17
@@ -8575,7 +8575,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      131,
      132
@@ -8584,7 +8584,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      201,
      202
@@ -8949,7 +8949,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      100,
      101
@@ -9039,7 +9039,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      124,
      125
@@ -9439,7 +9439,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      90,
      91
@@ -9962,7 +9962,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      103,
      103
@@ -10262,7 +10262,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      105,
      106
@@ -10723,7 +10723,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      12,
      13
@@ -10852,7 +10852,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      25,
      26
@@ -10998,7 +10998,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      110,
      111
@@ -11599,7 +11599,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      51,
      52
@@ -12493,7 +12493,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      185,
      186
@@ -12616,7 +12616,7 @@
    {
     "code": "UNCLOSED_ARGUMENTS",
     "severity": "error",
-    "message": "Unclosed `Boundary(`: the one at line 4 has no closing `)`. Add `)` after it.",
+    "message": "Unclosed `Boundary(`: this `Boundary(` has no closing `)`. Add `)` after it.",
     "range": [
      84,
      85
@@ -13385,7 +13385,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed `accDescr {`: the one at line 7 has no closing `}`. Add `}` after it.",
+    "message": "Unclosed `accDescr {`: this `accDescr {` has no closing `}`. Add `}` after it.",
     "range": [
      138,
      149
@@ -13512,7 +13512,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      170,
      171
@@ -13548,7 +13548,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 11 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      192,
      193
@@ -13783,7 +13783,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      47,
      48
@@ -14109,7 +14109,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      34,
      35
@@ -14517,7 +14517,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      71,
      72
@@ -14526,7 +14526,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      115,
      116
@@ -15185,7 +15185,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      175,
      176
@@ -15381,7 +15381,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      102,
      103
@@ -15408,7 +15408,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      142,
      143
@@ -15531,7 +15531,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      17,
      18
@@ -15558,7 +15558,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      52,
      53
@@ -15814,7 +15814,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      173,
      174
@@ -16457,7 +16457,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      15,
      16
@@ -16727,7 +16727,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      34,
      34
@@ -16781,7 +16781,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      145,
      146
@@ -17270,7 +17270,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      82,
      83
@@ -18481,7 +18481,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      42,
      43
@@ -18508,7 +18508,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      71,
      72
@@ -18526,7 +18526,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      85,
      86
@@ -18997,7 +18997,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 11 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      271,
      272
@@ -19485,7 +19485,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      38,
      39
@@ -20360,7 +20360,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      164,
      165
@@ -20454,7 +20454,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      189,
      190
@@ -20481,7 +20481,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      240,
      241
@@ -21199,7 +21199,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 7 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      119,
      120
@@ -21707,7 +21707,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      33,
      34
@@ -21752,7 +21752,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      95,
      96
@@ -22317,7 +22317,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      207,
      208
@@ -22661,7 +22661,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 7 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      143,
      144
@@ -23103,7 +23103,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      54,
      55
@@ -23350,7 +23350,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      166,
      167
@@ -23359,7 +23359,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      190,
      191
@@ -23368,7 +23368,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      223,
      224
@@ -23829,7 +23829,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      14,
      15
@@ -24022,7 +24022,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 9 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      204,
      205
@@ -24434,7 +24434,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      17,
      18
@@ -24443,7 +24443,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      27,
      28
@@ -25261,7 +25261,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      235,
      236
@@ -25314,7 +25314,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      35,
      36
@@ -25471,7 +25471,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      21,
      21
@@ -25540,7 +25540,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      105,
      106
@@ -25580,7 +25580,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      15,
      16
@@ -25719,7 +25719,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      24,
      25
@@ -26164,7 +26164,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 5 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      113,
      113
@@ -26191,7 +26191,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 7 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      122,
      123
@@ -26218,7 +26218,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      150,
      151
@@ -27774,7 +27774,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      215,
      216
@@ -28139,7 +28139,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      14,
      15
@@ -28621,7 +28621,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      135,
      136
@@ -28639,7 +28639,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      137,
      138
@@ -28684,7 +28684,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      241,
      242
@@ -28913,7 +28913,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      41,
      42
@@ -29155,7 +29155,7 @@
    {
     "code": "UNCLOSED_ARGUMENTS",
     "severity": "error",
-    "message": "Unclosed `UpdateRelStyle(`: the one at line 4 has no closing `)`. Add `)` after it.",
+    "message": "Unclosed `UpdateRelStyle(`: this `UpdateRelStyle(` has no closing `)`. Add `)` after it.",
     "range": [
      67,
      68
@@ -29233,7 +29233,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      71,
      72
@@ -29273,7 +29273,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      46,
      47
@@ -29743,7 +29743,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      194,
      195
@@ -30190,7 +30190,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      192,
      193
@@ -30497,7 +30497,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      107,
      108
@@ -30524,7 +30524,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 7 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      131,
      132
@@ -30642,7 +30642,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 10 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      161,
      162
@@ -31710,7 +31710,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      44,
      45
@@ -31877,7 +31877,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      22,
      23
@@ -31941,7 +31941,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      28,
      29
@@ -32235,7 +32235,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      159,
      160
@@ -32465,7 +32465,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      45,
      46
@@ -32827,7 +32827,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      63,
      64
@@ -33023,7 +33023,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      84,
      85
@@ -33833,7 +33833,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 6 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      119,
      120
@@ -34371,7 +34371,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      133,
      134
@@ -34576,7 +34576,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 8 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      149,
      150
@@ -35347,7 +35347,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 2 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      37,
      38
@@ -35789,7 +35789,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      39,
      40
@@ -35816,7 +35816,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 4 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      55,
      56
@@ -35914,7 +35914,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 3 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      49,
      50
@@ -35923,7 +35923,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed boundary: the `{` at line 7 has no closing `}`. Add `}` on a line after its statements.",
+    "message": "Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.",
     "range": [
      169,
      170

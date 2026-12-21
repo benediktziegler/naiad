@@ -10,7 +10,7 @@
 //! ```
 //!
 //! Each diagram type is a crate behind a cargo feature, so a build carries only the diagrams it
-//! needs. This version reproduces `mermaid@13.0.0-beta.6` ([`UPSTREAM_MERMAID_VERSION`]).
+//! needs. This version reproduces `mermaid@13.0.0` ([`UPSTREAM_MERMAID_VERSION`]).
 //!
 //! naiad is a port of Mermaid, Copyright (c) 2014 - 2022 Knut Sveidqvist, MIT License. See
 //! `THIRD_PARTY_NOTICES` at the repository root for Mermaid and the projects it builds on.
@@ -1293,6 +1293,22 @@ pub fn render(src: &str, options: &Options) -> Result<String, Error> {
 ///
 /// As [`render`].
 pub fn render_with_warnings(src: &str, options: &Options) -> Result<Rendered, Error> {
+    let mut result = render_unclamped(src, options);
+    clamp_result(src, &mut result);
+    result
+}
+
+/// End-of-text ranges in a result's warnings or parse error moved onto the last line with text
+/// (D947), as upstream's errors and analyser report them.
+fn clamp_result<R: WithWarnings>(src: &str, result: &mut Result<R, Error>) {
+    match result {
+        Ok(r) => naiad_core::error::clamp_eof(src, r.warnings_mut()),
+        Err(Error::Parse { diagnostics }) => naiad_core::error::clamp_eof(src, diagnostics),
+        Err(_) => {}
+    }
+}
+
+fn render_unclamped(src: &str, options: &Options) -> Result<Rendered, Error> {
     let (pre, render, resolved) = prepare(src, options, |diagram| {
         renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
             diagram: diagram.id.into(),
@@ -1495,6 +1511,16 @@ pub fn render_ascii_with_overrides(
     options: &Options,
     overrides: &AsciiConfig,
 ) -> Result<TextRendered, Error> {
+    let mut result = render_ascii_unclamped(src, options, overrides);
+    clamp_result(src, &mut result);
+    result
+}
+
+fn render_ascii_unclamped(
+    src: &str,
+    options: &Options,
+    overrides: &AsciiConfig,
+) -> Result<TextRendered, Error> {
     let (pre, render, resolved) = prepare(src, options, |diagram| {
         ascii_renderer(diagram.id).ok_or_else(|| {
             // A type Mermaid v13 draws, but not as text; a type this build does not draw at all
@@ -1670,6 +1696,19 @@ fn render_literal<'a>(
     src: &str,
     options: &'a Options,
 ) -> Result<(Rendered, std::borrow::Cow<'a, Options>), Error> {
+    let mut result = render_literal_unclamped(src, options);
+    match &mut result {
+        Ok((r, _)) => naiad_core::error::clamp_eof(src, &mut r.warnings),
+        Err(Error::Parse { diagnostics }) => naiad_core::error::clamp_eof(src, diagnostics),
+        Err(_) => {}
+    }
+    result
+}
+
+fn render_literal_unclamped<'a>(
+    src: &str,
+    options: &'a Options,
+) -> Result<(Rendered, std::borrow::Cow<'a, Options>), Error> {
     let (pre, render, mut resolved) = prepare(src, options, |diagram| {
         renderer(diagram.id).ok_or_else(|| Error::UnsupportedDiagram {
             diagram: diagram.id.into(),
@@ -1822,9 +1861,10 @@ mod tests {
         let src = "---\nconfig:\n  theme: forest\n  pie:\n    textPosition: 0.5\n---\n%%{init: {\"securityLevel\": \"loose\", \"look\": \"x\"}}%%\n%%{wrap}%%\n%%{other}%%\npie\n\"a\" : 1";
         let r = render_with_warnings(src, &Options::default()).unwrap();
         let codes: Vec<&str> = r.warnings.iter().map(|w| w.code.as_str()).collect();
-        assert_eq!(codes, ["LOOK_REMOVED", "CONFIG_SECURE_KEY"]);
+        // Secure keys are stripped before `look` (13.0.0), so they warn first.
+        assert_eq!(codes, ["CONFIG_SECURE_KEY", "LOOK_REMOVED"]);
         assert_eq!(
-            &src[r.warnings[1].range.start..r.warnings[1].range.end],
+            &src[r.warnings[0].range.start..r.warnings[0].range.end],
             "%%{init: {\"securityLevel\": \"loose\", \"look\": \"x\"}}%%"
         );
         assert_ne!(r.svg, plain);

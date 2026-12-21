@@ -656,7 +656,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 2 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      27,
      28
@@ -701,7 +701,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 2 has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      27,
      28
@@ -746,7 +746,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `'` at line 2 has no closing `'` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `'` has no closing `'` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      27,
      28
@@ -1159,7 +1159,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 3",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      32,
      34
@@ -1168,7 +1168,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 4",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      46,
      48
@@ -3129,7 +3129,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 7",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      121,
      123
@@ -3399,7 +3399,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 9 has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      166,
      167
@@ -3546,7 +3546,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 11",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      179,
      181
@@ -3888,7 +3888,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 7",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      148,
      150
@@ -3897,7 +3897,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 9",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      220,
      222
@@ -4147,7 +4147,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 4",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      74,
      76
@@ -4156,7 +4156,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"12\" on line 9",
+    "message": "Duplicate event modeling frame ID \"12\". Give each frame its own id.",
     "range": [
      148,
      150
@@ -4306,7 +4306,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 6",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      153,
      155
@@ -4744,7 +4744,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 12",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      164,
      166
@@ -5073,7 +5073,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 5",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      86,
      88
@@ -5294,7 +5294,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 6",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      121,
      123
@@ -5615,7 +5615,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 5",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      115,
      117
@@ -5624,7 +5624,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 7",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      184,
      186
@@ -5684,7 +5684,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 7 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      101,
      102
@@ -5866,7 +5866,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"06\" on line 11",
+    "message": "Duplicate event modeling frame ID \"06\". Give each frame its own id.",
     "range": [
      270,
      272
@@ -5946,7 +5946,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 6 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      73,
      74
@@ -5955,7 +5955,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 7 has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      91,
      92
@@ -7003,7 +7003,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 5",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      62,
      64
@@ -8086,7 +8086,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 3",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      46,
      48
@@ -8926,7 +8926,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 6",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      163,
      165
@@ -8935,7 +8935,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"06\" on line 7",
+    "message": "Duplicate event modeling frame ID \"06\". Give each frame its own id.",
     "range": [
      199,
      201
@@ -8944,7 +8944,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 8",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      217,
      219
@@ -8953,7 +8953,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 9",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      249,
      251
@@ -8962,7 +8962,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 10",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      279,
      281
@@ -9534,7 +9534,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 15",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      241,
      243
@@ -9543,7 +9543,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 16",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      268,
      270
@@ -9834,7 +9834,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"06\" on line 11",
+    "message": "Duplicate event modeling frame ID \"06\". Give each frame its own id.",
     "range": [
      175,
      177
@@ -10351,7 +10351,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"06\" on line 5",
+    "message": "Duplicate event modeling frame ID \"06\". Give each frame its own id.",
     "range": [
      101,
      103
@@ -10601,7 +10601,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 8",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      200,
      202
@@ -10740,7 +10740,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 3",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      44,
      46
@@ -11070,7 +11070,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 8 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      109,
      110
@@ -11797,7 +11797,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 7",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      96,
      98
@@ -12349,7 +12349,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 7",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      159,
      161
@@ -12804,7 +12804,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"02\" on line 10",
+    "message": "Duplicate event modeling frame ID \"02\". Give each frame its own id.",
     "range": [
      194,
      196
@@ -13619,7 +13619,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"02\" on line 10",
+    "message": "Duplicate event modeling frame ID \"02\". Give each frame its own id.",
     "range": [
      177,
      179
@@ -13865,7 +13865,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 10",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      166,
      168
@@ -14036,7 +14036,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 6",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      163,
      165
@@ -14096,7 +14096,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 2 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      30,
      31
@@ -14624,7 +14624,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 12",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      175,
      177
@@ -14633,7 +14633,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 14",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      226,
      228
@@ -14693,7 +14693,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 4 has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      47,
      48
@@ -14814,7 +14814,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"12\" on line 4",
+    "message": "Duplicate event modeling frame ID \"12\". Give each frame its own id.",
     "range": [
      106,
      108
@@ -14953,7 +14953,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 4",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      72,
      74
@@ -15168,7 +15168,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 11",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      167,
      169
@@ -15683,7 +15683,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 6",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      160,
      162
@@ -15734,7 +15734,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 2 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      15,
      16
@@ -15868,7 +15868,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 12",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      201,
      203
@@ -16393,7 +16393,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 7",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      93,
      95
@@ -16402,7 +16402,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 15",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      216,
      218
@@ -16847,7 +16847,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 16",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      251,
      253
@@ -17432,7 +17432,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 8",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      128,
      130
@@ -17689,7 +17689,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 4",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      95,
      97
@@ -17698,7 +17698,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 7",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      203,
      205
@@ -18004,7 +18004,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 2 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      26,
      27
@@ -18166,7 +18166,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 3",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      67,
      69
@@ -18175,7 +18175,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 9",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      165,
      167
@@ -18184,7 +18184,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 14",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      254,
      256
@@ -18687,7 +18687,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 12",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      238,
      240
@@ -18834,7 +18834,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 11",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      116,
      118
@@ -19404,7 +19404,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 10",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      287,
      289
@@ -19413,7 +19413,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 11",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      310,
      312
@@ -19620,7 +19620,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"02\" on line 8",
+    "message": "Duplicate event modeling frame ID \"02\". Give each frame its own id.",
     "range": [
      144,
      146
@@ -19629,7 +19629,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 9",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      172,
      174
@@ -19896,7 +19896,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 9",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      131,
      133
@@ -19905,7 +19905,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 10",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      162,
      164
@@ -20117,7 +20117,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 8 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      136,
      137
@@ -20218,7 +20218,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 5",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      114,
      116
@@ -20539,7 +20539,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"12\" on line 4",
+    "message": "Duplicate event modeling frame ID \"12\". Give each frame its own id.",
     "range": [
      99,
      101
@@ -20548,7 +20548,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 9",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      178,
      180
@@ -20557,7 +20557,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 10",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      209,
      211
@@ -20962,7 +20962,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 8",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      138,
      140
@@ -21220,7 +21220,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 4",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      92,
      94
@@ -21420,7 +21420,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 5",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      103,
      105
@@ -21989,7 +21989,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 13",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      191,
      193
@@ -21998,7 +21998,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 18",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      273,
      275
@@ -22262,7 +22262,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 7",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      213,
      215
@@ -22322,7 +22322,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 3 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      42,
      43
@@ -22674,7 +22674,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"01\" on line 9",
+    "message": "Duplicate event modeling frame ID \"01\". Give each frame its own id.",
     "range": [
      192,
      194
@@ -22683,7 +22683,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 13",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      301,
      303
@@ -22931,7 +22931,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed quote: the `\"` at line 12 has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
+    "message": "Unclosed quote: the `\"` has no closing `\"` on its line. Inline data in quotes ends on the line it starts.",
     "range": [
      151,
      152
@@ -23400,7 +23400,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 8 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      110,
      111
@@ -23795,7 +23795,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 3",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      46,
      48
@@ -24124,7 +24124,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 2 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      25,
      26
@@ -24292,7 +24292,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"02\" on line 4",
+    "message": "Duplicate event modeling frame ID \"02\". Give each frame its own id.",
     "range": [
      99,
      101
@@ -24301,7 +24301,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 10",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      214,
      216
@@ -24824,7 +24824,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"02\" on line 11",
+    "message": "Duplicate event modeling frame ID \"02\". Give each frame its own id.",
     "range": [
      247,
      249
@@ -25856,7 +25856,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 9",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      165,
      167
@@ -27338,7 +27338,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 3",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      75,
      77
@@ -27347,7 +27347,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"09\" on line 10",
+    "message": "Duplicate event modeling frame ID \"09\". Give each frame its own id.",
     "range": [
      201,
      203
@@ -27866,7 +27866,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 4",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      95,
      97
@@ -27875,7 +27875,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 6",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      201,
      203
@@ -27884,7 +27884,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"03\" on line 9",
+    "message": "Duplicate event modeling frame ID \"03\". Give each frame its own id.",
     "range": [
      291,
      293
@@ -27893,7 +27893,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 11",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      383,
      385
@@ -28594,7 +28594,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"12\" on line 3",
+    "message": "Duplicate event modeling frame ID \"12\". Give each frame its own id.",
     "range": [
      57,
      59
@@ -28603,7 +28603,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 11",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      237,
      239
@@ -28784,7 +28784,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"07\" on line 4",
+    "message": "Duplicate event modeling frame ID \"07\". Give each frame its own id.",
     "range": [
      72,
      74
@@ -28793,7 +28793,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"10\" on line 6",
+    "message": "Duplicate event modeling frame ID \"10\". Give each frame its own id.",
     "range": [
      138,
      140
@@ -29107,7 +29107,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 8 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      116,
      117
@@ -29269,7 +29269,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 8",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      180,
      182
@@ -29278,7 +29278,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 9",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      225,
      227
@@ -29287,7 +29287,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"04\" on line 10",
+    "message": "Duplicate event modeling frame ID \"04\". Give each frame its own id.",
     "range": [
      272,
      274
@@ -29493,7 +29493,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 8",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      118,
      120
@@ -29502,7 +29502,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"05\" on line 9",
+    "message": "Duplicate event modeling frame ID \"05\". Give each frame its own id.",
     "range": [
      151,
      153
@@ -29511,7 +29511,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 13",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      196,
      198
@@ -29828,7 +29828,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"08\" on line 13",
+    "message": "Duplicate event modeling frame ID \"08\". Give each frame its own id.",
     "range": [
      250,
      252
@@ -29906,7 +29906,7 @@
    {
     "code": "UNCLOSED_DATA",
     "severity": "error",
-    "message": "Unclosed data: the `{` at line 9 is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
+    "message": "Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.",
     "range": [
      109,
      110
@@ -30250,7 +30250,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 5",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      106,
      108
@@ -30777,7 +30777,7 @@
    {
     "code": "EVENTMODELING_DUPLICATE_FRAME",
     "severity": "error",
-    "message": "Duplicate event modeling frame ID \"11\" on line 4",
+    "message": "Duplicate event modeling frame ID \"11\". Give each frame its own id.",
     "range": [
      77,
      79

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/laneFit.ts`.
+// Ported from @mermaid-js/core 13.0.0, `src/layout/swimlane/laneFit.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! `fitLanesToRoutes` and `fitLanesToTitles`: lanes hold every route, and are at least as wide
@@ -14,10 +14,13 @@ use crate::jsnum::{max, min};
 /// Room kept between a route and a lane's outer border: v12's least lane margin.
 pub(crate) const MARGIN: f64 = 10.0;
 
+/// The extent of a box or route along an axis.
 #[derive(Clone, Copy)]
-struct Span {
-    lo: f64,
-    hi: f64,
+pub struct Span {
+    /// The near end.
+    pub lo: f64,
+    /// The far end.
+    pub hi: f64,
 }
 
 fn coord(n: &LNode, x: bool) -> Option<f64> {
@@ -36,7 +39,8 @@ fn pc_mut(p: &mut P, x: bool) -> &mut f64 {
     if x { &mut p.x } else { &mut p.y }
 }
 
-fn span_of(n: &LNode, x: bool) -> Span {
+/// `spanOf`: the extent of a box along an axis.
+pub fn span_of(n: &LNode, x: bool) -> Span {
     let half = if x { n.width } else { n.height }.unwrap_or(0.0) / 2.0;
     let c = coord(n, x).unwrap_or(0.0);
     Span {
@@ -142,7 +146,7 @@ fn move_end(pts: &mut Vec<P>, at_start: bool, x: bool, at: f64, to: f64) {
 }
 
 /// Moves the ends of `edges` that lay on `lane`'s old side `at` along the axis onto `to`.
-fn follow_border(edges: &mut [LEdge], lane: &str, x: bool, at: f64, to: f64) {
+pub fn follow_border(edges: &mut [LEdge], lane: &str, x: bool, at: f64, to: f64) {
     for e in edges {
         let (start, end) = (e.start == lane, e.end == lane);
         let Some(pts) = e.points.as_mut() else {

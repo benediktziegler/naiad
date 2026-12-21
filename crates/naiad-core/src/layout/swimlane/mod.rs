@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/core 13.0.0-beta.5, `src/layout/swimlane/` (`index.ts`,
+// Ported from @mermaid-js/core 13.0.0, `src/layout/swimlane/` (`index.ts`,
 // `swimlane.ts`, `layoutCore.ts`, `layoutData.ts`, `config.ts`), itself ported from Mermaid
 // 12's `src/rendering-util/layout-algorithms/swimlanes/`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -22,6 +22,7 @@ pub mod end_labels;
 pub mod helpers;
 pub mod lane_fit;
 pub mod lanes;
+pub mod nested_titles;
 pub mod phases;
 pub mod placeholder;
 // The router walks parallel per-edge arrays by index, as upstream does.
@@ -298,6 +299,9 @@ pub mod edge_routing {
     pub const LANE_MARGIN: f64 = 20.0;
     /// The edge of the square an arrowhead is drawn in.
     pub const ARROWHEAD_SIZE: f64 = 8.0;
+    /// The radius a swimlane edge's corners are rounded with when drawn (px); `drawRoute` in
+    /// shared's `svg/route.ts`.
+    pub const CORNER_RADIUS: f64 = 5.0;
     /// The closest two edges may end on one face.
     pub const MIN_ARROWHEAD_SPACING: f64 = 12.0;
     /// Distance under which two routes read as one stroke.
@@ -406,7 +410,11 @@ pub fn run_core(data: &mut Layout) {
         &g,
         &phases::LayoutOptions {
             node_gap,
-            lane_gap: columns_across.then(|| helpers::top_lane_gap(&data.nodes, node_gap)),
+            lane_gap: Some(if columns_across {
+                helpers::top_lane_gap(&data.nodes, node_gap)
+            } else {
+                helpers::side_lane_gap(&data.nodes, node_gap)
+            }),
             layer_gap,
             ignore_cross_lane_edges: tuning.ignore_cross_lane_edges.unwrap_or(true),
             optimize_ranks_by_crossings: tuning.optimize_ranks_by_crossings.unwrap_or(true),
@@ -442,4 +450,6 @@ pub fn run_core(data: &mut Layout) {
     lane_fit::fit_lanes_to_routes(data);
     // v13: a lane is at least as wide across the flow as its title.
     lane_fit::fit_lanes_to_titles(data);
+    // v13: a nested group's title goes where no route runs through it (`nestedTitles.ts`).
+    nested_titles::place_nested_titles(data);
 }

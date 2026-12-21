@@ -27,7 +27,7 @@
   "corpus/usecase/err-classes-on-reference.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"]],[[0,"variable"],[1,""],[2,"operator"],[5,""],[6,"variable"],[7,"delimiter"],[10,"variable"]],[]],
   "corpus/usecase/err-conflicting-labels.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"],[7,"delimiter"],[8,"variable"],[11,"delimiter"]],[[0,"keyword"],[5,""],[6,"variable"],[7,"delimiter"],[8,"variable"],[11,"delimiter"]],[]],
   "corpus/usecase/err-empty-name.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"]],[[0,"variable"],[1,""],[2,"operator"],[5,""],[6,"string"]],[]],
-  "corpus/usecase/err-header.mmd": [[[0,"variable"]],[[0,"keyword"],[5,""],[6,"variable"]],[]],
+  "corpus/usecase/err-header.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"]],[]],
   "corpus/usecase/err-icon-type.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"],[7,""],[8,"delimiter"],[10,""],[11,"variable"],[15,"delimiter"],[16,""],[17,"string"],[20,"delimiter"],[21,""],[22,"variable"],[26,"delimiter"],[27,""],[28,"variable"],[34,""],[35,"delimiter"]],[]],
   "corpus/usecase/err-include-actor.mmd": [[[0,"keyword"]],[[0,"keyword"],[5,""],[6,"variable"]],[[0,"variable"],[1,""],[2,"operator"],[5,"delimiter"],[6,"keyword"],[13,""],[14,"variable"]],[]],
   "corpus/usecase/err-json-array.mmd": [[[0,"keyword"]],[[0,"keyword"],[10,"string"],[18,""],[19,"variable"]],[]],

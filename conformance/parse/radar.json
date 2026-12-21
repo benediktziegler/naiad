@@ -127,7 +127,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `radar-beta`, got `radar-betax`; a radar chart starts with `radar-beta`.",
+    "message": "Expected `radar` (or `radar-beta`), got `radar-betax`; a radar chart starts with `radar` or `radar-beta`.",
     "range": [
      0,
      11
@@ -156,7 +156,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `radar-beta`, got `radar-beta-x`; a radar chart starts with `radar-beta`.",
+    "message": "Expected `radar` (or `radar-beta`), got `radar-beta-x`; a radar chart starts with `radar` or `radar-beta`.",
     "range": [
      0,
      12
@@ -231,7 +231,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected a statement such as `axis A, B` or `curve c{1, 2}`, an option such as `ticks 5` or `showLegend false`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `radar-beta`; a chart has one `radar-beta`, at its start.",
+    "message": "Expected a statement such as `axis A, B` or `curve c{1, 2}`, an option such as `ticks 5` or `showLegend false`, `title`, `accTitle:` or `accDescr`, a line break or the end of the text, got `radar-beta`; a chart has one `radar` (or `radar-beta`), at its start.",
     "range": [
      11,
      21
@@ -518,7 +518,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed label: the `\"` at line 2 has no closing `\"`. Add `\"` after the label.",
+    "message": "Unclosed label: the `\"` has no closing `\"`. Add `\"` after the label.",
     "range": [
      20,
      21
@@ -2799,7 +2799,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      13,
      21

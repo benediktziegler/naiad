@@ -739,7 +739,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      22,
      23
@@ -3298,7 +3298,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      20,
      21
@@ -9343,7 +9343,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      38,
      39
@@ -9793,7 +9793,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      47,
      48
@@ -11719,7 +11719,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 9 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      111,
      112
@@ -14012,7 +14012,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 10 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      135,
      136
@@ -14243,7 +14243,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 5 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      95,
      96
@@ -15473,7 +15473,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 9 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      134,
      135
@@ -25292,7 +25292,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 10 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      117,
      118
@@ -27004,7 +27004,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      37,
      38

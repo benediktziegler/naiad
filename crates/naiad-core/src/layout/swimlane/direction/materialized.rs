@@ -1,6 +1,7 @@
 // Ported from mermaid 12.3.0,
 // `src/rendering-util/layout-algorithms/swimlanes/direction/materializedGeometry.ts`, with
-// @mermaid-js/core 13.0.0-beta.5's changes (routes kept out of their own boxes).
+// @mermaid-js/core 13.0.0's changes (routes kept out of their own boxes, spikes and the reroute
+// bend rule, D919).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The clean-up passes that work on the geometry the renderer will draw: terminal lanes,
@@ -1507,6 +1508,18 @@ fn end_rects_of(e: &LEdge, nodes: &[LNode], map: &NodeMap) -> Vec<Rect> {
         .collect()
 }
 
+/// Whether `inner` runs on the same line as `outer` and between its ends, in either direction.
+fn segment_lies_within(inner: &Segment, outer: &Segment) -> bool {
+    let within = |v: f64, a: f64, b: f64| v >= a.min(b) - EPS && v <= a.max(b) + EPS;
+    if inner.horizontal && outer.horizontal && (inner.a.y - outer.a.y).abs() < EPS {
+        return within(inner.a.x, outer.a.x, outer.b.x) && within(inner.b.x, outer.a.x, outer.b.x);
+    }
+    if inner.vertical && outer.vertical && (inner.a.x - outer.a.x).abs() < EPS {
+        return within(inner.a.y, outer.a.y, outer.b.y) && within(inner.b.y, outer.a.y, outer.b.y);
+    }
+    false
+}
+
 /// `shortcutRedundantOrthogonalJogs`.
 pub fn shortcut_redundant_orthogonal_jogs(edges: &mut [LEdge], nodes: &[LNode], map: &NodeMap) {
     const BUFFER: f64 = 2.0;
@@ -1578,12 +1591,20 @@ pub fn shortcut_redundant_orthogonal_jogs(edges: &mut [LEdge], nodes: &[LNode], 
         let ids = endpoint_ids(&edges[k]);
         let ends = end_rects_of(&edges[k], nodes, map);
         let cs = segs(cand);
+        // v13: a run along a box border that lies within a run the route already has is not the
+        // shortcut's doing, whichever way it points.
+        let mut current: Option<Vec<Segment>> = None;
         for s in &cs {
             if segment_hits_any_rect(s.a, s.b, &real, &ids, -BUFFER)
                 || segment_hits_any_rect(s.a, s.b, &labels, &[], -BUFFER)
-                || ends.iter().any(|r| along_border(s, r))
             {
                 return false;
+            }
+            if ends.iter().any(|r| along_border(s, r)) {
+                let now = current.get_or_insert_with(|| segs(&points_with(edges, k, &[])));
+                if !now.iter().any(|c| segment_lies_within(s, c)) {
+                    return false;
+                }
             }
         }
         for &o in &vis {
@@ -2315,8 +2336,11 @@ pub fn resolve_rendered_orthogonal_crossings(edges: &mut [LEdge], nodes: &[LNode
                     .sum();
                 let crossings = cur.count - by_edge[p] + rep;
                 let bends = count_bends(&c, EPS);
-                let improves =
-                    crossings < cur.count || (crossings == cur.count && bends < cur_bends);
+                // v13 (D919): a reroute that only takes bends off must not lengthen the route.
+                let improves = crossings < cur.count
+                    || (crossings == cur.count
+                        && bends < cur_bends
+                        && manhattan_length(&c) <= manhattan_length(&base_pts[p]) + EPS);
                 if !improves
                     || crossings > best_crossings
                     || (crossings == best_crossings && bends >= best_bends)

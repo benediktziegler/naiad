@@ -3,12 +3,12 @@
   "rows": 20,
   "warnings": [
     {
-      "code": "MARKDOWN_NOT_READ",
-      "message": "Markdown is read only in \"`…`\" or with markdownAlwaysOn: true."
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no colours and styles (style, classDef, class); dropped."
     },
     {
       "code": "ASCII_DROPPED",
-      "message": "Text output has no colours and styles (style, classDef, class); dropped."
+      "message": "Text output has no bold and italic text; dropped."
     },
     {
       "code": "ASCII_DROPPED",

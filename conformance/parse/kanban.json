@@ -885,7 +885,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      10,
      11
@@ -925,7 +925,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      10,
      11
@@ -1035,7 +1035,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      11,
      12
@@ -1092,7 +1092,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `]`, got `}y]`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 5, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `]`, got `}y]`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      18,
      33
@@ -2621,7 +2621,7 @@
    {
     "code": "UNCLOSED_SHAPE_DATA",
     "severity": "error",
-    "message": "Unclosed shape data: the `@{` at line 3 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape data: the `@{` has no closing `}`. Add `}` after its text.",
     "range": [
      16,
      18
@@ -2678,7 +2678,7 @@
    {
     "code": "UNCLOSED_SHAPE_DATA",
     "severity": "error",
-    "message": "Unclosed shape data: the `@{` at line 3 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape data: the `@{` has no closing `}`. Add `}` after its text.",
     "range": [
      16,
      18
@@ -5989,7 +5989,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `}}`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 10, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `}}`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      77,
      84
@@ -6205,7 +6205,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `(`, got `}@{ ticket: T }[`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 6, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `(`, got `}@{ ticket: T }[`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      16,
      57
@@ -6315,7 +6315,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 5 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      58,
      60
@@ -7180,7 +7180,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 3 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      30,
      31
@@ -9388,7 +9388,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 2 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      9,
      10
@@ -10739,7 +10739,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 7 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      129,
      130
@@ -10869,7 +10869,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `)`, got `}\"q\"@{ priority: High }`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 8, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `)`, got `}\"q\"@{ priority: High }`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      10,
      98
@@ -11427,7 +11427,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      13,
      14
@@ -11582,7 +11582,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 5 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      37,
      39
@@ -11978,7 +11978,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `]`, got `};`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 5, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `]`, got `};`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      46,
      59
@@ -12385,7 +12385,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `}}`, got `}@\"`m`\"`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 5, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `}}`, got `}@\"`m`\"`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      22,
      31
@@ -12976,7 +12976,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `)`, got `} }}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 4, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `)`, got `} }}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      37,
      43
@@ -13229,7 +13229,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      9,
      10
@@ -14157,7 +14157,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 2 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      9,
      11
@@ -15203,7 +15203,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 2 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      12,
      14
@@ -16270,7 +16270,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 3 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      15,
      16
@@ -16545,7 +16545,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `((`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 5, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `((`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      33,
      62
@@ -17550,7 +17550,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `)`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 6, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `)`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      28,
      71
@@ -18438,7 +18438,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 4 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      42,
      44
@@ -18671,7 +18671,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `{{` at line 9 has no closing `}}`. Add `}}` after its text.",
+    "message": "Unclosed shape: the `{{` has no closing `}}`. Add `}}` after its text.",
     "range": [
      125,
      127
@@ -19245,7 +19245,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `}}`, got `}\"q\"}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 5, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `}}`, got `}\"q\"}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      10,
      49
@@ -19263,7 +19263,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `]`, got `}@{ x`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 8, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `]`, got `}@{ x`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      100,
      109
@@ -19950,7 +19950,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 4 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      53,
      54
@@ -20659,7 +20659,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 2 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      14,
      16
@@ -20802,7 +20802,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `{{` at line 6 has no closing `}}`. Add `}}` after its text.",
+    "message": "Unclosed shape: the `{{` has no closing `}}`. Add `}}` after its text.",
     "range": [
      69,
      71
@@ -21015,7 +21015,7 @@
    {
     "code": "UNCLOSED_SHAPE_DATA",
     "severity": "error",
-    "message": "Unclosed shape data: the `@{` at line 4 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape data: the `@{` has no closing `}`. Add `}` after its text.",
     "range": [
      58,
      60
@@ -21804,7 +21804,7 @@
    {
     "code": "UNCLOSED_SHAPE_DATA",
     "severity": "error",
-    "message": "Unclosed shape data: the `@{` at line 5 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape data: the `@{` has no closing `}`. Add `}` after its text.",
     "range": [
      82,
      84
@@ -23983,7 +23983,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `{{` at line 2 has no closing `}}`. Add `}}` after its text.",
+    "message": "Unclosed shape: the `{{` has no closing `}}`. Add `}}` after its text.",
     "range": [
      9,
      11
@@ -24357,7 +24357,7 @@
    {
     "code": "UNCLOSED_SHAPE_DATA",
     "severity": "error",
-    "message": "Unclosed shape data: the `@{` at line 3 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape data: the `@{` has no closing `}`. Add `}` after its text.",
     "range": [
      18,
      20
@@ -24662,7 +24662,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `}}`, got `} :::`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 6, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `}}`, got `} :::`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      52,
      98
@@ -25175,7 +25175,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 2 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      9,
      10
@@ -25366,7 +25366,7 @@
    {
     "code": "UNEXPECTED",
     "severity": "error",
-    "message": "Expected `}}`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to the closer on line 7, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
+    "message": "Expected `}}`, got `}`: a `}` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to a later closer, taking in the items before it. Write the text in quotes, as `[\"a}b\"]`, or close the shape before the `}`.",
     "range": [
      83,
      96

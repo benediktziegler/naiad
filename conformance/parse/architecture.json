@@ -1042,7 +1042,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 4 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      49,
      50
@@ -1375,7 +1375,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 2 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      37,
      38
@@ -1445,7 +1445,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      30,
      31
@@ -1974,7 +1974,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      18,
      26
@@ -2971,7 +2971,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      27,
      28
@@ -3528,7 +3528,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      51,
      52
@@ -3597,7 +3597,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 2 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      23,
      24
@@ -3746,7 +3746,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 7 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      115,
      116
@@ -4304,7 +4304,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      27,
      28
@@ -5114,7 +5114,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 2 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      21,
      22
@@ -5570,7 +5570,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      40,
      41
@@ -6446,7 +6446,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 8 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      120,
      121
@@ -6727,7 +6727,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 5 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      72,
      73
@@ -6856,7 +6856,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      73,
      74
@@ -6910,7 +6910,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 11 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      194,
      195
@@ -7439,7 +7439,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 6 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      72,
      73
@@ -7535,7 +7535,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      98,
      99
@@ -7562,7 +7562,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 8 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      126,
      127
@@ -7849,7 +7849,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      32,
      33
@@ -7915,7 +7915,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      49,
      50
@@ -8977,7 +8977,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 10 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      159,
      160
@@ -9153,7 +9153,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      30,
      31
@@ -9889,7 +9889,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 5 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      62,
      63
@@ -11121,7 +11121,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      83,
      84
@@ -11719,7 +11719,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      33,
      34
@@ -12553,7 +12553,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 11 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      135,
      136
@@ -13665,7 +13665,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      76,
      77
@@ -13710,7 +13710,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 10 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      139,
      140
@@ -13948,7 +13948,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 7 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      118,
      119
@@ -14371,7 +14371,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 6 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      74,
      75
@@ -15573,7 +15573,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 6 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      92,
      93
@@ -16384,7 +16384,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 6 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      102,
      103
@@ -16453,7 +16453,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      21,
      22
@@ -16480,7 +16480,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      57,
      58
@@ -16662,7 +16662,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      45,
      46
@@ -16782,7 +16782,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 6 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      94,
      95
@@ -17269,7 +17269,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 9 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      132,
      133
@@ -17812,7 +17812,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 5 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      61,
      62
@@ -18717,7 +18717,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 9 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      139,
      140
@@ -18909,7 +18909,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 11 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      158,
      159
@@ -18998,7 +18998,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 3 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      37,
      38
@@ -19528,7 +19528,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 6 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      96,
      97
@@ -20116,7 +20116,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      45,
      46
@@ -20898,7 +20898,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 1 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      4,
      5
@@ -21558,7 +21558,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 4 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      51,
      52
@@ -21791,7 +21791,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed text icon: the `\"` at line 2 has no closing `\"`. Add `\"` after the text.",
+    "message": "Unclosed text icon: the `\"` has no closing `\"`. Add `\"` after the text.",
     "range": [
      21,
      22
@@ -22373,7 +22373,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 2 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      21,
      22
@@ -22597,7 +22597,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unclosed label: the `[` at line 3 has no closing `]` on its line. Add `]` after the label.",
+    "message": "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.",
     "range": [
      27,
      28

@@ -9,7 +9,7 @@ fn read(t: &Theme, name: &str) {
     match t.defs.get(t.defs.of(name)).kind {
         Kind::Color => drop(t.color(name)),
         Kind::Length => drop(t.length(name)),
-        Kind::Font => drop(t.font()),
+        Kind::Font => drop(t.font_named(name)),
         Kind::Filter => drop(t.filter(name)),
         _ => {}
     }

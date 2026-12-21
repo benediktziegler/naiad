@@ -45,6 +45,18 @@ pub(crate) struct Resolved {
     pub graph: bool,
 }
 
+/// The diagram sections whose plugin defaults set `markdownAlwaysOn: true` (13.0.0).
+const MARKDOWN_ON: [&str; 6] = [
+    "er",
+    "state",
+    "kanban",
+    "mindmap",
+    "requirement",
+    "architecture",
+];
+
+static MARKDOWN_DEFAULT: Value = Value::Bool(true);
+
 /// Merges the config in `pre` over `options` for a diagram of type `id` (its config section);
 /// `elk` when the source starts with `flowchart-elk`, which asks for the `elk` layout below
 /// the author's config.
@@ -124,6 +136,13 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         .find(|(d, _)| *d == id)
         .map(|(_, own)| *own);
     let mut plugin = Object::new();
+    // The diagrams whose plugin defaults read every label as Markdown (13.0.0, each package's
+    // `generated/config-defaults.js`), below the author's config.
+    if MARKDOWN_ON.contains(&id) {
+        let mut section = Object::new();
+        section.insert("markdownAlwaysOn".into(), Value::Bool(true));
+        plugin.insert(id.into(), Value::Object(section));
+    }
     // The plugin's engine sits below the author's config.
     if let Some(Some((engine, _))) = own {
         plugin.insert("layout".into(), engine.into());
@@ -148,6 +167,14 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             .iter()
             .find(|(s, v)| s == id && v.is_boolean())
             .map(|(_, v)| v)
+            .or_else(|| {
+                (MARKDOWN_ON.contains(&id)
+                    && !options
+                        .markdown_always_on
+                        .as_ref()
+                        .is_some_and(Value::is_boolean))
+                .then_some(&MARKDOWN_DEFAULT)
+            })
             .filter(|v| options.markdown_always_on.as_ref() != Some(*v));
         let theme = scoped.filter(|theme| options.theme.as_ref() != Some(*theme));
         (theme.is_some() || markdown.is_some()).then(|| {

@@ -1,5 +1,10 @@
 {
   "columns": 146,
   "rows": 8,
-  "warnings": []
+  "warnings": [
+    {
+      "code": "ASCII_DROPPED",
+      "message": "Text output has no room for the full relation label beside its line; dropped."
+    }
+  ]
 }

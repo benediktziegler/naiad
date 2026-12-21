@@ -1,6 +1,6 @@
-// Ported from @mermaid-js/core 13.0.0-alpha.2, `src/svg/writer.ts`, `src/svg/encode.ts` and
-// `src/svg/style.ts` (the streaming backing only), and @mermaid-js/core 13.0.0-alpha.3,
-// `src/layout/hops/writer.ts` (the line-hop wrapper).
+// Ported from @mermaid-js/core 13.0.0, `src/svg/writer.ts`, `src/svg/encode.ts` and
+// `src/svg/style.ts` (the streaming backing only), and `src/layout/hops/writer.ts` (the
+// line-hop wrapper).
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! A streaming SVG writer.
@@ -148,12 +148,27 @@ struct Hops {
     style: HopStyle,
     frames: Vec<usize>,
     next: usize,
-    lines: Vec<(String, usize)>,
+    /// Each edge line: its path data, its frame and whether its `<g>` animates steps.
+    lines: Vec<(String, usize, bool)>,
+    /// The last edge line noted while its frame is still open, with that frame depth.
+    current: Option<(usize, usize)>,
 }
 
 impl Hops {
     fn top(&self) -> usize {
         self.frames.last().copied().unwrap_or(0)
+    }
+
+    /// Notes that the current edge line animates steps when its `<g>` holds a highlight.
+    fn mark_step(&mut self, tag: &str, attrs: &[Attr]) {
+        if let Some((i, _)) = self.current
+            && tag == "path"
+            && attrs.iter().any(|(n, v)| {
+                *n == "class" && matches!(v, Some(Value::Str(c)) if c == "edge-step-highlight")
+            })
+        {
+            self.lines[i].2 = true;
+        }
     }
 
     /// The frame of an element with `attrs`: its own when it has a `transform`.
@@ -174,7 +189,7 @@ impl Hops {
         }
         let mut hopped: Vec<Option<String>> = vec![None; self.lines.len()];
         let mut frames: Vec<(usize, Vec<usize>)> = Vec::new();
-        for (i, (_, frame)) in self.lines.iter().enumerate() {
+        for (i, (_, frame, _)) in self.lines.iter().enumerate() {
             match frames.iter_mut().find(|(f, _)| f == frame) {
                 Some((_, list)) => list.push(i),
                 None => frames.push((*frame, vec![i])),
@@ -198,7 +213,7 @@ impl Hops {
         }
         let mut out = String::with_capacity(svg.len());
         let mut at = 0;
-        for ((d, _), new) in self.lines.iter().zip(&hopped) {
+        for ((d, _, step), new) in self.lines.iter().zip(&hopped) {
             let written = format!(" d=\"{}\"", esc_attr(d));
             let Some(i) = svg[at..].find(&written).map(|i| i + at) else {
                 continue;
@@ -213,10 +228,47 @@ impl Hops {
                 None => out.push_str(&written),
             }
             at = i + written.len();
+            // A step edge's highlight and `<animateMotion>` follow its line in its `<g>`
+            // (upstream's `rewriteStepEdge`).
+            if *step {
+                let Some(end) = svg[at..].find("</g>").map(|e| e + at) else {
+                    continue;
+                };
+                let chunk = &svg[at..end];
+                match new {
+                    Some(n) => out.push_str(&sync_step_marks(chunk, d, n)),
+                    None => out.push_str(chunk),
+                }
+                at = end;
+            }
         }
         out.push_str(&svg[at..]);
         out
     }
+}
+
+/// One hopped step edge's `<g>` after its line: the highlight's `d` and the
+/// `<animateMotion path>` follow the new path data (upstream's `syncStepMarks`).
+fn sync_step_marks(chunk: &str, old: &str, new: &str) -> String {
+    let updated = chunk.replacen(
+        &format!(" d=\"{}\"", esc_attr(old)),
+        &format!(" d=\"{}\"", esc_attr(new)),
+        1,
+    );
+    const MOTION: &str = "<animateMotion path=\"";
+    let Some(i) = updated.find(MOTION) else {
+        return updated;
+    };
+    let from = i + MOTION.len();
+    let Some(end) = updated[from..].find('"').map(|e| e + from) else {
+        return updated;
+    };
+    format!(
+        "{}{}{}",
+        &updated[..from],
+        esc_attr(&super::hops::to_origin_path(new)),
+        &updated[end..]
+    )
 }
 
 /// A user-space `<linearGradient>` along y = `y`, from `from` at `x1` to `to` at `x2`.
@@ -282,6 +334,7 @@ impl SvgWriter {
         self.hops = style.map(|style| Hops {
             style,
             frames: vec![0],
+            current: None,
             next: 0,
             lines: Vec::new(),
         });
@@ -347,6 +400,7 @@ impl SvgWriter {
             s.push_str(name);
             s.push_str("=\"");
             match value {
+                Value::Num(n) if *name == "dur" => s.push_str(&super::escape::format_duration(*n)),
                 Value::Num(n) => num_into(s, *n),
                 Value::Nums(ns) => {
                     for (i, n) in ns.iter().enumerate() {
@@ -393,6 +447,7 @@ impl SvgWriter {
     /// Opens `<tag …>`; written as `<tag …/>` if closed with nothing inside.
     pub fn open(&mut self, tag: &'static str, attrs: &[Attr]) {
         if let Some(h) = &mut self.hops {
+            h.mark_step(tag, attrs);
             let f = h.frame_of(attrs);
             h.frames.push(f);
         }
@@ -413,6 +468,9 @@ impl SvgWriter {
         let tag = self.stack.pop().expect("close() without a matching open()");
         if let Some(h) = &mut self.hops {
             h.frames.pop();
+            if h.current.is_some_and(|(_, depth)| h.frames.len() < depth) {
+                h.current = None;
+            }
         }
         if self.pending {
             self.out.push_str("/>");
@@ -426,6 +484,9 @@ impl SvgWriter {
 
     /// Writes an empty element `<tag …/>`.
     pub fn leaf(&mut self, tag: &'static str, attrs: &[Attr]) {
+        if let Some(h) = &mut self.hops {
+            h.mark_step(tag, attrs);
+        }
         self.flush();
         self.out.push('<');
         self.out.push_str(tag);
@@ -444,7 +505,8 @@ impl SvgWriter {
             && let Some((_, Some(Value::Str(d)))) = attrs.iter().find(|(n, _)| *n == "d")
         {
             let frame = h.frame_of(attrs);
-            h.lines.push((d.clone(), frame));
+            h.current = Some((h.lines.len(), h.frames.len()));
+            h.lines.push((d.clone(), frame, false));
         }
         self.leaf(tag, attrs);
     }
@@ -632,14 +694,16 @@ impl SvgWriter {
     }
 
     /// A label with inline boxes: every line is placed from its measured widths, with
-    /// `text-anchor: start`, so the text after a box starts where the box ends. The text is one
-    /// `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline
-    /// on the line's, carrying the label's paint (`class`, `fill`, `style`) for its node to
-    /// inherit.
+    /// `text-anchor: start`, so the text after a box starts where the box ends. Text runs and
+    /// inline `<g>` boxes are interleaved in reading order (#9293): consecutive text runs without
+    /// a box between them share one `<text>`, and each box is translated to its top-left corner,
+    /// its baseline on the line's, carrying the label's paint, `data-id` and cursor.
     fn label_boxed(&mut self, label: &LabelBox, cx: f64, cy: f64, attrs: &[Attr], in_anchor: bool) {
         let top = cy - label.height / 2.0;
         let left = label.left.then(|| cx - label.width / 2.0);
-        let mut boxes: Vec<(f64, f64, &Run)> = Vec::new();
+        let mut text_attrs = Attrs(attrs.to_vec());
+        text_attrs.set("text-anchor", Value::from("start"));
+        text_attrs.set("xml:space", Value::from("preserve"));
         let mut open = false;
         let mut state = LinkState::default();
         for (i, line) in label.lines.iter().enumerate() {
@@ -654,19 +718,24 @@ impl SvgWriter {
             for run in line {
                 if let Some(b) = &run.inline {
                     state.anchor = self.switch_link(state.anchor.take(), None);
-                    boxes.push((x, y - b.baseline, run));
-                    placed = false;
-                } else {
-                    if !open {
-                        let mut a = Attrs(attrs.to_vec());
-                        a.set("text-anchor", Value::from("start"));
-                        a.set("xml:space", Value::from("preserve"));
-                        self.open("text", &a);
-                        open = true;
+                    if open {
+                        self.close();
+                        open = false;
                     }
-                    self.linked_tspan(run, (!placed).then_some((x, y)), in_anchor, &mut state);
-                    placed = true;
+                    state.nested |= self.inline_box(x, y - b.baseline, run, attrs, in_anchor);
+                    placed = false;
+                    x += run.width;
+                    continue;
                 }
+                if !open {
+                    self.open("text", &text_attrs);
+                    // Only the first `<text>` carries the label's id and AST reference.
+                    text_attrs.set("id", None);
+                    text_attrs.set("data-ast", None);
+                    open = true;
+                }
+                self.linked_tspan(run, (!placed).then_some((x, y)), in_anchor, &mut state);
+                placed = true;
                 x += run.width;
             }
             if state.anchor.is_some() {
@@ -676,44 +745,48 @@ impl SvgWriter {
         if open {
             self.close();
         }
+        if state.nested {
+            nested_link(label);
+        }
+    }
+
+    /// An inline box as a `<g>` at its top-left corner (upstream's `writeInlineBox`). Returns
+    /// whether a link was flattened in it.
+    fn inline_box(&mut self, x: f64, y: f64, run: &Run, attrs: &[Attr], in_anchor: bool) -> bool {
         let get = |name: &str| {
             attrs
                 .iter()
                 .find(|(n, _)| *n == name)
                 .and_then(|(_, v)| v.clone())
         };
-        let mut nested = state.nested;
-        for (x, y, run) in boxes {
-            let at = super::path::translate(x, y);
-            let transform = match get("transform") {
-                None => at,
-                Some(Value::Str(t)) => super::path::transforms(&[&t, &at]),
-                Some(_) => at,
-            };
-            self.open(
-                "g",
-                &[
-                    ("class", get("class")),
-                    ("fill", get("fill")),
-                    ("style", get("style")),
-                    ("transform", Some(Value::Str(transform))),
-                ],
-            );
-            let linked = run.link.is_some() && !in_anchor;
-            if let Some(l) = run.link.as_ref().filter(|_| linked) {
-                self.open_link(l, false);
-            }
-            let node = &run.inline.as_ref().expect("a box run").node;
-            let inner = self.fragment_flat(node, in_anchor || linked, false);
-            if linked {
-                self.close();
-            }
+        let at = super::path::translate(x, y);
+        let transform = match get("transform") {
+            None => at,
+            Some(Value::Str(t)) => super::path::transforms(&[&t, &at]),
+            Some(_) => at,
+        };
+        self.open(
+            "g",
+            &[
+                ("class", get("class")),
+                ("fill", get("fill")),
+                ("style", get("style")),
+                ("data-id", get("data-id")),
+                ("cursor", get("cursor")),
+                ("transform", Some(Value::Str(transform))),
+            ],
+        );
+        let linked = run.link.is_some() && !in_anchor;
+        if let Some(l) = run.link.as_ref().filter(|_| linked) {
+            self.open_link(l, false);
+        }
+        let node = &run.inline.as_ref().expect("a box run").node;
+        let inner = self.fragment_flat(node, in_anchor || linked, false);
+        if linked {
             self.close();
-            nested |= inner || (run.link.is_some() && in_anchor);
         }
-        if nested {
-            nested_link(label);
-        }
+        self.close();
+        inner || (run.link.is_some() && in_anchor)
     }
 
     /// Writes a `<style>` element.

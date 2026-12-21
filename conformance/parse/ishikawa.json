@@ -285,7 +285,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`a` at line 3), so it is read as a top-level cause: `b` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`a`), so it is read as a top-level cause: `b`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      19,
      20
@@ -413,7 +413,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "14 causes are indented less than the first cause (`a` at line 3), so they are read as top-level causes: `b` at line 4, `c` at line 5, `x0` at line 6, `x1` at line 7, `x2` at line 8, `x3` at line 9, `x4` at line 10, `x5` at line 11, `x6` at line 12, `x7` at line 13, and 4 more. Indent them at least as deep as the first cause to nest them.",
+    "message": "14 causes are indented less than the first cause (`a`), so they are read as top-level causes: `b`, `c`, `x0`, `x1`, `x2`, `x3`, `x4`, `x5`, `x6`, `x7`, and 4 more. Indent them at least as deep as the first cause to nest them.",
     "range": [
      23,
      24
@@ -1106,7 +1106,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`B c` at line 8), so they are read as top-level causes: `é ishikawa-beta` at line 11, `;é` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`B c`), so they are read as top-level causes: `é ishikawa-beta`, `;é`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      127,
      142
@@ -1207,7 +1207,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`&amp;&amp;` at line 8), so it is read as a top-level cause: `;` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`&amp;&amp;`), so it is read as a top-level cause: `;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      80,
      81
@@ -1309,7 +1309,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `Cause3` at line 5, `Long cause text6` at line 8, `x y7` at line 9, `Cause9` at line 11, `x y10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Long cause text2`, `Cause3`, `Long cause text6`, `x y7`, `Cause9`, `x y10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      38,
      54
@@ -1369,7 +1369,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`a é \"q\"` at line 3), so it is read as a top-level cause: `&amp; &amp; ishikawa` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`a é \"q\"`), so it is read as a top-level cause: `&amp; &amp; ishikawa`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      71,
      91
@@ -1427,7 +1427,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Long cause text2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Long cause text2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      44,
      60
@@ -1874,7 +1874,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`a2` at line 4), so they are read as top-level causes: `Cause3` at line 5, `a10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`a2`), so they are read as top-level causes: `Cause3`, `a10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      47,
      53
@@ -2082,7 +2082,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `a2` at line 4, `a3` at line 5, `x y4` at line 6, `a5` at line 7, `Long cause text6` at line 8, `a7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `a2`, `a3`, `x y4`, `a5`, `Long cause text6`, `a7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      36,
      38
@@ -2195,7 +2195,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Long cause text4` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Long cause text4`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      90,
      106
@@ -2383,7 +2383,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `a2` at line 4, `x y3` at line 5, `Cause10` at line 12, `a11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `a2`, `x y3`, `Cause10`, `a11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      38,
      40
@@ -2436,7 +2436,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`; ishikawa-beta` at line 4), so they are read as top-level causes: `\"q\"` at line 6, `<b>x</b>;` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`; ishikawa-beta`), so they are read as top-level causes: `\"q\"`, `<b>x</b>;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      46,
      49
@@ -2501,7 +2501,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `Cause6` at line 8. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `Cause6`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      85,
      91
@@ -2619,7 +2619,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Cause3` at line 5, `Long cause text4` at line 6, `a5` at line 7, `x y6` at line 8, `Long cause text7` at line 9, `Cause8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y2`, `Cause3`, `Long cause text4`, `a5`, `x y6`, `Long cause text7`, `Cause8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      38,
      42
@@ -2714,7 +2714,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`éé` at line 5), so they are read as top-level causes: `;` at line 10, `&amp;\"q\"` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`éé`), so they are read as top-level causes: `;`, `&amp;\"q\"`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      97,
      98
@@ -2807,7 +2807,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y3` at line 5, `Cause5` at line 7, `x y7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y3`, `Cause5`, `x y7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      54,
      58
@@ -2862,7 +2862,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`é` at line 5), so it is read as a top-level cause: `; é` at line 9. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`é`), so it is read as a top-level cause: `; é`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      95,
      98
@@ -2899,7 +2899,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `a3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `a3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      40,
      42
@@ -2971,7 +2971,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`ishikawaishikawa-beta` at line 4), so they are read as top-level causes: `<b>x</b>\"q\"` at line 6, `B cishikawa` at line 10, `a` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`ishikawaishikawa-beta`), so they are read as top-level causes: `<b>x</b>\"q\"`, `B cishikawa`, `a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      76,
      87
@@ -3024,7 +3024,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text2` at line 4), so it is read as a top-level cause: `x y3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text2`), so it is read as a top-level cause: `x y3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      51,
      55
@@ -3096,7 +3096,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Long cause text2` at line 3), so they are read as top-level causes: `x y4` at line 5, `x y5` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Long cause text2`), so they are read as top-level causes: `x y4`, `x y5`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      71,
      75
@@ -3219,7 +3219,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `a5` at line 7, `a10` at line 12, `x y11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `a5`, `a10`, `x y11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      104,
      106
@@ -3379,7 +3379,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`Cause2` at line 4), so they are read as top-level causes: `a4` at line 6, `a5` at line 7, `Cause9` at line 11, `Cause11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`Cause2`), so they are read as top-level causes: `a4`, `a5`, `Cause9`, `Cause11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      64,
      66
@@ -3432,7 +3432,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`&amp;;` at line 4), so it is read as a top-level cause: `é` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`&amp;;`), so it is read as a top-level cause: `é`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      83,
      84
@@ -3525,7 +3525,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y3` at line 5, `x y5` at line 7, `Long cause text6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y3`, `x y5`, `Long cause text6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      49,
      53
@@ -3796,7 +3796,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Long cause text9` at line 11. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Long cause text9`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      119,
      135
@@ -3868,7 +3868,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`B c B c` at line 4), so they are read as top-level causes: `;B c` at line 5, `&amp;ishikawa-beta` at line 9, `\"q\" <b>x</b> %%` at line 10, `;;` at line 11, `é ishikawa-beta` at line 13, `&amp;` at line 14. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`B c B c`), so they are read as top-level causes: `;B c`, `&amp;ishikawa-beta`, `\"q\" <b>x</b> %%`, `;;`, `é ishikawa-beta`, `&amp;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      57,
      61
@@ -3968,7 +3968,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a4` at line 6, `Cause5` at line 7, `x y7` at line 9, `Long cause text8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Long cause text2`, `a4`, `Cause5`, `x y7`, `Long cause text8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      26,
      42
@@ -4044,7 +4044,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`B c <b>x</b> &amp;` at line 4), so it is read as a top-level cause: `B cishikawa-beta` at line 13. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`B c <b>x</b> &amp;`), so it is read as a top-level cause: `B cishikawa-beta`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      135,
      151
@@ -4088,7 +4088,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `Long cause text3` at line 5. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Long cause text2`, `Long cause text3`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      51,
      67
@@ -4226,7 +4226,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause2` at line 4), so it is read as a top-level cause: `Long cause text3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause2`), so it is read as a top-level cause: `Long cause text3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      39,
      55
@@ -4286,7 +4286,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`;` at line 7), so it is read as a top-level cause: `a é B c` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`;`), so it is read as a top-level cause: `a é B c`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      67,
      74
@@ -4358,7 +4358,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a3` at line 5, `Long cause text4` at line 6, `a5` at line 7, `Cause6` at line 8, `Long cause text7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Long cause text2`, `a3`, `Long cause text4`, `a5`, `Cause6`, `Long cause text7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      39,
      55
@@ -4402,7 +4402,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`\"q\";é` at line 3), so they are read as top-level causes: `&amp;` at line 4, `ishikawaishikawa-beta%%` at line 5. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`\"q\";é`), so they are read as top-level causes: `&amp;`, `ishikawaishikawa-beta%%`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      52,
      57
@@ -4506,7 +4506,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Long cause text6` at line 8, `a7` at line 9, `Cause9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Long cause text6`, `a7`, `Cause9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      96,
      112
@@ -4640,7 +4640,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Long cause text3` at line 5, `Cause4` at line 6, `a7` at line 9, `a8` at line 10, `Cause9` at line 11, `a11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Long cause text3`, `Cause4`, `a7`, `a8`, `Cause9`, `a11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      59,
      75
@@ -4698,7 +4698,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`é` at line 3), so it is read as a top-level cause: `B c` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`é`), so it is read as a top-level cause: `B c`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      27,
      30
@@ -4798,7 +4798,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Long cause text3` at line 5, `a9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Long cause text3`, `a9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      44,
      60
@@ -4876,7 +4876,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Long cause text5` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Long cause text5`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      78,
      94
@@ -4981,7 +4981,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a3` at line 5, `Long cause text5` at line 7, `a6` at line 8, `Cause7` at line 9, `Cause8` at line 10, `Long cause text9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Long cause text2`, `a3`, `Long cause text5`, `a6`, `Cause7`, `Cause8`, `Long cause text9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      28,
      44
@@ -5034,7 +5034,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`;` at line 7), so it is read as a top-level cause: `;%%` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`;`), so it is read as a top-level cause: `;%%`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      101,
      104
@@ -5222,7 +5222,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Long cause text4` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y2`, `Long cause text4`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      39,
      43
@@ -5471,7 +5471,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Cause3` at line 5, `x y4` at line 6, `a6` at line 8, `a7` at line 9, `Long cause text9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y2`, `Cause3`, `x y4`, `a6`, `a7`, `Long cause text9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      39,
      43
@@ -5517,7 +5517,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`&amp;` at line 7), so it is read as a top-level cause: `;` at line 9. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`&amp;`), so it is read as a top-level cause: `;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      87,
      88
@@ -5561,7 +5561,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Cause3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Cause3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      71,
      77
@@ -5652,7 +5652,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Long cause text5` at line 7, `a7` at line 9, `Long cause text9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Long cause text5`, `a7`, `Long cause text9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      73,
      89
@@ -5873,7 +5873,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `x y4` at line 6, `x y6` at line 8, `Long cause text10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Cause2`, `x y4`, `x y6`, `Long cause text10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      45,
      51
@@ -5910,7 +5910,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`<b>x</b>&amp;` at line 6), so it is read as a top-level cause: `&amp;` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`<b>x</b>&amp;`), so it is read as a top-level cause: `&amp;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      82,
      87
@@ -6005,7 +6005,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Long cause text3` at line 5, `Cause4` at line 6, `Cause8` at line 10, `a9` at line 11, `a10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y2`, `Long cause text3`, `Cause4`, `Cause8`, `a9`, `a10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      44
@@ -6070,7 +6070,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`;ishikawa` at line 4), so they are read as top-level causes: `<b>x</b>` at line 6, `aishikawa-beta` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`;ishikawa`), so they are read as top-level causes: `<b>x</b>`, `aishikawa-beta`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      69,
      77
@@ -6181,7 +6181,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `a5` at line 7, `a11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Cause2`, `a5`, `a11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      47,
      53
@@ -6251,7 +6251,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `Long cause text5` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Cause2`, `Long cause text5`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      32,
      38
@@ -6350,7 +6350,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `a3` at line 5, `x y4` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `a3`, `x y4`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      51,
      53
@@ -6443,7 +6443,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a4` at line 6, `x y5` at line 7, `Cause6` at line 8, `Cause7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Long cause text2`, `a4`, `x y5`, `Cause6`, `Cause7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      33,
      49
@@ -6492,7 +6492,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `Cause2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `Cause2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      40,
      46
@@ -6570,7 +6570,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`\"q\"` at line 8), so it is read as a top-level cause: `&amp;` at line 9. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`\"q\"`), so it is read as a top-level cause: `&amp;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      89,
      94
@@ -6635,7 +6635,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `x y3` at line 5. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Cause2`, `x y3`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      30,
      36
@@ -6730,7 +6730,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `a5` at line 7, `Cause6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `a5`, `Cause6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      46,
      48
@@ -6977,7 +6977,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text1` at line 3), so it is read as a top-level cause: `Long cause text4` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text1`), so it is read as a top-level cause: `Long cause text4`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      73,
      89
@@ -7042,7 +7042,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`<b>x</b>` at line 3), so they are read as top-level causes: `&amp;;` at line 4, `&amp;` at line 5, `\"q\"` at line 6, `B c ;` at line 9, `\"q\"<b>x</b>` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `&amp;;`, `&amp;`, `\"q\"`, `B c ;`, `\"q\"<b>x</b>`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      59,
      65
@@ -7147,7 +7147,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`&amp;<b>x</b>` at line 5), so they are read as top-level causes: `;` at line 6, `&amp;<b>x</b>&amp;` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`&amp;<b>x</b>`), so they are read as top-level causes: `;`, `&amp;<b>x</b>&amp;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      80,
      81
@@ -7381,7 +7381,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Long cause text4` at line 6, `Cause7` at line 9, `Long cause text8` at line 10, `x y9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `x y2`, `Long cause text4`, `Cause7`, `Long cause text8`, `x y9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      39,
      43
@@ -7480,7 +7480,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`;` at line 5), so they are read as top-level causes: `<b>x</b>\"q\"` at line 8, `a<b>x</b>` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`;`), so they are read as top-level causes: `<b>x</b>\"q\"`, `a<b>x</b>`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      76,
      87
@@ -7546,7 +7546,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`; \"q\"` at line 3), so it is read as a top-level cause: `<b>x</b>\"q\"%% c` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`; \"q\"`), so it is read as a top-level cause: `<b>x</b>\"q\"%% c`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      37,
      52
@@ -7618,7 +7618,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y4` at line 6, `Cause7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y4`, `Cause7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      73,
      77
@@ -7694,7 +7694,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`\"q\"%% c` at line 2), so they are read as top-level causes: `&amp; a é` at line 4, `éishikawa` at line 6, `<b>x</b> a` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`\"q\"%% c`), so they are read as top-level causes: `&amp; a é`, `éishikawa`, `<b>x</b> a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      58,
      67
@@ -7857,7 +7857,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`a` at line 7), so they are read as top-level causes: `é` at line 10, `\"q\"ishikawa` at line 13, `a` at line 16. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`a`), so they are read as top-level causes: `é`, `\"q\"ishikawa`, `a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      116,
      117
@@ -7929,7 +7929,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `a2` at line 4, `Cause3` at line 5, `Cause4` at line 6, `a6` at line 8, `x y8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `a2`, `Cause3`, `Cause4`, `a6`, `x y8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      42
@@ -7966,7 +7966,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`\"q\" ishikawa-beta ishika…` at line 3), so it is read as a top-level cause: `\"q\"%%&amp;` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`\"q\" ishikawa-beta ishika…`), so it is read as a top-level cause: `\"q\"%%&amp;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      55,
      65
@@ -8173,7 +8173,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `x y3` at line 5, `Cause5` at line 7, `x y7` at line 9, `Long cause text8` at line 10, `a9` at line 11, `Cause10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `x y3`, `Cause5`, `x y7`, `Long cause text8`, `a9`, `Cause10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      61,
      65
@@ -8242,7 +8242,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`B c%% c%%` at line 4), so they are read as top-level causes: `&amp;` at line 8, `a B c` at line 11, `<b>x</b>\"q\"\"q\"` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`B c%% c%%`), so they are read as top-level causes: `&amp;`, `a B c`, `<b>x</b>\"q\"\"q\"`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      80,
      85
@@ -8339,7 +8339,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y4` at line 6, `Cause6` at line 8, `Long cause text7` at line 9, `x y8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y4`, `Cause6`, `Long cause text7`, `x y8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      49,
      53
@@ -8396,7 +8396,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `Long cause text2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `Long cause text2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      38,
      54
@@ -8447,7 +8447,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`<b>x</b>` at line 4), so it is read as a top-level cause: `a` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`<b>x</b>`), so it is read as a top-level cause: `a`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      94,
      95
@@ -8530,7 +8530,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `x y2` at line 4, `x y4` at line 6, `Cause6` at line 8, `x y7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `x y2`, `x y4`, `Cause6`, `x y7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      27,
      31
@@ -8588,7 +8588,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`;` at line 3), so they are read as top-level causes: `a` at line 4, `<b>x</b>&amp;` at line 5, `a` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`;`), so they are read as top-level causes: `a`, `<b>x</b>&amp;`, `a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      27,
      28
@@ -8653,7 +8653,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `a3` at line 5, `Cause5` at line 7, `Long cause text6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `a3`, `Cause5`, `Long cause text6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      47,
      49
@@ -8890,7 +8890,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`;` at line 4), so it is read as a top-level cause: `<b>x</b>` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`;`), so it is read as a top-level cause: `<b>x</b>`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      82,
      90
@@ -8948,7 +8948,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 3), so it is read as a top-level cause: `x y3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `x y3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      60,
      64
@@ -9020,7 +9020,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`<b>x</b>` at line 3), so they are read as top-level causes: `a %%` at line 5, `a` at line 6, `B c\"q\"` at line 7, `&amp;` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `a %%`, `a`, `B c\"q\"`, `&amp;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      43,
      47
@@ -9078,7 +9078,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`a2` at line 4), so they are read as top-level causes: `x y4` at line 6, `Long cause text6` at line 8, `Cause7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`a2`), so they are read as top-level causes: `x y4`, `Long cause text6`, `Cause7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      60,
      64
@@ -9147,7 +9147,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`é` at line 4), so they are read as top-level causes: `<b>x</b>` at line 7, `<b>x</b>ishikawa` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`é`), so they are read as top-level causes: `<b>x</b>`, `<b>x</b>ishikawa`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      74,
      82
@@ -9308,7 +9308,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `x y8` at line 10, `Cause9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `x y8`, `Cause9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      82,
      86
@@ -9455,7 +9455,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`&amp;` at line 10), so they are read as top-level causes: `;` at line 14, `\"q\" &amp;` at line 15. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`&amp;`), so they are read as top-level causes: `;`, `\"q\" &amp;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      177,
      178
@@ -9555,7 +9555,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`a1` at line 3), so it is read as a top-level cause: `a8` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`a1`), so it is read as a top-level cause: `a8`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      110,
      112
@@ -9634,7 +9634,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`\"q\"` at line 3), so they are read as top-level causes: `&amp;` at line 4, `<b>x</b>\"q\"` at line 7, `\"q\"` at line 9, `a` at line 10, `B c;` at line 11, `aé` at line 12, `B c é` at line 15. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`\"q\"`), so they are read as top-level causes: `&amp;`, `<b>x</b>\"q\"`, `\"q\"`, `a`, `B c;`, `aé`, `B c é`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      54,
      59
@@ -9726,7 +9726,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`aB c;` at line 3), so it is read as a top-level cause: `é` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`aB c;`), so it is read as a top-level cause: `é`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      45,
      46
@@ -9858,7 +9858,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `a3` at line 5, `Long cause text4` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Cause2`, `a3`, `Long cause text4`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      28,
      34
@@ -10043,7 +10043,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Cause4` at line 6, `x y6` at line 8, `Long cause text8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Cause4`, `x y6`, `Long cause text8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      93,
      99
@@ -10368,7 +10368,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`Cause1` at line 2), so they are read as top-level causes: `x y3` at line 4, `a4` at line 5, `a5` at line 6, `Cause6` at line 7, `Long cause text7` at line 8, `a8` at line 9, `Long cause text9` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y3`, `a4`, `a5`, `Cause6`, `Long cause text7`, `a8`, `Long cause text9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      33,
      37
@@ -10498,7 +10498,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y4` at line 6, `Cause6` at line 8, `Cause7` at line 9, `x y8` at line 10, `Cause9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y4`, `Cause6`, `Cause7`, `x y8`, `Cause9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      82,
      86
@@ -10551,7 +10551,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`&amp;B c` at line 6), so it is read as a top-level cause: `&amp;<b>x</b>` at line 11. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`&amp;B c`), so it is read as a top-level cause: `&amp;<b>x</b>`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      92,
      105
@@ -10798,7 +10798,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`<b>x</b>ishikawa-beta` at line 3), so it is read as a top-level cause: `&amp;` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`<b>x</b>ishikawa-beta`), so it is read as a top-level cause: `&amp;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      87,
      92
@@ -10871,7 +10871,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`<b>x</b> B c` at line 6), so it is read as a top-level cause: `;%%ishikawa-beta` at line 9. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`<b>x</b> B c`), so it is read as a top-level cause: `;%%ishikawa-beta`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      115,
      131
@@ -10968,7 +10968,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`<b>x</b>` at line 6), so they are read as top-level causes: `B c  %% c` at line 7, `é` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `B c  %% c`, `é`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      59,
      82
@@ -11070,7 +11070,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`<b>x</b>` at line 4), so they are read as top-level causes: `<b>x</b>` at line 5, `\"q\"é&amp;` at line 6, `é` at line 10, `\"q\"ishikawa-beta` at line 11, `aishikawa-beta` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `<b>x</b>`, `\"q\"é&amp;`, `é`, `\"q\"ishikawa-beta`, `aishikawa-beta`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      56,
      64
@@ -11160,7 +11160,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Long cause text2` at line 4), so it is read as a top-level cause: `a6` at line 8. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Long cause text2`), so it is read as a top-level cause: `a6`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      92,
      94
@@ -11227,7 +11227,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`;ishikawa` at line 6), so they are read as top-level causes: `&amp;` at line 10, `é` at line 12, `&amp;%%a` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`;ishikawa`), so they are read as top-level causes: `&amp;`, `é`, `&amp;%%a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      97,
      102
@@ -11264,7 +11264,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 3), so it is read as a top-level cause: `Long cause text2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `Long cause text2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      49,
      65
@@ -11380,7 +11380,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a5` at line 7, `x y6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Long cause text2`, `a5`, `x y6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      23,
      39
@@ -11485,7 +11485,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `x y4` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `x y4`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      41,
      45
@@ -11545,7 +11545,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`;` at line 3), so they are read as top-level causes: `;ishikawa-beta` at line 6, `\"q\"` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`;`), so they are read as top-level causes: `;ishikawa-beta`, `\"q\"`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      72,
      86
@@ -11760,7 +11760,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Cause4` at line 6, `x y5` at line 7, `x y6` at line 8, `Cause9` at line 11, `Long cause text10` at line 12, `Cause11` at line 13. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `x y2`, `Cause4`, `x y5`, `x y6`, `Cause9`, `Long cause text10`, `Cause11`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      49,
      53
@@ -11827,7 +11827,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`é` at line 3), so they are read as top-level causes: `\"q\" ishikawa <b>x</b>` at line 7, `;ishikawa` at line 9, `ishikawaishikawa-beta` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`é`), so they are read as top-level causes: `\"q\" ishikawa <b>x</b>`, `;ishikawa`, `ishikawaishikawa-beta`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      60,
      81
@@ -11899,7 +11899,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `a4` at line 6, `Long cause text5` at line 7, `a6` at line 8, `Cause7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Cause2`, `a4`, `Long cause text5`, `a6`, `Cause7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      32,
      38
@@ -12052,7 +12052,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 2), so it is read as a top-level cause: `Cause5` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `Cause5`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      80,
      86
@@ -12103,7 +12103,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`;` at line 4), so they are read as top-level causes: `B c %% ishikawa` at line 5, `B c` at line 8, `;` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`;`), so they are read as top-level causes: `B c %% ishikawa`, `B c`, `;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      41,
      56
@@ -12182,7 +12182,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y2` at line 4, `Long cause text3` at line 5, `Long cause text4` at line 6, `Long cause text5` at line 7, `Long cause text6` at line 8, `Long cause text7` at line 9, `x y8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y2`, `Long cause text3`, `Long cause text4`, `Long cause text5`, `Long cause text6`, `Long cause text7`, `x y8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      44
@@ -12259,7 +12259,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `Long cause text5` at line 7, `Cause6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Long cause text2`, `Long cause text5`, `Cause6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      41,
      57
@@ -12317,7 +12317,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`é%%` at line 5), so they are read as top-level causes: `<b>x</b>&amp;` at line 7, `B c` at line 8, `;;ishikawa` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`é%%`), so they are read as top-level causes: `<b>x</b>&amp;`, `B c`, `;;ishikawa`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      25,
      52
@@ -12386,7 +12386,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `a2` at line 4, `a3` at line 5, `Long cause text4` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `a2`, `a3`, `Long cause text4`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      30,
      32
@@ -12544,7 +12544,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `a5` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `a5`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      73,
      75
@@ -12614,7 +12614,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 3), so it is read as a top-level cause: `a2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `a2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      30,
      32
@@ -12730,7 +12730,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `a3` at line 5, `Cause4` at line 6, `x y5` at line 7, `x y6` at line 8, `x y7` at line 9, `Cause8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `a3`, `Cause4`, `x y5`, `x y6`, `x y7`, `Cause8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      63,
      65
@@ -12841,7 +12841,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`x y1` at line 2), so they are read as top-level causes: `Long cause text2` at line 3, `Long cause text5` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Long cause text2`, `Long cause text5`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      12,
      28
@@ -12894,7 +12894,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`<b>x</b>` at line 7), so they are read as top-level causes: `; a a` at line 10, `&amp;` at line 14. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `; a a`, `&amp;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      111,
      116
@@ -12931,7 +12931,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `x y3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `x y3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      48,
      52
@@ -13030,7 +13030,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "6 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `x y3` at line 5, `a4` at line 6, `x y5` at line 7, `Long cause text6` at line 8, `x y8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "6 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Cause2`, `x y3`, `a4`, `x y5`, `Long cause text6`, `x y8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      31,
      37
@@ -13083,7 +13083,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`B c` at line 11), so they are read as top-level causes: `aishikawa` at line 14, `ishikawaa` at line 16. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`B c`), so they are read as top-level causes: `aishikawa`, `ishikawaa`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      129,
      138
@@ -13120,7 +13120,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `a2` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `a2`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      30,
      32
@@ -13185,7 +13185,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`\"q\"%%` at line 5), so they are read as top-level causes: `;<b>x</b>é` at line 6, `B c` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`\"q\"%%`), so they are read as top-level causes: `;<b>x</b>é`, `B c`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      62,
      72
@@ -13238,7 +13238,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`x y2` at line 4), so they are read as top-level causes: `Cause3` at line 5, `Cause4` at line 6. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`x y2`), so they are read as top-level causes: `Cause3`, `Cause4`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      46
@@ -13369,7 +13369,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`<b>x</b>` at line 4), so they are read as top-level causes: `é` at line 5, `é<b>x</b>` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `é`, `é<b>x</b>`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      45,
      46
@@ -13593,7 +13593,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 3), so it is read as a top-level cause: `a11` at line 13. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `a11`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      154,
      157
@@ -13692,7 +13692,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `Long cause text4` at line 6, `a5` at line 7, `x y6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Cause2`, `Long cause text4`, `a5`, `x y6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      39,
      45
@@ -13787,7 +13787,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Cause2` at line 4), so they are read as top-level causes: `x y4` at line 6, `Cause5` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Cause2`), so they are read as top-level causes: `x y4`, `Cause5`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      73,
      77
@@ -13850,7 +13850,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `x y3` at line 5. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Long cause text2`, `x y3`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      38,
      54
@@ -13963,7 +13963,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Cause3` at line 5, `Cause4` at line 6, `x y5` at line 7, `a6` at line 8, `Long cause text7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Cause3`, `Cause4`, `x y5`, `a6`, `Long cause text7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      83,
      89
@@ -14000,7 +14000,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`é` at line 8), so it is read as a top-level cause: `;` at line 10. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`é`), so it is read as a top-level cause: `;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      82,
      83
@@ -14086,7 +14086,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "7 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `x y3` at line 5, `x y5` at line 7, `Long cause text6` at line 8, `Cause7` at line 9, `a8` at line 10, `a10` at line 12. Indent them at least as deep as the first cause to nest them.",
+    "message": "7 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `Long cause text2`, `x y3`, `x y5`, `Long cause text6`, `Cause7`, `a8`, `a10`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      26,
      42
@@ -14144,7 +14144,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`; &amp;` at line 4), so it is read as a top-level cause: `é` at line 8. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`; &amp;`), so it is read as a top-level cause: `é`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      51,
      52
@@ -14303,7 +14303,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`x y1` at line 3), so it is read as a top-level cause: `a5` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`x y1`), so it is read as a top-level cause: `a5`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      48,
      50
@@ -14380,7 +14380,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `x y3` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `x y3`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      35,
      39
@@ -14484,7 +14484,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`x y1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `Long cause text4` at line 6, `Cause5` at line 7. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`x y1`), so they are read as top-level causes: `Long cause text2`, `Long cause text4`, `Cause5`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      56
@@ -14537,7 +14537,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`<b>x</b>` at line 5), so they are read as top-level causes: `<b>x</b>\t\"q\"` at line 7, `é  ;` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`<b>x</b>`), so they are read as top-level causes: `<b>x</b>\t\"q\"`, `é  ;`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      86,
      98
@@ -14588,7 +14588,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`Cause1` at line 3), so it is read as a top-level cause: `a4` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`Cause1`), so it is read as a top-level cause: `a4`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      70,
      72
@@ -14711,7 +14711,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`a<b>x</b>` at line 4), so they are read as top-level causes: `; ishikawa-beta %%` at line 10, `\"q\"\"q\"ishikawa-beta` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`a<b>x</b>`), so they are read as top-level causes: `; ishikawa-beta %%`, `\"q\"\"q\"ishikawa-beta`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      112,
      130
@@ -14783,7 +14783,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`a2` at line 4), so they are read as top-level causes: `x y3` at line 5, `Cause5` at line 7, `Long cause text7` at line 9, `Cause8` at line 10. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`a2`), so they are read as top-level causes: `x y3`, `Cause5`, `Long cause text7`, `Cause8`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      40,
      44
@@ -14918,7 +14918,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`é` at line 4), so it is read as a top-level cause: `é` at line 13. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`é`), so it is read as a top-level cause: `é`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      173,
      174
@@ -14997,7 +14997,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `a2` at line 4, `Cause4` at line 6, `Long cause text5` at line 7, `Long cause text6` at line 8, `Long cause text7` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `a2`, `Cause4`, `Long cause text5`, `Long cause text6`, `Long cause text7`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      38,
      40
@@ -15074,7 +15074,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `x y2` at line 4, `a6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `x y2`, `a6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      23,
      27
@@ -15132,7 +15132,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`\"q\";` at line 5), so they are read as top-level causes: `aB c` at line 7, `a` at line 9. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`\"q\";`), so they are read as top-level causes: `aB c`, `a`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      58,
      76
@@ -15250,7 +15250,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `a2` at line 4, `Long cause text3` at line 5. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `a2`, `Long cause text3`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      47,
      49
@@ -15324,7 +15324,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "2 causes are indented less than the first cause (`é B c` at line 4), so they are read as top-level causes: `aishikawa-beta` at line 6, `B c<b>x</b>` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "2 causes are indented less than the first cause (`é B c`), so they are read as top-level causes: `aishikawa-beta`, `B c<b>x</b>`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      82,
      96
@@ -15389,7 +15389,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Cause2` at line 4, `Cause4` at line 6, `Long cause text6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Cause2`, `Cause4`, `Long cause text6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      48,
      54
@@ -15472,7 +15472,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`&amp; \"q\"` at line 5), so it is read as a top-level cause: `;` at line 6. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`&amp; \"q\"`), so it is read as a top-level cause: `;`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      79,
      80
@@ -15616,7 +15616,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`B cishikawa-beta` at line 4), so it is read as a top-level cause: `a` at line 7. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`B cishikawa-beta`), so it is read as a top-level cause: `a`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      82,
      83
@@ -15760,7 +15760,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "4 causes are indented less than the first cause (`a1` at line 3), so they are read as top-level causes: `a2` at line 4, `Long cause text7` at line 9, `x y8` at line 10, `a9` at line 11. Indent them at least as deep as the first cause to nest them.",
+    "message": "4 causes are indented less than the first cause (`a1`), so they are read as top-level causes: `a2`, `Long cause text7`, `x y8`, `a9`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      43,
      45
@@ -15847,7 +15847,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "5 causes are indented less than the first cause (`Cause1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `x y3` at line 5, `Cause4` at line 6, `Long cause text5` at line 7, `a6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "5 causes are indented less than the first cause (`Cause1`), so they are read as top-level causes: `Long cause text2`, `x y3`, `Cause4`, `Long cause text5`, `a6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      48,
      64
@@ -15965,7 +15965,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`é` at line 3), so it is read as a top-level cause: `é<b>x</b>` at line 4. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`é`), so it is read as a top-level cause: `é<b>x</b>`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      21,
      30
@@ -16030,7 +16030,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "3 causes are indented less than the first cause (`Long cause text1` at line 3), so they are read as top-level causes: `Long cause text2` at line 4, `a3` at line 5, `a6` at line 8. Indent them at least as deep as the first cause to nest them.",
+    "message": "3 causes are indented less than the first cause (`Long cause text1`), so they are read as top-level causes: `Long cause text2`, `a3`, `a6`. Indent them at least as deep as the first cause to nest them.",
     "range": [
      48,
      64
@@ -16067,7 +16067,7 @@
    {
     "code": "ISHIKAWA_INDENT_CLAMPED",
     "severity": "warning",
-    "message": "A cause is indented less than the first cause (`ishikawaishikawa` at line 3), so it is read as a top-level cause: `B c\"q\"` at line 5. Indent it at least as deep as the first cause to nest it.",
+    "message": "A cause is indented less than the first cause (`ishikawaishikawa`), so it is read as a top-level cause: `B c\"q\"`. Indent it at least as deep as the first cause to nest it.",
     "range": [
      43,
      49

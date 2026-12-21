@@ -2,10 +2,10 @@
 
 Read from the npm tarballs of `mermaid`, `@mermaid-js/core`, `@mermaid-js/diagram-flowchart`,
 `@mermaid-js/diagram-pie` and `@mermaid-js/diagram-sequence` at `13.0.0-alpha.1` (2026-11-08). The `dist` JavaScript is
-unminified, with comments, so it ports well. naiad is pinned to `13.0.0-beta.6` (2026-12-11)
-since; what alpha.2, alpha.3, alpha.4, beta.5 and beta.6 changed is under "Mermaid 13.0.0-alpha.2",
-"Mermaid 13.0.0-alpha.3", "Mermaid 13.0.0-alpha.4", "Mermaid 13.0.0-beta.5" and "Mermaid
-13.0.0-beta.6" below.
+unminified, with comments, so it ports well. naiad is pinned to `13.0.0` (2026-12-16) since;
+what alpha.2, alpha.3, alpha.4, beta.5, beta.6 and the stable release changed is under "Mermaid
+13.0.0-alpha.2", "Mermaid 13.0.0-alpha.3", "Mermaid 13.0.0-alpha.4", "Mermaid 13.0.0-beta.5",
+"Mermaid 13.0.0-beta.6" and "Mermaid 13.0.0" below.
 
 ## Pipeline
 
@@ -192,6 +192,49 @@ besides `data-mermaid-version`. What changed, and what naiad does about it:
   though every case upstream rejects but five is rejected by naiad too. Each is now ported from
   v13, one PR each, and no experimental crate is left.
 - ASCII measurer: a fast path for printable ASCII and box drawing (same result).
+
+## Mermaid 13.0.0
+
+Released 2026-12-16 (`latest`). Every `@mermaid-js` package is now at 13.0.0, so the plugins
+finally share core's number; there are no new diagram types. Against beta.6, 908 goldens change
+beyond the two lines every SVG gains. The changes, in naiad:
+
+- **SVG root.** The root `<svg>` carries `id` (the render id); `info` prints the new version.
+  A diagram with an animated (step) edge writes `data-p` and a `prefers-reduced-motion` rule
+  that hides the step dots and highlights (`reducedMotion`); `dur` values are written as
+  `toFixed(6)` trimmed.
+- **Edge labels (D943).** Graph edge labels sit on the label's anchor, without beta.6's ink
+  lift (about 1.27 px lower at 14 px), in flowchart, class, state, er, requirement, c4, block,
+  swimlane, agentflow and usecase.
+- **Themes.** The redux family's font stack is `"Recursive Variable", Recursive` again before
+  the default stack (D929); `default` keeps the Arimo stack. Sequence arrowheads move their tip
+  by a pixel; ZenUML reads `--_z*` theme variables.
+- **Diagnostics.** Messages no longer name a line ("at line N", "the one at line N"): the range
+  says where. A diagnostic at the end of the text is clamped to the text's length (D947).
+  Upstream also attaches `related` notes ("The text ends here.", "First declared here."); naiad's
+  `Diagnostic` has no such field yet, so they are left out.
+- **Headers (D946).** `radar`, `treeView`, `venn`, `wardley`, `cynefin`, `usecase`, `swimlane`
+  and the railroad variants are detected without their `-beta` suffix (which still works).
+- **Config.** `cdnBase` is gone. Secure keys are stripped before the `look` check, so their
+  warnings come first. State, er, kanban, mindmap, requirement and architecture default
+  `markdownAlwaysOn` to true at the diagram level when the root option is unset.
+- **Preprocess and YAML.** Blank lines before a second closed front-matter block are skipped
+  (#8985); the front-matter closer loop follows D940; YAML trims only ASCII blanks.
+- **Layout.** Title clearance (`clear_titles`) gains a half-pixel slack and a fallback
+  (D917). The swimlane layout gains nested group titles, spike removal and edge-end cropping.
+  Labels interleave text runs and inline boxes (#9293).
+- **Diagrams.** Flowchart step badges and travelling dots (`stepNumbers`, `stepDuration`); xychart
+  clips lines to the plot (D935); pie lays its legend in columns (D616, D942); timeline honours
+  author `cScale` overrides (D949); C4 routes elbows around boundary headers; block draws
+  rounded diamonds; ZenUML is rewritten around upstream's Core layout (`ZENUML_INCOMPLETE`,
+  `ZENUML_INVALID_GROUP_COLOR`); text output warns about dropped inline styles and edge
+  animation, and theme warnings come before a diagram's own.
+- Not ported (no golden covers them):
+  - text output for the diagrams that gained it (mindmap, architecture, class, state, gantt,
+    pie, timeline, gitGraph, journey, quadrant, sankey, xychart, eventmodeling, radar, treemap,
+    venn, wardley, cynefin, zenuml), and styled text output (`styleCells`, canvas ownership);
+  - `related` diagnostic notes;
+  - treemap's leaf label fitting with values, `subGraphTitleMargin.top`, label `minWidth` (D930).
 
 ## Mermaid 13.0.0-beta.6
 

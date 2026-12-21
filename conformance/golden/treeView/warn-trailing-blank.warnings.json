@@ -1,6 +1,6 @@
 [
   {
     "code": "TREEVIEW_TRAILING_BLANK",
-    "message": "This node is indented by the blanks before it, and there is a blank at the end of line 2: a treeView reads the blanks before a name as its indent, wherever they are. Remove it."
+    "message": "This node is indented by the blanks before it, and there is a blank at the end of the line: a treeView reads the blanks before a name as its indent, wherever they are. Remove it."
   }
 ]

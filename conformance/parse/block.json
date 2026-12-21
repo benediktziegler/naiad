@@ -667,7 +667,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed block arrow: the `<[` at line 2 has no closing `]>(…)`. Add `]>(…)` after its text.",
+    "message": "Unclosed block arrow: the `<[` has no closing `]>(…)`. Add `]>(…)` after its text.",
     "range": [
      14,
      16
@@ -698,7 +698,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      16,
      17
@@ -1034,7 +1034,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      18,
      19
@@ -1065,7 +1065,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unfinished edge: the `--` at line 2 takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
+    "message": "Unfinished edge: the `--` takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
     "range": [
      15,
      18
@@ -1096,7 +1096,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unfinished edge: the `--` at line 2 takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
+    "message": "Unfinished edge: the `--` takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
     "range": [
      15,
      18
@@ -1560,7 +1560,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      13,
      19
@@ -2168,7 +2168,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      15,
      16
@@ -2199,7 +2199,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      14,
      15
@@ -2540,7 +2540,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `>` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `>` has no closing `]`. Add `]` after its text.",
     "range": [
      20,
      21
@@ -2947,7 +2947,7 @@
    {
     "code": "UNCLOSED_LABEL",
     "severity": "error",
-    "message": "Unfinished edge: the `<--` at line 4 takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
+    "message": "Unfinished edge: the `<--` takes a quoted label and a closing link, as in `a -- \"text\" --> b`.",
     "range": [
      35,
      39
@@ -4003,7 +4003,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 7 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      116,
      117
@@ -5058,7 +5058,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 4 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      101,
      102
@@ -5860,7 +5860,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 8 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      223,
      224
@@ -6586,7 +6586,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      50,
      56
@@ -6604,7 +6604,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      189,
      194
@@ -7181,7 +7181,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      8,
      14
@@ -9583,7 +9583,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      56,
      57
@@ -10465,7 +10465,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      50,
      55
@@ -10501,7 +10501,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      129,
      135
@@ -11127,7 +11127,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 7 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      144,
      149
@@ -11136,7 +11136,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 7 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      150,
      156
@@ -11287,7 +11287,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      31,
      36
@@ -11594,7 +11594,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      133,
      139
@@ -12834,7 +12834,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 8 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      204,
      206
@@ -13356,7 +13356,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      36,
      41
@@ -13515,7 +13515,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      19,
      25
@@ -13660,7 +13660,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      63,
      68
@@ -13815,7 +13815,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      80,
      85
@@ -14212,7 +14212,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      61,
      66
@@ -14580,7 +14580,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 3 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      12,
      13
@@ -15561,7 +15561,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 7 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      203,
      209
@@ -15708,7 +15708,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      14,
      19
@@ -15717,7 +15717,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      54,
      60
@@ -15944,7 +15944,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      15,
      16
@@ -16098,7 +16098,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 8 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      127,
      133
@@ -16107,7 +16107,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      140,
      145
@@ -16304,7 +16304,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      83,
      89
@@ -17030,7 +17030,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `>` at line 9 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `>` has no closing `]`. Add `]` after its text.",
     "range": [
      167,
      168
@@ -17166,7 +17166,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 9 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      155,
      156
@@ -17505,7 +17505,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 10 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      131,
      132
@@ -17673,7 +17673,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      27,
      33
@@ -17796,7 +17796,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      21,
      27
@@ -18335,7 +18335,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      25,
      31
@@ -18759,7 +18759,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 6 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      112,
      113
@@ -19468,7 +19468,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 8 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      138,
      139
@@ -20064,7 +20064,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 7 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      134,
      135
@@ -20429,7 +20429,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 7 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      52,
      58
@@ -20594,7 +20594,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      12,
      17
@@ -20787,7 +20787,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 8 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      183,
      189
@@ -22418,7 +22418,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      12,
      18
@@ -22427,7 +22427,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      63,
      69
@@ -23365,7 +23365,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      13,
      18
@@ -23600,7 +23600,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      29,
      35
@@ -23609,7 +23609,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 8 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      62,
      67
@@ -24003,7 +24003,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      35,
      40
@@ -24012,7 +24012,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      45,
      51
@@ -24021,7 +24021,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 7 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      62,
      68
@@ -24675,7 +24675,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 4 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      69,
      70
@@ -25040,7 +25040,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      57,
      62
@@ -25058,7 +25058,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      107,
      112
@@ -25294,7 +25294,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 10 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      116,
      122
@@ -26704,7 +26704,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 8 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      177,
      183
@@ -26713,7 +26713,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      214,
      220
@@ -26722,7 +26722,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      222,
      228
@@ -26946,7 +26946,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      8,
      14
@@ -27535,7 +27535,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      39,
      44
@@ -28239,7 +28239,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      9,
      15
@@ -28248,7 +28248,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      36,
      41
@@ -28838,7 +28838,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      51,
      57
@@ -28858,7 +28858,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      10,
      11
@@ -29579,7 +29579,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      8,
      14
@@ -30438,7 +30438,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 9 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      187,
      188
@@ -30534,7 +30534,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      57,
      63
@@ -30552,7 +30552,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      78,
      83
@@ -31161,7 +31161,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 8 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      116,
      122
@@ -31932,7 +31932,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 7 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      147,
      148
@@ -32739,7 +32739,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 9 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      140,
      141
@@ -34511,7 +34511,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      97,
      102
@@ -34807,7 +34807,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 4 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      79,
      80
@@ -35023,7 +35023,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 6 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      84,
      85
@@ -35365,7 +35365,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      12,
      18
@@ -35751,7 +35751,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      127,
      132
@@ -35919,7 +35919,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 9 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      124,
      126
@@ -36249,7 +36249,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `{` at line 9 has no closing `}`. Add `}` after its text.",
+    "message": "Unclosed shape: the `{` has no closing `}`. Add `}` after its text.",
     "range": [
      117,
      118
@@ -36498,7 +36498,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 5 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      73,
      74
@@ -36577,7 +36577,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 7 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      85,
      86
@@ -37412,7 +37412,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      13,
      18
@@ -37430,7 +37430,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      153,
      158
@@ -37721,7 +37721,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 8 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      176,
      177
@@ -38217,7 +38217,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 11 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      171,
      177
@@ -38961,7 +38961,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 3 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      48,
      49
@@ -39139,7 +39139,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      93,
      99
@@ -39917,7 +39917,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 7 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      238,
      239
@@ -40174,7 +40174,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 10 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      187,
      192
@@ -40922,7 +40922,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 2 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      8,
      14
@@ -40971,7 +40971,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 8 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      147,
      148
@@ -41327,7 +41327,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 3 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      12,
      17
@@ -41336,7 +41336,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      22,
      28
@@ -41345,7 +41345,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      37,
      43
@@ -41434,7 +41434,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 6 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      160,
      161
@@ -41919,7 +41919,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 5 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      70,
      75
@@ -41928,7 +41928,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 9 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      125,
      131
@@ -41979,7 +41979,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 6 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      179,
      185
@@ -43024,7 +43024,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 9 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      161,
      162
@@ -43126,7 +43126,7 @@
    {
     "code": "UNCLOSED_BLOCK",
     "severity": "error",
-    "message": "Unclosed composite: the `block` at line 4 has no `end`. Add `end` after its last statement.",
+    "message": "Unclosed composite: the `block` has no `end`. Add `end` after its last statement.",
     "range": [
      77,
      83
@@ -43391,7 +43391,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      8,
      9

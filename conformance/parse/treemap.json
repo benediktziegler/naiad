@@ -892,7 +892,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      8,
      16
@@ -946,7 +946,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank before the `%%` comment on line 3, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
+    "message": "Unexpected blank: there is a blank before the `%%` comment, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
     "range": [
      27,
      28
@@ -968,7 +968,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 2 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      8,
      9
@@ -1054,7 +1054,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank at the end of line 2, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
+    "message": "Unexpected blank: there is a blank at the end of the line, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
     "range": [
      14,
      17
@@ -1086,7 +1086,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 3 holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
     "range": [
      15,
      18
@@ -1624,7 +1624,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 3 holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
     "range": [
      41,
      46
@@ -1794,7 +1794,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 5 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      57,
      59
@@ -1873,7 +1873,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 7 holds only blanks, which a treemap reads as the indent of the next row, and `title T \"B c\"` is not a row. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and `title T \"B c\"` is not a row. Remove the blanks.",
     "range": [
      102,
      107
@@ -2178,7 +2178,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank at the end of line 2, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove it.",
+    "message": "Unexpected blank: there is a blank at the end of the line, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove it.",
     "range": [
      14,
      15
@@ -2214,7 +2214,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 7 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      82,
      90
@@ -2223,7 +2223,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 9 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      111,
      112
@@ -2339,7 +2339,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      78,
      86
@@ -2608,7 +2608,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      72,
      80
@@ -2626,7 +2626,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 8 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      93,
      94
@@ -2995,7 +2995,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      8,
      16
@@ -3422,7 +3422,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 7 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      102,
      103
@@ -3449,7 +3449,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 11 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      172,
      174
@@ -3610,7 +3610,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 2 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      12,
      13
@@ -3999,7 +3999,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 2 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      13,
      14
@@ -4026,7 +4026,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 5 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      70,
      74
@@ -4142,7 +4142,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 5 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      69,
      70
@@ -4963,7 +4963,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      85,
      93
@@ -4972,7 +4972,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 8 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      125,
      133
@@ -5293,7 +5293,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 2 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      10,
      18
@@ -5474,7 +5474,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 7 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      81,
      82
@@ -5618,7 +5618,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 6 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      62,
      63
@@ -5877,7 +5877,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 8 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      61,
      62
@@ -6556,7 +6556,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 6 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      72,
      76
@@ -6574,7 +6574,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 8 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      94,
      96
@@ -6990,7 +6990,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 9 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      90,
      91
@@ -7142,7 +7142,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      49,
      57
@@ -7438,7 +7438,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 3 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      59,
      60
@@ -7590,7 +7590,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      64,
      72
@@ -7670,7 +7670,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      49,
      57
@@ -9399,7 +9399,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 9 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      121,
      124
@@ -9535,7 +9535,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 6 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      83,
      91
@@ -9679,7 +9679,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 5 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      87,
      88
@@ -10168,7 +10168,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 13 holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
     "range": [
      231,
      233
@@ -10583,7 +10583,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank at the end of line 4, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
+    "message": "Unexpected blank: there is a blank at the end of the line, which a treemap reads as the indent of the next row, and no row follows it. Remove it.",
     "range": [
      40,
      42
@@ -11846,7 +11846,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 6 holds only blanks, which a treemap reads as the indent of the next row, and `:` is not a row. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and `:` is not a row. Remove the blanks.",
     "range": [
      62,
      67
@@ -12334,7 +12334,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 11 holds only blanks, which a treemap reads as the indent of the next row, and `accDescr: d accDescr: d` is not a row. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and `accDescr: d accDescr: d` is not a row. Remove the blanks.",
     "range": [
      151,
      156
@@ -12512,7 +12512,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 3 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      29,
      34
@@ -12654,7 +12654,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 10 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      131,
      136
@@ -12896,7 +12896,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      13,
      21
@@ -12914,7 +12914,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      73,
      81
@@ -13059,7 +13059,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 6 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      53,
      54
@@ -13239,7 +13239,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 12 holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
     "range": [
      130,
      135
@@ -13793,7 +13793,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      49,
      57
@@ -14063,7 +14063,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      31,
      39
@@ -14099,7 +14099,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 7 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      113,
      114
@@ -14108,7 +14108,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 8 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      132,
      140
@@ -14216,7 +14216,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 3 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      16,
      24
@@ -14496,7 +14496,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank before the `%%` comment on line 3, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove it.",
+    "message": "Unexpected blank: there is a blank before the `%%` comment, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove it.",
     "range": [
      17,
      18
@@ -14628,7 +14628,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 5 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      72,
      73
@@ -14827,7 +14827,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 9 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      108,
      114
@@ -16076,7 +16076,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 6 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      48,
      49
@@ -16348,7 +16348,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 8 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      80,
      86
@@ -16544,7 +16544,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 3 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      28,
      29
@@ -16970,7 +16970,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 4 holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and no row follows it. Remove the blanks.",
     "range": [
      41,
      46
@@ -17087,7 +17087,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: there is a blank at the end of line 10, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove it.",
+    "message": "Unexpected blank: there is a blank at the end of the line, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove it.",
     "range": [
      182,
      183
@@ -17096,7 +17096,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 11 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      186,
      187
@@ -17700,7 +17700,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 4 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      51,
      59
@@ -17709,7 +17709,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      88,
      96
@@ -17852,7 +17852,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 2 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      13,
      14
@@ -18284,7 +18284,7 @@
    {
     "code": "STRAY_BLANK",
     "severity": "error",
-    "message": "Unexpected blank: line 10 holds only blanks, which a treemap reads as the indent of the next row, and this row has an indent of its own. Remove the blanks.",
+    "message": "Unexpected blank: this line holds only blanks, which a treemap reads as the indent of the next row, and the next row has an indent of its own. Remove the blanks.",
     "range": [
      156,
      162
@@ -18699,7 +18699,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed name: the `\"` at line 4 has no closing `\"`. Add `\"` after the name.",
+    "message": "Unclosed name: the `\"` has no closing `\"`. Add `\"` after the name.",
     "range": [
      32,
      33
@@ -18708,7 +18708,7 @@
    {
     "code": "UNCLOSED_ACC_DESCR",
     "severity": "error",
-    "message": "Unclosed accessible description: the `accDescr {` at line 5 has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
+    "message": "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.",
     "range": [
      72,
      80

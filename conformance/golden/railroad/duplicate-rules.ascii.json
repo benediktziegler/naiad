@@ -4,7 +4,7 @@
   "warnings": [
     {
       "code": "RAILROAD_DUPLICATE_RULE",
-      "message": "The rule `x` is already defined at line 2: both definitions are drawn."
+      "message": "The rule `x` is already defined: both definitions are drawn."
     }
   ]
 }

@@ -3142,8 +3142,8 @@
    {
     "code": "YAML_SYNTAX",
     "severity": "error",
-    "start": 4,
-    "end": 5
+    "start": 16,
+    "end": 17
    }
   ]
  },
@@ -3864,7 +3864,7 @@
  },
  {
   "src": "    a:  ",
-  "value": "{\"a\":null}",
+  "value": "{\"a\":\" \"}",
   "diagnostics": []
  },
  {
@@ -6238,7 +6238,7 @@
  },
  {
   "src": "-  x: 1",
-  "value": "[{\"x\":1}]",
+  "value": "[{\" x\":1}]",
   "diagnostics": []
  },
  {
@@ -6255,12 +6255,12 @@
  },
  {
   "src": "- 　k: [1, 2]",
-  "value": "[{\"k\":[1,2]}]",
+  "value": "[{\"　k\":[1,2]}]",
   "diagnostics": []
  },
  {
   "src": "l:\n  -  x:\n  -  y: z",
-  "value": "{\"l\":[{\"x\":null},{\"y\":\"z\"}]}",
+  "value": "{\"l\":[{\" x\":null},{\" y\":\"z\"}]}",
   "diagnostics": []
  }
 ]

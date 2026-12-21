@@ -1,6 +1,6 @@
 [
   {
     "code": "VENN_UNKNOWN_TARGET",
-    "message": "Not drawn: the text node `nowhere` at line 4 and the text node `ghost` at line 5 name no declared set, overlap or text node. Declare it with `set` or `union`."
+    "message": "Not drawn: the text node `nowhere` and the text node `ghost` name no declared set, overlap or text node. Declare it with `set` or `union`."
   }
 ]

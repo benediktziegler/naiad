@@ -871,7 +871,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      14,
      15
@@ -903,7 +903,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 2 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      14,
      15
@@ -989,7 +989,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"` at line 2 has no closing `\"`. Add `\"` after its text.",
+    "message": "Unclosed string: the `\"` has no closing `\"`. Add `\"` after its text.",
     "range": [
      15,
      16
@@ -1021,7 +1021,7 @@
    {
     "code": "UNCLOSED_STRING",
     "severity": "error",
-    "message": "Unclosed string: the `\"`` at line 2 has no closing ``\"`. Add ``\"` after its text.",
+    "message": "Unclosed string: the `\"`` has no closing ``\"`. Add ``\"` after its text.",
     "range": [
      15,
      17
@@ -1175,7 +1175,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 3 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      19,
      26
@@ -4581,7 +4581,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 3 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      15,
      16
@@ -5251,7 +5251,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `-)` at line 5 has no closing `(-`. Add `(-` after its text.",
+    "message": "Unclosed shape: the `-)` has no closing `(-`. Add `(-` after its text.",
     "range": [
      46,
      48
@@ -5913,7 +5913,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `-)` at line 5 has no closing `(-`. Add `(-` after its text.",
+    "message": "Unclosed shape: the `-)` has no closing `(-`. Add `(-` after its text.",
     "range": [
      42,
      44
@@ -6189,7 +6189,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 6 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      67,
      74
@@ -6808,7 +6808,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 10 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      113,
      114
@@ -7166,7 +7166,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `))` at line 2 has no closing `((`. Add `((` after its text.",
+    "message": "Unclosed shape: the `))` has no closing `((`. Add `((` after its text.",
     "range": [
      9,
      11
@@ -7412,7 +7412,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 5 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      45,
      52
@@ -7834,7 +7834,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `-)` at line 9 has no closing `(-`. Add `(-` after its text.",
+    "message": "Unclosed shape: the `-)` has no closing `(-`. Add `(-` after its text.",
     "range": [
      83,
      85
@@ -8115,7 +8115,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 5 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      52,
      59
@@ -8708,7 +8708,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `-)` at line 4 has no closing `(-`. Add `(-` after its text.",
+    "message": "Unclosed shape: the `-)` has no closing `(-`. Add `(-` after its text.",
     "range": [
      36,
      38
@@ -9695,7 +9695,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(-` at line 6 has no closing `-)`. Add `-)` after its text.",
+    "message": "Unclosed shape: the `(-` has no closing `-)`. Add `-)` after its text.",
     "range": [
      72,
      74
@@ -10048,7 +10048,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 9 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      93,
      94
@@ -10371,7 +10371,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 3 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      21,
      28
@@ -10899,7 +10899,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 7 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      77,
      78
@@ -11611,7 +11611,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 4 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      25,
      26
@@ -11979,7 +11979,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(-` at line 4 has no closing `-)`. Add `-)` after its text.",
+    "message": "Unclosed shape: the `(-` has no closing `-)`. Add `-)` after its text.",
     "range": [
      29,
      31
@@ -12222,7 +12222,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      14,
      21
@@ -12389,7 +12389,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `((` at line 6 has no closing `))`. Add `))` after its text.",
+    "message": "Unclosed shape: the `((` has no closing `))`. Add `))` after its text.",
     "range": [
      68,
      70
@@ -13115,7 +13115,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      11,
      12
@@ -13655,7 +13655,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 7 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      93,
      94
@@ -14419,7 +14419,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 10 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      121,
      128
@@ -15015,7 +15015,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `(` at line 6 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed shape: the `(` has no closing `)`. Add `)` after its text.",
     "range": [
      46,
      47
@@ -15123,7 +15123,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      8,
      15
@@ -16203,7 +16203,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `{{` at line 8 has no closing `}}`. Add `}}` after its text.",
+    "message": "Unclosed shape: the `{{` has no closing `}}`. Add `}}` after its text.",
     "range": [
      105,
      107
@@ -16523,7 +16523,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `[` at line 10 has no closing `]`. Add `]` after its text.",
+    "message": "Unclosed shape: the `[` has no closing `]`. Add `]` after its text.",
     "range": [
      114,
      115
@@ -17431,7 +17431,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 4 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      29,
      36
@@ -17790,7 +17790,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      10,
      17
@@ -17913,7 +17913,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 4 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      23,
      24
@@ -18406,7 +18406,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 10 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      86,
      93
@@ -18740,7 +18740,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `((` at line 8 has no closing `))`. Add `))` after its text.",
+    "message": "Unclosed shape: the `((` has no closing `))`. Add `))` after its text.",
     "range": [
      75,
      77
@@ -19562,7 +19562,7 @@
    {
     "code": "UNCLOSED_ICON",
     "severity": "error",
-    "message": "Unclosed icon: the `::icon(` at line 2 has no closing `)`. Add `)` after its text.",
+    "message": "Unclosed icon: the `::icon(` has no closing `)`. Add `)` after its text.",
     "range": [
      13,
      20
@@ -20294,7 +20294,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 3 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      18,
      19
@@ -20948,7 +20948,7 @@
    {
     "code": "UNCLOSED_SHAPE",
     "severity": "error",
-    "message": "Unclosed shape: the `)` at line 7 has no closing `(`. Add `(` after its text.",
+    "message": "Unclosed shape: the `)` has no closing `(`. Add `(` after its text.",
     "range": [
      86,
      87
