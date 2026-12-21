@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "bindings/cli", "bindings/python", "bindings/wasm", "bindings/ffi"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,46 +14,46 @@ categories = ["visualization", "rendering"]
 keywords = ["mermaid", "diagram", "svg", "chart"]
 
 [workspace.dependencies]
-naiad-core = { path = "crates/naiad-core", version = "0.1.0" }
-naiad-pie = { path = "crates/naiad-pie", version = "0.1.0" }
-naiad-flowchart = { path = "crates/naiad-flowchart", version = "0.1.0" }
-naiad-sequence = { path = "crates/naiad-sequence", version = "0.1.0" }
-naiad-class = { path = "crates/naiad-class", version = "0.1.0" }
-naiad-state = { path = "crates/naiad-state", version = "0.1.0" }
-naiad-er = { path = "crates/naiad-er", version = "0.1.0" }
-naiad-journey = { path = "crates/naiad-journey", version = "0.1.0" }
-naiad-timeline = { path = "crates/naiad-timeline", version = "0.1.0" }
-naiad-gantt = { path = "crates/naiad-gantt", version = "0.1.0" }
-naiad-gitgraph = { path = "crates/naiad-gitgraph", version = "0.1.0" }
-naiad-xychart = { path = "crates/naiad-xychart", version = "0.1.0" }
-naiad-json = { path = "crates/naiad-json", version = "0.1.0" }
-naiad-zenuml = { path = "crates/naiad-zenuml", version = "0.1.0" }
-naiad-packet = { path = "crates/naiad-packet", version = "0.1.0" }
-naiad-radar = { path = "crates/naiad-radar", version = "0.1.0" }
-naiad-treemap = { path = "crates/naiad-treemap", version = "0.1.0" }
-naiad-treeview = { path = "crates/naiad-treeview", version = "0.1.0" }
-naiad-eventmodeling = { path = "crates/naiad-eventmodeling", version = "0.1.0" }
-naiad-block = { path = "crates/naiad-block", version = "0.1.0" }
-naiad-sankey = { path = "crates/naiad-sankey", version = "0.1.0" }
-naiad-c4 = { path = "crates/naiad-c4", version = "0.1.0" }
-naiad-kanban = { path = "crates/naiad-kanban", version = "0.1.0" }
-naiad-ishikawa = { path = "crates/naiad-ishikawa", version = "0.1.0" }
-naiad-venn = { path = "crates/naiad-venn", version = "0.1.0" }
-naiad-wardley = { path = "crates/naiad-wardley", version = "0.1.0" }
-naiad-railroad = { path = "crates/naiad-railroad", version = "0.1.0" }
-naiad-usecase = { path = "crates/naiad-usecase", version = "0.1.0" }
-naiad-agentflow = { path = "crates/naiad-agentflow", version = "0.1.0" }
-naiad-marked = { path = "crates/naiad-marked", version = "0.1.0" }
+naiad-core = { path = "crates/naiad-core", version = "0.2.0" }
+naiad-pie = { path = "crates/naiad-pie", version = "0.2.0" }
+naiad-flowchart = { path = "crates/naiad-flowchart", version = "0.2.0" }
+naiad-sequence = { path = "crates/naiad-sequence", version = "0.2.0" }
+naiad-class = { path = "crates/naiad-class", version = "0.2.0" }
+naiad-state = { path = "crates/naiad-state", version = "0.2.0" }
+naiad-er = { path = "crates/naiad-er", version = "0.2.0" }
+naiad-journey = { path = "crates/naiad-journey", version = "0.2.0" }
+naiad-timeline = { path = "crates/naiad-timeline", version = "0.2.0" }
+naiad-gantt = { path = "crates/naiad-gantt", version = "0.2.0" }
+naiad-gitgraph = { path = "crates/naiad-gitgraph", version = "0.2.0" }
+naiad-xychart = { path = "crates/naiad-xychart", version = "0.2.0" }
+naiad-json = { path = "crates/naiad-json", version = "0.2.0" }
+naiad-zenuml = { path = "crates/naiad-zenuml", version = "0.2.0" }
+naiad-packet = { path = "crates/naiad-packet", version = "0.2.0" }
+naiad-radar = { path = "crates/naiad-radar", version = "0.2.0" }
+naiad-treemap = { path = "crates/naiad-treemap", version = "0.2.0" }
+naiad-treeview = { path = "crates/naiad-treeview", version = "0.2.0" }
+naiad-eventmodeling = { path = "crates/naiad-eventmodeling", version = "0.2.0" }
+naiad-block = { path = "crates/naiad-block", version = "0.2.0" }
+naiad-sankey = { path = "crates/naiad-sankey", version = "0.2.0" }
+naiad-c4 = { path = "crates/naiad-c4", version = "0.2.0" }
+naiad-kanban = { path = "crates/naiad-kanban", version = "0.2.0" }
+naiad-ishikawa = { path = "crates/naiad-ishikawa", version = "0.2.0" }
+naiad-venn = { path = "crates/naiad-venn", version = "0.2.0" }
+naiad-wardley = { path = "crates/naiad-wardley", version = "0.2.0" }
+naiad-railroad = { path = "crates/naiad-railroad", version = "0.2.0" }
+naiad-usecase = { path = "crates/naiad-usecase", version = "0.2.0" }
+naiad-agentflow = { path = "crates/naiad-agentflow", version = "0.2.0" }
+naiad-marked = { path = "crates/naiad-marked", version = "0.2.0" }
 fancy-regex = { version = "0.20", default-features = false, features = ["std", "unicode", "perf"] }
-naiad-architecture = { path = "crates/naiad-architecture", version = "0.1.0" }
-naiad-requirement = { path = "crates/naiad-requirement", version = "0.1.0" }
-naiad-info = { path = "crates/naiad-info", version = "0.1.0" }
-naiad-cynefin = { path = "crates/naiad-cynefin", version = "0.1.0" }
-naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.1.0" }
-naiad-raster = { path = "crates/naiad-raster", version = "0.1.0" }
-naiad-mindmap = { path = "crates/naiad-mindmap", version = "0.1.0" }
-naiad = { path = "crates/naiad", version = "0.1.0", default-features = false }
-naiad-cli = { path = "bindings/cli", version = "0.1.0", default-features = false }
+naiad-architecture = { path = "crates/naiad-architecture", version = "0.2.0" }
+naiad-requirement = { path = "crates/naiad-requirement", version = "0.2.0" }
+naiad-info = { path = "crates/naiad-info", version = "0.2.0" }
+naiad-cynefin = { path = "crates/naiad-cynefin", version = "0.2.0" }
+naiad-quadrant = { path = "crates/naiad-quadrant", version = "0.2.0" }
+naiad-raster = { path = "crates/naiad-raster", version = "0.2.0" }
+naiad-mindmap = { path = "crates/naiad-mindmap", version = "0.2.0" }
+naiad = { path = "crates/naiad", version = "0.2.0", default-features = false }
+naiad-cli = { path = "bindings/cli", version = "0.2.0", default-features = false }
 clap = { version = "4", features = ["derive"] }
 globset = "0.4"
 ignore = "0.4"

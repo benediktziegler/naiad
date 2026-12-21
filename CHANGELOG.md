@@ -1,3 +1,17 @@
+## v0.2.0 (2026-12-21)
+
+### Feat
+
+- **zenuml**: port ZenUML diagrams from mermaid 13.0.0
+- **diagrams**: port the mermaid 13.0.0 diagram changes
+- **core**: port mermaid 13.0.0 core
+
+### Fix
+
+- **fuzz**: pin the image target's width, not its scale
+- **elixir**: build the musl NIFs without a static C runtime
+- **elixir**: mount the repository into cross's container for the NIF builds
+
 ## v0.1.0 (2026-12-17)
 
 ### Feat
