@@ -5,7 +5,8 @@ JavaScript. naiad is an AI-assisted translation of **Mermaid 13** to Rust, based
 `mermaid@13.0.0` (pinned in [`conformance/UPSTREAM_VERSION`](conformance/UPSTREAM_VERSION)).
 Its SVG and text output is byte-identical to what that release renders, and it adds PNG and
 JPEG images, for use from Rust backends, the browser (WebAssembly), the terminal and native
-code, with Python and Elixir bindings.
+code, with Python and Elixir bindings. Documentation:
+[benediktziegler.github.io/naiad](https://benediktziegler.github.io/naiad/).
 
 > [!WARNING]
 > Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams render as Mermaid 13.0.0 draws them: every type Mermaid 13 ships.
@@ -2755,6 +2756,17 @@ To fuzz the parsers and the render pipeline (nightly Rust and `cargo install car
 
 ```sh
 scripts/fuzz.sh -t 600 flowchart   # one target for ten minutes; no names: every target
+```
+
+The [documentation site](https://benediktziegler.github.io/naiad/) is built from this README
+and `docs/` with [Zensical](https://zensical.org): `scripts/docs-site.py` splits the README into
+pages by its sections, and `.github/workflows/docs.yml` publishes it from `main`. A new `##`
+section needs a page in the script's `README_PAGES`. `scripts/docs.sh` builds it in a
+[uv](https://docs.astral.sh/uv/) venv (`docs/.venv`, Zensical locked in `docs/uv.lock`):
+
+```sh
+scripts/docs.sh         # build into site/ (strict: broken links and anchors fail)
+scripts/docs.sh serve   # preview at http://localhost:8000
 ```
 
 ## Thanks

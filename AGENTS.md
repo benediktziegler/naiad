@@ -65,6 +65,10 @@ bench/               render benchmarks against mermaid and other renderers; benc
                      own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
 docs/releasing.md        how to release (`cz bump`; one version for every package: scripts/version.sh)
+zensical.toml            the documentation site: scripts/docs-site.py makes its pages from the
+                         README, docs/ and the binding READMEs (a new README `##` section needs
+                         a page in README_PAGES); scripts/docs.sh builds it in a uv venv (docs/uv.lock),
+                         .github/workflows/docs.yml publishes it to Pages
 examples/            example diagrams rendered into the README gallery (examples/generate.sh)
 fuzz/                cargo-fuzz targets (own cargo workspace, nightly), run with scripts/fuzz.sh
 ```

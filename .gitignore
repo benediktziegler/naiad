@@ -42,3 +42,7 @@ bindings/wasm/pkg/
 
 # Benchmarks (bench/run.sh)
 bench/out/
+
+# Documentation site (scripts/docs-site.py, zensical build)
+site-src/
+site/

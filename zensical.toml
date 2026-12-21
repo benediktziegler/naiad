@@ -1,0 +1,90 @@
+# The documentation site, published to GitHub Pages by .github/workflows/docs.yml.
+# Its pages are generated from the README and docs/ by scripts/docs-site.py; scripts/docs.sh
+# runs both in a uv venv (docs/pyproject.toml, docs/uv.lock): `scripts/docs.sh serve` previews.
+[project]
+site_name = "naiad"
+site_description = "Mermaid diagrams in pure Rust, byte-identical to mermaid@13.0.0"
+site_url = "https://benediktziegler.github.io/naiad/"
+repo_url = "https://github.com/benediktziegler/naiad"
+repo_name = "benediktziegler/naiad"
+copyright = "naiad is MIT licensed; it ports Mermaid (MIT)"
+docs_dir = "site-src"
+site_dir = "site"
+nav = [
+  { "Home" = "index.md" },
+  { "Gallery" = "gallery.md" },
+  { "Usage" = [
+    { "Bindings and command line" = "usage.md" },
+    { "Rust" = "https://docs.rs/naiad" },
+    { "Python" = "bindings/python.md" },
+    { "JavaScript (WebAssembly)" = "bindings/javascript.md" },
+    { "Elixir" = "bindings/elixir.md" },
+    { "C" = "bindings/c.md" },
+    { "Checking diagrams" = "checking.md" },
+  ] },
+  { "Features" = [
+    { "Text output" = "features/text-output.md" },
+    { "Images" = "features/images.md" },
+    { "Themes" = "features/themes.md" },
+    { "Config in the diagram" = "features/config.md" },
+    { "Security" = "features/security.md" },
+    { "Icons" = "features/icons.md" },
+    { "Limits" = "features/limits.md" },
+  ] },
+  { "Status" = "status.md" },
+  { "Performance" = "performance.md" },
+  { "Development" = [
+    "development/index.md",
+    { "Upstream notes" = "development/upstream-notes.md" },
+    { "Releasing" = "development/releasing.md" },
+  ] },
+  { "Changelog" = "changelog.md" },
+  { "License" = [
+    { "License and thanks" = "license.md" },
+    { "Third-party notices" = "third-party-notices.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tasklist.custom_checkbox = true

@@ -9,7 +9,7 @@ rust-version = "1.88"
 license = "MIT"
 authors = ["Benedikt Ziegler"]
 repository = "https://github.com/benediktziegler/naiad"
-homepage = "https://github.com/benediktziegler/naiad"
+homepage = "https://benediktziegler.github.io/naiad/"
 categories = ["visualization", "rendering"]
 keywords = ["mermaid", "diagram", "svg", "chart"]
 
