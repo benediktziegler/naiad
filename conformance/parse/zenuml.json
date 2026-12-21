@@ -568,6 +568,7 @@
      "to": "Bob",
      "args": "1, \"x\"",
      "method": "hello",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "async",
@@ -639,6 +640,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -683,8 +685,8 @@
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
     "message": "Unclosed `(` in method arguments; expected `)`.",
     "range": [
      10,
@@ -861,6 +863,7 @@
      "assignee": "res",
      "assigneeType": "String",
      "method": "get",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -883,21 +886,21 @@
    "hasImplicitStarter": true,
    "participants": [
     {
-     "id": "Svc",
-     "label": "Svc",
+     "id": "res:Svc",
+     "label": "res:Svc",
      "kind": "participant",
      "explicit": false,
-     "createdBy": "m:_STARTER_>Svc",
-     "ast": "p:Svc"
+     "createdBy": "m:_STARTER_>res:Svc",
+     "ast": "p:res:Svc"
     }
    ],
    "groups": [],
    "statements": [
     {
      "kind": "create",
-     "ast": "m:_STARTER_>Svc",
+     "ast": "m:_STARTER_>res:Svc",
      "from": "_STARTER_",
-     "to": "Svc",
+     "to": "res:Svc",
      "args": "1",
      "assignee": "res",
      "statements": []
@@ -928,6 +931,7 @@
      "from": "_STARTER_",
      "to": "Svc",
      "args": "1",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -1008,6 +1012,7 @@
      "from": "A",
      "to": "B",
      "args": "1",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -1281,6 +1286,7 @@
      "to": "_STARTER_",
      "args": "",
      "method": "foo",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -1355,6 +1361,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "return",
@@ -1391,13 +1398,14 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "return",
        "ast": "m:A>_STARTER_",
        "from": "A",
        "to": "_STARTER_",
-       "label": "\"done\""
+       "label": "done"
       }
      ]
     }
@@ -1865,14 +1873,22 @@
   "src": "zenuml\nAlice as",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [],
+   "participants": [
+    {
+     "id": "Alice",
+     "label": "Alice",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Alice"
+    }
+   ],
    "groups": [],
    "statements": []
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
     "message": "Expected a participant alias after `as`, got the end of the text.",
     "range": [
      15,
@@ -1888,10 +1904,24 @@
    "participants": [
     {
      "id": "Alice",
-     "label": "Big Name Here",
+     "label": "Big",
      "kind": "participant",
      "explicit": true,
      "ast": "p:Alice"
+    },
+    {
+     "id": "Name",
+     "label": "Name",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Name"
+    },
+    {
+     "id": "Here",
+     "label": "Here",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Here"
     }
    ],
    "groups": [],
@@ -2269,41 +2299,51 @@
   "src": "zenuml\nSvc 1e3",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [],
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Svc"
+    },
+    {
+     "id": "1e3",
+     "label": "1e3",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:1e3"
+    }
+   ],
    "groups": [],
    "statements": []
   },
-  "diagnostics": [
-   {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Unexpected `1e3` after participant declaration.",
-    "range": [
-     11,
-     14
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "zenuml\nSvc 12abc",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [],
+   "participants": [
+    {
+     "id": "Svc",
+     "label": "Svc",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:Svc"
+    },
+    {
+     "id": "12abc",
+     "label": "12abc",
+     "kind": "participant",
+     "explicit": true,
+     "ast": "p:12abc"
+    }
+   ],
    "groups": [],
    "statements": []
   },
-  "diagnostics": [
-   {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Unexpected `12abc` after participant declaration.",
-    "range": [
-     11,
-     16
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "zenuml\nSvc #",
@@ -2418,8 +2458,8 @@
   },
   "diagnostics": [
    {
-    "code": "ZENUML_UNCLOSED_BLOCK",
-    "severity": "error",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
     "message": "Unclosed `group` block; expected `}`.",
     "range": [
      15,
@@ -2812,28 +2852,50 @@
  {
   "src": "zenuml\nif x {\n}",
   "model": {
-   "hasImplicitStarter": false,
+   "hasImplicitStarter": true,
    "participants": [],
    "groups": [],
-   "statements": []
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "sections": [
+      {
+       "kind": "if",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "method": "x",
+     "hasBlock": true,
+     "statements": []
+    }
+   ]
   },
   "diagnostics": [
    {
     "code": "ZENUML_PARSE",
     "severity": "error",
-    "message": "Expected `{` to open a block, got `x`.",
+    "message": "Expected `(` after `if`, got `x`.",
     "range": [
      10,
      11
     ]
    },
    {
-    "code": "ZENUML_UNEXPECTED_CLOSER",
-    "severity": "error",
-    "message": "Unexpected `}` with no matching `{`.",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
+    "message": "`if` has no `{ … }` body yet; it is drawn empty.",
     "range": [
-     14,
-     15
+     7,
+     10
     ]
    }
   ]
@@ -2842,18 +2904,55 @@
   "src": "zenuml\nif (x) A->B: y",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [],
+   "participants": [
+    {
+     "id": "A",
+     "label": "A",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:A"
+    },
+    {
+     "id": "B",
+     "label": "B",
+     "kind": "participant",
+     "explicit": false,
+     "ast": "p:B"
+    }
+   ],
    "groups": [],
-   "statements": []
+   "statements": [
+    {
+     "kind": "fragment",
+     "ast": "f:alt#1",
+     "fragment": "alt",
+     "label": "x",
+     "sections": [
+      {
+       "kind": "if",
+       "label": "x",
+       "statements": [],
+       "ast": "st:1"
+      }
+     ]
+    },
+    {
+     "kind": "async",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "label": "y"
+    }
+   ]
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Expected `{` to open a block, got `A`.",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
+    "message": "`if` has no `{ … }` body yet; it is drawn empty.",
     "range": [
-     14,
-     15
+     7,
+     14
     ]
    }
   ]
@@ -3623,7 +3722,7 @@
   "diagnostics": [
    {
     "code": "ZENUML_UNCLOSED_BLOCK",
-    "severity": "error",
+    "severity": "warning",
     "message": "Unclosed `{` block; expected `}`.",
     "range": [
      11,
@@ -3638,13 +3737,6 @@
    "hasImplicitStarter": false,
    "participants": [
     {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    },
-    {
      "id": "B",
      "label": "B",
      "kind": "participant",
@@ -3658,27 +3750,29 @@
      "kind": "ref",
      "ast": "ref:1",
      "participants": [
-      "A",
       "B"
      ],
-     "label": "see below"
+     "label": "A"
     }
    ]
   },
-  "diagnostics": []
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Write the reference title as the first argument of `ref(...)`.",
+    "range": [
+     17,
+     28
+    ]
+   }
+  ]
  },
  {
   "src": "zenuml\nref(A, B) see below",
   "model": {
-   "hasImplicitStarter": false,
+   "hasImplicitStarter": true,
    "participants": [
-    {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    },
     {
      "id": "B",
      "label": "B",
@@ -3693,10 +3787,25 @@
      "kind": "ref",
      "ast": "ref:1",
      "participants": [
-      "A",
       "B"
      ],
-     "label": "see below"
+     "label": "A"
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "method": "see",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_#2",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "method": "below",
+     "statements": []
     }
    ]
   },
@@ -3708,13 +3817,6 @@
    "hasImplicitStarter": false,
    "participants": [
     {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    },
-    {
      "id": "B",
      "label": "B",
      "kind": "participant",
@@ -3728,10 +3830,9 @@
      "kind": "ref",
      "ast": "ref:1",
      "participants": [
-      "A",
       "B"
      ],
-     "label": ""
+     "label": "A"
     }
    ]
   },
@@ -3741,32 +3842,15 @@
   "src": "zenuml\nref (A B)",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [
-    {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    }
-   ],
+   "participants": [],
    "groups": [],
-   "statements": [
-    {
-     "kind": "ref",
-     "ast": "ref:1",
-     "participants": [
-      "A"
-     ],
-     "label": "B)"
-    }
-   ]
+   "statements": []
   },
   "diagnostics": [
    {
     "code": "ZENUML_PARSE",
     "severity": "error",
-    "message": "Expected `)` after `ref` participants, got `B`.",
+    "message": "Expected `)` after `ref` arguments, got `B`.",
     "range": [
      14,
      15
@@ -3778,40 +3862,15 @@
   "src": "zenuml\nref(A, B",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [
-    {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    },
-    {
-     "id": "B",
-     "label": "B",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:B"
-    }
-   ],
+   "participants": [],
    "groups": [],
-   "statements": [
-    {
-     "kind": "ref",
-     "ast": "ref:1",
-     "participants": [
-      "A",
-      "B"
-     ],
-     "label": ""
-    }
-   ]
+   "statements": []
   },
   "diagnostics": [
    {
     "code": "ZENUML_PARSE",
     "severity": "error",
-    "message": "Expected `)` after `ref` participants, got the end of the text.",
+    "message": "Expected `)` after `ref` arguments, got the end of the text.",
     "range": [
      15,
      15
@@ -3825,49 +3884,46 @@
    "hasImplicitStarter": false,
    "participants": [],
    "groups": [],
-   "statements": [
-    {
-     "kind": "ref",
-     "ast": "ref:1",
-     "participants": [],
-     "label": "label only"
-    }
-   ]
+   "statements": []
   },
-  "diagnostics": []
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `(` after `ref`, got `\"label only\"`.",
+    "range": [
+     11,
+     23
+    ]
+   }
+  ]
  },
  {
   "src": "zenuml\nref(A)\nref",
   "model": {
    "hasImplicitStarter": false,
-   "participants": [
-    {
-     "id": "A",
-     "label": "A",
-     "kind": "participant",
-     "explicit": false,
-     "ast": "p:A"
-    }
-   ],
+   "participants": [],
    "groups": [],
    "statements": [
     {
      "kind": "ref",
      "ast": "ref:1",
-     "participants": [
-      "A"
-     ],
-     "label": ""
-    },
-    {
-     "kind": "ref",
-     "ast": "ref:2",
      "participants": [],
-     "label": ""
+     "label": "A"
     }
    ]
   },
-  "diagnostics": []
+  "diagnostics": [
+   {
+    "code": "ZENUML_PARSE",
+    "severity": "error",
+    "message": "Expected `(` after `ref`, got the end of the text.",
+    "range": [
+     17,
+     17
+    ]
+   }
+  ]
  },
  {
   "src": "zenuml\n== Phase 2 ==",
@@ -4108,16 +4164,9 @@
  {
   "src": "zenuml\ntitle\n",
   "model": {
+   "title": "",
    "hasImplicitStarter": false,
-   "participants": [
-    {
-     "id": "title",
-     "label": "title",
-     "kind": "participant",
-     "explicit": true,
-     "ast": "p:title"
-    }
-   ],
+   "participants": [],
    "groups": [],
    "statements": []
   },
@@ -4291,6 +4340,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -4299,6 +4349,7 @@
        "to": "B",
        "args": "",
        "method": "n",
+       "hasBlock": true,
        "statements": [
         {
          "kind": "sync",
@@ -4346,6 +4397,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -4363,7 +4415,7 @@
   "diagnostics": [
    {
     "code": "ZENUML_UNCLOSED_BLOCK",
-    "severity": "error",
+    "severity": "warning",
     "message": "Unclosed `{` block; expected `}`.",
     "range": [
      13,
@@ -4394,6 +4446,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": []
     }
    ]
@@ -4401,7 +4454,7 @@
   "diagnostics": [
    {
     "code": "ZENUML_UNCLOSED_BLOCK",
-    "severity": "error",
+    "severity": "warning",
     "message": "Unclosed `{` block; expected `}`.",
     "range": [
      13,
@@ -4439,6 +4492,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -4494,6 +4548,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -4546,6 +4601,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": [
       {
        "kind": "sync",
@@ -4691,8 +4747,8 @@
     ]
    },
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
     "message": "Unclosed `(` in method arguments; expected `)`.",
     "range": [
      10,
@@ -5440,7 +5496,7 @@
  {
   "src": "zenuml\nA.constructor()",
   "model": {
-   "hasImplicitStarter": false,
+   "hasImplicitStarter": true,
    "participants": [
     {
      "id": "A",
@@ -5451,13 +5507,22 @@
     }
    ],
    "groups": [],
-   "statements": []
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "method": "",
+     "statements": []
+    }
+   ]
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Expected a method name after `.`, got the end of the text.",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
+    "message": "Expected a method name after `.`.",
     "range": [
      9,
      20
@@ -5536,7 +5601,7 @@
  {
   "src": "zenuml\nA.toString()",
   "model": {
-   "hasImplicitStarter": false,
+   "hasImplicitStarter": true,
    "participants": [
     {
      "id": "A",
@@ -5547,13 +5612,22 @@
     }
    ],
    "groups": [],
-   "statements": []
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>A",
+     "from": "_STARTER_",
+     "to": "A",
+     "method": "",
+     "statements": []
+    }
+   ]
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Expected a method name after `.`, got the end of the text.",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
+    "message": "Expected a method name after `.`.",
     "range": [
      9,
      17
@@ -5582,13 +5656,22 @@
     }
    ],
    "groups": [],
-   "statements": []
+   "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:A>B",
+     "from": "A",
+     "to": "B",
+     "method": "",
+     "statements": []
+    }
+   ]
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Expected a method name after `.`, got the end of the text.",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
+    "message": "Expected a method name after `.`.",
     "range": [
      12,
      26
@@ -5677,27 +5760,17 @@
      "from": "A",
      "to": "B",
      "args": "",
-     "method": "m",
+     "method": "m().n",
      "statements": []
     }
    ]
   },
-  "diagnostics": [
-   {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
-    "message": "Unexpected `.`.",
-    "range": [
-     15,
-     16
-    ]
-   }
-  ]
+  "diagnostics": []
  },
  {
   "src": "zenuml\nA->B.m() extra",
   "model": {
-   "hasImplicitStarter": false,
+   "hasImplicitStarter": true,
    "participants": [
     {
      "id": "A",
@@ -5712,13 +5785,6 @@
      "kind": "participant",
      "explicit": false,
      "ast": "p:B"
-    },
-    {
-     "id": "extra",
-     "label": "extra",
-     "kind": "participant",
-     "explicit": true,
-     "ast": "p:extra"
     }
    ],
    "groups": [],
@@ -5730,6 +5796,14 @@
      "to": "B",
      "args": "",
      "method": "m",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "method": "extra",
      "statements": []
     }
    ]
@@ -5747,13 +5821,6 @@
      "kind": "participant",
      "explicit": false,
      "ast": "p:A"
-    },
-    {
-     "id": "extra",
-     "label": "extra",
-     "kind": "participant",
-     "explicit": true,
-     "ast": "p:extra"
     }
    ],
    "groups": [],
@@ -5765,6 +5832,14 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "statements": []
+    },
+    {
+     "kind": "sync",
+     "ast": "m:_STARTER_>_STARTER_",
+     "from": "_STARTER_",
+     "to": "_STARTER_",
+     "method": "extra",
      "statements": []
     }
    ]
@@ -5793,6 +5868,7 @@
      "to": "A",
      "args": "",
      "method": "m",
+     "hasBlock": true,
      "statements": []
     }
    ]
@@ -6219,8 +6295,8 @@
   },
   "diagnostics": [
    {
-    "code": "ZENUML_PARSE",
-    "severity": "error",
+    "code": "ZENUML_INCOMPLETE",
+    "severity": "warning",
     "message": "Unclosed `(` in method arguments; expected `)`.",
     "range": [
      10,
@@ -6330,12 +6406,21 @@
      "id": "Server",
      "label": "Server",
      "kind": "participant",
-     "explicit": true,
+     "explicit": false,
      "ast": "p:Server"
     }
    ],
    "groups": [],
    "statements": [
+    {
+     "kind": "sync",
+     "ast": "m:Client>Client",
+     "from": "Client",
+     "to": "Client",
+     "method": "Server",
+     "targetsVirtualStarter": true,
+     "statements": []
+    },
     {
      "kind": "sync",
      "ast": "m:Client>Server",

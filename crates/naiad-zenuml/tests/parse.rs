@@ -139,6 +139,12 @@ fn statement_json(s: &naiad_zenuml::Statement) -> Value {
             put(&mut o, "assignee", c.assignee.clone());
             put(&mut o, "assigneeType", c.assignee_type.clone());
             put(&mut o, "comment", c.comment.clone());
+            if c.targets_virtual_starter {
+                o.insert("targetsVirtualStarter".into(), json!(true));
+            }
+            if c.has_block {
+                o.insert("hasBlock".into(), json!(true));
+            }
             o.insert("statements".into(), statements_json(&c.statements));
         }
         Statement::Async(a) => {
@@ -222,6 +228,7 @@ fn model_json(m: &ZenumlModel) -> Value {
             put(&mut po, "annotator", p.annotator.clone());
             put(&mut po, "stereotype", p.stereotype.clone());
             put(&mut po, "color", p.color.clone());
+            put(&mut po, "emoji", p.emoji.clone());
             put(&mut po, "width", p.width);
             put(&mut po, "groupId", p.group_id.clone());
             put(&mut po, "isStarter", p.is_starter);

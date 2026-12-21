@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/generated/config-defaults.ts` and
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/generated/config-defaults.ts` and
 // the config reads of `src/layout/metrics.ts` and `src/render/render.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -9,20 +9,20 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// The `zenuml` config section as given; unset keys take upstream's defaults
-/// (`useMaxWidth` true, `mirrorActors` false, `actorMargin` 50, `showSequenceNumbers` false).
+/// (`useMaxWidth` true, `mirrorActors` false, `actorMargin` 20, `showSequenceNumbers` true).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ZenumlConfig {
     /// Scale the SVG to its container; only `false` turns it off.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub use_max_width: Option<Value>,
-    /// The space between two participants' columns, in px (50).
+    /// The space between two participants' columns, in px (20).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub actor_margin: Option<Value>,
     /// Draw each participant again under its lifeline (`true` only).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mirror_actors: Option<Value>,
-    /// Number the messages (`true` only).
+    /// Number the messages (on unless set to something other than `true`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_sequence_numbers: Option<Value>,
 }
@@ -38,8 +38,10 @@ impl ZenumlConfig {
         self.mirror_actors == Some(Value::Bool(true))
     }
 
-    /// `showSequenceNumbers === true`.
+    /// `showSequenceNumbers === true`, with the default `true` when unset.
     pub fn show_sequence_numbers(&self) -> bool {
-        self.show_sequence_numbers == Some(Value::Bool(true))
+        self.show_sequence_numbers
+            .as_ref()
+            .is_none_or(|v| *v == Value::Bool(true))
     }
 }

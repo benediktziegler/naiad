@@ -1,154 +1,198 @@
-// Ported from @mermaid-js/diagram-zenuml 13.0.0-beta.1, `src/render/symbols.ts`.
+// Ported from @mermaid-js/diagram-zenuml 13.0.0, `src/render/symbols.ts` and
+// `src/render/icons/participants.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
+//
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT). Copyright (c) 2022 Peng Xiao.
 
-//! A participant's shape and its stacked labels: a box, a stack of boxes, a queue, a cylinder,
-//! an actor, a boundary, a control, an entity or a starter dot.
+//! Participant shapes: the box or the figure, and the stacked labels (`@Annotator`,
+//! `<<stereotype>>`, name). Branches only on `glyphBand > 0`, never on the theme name or the look.
 
 use naiad_core::jsnum;
-use naiad_core::svg::{PathBuilder, Value};
+use naiad_core::svg::{Attrs, PathBuilder, SvgWriter, Value, translate};
+use naiad_core::text::{LabelBox, Style};
+use naiad_core::theme::color::parse_color;
 
-use super::{Scene, n, opt, resolve_author_color, s};
-use crate::layout::{GLYPH_KINDS, Participant};
+use super::icons::{checked_path_data, draw_core_robustness_icon};
+use super::ink::group_title_ink;
+use super::{ActorPaint, Scene, n, resolve_author_color, s, val};
+use crate::layout::{Metrics, PARTICIPANT_EMOJI_WIDTH, Participant, is_glyph_kind};
 
-/// The stroke of a figure's shapes.
-const FIGURE_STROKE: f64 = 1.75;
-/// The offset of a collection's stacked boxes.
+const FIGURE_STROKE: f64 = 1.0;
 const STACK_OFFSET: f64 = 5.0;
 
-/// The fill of a participant: its colour, or the theme's actor fill.
-fn box_fill(scene: &mut Scene<'_>, p: &Participant) -> String {
-    let fallback = scene.paint.actor.fill.clone();
-    resolve_author_color(p.color.as_deref(), &fallback, scene.warnings)
+/// A participant's geometry, which the icon drawers shift into a local box.
+#[derive(Clone, Copy)]
+struct Geo {
+    x: f64,
+    center_x: f64,
+    width: f64,
+    height: f64,
 }
 
-/// The attributes of a participant's box: class, fill, stroke and stroke width.
-fn box_attrs(scene: &mut Scene<'_>, p: &Participant) -> Vec<(&'static str, Option<Value>)> {
-    let fill = box_fill(scene, p);
-    vec![
-        ("class", s("zenuml-actor-box")),
-        ("fill", s(&fill)),
-        ("stroke", s(&scene.paint.actor.stroke)),
-        ("stroke-width", s(&scene.paint.actor.stroke_width)),
-    ]
+/// `participantPaint`: the colour an author set on a participant.
+fn participant_paint(
+    p: &Participant,
+    actor: &ActorPaint,
+    frame: Option<[f64; 4]>,
+    warnings: &mut Vec<naiad_core::Diagnostic>,
+) -> ActorPaint {
+    let Some(color) = &p.color else {
+        return actor.clone();
+    };
+    let fill = resolve_author_color(Some(color), &actor.fill, warnings);
+    let rgb = if fill == actor.fill {
+        None
+    } else {
+        parse_color(color)
+    };
+    let mut out = actor.clone();
+    out.fill = fill;
+    if let Some(rgb) = rgb {
+        out.text = frame.map_or_else(
+            || actor.text.clone(),
+            |f| group_title_ink(rgb, f, &actor.text),
+        );
+    }
+    out
 }
 
-/// The attributes of a figure: its fill, stroke, stroke width and shadow.
-fn figure_attrs(scene: &mut Scene<'_>, p: &Participant) -> Vec<(&'static str, Option<Value>)> {
-    let fill = box_fill(scene, p);
-    vec![
-        ("fill", s(&fill)),
-        ("stroke", s(&scene.paint.actor.stroke)),
-        ("stroke-width", n(FIGURE_STROKE)),
-        ("filter", opt(scene.paint.shadow.as_ref())),
-    ]
+fn glyph_band_height(p: &Participant, actor: &ActorPaint, m: &Metrics) -> f64 {
+    p.glyph_band.unwrap_or(if actor.glyph_band > 0.0 {
+        actor.glyph_band
+    } else {
+        m.glyph_classic_height
+    })
 }
 
-/// The glyph band's height: the participant's own, else the theme's, else the classic height.
-fn glyph_band_height(scene: &Scene<'_>, p: &Participant) -> f64 {
-    p.glyph_band
-        .unwrap_or(if scene.paint.actor.glyph_band > 0.0 {
-            scene.paint.actor.glyph_band
-        } else {
-            scene.m.glyph_classic_height
-        })
+fn box_attrs(actor: &ActorPaint) -> Attrs {
+    Attrs::new()
+        .with("class", val("zenuml-actor-box"))
+        .with("fill", val(actor.fill.as_str()))
+        .with("stroke", val(actor.stroke.as_str()))
+        .with("stroke-width", val(actor.stroke_width.as_str()))
 }
 
-fn with_extra(
-    mut base: Vec<(&'static str, Option<Value>)>,
-    extra: Vec<(&'static str, Option<Value>)>,
-) -> Vec<(&'static str, Option<Value>)> {
-    base.extend(extra);
-    base
+fn figure_attrs(actor: &ActorPaint) -> Attrs {
+    Attrs::new()
+        .with("fill", val(actor.fill.as_str()))
+        .with("stroke", val(actor.stroke.as_str()))
+        .with("stroke-width", val(FIGURE_STROKE))
 }
 
-fn draw_participant_box(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let r = scene.paint.actor.radius;
-    let attrs = with_extra(
-        box_attrs(scene, p),
-        vec![
-            ("x", n(p.x)),
-            ("y", n(y)),
-            ("width", n(p.width)),
-            ("height", n(p.height)),
-            ("rx", n(r)),
-            ("ry", n(r)),
-            ("filter", opt(scene.paint.shadow.as_ref())),
-        ],
+fn draw_participant_box(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint) {
+    let r = actor.radius;
+    w.leaf(
+        "rect",
+        &box_attrs(actor)
+            .with("x", val(g.x + 0.5))
+            .with("y", val(y + 0.5))
+            .with("width", val(jsnum::max(0.0, g.width - 1.0)))
+            .with("height", val(jsnum::max(0.0, g.height - 1.0)))
+            .with("rx", val(r))
+            .with("ry", val(r)),
     );
-    scene.w.leaf("rect", &attrs);
 }
 
-fn draw_collections(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let r = scene.paint.actor.radius;
-    let h = jsnum::max(12.0, p.height - STACK_OFFSET);
-    let shadow = opt(scene.paint.shadow.as_ref());
-    scene.w.open("g", &[("filter", shadow)]);
-    let back = with_extra(
-        box_attrs(scene, p),
-        vec![
-            ("x", n(p.x + STACK_OFFSET)),
-            ("y", n(y)),
-            ("width", n(p.width - STACK_OFFSET)),
-            ("height", n(h)),
-            ("rx", n(r)),
-            ("ry", n(r)),
-        ],
+fn draw_collections(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint) {
+    let r = actor.radius;
+    let h = jsnum::max(12.0, g.height - STACK_OFFSET);
+    w.open("g", &[]);
+    w.leaf(
+        "rect",
+        &box_attrs(actor)
+            .with("x", val(g.x + STACK_OFFSET))
+            .with("y", val(y))
+            .with("width", val(g.width - STACK_OFFSET))
+            .with("height", val(h))
+            .with("rx", val(r))
+            .with("ry", val(r)),
     );
-    scene.w.leaf("rect", &back);
-    let front = with_extra(
-        box_attrs(scene, p),
-        vec![
-            ("x", n(p.x)),
-            ("y", n(y + STACK_OFFSET)),
-            ("width", n(p.width - STACK_OFFSET)),
-            ("height", n(h)),
-            ("rx", n(r)),
-            ("ry", n(r)),
-        ],
+    w.leaf(
+        "rect",
+        &box_attrs(actor)
+            .with("x", val(g.x))
+            .with("y", val(y + STACK_OFFSET))
+            .with("width", val(g.width - STACK_OFFSET))
+            .with("height", val(h))
+            .with("rx", val(r))
+            .with("ry", val(r)),
     );
-    scene.w.leaf("rect", &front);
-    scene.w.close();
+    w.close();
 }
 
-/// The queue's shell: a rounded box with a cap on its right.
-fn queue_shell(left: f64, right: f64, top: f64, bottom: f64, rx: f64, ry: f64) -> String {
-    PathBuilder::new()
+fn draw_queue(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint) {
+    let rx = jsnum::min(10.0, g.width / 6.0);
+    let (left, right, top, bottom, ry) = (
+        g.x + rx,
+        g.x + g.width - rx,
+        y,
+        y + g.height,
+        g.height / 2.0,
+    );
+    w.open("g", &box_attrs(actor));
+    let shell = PathBuilder::new()
         .move_to(left, top)
         .arc_to(rx, ry, 0.0, false, false, left, bottom)
         .line_to(right, bottom)
         .arc_to(rx, ry, 0.0, false, false, right, top)
         .close()
-        .done()
-}
-
-fn draw_queue(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let rx = jsnum::min(10.0, p.width / 6.0);
-    let (left, right) = (p.x + rx, p.x + p.width - rx);
-    let (top, bottom) = (y, y + p.height);
-    let ry = p.height / 2.0;
-    let shell = queue_shell(left, right, top, bottom, rx, ry);
+        .done();
+    w.leaf("path", &[("d", Some(Value::Str(shell)))]);
     let cap = PathBuilder::new()
         .move_to(right, top)
         .arc_to(rx, ry, 0.0, false, false, right, bottom)
         .done();
-    let attrs = with_extra(
-        box_attrs(scene, p),
-        vec![("filter", opt(scene.paint.shadow.as_ref()))],
-    );
-    scene.w.open("g", &attrs);
-    scene.w.leaf("path", &[("d", s(&shell))]);
-    scene.w.leaf("path", &[("d", s(&cap))]);
-    scene.w.close();
+    w.leaf("path", &[("d", Some(Value::Str(cap)))]);
+    w.close();
 }
 
-fn draw_database(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let band = glyph_band_height(scene, p);
-    let cyl_w = jsnum::min(44.0, p.width * 0.5);
+/// First-party redraw of Core `database.svg`.
+fn draw_core_database(w: &mut SvgWriter, actor: &ActorPaint) {
+    w.open(
+        "g",
+        &[
+            ("fill", s("none")),
+            ("stroke", s(&actor.text)),
+            ("stroke-width", n(1.0)),
+        ],
+    );
+    w.leaf(
+        "ellipse",
+        &[
+            ("cx", n(12.0)),
+            ("cy", n(4.5)),
+            ("rx", n(9.75)),
+            ("ry", n(2.75)),
+        ],
+    );
+    let shell = PathBuilder::new()
+        .move_to(2.25, 4.5)
+        .line_to(2.25, 19.5)
+        .arc_to(9.75, 2.75, 0.0, false, false, 21.75, 19.5)
+        .line_to(21.75, 4.5)
+        .done();
+    w.leaf("path", &[("d", s(&shell))]);
+    for y in [9.5, 14.5] {
+        let d = PathBuilder::new()
+            .move_to(2.25, y)
+            .arc_to(9.75, 2.75, 0.0, false, false, 21.75, y)
+            .done();
+        w.leaf("path", &[("d", s(&d))]);
+    }
+    w.close();
+}
+
+fn draw_database(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint, band: f64) {
+    if band == 24.0 {
+        draw_core_database(w, actor);
+        return;
+    }
+    let cyl_w = jsnum::min(44.0, g.width * 0.5);
     let rx = cyl_w / 2.0;
     let ry = jsnum::min(7.0, band / 5.0);
     let h = jsnum::max(ry * 3.0, band - 4.0);
-    let cx = p.centre_x;
-    let (x0, x1) = (cx - rx, cx + rx);
+    let x0 = g.center_x - rx;
+    let x1 = g.center_x + rx;
     let top_y = y + 2.0 + ry;
     let bot_y = y + 2.0 + h - ry;
     let d = PathBuilder::new()
@@ -159,27 +203,36 @@ fn draw_database(scene: &mut Scene<'_>, p: &Participant, y: f64) {
         .arc_to(rx, ry, 0.0, false, false, x1, bot_y)
         .line_to(x1, top_y)
         .done();
-    let attrs = with_extra(
-        box_attrs(scene, p),
-        vec![("d", s(&d)), ("filter", opt(scene.paint.shadow.as_ref()))],
-    );
-    scene.w.leaf("path", &attrs);
+    w.leaf("path", &box_attrs(actor).with("d", val(d)));
 }
 
-/// The figure of a figure group with no filter of its own.
-fn open_figure(scene: &mut Scene<'_>, p: &Participant, filter: Option<Value>) {
-    let mut attrs = figure_attrs(scene, p);
-    for (name, value) in &mut attrs {
-        if *name == "filter" {
-            *value = filter.clone();
-        }
+/// Core `actor.svg`, kept in its authored local coordinates.
+const CORE_ACTOR_PATHS: [&str; 2] = [
+    "M15.5489 4.19771C15.5489 5.18773 15.1485 6.13721 14.4358 6.83726C13.7231 7.53731 12.7565 7.93058 11.7486 7.93058C10.7407 7.93058 9.77403 7.53731 9.06133 6.83726C8.34863 6.13721 7.94824 5.18773 7.94824 4.19771C7.94824 3.20768 8.34863 2.25822 9.06133 1.55818C9.77403 0.858126 10.7407 0.464844 11.7486 0.464844C12.7565 0.464844 13.7231 0.858126 14.4358 1.55818C15.1485 2.25822 15.5489 3.20768 15.5489 4.19771Z",
+    "M6.54883 11.2152L17.2025 11.2073M11.7471 8.06641V19.5806V8.06641ZM11.7471 19.4385L6.79789 23.5738L11.7471 19.4385ZM11.7551 19.4385L17.1864 23.3055L11.7551 19.4385Z",
+];
+
+fn draw_core_actor_path(w: &mut SvgWriter) {
+    for d in CORE_ACTOR_PATHS {
+        w.leaf("path", &[("d", s(&checked_path_data(d)))]);
     }
-    scene.w.open("g", &attrs);
 }
 
-fn draw_actor(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let band = glyph_band_height(scene, p);
-    let cx = p.centre_x;
+fn draw_actor(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint, band: f64) {
+    if band == 24.0 {
+        w.open(
+            "g",
+            &[
+                ("fill", s("none")),
+                ("stroke", s(&actor.text)),
+                ("stroke-width", n(1.0)),
+            ],
+        );
+        draw_core_actor_path(w);
+        w.close();
+        return;
+    }
+    let cx = g.center_x;
     let head_r = jsnum::min(8.0, band * 0.2);
     let head_cy = y + head_r + 2.0;
     let neck_y = head_cy + head_r;
@@ -188,59 +241,32 @@ fn draw_actor(scene: &mut Scene<'_>, p: &Participant, y: f64) {
     let foot_y = y + band - 2.0;
     let arm_span = head_r * 1.8;
     let leg_span = head_r * 1.4;
-    open_figure(scene, p, None);
-    scene.w.leaf(
+    w.open("g", &figure_attrs(actor));
+    w.leaf(
         "circle",
         &[("cx", n(cx)), ("cy", n(head_cy)), ("r", n(head_r))],
     );
-    scene.w.leaf(
-        "line",
-        &[
-            ("x1", n(cx)),
-            ("y1", n(neck_y)),
-            ("x2", n(cx)),
-            ("y2", n(hip_y)),
-        ],
-    );
-    scene.w.leaf(
-        "line",
-        &[
-            ("x1", n(cx - arm_span)),
-            ("y1", n(arm_y)),
-            ("x2", n(cx + arm_span)),
-            ("y2", n(arm_y)),
-        ],
-    );
-    scene.w.leaf(
-        "line",
-        &[
-            ("x1", n(cx)),
-            ("y1", n(hip_y)),
-            ("x2", n(cx - leg_span)),
-            ("y2", n(foot_y)),
-        ],
-    );
-    scene.w.leaf(
-        "line",
-        &[
-            ("x1", n(cx)),
-            ("y1", n(hip_y)),
-            ("x2", n(cx + leg_span)),
-            ("y2", n(foot_y)),
-        ],
-    );
-    scene.w.close();
+    let line = |x1: f64, y1: f64, x2: f64, y2: f64| {
+        [("x1", n(x1)), ("y1", n(y1)), ("x2", n(x2)), ("y2", n(y2))]
+    };
+    w.leaf("line", &line(cx, neck_y, cx, hip_y));
+    w.leaf("line", &line(cx - arm_span, arm_y, cx + arm_span, arm_y));
+    w.leaf("line", &line(cx, hip_y, cx - leg_span, foot_y));
+    w.leaf("line", &line(cx, hip_y, cx + leg_span, foot_y));
+    w.close();
 }
 
-fn draw_boundary(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let band = glyph_band_height(scene, p);
+fn draw_boundary(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint, band: f64) {
+    if band == 24.0 {
+        draw_core_robustness_icon(w, "boundary", &actor.text);
+        return;
+    }
     let r = jsnum::min(16.0, (band - 6.0) / 2.0);
-    let cx = p.centre_x + r * 0.35;
+    let cx = g.center_x + r * 0.35;
     let cy = y + band / 2.0;
     let bar_x = cx - r * 2.1;
-    let shadow = opt(scene.paint.shadow.as_ref());
-    open_figure(scene, p, shadow);
-    scene.w.leaf(
+    w.open("g", &figure_attrs(actor));
+    w.leaf(
         "line",
         &[
             ("x1", n(bar_x)),
@@ -249,7 +275,7 @@ fn draw_boundary(scene: &mut Scene<'_>, p: &Participant, y: f64) {
             ("y2", n(cy + r * 0.75)),
         ],
     );
-    scene.w.leaf(
+    w.leaf(
         "line",
         &[
             ("x1", n(bar_x)),
@@ -258,24 +284,22 @@ fn draw_boundary(scene: &mut Scene<'_>, p: &Participant, y: f64) {
             ("y2", n(cy)),
         ],
     );
-    scene
-        .w
-        .leaf("circle", &[("cx", n(cx)), ("cy", n(cy)), ("r", n(r))]);
-    scene.w.close();
+    w.leaf("circle", &[("cx", n(cx)), ("cy", n(cy)), ("r", n(r))]);
+    w.close();
 }
 
-fn draw_control(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let band = glyph_band_height(scene, p);
+fn draw_control(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint, band: f64) {
+    if band == 24.0 {
+        draw_core_robustness_icon(w, "control", &actor.text);
+        return;
+    }
     let r = jsnum::min(16.0, (band - 8.0) / 2.0);
-    let cx = p.centre_x;
+    let cx = g.center_x;
     let cy = y + band / 2.0 + 2.0;
     let tip_y = cy - r;
-    let shadow = opt(scene.paint.shadow.as_ref());
-    open_figure(scene, p, shadow);
-    scene
-        .w
-        .leaf("circle", &[("cx", n(cx)), ("cy", n(cy)), ("r", n(r))]);
-    scene.w.leaf(
+    w.open("g", &figure_attrs(actor));
+    w.leaf("circle", &[("cx", n(cx)), ("cy", n(cy)), ("r", n(r))]);
+    w.leaf(
         "polyline",
         &[
             (
@@ -292,92 +316,209 @@ fn draw_control(scene: &mut Scene<'_>, p: &Participant, y: f64) {
             ("fill", s("none")),
         ],
     );
-    scene.w.close();
+    w.close();
 }
 
-fn draw_entity(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let band = glyph_band_height(scene, p);
+fn draw_entity(w: &mut SvgWriter, g: Geo, y: f64, actor: &ActorPaint, band: f64) {
+    if band == 24.0 {
+        draw_core_robustness_icon(w, "entity", &actor.text);
+        return;
+    }
     let r = jsnum::min(16.0, (band - 6.0) / 2.0);
     let cy = y + band / 2.0;
-    let shadow = opt(scene.paint.shadow.as_ref());
-    open_figure(scene, p, shadow);
-    let cx = p.centre_x;
-    scene
-        .w
-        .leaf("circle", &[("cx", n(cx)), ("cy", n(cy)), ("r", n(r))]);
-    scene.w.leaf(
+    w.open("g", &figure_attrs(actor));
+    w.leaf(
+        "circle",
+        &[("cx", n(g.center_x)), ("cy", n(cy)), ("r", n(r))],
+    );
+    w.leaf(
         "line",
         &[
-            ("x1", n(cx - r)),
+            ("x1", n(g.center_x - r)),
             ("y1", n(cy + r)),
-            ("x2", n(cx + r)),
+            ("x2", n(g.center_x + r)),
             ("y2", n(cy + r)),
         ],
     );
-    scene.w.close();
+    w.close();
 }
 
-fn draw_starter(scene: &mut Scene<'_>, p: &Participant, y: f64) {
-    let cx = p.centre_x;
-    let cy = if p.is_implicit_starter {
-        y + p.height / 2.0
-    } else {
-        y + glyph_band_height(scene, p) / 2.0
-    };
-    let r = scene.m.starter_radius;
-    let fill = scene.paint.starter.clone();
-    scene.w.leaf(
-        "circle",
+fn draw_starter(
+    w: &mut SvgWriter,
+    p: &Participant,
+    g: Geo,
+    y: f64,
+    scene_starter: &str,
+    actor: &ActorPaint,
+) {
+    draw_participant_box(w, g, y, actor);
+    if !p.is_implicit_starter {
+        return;
+    }
+    let x = g.center_x - 14.0;
+    let top = y + (g.height - 24.0) / 2.0;
+    w.open(
+        "g",
         &[
             ("class", s("zenuml-starter")),
-            ("cx", n(cx)),
-            ("cy", n(cy)),
-            ("r", n(r)),
-            ("fill", s(&fill)),
-            ("stroke", s(&fill)),
+            ("transform", s(&translate(x, top))),
+            ("fill", s("none")),
+            ("stroke", s(scene_starter)),
         ],
     );
+    draw_core_actor_path(w);
+    w.close();
 }
 
-/// The shape a participant of `kind` is drawn with.
-fn draw_shape(scene: &mut Scene<'_>, p: &Participant, y: f64) {
+fn draw_shape(
+    w: &mut SvgWriter,
+    p: &Participant,
+    g: Geo,
+    y: f64,
+    actor: &ActorPaint,
+    starter: &str,
+    band: f64,
+) {
     match p.kind {
-        "collections" => draw_collections(scene, p, y),
-        "queue" => draw_queue(scene, p, y),
-        "database" => draw_database(scene, p, y),
-        "actor" => draw_actor(scene, p, y),
-        "boundary" => draw_boundary(scene, p, y),
-        "control" => draw_control(scene, p, y),
-        "entity" => draw_entity(scene, p, y),
-        "starter" => draw_starter(scene, p, y),
-        _ => draw_participant_box(scene, p, y),
+        "collections" => draw_collections(w, g, y, actor),
+        "queue" => draw_queue(w, g, y, actor),
+        "database" => draw_database(w, g, y, actor, band),
+        "actor" => draw_actor(w, g, y, actor, band),
+        "boundary" => draw_boundary(w, g, y, actor, band),
+        "control" => draw_control(w, g, y, actor, band),
+        "entity" => draw_entity(w, g, y, actor, band),
+        "starter" => draw_starter(w, p, g, y, starter, actor),
+        _ => draw_participant_box(w, g, y, actor),
     }
 }
 
-/// Where the label stack of a participant starts.
-fn label_stack_start_y(scene: &Scene<'_>, p: &Participant, y: f64, total_h: f64) -> f64 {
-    if GLYPH_KINDS.contains(&p.kind) {
-        return y + glyph_band_height(scene, p) + scene.m.glyph_label_gap;
+/// A label that is one run in the base style.
+fn plain_label(b: Option<&LabelBox>) -> Option<String> {
+    let b = b?;
+    if b.lines.len() != 1 || b.lines[0].len() != 1 || b.lines[0][0].style != Style::NONE {
+        return None;
     }
-    if p.kind == "collections" {
-        let box_h = jsnum::max(12.0, p.height - STACK_OFFSET);
-        return y + STACK_OFFSET + (box_h - total_h) / 2.0;
-    }
-    y + (p.height - total_h) / 2.0
+    Some(b.lines[0][0].text.clone())
 }
 
-/// Draws a participant's labels, the badge and stereotype above the name.
-fn draw_participant_labels(scene: &mut Scene<'_>, p: &Participant, y: f64) {
+fn draw_participant_emoji(w: &mut SvgWriter, emoji: Option<&str>, x: Option<f64>, baseline: f64) {
+    if let (Some(emoji), Some(x)) = (emoji, x) {
+        w.open(
+            "text",
+            &[
+                ("class", s("zenuml-participant-emoji")),
+                ("x", n(x)),
+                ("y", n(baseline)),
+                ("dominant-baseline", s("central")),
+                ("font-size", n(14.0)),
+            ],
+        );
+        w.text(emoji);
+        w.close();
+    }
+}
+
+/// The label and emoji have separate font baselines in Core's participant row.
+fn draw_plain_participant_label(
+    w: &mut SvgWriter,
+    p: &Participant,
+    y: f64,
+    actor: &ActorPaint,
+    text: &str,
+    stereotype: Option<&str>,
+) {
+    let baseline = y + p.height / 2.0 - 0.25;
+    let width = p.label_width;
+    let has_icon = is_glyph_kind(p.kind) || p.reserved_icon;
+    let emoji_width = if p.emoji.is_some() {
+        PARTICIPANT_EMOJI_WIDTH
+    } else {
+        0.0
+    };
+    let icon_width = if has_icon { 28.0 } else { 0.0 };
+    let row_width = emoji_width + width + 8.0;
+    let row_x = p.center_x + (icon_width - row_width) / 2.0;
+    let emoji_x = (emoji_width != 0.0).then_some(row_x);
+    let label_x = if has_icon || emoji_width != 0.0 {
+        row_x + emoji_width + 4.0
+    } else {
+        p.center_x
+    };
+    draw_participant_emoji(w, p.emoji.as_deref(), emoji_x, baseline);
+    if let Some(stereotype) = stereotype.filter(|t| !t.is_empty()) {
+        let x = if has_icon {
+            label_x + width / 2.0
+        } else {
+            p.center_x
+        };
+        w.open(
+            "text",
+            &[
+                ("class", s("zenuml-actor-meta")),
+                ("data-id", s(&p.id)),
+                ("x", n(x)),
+                ("y", n(baseline - 8.0)),
+                ("text-anchor", s("middle")),
+                ("dominant-baseline", s("central")),
+                ("fill", s(&actor.text)),
+            ],
+        );
+        w.text(stereotype);
+        w.close();
+    }
+    w.open(
+        "text",
+        &[
+            ("class", s("zenuml-actor-label")),
+            ("data-id", s(&p.id)),
+            ("fill", s(&actor.text)),
+            ("x", n(label_x)),
+            (
+                "y",
+                n(baseline
+                    + if stereotype.is_some_and(|t| !t.is_empty()) {
+                        8.0
+                    } else {
+                        0.0
+                    }),
+            ),
+            (
+                "text-anchor",
+                s(if emoji_x.is_none() && !has_icon {
+                    "middle"
+                } else {
+                    "start"
+                }),
+            ),
+            ("dominant-baseline", s("central")),
+        ],
+    );
+    w.text(text);
+    w.close();
+}
+
+fn draw_participant_labels(
+    w: &mut SvgWriter,
+    p: &Participant,
+    y: f64,
+    actor: &ActorPaint,
+    m: &Metrics,
+) {
     if p.is_implicit_starter {
         return;
     }
+    let band = glyph_band_height(p, actor, m);
     let cx = if p.kind == "collections" {
         p.x + (p.width - STACK_OFFSET) / 2.0
     } else {
-        p.centre_x
+        p.center_x
+            + if is_glyph_kind(p.kind) {
+                (band + 4.0) / 2.0
+            } else {
+                0.0
+            }
     };
-    // (box, small): the badge, the stereotype, then the name.
-    let mut items: Vec<(&naiad_core::text::LabelBox, bool)> = Vec::new();
+    let mut items: Vec<(&LabelBox, bool)> = Vec::new();
     if let Some(b) = &p.badge_box {
         items.push((b, true));
     }
@@ -385,16 +526,34 @@ fn draw_participant_labels(scene: &mut Scene<'_>, p: &Participant, y: f64) {
         items.push((b, true));
     }
     items.push((&p.label_box, false));
-    let gap = scene.m.participant_line_gap;
-    let total_h: f64 =
-        items.iter().map(|(b, _)| b.height).sum::<f64>() + (items.len() - 1) as f64 * gap;
-    let mut cursor_y = label_stack_start_y(scene, p, y, total_h);
-    let text_fill = scene.paint.actor.text.clone();
-    for (lb, small) in items {
-        scene.w.label(
-            lb,
+    let total_h = items.iter().map(|(b, _)| b.height).sum::<f64>()
+        + (items.len() as f64 - 1.0) * m.participant_line_gap;
+    let stereotype = plain_label(p.stereotype_box.as_ref());
+    let has_emoji = p.emoji.as_deref().is_some_and(|e| !e.is_empty());
+    let plain = p.badge_box.is_none()
+        && (p.stereotype_box.is_none() || (stereotype.is_some() && !has_emoji));
+    let label = if plain {
+        plain_label(Some(&p.label_box))
+    } else {
+        None
+    };
+    if (p.kind == "starter" || p.kind == "participant" || (is_glyph_kind(p.kind) && band == 24.0))
+        && let Some(label) = label
+    {
+        draw_plain_participant_label(w, p, y, actor, &label, stereotype.as_deref());
+        return;
+    }
+    let mut cursor_y = if p.kind == "collections" {
+        let box_h = jsnum::max(12.0, p.height - STACK_OFFSET);
+        y + STACK_OFFSET + (box_h - total_h) / 2.0
+    } else {
+        y + (p.height - total_h) / 2.0
+    };
+    for (b, small) in items {
+        w.label(
+            b,
             cx,
-            cursor_y + lb.height / 2.0,
+            cursor_y + b.height / 2.0,
             &[
                 (
                     "class",
@@ -405,30 +564,120 @@ fn draw_participant_labels(scene: &mut Scene<'_>, p: &Participant, y: f64) {
                     }),
                 ),
                 ("data-id", s(&p.id)),
-                ("fill", s(&text_fill)),
-                ("font-weight", s(if small { "normal" } else { "bold" })),
+                ("fill", s(&actor.text)),
+                ("font-weight", s("normal")),
             ],
         );
-        cursor_y += lb.height + gap;
+        cursor_y += b.height + m.participant_line_gap;
     }
 }
 
-/// Draws a participant's shape and labels, at the top (`position` `top`) or under the lifeline.
-pub(crate) fn draw_participant_symbol(
+/// Draws a participant shape and its stacked labels.
+fn draw_participant_symbol(
     scene: &mut Scene<'_>,
     p: &Participant,
     y: f64,
     position: &str,
+    actor: &ActorPaint,
+    m: &Metrics,
 ) {
+    let starter = scene.paint.starter.clone();
+    let w = &mut *scene.w;
     let class = format!(
         "zenuml-participant-box zenuml-participant-{position} zenuml-kind-{}",
         p.kind
     );
-    scene.w.open(
-        "g",
-        &[("class", Some(Value::Str(class))), ("data-id", s(&p.id))],
-    );
-    draw_shape(scene, p, y);
-    draw_participant_labels(scene, p, y);
+    w.open("g", &[("class", s(&class)), ("data-id", s(&p.id))]);
+    let geo = Geo {
+        x: p.x,
+        center_x: p.center_x,
+        width: p.width,
+        height: p.height,
+    };
+    let band = glyph_band_height(p, actor, m);
+    if is_glyph_kind(p.kind) {
+        draw_participant_box(w, geo, y, actor);
+        // The icon origin.
+        let origin_x = if band == 24.0 {
+            p.center_x
+                - (44.0
+                    + if p.emoji.is_none() {
+                        0.0
+                    } else {
+                        PARTICIPANT_EMOJI_WIDTH
+                    }
+                    + p.label_width)
+                    / 2.0
+                + 4.0
+        } else {
+            p.x + 4.0
+        };
+        let origin_y = y
+            + (p.height - band) / 2.0
+            + if p.kind == "boundary" && band == 24.0 {
+                2.75
+            } else {
+                0.0
+            };
+        w.open(
+            "g",
+            &[
+                ("class", s("zenuml-participant-icon")),
+                ("transform", s(&translate(origin_x, origin_y))),
+            ],
+        );
+        let local = Geo {
+            x: 0.0,
+            center_x: band / 2.0,
+            width: band,
+            height: band,
+        };
+        draw_shape(w, p, local, 0.0, actor, &starter, band);
+        w.close();
+    } else {
+        draw_shape(w, p, geo, y, actor, &starter, band);
+    }
+    draw_participant_labels(w, p, y, actor, m);
+    w.close();
+}
+
+/// Draws the participants whose boxes are at the top (`created` false) or created by a message.
+pub(crate) fn draw_participants(scene: &mut Scene<'_>, created: bool) {
+    let layout = scene.layout;
+    let participants: Vec<&Participant> = layout
+        .participants
+        .iter()
+        .filter(|p| p.created_y.is_some() == created)
+        .collect();
+    if participants.is_empty() {
+        return;
+    }
+    let m: &Metrics = scene.metrics;
+    let frame = scene.theme.rgba("zenumlFrameBkg");
+    scene.w.open("g", &[("class", s("zenuml-participants"))]);
+    for p in participants {
+        let class = format!("zenuml-participant zenuml-participant-{}", p.kind);
+        scene.w.open(
+            "g",
+            &[
+                ("class", s(&class)),
+                ("data-id", s(&p.id)),
+                (
+                    "data-ast",
+                    if p.is_implicit_starter {
+                        None
+                    } else {
+                        s(&p.ast)
+                    },
+                ),
+            ],
+        );
+        let actor = participant_paint(p, &scene.paint.actor, frame, scene.warnings);
+        draw_participant_symbol(scene, p, p.top_y, "top", &actor, m);
+        if layout.mirror_actors && !p.is_implicit_starter {
+            draw_participant_symbol(scene, p, p.bottom_y, "bottom", &actor, m);
+        }
+        scene.w.close();
+    }
     scene.w.close();
 }
