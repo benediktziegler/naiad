@@ -99,6 +99,7 @@ pub fn render_preprocessed(
         theme: &theme,
         config,
         id,
+        variables: theme_config.variables.as_ref(),
     };
     let svg = render_timeline(&model, &laid, &ctx);
     Ok(Rendered { svg, warnings })

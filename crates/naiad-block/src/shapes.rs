@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.4, `src/shapes/leaf.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/shapes/leaf.ts`,
 // `src/shapes/outline.ts` and `src/shapes/block-arrow.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -6,7 +6,10 @@
 //! outline, the block arrow's polygon, and where a ray from a block's centre leaves its
 //! outline (edges are clipped there). Outlines are about the block's centre, y down.
 
+use std::borrow::Cow;
+
 use naiad_core::jsnum::{self, hypot};
+use naiad_core::shared::shapes::kit::{TIP_STEPS, rounded_polygon};
 use naiad_core::theme::Theme;
 
 /// A point.
@@ -29,8 +32,9 @@ pub enum Outline {
         /// Corner radius.
         rx: f64,
     },
-    /// The points in order.
-    Polygon(Vec<Point>),
+    /// The points in order, each corner rounded by `r` (the theme's `diamondRadius`, 0 for
+    /// sharp corners) as the leaf draws it (D909).
+    Polygon(Vec<Point>, f64),
     /// An ellipse `rx × ry`.
     Ellipse {
         /// Horizontal radius.
@@ -157,6 +161,8 @@ pub struct Pads {
     pub ring_pad: f64,
     pub circle_pad: f64,
     pub circle_min: f64,
+    /// The radius of a diamond's rounded tips (`diamondRadius`); 0 draws them sharp.
+    pub diamond_r: f64,
 }
 
 /// The theme's shape padding (`padsOf`).
@@ -177,6 +183,7 @@ pub fn pads_of(theme: &Theme, pad: f64) -> Pads {
         ring_pad: p("doubleCirclePadding"),
         circle_pad: p("circlePadding"),
         circle_min: theme.number("circleMinDiameter"),
+        diamond_r: theme.number("diamondRadius"),
     }
 }
 
@@ -269,6 +276,32 @@ fn polygon(coords: &[f64]) -> Outline {
             .iter()
             .map(|&[x, y]| Point { x, y })
             .collect(),
+        0.0,
+    )
+}
+
+/// The diamond: its tips rounded by the theme's `diamondRadius` (D909), sharp at 0.
+fn diamond(w: f64, h: f64, r: f64) -> Outline {
+    match polygon(&[0.0, -h / 2.0, w / 2.0, 0.0, 0.0, h / 2.0, -w / 2.0, 0.0]) {
+        Outline::Polygon(points, _) => Outline::Polygon(points, r),
+        other => other,
+    }
+}
+
+/// The points a polygon's edges end on: its corners rounded by `r` as the leaf is drawn
+/// (`polyPoints`), or the corners themselves at 0.
+fn polygon_edge(points: &[Point], r: f64) -> Cow<'_, [Point]> {
+    if r.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) || points.len() < 3 {
+        return Cow::Borrowed(points);
+    }
+    let flat: Vec<f64> = points.iter().flat_map(|p| [p.x, p.y]).collect();
+    Cow::Owned(
+        rounded_polygon(&flat, r, TIP_STEPS)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&[x, y]| Point { x, y })
+            .collect(),
     )
 }
 
@@ -310,7 +343,7 @@ pub fn leaf_outline(shape: Shape, w: f64, h: f64, p: &Pads, rx: f64) -> Outline 
             rx: w / 2.0,
             ry: w / 2.0,
         },
-        Shape::Diam => polygon(&[0.0, -h / 2.0, w / 2.0, 0.0, 0.0, h / 2.0, -w / 2.0, 0.0]),
+        Shape::Diam => diamond(w, h, p.diamond_r),
         Shape::Hex => {
             let point = h / p.hexagon_slant;
             let x = w / 2.0;
@@ -356,7 +389,7 @@ pub fn outline_extent(o: &Outline) -> [f64; 4] {
             [-width / 2.0, -height / 2.0, width / 2.0, height / 2.0]
         }
         Outline::Ellipse { rx, ry } => [-rx, -ry, *rx, *ry],
-        Outline::Polygon(points) => {
+        Outline::Polygon(points, _) => {
             if points.is_empty() {
                 return [0.0; 4];
             }
@@ -464,9 +497,10 @@ pub fn clip_outline(o: &Outline, dx: f64, dy: f64) -> Point {
     let t = match o {
         Outline::Rect { width, height, rx } => rounded_exit(*width, *height, *rx, ux, uy),
         Outline::Ellipse { rx, ry } => ellipse_exit(*rx, *ry, 0.0, ux, uy),
-        Outline::Polygon(points) => {
+        Outline::Polygon(points, r) => {
+            let points = polygon_edge(points, *r);
             if points.len() >= 3 {
-                polygon_exit(points, ux, uy)
+                polygon_exit(&points, ux, uy)
             } else {
                 0.0
             }
@@ -719,6 +753,7 @@ pub fn block_arrow_polygon(
                 y: p.y + m.height / 2.0,
             })
             .collect(),
+        0.0,
     )
 }
 
@@ -1002,6 +1037,6 @@ pub fn rect_against_outline(o: &Outline, x0: f64, y0: f64, x1: f64, y1: f64) -> 
         Outline::Cylinder { width, height, ry } => {
             cylinder_against(*width, *height, *ry, x0, y0, x1, y1)
         }
-        Outline::Polygon(points) => polygon_against(points, x0, y0, x1, y1),
+        Outline::Polygon(points, r) => polygon_against(&polygon_edge(points, *r), x0, y0, x1, y1),
     }
 }

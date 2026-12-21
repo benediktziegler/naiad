@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-requirement 13.0.0-alpha.1, `src/parser/builder.ts`,
+// Ported from @mermaid-js/diagram-requirement 13.0.0, `src/parser/builder.ts`,
 // `src/parser/ids.ts`, `src/parser/boxes.ts`, `src/codes.ts` and `src/limits.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -111,14 +111,12 @@ struct Lost {
 
 struct Duplicate {
     range: Span,
-    first: Span,
     element: bool,
     name: String,
 }
 
 struct Shared {
     range: Span,
-    other: Span,
     name: String,
 }
 
@@ -213,21 +211,17 @@ impl RequirementBuilder {
         } else {
             (&self.req_by_name, &self.el_by_name)
         };
-        if let Some(&i) = own.get(name) {
-            let first = self.ranges[&BoxRef(element, i)];
+        if own.contains_key(name) {
             self.duplicates.push(Duplicate {
                 range: at.range,
-                first,
                 element,
                 name: name.to_owned(),
             });
             return;
         }
-        if let Some(&i) = other.get(name) {
-            let other = self.ranges[&BoxRef(!element, i)];
+        if other.contains_key(name) {
             self.shared.push(Shared {
                 range: at.range,
-                other,
                 name: name.to_owned(),
             });
         }
@@ -429,7 +423,6 @@ impl RequirementBuilder {
     pub fn model(
         mut self,
         title: Option<String>,
-        line: &mut dyn FnMut(usize) -> usize,
     ) -> (RequirementModel, Option<(usize, usize)>, Vec<Warning>) {
         let n = self.requirements.len();
         for (k, r) in self.requirements.iter_mut().enumerate() {
@@ -458,9 +451,9 @@ impl RequirementBuilder {
             relations.push(rel);
         }
         let warnings: Vec<Warning> = [
-            self.style_warning(line),
-            self.duplicate_warning(line),
-            self.shared_warning(line),
+            self.style_warning(),
+            self.duplicate_warning(),
+            self.shared_warning(),
             unknown_warning(&unknown),
         ]
         .into_iter()
@@ -554,7 +547,7 @@ impl RequirementBuilder {
         });
     }
 
-    fn lost_message(&self, l: &Lost, line: &mut dyn FnMut(usize) -> usize) -> String {
+    fn lost_message(&self, l: &Lost) -> String {
         let mut distinct: Vec<&str> = Vec::new();
         let mut seen = HashSet::new();
         for n in &l.names {
@@ -567,7 +560,7 @@ impl RequirementBuilder {
         let why: Vec<String> = shown
             .iter()
             .map(|n| match self.first_of.get(*n) {
-                Some(b) => format!("\"{n}\" is defined only later, at line {}", line(b.0)),
+                Some(_) => format!("\"{n}\" is defined only later"),
                 None => format!("no requirement or element is named \"{n}\""),
             })
             .collect();
@@ -600,14 +593,14 @@ impl RequirementBuilder {
         )
     }
 
-    fn style_warning(&self, line: &mut dyn FnMut(usize) -> usize) -> Option<Warning> {
+    fn style_warning(&self) -> Option<Warning> {
         let mut entries: Vec<(Span, String)> = self
             .lost
             .iter()
-            .map(|l| (l.range, self.lost_message(l, line)))
+            .map(|l| (l.range, self.lost_message(l)))
             .collect();
         for &(_, range, boxes) in &self.defaults {
-            let Some((name, first)) = self.order.get(boxes) else {
+            let Some((name, _)) = self.order.get(boxes) else {
                 continue;
             };
             let more = self.order.len() - boxes - 1;
@@ -619,8 +612,7 @@ impl RequirementBuilder {
             entries.push((
                 range,
                 format!(
-                    "The default class reaches only the boxes defined before it: \"{name}\" (line {}){tail} none of its styles. Move the `classDef default` after the last definition.",
-                    line(first.0)
+                    "The default class reaches only the boxes defined before it: \"{name}\"{tail} none of its styles. Move the `classDef default` after the last definition.",
                 ),
             ));
         }
@@ -630,9 +622,8 @@ impl RequirementBuilder {
             message
         } else {
             format!(
-                "{} styling statements are lost to the order of the text (the first at line {}): `style`, `class` and `:::` reach only the boxes defined before them.",
+                "{} styling statements are lost to the order of the text: `style`, `class` and `:::` reach only the boxes defined before them.",
                 entries.len(),
-                line(range.0)
             )
         };
         Some(Warning {
@@ -642,18 +633,17 @@ impl RequirementBuilder {
         })
     }
 
-    fn duplicate_warning(&self, line: &mut dyn FnMut(usize) -> usize) -> Option<Warning> {
+    fn duplicate_warning(&self) -> Option<Warning> {
         let first = self.duplicates.first()?;
         let message = if self.duplicates.len() == 1 {
             format!(
-                "The {} \"{}\" is defined again: the definition at line {} is kept, and this one is left out.",
+                "The {} \"{}\" is defined again: the earlier definition is kept, and this one is left out.",
                 if first.element {
                     "element"
                 } else {
                     "requirement"
                 },
                 first.name,
-                line(first.first.0)
             )
         } else {
             format!(
@@ -669,13 +659,12 @@ impl RequirementBuilder {
         })
     }
 
-    fn shared_warning(&self, line: &mut dyn FnMut(usize) -> usize) -> Option<Warning> {
+    fn shared_warning(&self) -> Option<Warning> {
         let first = self.shared.first()?;
         let message = if self.shared.len() == 1 {
             format!(
-                "A requirement and an element are both named \"{0}\" (the other at line {1}): both are drawn, and relations, `style` and `class` naming \"{0}\" reach the requirement.",
+                "A requirement and an element are both named \"{0}\": both are drawn, and relations, `style` and `class` naming \"{0}\" reach the requirement.",
                 first.name,
-                line(first.other.0)
             )
         } else {
             format!(

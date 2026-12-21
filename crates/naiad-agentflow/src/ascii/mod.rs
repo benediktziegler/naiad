@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-beta.5, `src/ascii.ts`.
+// Ported from @mermaid-js/diagram-agentflow 13.0.0, `src/ascii.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The agentflow's text output: laid out with the cell measurer and the cell profile, which
@@ -49,6 +49,9 @@ pub fn ascii(
         config,
         theme.curve(),
     ));
+    // The title's formatting is one more warning of the same kind, after the drawing's (D82).
+    let emphasis = warnings::title_emphasis(title, theme, warnings);
+    warnings.extend(emphasis);
     // A stretch no lane was found for stays as snapped; say which edges cross or share.
     warnings.extend(route_warning(&repaired.unresolved, "edges"));
     let text = draw::draw_agentflow(

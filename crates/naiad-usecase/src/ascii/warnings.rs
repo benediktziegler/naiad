@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-usecase 13.0.0, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: the features without a text form, one per kind.
@@ -7,6 +7,7 @@ use naiad_core::svg::CheckedStyle;
 use naiad_core::text::{LabelBox, Style};
 use naiad_core::{Diagnostic, Range};
 
+use crate::config::UsecaseConfig;
 use crate::layout::{EdgeKind, NodeKind, Prepared};
 use crate::model::UsecaseModel;
 
@@ -37,7 +38,12 @@ fn emphasised(label: Option<&LabelBox>) -> bool {
 }
 
 /// The warnings for one drawing, in upstream's order.
-pub fn ascii_warnings(model: &UsecaseModel, p: &Prepared<'_>) -> Vec<Diagnostic> {
+pub fn ascii_warnings(
+    model: &UsecaseModel,
+    p: &Prepared<'_>,
+    config: &UsecaseConfig,
+    root_curve: Option<&str>,
+) -> Vec<Diagnostic> {
     let mut style = model.has_style;
     let mut emphasis = false;
     let mut glyph = false;
@@ -78,6 +84,8 @@ pub fn ascii_warnings(model: &UsecaseModel, p: &Prepared<'_>) -> Vec<Diagnostic>
         emphasis |= emphasised(e.label.as_ref());
         animation |= r.animate || r.animation.is_some();
     }
+    // The `usecase.curve` or `curve` the config sets: text lines are always square (D760).
+    let curve = config.curve.is_some() || root_curve.is_some();
     let undrawn: Vec<&str> = UNDRAWN
         .iter()
         .copied()
@@ -97,6 +105,7 @@ pub fn ascii_warnings(model: &UsecaseModel, p: &Prepared<'_>) -> Vec<Diagnostic>
             "business marks, icons and the hollow and awesome actor figures",
         ),
         (animation, "edge animation"),
+        (curve, "edge curves"),
         (!undrawn.is_empty(), config_text.as_str()),
         (accessibility, "accTitle and accDescr"),
     ] {

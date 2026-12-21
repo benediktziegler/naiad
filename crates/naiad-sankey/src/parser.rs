@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sankey 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-sankey 13.0.0, `src/parser/parser.ts`,
 // `src/parser/detect.ts` and `src/parser/limits.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -25,9 +25,7 @@
 
 use std::collections::HashMap;
 
-use naiad_core::parser_kit::{
-    LineIndex, SourceViewOptions, Utf16, is_space, kind, source_view, string,
-};
+use naiad_core::parser_kit::{SourceViewOptions, Utf16, is_space, kind, source_view, string};
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
 
@@ -235,7 +233,6 @@ struct SankeyParser<'a> {
     i: usize,
     options: ParseOptions,
     diags: Vec<Diag>,
-    lines: Option<LineIndex>,
     ids: LinkIds,
     nodes: Vec<(String, String, (usize, usize), bool)>,
     by_name: HashMap<String, usize>,
@@ -265,7 +262,6 @@ impl<'a> SankeyParser<'a> {
             i: 0,
             options,
             diags: Vec::new(),
-            lines: None,
             ids: LinkIds::default(),
             nodes: Vec::new(),
             by_name: HashMap::new(),
@@ -330,14 +326,6 @@ impl<'a> SankeyParser<'a> {
             return r;
         }
         (r.0 + from, r.0 + to)
-    }
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
     }
 
     /// Whether the row ends here: a line break or the end of the text.
@@ -436,12 +424,10 @@ impl<'a> SankeyParser<'a> {
 
     fn unclosed<T>(&mut self, open: usize) -> Rule<T> {
         let at = self.range(open);
-        let line = self.line_of(at.0);
         self.error(
             "UNCLOSED_STRING",
-            format!(
-                "Unclosed quote: the `\"` at line {line} has no closing `\"`. Add `\"` after the field's text."
-            ),
+            "Unclosed quote: the `\"` has no closing `\"`. Add `\"` after the field's text."
+                .to_string(),
             at,
         );
         Err(Stop)

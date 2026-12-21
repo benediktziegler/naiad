@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: once per feature kind it drops.
@@ -34,9 +34,11 @@ pub fn ascii_warnings(model: &BlockModel, drawn: &mut Drawn<'_>, theme: &Theme) 
             Range::default(),
         ));
     };
-    if any_block(&model.blocks, |b| {
-        !b.classes.is_empty() || !b.styles.is_empty()
-    }) {
+    if model.style_statements
+        || any_block(&model.blocks, |b| {
+            !b.classes.is_empty() || !b.styles.is_empty()
+        })
+    {
         dropped(&mut out, "colours and styles (style, classDef, class)");
     }
     let emphasis = drawn.grid.boxes.iter().any(|b| b.emphasis)

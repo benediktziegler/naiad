@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-usecase 13.0.0, `src/parser/parser.ts`,
 // `src/parser/reader.ts`, `src/parser/items.ts`, `src/parser/tables.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -8,7 +8,7 @@
 //! for rule:
 //!
 //! ```text
-//! start      := 'usecase-beta' lineEnd ( NEWLINE | COMMENT lineEnd | statement )*
+//! start      := ('usecase' | 'usecase-beta') lineEnd ( NEWLINE | COMMENT lineEnd | statement )*
 //! statement  := accTitle | accDescr | 'direction' DIR lineEnd
 //!             | 'actor' actorItem ( (',' actorItem)+ | relationTail )? lineEnd
 //!             | 'systemBoundary' bName metadata? classSuffix? lineEnd
@@ -35,7 +35,7 @@
 use std::collections::{HashMap, HashSet};
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceViewOptions, Utf16, is_space, kind, skip_to, source_view,
+    KindSet, SourceViewOptions, Utf16, is_space, kind, skip_to, source_view,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -52,10 +52,12 @@ use crate::model::{LabelType, UsecaseModel};
 use crate::text::{esc, generated_id, shown};
 use crate::tokens as t;
 
-/// Whether `src` is a use case diagram: `usecase-beta` first, then a blank or the end.
+/// Whether `src` is a use case diagram: `usecase` (or its alias `usecase-beta`, D946) first, then
+/// a blank or the end.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
     let body = src[diagram_start(src, pre)..].trim_start_matches(|c: char| is_space(c as u32));
-    body.strip_prefix("usecase-beta")
+    body.strip_prefix("usecase")
+        .map(|rest| rest.strip_prefix("-beta").unwrap_or(rest))
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(|c: char| is_space(c as u32)))
 }
 
@@ -181,7 +183,7 @@ fn kinds_of(set: KindSet) -> Vec<u16> {
 
 /// Human names of what a rule expects, by group, in table order.
 const EXPECTED: &[(&str, &[u16])] = &[
-    ("`usecase-beta`", &[t::USECASE]),
+    ("`usecase` (or `usecase-beta`)", &[t::USECASE]),
     (
         "a statement such as `actor User` or `User --> Login`",
         &[
@@ -356,13 +358,11 @@ pub fn parse_with_limits(
     let view = source_view(units, body, &directives, SourceViewOptions::default());
     let lexed = lex(units, body, &view);
     let mut p = Parser {
-        src: units,
         t: lexed,
         i: 0,
         b: Builder::default(),
         diags: Vec::new(),
         reported: HashSet::new(),
-        lines: None,
         relation_ids: HashMap::new(),
         notes: 0,
         label_run: None,
@@ -395,15 +395,13 @@ pub fn parse_with_limits(
     (model, diagnostics)
 }
 
-struct Parser<'a> {
-    src: &'a [u16],
+struct Parser {
     t: Lexed,
     i: usize,
     b: Builder,
     diags: Vec<(String, String, Span)>,
     /// Error tokens already reported.
     reported: HashSet<usize>,
-    lines: Option<LineIndex>,
     relation_ids: HashMap<String, usize>,
     notes: usize,
     /// Per token, the first token at or after it that is not a label part.
@@ -412,7 +410,7 @@ struct Parser<'a> {
     has_acc: bool,
 }
 
-impl Parser<'_> {
+impl Parser {
     // ---- tokens -------------------------------------------------------------------------------
 
     fn kind_at(&self, j: usize) -> u16 {
@@ -527,14 +525,6 @@ impl Parser<'_> {
         self.diags.push((code.to_owned(), message, range));
     }
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     /// How an error message names the token at `j`.
     fn found(&self, j: usize) -> String {
         let k = self.kind_at(j);
@@ -615,7 +605,7 @@ impl Parser<'_> {
             return Some("this `end` closes no `systemBoundary`".into());
         }
         if k == t::USECASE {
-            return Some("a diagram has one `usecase-beta`, at its start".into());
+            return Some("a diagram has one `usecase` (or `usecase-beta`), at its start".into());
         }
         if k == t::CSS_IDENTIFIER && wants_id {
             return Some(
@@ -647,13 +637,12 @@ impl Parser<'_> {
             return;
         }
         let where_ = self.range_at(j);
-        let line = self.line_of(where_.0);
         let text = self.raw(j, 0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed quote: the `{q}` at line {line} has no closing `{q}` on its line. Add `{q}` after the text."
+                    "Unclosed quote: the `{q}` has no closing `{q}` on its line. Add `{q}` after the text."
                 ),
                 where_,
             );
@@ -661,10 +650,8 @@ impl Parser<'_> {
         }
         self.error(
             USECASE_UNCLOSED_STEREOTYPE,
-            format!(
-                "Unclosed stereotype: the `<<` before line {} has no text and `>>` on its line. Write `<<text>>` on one line.",
-                line + 1
-            ),
+            "Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line."
+                .into(),
             where_,
         );
     }
@@ -672,25 +659,18 @@ impl Parser<'_> {
     /// An unclosed Markdown text, stereotype or JSON object.
     fn unclosed(&mut self, j: usize, from: usize, what: &str) {
         let where_ = (self.range_at(from).0, self.range_at(j).1);
-        let line = self.line_of(self.range_at(j).0);
         let (code, message) = match what {
             "markdown" => (
                 USECASE_UNCLOSED_MARKDOWN,
-                format!(
-                    "Unclosed Markdown text: the quote and backtick at line {line} have no closing backtick and quote. Close the text with a backtick and a quote."
-                ),
+                "Unclosed Markdown text: the quote and backtick have no closing backtick and quote. Close the text with a backtick and a quote.".into(),
             ),
             "stereotype" => (
                 USECASE_UNCLOSED_STEREOTYPE,
-                format!(
-                    "Unclosed stereotype: the `<<` at line {line} has no `>>` on its line. Write `<<text>>` on one line."
-                ),
+                "Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.".into(),
             ),
             _ => (
                 USECASE_UNCLOSED_JSON,
-                format!(
-                    "Unclosed JSON object: the `{{` at line {line} has no closing `}}`. Close every `{{` and `\"` of the object."
-                ),
+                "Unclosed JSON object: the `{` has no closing `}`. Close every `{` and `\"` of the object.".into(),
             ),
         };
         self.error(code, message, where_);
@@ -1176,12 +1156,12 @@ impl Parser<'_> {
 
     // ---- rules: document ----------------------------------------------------------------------
 
-    /// `'usecase-beta' lineEnd`
+    /// `'usecase' | 'usecase-beta'` lineEnd
     fn header(&mut self) -> Rule {
         self.expect(t::USECASE, None)?;
         self.line_end(
             &[],
-            Some("a diagram starts with `usecase-beta` on a line of its own"),
+            Some("a diagram starts with `usecase` (or `usecase-beta`) on a line of its own"),
         )
     }
 
@@ -1235,13 +1215,10 @@ impl Parser<'_> {
             return Err(Stop::Line);
         }
         if k == t::IDENTIFIER && self.raw(s, 0) == "accDescr" && k2 == t::LBRACE {
-            let line = self.line_of(self.range_at(s).0);
             let range = (self.range_at(s).0, self.range_at(s + 1).1);
             self.error(
                 USECASE_UNCLOSED_ACC_DESCR,
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.".into(),
                 range,
             );
             return Err(Stop::Description);
@@ -1402,7 +1379,6 @@ impl Parser<'_> {
     /// `'systemBoundary' bName metadata? classSuffix? lineEnd content 'end' lineEnd`. A header
     /// that fails still opens the block, so its `end` closes it.
     fn boundary(&mut self) {
-        let keyword = self.range();
         self.i += 1;
         let header = self.statement(|p| p.boundary_header());
         let name = header.as_ref().map(|h| h.0.clone());
@@ -1415,7 +1391,7 @@ impl Parser<'_> {
                 classes: classes.clone(),
             });
         }
-        self.boundary_body(name.as_ref().map(|n| (n.id.clone(), n.range)), keyword);
+        self.boundary_body(name.as_ref().map(|n| (n.id.clone(), n.range)));
         // Inline metadata resolves like a standalone `id@{ … }` after the body (v12's order).
         if let Some((name, Some(metadata), _)) = header {
             self.b.add_metadata(name.id, name.range, metadata);
@@ -1452,7 +1428,7 @@ impl Parser<'_> {
 
     /// The body of a boundary, through its `end` (or to the end of the text). A boundary inside
     /// is an error, read as a block, and its `end` is its own; its members belong to none.
-    fn boundary_body(&mut self, parent: Option<(String, Span)>, keyword: Span) {
+    fn boundary_body(&mut self, parent: Option<(String, Span)>) {
         let mut open = 1usize;
         loop {
             let k = self.kind();
@@ -1461,13 +1437,10 @@ impl Parser<'_> {
                 continue;
             }
             if k == EOF {
-                let line = self.line_of(keyword.0);
                 let range = self.range();
                 self.error(
                     USECASE_UNCLOSED_BOUNDARY,
-                    format!(
-                        "Unclosed `systemBoundary`: the one at line {line} has no `end`. Add a line with `end` after its elements."
-                    ),
+                    "Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.".into(),
                     range,
                 );
                 return;
@@ -1587,10 +1560,9 @@ impl Parser<'_> {
         match parsed {
             Err(JsonError::Invalid(offset, expected)) => {
                 let at = self.t.source(self.t.at[body] as usize + offset);
-                let line = self.line_of(at);
                 self.error(
                     USECASE_INVALID_JSON,
-                    format!("Invalid JSON in `json {id}`: expected {expected} at line {line}."),
+                    format!("Invalid JSON in `json {id}`: expected {expected}."),
                     (at, (at + 1).min(body_range.1)),
                 );
             }

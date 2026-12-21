@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-alpha.1, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-usecase 13.0.0, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Use case lexer: the token rules of v12's Chevrotain lexer, in its order and with its three
@@ -201,6 +201,7 @@ pub fn lex(src: &[u16], from: usize, view: &SourceView) -> Lexed {
         single_fails: 0,
         brace_from: 0,
         brace_at: None,
+        started: false,
         input: &input,
         out: Lexed {
             kind: Vec::with_capacity((n >> 2) + 8),
@@ -238,6 +239,9 @@ struct Lexer<'a> {
     /// Where the last `}` search started and what it found (`Some(None)`: none).
     brace_from: usize,
     brace_at: Option<Option<usize>>,
+    /// Whether anything but blanks, comments and line breaks was scanned: only before that is
+    /// bare `usecase` lexed as `USECASE` (D946); after it, `usecase` is an ordinary identifier.
+    started: bool,
     input: &'a LexText,
     out: Lexed,
 }
@@ -254,6 +258,7 @@ impl Lexer<'_> {
         while p < n {
             match self.scan(p) {
                 None => {
+                    self.started = true;
                     if error.is_none() {
                         error = Some(p);
                     }
@@ -265,6 +270,9 @@ impl Lexer<'_> {
                     }
                     if self.kind != SKIP {
                         self.emit(self.kind, p, end);
+                        if self.kind != kind::COMMENT && self.kind != kind::NEWLINE {
+                            self.started = true;
+                        }
                     }
                     self.enter(self.kind);
                     p = end;
@@ -366,6 +374,9 @@ impl Lexer<'_> {
         {
             return self.m(t::JSON_DECLARATION_START, e);
         }
+        if let Some(e) = self.bare_header(p) {
+            return Some(e);
+        }
         for (w, k) in t::KEYWORDS {
             let any_case = k == t::INCLUDE || k == t::EXTEND;
             if !self.starts_word(p, w, any_case) {
@@ -377,6 +388,19 @@ impl Lexer<'_> {
             } else {
                 self.m(k, p + w.len())
             };
+        }
+        None
+    }
+
+    /// Bare `usecase` before any non-trivia token, yielding to `usecase-beta` and longer words
+    /// (D946).
+    fn bare_header(&mut self, p: usize) -> Option<usize> {
+        if self.started || !self.starts(p, "usecase") || self.starts(p, "usecase-beta") {
+            return None;
+        }
+        let id = self.word(p);
+        if id == p + 7 && self.c(id) != b(b'-') {
+            return self.m(t::USECASE, id);
         }
         None
     }

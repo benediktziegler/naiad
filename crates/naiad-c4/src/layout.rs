@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/layout/layout.ts`,
 // `src/layout/grid.ts` and `src/layout/cells.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 // The label placement is based on Pele's `src/diagrams/c4/render.ts`
@@ -26,6 +26,7 @@ use crate::labels::{
 };
 use crate::model::{Bag, C4Model, kind_parts};
 use crate::pairs::pair_places;
+use crate::route::Avoid;
 use crate::route::{Lanes, Route, Work, line_of, route};
 use crate::shapes::{
     End, Form, Outline, Pad2, Point, Room, js_max, js_min, label_blockers, m, outline_form,
@@ -1105,6 +1106,23 @@ pub fn layout_c4(
             .entry(model.boundaries[g.index as usize].alias.as_str())
             .or_insert(id);
     }
+    // With tags, every boundary header is a box of its own after the frames: the lines keep off
+    // the headers where they can (#997). The text output routes round header text on its own grid.
+    let mut header_list = Vec::new();
+    if ctx.tags {
+        for &gi in &order {
+            if let Some(h) = header_box(&groups[gi]) {
+                header_list.push(boxes.len());
+                boxes.push(Outline {
+                    x: h.x,
+                    y: h.y,
+                    width: h.width,
+                    height: h.height,
+                    form: Form::Header,
+                });
+            }
+        }
+    }
     let end_of = |alias: &str| {
         element_boxes
             .get(alias)
@@ -1118,6 +1136,7 @@ pub fn layout_c4(
         &boxes,
         &shapes,
         &frame_list,
+        &header_list,
         &groups,
         &order,
     );
@@ -1152,6 +1171,7 @@ fn route_all(
     boxes: &[Outline],
     shapes: &[usize],
     frames: &[usize],
+    headers: &[usize],
     groups: &[Group],
     order: &[usize],
 ) -> (Vec<Routed>, bool) {
@@ -1222,7 +1242,8 @@ fn route_all(
             Some(shapes)
         };
         let place = places.get(k).copied().unwrap_or_default();
-        let mut r = route(a, b, boxes, place.shift, place.place, others, &mut lanes);
+        let avoid = Avoid { others, headers };
+        let mut r = route(a, b, boxes, place.shift, place.place, avoid, &mut lanes);
         // A straight line spaced a tag from the next keeps its label on it.
         if place.spaced && r.kind == "line" {
             r.nx = 0.0;

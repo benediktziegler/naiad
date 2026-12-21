@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-flowchart 13.0.0-alpha.2, `src/ascii/warnings.ts`.
+// Ported from @mermaid-js/diagram-flowchart 13.0.0, `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The warnings of a text drawing: features without a text form, one per kind, and shapes
@@ -16,21 +16,33 @@ use crate::render::Prepared;
 /// The default `flowchart.curve`.
 const DEFAULT_CURVE: &str = "rounded";
 
-const WHAT: [(&str, &str); 6] = [
+const WHAT: [(&str, &str); 7] = [
     ("style", "colours and styles (style, classDef, linkStyle)"),
     ("curve", "edge curves"),
     ("image", "images and icons (labels kept)"),
-    ("emphasis", "bold and italic text"),
+    ("emphasis", "support for some inline label styles"),
     ("link", "links, tooltips and callbacks"),
+    ("animation", "edge animation"),
     ("accessibility", "accTitle and accDescr"),
 ];
+
+/// The formatting a text drawing cannot show at all (`losesEmphasis`): subscript, superscript,
+/// strikethrough and underline. Bold and italic are kept by the styled output only.
+const UNSUPPORTED_EMPHASIS: u8 = Style::SUB.0 | Style::SUP.0 | Style::STRIKE.0 | Style::UNDERLINE.0;
 
 fn styled(s: &CheckedStyle) -> bool {
     !s.shape.0.is_empty() || !s.text.0.is_empty()
 }
 
-/// Whether the label has bold or italic beyond what its style asked for.
+/// Whether the label has formatting the text output drops: a run with an unsupported bit, or
+/// bold or italic beyond what its style asked for (`losesEmphasis` or `addsEmphasis`).
 fn emphasised(label: &LabelBox, style: &CheckedStyle) -> bool {
+    if label.lines.iter().any(|line| {
+        line.iter()
+            .any(|run| run.style.0 & UNSUPPORTED_EMPHASIS != 0)
+    }) {
+        return true;
+    }
     let weight = style.text.str("font-weight");
     let bold = matches!(weight, Some("bold" | "bolder"))
         || weight.is_some_and(|w| naiad_core::jsnum::parse_number(w) >= 600.0);
@@ -50,7 +62,7 @@ pub fn ascii_warnings(
     glyphs: &Glyphs,
     curve: Option<&str>,
 ) -> Vec<Diagnostic> {
-    let mut found = [false; 6];
+    let mut found = [false; 7];
     let mut add = |feature: &str| {
         if let Some(i) = WHAT.iter().position(|(f, _)| *f == feature) {
             found[i] = true;
@@ -78,6 +90,9 @@ pub fn ascii_warnings(
         }
         if e.edge.interpolate.is_some() || model.default_interpolate.is_some() {
             add("curve");
+        }
+        if e.edge.step.is_some() || e.edge.animate.is_some() || e.edge.animation.is_some() {
+            add("animation");
         }
     }
     // A curve set in config draws every edge with it in SVG.

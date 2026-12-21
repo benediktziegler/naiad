@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-radar 13.0.0-alpha.1, `src/parser/lexer.ts`.
+// Ported from @mermaid-js/diagram-radar 13.0.0, `src/parser/lexer.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Radar lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`, built
@@ -39,7 +39,8 @@ const LBRACE: u32 = b'{' as u32;
 const DOT: u32 = b'.' as u32;
 const DIGIT_0: u32 = b'0' as u32;
 
-const HEADER: &str = "radar-beta";
+const HEADER_BETA: &str = "radar-beta";
+const HEADER: &str = "radar";
 
 /// The word keywords after the header, in Chevrotain's order; each yields to a longer ID.
 const WORDS: [(&str, u16); 7] = [
@@ -126,6 +127,9 @@ struct RadarLexer<'a> {
     yaml_fails: usize,
     /// A directive whose body starts at or after this has no closing `}%%`.
     directive_fails: usize,
+    /// Whether anything other than blanks, line breaks and trivia has been scanned yet (an
+    /// unmatched character counts). The bare `radar` header is only a header before that.
+    seen_token: bool,
 }
 
 impl<'a> RadarLexer<'a> {
@@ -151,6 +155,7 @@ impl<'a> RadarLexer<'a> {
             brace: None,
             yaml_fails: usize::MAX,
             directive_fails: usize::MAX,
+            seen_token: false,
         }
     }
 
@@ -170,6 +175,7 @@ impl<'a> RadarLexer<'a> {
             match self.scan(p) {
                 None => {
                     // No rule matches: skip to the next offset where one does.
+                    self.seen_token = true;
                     error.get_or_insert(p);
                     self.p = code_point_end(&self.text, p);
                 }
@@ -179,6 +185,10 @@ impl<'a> RadarLexer<'a> {
                     }
                     if self.kind != SKIP {
                         self.emit(self.kind, p, end);
+                    }
+                    if self.kind != SKIP && self.kind != kind::NEWLINE && !t::TRIVIA.has(self.kind)
+                    {
+                        self.seen_token = true;
                     }
                     self.p = end;
                 }
@@ -238,17 +248,29 @@ impl<'a> RadarLexer<'a> {
 
     // --- rules ------------------------------------------------------------------------------
 
-    /// `radar-beta:`; `radar-beta(?:(?=%%)|(?!\S))`; then the word keywords, each of which
-    /// gives way to an ID that matches longer (Chevrotain's `LONGER_ALT`).
+    /// `radar-beta:`; `radar-beta(?:(?=%%)|(?!\S))`; bare `radar` at the start only (D946);
+    /// then the word keywords, each of which gives way to an ID that matches longer
+    /// (Chevrotain's `LONGER_ALT`).
     fn keywords(&mut self, p: usize) -> Option<usize> {
-        if starts_with(&self.text, p, HEADER) {
-            let q = p + HEADER.len();
+        if starts_with(&self.text, p, HEADER_BETA) {
+            let q = p + HEADER_BETA.len();
             let c = self.ch(q);
             if c == COLON {
                 return self.matched(t::HEADER_COLON, q + 1);
             }
             let ok = q >= self.n || is_space(c) || (c == PERCENT && self.ch(q + 1) == PERCENT);
             return if ok { self.matched(t::HEADER, q) } else { None };
+        }
+        if !self.seen_token && starts_with(&self.text, p, HEADER) {
+            let q = p + HEADER.len();
+            let c = self.ch(q);
+            let ok = q >= self.n
+                || c == COLON
+                || is_space(c)
+                || (c == PERCENT && self.ch(q + 1) == PERCENT);
+            if ok {
+                return self.matched(t::RADAR, q);
+            }
         }
         for (word, k) in WORDS {
             if !starts_with(&self.text, p, word) {

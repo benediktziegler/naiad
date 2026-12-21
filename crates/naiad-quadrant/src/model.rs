@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-quadrant 13.0.0-alpha.2, `src/model.ts`.
+// Ported from @mermaid-js/diagram-quadrant 13.0.0, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The quadrant chart model: what the parser reads, as v12's DB kept it.
@@ -12,6 +12,9 @@ pub struct Text {
     pub text: String,
     /// Written as a markdown string (`` "`…`" ``).
     pub markdown: bool,
+    /// The text ends with the axis arrow ` ⟶`, which the axis has when it has no end label.
+    #[serde(rename = "trailingArrow", skip_serializing_if = "std::ops::Not::not")]
+    pub trailing_arrow: bool,
 }
 
 /// A `quadrant-N` label.

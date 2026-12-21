@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-sequence 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-sequence 13.0.0, `src/parser/parser.ts`,
 // `src/parser/rules.ts`, `src/parser/tables.ts`, `src/parser/arrows.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -16,8 +16,8 @@ use std::collections::HashMap;
 
 use naiad_core::Diagnostic;
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, esc_name,
-    kind, significant_tokens, skip_to, source_view, string,
+    AstIds, KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, esc_name, kind,
+    significant_tokens, skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 
@@ -417,7 +417,6 @@ struct SequenceParser<'a> {
     ids: AstIds,
     tokens: TokenStream,
     i: usize,
-    lines: Option<LineIndex>,
     hint: Option<&'static str>,
     frames: Vec<Frame>,
     max_depth: f64,
@@ -450,7 +449,6 @@ impl<'a> SequenceParser<'a> {
             ids: AstIds::default(),
             tokens,
             i: 0,
-            lines: None,
             hint: None,
             frames: Vec::new(),
             max_depth: options.max_depth,
@@ -505,14 +503,6 @@ impl<'a> SequenceParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn found(&self, j: usize) -> String {
         let k = self.kind_at(j);
@@ -1077,12 +1067,9 @@ impl<'a> SequenceParser<'a> {
         let Some(frame) = self.frames.pop() else {
             return Ok(());
         };
-        let line = self.line_of(frame.opener.0);
         self.db.error(
             "UNCLOSED_BLOCK",
-            format!(
-                "Unclosed `box`: the `box` at line {line} holds participant lines only, and this line comes before its `end`. Add `end` after its participants."
-            ),
+            "Unclosed `box`: this `box` holds participant lines only, and a line that is not a participant line comes before its `end`. Add `end` after its participants.".into(),
             frame.opener,
         );
         self.db.close_box();
@@ -1133,13 +1120,10 @@ impl<'a> SequenceParser<'a> {
             }
         }
         while let Some(frame) = self.frames.pop() {
-            let line = self.line_of(frame.opener.0);
             let word = &frame.word;
             self.db.error(
                 "UNCLOSED_BLOCK",
-                format!(
-                    "Unclosed `{word}`: the `{word}` at line {line} has no `end`. Add `end` to close it."
-                ),
+                format!("Unclosed `{word}`: this `{word}` has no `end`. Add `end` to close it."),
                 frame.opener,
             );
             if frame.keyword == t::BOX {

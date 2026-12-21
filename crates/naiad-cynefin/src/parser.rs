@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-cynefin 13.0.0-beta.5, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-cynefin 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,7 +31,7 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
     significant_tokens, skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
@@ -44,15 +44,16 @@ use crate::lexer::lex;
 use crate::model::{CynefinModel, DOMAIN_NAMES, Domain, DomainName, Item, Transition};
 use crate::tokens as t;
 
-const HEADER: &str = "cynefin-beta";
+/// The headers v13 detects, the `-beta` alias first (D946).
+const HEADER_WORDS: [&str; 2] = ["cynefin-beta", "cynefin"];
 
 /// Whether `src` is a cynefin diagram, as v12's detector saw the text
 /// (`/^\s*cynefin-beta(?:[\s:]|$)/`, case-sensitive): after the front matter, with directives
 /// and `%%` comments removed. A directive inside the header is cut out of it, as v12 cut it, and
 /// `cynefin-beta%% c` on a line of its own is detected too.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    // The header and the two characters after it decide.
-    const NEEDED: usize = HEADER.len() + 2;
+    // The longest header and the two characters after it decide.
+    const NEEDED: usize = HEADER_WORDS[0].len() + 2;
     let utf = Utf16::new(src);
     let units = &utf.units[..];
     let mut at = utf.unit(diagram_start(src, pre));
@@ -69,17 +70,20 @@ pub fn detect(src: &str, pre: &Preprocessed) -> bool {
         at = end;
     }
     text.extend_from_slice(&units[at.min(units.len())..(at + NEEDED).min(units.len())]);
-    let head: Vec<u16> = HEADER.encode_utf16().collect();
-    if !text.starts_with(&head) {
+    let Some(head) = HEADER_WORDS.iter().find_map(|h| {
+        let head: Vec<u16> = h.encode_utf16().collect();
+        text.starts_with(&head).then_some(head)
+    }) else {
         return false;
-    }
+    };
     match text.get(head.len()) {
         None => true,
         Some(&c) if c == u16::from(b':') || is_space(u32::from(c)) => true,
         _ => {
             let pct = u16::from(b'%');
             text.get(head.len()..head.len() + 2) == Some(&[pct, pct][..])
-                && units[at.min(units.len())..].contains(&u16::from(b'\n'))
+                && (text[head.len()..].contains(&u16::from(b'\n'))
+                    || units[at.min(units.len())..].contains(&u16::from(b'\n')))
         }
     }
 }
@@ -105,7 +109,7 @@ type Table = [(&'static str, &'static [u16])];
 
 /// Human names for what the parser expects.
 const EXPECTED: &Table = &[
-    ("`cynefin-beta`", &HEADERS),
+    ("`cynefin` (or `cynefin-beta`)", &HEADERS),
     (
         "a domain (`complex`, `complicated`, `clear`, `chaotic` or `confusion`)",
         &[t::DOMAIN_NAME],
@@ -304,7 +308,6 @@ struct CynefinParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<(&'static str, Severity, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     /// Mentions per AST id base (`d:complex`, `i:complex/a`, `title`, …), for the suffixes.
     mentions: HashMap<String, usize>,
     blocks: Vec<Block>,
@@ -341,7 +344,6 @@ impl<'a> CynefinParser<'a> {
             tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             blocks: Vec::new(),
             order: Vec::new(),
@@ -414,14 +416,6 @@ impl<'a> CynefinParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -469,12 +463,11 @@ impl<'a> CynefinParser<'a> {
     fn bad_characters(&mut self, j: usize, hint: Option<&str>) {
         let at = self.range(j);
         let text = self.raw(j);
-        let line = self.line_of(at.0);
         if let Some(q) = text.chars().next().filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed label: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
+                    "Unclosed label: the `{q}` has no closing `{q}`. Add `{q}` \
                      after the label."
                 ),
                 at,
@@ -485,11 +478,10 @@ impl<'a> CynefinParser<'a> {
         if word.starts_with("accDescr") {
             self.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr {{` at line {line} has no \
-                     closing `}}`, and `accDescr` without `{{` takes a `:`. Write `accDescr: …` \
-                     or `accDescr {{ … }}`."
-                ),
+                "Unclosed accessible description: the `accDescr {` has no \
+                     closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` \
+                     or `accDescr { … }`."
+                    .to_string(),
                 at,
             );
             return;
@@ -559,7 +551,9 @@ impl<'a> CynefinParser<'a> {
 
     fn explain(&self) -> Option<&'static str> {
         match self.kind() {
-            k if HEADERS.contains(&k) => Some("a diagram has one `cynefin-beta`, at its start"),
+            k if HEADERS.contains(&k) => {
+                Some("a diagram has one `cynefin` (or `cynefin-beta`), at its start")
+            }
             t::ARROW => Some("a transition starts with its domain, as in `complex --> clear`"),
             t::COLON => Some(
                 "only a transition takes `:` and a label, as in `complex --> clear : \"Pattern found\"`",
@@ -800,19 +794,22 @@ impl<'a> CynefinParser<'a> {
         let Some(&first) = replaced.first() else {
             return;
         };
-        let named: Vec<String> = replaced
-            .iter()
-            .map(|&b| {
-                let (name, at) = (self.blocks[b].name, self.blocks[b].name_range.0);
-                format!("the `{}` block at line {}", name.as_str(), self.line_of(at))
-            })
-            .collect();
         let one = replaced.len() == 1;
+        let subject = if one {
+            format!("the `{}` block is", self.blocks[first].name.as_str())
+        } else {
+            let mut domains: Vec<String> = Vec::new();
+            for &b in &replaced {
+                let name = format!("`{}`", self.blocks[b].name.as_str());
+                if !domains.contains(&name) {
+                    domains.push(name);
+                }
+            }
+            format!("{} blocks ({}) are", replaced.len(), list_of(&domains))
+        };
         let message = format!(
-            "Only the last block of a domain is drawn: {} {} replaced by a later block, and {} \
+            "Only the last block of a domain is drawn: {subject} replaced by a later block, and {} \
              items are not drawn. Put all the items of a domain in one block.",
-            list_of(&named),
-            if one { "is" } else { "are" },
             if one { "its" } else { "their" },
         );
         let range = self.blocks[first].name_range;
@@ -829,18 +826,14 @@ impl<'a> CynefinParser<'a> {
         let Some(first) = self.self_loops.first().map(|l| l.range) else {
             return;
         };
-        let loops: Vec<(DomainName, usize)> = self
-            .self_loops
-            .iter()
-            .map(|l| (l.name, l.range.0))
-            .collect();
-        let named: Vec<String> = loops
-            .into_iter()
-            .map(|(n, at)| {
-                let n = n.as_str();
-                format!("`{n} --> {n}` at line {}", self.line_of(at))
-            })
-            .collect();
+        let mut named: Vec<String> = Vec::new();
+        for l in &self.self_loops {
+            let n = l.name.as_str();
+            let text = format!("`{n} --> {n}`");
+            if !named.contains(&text) {
+                named.push(text);
+            }
+        }
         let message = format!(
             "A transition from a domain to itself is not drawn: {}. A transition goes from one \
              domain to another.",

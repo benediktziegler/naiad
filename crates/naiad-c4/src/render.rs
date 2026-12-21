@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.4, `src/render/render.ts`,
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/render/render.ts`,
 // `src/render/paint.ts`, `src/render/shapes.ts`, `src/render/relations.ts`,
 // `src/render/text.ts` and `src/render/metrics.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -763,7 +763,7 @@ fn draw_shape(w: &mut SvgWriter, e: &ElementOut, fill: &str, stroke: &str) {
             let d = segments(&[left, y, left, y + hh, right, y, right, y + hh]);
             w.outline("divider", "path", &inner(d));
         }
-        Form::Frame | Form::PersonBox => {}
+        Form::Frame | Form::PersonBox | Form::Header => {}
     }
 }
 

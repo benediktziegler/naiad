@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-kanban 13.0.0-alpha.1, `src/ascii.ts`, `src/ascii/draw.ts`
+// Ported from @mermaid-js/diagram-kanban 13.0.0, `src/ascii.ts`, `src/ascii/draw.ts`
 // and `src/ascii/warnings.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -268,7 +268,7 @@ fn ascii_warnings(
     }
     [
         (style, "classes (:::)"),
-        (emphasis, "bold and italic text"),
+        (emphasis, "support for some inline label styles"),
         (link, "ticket links (kanban.ticketBaseUrl)"),
         (icon, "icons (::icon() and @{ icon })"),
     ]

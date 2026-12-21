@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-class 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-class 13.0.0, `src/parser/parser.ts`,
 // `src/parser/base.ts`, `src/parser/tables.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -17,8 +17,8 @@ use std::collections::HashMap;
 use naiad_core::jsnum;
 use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, TokenStream, Utf16, cu, is_line_end, is_space, kind,
-    significant_tokens, skip_to,
+    AstIds, KindSet, TokenStream, Utf16, cu, is_line_end, is_space, kind, significant_tokens,
+    skip_to,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -520,7 +520,6 @@ struct ClassParser<'a> {
     ids: AstIds,
     diags: Vec<Diag>,
     interfaces: HashMap<String, usize>,
-    lines: Option<LineIndex>,
     hint: Option<&'static str>,
     restart_from: i64,
     last_restart: i64,
@@ -566,7 +565,6 @@ impl<'a> ClassParser<'a> {
             ids: AstIds::default(),
             diags: Vec::new(),
             interfaces: HashMap::new(),
-            lines: None,
             hint: None,
             restart_from: -1,
             last_restart: -1,
@@ -709,14 +707,6 @@ impl<'a> ClassParser<'a> {
         self.diags.push(Diag::error(code, message, r));
     }
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn found(&self, j: usize) -> String {
         let k = self.kind_at(j);
         if k == kind::EOF || k == t::EOF || k == t::EOF_IN_STRUCT {
@@ -779,7 +769,6 @@ impl<'a> ClassParser<'a> {
             } else {
                 format!("`{written}`")
             };
-            let line = self.line_of(opener.0);
             let at = if opener.1 > opener.0 {
                 opener
             } else {
@@ -788,7 +777,7 @@ impl<'a> ClassParser<'a> {
             self.error(
                 code,
                 format!(
-                    "Unclosed {what}: the {shown} at line {line} has no closing {closer}. Add {closer} to close it."
+                    "Unclosed {what}: the {shown} has no closing {closer}. Add {closer} to close it."
                 ),
                 at,
             );
@@ -965,12 +954,9 @@ impl<'a> ClassParser<'a> {
             return self.val(j);
         }
         let r = self.range(j, j);
-        let line = self.line_of(r.0);
         self.diags.push(Diag::warning(
             "UNCLOSED_NAME",
-            format!(
-                "Unclosed name: the backtick at line {line} has no closing backtick, so the name runs to the end of the text. Add a backtick to close it."
-            ),
+            "Unclosed name: this backtick has no closing backtick, so the name runs to the end of the text. Add a backtick to close it.".into(),
             (r.0, (r.0 + 1).min(self.src.len())),
         ));
         let from = (self.v12.length as i64).max(self.lexed.text_start.get(k).copied().unwrap_or(0));
@@ -1290,11 +1276,10 @@ impl<'a> ClassParser<'a> {
             }
             if ends {
                 let r = self.range(open, open);
-                let line = self.line_of(r.0);
                 self.error(
                     "UNCLOSED_BODY",
                     format!(
-                        "Unclosed class body: the `{{` of class `{}` at line {line} has no closing `}}`. Add `}}` to close it.",
+                        "Unclosed class body: the `{{` of class `{}` has no closing `}}`. Add `}}` to close it.",
                         name.id
                     ),
                     r,
@@ -1326,12 +1311,10 @@ impl<'a> ClassParser<'a> {
         };
         let j = lines[q];
         let r = self.range(open, open);
-        let at = self.trimmed(self.range(j, j), 0);
-        let (l1, l2) = (self.line_of(r.0), self.line_of(at.0));
         self.error(
             "UNCLOSED_BODY",
             format!(
-                "Unclosed class body: the `{{` of class `{}` at line {l1} has no closing `}}`. Add `}}` before line {l2}.",
+                "Unclosed class body: the `{{` of class `{}` has no closing `}}`. Add `}}` before the next statement.",
                 name.id
             ),
             r,
@@ -1692,11 +1675,10 @@ impl<'a> ClassParser<'a> {
     fn unclosed_namespaces(&mut self) {
         if let Some(frame) = self.frames.last() {
             let (id, opener) = (frame.id.clone(), frame.opener);
-            let line = self.line_of(opener.0);
             self.error(
                 "UNCLOSED_NAMESPACE",
                 format!(
-                    "Unclosed namespace: the `{{` of namespace `{id}` at line {line} has no closing `}}`. Add `}}` to close it."
+                    "Unclosed namespace: the `{{` of namespace `{id}` has no closing `}}`. Add `}}` to close it."
                 ),
                 opener,
             );

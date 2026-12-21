@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-architecture 13.0.0-beta.4, `src/parser/parser.ts` and
+// Ported from @mermaid-js/diagram-architecture 13.0.0, `src/parser/parser.ts` and
 // `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -27,7 +27,7 @@
 use std::collections::{HashMap, HashSet};
 
 use naiad_core::parser_kit::{
-    AstIds, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
+    AstIds, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
     significant_tokens, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
@@ -333,7 +333,6 @@ struct ArchitectureParser<'a> {
     tokens: TokenStream,
     i: usize,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     ids: AstIds,
     /// Mentions per id base (`service:a`, `title`, …), for the `@n` suffixes.
     mentions: HashMap<String, usize>,
@@ -376,7 +375,6 @@ impl<'a> ArchitectureParser<'a> {
             tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             ids: AstIds::default(),
             mentions: HashMap::new(),
             groups: Vec::new(),
@@ -466,14 +464,6 @@ impl<'a> ArchitectureParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, Severity::Error, message, range));
     }
@@ -525,14 +515,12 @@ impl<'a> ArchitectureParser<'a> {
     /// Text no token rule matched: an unclosed text icon or label, or stray characters.
     fn bad_characters(&mut self, at: (usize, usize)) {
         let text = self.raw(self.i);
-        let line = self.line_of(at.0);
         let c = text.chars().next();
         if let Some(q) = c.filter(|&c| c == '"' || c == '\'') {
             self.error(
                 "UNCLOSED_STRING",
                 format!(
-                    "Unclosed text icon: the `{q}` at line {line} has no closing `{q}`. Add `{q}` \
-                     after the text."
+                    "Unclosed text icon: the `{q}` has no closing `{q}`. Add `{q}` after the text."
                 ),
                 at,
             );
@@ -562,10 +550,8 @@ impl<'a> ArchitectureParser<'a> {
             let Some(close) = close else {
                 self.error(
                     "UNCLOSED_LABEL",
-                    format!(
-                        "Unclosed label: the `[` at line {line} has no closing `]` on its line. \
-                         Add `]` after the label."
-                    ),
+                    "Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label."
+                        .to_owned(),
                     at,
                 );
                 return;
@@ -621,13 +607,11 @@ impl<'a> ArchitectureParser<'a> {
                 .find(|&&u| !is_space(u32::from(u)))
                 .is_some_and(|&u| u == u16::from(b'{'));
             if brace {
-                let line = self.line_of(at.0);
                 self.error(
                     "UNCLOSED_ACC_DESCR",
-                    format!(
-                        "Unclosed accessible description: the `accDescr {{` at line {line} has \
-                         no closing `}}`. Write `accDescr {{ … }}` or `accDescr: …`."
-                    ),
+                    "Unclosed accessible description: the `accDescr {` has no closing `}`. \
+                     Write `accDescr { … }` or `accDescr: …`."
+                        .to_owned(),
                     at,
                 );
                 return Err(Stop);

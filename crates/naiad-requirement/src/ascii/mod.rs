@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-requirement 13.0.0-beta.5, `src/ascii.ts`.
+// Ported from @mermaid-js/diagram-requirement 13.0.0, `src/ascii.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The requirement diagram's text output: laid out with the cell measurer and the cell
@@ -8,11 +8,12 @@
 mod draw;
 mod warnings;
 
-use naiad_core::Diagnostic;
 use naiad_core::ascii::{AsciiOptions, CellMeasurer, repair_routes, route_warning};
 use naiad_core::layout::units::cell_profile;
 use naiad_core::layout::{LayoutError, layout};
+use naiad_core::text::{Font, LabelOptions, Style, layout_label_with};
 use naiad_core::theme::Theme;
+use naiad_core::{Diagnostic, Range};
 
 use crate::layout::prepare;
 use crate::model::RequirementModel;
@@ -47,6 +48,19 @@ pub fn ascii(
         &p,
         curve.or_else(|| theme.curve()),
     ));
+    if let Some(title) = title.map(str::trim).filter(|t| !t.is_empty())
+        && title_loses_style(title, theme)
+        && !warnings
+            .iter()
+            .any(|w| w.message == "Text output has no bold and italic text; dropped.")
+    {
+        // `prepareTextTitle`: a title's formatting the text cannot show, once per drawing.
+        warnings.push(Diagnostic::warning(
+            "ASCII_DROPPED",
+            "Text output has no support for some inline label styles; dropped.".to_owned(),
+            Range::default(),
+        ));
+    }
     warnings.extend(route_warning(&repaired.unresolved, "relations"));
     let text = draw::draw_requirement(
         &p,
@@ -60,4 +74,32 @@ pub fn ascii(
     // The title's markdown warning (#1406).
     warnings.extend(theme.inline().take());
     Ok(text)
+}
+
+/// Whether a title holds formatting the text drops: subscript, superscript, strikethrough,
+/// underline, bold or italic (`losesLabelStyle` for plain output).
+fn title_loses_style(title: &str, theme: &Theme) -> bool {
+    let source = theme.read_label(title, false);
+    let font = Font {
+        family: "monospace".to_owned(),
+        size: 1.0,
+        weight: 400,
+    };
+    let label = layout_label_with(
+        &source.text,
+        &font,
+        f64::INFINITY,
+        &CellMeasurer,
+        LabelOptions {
+            markup: source.markup,
+            ..LabelOptions::default()
+        },
+    );
+    let lost = Style::SUB.0
+        | Style::SUP.0
+        | Style::STRIKE.0
+        | Style::UNDERLINE.0
+        | Style::BOLD.0
+        | Style::ITALIC.0;
+    label.lines.iter().flatten().any(|r| r.style.0 & lost != 0)
 }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-usecase 13.0.0-beta.5, `src/ascii.ts`.
+// Ported from @mermaid-js/diagram-usecase 13.0.0, `src/ascii.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The use case diagram's text output: laid out with the cell measurer and the cell profile,
@@ -55,7 +55,7 @@ pub fn ascii(
         theme.limits().max_layout_work,
     )
     .ok_or_else(|| LayoutError("the drawing is too large to draw as text".into()))?;
-    warnings.extend(ascii_warnings(model, &laid.prepared));
+    warnings.extend(ascii_warnings(model, &laid.prepared, config, theme.curve()));
     warnings.extend(route_warning(&repaired.unresolved, "relationships"));
     let text = draw::draw_usecase(
         &laid.prepared,

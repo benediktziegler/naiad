@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-alpha.2, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-gantt 13.0.0, `src/parser/parser.ts`,
 // `src/parser/detect.ts` and `src/parser/callbacks.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -14,8 +14,8 @@ use std::collections::{HashMap, HashSet};
 
 use naiad_core::limits::limit_breach;
 use naiad_core::parser_kit::{
-    AstIds, KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, esc_name,
-    is_space, kind, significant_tokens, skip_to, source_view, string,
+    AstIds, KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, esc_name, is_space,
+    kind, significant_tokens, skip_to, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Range, Severity};
@@ -252,7 +252,6 @@ struct GanttParser<'a> {
     i: usize,
     ids: AstIds,
     diags: Vec<(&'static str, String, (usize, usize))>,
-    lines: Option<LineIndex>,
     utf: &'a Utf16,
     model: GanttModel,
     seen_includes: HashSet<String>,
@@ -295,7 +294,6 @@ impl<'a> GanttParser<'a> {
             i: 0,
             ids: AstIds::default(),
             diags: Vec::new(),
-            lines: None,
             utf,
             model: GanttModel::default(),
             seen_includes: HashSet::new(),
@@ -370,14 +368,6 @@ impl<'a> GanttParser<'a> {
     }
 
     // ---- errors and recovery ----------------------------------------------------------------
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
 
     fn error(&mut self, code: &'static str, message: String, range: (usize, usize)) {
         self.diags.push((code, message, range));
@@ -592,10 +582,9 @@ impl<'a> GanttParser<'a> {
             end = end.max(self.end(e));
         }
         let at = self.start(j);
-        let line = self.line_of(at);
         self.error(
             "UNEXPECTED",
-            format!("Unexpected `%%{{` at line {line}: {DIRECTIVE_HINT}, and a comment `%% …`."),
+            format!("Unexpected `%%{{` : {DIRECTIVE_HINT}, and a comment `%% …`."),
             (at, end),
         );
         Err(Stop)
@@ -883,13 +872,11 @@ impl<'a> GanttParser<'a> {
         }
         if k != t::CALLBACK_ARGS_OPEN {
             self.end_reported = true;
-            let line = self.line_of(self.start(keyword));
             let at = self.first_line(keyword, name_at);
             self.error(
                 "UNCLOSED_CALLBACK",
-                format!(
-                    "The `call` at line {line} has no `(` after its function name. Write it as `call <function>()`."
-                ),
+                "The `call` has no `(` after its function name. Write it as `call <function>()`."
+                    .to_string(),
                 at,
             );
             return Err(Stop);
@@ -952,12 +939,11 @@ impl<'a> GanttParser<'a> {
         open: usize,
     ) -> Rule<T> {
         self.end_reported = true;
-        let line = self.line_of(self.start(open));
         let at = self.range(open);
         self.error(
             code,
             format!(
-                "Unclosed {what}: the `{opener}` at line {line} has no closing `{closer}`. Add `{closer}` after it."
+                "Unclosed {what}: the `{opener}` has no closing `{closer}`. Add `{closer}` after it."
             ),
             at,
         );
@@ -968,7 +954,6 @@ impl<'a> GanttParser<'a> {
     fn ends_in_value(&mut self) {
         for j in (0..self.t.len()).rev() {
             let k = self.kind_at(j);
-            let at = self.start(j);
             let _: Rule = match k {
                 t::ACC_DESCR_MULTILINE => {
                     self.unclosed("UNCLOSED_DESCRIPTION", "description", "accDescr {", "}", j)
@@ -984,12 +969,11 @@ impl<'a> GanttParser<'a> {
                 t::CALL_KEYWORD | t::CLICK_KEYWORD => {
                     self.end_reported = true;
                     let call = k == t::CALL_KEYWORD;
-                    let line = self.line_of(at);
                     let range = self.line_end_in(j);
                     self.error(
                         "UNEXPECTED",
                         format!(
-                            "The `{}` at line {line} runs to the end of the text; {}.",
+                            "The `{}` runs to the end of the text; {}.",
                             if call { "call" } else { "click" },
                             if call { CALL_HINT } else { CLICK_HINT }
                         ),

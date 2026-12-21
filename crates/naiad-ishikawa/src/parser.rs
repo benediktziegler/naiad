@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-ishikawa 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-ishikawa 13.0.0, `src/parser/parser.ts`,
 // `src/parser/detect.ts`, `src/parser/keywords.ts` and `src/codes.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -26,8 +26,8 @@
 
 use naiad_core::limits::{depth_breach, limit_breach};
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind,
-    source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, is_space, kind, source_view,
+    string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -566,14 +566,7 @@ impl<'a> IshikawaParser<'a> {
         let (Some(&first), Some(&baseline)) = (self.clamped.first(), self.roots.first()) else {
             return;
         };
-        let lines = LineIndex::new(self.src);
-        let shown = |c: usize| {
-            format!(
-                "{} at line {}",
-                quote(&self.causes[c].text),
-                lines.line(self.ranges[c].0) + 1
-            )
-        };
+        let shown = |c: usize| quote(&self.causes[c].text);
         let named: Vec<String> = self
             .clamped
             .iter()

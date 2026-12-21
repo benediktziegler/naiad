@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-agentflow 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-agentflow 13.0.0, `src/parser/parser.ts`,
 // `src/parser/base.ts`, `src/parser/statements.ts`, `src/parser/tables.ts` and
 // `src/parser/detect.ts`. Upstream wrote them from a copy of v13 flowchart's parser, which
 // ports Pele's `src/diagrams/flowchart/parser.ts` @ 3a2f075.
@@ -122,10 +122,7 @@ pub fn parse(
     p.db.diags = early;
     p.header();
     p.document();
-    let src16 = p.src;
-    let mut lines: Option<LineIndex> = None;
-    let mut line_of = |at: usize| lines.get_or_insert_with(|| LineIndex::new(src16)).line(at) + 1;
-    p.db.finish(&mut line_of);
+    p.db.finish();
     let Parser { mut db, .. } = p;
     let mut diags = std::mem::take(&mut db.diags);
     diags.sort_by_key(|d| d.start);
@@ -728,13 +725,11 @@ impl<'a> Parser<'a> {
         {
             let p = prev.unwrap_or(0);
             let q = (self.tok_start(p), self.start(p));
-            let line = self.line_of(q.0);
             let message = if prev_kind == t::MD_STR {
-                format!(
-                    "Unclosed markdown string: the string opened at line {line} has no closing backtick and quote."
-                )
+                "Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.".to_owned()
             } else {
-                format!("Unclosed string: the string opened at line {line} has no closing quote.")
+                "Unclosed string: this string has no closing quote. Add `\"` to close it."
+                    .to_owned()
             };
             self.error("UNCLOSED_STRING", message, q);
             let at = self.line_break_after(q.1);
@@ -747,12 +742,10 @@ impl<'a> Parser<'a> {
                 let got = if k == kind::EOF {
                     String::new()
                 } else {
-                    let line = self.line_of(where_.0);
-                    format!(" before {} at line {line}", self.found(self.i))
+                    format!(" before {}", self.found(self.i))
                 };
-                let line = self.line_of(open.start);
                 let message = format!(
-                    "Unclosed {}: the `{}` at line {line} has no closing {}{got}. Add {} to close it.",
+                    "Unclosed {}: the `{}` has no closing {}{got}. Add {} to close it.",
                     open.what,
                     self.slice(open.start, open.end),
                     open.closer,
@@ -1828,11 +1821,10 @@ impl<'a> Parser<'a> {
         }
         while let Some(frame) = self.frames.pop() {
             if !frame.failed {
-                let line = self.line_of(frame.opener.0);
                 let name = frame.kind.name();
                 self.error(
                     "UNCLOSED_BLOCK",
-                    format!("Unclosed {name}: the `{name}` opened at line {line} has no `end`. Add `end` to close it."),
+                    format!("Unclosed {name}: this `{name}` has no `end`. Add `end` to close it."),
                     frame.opener,
                 );
             }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-er 13.0.0-beta.5: the `er` config keys that
+// Ported from @mermaid-js/diagram-er 13.0.0: the `er` config keys that
 // `src/layout/prepare.ts` and `src/render/render.ts` read, and `src/generated/config-defaults.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -24,7 +24,8 @@ pub struct ErConfig {
     pub min_entity_width: ConfigLength,
     /// Room around the text of every table cell, in px (default 15).
     pub entity_padding: ConfigLength,
-    /// Space between entities across the flow, in px (default 140).
+    /// Space between entities across the flow, in px (default 140; in px, unset, the default
+    /// and an invalid value draw v12's gap of 40).
     pub node_spacing: ConfigLength,
     /// Space between ranks along the flow, in px (default 80).
     pub rank_spacing: ConfigLength,
@@ -61,6 +62,8 @@ pub(crate) mod defaults {
     pub const MIN_ENTITY_WIDTH: f64 = 100.0;
     pub const ENTITY_PADDING: f64 = 15.0;
     pub const NODE_SPACING: f64 = 140.0;
+    /// The px gap between entities on a rank when `nodeSpacing` is not set: what v12 drew (D921).
+    pub const V12_NODE_GAP: f64 = 40.0;
     pub const RANK_SPACING: f64 = 80.0;
     pub const WRAPPING_WIDTH: f64 = 120.0;
 }

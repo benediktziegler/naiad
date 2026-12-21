@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-block 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-block 13.0.0, `src/parser/parser.ts`,
 // `src/parser/messages.ts`, `src/parser/text.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -25,8 +25,8 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, cu, is_space,
-    kind, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, cu, is_space, kind,
+    source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -359,7 +359,6 @@ struct BlockParser<'a> {
     max_depth: f64,
     depth_reported: bool,
     saw_eof: bool,
-    lines: Option<LineIndex>,
     inside_from: Option<usize>,
 }
 
@@ -390,7 +389,6 @@ impl<'a> BlockParser<'a> {
             max_depth: options.max_depth,
             depth_reported: false,
             saw_eof: false,
-            lines: None,
             inside_from: None,
         };
         p.pos = p.skip(0);
@@ -479,14 +477,6 @@ impl<'a> BlockParser<'a> {
             }
         }
         e
-    }
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
     }
 
     /// `prefix:key`, then `prefix:key@2`, `@3`, …: each mention's AST id, and its count.
@@ -609,11 +599,10 @@ impl<'a> BlockParser<'a> {
             if k == t::START_LINK {
                 let at = self.range(j);
                 let link = js_trim(&self.raw(j)).to_owned();
-                let line = self.line_of(at.0);
                 self.error(
                     "UNCLOSED_LABEL",
                     format!(
-                        "Unfinished edge: the `{link}` at line {line} takes a quoted label and a closing link, as in `a -- \"text\" --> b`."
+                        "Unfinished edge: the `{link}` takes a quoted label and a closing link, as in `a -- \"text\" --> b`."
                     ),
                     at,
                 );
@@ -637,11 +626,10 @@ impl<'a> BlockParser<'a> {
         j: usize,
     ) -> Rule<T> {
         let at = self.range(j);
-        let line = self.line_of(at.0);
         self.error(
             code,
             format!(
-                "Unclosed {what}: the `{open}` at line {line} has no closing `{close}`. Add `{close}` after its text."
+                "Unclosed {what}: the `{open}` has no closing `{close}`. Add `{close}` after its text."
             ),
             at,
         );
@@ -728,12 +716,10 @@ impl<'a> BlockParser<'a> {
         while self.frames.len() > 1 {
             let f = self.frames.pop().expect("more than one frame");
             let opener = f.opener.unwrap_or_else(|| self.cur());
-            let line = self.line_of(opener.0);
             self.error(
                 "UNCLOSED_BLOCK",
-                format!(
-                    "Unclosed composite: the `block` at line {line} has no `end`. Add `end` after its last statement."
-                ),
+                "Unclosed composite: the `block` has no `end`. Add `end` after its last statement."
+                    .to_owned(),
                 opener,
             );
         }

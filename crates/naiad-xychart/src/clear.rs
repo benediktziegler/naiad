@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-xychart 13.0.0-beta.5, `src/layout/clear.ts`, with the
+// Ported from @mermaid-js/diagram-xychart 13.0.0, `src/layout/clear.ts`, with the
 // Liang–Barsky clip of `@mermaid-js/shared/src/layout/segment-clip.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -31,35 +31,37 @@ pub struct LineObstacle {
     pub b: Point,
 }
 
-/// The line segments (and isolated single-point dots) of a plot's possibly gapped points.
-pub fn line_obstacles(all: &[Option<Point>], stroke_width: f64) -> Vec<LineObstacle> {
+/// The line segments (and isolated single-point dots) of a plot's clipped runs of points.
+pub fn line_obstacles(runs: &[Vec<Point>], stroke_width: f64) -> Vec<LineObstacle> {
     let half_stroke = stroke_width / 2.0;
     let mut out = Vec::new();
-    for i in 0..all.len() {
-        let Some(cur) = all[i] else { continue };
-        if let Some(next) = all.get(i + 1).copied().flatten() {
+    for run in runs {
+        if let [p] = run.as_slice() {
             out.push(LineObstacle {
                 segment: Segment {
-                    x1: cur.x,
-                    y1: cur.y,
-                    x2: next.x,
-                    y2: next.y,
+                    x1: p.x,
+                    y1: p.y,
+                    x2: p.x,
+                    y2: p.y,
                 },
                 half_stroke,
-                a: cur,
-                b: next,
+                a: *p,
+                b: *p,
             });
-        } else if i == 0 || all[i - 1].is_none() {
+            continue;
+        }
+        for pair in run.windows(2) {
+            let (a, b) = (pair[0], pair[1]);
             out.push(LineObstacle {
                 segment: Segment {
-                    x1: cur.x,
-                    y1: cur.y,
-                    x2: cur.x,
-                    y2: cur.y,
+                    x1: a.x,
+                    y1: a.y,
+                    x2: b.x,
+                    y2: b.y,
                 },
                 half_stroke,
-                a: cur,
-                b: cur,
+                a,
+                b,
             });
         }
     }

@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-requirement 13.0.0-alpha.1, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-requirement 13.0.0, `src/parser/parser.ts`,
 // `src/parser/syntax.ts` and `src/parser/detect.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -17,8 +17,8 @@
 //! upstream's language services use.
 
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind,
-    significant_tokens, source_view, string,
+    KindSet, SourceView, SourceViewOptions, TokenStream, Utf16, cook, kind, significant_tokens,
+    source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -400,10 +400,7 @@ pub fn parse(
             range,
         });
     }
-    let src16 = p.src;
-    let mut lines: Option<LineIndex> = None;
-    let mut line = |at: usize| lines.get_or_insert_with(|| LineIndex::new(src16)).line(at) + 1;
-    let (mut model, overflow, warnings) = builder.model(title, &mut line);
+    let (mut model, overflow, warnings) = builder.model(title);
     for w in warnings {
         p.diags.push(Diag {
             code: w.code.to_owned(),
@@ -493,7 +490,6 @@ struct Parser<'a> {
     t: TokenStream,
     i: usize,
     diags: Vec<Diag>,
-    lines: Option<LineIndex>,
     db: RequirementBuilder,
     ids: NameIds,
     /// The token after the last one consumed.
@@ -528,7 +524,6 @@ impl<'a> Parser<'a> {
             t: tokens,
             i: 0,
             diags: Vec::new(),
-            lines: None,
             db: RequirementBuilder::new(options.max_style_copies),
             ids: NameIds::default(),
             mark: 0,
@@ -588,14 +583,6 @@ impl<'a> Parser<'a> {
         } else {
             kind::EOF
         }
-    }
-
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
     }
 
     fn slice(&self, a: usize, b: usize) -> String {
@@ -807,12 +794,9 @@ impl<'a> Parser<'a> {
     }
 
     fn unclosed_string<T>(&mut self, open: Span) -> Rule<T> {
-        let line = self.line_of(open.0);
         self.error(
             "UNCLOSED_STRING",
-            format!(
-                "Unclosed string: the `\"` at line {line} has no closing `\"`. Add `\"` after the text."
-            ),
+            "Unclosed string: the `\"` has no closing `\"`. Add `\"` after the text.".into(),
             (open.0, open.0 + 1),
         );
         self.exhausted = true;
@@ -1150,11 +1134,10 @@ impl<'a> Parser<'a> {
             ""
         };
         let what = if element { "element" } else { "requirement" };
-        let line = self.line_of(open.0);
         self.error(
             "UNCLOSED_BLOCK",
             format!(
-                "Unclosed {what}: the `{{` at line {line} has no closing `}}`{tail}. Add `}}` on a line of its own after the last field."
+                "Unclosed {what}: the `{{` has no closing `}}`{tail}. Add `}}` on a line of its own after the last field."
             ),
             open,
         );
@@ -1248,12 +1231,9 @@ impl<'a> Parser<'a> {
             value = Some(self.consume());
         }
         if self.kind() != t::ACC_DESCR_CLOSE {
-            let line = self.line_of(open.0);
             self.error(
                 "UNCLOSED_DESCRIPTION",
-                format!(
-                    "Unclosed description: the `accDescr {{` at line {line} has no closing `}}`. Add `}}` after the description."
-                ),
+                "Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.".into(),
                 (open.0, open.1.min(open.0 + 10)),
             );
             self.exhausted = true;

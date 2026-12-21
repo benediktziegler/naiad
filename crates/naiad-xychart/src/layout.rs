@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-xychart 13.0.0-beta.5, `src/layout/layout.ts`,
+// Ported from @mermaid-js/diagram-xychart 13.0.0, `src/layout/layout.ts`,
 // `src/layout/axis.ts`, `src/layout/legend.ts`, `src/layout/text.ts`, `src/layout/scale.ts`,
 // `src/layout/walk.ts`, `src/layout/metrics.ts` and `src/layout/types.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -270,9 +270,9 @@ pub enum PlotLayout {
         index: usize,
         /// Its AST id.
         ast: String,
-        /// The points with a value.
-        points: Vec<Point>,
-        /// d3 `line()`'s path through them.
+        /// The points inside the plot box, in runs: each a stretch of the line the box keeps.
+        runs: Vec<Vec<Point>>,
+        /// d3 `line()`'s path through the runs.
         path: String,
         /// The stroke width.
         stroke_width: f64,
@@ -1343,16 +1343,202 @@ struct BuiltLine {
     pending: Vec<PendingLabel>,
 }
 
-/// v12 `LinePlot`: d3 `line()` through the points, and the point labels to place.
+/// The plot box as the sides a line is clipped to.
+#[derive(Debug, Clone, Copy)]
+struct Sides {
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+}
+
+impl Sides {
+    fn of(b: Rect) -> Self {
+        Self {
+            x0: b.x,
+            y0: b.y,
+            x1: b.x + b.width,
+            y1: b.y + b.height,
+        }
+    }
+}
+
+/// Whether `p` lies in the closed box `s`.
+fn in_sides(p: Point, s: Sides) -> bool {
+    p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1
+}
+
+/// Whether both ends lie strictly on the same outside of `s`.
+fn trivially_out(a: Point, b: Point, s: Sides) -> bool {
+    (a.x < s.x0 && b.x < s.x0)
+        || (a.x > s.x1 && b.x > s.x1)
+        || (a.y < s.y0 && b.y < s.y0)
+        || (a.y > s.y1 && b.y > s.y1)
+}
+
+/// Other-axis value where segment `(p0, p1) -> (q0, q1)` crosses `edge` on the clipped axis.
+/// Interpolates from whichever end is closer to `edge` and halves deltas to avoid float64
+/// cancellation and overflow for extreme out-of-range coordinates (up to `valueLimit`).
+fn cross_axis(p0: f64, p1: f64, q0: f64, q1: f64, edge: f64) -> f64 {
+    if p1 == q1 || p0 == q0 {
+        return p1;
+    }
+    let from_q = (edge - q0).abs() < (edge - p0).abs();
+    let t = if from_q {
+        (edge / 2.0 - q0 / 2.0) / (p0 / 2.0 - q0 / 2.0)
+    } else {
+        (edge / 2.0 - p0 / 2.0) / (q0 / 2.0 - p0 / 2.0)
+    };
+    let v = if from_q {
+        q1 + (p1 - q1) * t
+    } else {
+        p1 + (q1 - p1) * t
+    };
+    clamp(v, p1, q1)
+}
+
+/// Moves `p` onto the x-boundary of `s` it violates, along `p -> q`.
+fn clip_x(p: Point, q: Point, s: Sides) -> Point {
+    if p.x < s.x0 {
+        return Point {
+            x: s.x0,
+            y: cross_axis(p.x, p.y, q.x, q.y, s.x0),
+        };
+    }
+    if p.x > s.x1 {
+        return Point {
+            x: s.x1,
+            y: cross_axis(p.x, p.y, q.x, q.y, s.x1),
+        };
+    }
+    p
+}
+
+/// Moves `p` onto the y-boundary of `s` it violates, along `p -> q`.
+fn clip_y(p: Point, q: Point, s: Sides) -> Point {
+    if p.y < s.y0 {
+        return Point {
+            x: cross_axis(p.y, p.x, q.y, q.x, s.y0),
+            y: s.y0,
+        };
+    }
+    if p.y > s.y1 {
+        return Point {
+            x: cross_axis(p.y, p.x, q.y, q.x, s.y1),
+            y: s.y1,
+        };
+    }
+    p
+}
+
+/// Clips `p` into `s` along `p -> q`, or `None` when the segment misses `s`.
+fn clip_end(p: Point, q: Point, s: Sides) -> Option<Point> {
+    let x = clip_x(p, q, s);
+    if trivially_out(x, q, s) {
+        return None;
+    }
+    let y = clip_y(x, q, s);
+    if trivially_out(y, q, s) {
+        return None;
+    }
+    Some(y)
+}
+
+/// One segment clipped to the box: its ends, and whether it joins the run before it (its start
+/// is the segment's own) and the run after it (its end is).
+struct ClippedEdge {
+    start: Point,
+    end: Point,
+    joined: bool,
+    open: bool,
+}
+
+/// Clips one segment `a -> b` to `s`, or `None` when it misses the box.
+fn clip_edge(a: Point, b: Point, s: Sides) -> Option<ClippedEdge> {
+    if in_sides(a, s) && in_sides(b, s) {
+        return Some(ClippedEdge {
+            start: a,
+            end: b,
+            joined: true,
+            open: true,
+        });
+    }
+    if trivially_out(a, b, s) {
+        return None;
+    }
+    let start = clip_end(a, b, s)?;
+    let end = clip_end(b, a, s)?;
+    if start.x == end.x && start.y == end.y {
+        return None;
+    }
+    Some(ClippedEdge {
+        start,
+        end,
+        joined: start.x == a.x && start.y == a.y,
+        open: end.x == b.x && end.y == b.y,
+    })
+}
+
+/// Clips one contiguous run of defined line points to `s`, into `out`.
+fn clip_run(run: &[Point], s: Sides, out: &mut Vec<Vec<Point>>) {
+    if let [p] = run {
+        if in_sides(*p, s) {
+            out.push(vec![*p]);
+        }
+        return;
+    }
+    let mut current: Option<usize> = None;
+    for pair in run.windows(2) {
+        let Some(edge) = clip_edge(pair[0], pair[1], s) else {
+            current = None;
+            continue;
+        };
+        match current {
+            Some(c) if edge.joined => out[c].push(edge.end),
+            _ => {
+                out.push(vec![edge.start, edge.end]);
+                current = Some(out.len() - 1);
+            }
+        }
+        if !edge.open {
+            current = None;
+        }
+    }
+}
+
+/// Splits `all` at missing-value gaps and clips each contiguous run to `s`.
+fn clip_line(all: &[Option<Point>], s: Sides) -> Vec<Vec<Point>> {
+    let mut out = Vec::new();
+    let mut run: Vec<Point> = Vec::new();
+    for p in all {
+        match p {
+            Some(p) => run.push(*p),
+            None if !run.is_empty() => {
+                clip_run(&run, s, &mut out);
+                run.clear();
+            }
+            None => {}
+        }
+    }
+    if !run.is_empty() {
+        clip_run(&run, s, &mut out);
+    }
+    out
+}
+
+/// v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, clipped to the plot box
+/// `plot` (D935, #9283) so out-of-range values keep the canvas size and do not draw over the
+/// title or axes; and the point labels to place.
 fn line_plot(
     plot: &crate::model::Plot,
-    x_axis: &Axis,
-    y_axis: &Axis,
+    frame: (Rect, &Axis, &Axis),
     horizontal: bool,
     texts: &Texts<'_>,
     line_width: f64,
     missing: &mut bool,
 ) -> BuiltLine {
+    let (frame, x_axis, y_axis) = frame;
+    let sides = Sides::of(frame);
     let all: Vec<Option<(usize, Point)>> = plot
         .data
         .iter()
@@ -1382,6 +1568,9 @@ fn line_plot(
         .collect();
     let mut pending = Vec::new();
     for &(datum, point) in all.iter().flatten() {
+        if !in_sides(point, sides) {
+            continue;
+        }
         let Some(text) = plot
             .point_labels
             .as_ref()
@@ -1396,17 +1585,21 @@ fn line_plot(
         });
     }
     let points: Vec<Option<Point>> = all.iter().map(|p| p.map(|(_, p)| p)).collect();
-    let path = line_path(&points);
+    let runs = clip_line(&points, sides);
+    let path: String = runs
+        .iter()
+        .map(|run| line_path(&run.iter().map(|&p| Some(p)).collect::<Vec<_>>()))
+        .collect();
     BuiltLine {
         plot: PlotLayout::Line {
             index: plot.index,
             ast: plot.ast.clone(),
-            points: all.into_iter().flatten().map(|(_, p)| p).collect(),
+            runs: runs.clone(),
             path,
             stroke_width: line_width,
             point_labels: Vec::new(),
         },
-        obstacles: line_obstacles(&points, line_width),
+        obstacles: line_obstacles(&runs, line_width),
         pending,
     }
 }
@@ -1517,8 +1710,7 @@ fn build_plots(
             PlotKind::Line => {
                 let built = line_plot(
                     p,
-                    x_axis,
-                    y_axis,
+                    (env.plot, x_axis, y_axis),
                     env.horizontal,
                     env.texts,
                     env.line_width,
@@ -1896,12 +2088,12 @@ fn visit_drawn(l: &XyChartLayout, mut box_: impl FnMut(Rect)) {
                 }
             }
             PlotLayout::Line {
-                points,
+                runs,
                 stroke_width,
                 point_labels,
                 ..
             } => {
-                for &pt in points {
+                for &pt in runs.iter().flatten() {
                     box_(Rect {
                         x: pt.x - stroke_width / 2.0,
                         y: pt.y - stroke_width / 2.0,

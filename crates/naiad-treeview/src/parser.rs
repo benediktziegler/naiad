@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-treeview 13.0.0-beta.5, `src/parser/parser.ts`,
+// Ported from @mermaid-js/diagram-treeview 13.0.0, `src/parser/parser.ts`,
 // `src/parser/detect.ts`, `src/parser/index.ts` and `src/parser/normalise.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
@@ -19,8 +19,7 @@
 use std::collections::HashMap;
 
 use naiad_core::parser_kit::{
-    LineIndex, SourceView, SourceViewOptions, TokenStream, Utf16, cu, is_space, kind, source_view,
-    string,
+    SourceView, SourceViewOptions, TokenStream, Utf16, cu, is_space, kind, source_view, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, js_trim, preprocess};
 use naiad_core::{Diagnostic, Range, Severity};
@@ -32,7 +31,7 @@ use crate::convert::{
 };
 use crate::lexer::{Lexed, lex, source_of};
 use crate::model::{ParsedNode, TreeViewModel, build_tree};
-use crate::tokens::{self as t, HEADER};
+use crate::tokens::{self as t, HEADER, HEADER_BETA, HEADERS};
 
 /// A node starts on the line of the node before it (v12 reads it as a node of its own).
 pub const TREEVIEW_NODES_ON_ONE_LINE: &str = "TREEVIEW_NODES_ON_ONE_LINE";
@@ -70,7 +69,7 @@ const AFTER_BLANK: [u16; 5] = [
 
 /// Human names for what the parser expects.
 const EXPECTED: [(&str, &[u16]); 4] = [
-    ("`treeView-beta`", &[t::TREEVIEW_BETA]),
+    ("`treeView` (or `treeView-beta`)", &[t::TREEVIEW_BETA]),
     ("a name (`index.js`, `src/` or `\"my file\"`)", &NAME),
     ("`title`, `accTitle:` or `accDescr`", &TEXT),
     ("the end of the text", &[kind::EOF]),
@@ -122,11 +121,19 @@ fn excerpt(text: &str) -> String {
     }
 }
 
-/// TreeView detection, as v12's detector saw the text: after the front matter, with directives
-/// and `%%` comments removed, the text starts with `treeView-beta` (case-sensitive, no
-/// boundary).
+/// TreeView detection (`/^\s*treeView(?:-beta|(?![\w-]))/` after the front matter, with
+/// directives and `%%` comments removed, case-sensitive, D946): `treeView-beta` with no word
+/// boundary, as v12 had it, and bare `treeView` with one.
 pub fn detect(src: &str, pre: &Preprocessed) -> bool {
-    src[diagram_start(src, pre).min(src.len())..].starts_with(HEADER)
+    let rest = &src[diagram_start(src, pre).min(src.len())..];
+    if rest.starts_with(HEADER_BETA) {
+        return true;
+    }
+    rest.starts_with(HEADER)
+        && !rest[HEADER.len()..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
 /// Parses a treeView. Never fails: problems are error diagnostics. When `pre` is `None` the
@@ -290,7 +297,6 @@ struct TreeViewParser<'a> {
     /// Where the statement that failed stopped.
     failed_at: usize,
     diags: Vec<Found>,
-    lines: Option<LineIndex>,
     /// Mentions per id base, for the `@n` suffixes.
     mentions: HashMap<&'static str, usize>,
     nodes: Vec<ParsedNode>,
@@ -329,7 +335,6 @@ impl<'a> TreeViewParser<'a> {
             i: 0,
             failed_at: 0,
             diags: Vec::new(),
-            lines: None,
             mentions: HashMap::new(),
             nodes: Vec::new(),
             started: false,
@@ -412,14 +417,6 @@ impl<'a> TreeViewParser<'a> {
 
     // ---- errors and recovery ----------------------------------------------------------------
 
-    fn line_of(&mut self, at: usize) -> usize {
-        let src = self.src;
-        self.lines
-            .get_or_insert_with(|| LineIndex::new(src))
-            .line(at)
-            + 1
-    }
-
     /// How an error message names the token at `j`.
     fn found(&self, j: usize) -> String {
         match self.kind_at(Some(j)) {
@@ -475,14 +472,11 @@ impl<'a> TreeViewParser<'a> {
     fn bad_characters<T>(&mut self) -> Rule<T> {
         let at = self.range(self.i);
         let c = cu(self.src, at.0);
-        let line = self.line_of(at.0);
         if c == u32::from(b'"') || c == u32::from(b'\'') {
             let q = char::from_u32(c).unwrap_or('"');
             return self.stop(
                 "UNCLOSED_STRING",
-                format!(
-                    "Unclosed name: the `{q}` at line {line} has no closing `{q}`. Add `{q}` after the name."
-                ),
+                format!("Unclosed name: the `{q}` has no closing `{q}`. Add `{q}` after the name."),
                 at,
             );
         }
@@ -510,9 +504,7 @@ impl<'a> TreeViewParser<'a> {
             Some((m, _)) if *m == "icon(" && !self.closed_on_line(at.0) => {
                 return self.stop(
                     "UNCLOSED_ICON",
-                    format!(
-                        "Unclosed icon: the `icon(` at line {line} has no closing `)`. Add `)` after the icon name, as in `icon(logos:react)`."
-                    ),
+                    "Unclosed icon: the `icon(` has no closing `)`. Add `)` after the icon name, as in `icon(logos:react)`.".into(),
                     at,
                 );
             }
@@ -523,7 +515,7 @@ impl<'a> TreeViewParser<'a> {
         }
         self.stop(
             "UNEXPECTED_CHARACTER",
-            format!("Unexpected character at line {line}: {why}."),
+            format!("Unexpected character: {why}."),
             at,
         )
     }
@@ -536,13 +528,10 @@ impl<'a> TreeViewParser<'a> {
         } else {
             start
         };
-        let line = self.line_of(start);
         match kind {
             BoxErrorKind::EmptyNode => self.error(
                 "BOX_EMPTY_NODE",
-                format!(
-                    "Empty node: line {line} has a box-drawing prefix and no name after it. Write a name after the prefix, or remove the line."
-                ),
+                "Empty node: this line has a box-drawing prefix and no name after it. Write a name after the prefix, or remove the line.".into(),
                 (start, end),
             ),
             BoxErrorKind::Indent => {
@@ -552,9 +541,7 @@ impl<'a> TreeViewParser<'a> {
                 }
                 self.error(
                     "BOX_UNEXPECTED_INDENT",
-                    format!(
-                        "Unexpected indentation: line {line} starts with blanks but has no `├──` or `└──` prefix, and the diagram is drawn with box-drawing lines. Write the prefix before its name, or remove the blanks."
-                    ),
+                    "Unexpected indentation: this line starts with blanks but has no `├──` or `└──` prefix, and the diagram is drawn with box-drawing lines. Write the prefix before its name, or remove the blanks.".into(),
                     (start, b),
                 );
             }
@@ -587,19 +574,23 @@ impl<'a> TreeViewParser<'a> {
 
     // ---- rules ------------------------------------------------------------------------------
 
-    /// `"treeView-beta"`
+    /// `"treeView"` or `"treeView-beta"`
     fn header(&mut self) -> Rule {
         if self.kind() != t::TREEVIEW_BETA {
             let text = self.text(self.i);
-            let mut hint = "a treeView starts with `treeView-beta`, alone on its line".to_owned();
-            if self.kind() == t::BARE_NAME && text.starts_with(HEADER) {
-                let rest = &text[HEADER.len()..];
+            let mut hint =
+                "a treeView starts with `treeView` (or `treeView-beta`), alone on its line"
+                    .to_owned();
+            let matched = HEADERS.iter().find(|h| text.starts_with(**h));
+            if let (t::BARE_NAME, Some(matched)) = (self.kind(), matched) {
+                let rest = &text[matched.len()..];
                 hint = if rest.starts_with(|c: char| is_space(c as u32) || c == '%') {
-                    "nothing may follow `treeView-beta` on its line, not even blanks or a `%%` comment"
-                        .into()
+                    format!(
+                        "nothing may follow `{matched}` on its line, not even blanks or a `%%` comment"
+                    )
                 } else {
                     format!(
-                        "`{}` is not a diagram type: write `treeView-beta`",
+                        "`{}` is not a diagram type: write `treeView` or `treeView-beta`",
                         excerpt(js_trim(&text))
                     )
                 };
@@ -813,17 +804,13 @@ impl<'a> TreeViewParser<'a> {
     /// Where the blank run at `blank` is, for messages: whether it is on a line of its own.
     fn blank_at(&mut self, blank: usize) -> (bool, String) {
         let r = self.range(blank);
-        let line = self.line_of(r.0);
         if self.starts_line(blank) {
-            return (true, format!("line {line} holds only blanks"));
+            return (true, "this line holds only blanks".into());
         }
         if cu(self.src, r.1) == u32::from(b'%') {
-            return (
-                false,
-                format!("there is a blank before the `%%` comment on line {line}"),
-            );
+            return (false, "there is a blank before the `%%` comment".into());
         }
-        (false, format!("there is a blank at the end of line {line}"))
+        (false, "there is a blank at the end of the line".into())
     }
 
     /// A blank run with no name after it on its line.

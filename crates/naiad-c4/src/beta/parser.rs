@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-c4 13.0.0-beta.5, `src/beta/parser.ts`, `src/beta/probe.ts`
+// Ported from @mermaid-js/diagram-c4 13.0.0, `src/beta/parser.ts`, `src/beta/probe.ts`
 // (the lists the parser names in its messages), `src/beta/detect.ts` and
 // `src/parser/mention-ids.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use naiad_core::layout::types::Dir;
 use naiad_core::limits::{Limits, limit_breach};
 use naiad_core::parser_kit::{
-    KindSet, LineIndex, TokenStream, Utf16, cu, is_space, kind, significant_tokens, skip_to, string,
+    KindSet, TokenStream, Utf16, cu, is_space, kind, significant_tokens, skip_to, string,
 };
 use naiad_core::preprocess::{Preprocessed, diagram_start, preprocess};
 use naiad_core::{Diagnostic, Severity};
@@ -142,7 +142,6 @@ pub(super) enum Statement {
     Legend(bool),
     Style {
         ast: String,
-        start: usize,
         target: String,
         entries: Vec<Entry>,
     },
@@ -331,7 +330,6 @@ struct Parser<'a> {
     t: TokenStream,
     i: usize,
     diags: Diags,
-    lines: LineIndex,
     statements: Vec<Statement>,
     elements: Vec<ElementNode>,
     /// The bodies being read, innermost last.
@@ -382,7 +380,6 @@ pub fn parse_beta_with_limits(
         t: significant_tokens(full, t::TRIVIA),
         i: 0,
         diags: Diags::default(),
-        lines: LineIndex::new(units),
         statements: Vec::new(),
         elements: Vec::new(),
         open: Vec::new(),
@@ -405,14 +402,13 @@ pub fn parse_beta_with_limits(
         let message = naiad_core::limits::depth_breach(depth, p.limits.max_depth);
         p.diags.error("DEPTH_LIMIT", message, range);
     }
-    let lines = p.lines.clone();
     let parsed = Parsed {
         statements: std::mem::take(&mut p.statements),
         elements: std::mem::take(&mut p.elements),
         unreadable: std::mem::take(&mut p.unreadable),
     };
     let mut diags = std::mem::take(&mut p.diags);
-    let mut model = build_model(&parsed, &mut diags, &|at| lines.line(at) + 1);
+    let mut model = build_model(&parsed, &mut diags);
     // In source order: the semantic checks run after the parse (a stable sort).
     let mut all: Vec<Diagnostic> = pre_diags;
     let mut converted: Vec<(usize, Diagnostic)> = diags
@@ -473,10 +469,6 @@ impl Parser<'_> {
         string(self.raw_units(j))
     }
 
-    fn line_of(&self, at: usize) -> usize {
-        self.lines.line(at) + 1
-    }
-
     fn next_id(&mut self, base: String) -> String {
         let n = self.ids.entry(base.clone()).or_default();
         *n += 1;
@@ -522,22 +514,17 @@ impl Parser<'_> {
     fn bad_characters(&mut self, j: usize) {
         let r = self.range_at(j);
         let text = self.raw(j);
-        let line = self.line_of(r.0);
         let quote = text.chars().next();
         if let Some(q @ ('"' | '\'')) = quote {
             self.diags.error(
                 "UNCLOSED_STRING",
-                format!(
-                    "Unclosed text: the `{q}` at line {line} has no closing `{q}`. Add `{q}` after the text."
-                ),
+                format!("Unclosed text: the `{q}` has no closing `{q}`. Add `{q}` after the text."),
                 r,
             );
         } else if text.starts_with("accDescr") {
             self.diags.error(
                 "UNCLOSED_ACC_DESCR",
-                format!(
-                    "Unclosed accessible description: the `accDescr` at line {line} needs a `:` and a line, or a `{{` and a closing `}}`."
-                ),
+                "Unclosed accessible description: `accDescr` needs a `:` and a line, or a `{` and a closing `}`.".to_owned(),
                 r,
             );
         } else if text.starts_with("accTitle") {
@@ -804,9 +791,8 @@ impl Parser<'_> {
             let Some(e) = f.node else { continue };
             let node = &self.elements[e];
             let message = format!(
-                "Unclosed body: the `{{` of `{}` at line {} has no closing `}}`.",
-                node.name,
-                self.line_of(node.range.0)
+                "Unclosed body: the `{{` of `{}` has no closing `}}`.",
+                node.name
             );
             let r = node.id_range;
             self.diags.error("UNCLOSED_BLOCK", message, r);
@@ -1016,7 +1002,6 @@ impl Parser<'_> {
 
     /// `style id entry ("," entry)*`
     fn style(&mut self) -> Rule {
-        let start = self.range().0;
         self.i += 1;
         let target_at = self.id_token()?;
         let target = self.raw(target_at);
@@ -1028,7 +1013,6 @@ impl Parser<'_> {
         self.style_count += 1;
         self.statements.push(Statement::Style {
             ast: format!("style:{}", self.style_count),
-            start,
             target,
             entries,
         });

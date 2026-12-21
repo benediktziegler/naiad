@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-gantt 13.0.0-beta.5, `src/layout/bars.ts`.
+// Ported from @mermaid-js/diagram-gantt 13.0.0, `src/layout/bars.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! Bars, milestones, `vert` markers and their labels (v12 `drawRects`), in v12's drawing
@@ -134,7 +134,7 @@ fn rect_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Rect {
             } else {
                 m::VERT_WIDTH * env.bar_height
             },
-            height: c.plain.len() as f64 * c.gap + m::VERT_OVERHANG * env.bar_height,
+            height: c.rows.count as f64 * c.gap + m::VERT_OVERHANG * env.bar_height,
         };
     }
     let y = s.row * c.gap + env.top_padding;
@@ -203,7 +203,7 @@ fn label_of(c: &Chart<'_, '_>, s: &Span<'_>) -> Label {
         Side::Inside
     };
     if s.kind == BarKind::Vert {
-        let y = env.grid_line_start_padding + c.plain.len() as f64 * c.gap + m::VERT_LABEL_GAP;
+        let y = env.grid_line_start_padding + c.rows.count as f64 * c.gap + m::VERT_LABEL_GAP;
         return Label {
             x: s.start + lp,
             y,

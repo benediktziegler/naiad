@@ -1,4 +1,4 @@
-// Ported from @mermaid-js/diagram-venn 13.0.0-beta.5, `src/model.ts`.
+// Ported from @mermaid-js/diagram-venn 13.0.0, `src/model.ts`.
 // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
 
 //! The venn model: the sets and overlaps in source order, the text nodes and the styles.
@@ -17,6 +17,9 @@ pub struct Subset {
     pub sets: Vec<String>,
     /// Its size as written, else `10 / n²` for `n` ids written.
     pub size: f64,
+    /// Its size was not written, so it is the default (`10`, or `10 / n²`).
+    #[serde(rename = "defaultSize", skip_serializing_if = "std::ops::Not::not")]
+    pub default_size: bool,
     /// Its label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
