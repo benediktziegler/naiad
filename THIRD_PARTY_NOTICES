@@ -14,7 +14,7 @@ Mermaid
 
 naiad ports Mermaid v13 (https://github.com/mermaid-js/mermaid-v13), from the npm packages
 `mermaid`, `@mermaid-js/core` and `@mermaid-js/diagram-*` at the version pinned in
-conformance/UPSTREAM_VERSION (currently 13.0.0-beta.6). Ported so far:
+conformance/UPSTREAM_VERSION (currently 13.0.0). Ported so far:
 
   @mermaid-js/core           src/preprocess (including the YAML reader), src/parser-kit,
                              src/text (measuring, label wrapping and markdown labels),

@@ -5,7 +5,7 @@ Node or a DOM. This package wraps [naiad](https://github.com/benediktziegler/nai
 port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts and venn diagrams. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid 13 ships renders as `mermaid@13.0.0` draws it: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams.
 >
 > The package also draws the types Mermaid v13 does not have yet (swimlane diagrams), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
 
@@ -28,7 +28,7 @@ svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
 {:ok, jpeg} = Naiad.render_image(source, :jpeg, raster: [scale: 2, quality: 85])
 
 Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
-Naiad.upstream_mermaid_version()   # "13.0.0-alpha.4"
+Naiad.upstream_mermaid_version()   # "13.0.0"
 ```
 
 Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list or a

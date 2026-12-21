@@ -3,17 +3,17 @@
 How to work in this repository. Read this before changing code; keep it current when a
 convention changes (the PR that changes the convention updates this file).
 
-naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0-alpha.4`). The goal is
+naiad is a Rust port of **Mermaid v13** (`mermaid@13.0.0`, pinned in `conformance/UPSTREAM_VERSION`). The goal is
 **byte-identical SVG** to the pinned upstream release, for every diagram type upstream ships
 (pie, flowchart, sequence, class, state, er, journey, timeline, quadrant, info, packet, sankey,
-cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling, treeView, architecture, requirement, railroad, block, c4, usecase, agentflow, json and zenuml), exposed through
+cynefin, radar, mindmap, treemap, kanban, gitGraph, xychart, venn, gantt, wardley, ishikawa, eventmodeling, treeView, architecture, requirement, railroad, block, c4, usecase, agentflow, json, swimlane and zenuml), exposed through
 a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 
 ## Ground rules
 
 - **Port, don't invent.** Every behaviour comes from the upstream `dist` JavaScript, which is
   unminified and commented. Get it with
-  `npm pack @mermaid-js/core@13.0.0-alpha.4 @mermaid-js/shared @mermaid-js/diagram-<name>`
+  `npm pack @mermaid-js/core@13.0.0 @mermaid-js/shared @mermaid-js/diagram-<name>`
   at the versions `conformance/tools/package-lock.json` pins (or from `conformance/tools/node_modules/@mermaid-js/` after `npm ci` there) and port it
   file by file. Upstream findings worth keeping go into `docs/upstream-notes.md`.
 - **Upstream output is the spec.** When naiad and upstream differ, naiad is wrong, even when
@@ -22,7 +22,7 @@ a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 - **License attribution.** Upstream is MIT. Every ported file starts with a header naming its
   upstream source and copyright, for example:
   ```rust
-  // Ported from @mermaid-js/diagram-pie 13.0.0-alpha.4, `src/parser.ts`.
+  // Ported from @mermaid-js/diagram-pie 13.0.0, `src/parser.ts`.
   // Mermaid: Copyright (c) 2014 - 2022 Knut Sveidqvist. MIT License (see THIRD_PARTY_NOTICES).
   ```
   Code that upstream took from Pele also names Pele (see `crates/naiad-core/src/svg/escape.rs`).
@@ -88,7 +88,7 @@ Detection is the facade's job: `crates/naiad/src/detect.rs` ports upstream's det
 Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
 `naiad-flowchart` (graph layout, config) as templates.
 
-1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0-alpha.4`; note the plugin's
+1. **Read upstream.** Unpack `@mermaid-js/diagram-<name>@13.0.0`; note the plugin's
    `{ id, detector, parse, layout, render, configDefaults }` and add findings to
    `docs/upstream-notes.md`.
 2. **Crate** `crates/naiad-<name>/` with the workspace `[package]` fields, `[lints] workspace =
