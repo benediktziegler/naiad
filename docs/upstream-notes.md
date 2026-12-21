@@ -38,11 +38,14 @@ Core never touches a canvas: it measures through an injected `Measurer` (`width`
 
 ## Theme
 
-The default theme is `redux-color`, with font `"Recursive Variable", arial, sans-serif`
-(measured as Arial). Colours are drawn as short aliases (`var(--_pi1)`) that the root `<svg>`
+In alpha.1 the default theme was `redux-color`, with font `"Recursive Variable", arial,
+sans-serif` (measured as Arial). Since beta.6 (see below) it is `default`, of the new `indigo`
+family, with font `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` (measured with
+Arimo's widths, which are Arial's). Colours are drawn as short aliases (`var(--_pi1)`) that the root `<svg>`
 declares as `--_pi1:var(--mermaid-pie1,#f4a8ff)`, so pages can restyle diagrams with
-`--mermaid-*` CSS variables. Eleven themes ship: redux-color, redux, redux-dark,
-redux-dark-color, default, dark, forest, neutral, base, neo and neo-dark (`registry.ts`).
+`--mermaid-*` CSS variables. 13.0.0 ships thirteen themes: default, dark, redux-color, redux,
+redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, base, neo and neo-dark
+(`registry.ts`), plus `auto`.
 
 - A theme is data (`ThemeSpec`): base colours, shape tokens (paddings, arrowheads, sequence
   and timeline geometry), values v12 hard-codes, rules over the shared `LIGHT_RULES` or

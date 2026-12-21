@@ -5,7 +5,7 @@ Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/ben
 a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
 
 > [!WARNING]
-> Early days. Every diagram type Mermaid v13 ships renders: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey, cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts and venn diagrams. Mermaid v13 itself is an alpha.
+> Early days. Every diagram type Mermaid 13 ships renders as `mermaid@13.0.0` draws it: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams.
 >
 > The package also draws the types Mermaid v13 does not have yet (swimlane diagrams), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
 
@@ -49,7 +49,7 @@ jpeg = naiad.render_image(source, "jpeg", {"raster": {"scale": 2, "quality": 85}
 data, width, height, warnings = naiad.render_image_with_warnings(source, "png")
 
 naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
-naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0-alpha.4"
+naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0"
 ```
 
 `options` takes the same keys as naiad's JSON options, which follow Mermaid's config in

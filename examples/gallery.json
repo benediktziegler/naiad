@@ -71,8 +71,8 @@
   {
     "heading": "Info diagrams",
     "examples": [
-      { "file": "info/version", "title": "The version of Mermaid it matches", "alt": "Info diagram showing the text v13.0.0-alpha.4" },
-      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v13.0.0-alpha.4 in teal" }
+      { "file": "info/version", "title": "The version of Mermaid it matches", "alt": "Info diagram showing the text v13.0.0" },
+      { "file": "info/colour", "title": "With showInfo and a themeVariables text colour", "alt": "Info diagram showing the text v13.0.0 in teal" }
     ]
   },
   {
@@ -264,7 +264,7 @@
     "examples": [
       { "file": "themes/forest", "title": "forest", "alt": "Flowchart of a build pipeline in the forest theme" },
       { "file": "themes/neo", "title": "neo", "alt": "State diagram of a review in the neo theme, with gradient outlines" },
-      { "file": "themes/default", "title": "default (classic Mermaid)", "alt": "Sequence diagram of a redirect in the classic default theme" },
+      { "file": "themes/classic", "title": "classic (Mermaid's classic colours)", "alt": "Sequence diagram of a redirect in the classic theme" },
       { "file": "themes/custom", "title": "base with custom themeVariables", "alt": "Pie chart in the base theme with custom theme variables" }
     ]
   }

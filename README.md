@@ -8,7 +8,7 @@ JPEG images, for use from Rust backends, the browser (WebAssembly), the terminal
 code, with Python and Elixir bindings.
 
 > [!WARNING]
-> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, and swimlane diagrams render as Mermaid v13 draws them: every type Mermaid v13 ships. Mermaid v13 itself is still a beta.
+> Early days. Pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams render as Mermaid 13.0.0 draws them: every type Mermaid 13 ships.
 
 ```rust
 let svg = naiad::render(
@@ -548,7 +548,7 @@ quadrantChart
 info
 ```
 
-<a href="examples/info/version.png"><img src="examples/info/version.png" alt="Info diagram showing the text v13.0.0-alpha.4" width="400"></a>
+<a href="examples/info/version.png"><img src="examples/info/version.png" alt="Info diagram showing the text v13.0.0" width="400"></a>
 
 #### With showInfo and a themeVariables text colour
 
@@ -561,7 +561,7 @@ config:
 info showInfo
 ```
 
-<a href="examples/info/colour.png"><img src="examples/info/colour.png" alt="Info diagram showing the text v13.0.0-alpha.4 in teal" width="400"></a>
+<a href="examples/info/colour.png"><img src="examples/info/colour.png" alt="Info diagram showing the text v13.0.0 in teal" width="400"></a>
 
 ### Packet diagrams
 
@@ -2153,7 +2153,7 @@ Options:
 
 <a href="examples/themes/neo.png"><img src="examples/themes/neo.png" alt="State diagram of a review in the neo theme, with gradient outlines" width="218"></a>
 
-#### default (classic Mermaid)
+#### classic (Mermaid's classic colours)
 
 ```
 sequenceDiagram
@@ -2170,11 +2170,11 @@ Options:
 
 ```json
 {
-  "theme": "default"
+  "theme": "classic"
 }
 ```
 
-<a href="examples/themes/default.png"><img src="examples/themes/default.png" alt="Sequence diagram of a redirect in the classic default theme" width="450"></a>
+<a href="examples/themes/classic.png"><img src="examples/themes/classic.png" alt="Sequence diagram of a redirect in the classic theme" width="450"></a>
 
 #### base with custom themeVariables
 
@@ -2417,7 +2417,11 @@ Mermaid v13 can also draw a diagram as text in character cells, for terminals, l
 comments, and so can naiad, with the same output: `render_ascii` in Rust, `render_ascii` in
 Python and Elixir, `renderAscii` in JavaScript, `naiad_render_ascii` in C, and `naiad render -f
 ascii` on the command line. Flowcharts, sequence diagrams, ER, info, packet, kanban, ishikawa, treeView, requirement,
-railroad, block, C4, use case, agentflow and JSON diagrams have a text form, as in Mermaid; other types fail with `UnsupportedFormat`.
+railroad, block, C4, use case, agentflow, JSON and swimlane diagrams have a text form, the same as Mermaid's;
+other types fail with `UnsupportedFormat`. Mermaid 13.0.0 also draws mindmaps, architecture,
+class, state, gantt, pie, timeline, gitGraph, journey, quadrant, sankey, XY chart, event model,
+radar, treemap, venn, wardley, Cynefin and ZenUML diagrams as text, and styles text cells;
+naiad does not port those yet.
 
 ```
 flowchart LR
@@ -2512,9 +2516,11 @@ naiad render diagram.mmd --options '{"output":{"cssVariables":false}}'
 
 ## Themes
 
-Every theme Mermaid v13 ships is ported: `redux-color` (the default), `redux`, `redux-dark`,
-`redux-dark-color`, `default`, `dark`, `forest`, `neutral`, `base`, `neo` and `neo-dark`, plus
-`auto`, which switches to `dark` under `prefers-color-scheme: dark`. `themeVariables` overrides
+Every theme Mermaid 13 ships is ported: `default` (the default, Mermaid 13's new indigo look),
+`dark`, `redux-color`, `redux`, `redux-dark`, `redux-dark-color`, `classic` and `classic-dark`
+(the classic Mermaid colours; `classic` was named `default` before Mermaid 13.0.0-beta.6),
+`forest`, `neutral`, `base`, `neo` and `neo-dark`, plus `auto`, which switches to `dark` under
+`prefers-color-scheme: dark`. `themeVariables` overrides
 a theme's values, and the colours derived from them follow, as in Mermaid:
 
 ```sh
@@ -2635,11 +2641,11 @@ naiad render big.mmd --options @options.json   # or read the options from a file
 | railroad   | Renders, as SVG and text (`railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`); matches upstream byte for byte on the corpus, on 690 generated parse cases and on 1,500 generated diagrams (SVG and text) |
 | block      | Renders, as SVG and text (`block-beta`, `block`); matches upstream byte for byte on the corpus, on 680 generated parse cases and on 3,000 generated diagrams (SVG and text) |
 | c4         | Renders, as SVG and text (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`); matches upstream byte for byte on the corpus, on 668 generated parse cases and on 3,250 generated diagrams (SVG and text) |
-| c4beta     | Renders, as SVG and text (`c4-beta`, new in Mermaid 13.0.0-alpha.4, config section `c4beta`); matches upstream byte for byte on the corpus, on 904 generated parse cases and on 6,400 generated diagrams (SVG, text and warnings) |
+| c4beta     | Renders, as SVG and text (`c4-beta`, new in Mermaid 13, config section `c4beta`); matches upstream byte for byte on the corpus, on 904 generated parse cases and on 6,400 generated diagrams (SVG, text and warnings) |
 | usecase    | Renders, as SVG and text (`usecase-beta`); matches upstream byte for byte on the corpus, on 714 generated parse cases and on 3,500 generated diagrams (SVG and text); icon actors draw their frame alone with a warning |
 | agentflow  | Renders, as SVG and text (`agentflow-beta`); matches upstream byte for byte on the corpus, on 697 generated parse cases and on 2,500 generated diagrams (SVG and text) |
-| json       | Renders, as SVG and text (`json`, `json-beta`, `yaml`, `yaml-beta`; new in Mermaid 13.0.0-beta.5, config section `json`); matches upstream byte for byte on the corpus, on 881 JSON and 849 YAML generated parse cases and on 15,000 generated JSON and 9,500 generated YAML diagrams (SVG, text and warnings) |
-| zenuml     | Renders as SVG (`zenuml`, no `-beta` form; no text output, as upstream; config section `zenuml`); matches upstream byte for byte on the 47-case corpus and 23 configured cases, and on the 189 generated parse cases |
+| json       | Renders, as SVG and text (`json`, `json-beta`, `yaml`, `yaml-beta`; new in Mermaid 13, config section `json`); matches upstream byte for byte on the corpus, on 881 JSON and 849 YAML generated parse cases and on 15,000 generated JSON and 9,500 generated YAML diagrams (SVG, text and warnings) |
+| zenuml     | Renders as SVG (`zenuml`, no `-beta` form; no text output yet, which Mermaid 13.0.0 added; config section `zenuml`); matches upstream byte for byte on the 47-case corpus and 23 configured cases, and on the 189 generated parse cases |
 | architecture | Renders as SVG (`architecture-beta`, laid out by core's `compass` engine, or the layered one with `layout: layered`); matches upstream byte for byte on the corpus, on 471 generated parse cases and on 4,500 generated diagrams (SVG and warnings); icons other than the built-in pack come from the `iconPacks`, else draw its `?` square with a warning |
 | swimlane   | Renders, as SVG and text (`swimlane-beta`: a flowchart on core's `swimlane` layout, which any graph diagram may pick with `layout: swimlane`); matches upstream byte for byte on the corpus; past 200 nodes and edge labels or 120 edges the layout fails (upstream takes minutes well below that) |
 

@@ -13,7 +13,7 @@ renderers draw their own layouts.
 | naiad (WASM, Node) | this repo | `@naiad-rs/web` (`bindings/wasm`) in Node 22, built without wasm-opt |
 | naiad (Python) | this repo | `naiad.render` (`bindings/python`, release build) in CPython, timed with `perf_counter_ns` |
 | naiad (Elixir) | this repo | `Naiad.render/2` (`bindings/elixir`, NIF built with `MIX_ENV=prod`) on OTP 27 |
-| mermaid 13 | 13.0.0-alpha.1 | `mermaid.render` in Node, DOM-free, `deterministic: true` (the font tables naiad uses) |
+| mermaid 13 | 13.0.0-alpha.3 (not rerun on 13.0.0 yet) | `mermaid.render` in Node, DOM-free, `deterministic: true` (the font tables naiad uses) |
 | mermaid 12 | 12.3.0 | `mermaid.render` inside headless Chromium (it needs a DOM), timed in the page, `maxEdges` raised to mermaid 13's 5000 |
 | [mermaid-rs-renderer](https://crates.io/crates/mermaid-rs-renderer) | 0.3.1 | `mermaid_rs_renderer::render` in-process |
 | [merman](https://crates.io/crates/merman) | 0.10.0-alpha.2 | `Renderer::render` to SVG in-process, default features |
@@ -41,6 +41,9 @@ generated diagram takes over 10 s, the larger sizes of that diagram are skipped 
 renderer. Rendering is single-threaded everywhere.
 
 ## Summary
+
+These numbers were measured on 2026-11-16, against mermaid 13.0.0-alpha.3 and naiad as it
+was then; they have not been rerun since naiad moved to `mermaid@13.0.0`.
 
 - naiad renders the corpus diagrams in about 61 µs each, a 500-node flowchart in about 10 ms and
   a 2,000-node one in about 80 ms, single-threaded.
