@@ -1,0 +1,37 @@
+# Rebuilds the documentation of the Elixir package and replaces it on hexdocs.pm, for the
+# version in mix.exs, without publishing a new package version (docs/releasing.md).
+#
+# Run it by hand. Needs the HEX_API_KEY secret (in the `hex` environment).
+name: Hex docs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hex-docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: hex
+      url: https://naiad.hexdocs.pm
+    defaults:
+      run:
+        working-directory: bindings/elixir
+    steps:
+      - uses: actions/checkout@v7
+      # In the dev env the project builds its NIF from source, which `mix docs` compiles.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.18"
+      - run: mix deps.get
+      - run: mix hex.publish docs --yes
+        env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
