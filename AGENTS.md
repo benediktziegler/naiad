@@ -66,10 +66,10 @@ bench/               render benchmarks against mermaid and other renderers; benc
 docs/upstream-notes.md   what we learned reading upstream
 docs/releasing.md        how to release (`cz bump`; one version for every package: scripts/version.sh)
 zensical.toml            the documentation site: scripts/docs-site.py makes its pages from the
-                         README, docs/ and the binding READMEs (a new README `##` section needs
-                         a page in README_PAGES); scripts/docs.sh builds it in a uv venv (docs/uv.lock),
+                         READMEs and docs/ (a new page needs an entry in its FILES and in
+                         zensical.toml's nav); scripts/docs.sh builds it in a uv venv (docs/uv.lock),
                          .github/workflows/docs.yml publishes it to Pages
-examples/            example diagrams rendered into the README gallery (examples/generate.sh)
+examples/            example diagrams rendered into docs/gallery.md (examples/generate.sh)
 fuzz/                cargo-fuzz targets (own cargo workspace, nightly), run with scripts/fuzz.sh
 ```
 
@@ -145,7 +145,8 @@ Do the diagrams one PR each. Use `naiad-pie` (small) and `naiad-sequence` or
    `fuzz/dict/options.dict` (steps in `fuzz/README.md`). Run
    `scripts/fuzz.sh -t 600 <name> render` and fix what it finds before the PR merges.
    Experimental diagrams get a target too.
-7. **Docs**: the README status table and workspace list, a couple of `examples/<name>/`
+7. **Docs**: the README's list of diagram types, the table in docs/status.md, the workspace list in
+   docs/development.md, a couple of `examples/<name>/`
    diagrams rendered with `examples/generate.sh` and added to the gallery, and this file if
    anything about the process changed.
 

@@ -1,62 +1,85 @@
 # @naiad-rs/web
 
-Render [Mermaid](https://mermaid.js.org) diagrams to SVG with WebAssembly, in the browser, in
-Node, Deno or Bun, without a DOM or the Mermaid runtime. `@naiad-rs/web` is the WebAssembly build
-of [naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid v13** that aims
-for byte-identical SVG output.
+Render [Mermaid](https://mermaid.js.org) diagrams with WebAssembly, as SVG or text, in browsers,
+Node, Deno and Bun. It needs no DOM and no Mermaid. `@naiad-rs/web` is the npm package of
+[naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid 13** that writes the
+same SVG as `mermaid@13.0.0`.
 
-> [!WARNING]
-> Early days. Every diagram type Mermaid 13 ships renders as `mermaid@13.0.0` draws it: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams.
+> [!NOTE]
+> naiad is still young. Every diagram type Mermaid 13 ships works and is tested against
+> Mermaid's own output, but function names and options may change before 1.0. If a diagram
+> looks different than in Mermaid, please [open an
+> issue](https://github.com/benediktziegler/naiad/issues).
+
+## Get started
 
 ```sh
 npm install @naiad-rs/web
 ```
 
 ```js
-import init, { render, renderWithWarnings, renderAscii, detect } from "@naiad-rs/web";
+import init, { render } from "@naiad-rs/web";
 
-await init(); // loads the .wasm; a no-op in Node
+await init(); // loads the WebAssembly; does nothing in Node
 
-const svg = render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85');
-const bottom = render(source, { id: "pets", pie: { legendPosition: "bottom" } });
-const { svg: out, warnings } = renderWithWarnings(source); // refused links, ignored config, …
-const text = renderAscii("flowchart LR\n  A --> B", { ascii: { charset: "ascii" } });
-detect(source); // "pie", "flowchart", "gantt", … or undefined
+const svg = render(`flowchart LR
+  A[Write] --> B[Render]`);
 ```
 
-`renderAscii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
-Mermaid's `format: 'ascii'` does: Unicode box drawing by default, `charset: "ascii"` for
-plain ASCII, `padding: "roomy"` for more room, and `maxWidth` to fit a number of columns.
-`renderAsciiWithWarnings` also returns `columns`, `rows` and the warnings.
+In a page, put it into an element:
 
-`renderFlatSvg` (and `renderFlatSvgWithWarnings`) writes every theme colour as a literal value
-instead of a CSS variable and gives the root a fixed size, for SVG renderers without CSS custom
-properties; it is naiad's own output, not Mermaid's.
+```js
+document.querySelector("#diagram").innerHTML = svg;
+```
 
-PNG and JPEG output (`renderImage(source, "png", { raster: { scale: 2 } })`, returning a
-`Uint8Array`; a fourth argument, an array of `Uint8Array` font files, adds fonts besides the
-built-in Liberation Sans) is in builds with the `raster` cargo feature (`NAIAD_WASM_FEATURES=raster
-./build.sh`); the published package leaves it out to stay small, since a browser can draw the SVG
-to a canvas.
+After `init`, rendering is synchronous. TypeScript types are included.
 
-Rendering is synchronous. `options` takes the same keys as naiad's JSON options, which follow
-Mermaid's config in camelCase; `id` is the render id, the prefix of element ids inside the
-SVG. In bundlers that do not handle `new URL("…wasm", import.meta.url)`, pass the wasm
-yourself: `await init({ module_or_path: wasmUrl })`, with `wasmUrl` from
-`@naiad-rs/web/naiad_bg.wasm`. `initSync({ module: bytes })` initializes from bytes you already
-have.
+If your bundler does not handle `new URL("…wasm", import.meta.url)`, pass the file yourself:
+`await init({ module_or_path: wasmUrl })`, with `wasmUrl` from `@naiad-rs/web/naiad_bg.wasm`.
+`initSync({ module: bytes })` starts from bytes you already have.
 
-The integrator's `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`,
-`maxOutputLength`, `maxLayoutWork`) and Mermaid 12's `maxTextSize` and `maxEdges` bound a
-render as in Mermaid v13 (the source defaults to 50,000 UTF-16 code units); pass `Infinity`
-or `null` for no limit. A breach throws a `parse` error with `SOURCE_LIMIT`, `EDGE_LIMIT`,
-… ; a value that is not a non-negative number is `invalid_options`. `securityLevel`
-(`"strict"`, the default, or `"stricter"`) and `linkSchemes` (an array of lowercase schemes) decide which links
-are kept. `output: { cssVariables: false }` writes theme values instead of CSS variables, as
-Mermaid does. `iconPacks` (`[{ name, icons }]`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
-extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
+## Options
 
-`render` throws an `Error` named `NaiadError`:
+Options have the names of Mermaid's config:
+
+```js
+render(source, { theme: "dark", flowchart: { curve: "linear" } });
+render(source, { id: "pets" }); // the prefix of element ids inside the SVG
+```
+
+[Themes](https://benediktziegler.github.io/naiad/features/themes/),
+[icons](https://benediktziegler.github.io/naiad/features/icons/),
+[security](https://benediktziegler.github.io/naiad/features/security/) and
+[limits](https://benediktziegler.github.io/naiad/features/limits/) have their own guides. In
+`limits`, `Infinity` or `null` means no limit. The default limit on the source is 50,000
+characters.
+
+`renderFlatSvg` writes an SVG without CSS variables, for renderers that cannot read them.
+
+## Text output
+
+`renderAscii` draws flowcharts, sequence, ER, requirement, block, C4, use case, agentflow,
+swimlane, packet, railroad, tree view, kanban, Ishikawa, info, JSON and YAML diagrams as text.
+Other types throw `unsupported_format`.
+
+```js
+import { renderAscii } from "@naiad-rs/web";
+
+renderAscii(source, { ascii: { charset: "ascii", maxWidth: 80 } });
+```
+
+See [text output](https://benediktziegler.github.io/naiad/features/text-output/).
+
+## Images
+
+In a browser, draw the SVG to a canvas. The published package leaves out PNG and JPEG output to
+stay small. To have `renderImage(source, "png", { raster: { scale: 2 } })`, which returns a
+`Uint8Array`, build the package with `NAIAD_WASM_FEATURES=raster ./build.sh`. Its fourth argument,
+an array of `Uint8Array` font files, adds fonts to the built-in Liberation Sans.
+
+## Errors and warnings
+
+The render functions throw an `Error` named `NaiadError`:
 
 ```js
 try {
@@ -71,8 +94,15 @@ try {
 }
 ```
 
-Ranges are UTF-16 code unit offsets, so `source.slice(start, end)` is the text a diagnostic
-points at.
+`source.slice(start, end)` is the text a diagnostic points at. To see warnings too, such as
+refused links or ignored config, use `renderWithWarnings`, `renderFlatSvgWithWarnings` or
+`renderAsciiWithWarnings` (which also returns `columns` and `rows`):
+
+```js
+const { svg, warnings } = renderWithWarnings(source);
+```
+
+`detect(source)` returns the diagram type (`"pie"`, `"flowchart"`, …) or `undefined`.
 
 ## Development
 

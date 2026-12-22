@@ -1,86 +1,88 @@
 # pynaiad
 
-Render [Mermaid](https://mermaid.js.org) diagrams to SVG, text, PNG or JPEG from Python, without a browser,
-Node or a DOM. `pynaiad` is the Python binding of [naiad](https://github.com/benediktziegler/naiad),
-a Rust port of **Mermaid v13** that aims for byte-identical SVG output.
+Render [Mermaid](https://mermaid.js.org) diagrams from Python, as SVG, PNG, JPEG or text, without
+a browser or Node. `pynaiad` is the Python package of
+[naiad](https://github.com/benediktziegler/naiad), a Rust port of **Mermaid 13** that writes the
+same SVG as `mermaid@13.0.0`.
 
-> [!WARNING]
-> Early days. Every diagram type Mermaid 13 ships renders as `mermaid@13.0.0` draws it: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams.
->
-> The package also draws the types Mermaid v13 does not have yet (swimlane diagrams), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
+> [!NOTE]
+> naiad is still young. Every diagram type Mermaid 13 ships works and is tested against
+> Mermaid's own output, but function names and options may change before 1.0, so pin the
+> version if you depend on them. If a diagram looks different than in Mermaid, please [open an
+> issue](https://github.com/benediktziegler/naiad/issues).
+
+## Get started
 
 ```sh
 pip install pynaiad
 ```
 
-The distribution is called `pynaiad` because `naiad` is taken on PyPI; the import name is
-`naiad`.
-
-The package also installs the `naiad` command line (the same one as the Rust binary, run from
-the extension module), so `pipx install pynaiad` or `uv tool install pynaiad` gives you a
-renderer on your PATH:
-
-```sh
-naiad render diagram.mmd -o diagram.svg
-naiad render diagram.mmd -o diagram.png --scale 2
-naiad render diagram.mmd --format ascii
-naiad check docs                     # checks the diagrams in Mermaid, Markdown, RST, ... files
-naiad lsp                            # a language server for editors
-python -m naiad detect diagram.mmd   # the same, without the script on PATH
-```
-
-See `naiad --help` and the [command line section](https://github.com/benediktziegler/naiad#command-line)
-of the main README.
-
 ```python
 import naiad
 
-svg = naiad.render('pie title Pets\n  "Dogs" : 386\n  "Cats" : 85')
-svg = naiad.render(source, {"pie": {"legendPosition": "bottom"}}, id="pets")
+source = """
+flowchart LR
+  A[Write] --> B[Render]
+"""
 
-svg, warnings = naiad.render_with_warnings(source)   # warnings: refused links, ignored config, …
-svg = naiad.render(source, flat=True)   # literal colours and a fixed size, for resvg, CairoSVG, …
+svg = naiad.render(source)
+with open("diagram.svg", "w", encoding="utf-8") as f:
+    f.write(svg)
 
-text = naiad.render_ascii(source, {"ascii": {"charset": "ascii", "maxWidth": 80}})
-text, columns, rows, warnings = naiad.render_ascii_with_warnings(source)
+with open("diagram.png", "wb") as f:
+    f.write(naiad.render_image(source))
 
-png = naiad.render_image(source)                                  # bytes
-jpeg = naiad.render_image(source, "jpeg", {"raster": {"scale": 2, "quality": 85}})
-data, width, height, warnings = naiad.render_image_with_warnings(source, "png")
-
-naiad.detect(source)             # "pie", "flowchart", "gantt", … or None
-naiad.UPSTREAM_MERMAID_VERSION   # "13.0.0"
+print(naiad.render_ascii(source))
 ```
 
-`options` takes the same keys as naiad's JSON options, which follow Mermaid's config in
-camelCase. `id` is the render id, the prefix of element ids inside the SVG. The integrator's
-`limits` (`maxSourceLength`, default 50,000 UTF-16 code units of source, `maxEdges`,
-`maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`) and Mermaid 12's `maxTextSize`
-and `maxEdges` bound a render as in Mermaid v13; `None` or `math.inf` is no limit. A breach
-raises `naiad.ParseError` with `SOURCE_LIMIT`, `EDGE_LIMIT`, … `securityLevel` (`"strict"`, the
-default, or `"stricter"`) and `linkSchemes` (a list of lowercase schemes) decide which links are kept.
-`{"output": {"cssVariables": False}}` writes theme values instead of CSS variables, as Mermaid
-does. `iconPacks` (a list of `{"name": …, "icons": …}`, `icons` a pack's Iconify JSON) turns on Mermaid's icons
-extension: icons in labels (`fa:fa-car`) and icon shapes draw the packs' glyphs.
+You install `pynaiad` but import `naiad`, because the name `naiad` is taken on PyPI. Wheels work
+on CPython 3.10 and later.
 
-`render_ascii` draws flowcharts, sequence diagrams, ER, info, packet, kanban and ishikawa diagrams as text in character cells, as
-Mermaid's `format: 'ascii'` does. The `ascii` options pick Unicode box drawing (the default)
-or plain ASCII (`"charset": "ascii"`), more room (`"padding": "roomy"`) and a width budget
-in columns (`"maxWidth"`). Other diagram types raise `naiad.UnsupportedFormatError`.
+## Options
 
-`flat=True` writes every theme colour as a literal value instead of a CSS variable and gives
-the root `<svg>` a fixed size, for SVG renderers without CSS custom properties (resvg, CairoSVG,
-a native UI). It is naiad's own output, not Mermaid's, and `theme: "auto"` draws the light
-colours.
+Options have the names of Mermaid's config:
 
-`render_image` draws the diagram as a PNG or JPEG image with resvg. The `raster` options set
-`scale` (pixels per SVG unit, default 1), `width` (pixels, wins over `scale`), `background`
-(a CSS colour, default `"white"`; `"transparent"` for a see-through PNG) and `quality` (JPEG,
-1 to 100, default 90). Text is drawn with the built-in Liberation Sans, which has Arial's
-metrics; `fonts=[open("font.ttf", "rb").read()]` adds fonts for other families. Images in a
-diagram are not fetched.
+```python
+naiad.render(source, {"theme": "dark", "flowchart": {"curve": "linear"}})
+naiad.render(source, id="pets")     # the prefix of element ids inside the SVG
+naiad.render(source, flat=True)     # no CSS variables, for resvg, CairoSVG, …
+```
 
-Errors are raised as subclasses of `naiad.NaiadError`:
+[Themes](https://benediktziegler.github.io/naiad/features/themes/),
+[icons](https://benediktziegler.github.io/naiad/features/icons/),
+[security](https://benediktziegler.github.io/naiad/features/security/) and
+[limits](https://benediktziegler.github.io/naiad/features/limits/) have their own guides. In
+`limits`, `None` or `math.inf` means no limit. The default limit on the source is 50,000
+characters.
+
+## Images
+
+`render_image` returns the bytes of a PNG, or of a JPEG with `"jpeg"`:
+
+```python
+png = naiad.render_image(source, "png", {"raster": {"scale": 2, "background": "transparent"}})
+jpeg = naiad.render_image(source, "jpeg", {"raster": {"width": 1200, "quality": 85}})
+```
+
+Text is drawn with the built-in Liberation Sans, which has Arial's metrics.
+`fonts=[open("font.ttf", "rb").read()]` adds other fonts. Images inside a diagram are not
+fetched. See [images](https://benediktziegler.github.io/naiad/features/images/).
+
+## Text output
+
+`render_ascii` draws flowcharts, sequence, ER, requirement, block, C4, use case, agentflow,
+swimlane, packet, railroad, tree view, kanban, Ishikawa, info, JSON and YAML diagrams as text.
+Other types raise `naiad.UnsupportedFormatError`.
+
+```python
+naiad.render_ascii(source, {"ascii": {"charset": "ascii", "maxWidth": 80}})
+```
+
+See [text output](https://benediktziegler.github.io/naiad/features/text-output/).
+
+## Errors and warnings
+
+Every error is a subclass of `naiad.NaiadError`:
 
 ```python
 try:
@@ -88,15 +90,44 @@ try:
 except naiad.ParseError as e:
     for d in e.diagnostics:      # {"code", "message", "severity", "range": {"start", "end"}}
         print(d["code"], d["message"])
-except naiad.UnsupportedDiagramError as e:
-    print(e.diagram, "is not supported yet")
 ```
 
-Other errors are `naiad.UnknownDiagramError`, `naiad.UnsupportedFormatError`, `naiad.InternalError` (upstream's `INTERNAL`,
-such as options that push a coordinate to infinity) and `naiad.InvalidOptionsError`, which is
-also a `ValueError`. Ranges are code point offsets, so `source[start:end]` is the text a
-diagnostic points at. Rendering releases the GIL, so threads can
-render in parallel. Wheels use the stable ABI (`abi3`) and work on CPython 3.10 and later.
+| Error | When |
+| --- | --- |
+| `ParseError` | the diagram has a mistake, or is over a limit |
+| `UnknownDiagramError` | the text is not a diagram naiad knows |
+| `UnsupportedDiagramError` | the type is known but not in this build (`e.diagram`) |
+| `UnsupportedFormatError` | the type has no text form |
+| `InvalidOptionsError` | the options do not read; also a `ValueError` |
+| `InternalError` | the diagram cannot be drawn, for example at infinite coordinates |
+
+`source[start:end]` is the text a diagnostic points at. Each render function has a variant that
+also returns warnings, such as refused links or ignored config:
+
+```python
+svg, warnings = naiad.render_with_warnings(source)
+text, columns, rows, warnings = naiad.render_ascii_with_warnings(source)
+data, width, height, warnings = naiad.render_image_with_warnings(source, "png")
+```
+
+`naiad.detect(source)` returns the diagram type (`"pie"`, `"flowchart"`, …) or `None`, and
+`naiad.UPSTREAM_MERMAID_VERSION` the Mermaid release naiad matches. Rendering releases the GIL,
+so threads can render in parallel.
+
+## Command line
+
+The package also installs the `naiad` command. To get only that, use `uv tool install pynaiad`
+or `pipx install pynaiad`.
+
+```sh
+naiad render diagram.mmd -o diagram.svg
+naiad render diagram.mmd -o diagram.png --scale 2
+naiad check docs                     # checks the diagrams in Mermaid, Markdown, RST, ... files
+naiad lsp                            # a language server for editors
+python -m naiad detect diagram.mmd   # the same command, without the script on PATH
+```
+
+See the [command line guide](https://benediktziegler.github.io/naiad/usage/).
 
 ## Development
 

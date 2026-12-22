@@ -13,7 +13,7 @@ defmodule Naiad.DocsTest do
   test "the README's GitHub alerts become ExDoc callouts" do
     html = to_html(File.read!("README.md"))
 
-    assert html =~ ~s(class="admonition warning")
+    assert html =~ ~s(class="admonition info")
     refute html =~ "[!"
   end
 

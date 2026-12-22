@@ -1,5 +1,5 @@
 # The documentation site, published to GitHub Pages by .github/workflows/docs.yml.
-# Its pages are generated from the README and docs/ by scripts/docs-site.py; scripts/docs.sh
+# Its pages are generated from the READMEs and docs/ by scripts/docs-site.py; scripts/docs.sh
 # runs both in a uv venv (docs/pyproject.toml, docs/uv.lock): `scripts/docs.sh serve` previews.
 [project]
 site_name = "naiad"
@@ -14,7 +14,7 @@ nav = [
   { "Home" = "index.md" },
   { "Gallery" = "gallery.md" },
   { "Usage" = [
-    { "Bindings and command line" = "usage.md" },
+    { "Command line" = "usage.md" },
     { "Rust" = "https://docs.rs/naiad" },
     { "Python" = "bindings/python.md" },
     { "JavaScript (WebAssembly)" = "bindings/javascript.md" },
@@ -31,7 +31,7 @@ nav = [
     { "Icons" = "features/icons.md" },
     { "Limits" = "features/limits.md" },
   ] },
-  { "Status" = "status.md" },
+  { "Diagram types" = "status.md" },
   { "Performance" = "performance.md" },
   { "Development" = [
     "development/index.md",
@@ -39,10 +39,7 @@ nav = [
     { "Releasing" = "development/releasing.md" },
   ] },
   { "Changelog" = "changelog.md" },
-  { "License" = [
-    { "License and thanks" = "license.md" },
-    { "Third-party notices" = "third-party-notices.md" },
-  ] },
+  { "Third-party notices" = "third-party-notices.md" },
 ]
 
 [project.theme]
