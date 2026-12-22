@@ -29,12 +29,18 @@ echo '{ "type": "commonjs" }' > pkg/node/package.json
 version=$(cargo metadata --format-version 1 --no-deps \
   | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).packages.find(p=>p.name==="naiad-wasm");console.log(p.version)})')
 
-cp npm/node.mjs npm/node.d.mts README.md pkg/
+cp npm/node.mjs npm/node.d.mts pkg/
 cp ../../LICENSE ../../THIRD_PARTY_NOTICES pkg/
 node -e '
   const fs = require("fs");
   const pkg = JSON.parse(fs.readFileSync("npm/package.json", "utf8"));
   pkg.version = process.argv[1];
   fs.writeFileSync("pkg/package.json", JSON.stringify(pkg, null, 2) + "\n");
+  // npmjs.com prints GitHub alerts (`> [!WARNING]`) literally; give it a quote with a title.
+  const readme = fs.readFileSync("README.md", "utf8").replace(
+    /^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/gm,
+    (_, kind) => `> **${kind === "WARNING" || kind === "CAUTION" ? "⚠️ " : ""}${kind[0]}${kind.slice(1).toLowerCase()}**\n>`,
+  );
+  fs.writeFileSync("pkg/README.md", readme);
 ' "$version"
 echo "built @naiad-rs/web $version in $(pwd)/pkg"
