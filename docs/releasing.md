@@ -59,6 +59,15 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
 Run any release workflow by hand (workflow_dispatch) to build and test its packages without
 publishing anything.
 
+## Hex docs without a release
+
+Hex takes new documentation for a published version at any time. After fixing the Elixir
+README or a `@doc` on main, run the **Hex docs** workflow (`hex-docs.yml`) by hand on main: it
+rebuilds the docs and replaces those of the version in `mix.exs`, without touching the
+package. Run it only while main documents the released version, since it publishes whatever
+main says. Like a release, the upload may wait for approval on hex.pm; the job's log has
+the link.
+
 ## First release only
 
 - The repository must be public: Hex users download the NIF from the GitHub release, which a
