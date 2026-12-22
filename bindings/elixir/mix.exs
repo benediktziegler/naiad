@@ -28,7 +28,7 @@ defmodule Naiad.MixProject do
       {:rustler_precompiled, "~> 0.8"},
       # Only needed to build the NIF from source; see Naiad.Native.
       {:rustler, ">= 0.37.0", optional: true},
-      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
+      {:ex_doc, ">= 0.0.0", only: [:dev, :test], runtime: false}
     ]
   end
 
@@ -50,9 +50,35 @@ defmodule Naiad.MixProject do
   defp docs do
     [
       main: "readme",
+      markdown_processor: Naiad.MixProject.Markdown,
       extras: ["README.md", "THIRD_PARTY_NOTICES"],
       source_ref: "v#{@version}",
       source_url: @source_url
     ]
+  end
+end
+
+defmodule Naiad.MixProject.Markdown do
+  @moduledoc false
+  # ExDoc draws its own `> #### Warning {: .warning}` as a callout, but not the
+  # `> [!WARNING]` alerts GitHub draws. The README is read in both places, so it uses
+  # GitHub's syntax and this rewrites the marker line for ExDoc.
+
+  @classes %{
+    "NOTE" => "info",
+    "TIP" => "tip",
+    "IMPORTANT" => "info",
+    "WARNING" => "warning",
+    "CAUTION" => "error"
+  }
+
+  def available?, do: ExDoc.Markdown.Earmark.available?()
+
+  def to_ast(text, opts), do: text |> rewrite_alerts() |> ExDoc.Markdown.Earmark.to_ast(opts)
+
+  defp rewrite_alerts(text) do
+    Regex.replace(~r/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*$/m, text, fn _, kind ->
+      "> #### #{String.capitalize(kind)} {: .#{@classes[kind]}}"
+    end)
   end
 end
