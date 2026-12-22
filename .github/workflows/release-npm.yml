@@ -1,16 +1,22 @@
-# Builds the `@naiad-rs/web` WebAssembly package and publishes it to npm.
+# Builds the `@naiad-rs/web` WebAssembly package and stages it on npm.
 #
-# Runs on a `v*` tag. Publishing uses npm trusted publishing (OIDC): add this repository and
-# this workflow file as a trusted publisher of `@naiad-rs/web` on npmjs.com, which needs the
-# `naiad-rs` npm organization. The trusted publisher is set on the package's settings page, so
-# the first version is published by hand (see docs/releasing.md). Run it by hand
-# (workflow_dispatch) to build and test the package without publishing.
+# Runs on a `v*` tag. A staged version goes live only once a maintainer approves it with 2FA
+# on npmjs.com (Staged Packages) or with `npm stage approve`. Staging uses npm trusted
+# publishing (OIDC): this repository, this workflow file and the `npm` environment are a
+# trusted publisher of `@naiad-rs/web`, which may stage but not publish directly. Run it by
+# hand (workflow_dispatch) to build and test the package, and with `stage` ticked to stage the
+# version on that branch too, for a release whose upload failed (see docs/releasing.md).
 name: Release npm
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage the package on npm
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +47,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted publishing needs npm 11.5.1 or later.
+      # Trusted publishing needs npm 11.5.1 or later, staging 11.15.
       - run: npm install -g npm@latest wasm-pack@0.15
       - run: ./build.sh
       - run: node --test
@@ -51,8 +57,7 @@ jobs:
         with:
           name: npm-package
           path: bindings/wasm/pkg/*.tgz
-      - if: startsWith(github.ref, 'refs/tags/v')
-        # Trusted publishing adds a provenance statement by itself when the repository is
-        # public; `--provenance` would fail the publish while it is private.
-        run: npm publish --access public
+      - if: startsWith(github.ref, 'refs/tags/v') || inputs.stage
+        # Trusted publishing adds a provenance statement by itself.
+        run: npm stage publish --access public
         working-directory: bindings/wasm/pkg
