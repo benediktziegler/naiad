@@ -15,7 +15,8 @@ same SVG as `mermaid@13.0.0`.
 
 Download the archive for your platform from a
 [GitHub release](https://github.com/benediktziegler/naiad/releases). It has the header in
-`include/` and the static and shared libraries in `lib/`. Save this as `diagram.c`:
+`include/` and the static and shared libraries in `lib/`. The Linux
+builds need glibc 2.35 or later (Ubuntu 22.04, Debian 12). Save this as `diagram.c`:
 
 ```c
 #include <stdio.h>
