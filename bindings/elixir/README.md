@@ -1,51 +1,91 @@
 # naiad for Elixir
 
-Render [Mermaid](https://mermaid.js.org) diagrams to SVG from Elixir, without a browser,
-Node or a DOM. This package wraps [naiad](https://github.com/benediktziegler/naiad), a Rust
-port of **Mermaid v13** that aims for byte-identical SVG output, as a NIF.
+Render [Mermaid](https://mermaid.js.org) diagrams from Elixir, as SVG, PNG, JPEG or text, without
+a browser or Node. This package runs [naiad](https://github.com/benediktziegler/naiad), a Rust
+port of **Mermaid 13** that writes the same SVG as `mermaid@13.0.0`, as a precompiled NIF, so you
+do not need Rust.
 
-> [!WARNING]
-> Early days. Every diagram type Mermaid 13 ships renders as `mermaid@13.0.0` draws it: pie charts, flowcharts, sequence, class, state and ER diagrams, user journeys, timelines, quadrant charts, info, packet, sankey and Cynefin diagrams, radar charts, mindmaps, treemaps, kanban boards, git graphs, XY charts, venn diagrams, gantt charts, wardley maps, Ishikawa diagrams, event models, tree views, architecture, requirement, railroad, block, C4 (both notations), use case, agentflow, JSON and YAML, swimlane and ZenUML diagrams.
->
-> The package also draws the types Mermaid v13 does not have yet (swimlane diagrams), ported from Mermaid 12 as [experimental](https://github.com/benediktziegler/naiad#experimental-diagrams). Their output may change; every render of one warns with `EXPERIMENTAL_DIAGRAM`.
+> [!NOTE]
+> naiad is still young. Every diagram type Mermaid 13 ships works and is tested against
+> Mermaid's own output, but function names and options may change before 1.0, so pin the minor
+> version if you depend on them. If a diagram looks different than in Mermaid, please [open an
+> issue](https://github.com/benediktziegler/naiad/issues).
+
+## Get started
+
+Add naiad to `mix.exs` and run `mix deps.get`:
 
 ```elixir
 def deps do
-  [{:naiad, "~> 0.1"}]
+  [{:naiad, "~> 0.2"}]
 end
 ```
 
 ```elixir
-{:ok, svg} = Naiad.render(~s(pie title Pets\n  "Dogs" : 386\n  "Cats" : 85))
-svg = Naiad.render!(source, id: "pets", pie: [legend_position: :bottom])
+source = """
+flowchart LR
+  A[Write] --> B[Render]
+"""
 
-{:ok, svg, warnings} = Naiad.render_with_warnings(source)   # refused links, ignored config, …
+{:ok, svg} = Naiad.render(source)
+File.write!("diagram.svg", svg)
 
-{:ok, text} = Naiad.render_ascii(source)                     # a flowchart drawn as text
-{:ok, text} = Naiad.render_ascii(source, ascii: [charset: :ascii, max_width: 80])
+{:ok, png} = Naiad.render_image(source)
+File.write!("diagram.png", png)
 
-{:ok, png} = Naiad.render_image(source)                      # a PNG binary
-{:ok, jpeg} = Naiad.render_image(source, :jpeg, raster: [scale: 2, quality: 85])
-
-Naiad.detect(source)               # :pie, :flowchart, :gantt, … or nil
-Naiad.upstream_mermaid_version()   # "13.0.0"
+{:ok, text} = Naiad.render_ascii(source)
+IO.puts(text)
 ```
 
-Options follow naiad's JSON options, which follow Mermaid's config. Pass a keyword list or a
-map; keys may be atoms or strings, in snake_case or camelCase. `:id` is the render id, the
-prefix of element ids inside the SVG. `:raster` sets the images of `render_image/3`:
-`scale` (default 1), `width` (pixels), `background` (a CSS colour, default `"white"`) and
-`quality` (JPEG, 1 to 100); `fonts: [File.read!("font.ttf")]` adds fonts to the built-in
-Liberation Sans. `:limits` (`max_source_length`, default 50,000 UTF-16 code units of
-source, `max_edges`, `max_nodes`, `max_depth`, `max_output_length`, `max_layout_work`) and
-Mermaid 12's `:max_text_size` and `:max_edges` bound a render as in Mermaid v13; `nil` is no
-limit, and a breach is a `:parse` error with `"SOURCE_LIMIT"`, `"EDGE_LIMIT"`, …
-`:security_level` (`"strict"`, the default, or `"stricter"`) and `:link_schemes` decide which links are kept.
-`:icon_packs` (a list of `%{name: …, icons: …}`, `icons` a pack's Iconify JSON, its keys kept as
-written) turns on Mermaid's icons extension: icons in labels (`fa:fa-car`) and icon shapes draw
-the packs' glyphs.
+`Naiad.render!/2` returns the SVG or raises. Rendering runs on a dirty CPU scheduler, so it does
+not block the normal ones.
 
-Failures come back as `{:error, %Naiad.Error{}}` (or are raised by `render!/2`):
+## Options
+
+Options have the names of Mermaid's config. Pass a keyword list or a map, with atom or string
+keys, in snake_case or camelCase:
+
+```elixir
+Naiad.render(source, theme: "dark", flowchart: [curve: "linear"])
+Naiad.render(source, id: "pets")     # the prefix of element ids inside the SVG
+Naiad.render(source, flat: true)     # no CSS variables, for resvg, a native UI, …
+```
+
+[Themes](https://benediktziegler.github.io/naiad/features/themes/),
+[icons](https://benediktziegler.github.io/naiad/features/icons/),
+[security](https://benediktziegler.github.io/naiad/features/security/) and
+[limits](https://benediktziegler.github.io/naiad/features/limits/) have their own guides. In
+`:limits`, `nil` means no limit. The default limit on the source is 50,000 characters. The
+`Naiad` module docs list every option.
+
+## Images
+
+`render_image` returns a PNG, or a JPEG with `:jpeg`:
+
+```elixir
+{:ok, png} = Naiad.render_image(source, :png, raster: [scale: 2, background: "transparent"])
+{:ok, jpeg} = Naiad.render_image(source, :jpeg, raster: [width: 1200, quality: 85])
+```
+
+Text is drawn with the built-in Liberation Sans, which has Arial's metrics.
+`fonts: [File.read!("font.ttf")]` adds other fonts. See
+[images](https://benediktziegler.github.io/naiad/features/images/).
+
+## Text output
+
+`render_ascii` draws flowcharts, sequence, ER, requirement, block, C4, use case, agentflow,
+swimlane, packet, railroad, tree view, kanban, Ishikawa, info, JSON and YAML diagrams as text.
+Other types return an `:unsupported_format` error.
+
+```elixir
+Naiad.render_ascii(source, ascii: [charset: :ascii, max_width: 80])
+```
+
+See [text output](https://benediktziegler.github.io/naiad/features/text-output/).
+
+## Errors and warnings
+
+Failures come back as `{:error, %Naiad.Error{}}`:
 
 ```elixir
 case Naiad.render(~s(pie\n"a" : -1)) do
@@ -58,10 +98,15 @@ end
 ```
 
 `kind` is `:parse`, `:unknown_diagram`, `:unsupported_diagram` (see `diagram`),
-`:unsupported_format` (no text form, from `render_ascii/2`), `:invalid_options` or
-`:internal`. Ranges are UTF-8 byte offsets.
+`:unsupported_format`, `:invalid_options` or `:internal`. Ranges are UTF-8 byte offsets.
 
-Rendering runs on a dirty CPU scheduler, so it does not block the normal schedulers.
+To see warnings too, such as refused links or ignored config, use `render_with_warnings`:
+
+```elixir
+{:ok, svg, warnings} = Naiad.render_with_warnings(source)
+```
+
+`Naiad.detect(source)` returns the diagram type (`:pie`, `:flowchart`, …) or `nil`.
 
 ## Precompiled NIFs
 

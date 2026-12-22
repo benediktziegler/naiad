@@ -1,4 +1,4 @@
-// Writes the example gallery into README.md, between the `gallery:start` and `gallery:end`
+// Writes the example gallery into docs/gallery.md, between the `gallery:start` and `gallery:end`
 // markers: one heading per example from examples/gallery.json, its Mermaid source (and render
 // options, if any), then its PNG (linked to the full-size file) or, for text output, its text
 // drawing (`<name>.txt`). Stacked rather than side by side, so narrow screens (the GitHub app)
@@ -31,7 +31,7 @@ const sections = JSON.parse(read('examples/gallery.json'));
 const anchor = (h) => h.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-');
 const out = [sections.map((s) => `[${s.heading}](#${anchor(s.heading)})`).join(' · '), ''];
 for (const section of sections) {
-  out.push(`### ${section.heading}`, '');
+  out.push(`## ${section.heading}`, '');
   for (const ex of section.examples) {
     const base = `examples/${ex.file}`;
     const cell = [fence('', read(`${base}.mmd`))];
@@ -41,15 +41,15 @@ for (const section of sections) {
     }
     const shown = existsSync(join(root, `${base}.txt`))
       ? fence('text', read(`${base}.txt`))
-      : `<a href="${base}.png"><img src="${base}.png" alt="${html(ex.alt)}" width="${pngWidth(`${base}.png`)}"></a>`;
-    out.push(`#### ${ex.title}`, '', cell.join('\n\n'), '', shown, '');
+      : `<a href="../${base}.png"><img src="../${base}.png" alt="${html(ex.alt)}" width="${pngWidth(`${base}.png`)}"></a>`;
+    out.push(`### ${ex.title}`, '', cell.join('\n\n'), '', shown, '');
   }
 }
 
-const readme = read('README.md');
+const readme = read('docs/gallery.md');
 const from = readme.indexOf(START);
 const to = readme.indexOf(END);
-if (from < 0 || to < from) throw new Error('README.md has no gallery markers');
+if (from < 0 || to < from) throw new Error('docs/gallery.md has no gallery markers');
 const next = `${readme.slice(0, from + START.length)}\n\n${out.join('\n')}${readme.slice(to)}`;
-writeFileSync(join(root, 'README.md'), next);
-console.log('wrote the gallery into README.md');
+writeFileSync(join(root, 'docs/gallery.md'), next);
+console.log('wrote the gallery into docs/gallery.md');

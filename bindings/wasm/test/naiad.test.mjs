@@ -23,7 +23,7 @@ const ACCESSIBLE = 'pie\n  accTitle: Pets\n  "Dogs" : 386\n  "Cats" : 85';
 it("ships a README without GitHub alerts, which npmjs.com does not draw", () => {
   const readme = readFileSync(join(pkg, "README.md"), "utf8");
   assert.doesNotMatch(readme, /^> \[!/m);
-  assert.match(readme, /^> \*\*⚠️ Warning\*\*\n>\n> Early days\./m);
+  assert.match(readme, /^> \*\*Note\*\*\n>\n> naiad is still young\./m);
 });
 
 function thrown(fn) {
