@@ -20,6 +20,12 @@ const PETS = 'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85\n  "Rats" : 15';
 // The render id shows up in the ids of the accessibility elements.
 const ACCESSIBLE = 'pie\n  accTitle: Pets\n  "Dogs" : 386\n  "Cats" : 85';
 
+it("ships a README without GitHub alerts, which npmjs.com does not draw", () => {
+  const readme = readFileSync(join(pkg, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /^> \[!/m);
+  assert.match(readme, /^> \*\*⚠️ Warning\*\*\n>\n> Early days\./m);
+});
+
 function thrown(fn) {
   try {
     fn();
