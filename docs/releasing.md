@@ -27,7 +27,7 @@ Install commitizen once: `uv tool install commitizen` (or `pipx install commitiz
    Look at the commit and `CHANGELOG.md`. To change something, undo it with
    `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix it and bump again.
 3. Let CI check the release commit: push it to a branch (`git push origin HEAD:release/vX.Y.Z`)
-   and open a pull request for it. `main` only accepts commits whose CI jobs passed.
+   and open a pull request for it. A release changes `Cargo.toml`, so it runs every CI job, macOS included.
 4. Once CI is green, push the same commit and the tag together:
    `git push --atomic origin HEAD:main vX.Y.Z`. Push it straight to `main` rather than with
    "Rebase and merge", which gives the commit a new hash, so the tag would point at a commit

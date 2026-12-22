@@ -333,12 +333,18 @@ Error kinds are the same everywhere: `parse`, `unknown_diagram`, `unsupported_di
 - Binding crates are workspace members; the CI wasm job excludes the ones that cannot target
   wasm32.
 
-**Merge when GitHub CI is green.** Every pull request runs `.github/workflows/ci.yml` on
-Linux, macOS and Windows; wait for all of its jobs to pass before merging. Before pushing, run
-`scripts/ci-local.sh`, which runs the same jobs on this machine. A job whose toolchain you cannot install (say Elixir) may be
-skipped with `NAIAD_SKIP="elixir"`; name the skipped jobs in the PR. Single jobs:
-`scripts/ci-local.sh rust lint`. Distribution packages often ship an Elixir that is too old
-(mix.exs needs 1.15+, Rustler more); prebuilt OTP 27 and Elixir 1.18 come from
+**Merge when GitHub CI is green.** Every pull request runs `.github/workflows/ci.yml` on Linux,
+macOS and Windows; wait for its `CI passed` check before merging. `scripts/ci-jobs.sh` picks
+the jobs from the files a change touches (a README needs only lint, a binding its own job,
+`crates/` all of them). macOS runners are scarce, so everything that runs there is one job,
+`macos`, which starts after lint; add macOS steps to it rather than a new job. Give a new
+top-level path a rule in `scripts/ci-jobs.sh`; without one it runs everything. Before pushing,
+run `scripts/ci-local.sh $(scripts/ci-jobs.sh origin/main)`, which runs the same jobs on this
+machine for the committed changes (without arguments: every job). A job whose toolchain you
+cannot install (say Elixir) may be skipped with `NAIAD_SKIP="elixir"`; name the skipped jobs in
+the PR. Single jobs: `scripts/ci-local.sh rust lint`. Distribution packages often ship an
+Elixir that is too old (mix.exs needs 1.15+, Rustler more); prebuilt OTP 27 and Elixir 1.18
+come from
 `https://builds.hex.pm/builds/otp/amd64/ubuntu-24.04/` and `https://builds.hex.pm/builds/elixir/`
 (set `ELIXIR_ERL_OPTIONS=+fnu` under a non-UTF-8 locale). When the binaryen download for
 wasm-opt fails, `NAIAD_WASM_NO_OPT=1` builds the npm package without it. The pieces, by hand:

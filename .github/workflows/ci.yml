@@ -1,9 +1,14 @@
+# Tests a change. The `changes` job picks the jobs its files need (scripts/ci-jobs.sh), and
+# `CI passed` is the one check to require: it fails when a job failed and passes when the
+# others were skipped.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Run by hand: every job.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,13 +23,43 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A pull request is checked out as its merge commit, whose first parent is the base;
+          # a push to main can bring several commits.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+      - id: jobs
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base=HEAD^1 ;;
+            push)
+              base=$BEFORE
+              # A first or forced push has no usable base.
+              git merge-base --is-ancestor "$base" HEAD 2>/dev/null || base=--all
+              ;;
+            *) base=--all ;;
+          esac
+          jobs=$(scripts/ci-jobs.sh "$base")
+          echo "$jobs"
+          echo "jobs=$(jq -cRn '[inputs]' <<<"$jobs")" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'rust')
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -33,6 +68,8 @@ jobs:
       - run: cargo test --workspace --no-default-features
 
   msrv:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'msrv')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +78,8 @@ jobs:
       - run: cargo check --workspace --all-features
 
   wasm:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'wasm')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +91,8 @@ jobs:
       - run: cargo build --workspace --exclude naiad-python --target wasm32-unknown-unknown
 
   npm:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'npm')
     name: npm package (wasm)
     runs-on: ubuntu-latest
     defaults:
@@ -73,6 +114,8 @@ jobs:
         working-directory: bindings/wasm/pkg
 
   elixir:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'elixir')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -97,12 +140,10 @@ jobs:
       - run: mix test
 
   ffi:
-    name: c abi (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'ffi')
+    name: c abi
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -118,20 +159,20 @@ jobs:
       - run: cargo build --release -p naiad-ffi
       - name: Compile and run the C smoke test
         run: |
-          libs=""
-          if [ "$(uname)" = Linux ]; then libs="-lpthread -ldl -lm"; fi
           cc -std=c99 -Wall -Wextra -Werror bindings/ffi/tests/smoke.c -Ibindings/ffi/include \
-            target/release/libnaiad_ffi.a $libs -o smoke
+            target/release/libnaiad_ffi.a -lpthread -ldl -lm -o smoke
           ./smoke
           c++ -x c++ -fsyntax-only -Ibindings/ffi/include bindings/ffi/tests/smoke.c
 
   python:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'python')
     name: python (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     defaults:
       run:
         shell: bash
@@ -148,7 +189,46 @@ jobs:
       - run: python -m pip install --no-index --find-links dist pynaiad
       - run: python -m pytest
 
+  # Everything that runs on macOS, in one job: GitHub runs only five macOS jobs at a time per
+  # account. It starts once lint passes, so a change that fails there takes no runner. What
+  # cannot differ from Linux (no default features, the header check) is left to the jobs above.
+  macos:
+    needs: [changes, lint]
+    if: >-
+      contains(fromJSON(needs.changes.outputs.jobs), 'rust') ||
+      contains(fromJSON(needs.changes.outputs.jobs), 'ffi') ||
+      contains(fromJSON(needs.changes.outputs.jobs), 'python')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: C ABI smoke test
+        if: contains(fromJSON(needs.changes.outputs.jobs), 'ffi')
+        run: |
+          cargo build --release -p naiad-ffi
+          cc -std=c99 -Wall -Wextra -Werror bindings/ffi/tests/smoke.c -Ibindings/ffi/include \
+            target/release/libnaiad_ffi.a -o smoke
+          ./smoke
+      - uses: actions/setup-python@v7
+        if: contains(fromJSON(needs.changes.outputs.jobs), 'python')
+        with:
+          python-version: "3.10"
+      - name: Python package
+        if: contains(fromJSON(needs.changes.outputs.jobs), 'python')
+        working-directory: bindings/python
+        run: |
+          python -m pip install maturin pytest
+          maturin build --out dist
+          python -m pip install --no-index --find-links dist pynaiad
+          python -m pytest
+      - name: Rust tests
+        if: contains(fromJSON(needs.changes.outputs.jobs), 'rust')
+        run: cargo test --workspace --all-features
+
   lint:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'lint')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -162,6 +242,8 @@ jobs:
 
   # A short smoke run; fuzz.yml searches longer every week.
   fuzz:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'fuzz')
     name: fuzz
     runs-on: ubuntu-latest
     steps:
@@ -181,6 +263,8 @@ jobs:
         run: tail -n 60 fuzz/target/logs/*.log || true
 
   goldens:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'goldens')
     name: goldens are up to date
     runs-on: ubuntu-latest
     steps:
@@ -198,3 +282,17 @@ jobs:
           git diff --exit-code $paths
           untracked=$(git ls-files --others --exclude-standard $paths)
           if [ -n "$untracked" ]; then echo "uncommitted fixtures:"; echo "$untracked"; exit 1; fi
+
+  # The check to require on main: a skipped matrix job never reports `test (ubuntu-latest)`.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [changes, test, msrv, wasm, npm, elixir, ffi, python, macos, lint, fuzz, goldens]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
+          [[ "${{ needs.changes.result }}" == success ]]
