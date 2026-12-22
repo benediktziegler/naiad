@@ -44,7 +44,7 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
 | Workflow | File | Publishes | Needs |
 | --- | --- | --- | --- |
 | Release wheels | `release-wheels.yml` | `pynaiad` wheels + sdist to PyPI | environment `pypi`, PyPI trusted publisher |
-| Release npm | `release-npm.yml` | `@naiad-rs/web` to npm | environment `npm`, npm trusted publisher |
+| Release npm | `release-npm.yml` | `@naiad-rs/web` to npm's staging area | environment `npm`, npm trusted publisher; your approval |
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
 
@@ -56,8 +56,12 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
    ask help@crates.io to raise the new-crate limit beforehand, or publish with
    `cargo publish -p <crate>` in that order, five at a time, ten minutes apart (about 6 hours).
 
+npm holds the version until you approve it with 2FA: open **Staged Packages** on npmjs.com, or
+run `npm stage list` and `npm stage approve <stage-id>`. If Release npm failed for a release, fix
+it on `main` and run it there by hand with `stage` ticked, before the next version bump.
+
 Run any release workflow by hand (workflow_dispatch) to build and test its packages without
-publishing anything.
+publishing anything (leave `stage` off for Release npm).
 
 ## Hex docs without a release
 
@@ -76,9 +80,9 @@ the link.
 - npm publishes `@naiad-rs/web` into the `naiad-rs` organization, which must exist on
   npmjs.com with your account as a member. npm sets a trusted publisher on the package's
   settings page, which exists only after the first publish. If Release npm fails at
-  `npm publish`, download its `npm-package` artifact, run
+  `npm stage publish`, download its `npm-package` artifact, run
   `npm publish naiad-rs-web-X.Y.Z.tgz --access public` once, then add the trusted publisher
   (organization or user `benediktziegler`, repository `naiad`, workflow `release-npm.yml`,
-  environment `npm`).
+  environment `npm`). It needs only `npm stage publish`, which npm always allows.
 - PyPI takes a pending publisher before the project exists; Hex creates the package on the
   first `mix hex.publish`.
