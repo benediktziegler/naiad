@@ -1,3 +1,9 @@
+## v0.2.2 (2026-12-22)
+
+### Fix
+
+- build the Linux NIF and C library for older systems
+
 ## v0.2.1 (2026-12-21)
 
 ## v0.2.0 (2026-12-21)
