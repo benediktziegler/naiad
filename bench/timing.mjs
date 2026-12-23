@@ -3,10 +3,13 @@
 // at least BENCH_MIN_ITERS (default 5) were timed (3 when one render takes longer than the
 // budget); the result is the median in nanoseconds.
 //
+// `before`, when given, runs before each timed render, outside the timing.
+//
 // `measure` is self-contained (no imports, no closures over this module) because browser.mjs
 // sends its source into the page.
-export async function measure(render, src, budgetMs, minIters) {
+export async function measure(render, src, budgetMs, minIters, before) {
   let svg;
+  await before?.();
   const first = performance.now();
   try {
     svg = await render(src);
@@ -21,6 +24,7 @@ export async function measure(render, src, budgetMs, minIters) {
   const samples = [];
   const start = performance.now();
   while (samples.length < minIters || performance.now() - start < budgetMs) {
+    await before?.();
     const t = performance.now();
     await render(src);
     samples.push((performance.now() - t) * 1e6);

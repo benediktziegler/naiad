@@ -15,6 +15,7 @@ const ENGINES = [
   ['naiad', 'naiad (Rust)'],
   ['naiad-wasm', 'naiad (WASM, Node)'],
   ['mermaid13', 'mermaid 13 (Node)'],
+  ['mermaid13-same', 'mermaid 13, same text again (Node)'],
   ['mermaid12', 'mermaid 12 (Chromium)'],
   ['mmdr', 'mermaid-rs-renderer'],
   ['merman', 'merman'],
@@ -69,11 +70,13 @@ const rev = spawnSync('git', ['log', '-1', '--format=%h', '--', '../crates'], { 
 lines.push(
   `Measured ${new Date().toISOString().slice(0, 10)} on ${cpus()[0].model.trim()} (${cpus().length} threads, ` +
     `${Math.round(totalmem() / 2 ** 30)} GiB), ${platform()} ${release()}, ${rustc}, Node ${process.version}. ` +
-    `naiad at ${rev} (the last commit to change crates/). Versions: ${engines.filter(([k]) => !k.startsWith('naiad')).map(([k, label]) => `${label.replace(/ \(.*/, '')} ${runs[k].version}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.`,
+    `naiad at ${rev} (the last commit to change crates/). Versions: ${engines.filter(([k]) => !k.startsWith('naiad')).map(([k, label]) => `${label.replace(/(,| \().*/, '')} ${runs[k].version}`).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.`,
   '',
   'Each cell is the median time of one render, and in brackets how many times slower than',
   'naiad (Rust) on the same inputs. ¹ marks a cell where the renderer failed some inputs naiad',
-  'renders; those inputs are left out of both sides of the ratio.',
+  'renders; those inputs are left out of both sides of the ratio. mermaid 13 keeps the parsed',
+  'form of recent texts: its first column drops it before each render, as for a text it has not',
+  'just drawn; the second keeps it. naiad keeps no parsed text.',
   '',
   '### Corpus, by diagram type',
   '',

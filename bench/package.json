@@ -5,7 +5,7 @@
   "description": "Render benchmarks: naiad against mermaid and other renderers of Mermaid diagrams. See docs/benchmarks.md.",
   "dependencies": {
     "@mermaid-js/mermaid-cli": "12.2.0",
-    "mermaid": "13.0.0-alpha.3",
+    "mermaid": "13.0.0",
     "mermaid12": "npm:mermaid@12.3.0",
     "playwright": "1.63.0"
   }

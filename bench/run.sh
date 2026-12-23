@@ -4,8 +4,8 @@
 #   bench/run.sh                  # everything
 #   bench/run.sh naiad mermaid13  # only some engines (then the report uses the JSON on disk)
 #
-# Engines: naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid12 cli. Needs
-# Rust, Node 22 and Playwright's Chromium (`cd bench && npx playwright install chromium`);
+# Engines: naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid13-same
+# mermaid12 cli. Needs Rust, Node 22 and Playwright's Chromium (`cd bench && npx playwright install chromium`);
 # naiad-wasm needs wasm-pack, naiad-python uv, naiad-elixir Elixir 1.18. BENCH_TIME_MS (default
 # 300) is the time spent on each input per engine.
 set -euo pipefail
@@ -15,7 +15,7 @@ root=$(cd .. && pwd)
 
 engines=("$@")
 if [[ ${#engines[@]} -eq 0 ]]; then
-  engines=(naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid12 cli)
+  engines=(naiad mmdr merman naiad-wasm naiad-python naiad-elixir mermaid13 mermaid13-same mermaid12 cli)
 fi
 has() { [[ " ${engines[*]} " == *" $1 "* ]]; }
 
@@ -48,6 +48,7 @@ if has naiad-elixir; then
     && mix run "$bench/elixir.exs" "$bench/out/cases.json" "$bench/out/naiad-elixir.json")
 fi
 if has mermaid13; then node node.mjs mermaid13 out/cases.json out/mermaid13.json; fi
+if has mermaid13-same; then node node.mjs mermaid13-same out/cases.json out/mermaid13-same.json; fi
 if has mermaid12; then node browser.mjs out/cases.json out/mermaid12.json; fi
 if has cli; then
   (cd "$root" && cargo build --release --locked -p naiad-cli)

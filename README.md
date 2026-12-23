@@ -159,7 +159,7 @@ flowchart LR
 
 Mermaid needs a JavaScript engine, and up to version 12 a browser, to draw a diagram. naiad is
 a native library, so it fits in a server, a build step or an editor. A small diagram takes about
-60 µs; [benchmarks](docs/benchmarks.md) compares it with Mermaid and other Rust renderers.
+50 µs; [benchmarks](docs/benchmarks.md) compares it with Mermaid and other Rust renderers.
 
 naiad was translated from Mermaid's TypeScript with the help of AI coding assistants, file by
 file. A [conformance suite](conformance) of outputs made by Mermaid itself checks every diagram
