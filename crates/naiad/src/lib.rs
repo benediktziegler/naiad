@@ -1314,8 +1314,9 @@ fn render_unclamped(src: &str, options: &Options) -> Result<Rendered, Error> {
             diagram: diagram.id.into(),
         })
     })?;
-    let options = resolved.options.as_ref().unwrap_or(options);
+    let options = resolved.options.as_deref().unwrap_or(options);
     let mut theme = options.theme_config();
+    resolved.apply_appearance(&mut theme);
     apply_engine(&mut theme, options, &resolved);
     theme.warnings = resolved.layout_warnings;
     let mut rendered = render(src, &pre, options, &theme)?;
@@ -1537,10 +1538,11 @@ fn render_ascii_unclamped(
             }
         })
     })?;
-    let options = resolved.options.as_ref().unwrap_or(options);
+    let options = resolved.options.as_deref().unwrap_or(options);
     // Text output always lays out with the built-in engine: no layout warnings but its own.
     let ascii = naiad_core::ascii::ascii_options(&options.ascii, overrides);
-    let theme = options.text_theme_config();
+    let mut theme = options.text_theme_config();
+    resolved.apply_appearance(&mut theme);
     let mut rendered = render(src, &pre, options, &ascii, &resolved.layout, &theme)?;
     limit_error(options.resolved_limits().check_output(&rendered.text))?;
     let mut warnings = option_warnings(options);
@@ -1717,8 +1719,11 @@ fn render_literal_unclamped<'a>(
     let options = resolved
         .options
         .take()
-        .map_or(std::borrow::Cow::Borrowed(options), std::borrow::Cow::Owned);
+        .map_or(std::borrow::Cow::Borrowed(options), |o| {
+            std::borrow::Cow::Owned(*o)
+        });
     let mut theme = options.theme_config();
+    resolved.apply_appearance(&mut theme);
     apply_engine(&mut theme, &options, &resolved);
     theme.warnings = resolved.layout_warnings;
     theme.literal = true;
