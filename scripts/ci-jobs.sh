@@ -25,7 +25,7 @@ rule() {
     # Text and pictures no test reads. The docs workflow builds the site.
     README.md | CHANGELOG.md | AGENTS.md | LICENSE | THIRD_PARTY_NOTICES) ;;
     docs/* | examples/* | bench/* | zensical.toml | rustfmt.toml) ;;
-    scripts/docs.sh | scripts/docs-site.py | scripts/version.sh | scripts/ci-local.sh) ;;
+    scripts/docs.sh | scripts/docs-site.py | scripts/version.sh | scripts/publish-crates.sh | scripts/trusted-publishing.sh | scripts/ci-local.sh) ;;
     .github/* | .cz.toml | .gitignore | .gitattributes | .pre-commit-config.yaml) ;;
     # The library is in every binding.
     crates/*) need "${ALL[@]}" ;;

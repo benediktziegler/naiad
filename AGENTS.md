@@ -64,7 +64,8 @@ conformance/         upstream fixtures and the Node tools that regenerate them (
 bench/               render benchmarks against mermaid and other renderers; bench/rust is its
                      own cargo workspace (bench/run.sh, results in docs/benchmarks.md)
 docs/upstream-notes.md   what we learned reading upstream
-docs/releasing.md        how to release (`cz bump`; one version for every package: scripts/version.sh)
+docs/releasing.md        how to release (merging a `cz bump` commit publishes it; one version for
+                         every package: scripts/version.sh)
 zensical.toml            the documentation site: scripts/docs-site.py makes its pages from the
                          READMEs and docs/ (a new page needs an entry in its FILES and in
                          zensical.toml's nav); scripts/docs.sh builds it in a uv venv (docs/uv.lock),

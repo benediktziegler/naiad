@@ -19,3 +19,8 @@ bump_message = "chore(release): naiad $new_version"
 pre_bump_hooks = [
   "scripts/version.sh --set $CZ_PRE_NEW_VERSION",
 ]
+# release.yml tags the commit once it is on main, where a rebase merge gives it a new hash; the
+# local tag would point at the old one.
+post_bump_hooks = [
+  "git tag -d $CZ_POST_CURRENT_TAG_VERSION",
+]

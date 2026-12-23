@@ -1,0 +1,49 @@
+# Starts a release when a `cz bump` commit reaches main.
+#
+# When the newest commit of a push to main is `chore(release): naiad X.Y.Z`, this creates the
+# annotated tag vX.Y.Z on it and starts every release workflow on that tag. A tag pushed with
+# the workflow's own token starts no workflows, so they are started one by one; each publishes
+# because it runs on a `v*` tag. A commit whose tag exists already is left alone, so a re-run
+# never publishes twice. docs/releasing.md has the steps of a release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: >-
+      startsWith(github.event.head_commit.message, 'chore(release): naiad ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag the release and start its workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/version.sh --check
+          version=$(scripts/version.sh)
+          tag="v$version"
+          title=$(git log -1 --format=%s)
+          if [[ "$title" != "chore(release): naiad $version" ]]; then
+            echo "::error::the commit is \"$title\", but the packages have version $version"
+            exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$tag" > /dev/null; then
+            echo "::notice::$tag exists already; nothing to do"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "naiad $version"
+          git push origin "refs/tags/$tag"
+          for workflow in wheels npm nif ffi crates; do
+            gh workflow run "release-$workflow.yml" --ref "$tag"
+          done
