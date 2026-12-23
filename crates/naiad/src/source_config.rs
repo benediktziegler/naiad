@@ -8,6 +8,7 @@
 use crate::{Diagnostic, Options, Range};
 use naiad_core::config::{Object, merge, resolve_appearance_in, resolve_text, text_config_in};
 use naiad_core::preprocess::Preprocessed;
+use naiad_core::theme::ThemeConfig;
 use serde_json::Value;
 
 /// A diagram's own default layout engine and the names that alias it.
@@ -33,7 +34,13 @@ const GRAPH_DIAGRAMS: [(&str, OwnEngine); 11] = [
 /// What [`resolve`] found.
 pub(crate) struct Resolved {
     /// The options with the source's config merged in, or `None` when the source has none.
-    pub options: Option<Options>,
+    /// Boxed: `Options` is some 20 KB, copied each time a `Resolved` moves otherwise.
+    pub options: Option<Box<Options>>,
+    /// A section's `theme` that beats the options' own, when the source has no config.
+    theme: Option<String>,
+    /// A `markdownAlwaysOn` that beats the options' own (a section's, or the plugin's default),
+    /// when the source has no config.
+    markdown: Option<bool>,
     /// Warnings about the source's config, which upstream reports after the preprocessor's.
     pub warnings: Vec<Diagnostic>,
     /// Warnings about the layout, which upstream reports just before the theme's.
@@ -45,6 +52,19 @@ pub(crate) struct Resolved {
     pub graph: bool,
 }
 
+impl Resolved {
+    /// `theme`, the options' own theme config, with the section's `theme` and
+    /// `markdownAlwaysOn` in the place of the root's.
+    pub fn apply_appearance(&self, theme: &mut ThemeConfig) {
+        if let Some(name) = &self.theme {
+            theme.theme = Some(name.clone());
+        }
+        if let Some(on) = self.markdown {
+            theme.markdown_always_on = on;
+        }
+    }
+}
+
 /// The diagram sections whose plugin defaults set `markdownAlwaysOn: true` (13.0.0).
 const MARKDOWN_ON: [&str; 6] = [
     "er",
@@ -54,8 +74,6 @@ const MARKDOWN_ON: [&str; 6] = [
     "requirement",
     "architecture",
 ];
-
-static MARKDOWN_DEFAULT: Value = Value::Bool(true);
 
 /// Merges the config in `pre` over `options` for a diagram of type `id` (its config section);
 /// `elk` when the source starts with `flowchart-elk`, which asks for the `elk` layout below
@@ -160,33 +178,26 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
     defaults.insert("layout".into(), "layered".into());
     let layers = [&text, &site, &plugin, &defaults];
 
+    let mut theme = None;
+    let mut markdown = None;
     let options = if sources.is_empty() && sections.len() == 1 {
-        // A section's `theme` and `markdownAlwaysOn` land on the top level.
-        let markdown = options
+        // A section's `theme` and `markdownAlwaysOn` land on the top level: they are kept
+        // beside the options, which are not cloned for them.
+        theme = scoped.and_then(Value::as_str).map(str::to_owned);
+        markdown = options
             .section_markdown
             .iter()
-            .find(|(s, v)| s == id && v.is_boolean())
-            .map(|(_, v)| v)
+            .find(|(s, _)| s == id)
+            .and_then(|(_, v)| v.as_bool())
             .or_else(|| {
                 (MARKDOWN_ON.contains(&id)
                     && !options
                         .markdown_always_on
                         .as_ref()
                         .is_some_and(Value::is_boolean))
-                .then_some(&MARKDOWN_DEFAULT)
-            })
-            .filter(|v| options.markdown_always_on.as_ref() != Some(*v));
-        let theme = scoped.filter(|theme| options.theme.as_ref() != Some(*theme));
-        (theme.is_some() || markdown.is_some()).then(|| {
-            let mut resolved = options.clone();
-            if let Some(theme) = theme {
-                resolved.theme = Some(theme.clone());
-            }
-            if let Some(markdown) = markdown {
-                resolved.markdown_always_on = Some(markdown.clone());
-            }
-            resolved
-        })
+                .then_some(true)
+            });
+        None
     } else {
         let mut merged = site.clone();
         merge(&mut merged, &text);
@@ -206,7 +217,7 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
             .map(|mut resolved| {
                 resolved.id.clone_from(&options.id);
                 resolved.set_unknown_keys(options.unknown_keys().to_vec());
-                resolved
+                Box::new(resolved)
             })
     };
     let mut appearance = Object::new();
@@ -217,6 +228,8 @@ pub(crate) fn resolve(pre: &Preprocessed, id: &str, elk: bool, options: &Options
         .unwrap_or("layered");
     Resolved {
         options,
+        theme,
+        markdown,
         warnings,
         layout_warnings: match own {
             Some(own) => layout_warning(layout, own)
