@@ -545,7 +545,64 @@ fn family_entries(table: &'static DiagramTable, spec: &Spec) -> Vec<&'static Lev
     out
 }
 
+/// The most resolvers a thread keeps: a render reads one, or two under `auto`.
+const KEPT_RESOLVERS: usize = 16;
+
+/// A kept resolver, under the spec and the diagram tables it resolves.
+struct Kept {
+    spec: &'static Spec,
+    tables: Vec<&'static DiagramTable>,
+    resolver: Rc<Resolver>,
+}
+
+thread_local! {
+    /// The resolvers of recent themes, the last used at the end (see [`Resolver::kept`]).
+    static KEPT: RefCell<Vec<Kept>> = const { RefCell::new(Vec::new()) };
+}
+
 impl Resolver {
+    /// The resolver of `spec` with no overrides, kept between the thread's renders with what it
+    /// has resolved, as upstream's `themeParts` keeps its parts: without overrides a theme
+    /// derives the same values every time, so a kept one never changes the output. What a
+    /// render has read (`Theme::used`) is the render's own.
+    fn kept(spec: &'static Spec, tables: &[&'static DiagramTable]) -> Rc<Self> {
+        KEPT.with_borrow_mut(|kept| {
+            let same = |k: &Kept| {
+                std::ptr::eq(k.spec, spec)
+                    && k.tables.len() == tables.len()
+                    && k.tables
+                        .iter()
+                        .zip(tables)
+                        .all(|(a, b)| std::ptr::eq(*a, *b))
+            };
+            let entry = if let Some(at) = kept.iter().position(same) {
+                kept.remove(at)
+            } else {
+                if kept.len() >= KEPT_RESOLVERS {
+                    kept.remove(0);
+                }
+                Kept {
+                    spec,
+                    tables: tables.to_vec(),
+                    resolver: Rc::new(Self::plain(spec, tables)),
+                }
+            };
+            let resolver = Rc::clone(&entry.resolver);
+            kept.push(entry);
+            resolver
+        })
+    }
+
+    /// A new resolver of `spec` with no overrides.
+    fn plain(spec: &'static Spec, tables: &[&'static DiagramTable]) -> Self {
+        let defs = Rc::new(Defs {
+            tables: tables.to_vec(),
+        });
+        let palettes = palette_source(spec, None, false, &[], None);
+        let overrides = Rc::new(vec![None; defs.len()]);
+        Self::new(spec, defs, spec.dark, overrides, palettes)
+    }
+
     fn new(
         spec: &'static Spec,
         defs: Rc<Defs>,
@@ -1554,8 +1611,8 @@ pub struct Gradient {
 /// The theme of one render. Reading a colour or length declares its alias for
 /// [`root_style_text`](Theme::root_style_text).
 pub struct Theme {
-    main: Resolver,
-    night: Option<Resolver>,
+    main: Rc<Resolver>,
+    night: Option<Rc<Resolver>>,
     dark: bool,
     scope: String,
     used: RefCell<Vec<usize>>,
@@ -1674,29 +1731,16 @@ impl Theme {
                 (name, None)
             }
         };
-        let defs = Rc::new(Defs {
-            tables: tables.to_vec(),
-        });
         let spec = spec_of(name);
+        let night = night.filter(|_| !config.literal).map(spec_of);
         let flat = flatten(config.variables.as_ref(), tables);
-        let vars = flat.as_deref();
-        let overrides = Rc::new(check_overrides(&defs, vars, warnings));
-        let author_dark = vars
-            .and_then(|v| v.get("darkMode"))
-            .is_some_and(|d| *d == Value::Bool(true) || d.as_str() == Some("true"));
-        let dark = spec.dark || author_dark;
-        let table_palettes: Vec<&'static str> = defs
-            .iter()
-            .filter(|d| d.kind == Kind::Palette)
-            .map(|d| d.name)
-            .collect();
-        let palettes = palette_source(spec, vars, author_dark, &table_palettes, Some(warnings));
-        // The dark spec's own palettes, so a series slot read follows it there.
-        let night = night.filter(|_| !config.literal).map(|n| {
-            let s = spec_of(n);
-            let p = palette_source(s, vars, author_dark, &table_palettes, None);
-            Resolver::new(s, Rc::clone(&defs), true, Rc::clone(&overrides), p)
-        });
+        let (main, night) = match flat.as_deref().filter(|vars| !vars.is_empty()) {
+            None => (
+                Resolver::kept(spec, tables),
+                night.map(|n| Resolver::kept(n, tables)),
+            ),
+            Some(vars) => Self::overridden(spec, night, tables, vars, warnings),
+        };
         // Upstream's render context resolves the level right after the theme.
         let security_level =
             crate::svg::resolve_security_level(config.security_level.as_ref(), warnings);
@@ -1707,9 +1751,10 @@ impl Theme {
         // The labels' inline links are checked with the render's level and schemes.
         inline.set_links(security_level, config.link_schemes.clone());
         Theme {
-            main: Resolver::new(spec, Rc::clone(&defs), dark, overrides, palettes),
+            defs: Rc::clone(&main.defs),
+            dark: main.dark_rules,
+            main,
             night,
-            dark,
             scope: style_scope(id),
             used: RefCell::new(Vec::new()),
             palettes: RefCell::new(Vec::new()),
@@ -1722,9 +1767,46 @@ impl Theme {
             link_schemes: config.link_schemes.clone(),
             markdown_always_on: config.markdown_always_on,
             curve: config.curve.clone(),
-            defs,
             inline,
         }
+    }
+
+    /// The resolvers of `spec`, and of the `night` spec under `auto`, with the author's `vars`.
+    fn overridden(
+        spec: &'static Spec,
+        night: Option<&'static Spec>,
+        tables: &[&'static DiagramTable],
+        vars: &Map<String, Value>,
+        warnings: &mut Vec<Diagnostic>,
+    ) -> (Rc<Resolver>, Option<Rc<Resolver>>) {
+        let defs = Rc::new(Defs {
+            tables: tables.to_vec(),
+        });
+        let vars = Some(vars);
+        let overrides = Rc::new(check_overrides(&defs, vars, warnings));
+        let author_dark = vars
+            .and_then(|v| v.get("darkMode"))
+            .is_some_and(|d| *d == Value::Bool(true) || d.as_str() == Some("true"));
+        let dark = spec.dark || author_dark;
+        let table_palettes: Vec<&'static str> = defs
+            .iter()
+            .filter(|d| d.kind == Kind::Palette)
+            .map(|d| d.name)
+            .collect();
+        let palettes = palette_source(spec, vars, author_dark, &table_palettes, Some(warnings));
+        // The dark spec's own palettes, so a series slot read follows it there.
+        let night = night.map(|s| {
+            let p = palette_source(s, vars, author_dark, &table_palettes, None);
+            Rc::new(Resolver::new(
+                s,
+                Rc::clone(&defs),
+                true,
+                Rc::clone(&overrides),
+                p,
+            ))
+        });
+        let main = Rc::new(Resolver::new(spec, defs, dark, overrides, palettes));
+        (main, night)
     }
 
     /// The render's inline spans: labels laid out with them warn
@@ -2064,6 +2146,60 @@ mod tests {
         &tables::TIMELINE,
         &tables::QUADRANT,
     ];
+
+    /// A render's theme does not depend on the renders before it: with more themes than a
+    /// thread keeps, in two orders, each writes what a thread's first render writes.
+    #[test]
+    fn kept_resolvers_do_not_change_the_output() {
+        let write = |name: &str, table: &'static DiagramTable| {
+            let config = ThemeConfig {
+                theme: Some(name.into()),
+                ..ThemeConfig::default()
+            };
+            let t = Theme::with_tables(&config, &[table], "mermaid", &mut Vec::new());
+            for d in t.defs.iter().filter(|d| d.kind == Kind::Color) {
+                t.color(d.name);
+            }
+            let palettes: Vec<_> = PALETTE_VARIABLES.iter().map(|p| t.palette(p)).collect();
+            (t.root_style_text(), t.auto_declarations(), palettes)
+        };
+        let cases: Vec<_> = THEME_NAMES
+            .iter()
+            .copied()
+            .chain(["auto"])
+            .flat_map(|n| ALL.map(|t| (n, t)))
+            .collect();
+        assert!(cases.len() > KEPT_RESOLVERS);
+        let fresh: Vec<_> = cases
+            .iter()
+            .map(|(n, t)| {
+                KEPT.take();
+                write(n, t)
+            })
+            .collect();
+        for (i, (n, t)) in cases.iter().enumerate() {
+            assert_eq!(write(n, t), fresh[i], "{n}");
+            assert_eq!(write(n, t), fresh[i], "{n}, kept");
+        }
+        for (i, (n, t)) in cases.iter().enumerate().rev() {
+            assert_eq!(write(n, t), fresh[i], "{n}, reversed");
+        }
+        KEPT.with_borrow(|k| assert_eq!(k.len(), KEPT_RESOLVERS));
+    }
+
+    /// The author's `themeVariables` stay in their own render.
+    #[test]
+    fn overrides_are_not_kept() {
+        let plain = || Theme::default_theme().value("primaryColor");
+        let before = plain();
+        let config = ThemeConfig {
+            variables: Some(Map::from_iter([("primaryColor".into(), "#123456".into())])),
+            ..ThemeConfig::default()
+        };
+        let own = Theme::new(&config, "mermaid", &mut Vec::new());
+        assert_eq!(own.value("primaryColor"), "#123456");
+        assert_eq!(plain(), before);
+    }
 
     #[test]
     fn declares_chains_once_in_read_order() {
