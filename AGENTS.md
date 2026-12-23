@@ -36,7 +36,10 @@ a Rust facade, a CLI, and Python, WebAssembly, Elixir and C bindings.
 - **Deterministic.** No global state, no threads, no clocks, no randomness, no iteration over a
   `HashMap` into output. Text is measured with `TableMeasurer` (embedded font width tables).
   The one place with threads is the CLI's `naiad check`, which checks independent files on
-  them and prints in input order; a render itself never uses threads.
+  them and prints in input order; a render itself never uses threads. The one thing kept
+  between renders is the theme's resolved values without `themeVariables`
+  (`Resolver::kept` in `naiad_core::theme`, per thread and bounded), which depend only on
+  the theme and the diagram type.
 - **Pure core.** No DOM, no I/O in library crates. `unsafe` is forbidden outside
   `bindings/ffi` (workspace lint).
 
