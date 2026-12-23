@@ -14,32 +14,33 @@ as in `feat(cli)!:`, or a `BREAKING CHANGE:` footer) bumps the minor version too
 
 Install commitizen once: `uv tool install commitizen` (or `pipx install commitizen`).
 
-1. On an up-to-date `main` with a clean tree, preview the release:
-   `cz bump --dry-run` prints the next version and its changelog entry. Until the first tag
-   exists, add `--yes` (commitizen asks otherwise); the first release is 0.1.0, because `main`
-   has `feat` commits.
-2. `cz bump` (`cz bump --yes` the first time). It:
+1. On a new branch from an up-to-date `main` with a clean tree, preview the release:
+   `cz bump --dry-run` prints the next version and its changelog entry.
+2. `cz bump`. It:
    - runs `scripts/version.sh --set X.Y.Z`, which writes the version to Cargo.toml, the NIF
      crate, mix.exs, npm/package.json and the four lock files and then checks them,
    - adds the release to `CHANGELOG.md`,
-   - commits everything as `chore(release): naiad X.Y.Z` and creates the annotated tag `vX.Y.Z`.
+   - commits everything as `chore(release): naiad X.Y.Z`. It also makes a local tag and
+     deletes it again (`post_bump_hooks`), because the tag belongs on the commit on `main`.
 
    Look at the commit and `CHANGELOG.md`. To change something, undo it with
-   `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix it and bump again.
-3. Let CI check the release commit: push it to a branch (`git push origin HEAD:release/vX.Y.Z`)
-   and open a pull request for it. A release changes `Cargo.toml`, so it runs every CI job, macOS included.
-4. Once CI is green, push the same commit and the tag together:
-   `git push --atomic origin HEAD:main vX.Y.Z`. Push it straight to `main` rather than with
-   "Rebase and merge", which gives the commit a new hash, so the tag would point at a commit
-   that is not on `main`. GitHub then marks the pull request as merged.
-5. The tag starts four workflows. Each first runs `scripts/version.sh --check`, which fails
-   when the tag is not `v<version>`.
+   `git reset --hard HEAD~1`, fix it and bump again.
+3. Push the branch and open a pull request with that commit as its last one. A release changes
+   `Cargo.toml`, so it runs every CI job, macOS included.
+4. Once CI is green, merge it with "Rebase and merge". **This publishes the release.** The
+   `Release` workflow (`release.yml`) sees the commit title on `main`, creates the tag
+   `vX.Y.Z` on the commit and starts the five workflows below on that tag.
+5. Approve the npm and Hex uploads on their sites (see below).
+
+If the merged commit was not the newest one of its push, nothing starts; push the tag by hand
+then (`git tag -a vX.Y.Z -m "naiad X.Y.Z" <commit> && git push origin vX.Y.Z`), which starts the
+same workflows. If one workflow failed, re-run its failed jobs. `Release` never starts them
+twice for one tag.
 
 Other bumps: `cz bump --prerelease rc` makes `X.Y.Z-rc.0` (then `-rc.1`, ...), `cz bump
 --increment PATCH` forces the increment, and `cz bump 1.0.0` sets a version by hand. For 1.0,
 remove `major_version_zero` from `.cz.toml` in the same change. `scripts/version.sh --set
-X.Y.Z` still works on its own; tag the merged commit by hand then
-(`git tag -a vX.Y.Z -m "naiad X.Y.Z"`).
+X.Y.Z` still works on its own; commit it as `chore(release): naiad X.Y.Z` to have it released.
 
 | Workflow | File | Publishes | Needs |
 | --- | --- | --- | --- |
@@ -47,14 +48,19 @@ X.Y.Z` still works on its own; tag the merged commit by hand then
 | Release npm | `release-npm.yml` | `@naiad-rs/web` to npm's staging area | environment `npm`, npm trusted publisher; your approval |
 | Release NIF | `release-nif.yml` | NIFs to the GitHub release, then `naiad` to Hex | environment `hex` with the `HEX_API_KEY` secret |
 | Release C ABI | `release-ffi.yml` | `naiad-ffi-X.Y.Z-<target>` archives to the GitHub release | nothing |
+| Release crates | `release-crates.yml` | the 39 crates to crates.io | environment `crates`, a crates.io trusted publisher for each crate |
 
-6. Publish the crates (no workflow yet) from the tagged commit, with a crates.io token in
-   `CARGO_REGISTRY_TOKEN`: `cargo publish --workspace` publishes the 39 crates in dependency
-   order (`naiad-core`, the diagram crates and `naiad-raster`, `naiad-marked`, `naiad`,
-   `naiad-cli`). crates.io takes 5 new crates at once and then one every 10 minutes, and
-   updates 30 at once and then one a minute; cargo stops at the limit. For the first release,
-   ask help@crates.io to raise the new-crate limit beforehand, or publish with
-   `cargo publish -p <crate>` in that order, five at a time, ten minutes apart (about 6 hours).
+Each first runs `scripts/version.sh --check`, which fails when the tag is not `v<version>`.
+
+`scripts/publish-crates.sh` publishes the crates in dependency order. It waits when crates.io
+limits the rate and skips crates that have the version already, so a failed run can be re-run.
+CI signs in with trusted publishing, so there is no stored token. Every crate needs this
+repository, `release-crates.yml` and the environment `crates` as a trusted publisher, which
+`scripts/trusted-publishing.sh` registers for the crates that lack it.
+
+A **new** crate cannot start with trusted publishing. Before the first release that has it,
+publish it by hand with a crates.io token (`cargo publish -p <crate>`), then run
+`scripts/trusted-publishing.sh`.
 
 npm holds the version until you approve it with 2FA: open **Staged Packages** on npmjs.com, or
 run `npm stage list` and `npm stage approve <stage-id>`. If Release npm failed for a release, fix

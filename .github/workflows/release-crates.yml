@@ -1,0 +1,48 @@
+# Publishes the crates to crates.io.
+#
+# Runs on a `v*` tag. Publishing uses crates.io trusted publishing: this repository, this
+# workflow file and the `crates` environment are a trusted publisher of every crate
+# (scripts/trusted-publishing.sh registers them). Crates that already have the version are
+# skipped, so a run that failed halfway can be re-run. Run it by hand (workflow_dispatch) on a
+# branch to package and build every crate without publishing.
+name: Release crates
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/version.sh --check
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --workspace --dry-run
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: crates
+      url: https://crates.io/crates/naiad
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      # The token works for 30 minutes and is revoked when the job ends.
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - run: scripts/publish-crates.sh
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
