@@ -118,7 +118,7 @@ builds for.
 
 To build the NIF from source instead, depend on a checkout of the naiad repository, since the
 NIF uses the naiad crates by path: `{:naiad, path: "../naiad/bindings/elixir"}` plus
-`{:rustler, ">= 0.37.0"}`, and set `NAIAD_BUILD=1`. It needs Rust 1.91 or later.
+`{:rustler, ">= 0.37.0"}`, and set `NAIAD_BUILD=1`. It needs Rust 1.91 or later and a C compiler.
 
 ## Development
 

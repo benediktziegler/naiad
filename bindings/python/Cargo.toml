@@ -78,6 +78,9 @@ experimental = ["naiad/experimental"]
 naiad = { workspace = true, features = ["raster"] }
 # The `naiad` command of the package; its diagram features follow this crate's through `naiad`.
 naiad-cli.workspace = true
+# Its thread-local storage must not need room in the static TLS block, which a library loaded
+# with dlopen may not get. Huge pages only cost memory and a slower first render here.
+mimalloc = { version = "0.1.52", default-features = false, features = ["local_dynamic_tls", "no_thp"] }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 serde_json.workspace = true
 
