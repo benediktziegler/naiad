@@ -9,6 +9,11 @@ use rustler::types::tuple::get_tuple;
 use rustler::{Encoder, Env, NifResult, Term, TermType};
 use serde_json::{Map, Number, Value};
 
+/// The allocator of this library's own allocations, not of its host's: a render makes many
+/// small, short-lived ones, which mimalloc serves faster than the system's allocator.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 mod atoms {
     rustler::atoms! {
         ok,

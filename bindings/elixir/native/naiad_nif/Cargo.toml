@@ -72,6 +72,9 @@ experimental = ["naiad/experimental"]
 
 [dependencies]
 naiad = { path = "../../../../crates/naiad", default-features = false, features = ["raster"] }
+# Its thread-local storage must not need room in the static TLS block, which a library loaded
+# with dlopen may not get. Huge pages only cost memory and a slower first render here.
+mimalloc = { version = "0.1.52", default-features = false, features = ["local_dynamic_tls", "no_thp"] }
 rustler = { version = "0.39", default-features = false, features = ["nif_version_2_15"] }
 serde_json = "1"
 

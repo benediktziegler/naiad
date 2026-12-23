@@ -10,6 +10,11 @@ use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 
+/// The allocator of this library's own allocations, not of its host's: a render makes many
+/// small, short-lived ones, which mimalloc serves faster than the system's allocator.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 create_exception!(
     _naiad,
     RenderError,
