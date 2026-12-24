@@ -72,6 +72,10 @@ ratios.
   scheduler, so it never blocks the BEAM's schedulers); on the 2,000-node inputs all three are
   within 1.2× of Rust, WASM aside (1.3 to 1.6×). The CLI starts a process per diagram,
   about 4 ms for a small one (see the last table).
+- The Python and Elixir numbers here are from before those packages allocated with mimalloc.
+  In a side-by-side run on a sample of the corpus, mimalloc made renders 1.27× as fast in
+  Python and about 1.2× as fast in Elixir. The CLI does not use it: a process that renders one
+  diagram got about 1 ms slower.
 - The other Rust renderers are fast on small inputs but scale worse: mermaid-rs-renderer takes
   31 s on a 500-node flowchart and crashes (stack overflow) on one corpus input, and merman
   refuses larger graphs under its default layout budget. Neither reproduces Mermaid's output,
