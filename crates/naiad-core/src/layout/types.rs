@@ -167,8 +167,9 @@ pub struct LayoutNode {
     /// Its place among its siblings in the source, where the diagram gives one: `grid` fills
     /// cells in this order. An item without one comes after those with one.
     pub order: Option<usize>,
-    /// Where the author pinned its centre (`@{ x, y }`, D784). No engine naiad has reads it:
-    /// [`layout_with`](super::layout_with) says so.
+    /// Where the author pinned its centre (`@{ x, y }`, D784): within a group,
+    /// relative to the corner of the room for its content. Only naiad's `pinned` engine reads
+    /// it; [`layout_with`](super::layout_with) warns when another draws.
     pub pin: Option<Point>,
 }
 
@@ -216,6 +217,10 @@ pub struct LayoutEdge {
     /// does. A label sits midway along the line that shows (D682): on an edge with a head at one
     /// end it moves toward the other end, and with heads at both ends or none it stays midway.
     pub heads: Option<EdgeHeads>,
+    /// Points the author wants the route to run through, in order, counted as the pins of the
+    /// innermost group around both ends are. Only naiad's `pinned` engine reads them; it also
+    /// takes `sides` as they are instead of as hints.
+    pub via: Vec<Point>,
 }
 
 /// Which ends of an edge carry an arrowhead.

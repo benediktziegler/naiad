@@ -1,0 +1,21 @@
+---
+naiad:
+  layout: pinned
+---
+flowchart TB
+  client[Client] e1@--> gateway[API gateway]
+  gateway e2@--> auth[Auth]
+  gateway e3@--> orders[Orders]
+  auth e4@--> db[(Database)]
+  orders e5@-->|writes| db
+  db e6@-. events .-> client
+  client@{ x: 0, y: 80 }
+  gateway@{ x: 220, y: 80 }
+  auth@{ x: 460, y: 0 }
+  orders@{ x: 460, y: 160 }
+  db@{ x: 680, y: 70 }
+  e2@{ from: top, to: left }
+  e3@{ from: bottom, to: left }
+  e4@{ from: right, to: top }
+  e5@{ from: right, to: bottom }
+  e6@{ from: right, to: bottom, via: [[840, 260], [40, 260]] }
