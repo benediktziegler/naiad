@@ -1,0 +1,7 @@
+flowchart TB
+  client[Client] e1@--> gateway[API gateway]
+  gateway e2@--> auth[Auth]
+  gateway e3@--> orders[Orders]
+  auth e4@--> db[(Database)]
+  orders e5@-->|writes| db
+  db e6@-. events .-> client

@@ -279,6 +279,28 @@ never written by hand.
   fails on a panic or a slow render; a new corpus case is covered automatically
   (`NAIAD_MUTATIONS=3000 cargo test --release -p naiad --test robustness` for a long run).
 
+## naiad's own layouts
+
+The `pinned` layout (`naiad_core::layout::pinned`) is naiad's own: Mermaid parses the pins
+(`A@{ x: 40, y: 120 }`) and the path controls (`e1@{ from: right, via: [[200, 40]] }`,
+`shared::path_controls`) but has no layout that reads them, so there are no goldens. Two rules keep
+it an extension that breaks nothing:
+
+- **Mermaid must draw the source as if naiad's additions were not there**, byte for byte, and naiad
+  must draw that same default unless the diagram asks for more. So a switch never goes into one of
+  Mermaid's own keys: an unknown `layout` name makes Mermaid drop a swimlane's lanes, and Mermaid 12
+  use another engine. It goes into the front matter's `naiad` block, outside `config`, which every
+  Mermaid ignores. Each `conformance/own/<case>.mmd` has a `<case>.plain.mmd` without the additions;
+  `npm run generate` fails when Mermaid draws the two differently.
+- New syntax or a new layout of naiad's own is a design change: its pull request waits for the
+  maintainer's approval, also when CI is green.
+- What the layout promises is checked on generated graphs (`crates/naiad-core/tests/pinned.rs`),
+  and `conformance/own/<case>.mmd` with its `<case>.svg` are snapshots of naiad's drawings
+  (`crates/naiad/tests/own_layouts.rs`; `NAIAD_BLESS=1` rewrites them, review the diff).
+
+It shares the grid engine's router (`layout/grid`), which stays a port: what only `pinned` needs
+goes behind `Placing::Pinned` or in a file of its own (`grid/apart.rs`).
+
 ## Image output (PNG and JPEG)
 
 `render_image` (facade feature `raster`, in `default`) is naiad's own: Mermaid has no image

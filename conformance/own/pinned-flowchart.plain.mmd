@@ -1,0 +1,9 @@
+flowchart TB
+  client[Client] --> gateway[API gateway]
+  gateway -->|token| auth{Auth}
+  gateway --> orders[Orders]
+  gateway --> billing[Billing]
+  orders --> db[(Database)]
+  billing --> db
+  auth --> db
+  billing -.->|invoice| client

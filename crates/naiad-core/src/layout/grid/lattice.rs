@@ -7,8 +7,10 @@
 use std::collections::{HashMap, HashSet};
 
 use super::lines::{Lines, Track, line_of, merged};
+use super::ports::Port;
 use super::scene::{Kind, Rect, Scene};
 use crate::jsnum::{cmp, max, min, sort_by};
+use crate::layout::Point;
 
 /// No crossing.
 pub(super) const NONE: u32 = u32::MAX;
@@ -427,6 +429,25 @@ impl Lattice {
         let ids = &index.on[k];
         let i = ids.partition_point(|&id| along[id as usize] < v);
         ids.get(i).copied().filter(|&id| along[id as usize] == v)
+    }
+
+    /// The crossing at `p` (for naiad's `pinned` layout).
+    pub fn crossing_at(&self, p: Point) -> Option<u32> {
+        let k = self.columns.at.iter().position(|&x| x == p.x)?;
+        self.crossing_on(false, k, p.y)
+    }
+
+    /// The ways through crossing `v` as ports, free of charge: those whose arc on the side
+    /// `towards(direction)` is open.
+    pub fn ports_at(&self, v: u32, towards: impl Fn(usize) -> usize) -> Vec<Port> {
+        (0..4)
+            .filter(|&dir| self.next[v as usize][towards(dir)] != NONE)
+            .map(|dir| Port {
+                at: v,
+                dir,
+                cost: 0.0,
+            })
+            .collect()
     }
 
     /// Adds the route through the crossings `path` to the use counts, or takes it off them.

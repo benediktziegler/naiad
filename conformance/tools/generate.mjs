@@ -104,4 +104,16 @@ for (const diagram of [...diagrams].sort()) {
     }
   }
 }
+// naiad's own extensions (`own/<case>.mmd`) have no goldens, but must change nothing in Mermaid:
+// it draws each as its `<case>.plain.mmd`, the same diagram without them.
+const own = join(root, 'own');
+const plainMermaid = createMermaid();
+for (const file of readdirSync(own).filter((f) => f.endsWith('.mmd') && !f.endsWith('.plain.mmd'))) {
+  const draw = async (name) =>
+    (await plainMermaid.render('naiad', readFileSync(join(own, name), 'utf8'), { now: NOW, config: { deterministic: true } })).svg;
+  if ((await draw(file)) !== (await draw(file.replace(/\.mmd$/, '.plain.mmd')))) {
+    console.error(`conformance/own/${file}: naiad's additions change what Mermaid draws`);
+    process.exit(1);
+  }
+}
 console.log(`wrote ${count} goldens from mermaid@${pinned}`);

@@ -152,7 +152,7 @@ flowchart LR
 | [Images](docs/images.md) | PNG and JPEG, and SVG for renderers without CSS variables |
 | [Text output](docs/text-output.md) | diagrams as Unicode or ASCII text |
 | [Config in the diagram](docs/config.md) | front matter and `%%{init}%%` |
-| [Layouts](docs/layouts.md) | how boxes are placed, and placing them yourself by row and column |
+| [Layouts](docs/layouts.md) | how boxes are placed, and placing them yourself by row and column or at exact positions |
 | [Icons](docs/icons.md) | icon packs in labels and shapes |
 | [Security](docs/security.md) and [limits](docs/limits.md) | which links are allowed, and how large a diagram may be |
 
